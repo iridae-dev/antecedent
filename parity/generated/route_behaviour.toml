@@ -8666,6 +8666,27 @@ routes = [
 ]
 
 [[record]]
+id = "composition.sampling_assumption_union.stratified_cluster"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedClusterSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.sampling_assumption_union.stratified_moving_block"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedMovingBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.sampling_assumption_union.panel_block"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sampling_assumption_union.CompiledPanelBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
 id = "composition.propagation_chain"
 status = "supported"
 refusals = [

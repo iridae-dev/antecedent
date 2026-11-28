@@ -1069,8 +1069,20 @@ impl StandaloneCompositionLoweredParts {
     pub(crate) fn finish(self) -> LoweredProgram {
         let cell = self.cell;
         let depth = LoweringDepth::Complete;
+        // Retain the v1 identity for already serialized sampling plans. The route above
+        // still determines the newly separated scientific admission and publication.
+        let identity_family = match cell {
+            ProgramCell::StratifiedClusterSamplingAssumptionUnion => {
+                ProgramCell::ClusterSamplingAssumptionUnion
+            }
+            ProgramCell::StratifiedMovingBlockSamplingAssumptionUnion
+            | ProgramCell::PanelBlockSamplingAssumptionUnion => {
+                ProgramCell::MovingBlockSamplingAssumptionUnion
+            }
+            _ => cell,
+        };
         let identity = encode_invariant(
-            EncodedCell::ProgramFamily(cell.as_str()),
+            EncodedCell::ProgramFamily(identity_family.as_str()),
             ScientificEncoding::Stored(&self.scientific),
             &self.identification,
             &self.statistical,

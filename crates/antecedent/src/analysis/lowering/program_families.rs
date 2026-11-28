@@ -61,6 +61,12 @@ macro_rules! program_families {
             ClusterSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
             /// Whole-chain resampling union with moving-block resampling.
             MovingBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
+            /// Complete cluster draws stay within each declared stratum and preserve the cluster's member rows.
+            StratifiedClusterSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.stratified_cluster";
+            /// Overlapping blocks stay consecutive within their declared series, including interleaved series.
+            StratifiedMovingBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.stratified_moving_block";
+            /// Two-stage draws select source panels and preserve consecutive blocks within the sampled panel.
+            PanelBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.panel_block";
             /// An observational policy value under m-out-of-n full-refit subsampling.
             PolicySubsampling => DesignBased, unit "estimate.observational_policy_value";
             /// Sequential policy evaluation with a reliability diagnostic.

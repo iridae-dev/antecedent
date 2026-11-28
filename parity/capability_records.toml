@@ -10200,6 +10200,7 @@ refusals = [
   { detail = "measured_interval.no_interval_of_this_kind" },
 ]
 routes = [{ name = "antecedent.inference.MeasuredInference.load", stage = "consume", status = "supported", claim = "point_only", covers = ["MeasuredInference.consume", "MeasuredInference.consume_expecting", "MeasuredInference.export", "NativeMeasuredInference.export", "consume_measured_inference", "report_seal", "build_report", "encode_report", "decode", "decode_expecting"] }]
+surface_internal = [{ name = "build_report_for", why = "Doc-hidden cross-crate formatter for the native publisher's measured scalar metadata. The report grants no execution or calibration authority." }]
 fixtures = [{ id = "inference.measured_scalar.measured_factory.positive", role = "positive", intent = "Independent retained identity validation and immutable defensive-copy semantics.", evidence_test = "python/tests/test_measured_inference.py", evidence_assertion = "test_expectation_immutable_and_independent_declaration" }, { id = "inference.measured_scalar.measured_forgery.negative", role = "negative", intent = "Public constructors cannot mint native scientific authority.", evidence_test = "python/tests/test_measured_inference.py", evidence_assertion = "test_public_constructors_cannot_mint_authority" }, { id = "inference.measured_scalar.measured_original_source.artifact", role = "artifact", intent = "Actual source producer/export/fresh native consumer and resealed scalar/source/current-record mutations.", evidence_test = "crates/antecedent-io/src/measured_inference/transport.rs", evidence_assertion = "every_measured_transport_variant_matches_original_execution_basis_bit_for_bit" }, { id = "inference.measured_scalar.measured_serialized_forgery.negative", role = "negative", intent = "A caller-sealed readable report with calibrated flags and forged record cannot grant original native source authority through any measured consumer.", evidence_test = "crates/antecedent-io/src/measured_inference.rs", evidence_assertion = "sealed_calibrated_flags_and_forged_record_never_grant_source_authority" }, { id = "inference.measured_scalar.hand_calculated_measured_interval.truth", role = "truth", intent = "A measured candidate executed through its original native engine equals the hand calculation: arm means 2 and 3 with a shift of 1 give point 1.2, variance 0.8*0.2/25 + 2*(40/19)/20, and the interval endpoints 1.2 minus and plus z times that standard error, to 1e-12.", evidence_test = "crates/antecedent-io/src/measured_inference/mnar_candidate.rs", evidence_assertion = "execution_matches_hand_calculated_shifted_interval" , shared_evidence = true }]
 inference_outputs = []
 surface_rust = ["crates/antecedent-io/src/measured_inference.rs"]
@@ -23189,7 +23190,7 @@ fixtures = [
   { id = "discovery.structure_posterior.observed_marginals.independent_integration.truth", role = "truth", intent = "Compiled exact signed-uniform marginals with a missing outcome cell agree with an independent integration of the missing value and the coefficient in the joint density (three rows, within three Monte Carlo error bounds).", evidence_test = "crates/antecedent/tests/compiled_twins_selective_and_observed.rs", evidence_assertion = "compiled_observed_marginals_agree_with_an_independent_integration" },
   { id = "discovery.structure_posterior.observed_marginals.kernel_twin.parity", role = "parity", intent = "Compiled partially observed signed-uniform marginals equal the kernel bit for bit under the run's master seed.", evidence_test = "crates/antecedent/tests/compiled_twins_selective_and_observed.rs", evidence_assertion = "compiled_observed_marginals_are_the_kernel_under_the_master_seed" },
   { id = "discovery.structure_posterior.rpcmci_regime_truth.truth", role = "truth", intent = "Independent linear time series with a known change from x[t-1] causing y[t] to y[t-1] causing x[t] recovers both lagged links, and recovers regime labels after allowing permutation. A rebuilt study with the same raw rows and seed exactly agrees.", evidence_test = "crates/antecedent/tests/rpcmci_regime_learning.rs", evidence_assertion = "independent_changing_graphs_recover_labels_and_replay" },
-  { id = "discovery.structure_posterior.rpcmci_weak_departure.truth", role = "truth", intent = "On an independently simulated near-stationary series the explicit classification BIC selects one regime and reports counts that cannot meet the minimum duration.", evidence_test = "python/tests/test_rpcmci_regime_learning.py", evidence_assertion = "test_rpcmci_bic_prefers_a_single_regime_with_weak_departure_and_skips_short_counts" },
+  { id = "discovery.structure_posterior.rpcmci_weak_departure.truth", role = "truth", intent = "On an independently simulated near-stationary series the explicit classification BIC selects one regime and reports counts that cannot meet the minimum duration.", evidence_test = "crates/antecedent/tests/rpcmci_regime_learning.rs", evidence_assertion = "weak_coefficient_break_prefers_one_regime_and_refuses_short_counts" },
   { id = "discovery.structure_posterior.rpcmci_python_replay.artifact", role = "artifact", intent = "Python returns the assignment and canonical marked edges, checks the planted graph change, and independently re-executes on the original rows and seed. A changed seed or row is refused by the replay check.", evidence_test = "python/tests/test_rpcmci_regime_learning.py", evidence_assertion = "test_rpcmci_learns_regimes_and_known_graph_then_verifies_raw_series_and_seed" },
   { id = "discovery.structure_posterior.rpcmci_duration_admission.negative", role = "negative", intent = "A low resource budget refuses the learned duration optimizer before allocation.", evidence_test = "crates/antecedent/tests/rpcmci_regime_learning.rs", evidence_assertion = "learned_duration_search_charges_admission_before_allocating_candidates" },
 ]
@@ -25647,6 +25648,99 @@ fixtures = [
 ]
 
 
+
+[[record]]
+id = "composition.sampling_assumption_union.stratified_cluster"
+capability = "composition.sampling_assumption_union.stratified_cluster"
+status = "not_supported"
+consumer_question = "What bounds result from stratified-cluster whole-chain resampling?"
+theorem = "Complete cluster draws stay within each declared stratum and preserve the cluster's member rows. Fixed assumptions and the two-sided basic bootstrap of the endpoint means are retained."
+reference = "provenance/composition.sampling_assumption_union.toml"
+guarantee = "whole_chain_endpoint_bootstrap_candidate"
+graph_class = "Not applicable."
+population_semantics = "Declared rows, group identifiers, and the original fixed assumptions."
+evidence_family = "Known resampling group membership and hand-evaluated terminal endpoints."
+provider = "antecedent::analysis::sampling_assumption_union::CompiledStratifiedClusterSamplingAssumptionUnion::execute"
+estimand = "Basic-bootstrap lower and upper bounds for the assumption envelope endpoints."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent"]
+identity_inputs = ["original propagation chain and resampling declaration", "seed and replicate count"]
+wire_changes = ["The v1 program identity and replay digests are preserved."]
+compatibility = "The live variant obtains its own scientific standing. Retained artifacts still verify their original identity and output."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "sampling_assumption_union.not_supported" }]
+routes = [{ name = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedClusterSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.sampling_assumption_union.stratified_cluster.whole_chain.positive", role = "positive", intent = "Check retained sampling groups against the known rows and assert on the compiler’s live endpoint result.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+  { id = "composition.sampling_assumption_union.stratified_cluster.known_truth.truth", role = "truth", intent = "Check the exact resampling schedule and live endpoint result against known rows.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+  { id = "composition.sampling_assumption_union.stratified_cluster.invalid_group.negative", role = "negative", intent = "Reject an incompatible declaration or independently retained identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+  { id = "composition.sampling_assumption_union.stratified_cluster.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+]
+
+
+[[record]]
+id = "composition.sampling_assumption_union.stratified_moving_block"
+capability = "composition.sampling_assumption_union.stratified_moving_block"
+status = "not_supported"
+consumer_question = "What bounds result from stratified-moving-block whole-chain resampling?"
+theorem = "Overlapping blocks stay consecutive within their declared series, including interleaved series. Fixed assumptions and the two-sided basic bootstrap of the endpoint means are retained."
+reference = "provenance/composition.sampling_assumption_union.toml"
+guarantee = "whole_chain_endpoint_bootstrap_candidate"
+graph_class = "Not applicable."
+population_semantics = "Declared rows, group identifiers, and the original fixed assumptions."
+evidence_family = "Known resampling group membership and hand-evaluated terminal endpoints."
+provider = "antecedent::analysis::sampling_assumption_union::CompiledStratifiedMovingBlockSamplingAssumptionUnion::execute"
+estimand = "Basic-bootstrap lower and upper bounds for the assumption envelope endpoints."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent"]
+identity_inputs = ["original propagation chain and resampling declaration", "seed and replicate count"]
+wire_changes = ["The v1 program identity and replay digests are preserved."]
+compatibility = "The live variant obtains its own scientific standing. Retained artifacts still verify their original identity and output."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "sampling_assumption_union.not_supported" }]
+routes = [{ name = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedMovingBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.sampling_assumption_union.stratified_moving_block.whole_chain.positive", role = "positive", intent = "Check retained sampling groups against the known rows and assert on the compiler’s live endpoint result.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+  { id = "composition.sampling_assumption_union.stratified_moving_block.known_truth.truth", role = "truth", intent = "Check the exact resampling schedule and live endpoint result against known rows.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+  { id = "composition.sampling_assumption_union.stratified_moving_block.invalid_group.negative", role = "negative", intent = "Reject an incompatible declaration or independently retained identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+  { id = "composition.sampling_assumption_union.stratified_moving_block.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+]
+
+
+[[record]]
+id = "composition.sampling_assumption_union.panel_block"
+capability = "composition.sampling_assumption_union.panel_block"
+status = "not_supported"
+consumer_question = "What bounds result from panel-block whole-chain resampling?"
+theorem = "Two-stage draws select source panels and preserve consecutive blocks within the sampled panel. Fixed assumptions and the two-sided basic bootstrap of the endpoint means are retained."
+reference = "provenance/composition.sampling_assumption_union.toml"
+guarantee = "whole_chain_endpoint_bootstrap_candidate"
+graph_class = "Not applicable."
+population_semantics = "Declared rows, group identifiers, and the original fixed assumptions."
+evidence_family = "Known resampling group membership and hand-evaluated terminal endpoints."
+provider = "antecedent::analysis::sampling_assumption_union::CompiledPanelBlockSamplingAssumptionUnion::execute"
+estimand = "Basic-bootstrap lower and upper bounds for the assumption envelope endpoints."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent"]
+identity_inputs = ["original propagation chain and resampling declaration", "seed and replicate count"]
+wire_changes = ["The v1 program identity and replay digests are preserved."]
+compatibility = "The live variant obtains its own scientific standing. Retained artifacts still verify their original identity and output."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "sampling_assumption_union.not_supported" }]
+routes = [{ name = "antecedent.analysis.sampling_assumption_union.CompiledPanelBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.sampling_assumption_union.panel_block.whole_chain.positive", role = "positive", intent = "Check retained sampling groups against the known rows and assert on the compiler’s live endpoint result.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+  { id = "composition.sampling_assumption_union.panel_block.known_truth.truth", role = "truth", intent = "Check the exact resampling schedule and live endpoint result against known rows.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+  { id = "composition.sampling_assumption_union.panel_block.invalid_group.negative", role = "negative", intent = "Reject an incompatible declaration or independently retained identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+  { id = "composition.sampling_assumption_union.panel_block.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+]
+
 [[record]]
 id = "composition.propagation_chain"
 capability = "composition.propagation_chain"
@@ -27124,7 +27218,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.pooled_posterior.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_posterior_equals_the_beta_closed_form" },
+  { id = "choice_inference.pooled_posterior.exact_result.positive", role = "positive", intent = "Compare the live pooled posterior to the Beta(5, 2) closed form.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_posterior_equals_the_beta_closed_form" },
+  { id = "choice_inference.pooled_posterior.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_posterior_equals_the_beta_closed_form" },
   { id = "choice_inference.pooled_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Posterior." },
   { id = "choice_inference.pooled_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Posterior result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27153,7 +27248,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.pooled_stopping.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_stopping_compares_analytic_loss_to_the_rule" },
+  { id = "choice_inference.pooled_stopping.exact_result.positive", role = "positive", intent = "Compare the live decision on either side of the analytic expected loss.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_stopping_compares_analytic_loss_to_the_rule" },
+  { id = "choice_inference.pooled_stopping.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_stopping_compares_analytic_loss_to_the_rule" },
   { id = "choice_inference.pooled_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Stopping." },
   { id = "choice_inference.pooled_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Stopping result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27182,7 +27278,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.hierarchical_posterior.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_posterior_respects_exact_option_symmetry" },
+  { id = "choice_inference.hierarchical_posterior.exact_result.positive", role = "positive", intent = "Verify the exact symmetric posterior predictions for the declared option-symmetric sample.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_posterior_respects_exact_option_symmetry" },
+  { id = "choice_inference.hierarchical_posterior.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_posterior_respects_exact_option_symmetry" },
   { id = "choice_inference.hierarchical_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Hierarchical." },
   { id = "choice_inference.hierarchical_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Hierarchical result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27211,7 +27308,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_stopping_respects_the_symmetric_loss_bound" },
+  { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", intent = "Verify the live decision against the symmetric posterior loss bound.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_stopping_respects_the_symmetric_loss_bound" },
+  { id = "choice_inference.hierarchical_stopping.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_stopping_respects_the_symmetric_loss_bound" },
   { id = "choice_inference.hierarchical_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for HierarchicalStopping." },
   { id = "choice_inference.hierarchical_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact HierarchicalStopping result with an independently replayed artifact, including the request and contract identity." },
 ]

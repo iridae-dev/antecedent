@@ -27,6 +27,12 @@ pub(crate) const COMPOSITION_PROPAGATION_CHAIN: UnitId =
     UnitId::new("composition.propagation_chain");
 pub(crate) const COMPOSITION_SAMPLING_ASSUMPTION_UNION: UnitId =
     UnitId::new("composition.sampling_assumption_union");
+pub(crate) const COMPOSITION_SAMPLING_ASSUMPTION_UNION_PANEL_BLOCK: UnitId =
+    UnitId::new("composition.sampling_assumption_union.panel_block");
+pub(crate) const COMPOSITION_SAMPLING_ASSUMPTION_UNION_STRATIFIED_CLUSTER: UnitId =
+    UnitId::new("composition.sampling_assumption_union.stratified_cluster");
+pub(crate) const COMPOSITION_SAMPLING_ASSUMPTION_UNION_STRATIFIED_MOVING_BLOCK: UnitId =
+    UnitId::new("composition.sampling_assumption_union.stratified_moving_block");
 pub(crate) const COUNTERFACTUAL_TEMPORAL_FIXED_POPULATION: UnitId =
     UnitId::new("counterfactual.temporal_fixed_population");
 pub(crate) const COUNTERFACTUAL_TRANSPORT_GENERAL: UnitId =
@@ -251,6 +257,15 @@ pub(crate) fn unit_of(route: &str) -> Option<UnitId> {
         | "IidSamplingAssumptionUnion"
         | "MovingBlockSamplingAssumptionUnion"
         | "SamplingAssumptionUnion" => Some(COMPOSITION_SAMPLING_ASSUMPTION_UNION),
+        "PanelBlockSamplingAssumptionUnion" => {
+            Some(COMPOSITION_SAMPLING_ASSUMPTION_UNION_PANEL_BLOCK)
+        }
+        "StratifiedClusterSamplingAssumptionUnion" => {
+            Some(COMPOSITION_SAMPLING_ASSUMPTION_UNION_STRATIFIED_CLUSTER)
+        }
+        "StratifiedMovingBlockSamplingAssumptionUnion" => {
+            Some(COMPOSITION_SAMPLING_ASSUMPTION_UNION_STRATIFIED_MOVING_BLOCK)
+        }
         "GeneralTemporalCounterfactual" => Some(COUNTERFACTUAL_TEMPORAL_FIXED_POPULATION),
         "CounterfactualTransportIdentification" => Some(COUNTERFACTUAL_TRANSPORT_GENERAL),
         "SampledCounterfactualTransport" => Some(COUNTERFACTUAL_TRANSPORT_SAMPLED),

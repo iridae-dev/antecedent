@@ -33944,6 +33944,7 @@ pub variant antecedent::planner::PlanRoute::NestedMarkovFisherInterval
 pub variant antecedent::planner::PlanRoute::NestedMarkovPosterior
 pub variant antecedent::planner::PlanRoute::ObservationRecoveryIdentification
 pub variant antecedent::planner::PlanRoute::ObservationalPolicy
+pub variant antecedent::planner::PlanRoute::PanelBlockSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::PanelDid
 pub variant antecedent::planner::PlanRoute::PanelTemporalEffectClass
 pub variant antecedent::planner::PlanRoute::PanelTemporalEffectDag
@@ -33994,6 +33995,8 @@ pub variant antecedent::planner::PlanRoute::StaticMediationDag
 pub variant antecedent::planner::PlanRoute::StaticResponseCpdag
 pub variant antecedent::planner::PlanRoute::StaticResponseDag
 pub variant antecedent::planner::PlanRoute::StaticResponsePag
+pub variant antecedent::planner::PlanRoute::StratifiedClusterSamplingAssumptionUnion
+pub variant antecedent::planner::PlanRoute::StratifiedMovingBlockSamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::StructureIdentification
 pub variant antecedent::planner::PlanRoute::StudyAdditionPlanning
 pub variant antecedent::planner::PlanRoute::SuppliedClaimDecision

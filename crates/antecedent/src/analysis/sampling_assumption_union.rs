@@ -82,6 +82,19 @@ fn support_refusal(error: antecedent_core::NotSupported) -> SamplingAssumptionUn
     ))
 }
 
+/// Verify the same numerical result for artifact sealing or bound replay.
+fn recompute_union<P: CompiledProgramHandle>(
+    plan: &P,
+    ctx: &ExecutionContext,
+    compute: impl FnOnce(
+        &P,
+        &ExecutionContext,
+        &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError>,
+) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
+    compute(plan, ctx, crate::support::NOT_MEASURED)
+}
+
 /// Prespecified original chain and whole-chain bootstrap replicates. The
 /// replicate identifiers and resampling design are provenance declarations,
 /// not proof that the replicate generator was run correctly.
@@ -139,7 +152,6 @@ pub struct CompiledSamplingAssumptionUnion {
 }
 
 /// A bootstrap interval candidate for the whole assumption-identified set.
-/// It has no earned coverage status.
 #[derive(Clone, Debug)]
 pub struct SamplingAssumptionUnionResult {
     /// Plug-in lower endpoint, the original chain's weighted lower mean.
@@ -152,7 +164,7 @@ pub struct SamplingAssumptionUnionResult {
     pub union_upper: f64,
     /// Nominal confidence level; not a measured coverage statement.
     pub level: f64,
-    /// Always `not_measured` until a matching whole-route record is earned.
+    /// Live calibration standing. An archived replay reports `not_measured`.
     pub calibration: &'static str,
     /// Original and replicate chain identities in declared order.
     pub chain_identities: Vec<String>,
@@ -370,6 +382,10 @@ fn endpoint_means(chain: &PropagationChain) -> Result<(f64, f64), SamplingAssump
 }
 
 fn fingerprint(result: &SamplingAssumptionUnionResult) -> [u8; 32] {
+    fingerprint_with_status(result, crate::support::NOT_MEASURED)
+}
+
+fn fingerprint_with_status(result: &SamplingAssumptionUnionResult, status: &str) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.sampling_assumption_union.result.v1");
     writer
         .word(result.original_lower.to_bits())
@@ -377,10 +393,24 @@ fn fingerprint(result: &SamplingAssumptionUnionResult) -> [u8; 32] {
         .word(result.union_lower.to_bits())
         .word(result.union_upper.to_bits())
         .word(result.level.to_bits())
-        .text(result.calibration)
+        .text(status)
         .bytes(result.lowered_program_identity.as_bytes())
         .texts(&result.chain_identities);
     writer.finish()
+}
+
+// Older v1 producers included the then-current calibration state in the digest.
+// Verify their numeric content against a historical label without returning it.
+fn matches_archive_fingerprint(result: &SamplingAssumptionUnionResult, expected: [u8; 32]) -> bool {
+    [
+        crate::support::NOT_MEASURED,
+        "calibrated",
+        "measured_below_nominal",
+        "no_interval_reported",
+        "estimator_grid_not_measured",
+    ]
+    .into_iter()
+    .any(|status| fingerprint_with_status(result, status) == expected)
 }
 
 impl CompiledSamplingAssumptionUnion {
@@ -407,6 +437,14 @@ impl CompiledSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid("resampling execution seed changed"));
         }
@@ -436,16 +474,16 @@ impl CompiledSamplingAssumptionUnion {
                 "bootstrap endpoint union is nonfinite or reversed",
             ));
         }
-        publication.finish(Ok(SamplingAssumptionUnionResult {
+        Ok(SamplingAssumptionUnionResult {
             original_lower,
             original_upper,
             union_lower,
             union_upper,
             level: self.request.level,
-            calibration: self.unit_calibration(),
+            calibration,
             chain_identities,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Seal the complete original and resampling declarations after checking
@@ -458,7 +496,8 @@ impl CompiledSamplingAssumptionUnion {
         result: &SamplingAssumptionUnionResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
-        let live = self.execute(ctx)?;
+        drop(gate_program(ctx, self).map_err(support_refusal)?);
+        let live = recompute_union(self, ctx, Self::compute)?;
         if fingerprint(result) != fingerprint(&live) {
             return Err(SamplingAssumptionUnionError::Invalid("sampling union result changed"));
         }
@@ -508,8 +547,8 @@ pub fn consume_sampling_assumption_union(
     if plan.lowered().identity() != expected_program {
         return Err(SamplingAssumptionUnionError::Invalid("recompiled sampling union differs"));
     }
-    let result = plan.execute(ctx)?;
-    if fingerprint(&result) != wire.result_fingerprint {
+    let result = recompute_union(&plan, ctx, CompiledSamplingAssumptionUnion::compute)?;
+    if !matches_archive_fingerprint(&result, wire.result_fingerprint) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "sampling union result differs on replay",
         ));
@@ -785,6 +824,14 @@ impl CompiledIidSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "IID bootstrap execution seed changed",
@@ -830,16 +877,16 @@ impl CompiledIidSamplingAssumptionUnion {
                 "IID bootstrap endpoint union is nonfinite or reversed",
             ));
         }
-        publication.finish(Ok(SamplingAssumptionUnionResult {
+        Ok(SamplingAssumptionUnionResult {
             original_lower,
             original_upper,
             union_lower,
             union_upper,
             level: self.request.level,
-            calibration: self.unit_calibration(),
+            calibration,
             chain_identities,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Expose the exact whole-chain construction for a prospective coverage
@@ -856,7 +903,8 @@ impl CompiledIidSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<IidSamplingAssumptionCalibrationCandidate, SamplingAssumptionUnionError> {
-        let result = self.execute(ctx)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        let result = self.compute(ctx, self.unit_calibration())?;
         let mut template = self.request.original.clone();
         for source in &mut template.sources {
             if source.representation == "draws" {
@@ -896,7 +944,7 @@ impl CompiledIidSamplingAssumptionUnion {
             0.0,
         )
         .with_validation("none");
-        Ok(IidSamplingAssumptionCalibrationCandidate { result, basis })
+        publication.finish(Ok(IidSamplingAssumptionCalibrationCandidate { result, basis }))
     }
 
     /// Seal the raw rows, unit identities, resampling rule and executed result.
@@ -908,7 +956,8 @@ impl CompiledIidSamplingAssumptionUnion {
         result: &SamplingAssumptionUnionResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
-        let live = self.execute(ctx)?;
+        drop(gate_program(ctx, self).map_err(support_refusal)?);
+        let live = recompute_union(self, ctx, Self::compute)?;
         if fingerprint(result) != fingerprint(&live) {
             return Err(SamplingAssumptionUnionError::Invalid("IID bootstrap result changed"));
         }
@@ -960,8 +1009,8 @@ pub fn consume_iid_sampling_assumption_union(
             "recompiled IID bootstrap program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if fingerprint(&live) != wire.result_fingerprint {
+    let live = recompute_union(&plan, ctx, CompiledIidSamplingAssumptionUnion::compute)?;
+    if !matches_archive_fingerprint(&live, wire.result_fingerprint) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "IID bootstrap result differs on replay",
         ));
@@ -1182,6 +1231,14 @@ impl CompiledClusterSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "cluster bootstrap execution seed changed",
@@ -1230,16 +1287,16 @@ impl CompiledClusterSamplingAssumptionUnion {
                 "cluster bootstrap union is nonfinite or reversed",
             ));
         }
-        publication.finish(Ok(SamplingAssumptionUnionResult {
+        Ok(SamplingAssumptionUnionResult {
             original_lower,
             original_upper,
             union_lower,
             union_upper,
             level: self.request.level,
-            calibration: self.unit_calibration(),
+            calibration,
             chain_identities,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Exact cluster-design and fixed-chain coordinate for a prospective
@@ -1255,7 +1312,8 @@ impl CompiledClusterSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ClusterSamplingAssumptionCalibrationCandidate, SamplingAssumptionUnionError> {
-        let result = self.execute(ctx)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        let result = self.compute(ctx, self.unit_calibration())?;
         let mut template = self.request.original.clone();
         for source in &mut template.sources {
             if source.representation == "draws" {
@@ -1297,7 +1355,7 @@ impl CompiledClusterSamplingAssumptionUnion {
             0.0,
         )
         .with_validation("none");
-        Ok(ClusterSamplingAssumptionCalibrationCandidate { result, basis })
+        publication.finish(Ok(ClusterSamplingAssumptionCalibrationCandidate { result, basis }))
     }
 
     /// Seal the raw rows, cluster schedule and complete result for replay.
@@ -1309,7 +1367,8 @@ impl CompiledClusterSamplingAssumptionUnion {
         result: &SamplingAssumptionUnionResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
-        if fingerprint(&self.execute(ctx)?) != fingerprint(result) {
+        drop(gate_program(ctx, self).map_err(support_refusal)?);
+        if fingerprint(&recompute_union(self, ctx, Self::compute)?) != fingerprint(result) {
             return Err(SamplingAssumptionUnionError::Invalid("cluster bootstrap result changed"));
         }
         let bytes = antecedent_io::to_cbor(&ClusterSamplingAssumptionUnionWire {
@@ -1360,8 +1419,8 @@ pub fn consume_cluster_sampling_assumption_union(
             "recompiled cluster bootstrap program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if fingerprint(&live) != wire.result_fingerprint {
+    let live = recompute_union(&plan, ctx, CompiledClusterSamplingAssumptionUnion::compute)?;
+    if !matches_archive_fingerprint(&live, wire.result_fingerprint) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap result differs on replay",
         ));
@@ -1559,7 +1618,7 @@ pub fn compile_stratified_cluster_sampling_assumption_union(
     };
     let lowered = Arc::new(
         StandaloneCompositionLoweredParts {
-            cell: ProgramCell::ClusterSamplingAssumptionUnion,
+            cell: ProgramCell::StratifiedClusterSamplingAssumptionUnion,
             scientific,
             identification,
             statistical,
@@ -1617,6 +1676,14 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "cluster bootstrap execution seed changed",
@@ -1661,16 +1728,16 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
                 "cluster bootstrap union is nonfinite or reversed",
             ));
         }
-        publication.finish(Ok(SamplingAssumptionUnionResult {
+        Ok(SamplingAssumptionUnionResult {
             original_lower,
             original_upper,
             union_lower,
             union_upper,
             level: self.request.level,
-            calibration: self.unit_calibration(),
+            calibration,
             chain_identities,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Exact cluster-design and fixed-chain coordinate for a prospective
@@ -1687,7 +1754,8 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<StratifiedClusterSamplingAssumptionCalibrationCandidate, SamplingAssumptionUnionError>
     {
-        let result = self.execute(ctx)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        let result = self.compute(ctx, self.unit_calibration())?;
         let mut template = self.request.original.clone();
         for source in &mut template.sources {
             if source.representation == "draws" {
@@ -1729,7 +1797,8 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
             0.0,
         )
         .with_validation("none");
-        Ok(StratifiedClusterSamplingAssumptionCalibrationCandidate { result, basis })
+        publication
+            .finish(Ok(StratifiedClusterSamplingAssumptionCalibrationCandidate { result, basis }))
     }
 
     /// Seal the raw rows, cluster schedule and complete result for replay.
@@ -1741,7 +1810,8 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
         result: &SamplingAssumptionUnionResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
-        if fingerprint(&self.execute(ctx)?) != fingerprint(result) {
+        drop(gate_program(ctx, self).map_err(support_refusal)?);
+        if fingerprint(&recompute_union(self, ctx, Self::compute)?) != fingerprint(result) {
             return Err(SamplingAssumptionUnionError::Invalid("cluster bootstrap result changed"));
         }
         let bytes = antecedent_io::to_cbor(&StratifiedClusterSamplingAssumptionUnionWire {
@@ -1792,8 +1862,9 @@ pub fn consume_stratified_cluster_sampling_assumption_union(
             "recompiled cluster bootstrap program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if fingerprint(&live) != wire.result_fingerprint {
+    let live =
+        recompute_union(&plan, ctx, CompiledStratifiedClusterSamplingAssumptionUnion::compute)?;
+    if !matches_archive_fingerprint(&live, wire.result_fingerprint) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "cluster bootstrap result differs on replay",
         ));
@@ -1993,6 +2064,14 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap execution seed changed",
@@ -2043,16 +2122,16 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
                 "moving-block bootstrap union is nonfinite or reversed",
             ));
         }
-        publication.finish(Ok(SamplingAssumptionUnionResult {
+        Ok(SamplingAssumptionUnionResult {
             original_lower,
             original_upper,
             union_lower,
             union_upper,
             level: self.request.level,
-            calibration: self.unit_calibration(),
+            calibration,
             chain_identities,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Exact moving-block-design and fixed-chain coordinate for a prospective
@@ -2069,7 +2148,8 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<MovingBlockSamplingAssumptionCalibrationCandidate, SamplingAssumptionUnionError>
     {
-        let result = self.execute(ctx)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        let result = self.compute(ctx, self.unit_calibration())?;
         let mut template = self.request.original.clone();
         for source in &mut template.sources {
             if source.representation == "draws" {
@@ -2111,7 +2191,7 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
             0.0,
         )
         .with_validation("none");
-        Ok(MovingBlockSamplingAssumptionCalibrationCandidate { result, basis })
+        publication.finish(Ok(MovingBlockSamplingAssumptionCalibrationCandidate { result, basis }))
     }
 
     /// Seal the raw rows, moving-block schedule and complete result for replay.
@@ -2123,7 +2203,8 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
         result: &SamplingAssumptionUnionResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
-        if fingerprint(&self.execute(ctx)?) != fingerprint(result) {
+        drop(gate_program(ctx, self).map_err(support_refusal)?);
+        if fingerprint(&recompute_union(self, ctx, Self::compute)?) != fingerprint(result) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap result changed",
             ));
@@ -2176,8 +2257,8 @@ pub fn consume_moving_block_sampling_assumption_union(
             "recompiled moving-block bootstrap program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if fingerprint(&live) != wire.result_fingerprint {
+    let live = recompute_union(&plan, ctx, CompiledMovingBlockSamplingAssumptionUnion::compute)?;
+    if !matches_archive_fingerprint(&live, wire.result_fingerprint) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap result differs on replay",
         ));
@@ -2361,7 +2442,7 @@ pub fn compile_stratified_moving_block_sampling_assumption_union(
     };
     let lowered = Arc::new(
         StandaloneCompositionLoweredParts {
-            cell: ProgramCell::MovingBlockSamplingAssumptionUnion,
+            cell: ProgramCell::StratifiedMovingBlockSamplingAssumptionUnion,
             scientific,
             identification,
             statistical,
@@ -2427,6 +2508,14 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap execution seed changed",
@@ -2472,16 +2561,16 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
                 "moving-block bootstrap union is nonfinite or reversed",
             ));
         }
-        publication.finish(Ok(SamplingAssumptionUnionResult {
+        Ok(SamplingAssumptionUnionResult {
             original_lower,
             original_upper,
             union_lower,
             union_upper,
             level: self.request.level,
-            calibration: self.unit_calibration(),
+            calibration,
             chain_identities,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Exact moving-block-design and fixed-chain coordinate for a prospective
@@ -2500,7 +2589,8 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
         StratifiedMovingBlockSamplingAssumptionCalibrationCandidate,
         SamplingAssumptionUnionError,
     > {
-        let result = self.execute(ctx)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        let result = self.compute(ctx, self.unit_calibration())?;
         let mut template = self.request.original.clone();
         for source in &mut template.sources {
             if source.representation == "draws" {
@@ -2543,7 +2633,10 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
             0.0,
         )
         .with_validation("none");
-        Ok(StratifiedMovingBlockSamplingAssumptionCalibrationCandidate { result, basis })
+        publication.finish(Ok(StratifiedMovingBlockSamplingAssumptionCalibrationCandidate {
+            result,
+            basis,
+        }))
     }
 
     /// Seal the raw rows, moving-block schedule and complete result for replay.
@@ -2555,7 +2648,8 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
         result: &SamplingAssumptionUnionResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
-        if fingerprint(&self.execute(ctx)?) != fingerprint(result) {
+        drop(gate_program(ctx, self).map_err(support_refusal)?);
+        if fingerprint(&recompute_union(self, ctx, Self::compute)?) != fingerprint(result) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap result changed",
             ));
@@ -2608,8 +2702,9 @@ pub fn consume_stratified_moving_block_sampling_assumption_union(
             "recompiled moving-block bootstrap program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if fingerprint(&live) != wire.result_fingerprint {
+    let live =
+        recompute_union(&plan, ctx, CompiledStratifiedMovingBlockSamplingAssumptionUnion::compute)?;
+    if !matches_archive_fingerprint(&live, wire.result_fingerprint) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap result differs on replay",
         ));
@@ -2796,7 +2891,7 @@ pub fn compile_panel_block_sampling_assumption_union(
     };
     let lowered = Arc::new(
         StandaloneCompositionLoweredParts {
-            cell: ProgramCell::MovingBlockSamplingAssumptionUnion,
+            cell: ProgramCell::PanelBlockSamplingAssumptionUnion,
             scientific,
             identification,
             statistical,
@@ -2857,6 +2952,14 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        publication.finish(self.compute(ctx, self.unit_calibration()))
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap execution seed changed",
@@ -2901,16 +3004,16 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
                 "moving-block bootstrap union is nonfinite or reversed",
             ));
         }
-        publication.finish(Ok(SamplingAssumptionUnionResult {
+        Ok(SamplingAssumptionUnionResult {
             original_lower,
             original_upper,
             union_lower,
             union_upper,
             level: self.request.level,
-            calibration: self.unit_calibration(),
+            calibration,
             chain_identities,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Exact moving-block-design and fixed-chain coordinate for a prospective
@@ -2927,7 +3030,8 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
         ctx: &ExecutionContext,
     ) -> Result<PanelBlockSamplingAssumptionCalibrationCandidate, SamplingAssumptionUnionError>
     {
-        let result = self.execute(ctx)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
+        let result = self.compute(ctx, self.unit_calibration())?;
         let mut template = self.request.original.clone();
         for source in &mut template.sources {
             if source.representation == "draws" {
@@ -2970,7 +3074,7 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
             0.0,
         )
         .with_validation("none");
-        Ok(PanelBlockSamplingAssumptionCalibrationCandidate { result, basis })
+        publication.finish(Ok(PanelBlockSamplingAssumptionCalibrationCandidate { result, basis }))
     }
 
     /// Seal the raw rows, moving-block schedule and complete result for replay.
@@ -2982,7 +3086,8 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
         result: &SamplingAssumptionUnionResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, SamplingAssumptionUnionError> {
-        if fingerprint(&self.execute(ctx)?) != fingerprint(result) {
+        drop(gate_program(ctx, self).map_err(support_refusal)?);
+        if fingerprint(&recompute_union(self, ctx, Self::compute)?) != fingerprint(result) {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap result changed",
             ));
@@ -3035,8 +3140,8 @@ pub fn consume_panel_block_sampling_assumption_union(
             "recompiled moving-block bootstrap program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if fingerprint(&live) != wire.result_fingerprint {
+    let live = recompute_union(&plan, ctx, CompiledPanelBlockSamplingAssumptionUnion::compute)?;
+    if !matches_archive_fingerprint(&live, wire.result_fingerprint) {
         return Err(SamplingAssumptionUnionError::Invalid(
             "moving-block bootstrap result differs on replay",
         ));
@@ -3426,6 +3531,13 @@ mod tests {
         assert!(indices[..20].iter().all(|&i| i < 20));
         assert!(indices[20..].iter().all(|&i| i >= 20));
         let candidate = plan.calibration_candidate(&ctx).unwrap();
+        let live = plan.execute(&ctx).expect("the exact resampling publisher");
+        // The declared rows form the arithmetic progression 0, 1/n, …, (n - 1)/n.
+        // The fixed bias range [0, 1] shifts the upper endpoint by one.
+        let expected_lower = 39.0 / 80.0;
+        assert!((live.original_lower - expected_lower).abs() < 1e-12);
+        assert!((live.original_upper - (expected_lower + 1.0)).abs() < 1e-12);
+        assert_eq!(fingerprint(&live), fingerprint(&candidate.result));
         assert_eq!(candidate.result.calibration, "not_measured");
         assert_eq!(candidate.result.chain_identities.len(), 101);
         assert_eq!(
@@ -3483,6 +3595,13 @@ mod tests {
             );
         }
         let candidate = plan.calibration_candidate(&ctx).unwrap();
+        let live = plan.execute(&ctx).expect("the exact resampling publisher");
+        // The declared rows form the arithmetic progression 0, 1/n, …, (n - 1)/n.
+        // The fixed bias range [0, 1] shifts the upper endpoint by one.
+        let expected_lower = 199.0 / 400.0;
+        assert!((live.original_lower - expected_lower).abs() < 1e-12);
+        assert!((live.original_upper - (expected_lower + 1.0)).abs() < 1e-12);
+        assert_eq!(fingerprint(&live), fingerprint(&candidate.result));
         assert_eq!(candidate.result.calibration, "not_measured");
         assert_eq!(candidate.result.chain_identities.len(), 101);
         assert_eq!(
@@ -3539,6 +3658,13 @@ mod tests {
             }
         }
         let candidate = plan.calibration_candidate(&ctx).unwrap();
+        let live = plan.execute(&ctx).expect("the exact resampling publisher");
+        // The declared rows form the arithmetic progression 0, 1/n, …, (n - 1)/n.
+        // The fixed bias range [0, 1] shifts the upper endpoint by one.
+        let expected_lower = 39.0 / 80.0;
+        assert!((live.original_lower - expected_lower).abs() < 1e-12);
+        assert!((live.original_upper - (expected_lower + 1.0)).abs() < 1e-12);
+        assert_eq!(fingerprint(&live), fingerprint(&candidate.result));
         assert_eq!(candidate.result.calibration, "not_measured");
         assert_eq!(candidate.result.chain_identities.len(), 101);
         assert_eq!(
@@ -3661,6 +3787,15 @@ mod tests {
         let artifact = plan.export(&result, &ctx).expect("portable union artifact");
         let replay = consume_sampling_assumption_union(&artifact, plan.lowered().identity(), &ctx)
             .expect("independent whole-chain replay");
+        assert_eq!(fingerprint(&replay), fingerprint(&result));
+        let mut historical: SamplingAssumptionUnionWire =
+            antecedent_io::from_cbor(&artifact).unwrap();
+        historical.result_fingerprint = fingerprint_with_status(&result, "calibrated");
+        let historical = antecedent_io::to_cbor(&historical).unwrap();
+        let replay =
+            consume_sampling_assumption_union(&historical, plan.lowered().identity(), &ctx)
+                .expect("historical standing does not interfere with replay");
+        assert_eq!(replay.calibration, "not_measured");
         assert_eq!(fingerprint(&replay), fingerprint(&result));
     }
 }

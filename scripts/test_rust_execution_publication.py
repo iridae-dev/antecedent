@@ -3,7 +3,9 @@
 from pathlib import Path
 import unittest
 
-from rust_execution_audit import _forward, _gated_output, borrowed_publication, _supplied_output
+from rust_execution_audit import (
+    _forward, _gated_output, borrowed_publication, _supplied_output, _supplied_preparation,
+)
 
 
 class IndependentPublicationTests(unittest.TestCase):
@@ -28,6 +30,24 @@ class ForwardedValueTests(unittest.TestCase):
         self.assertIsNone(_forward("self.run(ctx).map(transform)"))
         self.assertIsNone(_forward("self.run(ctx)?.point"))
         self.assertIsNone(_forward("if enabled { self.run(ctx) } else { self.sibling(ctx) }"))
+
+
+class SuppliedPreparationTests(unittest.TestCase):
+    def test_preparation_retains_only_its_checked_lowering(self):
+        root = Path(__file__).resolve().parents[1]
+        source = """
+            use crate::analysis::supplied_terminal::{TerminalSpec, compiled_terminal, lower};
+            compiled_terminal! { CompiledAnswer { request: Request } }
+        """
+        result = "core::result::Result<antecedent::analysis::CompiledAnswer, Error>"
+        body = "let lowered = lower(TerminalSpec { cell })?; Ok(CompiledAnswer { lowered, request })"
+        self.assertIsNotNone(_supplied_preparation(root, body, source, result))
+        self.assertIsNone(_supplied_preparation(
+            root, body.replace("lowered, request", "lowered: sibling, request"), source, result,
+        ))
+        self.assertIsNone(_supplied_preparation(
+            root, body.replace("let lowered", "other.execute(ctx)?; let lowered"), source, result,
+        ))
 
 
 class GatePublicationTests(unittest.TestCase):

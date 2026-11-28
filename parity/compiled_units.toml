@@ -820,6 +820,24 @@ unit = "composition.sampling_assumption_union"
 entry = { rust = "crates/antecedent/src/analysis/sampling_assumption_union.rs", python = "python/antecedent/sampling_assumption_union.py" }
 
 [[route]]
+lowering = "StratifiedClusterSamplingAssumptionUnion"
+unit_kind = "capability"
+unit = "composition.sampling_assumption_union.stratified_cluster"
+entry = { rust = "crates/antecedent/src/analysis/sampling_assumption_union.rs", python = "python/antecedent/sampling_assumption_union.py" }
+
+[[route]]
+lowering = "StratifiedMovingBlockSamplingAssumptionUnion"
+unit_kind = "capability"
+unit = "composition.sampling_assumption_union.stratified_moving_block"
+entry = { rust = "crates/antecedent/src/analysis/sampling_assumption_union.rs", python = "python/antecedent/sampling_assumption_union.py" }
+
+[[route]]
+lowering = "PanelBlockSamplingAssumptionUnion"
+unit_kind = "capability"
+unit = "composition.sampling_assumption_union.panel_block"
+entry = { rust = "crates/antecedent/src/analysis/sampling_assumption_union.rs", python = "python/antecedent/sampling_assumption_union.py" }
+
+[[route]]
 lowering = "PropagationChain"
 unit_kind = "capability"
 unit = "composition.propagation_chain"

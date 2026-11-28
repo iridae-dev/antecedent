@@ -121,6 +121,24 @@ const PINNED: &[(C, R, &str, F)] = &[
         "MovingBlockSamplingAssumptionUnion",
         F::PropagationChain,
     ),
+    (
+        C::StratifiedClusterSamplingAssumptionUnion,
+        R::StratifiedClusterSamplingAssumptionUnion,
+        "StratifiedClusterSamplingAssumptionUnion",
+        F::PropagationChain,
+    ),
+    (
+        C::StratifiedMovingBlockSamplingAssumptionUnion,
+        R::StratifiedMovingBlockSamplingAssumptionUnion,
+        "StratifiedMovingBlockSamplingAssumptionUnion",
+        F::PropagationChain,
+    ),
+    (
+        C::PanelBlockSamplingAssumptionUnion,
+        R::PanelBlockSamplingAssumptionUnion,
+        "PanelBlockSamplingAssumptionUnion",
+        F::PropagationChain,
+    ),
     (C::PolicySubsampling, R::PolicySubsampling, "PolicySubsampling", F::DesignBased),
     (
         C::SequentialPolicyReliability,
