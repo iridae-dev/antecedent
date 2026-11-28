@@ -263,6 +263,12 @@ pub(crate) fn require_program_unscoped(
 pub(crate) struct UnitPublication(UnitDecision);
 
 impl UnitPublication {
+    /// An endpoint that only returns an externally attested product requires actual support.
+    pub(crate) fn when_supported(key: &SupportKey<'_>) -> Option<Self> {
+        let decision = decide(key);
+        (decision.status == CellStatus::Supported).then_some(Self(decision))
+    }
+
     pub(crate) const fn decision(&self) -> &UnitDecision {
         &self.0
     }
@@ -408,6 +414,10 @@ mod tests {
         let decision = decide(&SupportKey::Unit(UnitId::new("no.such.unit")));
         assert_eq!(decision.status, CellStatus::NotSupported);
         assert_eq!(decision.missing_evidence, vec!["no.such.unit"]);
+        assert!(
+            UnitPublication::when_supported(&SupportKey::Unit(UnitId::new("no.such.unit")))
+                .is_none()
+        );
     }
 
     #[test]

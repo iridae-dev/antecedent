@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     CAPABILITY, COUNT_INTERVAL, EventError, EventHistory, EventSource, EventWindow, HawkesFitSpec,
     HawkesParameters, PreparedEventForecast, PreparedKernel, admit, digest, hawkes, history_bytes,
-    release_supported, validate_budget,
+    validate_budget,
 };
 
 /// One nonoverlapping forecast evaluated using only evidence before its cutoff.
@@ -210,19 +210,22 @@ impl PreparedEventForecast {
         kind: usize,
         ctx: &ExecutionContext,
     ) -> Result<PublishedCountInterval, EventError> {
-        if !release_supported(COUNT_INTERVAL) {
-            return Err(EventError::IntervalUnmeasured);
-        }
+        use crate::support::unit::{SupportKey, UnitId, UnitPublication};
+        let publication =
+            UnitPublication::when_supported(&SupportKey::Unit(UnitId::new(COUNT_INTERVAL)))
+                .ok_or(EventError::IntervalUnmeasured)?;
         let candidate = self.count_coverage_candidate(kind, ctx)?;
         let slot = calibration_slot(&CalibrationBasisWire::from(&candidate.basis));
         if slot.status != antecedent_io_core::contract_section::CalibrationStatus::Calibrated {
             return Err(EventError::IntervalUnmeasured);
         }
-        Ok(PublishedCountInterval {
+        let output = PublishedCountInterval {
             program: candidate.program,
             bounds: candidate.bounds,
             calibration: slot,
-        })
+        };
+        publication.returned_interval(&candidate.basis.interval_method);
+        Ok(output)
     }
 }
 
