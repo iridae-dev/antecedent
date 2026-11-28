@@ -23645,7 +23645,7 @@ gates = ["inventory", "named"]
 id = "engineering-crates-antecedent-src-support-matrix-data-rs"
 crate = "antecedent"
 cargo_target = "lib"
-path = "crates/antecedent/src/support/matrix_data.rs"
+path = "crates/antecedent/src/support/matrix_data/snapshot.rs"
 gates = ["inventory", "named"]
 
 [[test]]

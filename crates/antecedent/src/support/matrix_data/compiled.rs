@@ -1,0 +1,61 @@
+//! Allocation-free admission using the generated matrix and a sorted index.
+
+use super::{NaRule, SupportedCell};
+
+struct MatrixRow {
+    cell: SupportedCell,
+    candidate: bool,
+}
+
+struct MatrixStanding {
+    admitted: bool,
+    earning: bool,
+    missing: &'static [&'static str],
+}
+
+impl MatrixStanding {
+    const fn admitted(&self) -> bool {
+        if cfg!(antecedent_earning_candidate) { self.earning } else { self.admitted }
+    }
+}
+
+include!("../../../data/matrix_admission.rs");
+
+pub(in crate::support) const fn na_rules() -> &'static [NaRule] {
+    COMPILED_NA
+}
+
+pub(in crate::support) const fn closed_rules() -> &'static [NaRule] {
+    COMPILED_CLOSED
+}
+
+pub(in crate::support) const fn supported() -> &'static [SupportedCell] {
+    PUBLISHED
+}
+
+fn coordinate(row: &SupportedCell) -> [&'static str; 5] {
+    [row.query, row.graph_class, row.structure, row.inference, row.validation]
+}
+
+fn row_index(key: [&str; 5]) -> Option<usize> {
+    COORDINATE_ORDER
+        .binary_search_by(|&i| coordinate(&MATRIX_ROWS[i].cell).cmp(&key))
+        .ok()
+        .map(|i| COORDINATE_ORDER[i])
+}
+
+pub(in crate::support) fn supported_cell(key: [&str; 5]) -> Option<&'static SupportedCell> {
+    let index = row_index(key)?;
+    STANDING[index].admitted().then_some(&MATRIX_ROWS[index].cell)
+}
+
+pub(in crate::support) fn is_candidate(key: [&str; 5]) -> bool {
+    row_index(key).is_some_and(|index| MATRIX_ROWS[index].candidate)
+}
+
+pub(in crate::support) fn missing_evidence(key: [&str; 5]) -> &'static [&'static str] {
+    row_index(key)
+        .map(|index| &STANDING[index])
+        .filter(|standing| !standing.admitted())
+        .map_or(&[], |standing| standing.missing)
+}

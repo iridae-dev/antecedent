@@ -52,6 +52,7 @@ python3 scripts/test_rust_source.py
 python3 scripts/test_rust_equivalence.py
 python3 scripts/test_calibration_build_cache.py
 python3 scripts/test_evidence_fingerprint.py
+python3 scripts/test_render_matrix_admission.py
 python3 scripts/test_calibration_status.py
 python3 scripts/test_calibration_readiness_parsing.py
 python3 scripts/selftest_cases.py calibration
