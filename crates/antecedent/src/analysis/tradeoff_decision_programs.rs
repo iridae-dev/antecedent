@@ -54,6 +54,7 @@ use antecedent_design::preference_evaluation::{
 use antecedent_stats::linear_program::LpOptions;
 
 use crate::analysis::claim_decision_programs::{ContractSource, SuppliedClaimSet};
+use crate::analysis::program_handle::CompiledProgramHandle;
 use crate::analysis::supplied_identity::{Canonical, Declaration, variant};
 pub use crate::analysis::supplied_terminal::TerminalError;
 use crate::analysis::supplied_terminal::{
@@ -384,8 +385,35 @@ fn record_needs_law(plan_id: &str) -> CausalError {
     )
 }
 
+/// Evaluate and seal the law under the same program as its live decision.
+fn record_on_law(
+    handle: &impl CompiledProgramHandle,
+    contract: &PreferenceContract,
+    measure: &Option<PreferenceMeasure>,
+    options: PreferenceEvaluationOptions,
+    source: &ContractSource,
+    ctx: &ExecutionContext,
+) -> Result<PreferenceDecisionArtifact, TerminalError<PreferenceArtifactError>> {
+    let ContractSource::Law(law) = source else {
+        return Err(TerminalError::Refused(record_needs_law(
+            &handle.lowered().scientific().plan_id,
+        )));
+    };
+    let (scoped, publication) = crate::analysis::supplied_terminal::enter(ctx, handle)?;
+    publication.finish(
+        PreferenceDecisionArtifact::evaluate_with_context(
+            contract.clone(),
+            law,
+            measure.clone(),
+            options,
+            &scoped,
+        )
+        .map_err(TerminalError::Kernel),
+    )
+}
+
 macro_rules! law_family {
-    ($name:ident, $route:expr, $plan:literal) => {
+    ($name:ident, $route:expr) => {
         impl $name {
             /// The declared contract.
             #[must_use]
@@ -434,46 +462,40 @@ macro_rules! law_family {
                 debug_assert_eq!(evaluation.route(), $route, "the family's route answered");
                 publication.finish(Ok(evaluation))
             }
-
-            /// Decide on the declared law and seal the decision with its contract, measure,
-            /// options and the law's digest, for export.
-            ///
-            /// # Errors
-            /// A grid of means (`route_not_supported`: a record binds joint draws); the
-            /// kernel's refusals, as the record's error; or the compiler's.
-            pub fn record(
-                &self,
-                ctx: &ExecutionContext,
-            ) -> Result<PreferenceDecisionArtifact, TerminalError<PreferenceArtifactError>> {
-                let ContractSource::Law(law) = &self.source else {
-                    return Err(TerminalError::Refused(record_needs_law($plan)));
-                };
-                let (scoped, publication) = self.enter(ctx)?;
-                publication.finish(
-                    PreferenceDecisionArtifact::evaluate_with_context(
-                        self.contract.clone(),
-                        law,
-                        self.measure.clone(),
-                        self.options,
-                        &scoped,
-                    )
-                    .map_err(TerminalError::Kernel),
-                )
-            }
         }
     };
 }
 
-law_family!(
-    CompiledTradeoffLawDecision,
-    PreferenceRoute::Exact,
-    "supplied.tradeoff_law_decision.v1"
-);
-law_family!(
-    CompiledTradeoffCertifiedLawDecision,
-    PreferenceRoute::Certified,
-    "supplied.tradeoff_certified_law_decision.v1"
-);
+law_family!(CompiledTradeoffLawDecision, PreferenceRoute::Exact);
+law_family!(CompiledTradeoffCertifiedLawDecision, PreferenceRoute::Certified);
+
+impl CompiledTradeoffLawDecision {
+    /// Decide on the declared law and seal the decision with its contract, measure,
+    /// options and the law's digest, for export.
+    ///
+    /// # Errors
+    /// A grid of means, a kernel refusal, or a compiler support refusal.
+    pub fn record(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PreferenceDecisionArtifact, TerminalError<PreferenceArtifactError>> {
+        record_on_law(self, &self.contract, &self.measure, self.options, &self.source, ctx)
+    }
+}
+
+impl CompiledTradeoffCertifiedLawDecision {
+    /// Decide on the declared law and seal the decision with its contract, measure,
+    /// options and the law's digest, for export.
+    ///
+    /// # Errors
+    /// A grid of means, a kernel refusal, or a compiler support refusal.
+    pub fn record(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PreferenceDecisionArtifact, TerminalError<PreferenceArtifactError>> {
+        record_on_law(self, &self.contract, &self.measure, self.options, &self.source, ctx)
+    }
+}
 
 impl CompiledTradeoffDecision {
     /// The route that answers the contract, and so the family it compiled to.
