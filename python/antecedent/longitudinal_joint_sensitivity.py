@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from typing import Any, Literal, cast
 
-from . import _native
+from . import _native, _retained
 from ._artifact_protocol import (
     ArtifactExpectation,
     ExportedArtifact,
@@ -238,13 +238,19 @@ def consume_longitudinal_joint_sensitivity(
     expected: str,
     expected_program: str,
     execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> LongitudinalSensitivityResult:
     """Recompute a portable result from its rows and retained seed."""
+    data = container_bytes(data)
+    _retained.admit(
+        data, retained_identity, "consume_longitudinal_joint_sensitivity", "consume_longitudinal_joint_sensitivity",
+        bound=True,
+    )
     policy = resolve_execution(execution)
     handle = _checked(
         policy._call(
             _native.longitudinal_joint_sensitivity_consume,
-            container_bytes(data),
+            data,
             expected,
             expected_program,
             **_controls(policy),

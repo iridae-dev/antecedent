@@ -88,3 +88,15 @@ log). A standard-library call with no Aeneas model goes in its own function, tra
 opaque (`--opaque`) and modelled by hand in `Extracted/<Kernel>/FunsExternal.lean`, which
 `extract.sh` keeps across retranslation; the model is a trusted item of the record.
 `EXTRACT_ONLY=<Kernel>` retranslates one kernel.
+
+## Retained artifact admission
+
+Rust callers can use `antecedent::io::load_retained_artifact` with a facade decoder and
+the independently saved identity of the original bytes. The binding refusal and the
+decoder's refusal have separate variants. The loader's semantic expectations still
+apply. The facade compatibility inventory lists older direct entry points that accept
+bytes without this binding. The scanner checks additions against that inventory.
+
+The Python semantic consumers take `retained_identity=` for the original container.
+A claim, program, or result expectation continues to be checked separately. Retain the
+container identity when the artifact is produced or first stored.

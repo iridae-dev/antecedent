@@ -101,6 +101,11 @@ fn site_temporal_policy_dynamic() {
         let policy = TemporalPolicy::dynamic(DynamicRuleId::from_raw(1), items.to_vec());
         Some(digest(&policy))
     });
+    let rule = DynamicRuleId::from_raw(1);
+    let direct = TemporalPolicy::Dynamic { rule, active_at: [5, 0, 2, 5].into() };
+    let canonical = TemporalPolicy::dynamic(rule, [0, 2, 5]);
+    assert!(direct.validate().is_err());
+    assert_eq!(digest(&direct), digest(&canonical));
 }
 
 /// Values are bit-exact and variant-tagged: two values share bytes only when they are equal

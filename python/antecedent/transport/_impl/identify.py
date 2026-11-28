@@ -625,6 +625,7 @@ def replay_z_transport_proposal(
     max_steps: int = 100_000,
     max_depth: int = 256,
     execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> TransportConsumption:
     """Independently replay a portable hypothetical zTR study proposal.
 
@@ -632,6 +633,9 @@ def replay_z_transport_proposal(
     before the hypothetical proof is rebound.
     """
     artifact = container_bytes(artifact)
+    _retained.admit(
+        artifact, retained_identity, "replay_z_transport_proposal", "replay_z_transport_proposal"
+    )
     if not isinstance(artifact, bytes):
         raise CausalTypeError("proposal artifact must be bytes")
     call_native(

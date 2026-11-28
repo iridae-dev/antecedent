@@ -6,7 +6,7 @@ import json
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, TypeVar
 
-from . import _native
+from . import _native, _retained
 from ._artifact_protocol import (
     ArtifactExpectation,
     ExportedArtifact,
@@ -150,14 +150,20 @@ def consume_learned_rpcmci(
     *,
     expected_identity: str,
     execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> LearnedRpcmciArtifact:
     """Rebuild from the embedded series and seed under the caller's resource controls."""
+    data = container_bytes(data)
+    _retained.admit(
+        data, retained_identity, "consume_learned_rpcmci", "consume_learned_rpcmci",
+        bound=True,
+    )
     policy = resolve_execution(execution)
     return LearnedRpcmciArtifact(
         _checked(
             policy._call(
                 _native.learned_rpcmci_consume,
-                container_bytes(data),
+                data,
                 expected_identity,
                 **native_controls(
                     policy, threads="threads", cancel="cancel", memory="memory_bytes"

@@ -397,8 +397,11 @@ impl CanonicalEncode for TemporalPolicy {
                 writer.word(2).word(i32_bits(*from)).word(i32_bits(*until));
             }
             Self::Dynamic { rule, active_at } => {
-                writer.word(3).word(u64::from(rule.raw())).word(count(active_at.len()));
-                for step in active_at.as_ref() {
+                let mut offsets = active_at.to_vec();
+                offsets.sort_unstable();
+                offsets.dedup();
+                writer.word(3).word(u64::from(rule.raw())).word(count(offsets.len()));
+                for step in &offsets {
                     writer.word(i32_bits(*step));
                 }
             }

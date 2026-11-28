@@ -498,7 +498,10 @@ fn premises_not_canonical(premises: &[Arc<str>]) -> bool {
 fn write_binding(writer: &mut CanonicalWriter, binding: &EvidenceBinding) {
     binding.quantity.write_canonical(writer);
     writer.text(&binding.world.world_id).text(&binding.world.time_id);
-    writer.texts(binding.premises.as_ref());
+    let mut premises: Vec<&str> = binding.premises.iter().map(AsRef::as_ref).collect();
+    premises.sort_unstable();
+    premises.dedup();
+    writer.texts(&premises);
     writer
         .opt_text(binding.origins.source.as_deref())
         .opt_text(binding.origins.selection.as_deref())

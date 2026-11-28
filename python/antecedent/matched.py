@@ -37,6 +37,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from . import _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -265,6 +266,7 @@ def replay_matched_case_control(
     expected_identity: str | None = None,
     max_rows: int = _MAX_REPLAY_ROWS,
     execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> MatchedCaseControlResult:
     """Re-derive an exported result from its stored sufficient statistic.
 
@@ -279,6 +281,10 @@ def replay_matched_case_control(
         container_bytes(artifact)
         if isinstance(artifact, (bytes, bytearray, memoryview, ExportedArtifact))
         else artifact
+    )
+    _retained.admit(
+        artifact, retained_identity, "replay_matched_case_control", "replay_matched_case_control",
+        bound=expected_identity is not None,
     )
     try:
         body = json.loads(artifact)

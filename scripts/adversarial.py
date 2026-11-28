@@ -34,6 +34,7 @@ import re
 import signal
 import subprocess
 import sys
+from functools import cache
 from pathlib import Path
 
 from _repo import REPO_ROOT, load_toml
@@ -56,12 +57,15 @@ def load(root: Path) -> dict:
     return load_toml(root / CAMPAIGN)
 
 
-def _declared(root: Path, runner: str, name: str) -> bool:
+@cache
+def _case_files(root: Path, runner: str, name: str) -> tuple[Path, ...]:
     if runner in LEAN_MODULES:
-        return (root / LEAN_MODULES[runner] / (name.replace(".", "/") + ".lean")).is_file()
+        path = root / LEAN_MODULES[runner] / (name.replace(".", "/") + ".lean")
+        return (path,) if path.is_file() else ()
     directory, pattern, regex = SOURCES[runner]
     rx = re.compile(regex.format(name=re.escape(name)), re.S)
-    return any(rx.search(p.read_text(encoding="utf-8")) for p in (root / directory).glob(pattern))
+    return tuple(path for path in sorted((root / directory).glob(pattern))
+                 if rx.search(path.read_text(encoding="utf-8")))
 
 
 def validate(root: Path, campaign: dict) -> list[str]:
@@ -76,7 +80,7 @@ def validate(root: Path, campaign: dict) -> list[str]:
             errors.append(f"{case['id']}: kind must be one of {sorted(KINDS)}")
         if case.get("runner") not in runners:
             errors.append(f"{case['id']}: unknown runner {case.get('runner')!r}")
-        elif not _declared(root, case["runner"], case["test"]):
+        elif not _case_files(root, case["runner"], case["test"]):
             errors.append(f"{case['id']}: test {case['test']} is not declared for runner {case['runner']}")
     for kind in ("preserving", "changing", "invalid"):
         if not any(c.get("kind") == kind for c in cases):
@@ -116,11 +120,14 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> di
             result[name] = {"ok": "passed", "FAILED": "failed"}.get(m.group(1), "not run") if m else "not run"
         elif runner == "python":
             m = re.search(rf"^(PASSED|FAILED|ERROR|SKIPPED)\S* \S*::{re.escape(name)}\b", output, re.M)
-            result[name] = {"PASSED": "passed", "FAILED": "failed", "ERROR": "failed"}.get(
+            result[name] = {"PASSED": "passed", "FAILED": "failed"}.get(
                 m.group(1), "not run") if m else "not run"
         elif runner == "kani":
-            m = re.search(rf"Checking harness (?:\S+::)?{re.escape(name)}\.\.\..*?VERIFICATION:- (SUCCESSFUL|FAILED)",
-                          output, re.S)
+            m = re.search(
+                rf"Checking harness (?:\S+::)?{re.escape(name)}\.\.\."
+                r"(?:(?!Checking harness).)*?VERIFICATION:- (SUCCESSFUL|FAILED)",
+                output, re.S,
+            )
             result[name] = {"SUCCESSFUL": "passed", "FAILED": "failed"}[m.group(1)] if m else "not run"
         else:  # a Lean build checks every module or fails
             module = re.escape(name.replace(".", "/") + ".lean")
@@ -147,6 +154,16 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None) -> dict[
         # A runner with `case_args` runs one invocation per case (a Kani harness each, under the
         # runner's `timeout`); otherwise one invocation runs every case of the runner.
         groups = [[case] for case in cases] if "case_args" in spec else [cases]
+        if runner == "rust" and only is not None:
+            # A mutation needs only its designated integration binaries.
+            by_target: dict[str, list[dict]] = {}
+            for case in cases:
+                for path in _case_files(root, runner, case["test"]):
+                    by_target.setdefault(path.stem, []).append(case)
+            for target, target_cases in by_target.items():
+                target_spec = {**spec, "command": spec["command"] + ["--test", target]}
+                outcomes.update(_run_group(root, runner, target_spec, target_cases))
+            continue
         for group in groups:
             outcomes.update(_run_group(root, runner, spec, group))
     return outcomes
@@ -169,6 +186,9 @@ def prepare(root: Path, runner: str) -> bool:
         if runner == "aeneas":
             if not setup(["bash", "formal/rust/extract.sh"], root):
                 return False
+            if not (directory / ".lake/build/bin/cache").exists():
+                if not setup(["lake", "exe", "cache", "get"], directory):
+                    return False
             commands = [["lake", "build", "AntecedentRust.Extracted.Standing.Funs",
                          "AntecedentRust.Extracted.Transform.Funs",
                          "AntecedentRust.Extracted.Revalidation.Funs",

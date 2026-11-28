@@ -184,9 +184,13 @@ def _consume_response_grid(
     max_support_rows: int = 1_000_000,
     memory_bytes: int | None = None,
     cancel: Any = None,
+    retained_identity: str | None = None,
 ) -> _PreparedEngine[TransportResponseGrid]:
     """Verify a grid without fetching, fitting, or rebuilding raw samples."""
     artifact = container_bytes(artifact)
+    _retained.admit(
+        artifact, retained_identity, "_consume_response_grid", "_consume_response_grid"
+    )
     from ... import _native
     from ...estimation import _Controls, _PreparedEngine
 
@@ -228,6 +232,7 @@ def consume_response_grid(
     def consume() -> Any:
         return _consume_response_grid(
             artifact,
+            retained_identity=_retained.ADMITTED,
             max_operations=limits.max_operations,
             max_depth=limits.max_depth,
             max_support_rows=limits.max_support_rows,

@@ -503,8 +503,8 @@ checks = ["unit:crates/antecedent-contract/src/evidence_envelope.rs::site_write_
 [[sites.collections]]
 name = "premises"
 class = "set"
-canonical = "written in stored order via texts(); construction/validation requires strictly increasing (sorted and distinct) premises (premises_not_canonical)"
-concern = "write_binding trusts the caller-sorted invariant; an envelope built bypassing validation would hash order-dependently"
+canonical = "premises sorted and deduplicated at the identity boundary; validation requires strictly increasing premises"
+concern = ""
 
 [[sites]]
 id = "contract.evidence_ledger.ledger.EvidenceLedger.account"
@@ -654,8 +654,8 @@ checks = ["adversarial:identity_sites.contract.source_declaration_observation_ro
 [[sites.collections]]
 name = "observation rows"
 class = "set"
-canonical = "written in stored order, relying on canonical_source having sorted and rejected duplicates; Undeclared vs Declared([]) are distinct words"
-concern = "identity() itself does not sort: correctness depends on every caller going through canonical_source"
+canonical = "row ids sorted and deduplicated before encoding; Undeclared vs Declared([]) are distinct words"
+concern = ""
 
 [[sites]]
 id = "contract.evidence_ledger.source.TransportIdentity.encode"
@@ -992,8 +992,8 @@ checks = ["unit:crates/antecedent-contract/src/quantity.rs::site_scientific_quan
 [[sites.collections]]
 name = "conditioning"
 class = "set"
-canonical = "written in stored order; validate() requires strictly increasing variable_id (sorted, distinct)"
-concern = "write_canonical trusts the validated invariant; unvalidated quantities hash order-dependently; sort key is variable_id only (two conditions on one variable are refused)"
+canonical = "sorted and deduplicated by (variable_id, value_id) before encoding; validation requires strictly increasing variable_id"
+concern = ""
 
 [[sites]]
 id = "contract.rewrite_legality.frame.FrameLedger.fingerprint"
@@ -1123,8 +1123,8 @@ note = "Set of offsets: TemporalPolicy::dynamic sorts and deduplicates, and vali
 [[sites.collections]]
 name = "active_at"
 class = "set"
-canonical = "sort_unstable + dedup (explicit) in the constructor only"
-concern = "The Dynamic variant is public and validate() only requires non-empty, so a directly built Dynamic with unsorted or repeated offsets reaches the bytes in caller order (and breaks binary_search)."
+canonical = "sort_unstable + dedup in the constructor and at the identity boundary"
+concern = "Validation refuses an empty, unsorted, or repeated schedule before execution."
 
 [[sites]]
 id = "core.query.association.AssociationQuery.encode"
@@ -1308,8 +1308,8 @@ note = "Fixed: edges sort by (from, to, probability bits); validation refuses a 
 [[sites.collections]]
 name = "edges"
 class = "set"
-canonical = "to_vec + sort_by_key (from.raw, to.raw); probability written per edge"
-concern = "Sort key is not the whole element: two edges with the same (from, to) and different p keep caller order (stable sort) and reach the bytes. is_valid_over rejects duplicates but encode does not call it."
+canonical = "to_vec + sort_by_key (from.raw, to.raw, probability bits); probability written per edge"
+concern = "Repeated endpoint pairs are refused by is_valid_over."
 [[sites.collections]]
 name = "soft_tiers"
 class = "ordered"
@@ -3991,9 +3991,9 @@ checks = ["unit:crates/antecedent-io-core/src/observation_query_artifact.rs::sit
 note = "Fixed (canonical form v2): assignment lists sorted and exact repeats written once; the evaluator refuses one variable with two levels, so no sealed artifact carried a repeat."
 [[sites.collections]]
 name = "observed / interventions / assignment / background (all query variants and RedrawTargetWire)"
-class = "multiset"
-canonical = "Vec<(String, level|bits)> sort() on the whole pair; no dedup"
-concern = "set meaning (an assignment) but a repeated (variable, level) is kept and changes the digest, and one variable with two levels is not rejected in this module; check_query_bounds does not test for it either"
+class = "set"
+canonical = "sort and dedup whole assignment pairs in v2; replay checks the legacy ordered encoding separately"
+concern = ""
 [[sites.collections]]
 name = "measured (JointMeasuredOutcome)"
 class = "set"

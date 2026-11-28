@@ -100,8 +100,9 @@ impl ScientificQuantity {
         ] {
             let _ = write!(result, "{}:{field}", field.len());
         }
-        let _ = write!(result, "{}:", self.conditioning.len());
-        for condition in &self.conditioning {
+        let conditions = self.canonical_conditions();
+        let _ = write!(result, "{}:", conditions.len());
+        for condition in conditions {
             for field in [&condition.variable_id, &condition.value_id] {
                 let _ = write!(result, "{}:{field}", field.len());
             }
@@ -109,10 +110,20 @@ impl ScientificQuantity {
         result
     }
 
+    fn canonical_conditions(&self) -> Vec<&QuantityCondition> {
+        let mut conditions: Vec<_> = self.conditioning.iter().collect();
+        conditions.sort_unstable_by(|left, right| {
+            (&left.variable_id, &left.value_id).cmp(&(&right.variable_id, &right.value_id))
+        });
+        conditions.dedup();
+        conditions
+    }
+
     /// Write every identity field into `stream`: each id as text, the role as a tag word
     /// (never its `Debug` name, so a derive change cannot move a digest), the horizon, then
     /// the conditioning count and each condition.
     pub fn write_canonical(&self, stream: &mut antecedent_core::identity::CanonicalWriter) {
+        let conditions = self.canonical_conditions();
         stream
             .text(&self.variable_id)
             .text(&self.variable_name)
@@ -130,8 +141,8 @@ impl ScientificQuantity {
                 QuantityRole::Utility => 6,
             })
             .word(u64::from(self.horizon))
-            .word(self.conditioning.len() as u64);
-        for condition in &self.conditioning {
+            .word(conditions.len() as u64);
+        for condition in conditions {
             stream.text(&condition.variable_id).text(&condition.value_id);
         }
     }
@@ -401,6 +412,13 @@ mod tests {
             q.conditioning = listed.to_vec();
             quantity_digest(&q)
         });
+        let mut direct = quantity();
+        direct.conditioning = conditions.to_vec();
+        let expected = direct.canonical_identity();
+        direct.conditioning.reverse();
+        direct.conditioning.push(conditions[0].clone());
+        assert!(direct.validate().is_err());
+        assert_eq!(direct.canonical_identity(), expected);
         let mut inputs = Vec::new();
         for units in ["kg", "kg:", ":kg", ""] {
             for transform in ["identity", "", "kgidentity"] {

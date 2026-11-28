@@ -28,6 +28,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
+from .. import _retained
 from .._artifact_protocol import artifact_consumer, container_bytes
 from .._columns import coerce_fields
 from .._native import plan_studies_stage as _plan_studies_stage
@@ -201,6 +202,7 @@ def replay_study_plan(
     max_operations: int = _MAX_OPERATIONS,
     max_depth: int = 24,
     execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> TransportConsumption:
     """Independently replay an exported study plan and return its immutable report.
 
@@ -218,6 +220,9 @@ def replay_study_plan(
     catalog to keep every stored base binding exactly.
     """
     artifact = container_bytes(artifact)
+    _retained.admit(
+        artifact, retained_identity, "replay_study_plan", "replay_study_plan"
+    )
     if not isinstance(artifact, bytes):
         raise CausalTypeError("artifact must be bytes")
     return TransportConsumption.from_checked_json(

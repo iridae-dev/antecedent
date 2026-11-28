@@ -129,12 +129,50 @@ impl SectionAccess {
     }
 }
 
+enum SeekableInput<R> {
+    Source(R),
+    Retained(Cursor<Vec<u8>>),
+}
+
+impl<R: Read> Read for SeekableInput<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Source(source) => source.read(buffer),
+            Self::Retained(bytes) => bytes.read(buffer),
+        }
+    }
+}
+
+impl<R: Seek> Seek for SeekableInput<R> {
+    fn seek(&mut self, position: SeekFrom) -> std::io::Result<u64> {
+        match self {
+            Self::Source(source) => source.seek(position),
+            Self::Retained(bytes) => bytes.seek(position),
+        }
+    }
+}
+
+pub(crate) fn read_bounded_artifact_input(
+    input: impl Read,
+    limits: &ContainerLimits,
+) -> Result<Vec<u8>, IoError> {
+    let cap = (limits.max_manifest_bytes as u64)
+        .saturating_add(limits.max_total_uncompressed_bytes)
+        .saturating_add(SEEK_FRAMING_ALLOWANCE);
+    let mut bytes = Vec::new();
+    input.take(cap.saturating_add(1)).read_to_end(&mut bytes).map_err(IoError::from)?;
+    if bytes.len() as u64 > cap {
+        return Err(IoError::TooLarge);
+    }
+    Ok(bytes)
+}
+
 /// Seekable selective reader: indexes sections without materializing payloads.
 pub struct ArtifactReader<R> {
     manifest: ArtifactManifest,
     index: Vec<SectionIndexEntry>,
     by_id: HashMap<String, usize>,
-    inner: R,
+    inner: SeekableInput<R>,
     stats: SectionLoadStats,
     loaded: Vec<bool>,
     /// Decompressed payloads, kept so a repeated load of a compressed section
@@ -159,7 +197,11 @@ impl<R: Read + Seek> ArtifactReader<R> {
     /// # Errors
     ///
     /// As [`Self::open_seek`]; a bound of `limits` exceeded is [`IoError::TooLarge`].
-    pub fn open_seek_with_limits(mut inner: R, limits: ContainerLimits) -> Result<Self, IoError> {
+    pub fn open_seek_with_limits(inner: R, limits: ContainerLimits) -> Result<Self, IoError> {
+        Self::from_input(SeekableInput::Source(inner), limits)
+    }
+
+    fn from_input(mut inner: SeekableInput<R>, limits: ContainerLimits) -> Result<Self, IoError> {
         let (manifest, index, mut stats) = index_seekable(&mut inner, &limits)?;
         stats.bytes_skipped = index.iter().map(|e| u64::from(e.on_wire_len)).sum();
         stats.sections_skipped = index.len() as u64;
@@ -173,7 +215,7 @@ impl<R: Read + Seek> ArtifactReader<R> {
     ///
     /// The bytes from the current position to the end of `inner` bind to `retained`
     /// ([`crate::retained_artifact::bind_retained_artifact`]) before the container is parsed;
-    /// the source is then rewound to where it was.
+    /// the reader then uses those same bytes.
     ///
     /// # Errors
     ///
@@ -190,7 +232,7 @@ impl<R: Read + Seek> ArtifactReader<R> {
     ///
     /// The bytes from the current position to the end of `inner` bind to `retained`
     /// ([`crate::retained_artifact::bind_retained_artifact`]) before the container is parsed;
-    /// the source is then rewound to where it was. A source longer than the container bounds
+    /// the reader then uses those same bytes. A source longer than the container bounds
     /// allow is [`IoError::TooLarge`] before it is hashed.
     ///
     /// # Errors
@@ -198,22 +240,13 @@ impl<R: Read + Seek> ArtifactReader<R> {
     /// As [`Self::open_seek_with_limits`], and `external_binding_mismatch` when the bytes are
     /// not the retained artifact.
     pub fn open_seek_with_limits_expecting(
-        mut inner: R,
+        inner: R,
         limits: ContainerLimits,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        let start = inner.stream_position().map_err(IoError::from)?;
-        let cap = (limits.max_manifest_bytes as u64)
-            .saturating_add(limits.max_total_uncompressed_bytes)
-            .saturating_add(SEEK_FRAMING_ALLOWANCE);
-        let mut bytes = Vec::new();
-        (&mut inner).take(cap.saturating_add(1)).read_to_end(&mut bytes).map_err(IoError::from)?;
-        if bytes.len() as u64 > cap {
-            return Err(IoError::TooLarge);
-        }
+        let bytes = read_bounded_artifact_input(inner, &limits)?;
         crate::retained_artifact::bind_retained_artifact(&bytes, retained)?;
-        inner.seek(SeekFrom::Start(start)).map_err(IoError::from)?;
-        Self::open_seek_with_limits(inner, limits)
+        Self::from_input(SeekableInput::Retained(Cursor::new(bytes)), limits)
     }
 
     /// Manifest (always available after open).
@@ -383,7 +416,7 @@ impl MappedArtifactReader {
         limits: ContainerLimits,
         retained: &crate::retained_artifact::RetainedArtifactIdentity,
     ) -> Result<Self, IoError> {
-        let bytes = std::fs::read(path.as_ref()).map_err(IoError::from)?;
+        let bytes = read_bounded_artifact_input(File::open(path).map_err(IoError::from)?, &limits)?;
         crate::retained_artifact::bind_retained_artifact(&bytes, retained)?;
         Self::from_backing(ArtifactBacking::OwnedVec(Arc::new(bytes)), limits)
     }
@@ -924,6 +957,28 @@ mod tests {
     }
 
     #[test]
+    fn retained_seek_reader_uses_the_bytes_it_bound() {
+        struct ReadOnce(Cursor<Vec<u8>>);
+        impl Read for ReadOnce {
+            fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+                self.0.read(buffer)
+            }
+        }
+        impl Seek for ReadOnce {
+            fn seek(&mut self, _: SeekFrom) -> std::io::Result<u64> {
+                Err(std::io::Error::other("this source cannot be reread"))
+            }
+        }
+
+        let mut bytes = Vec::new();
+        artifact_with_blob().write_to(&mut bytes).unwrap();
+        let retained = crate::retained_artifact::RetainedArtifactIdentity::of_bytes(&bytes);
+        let mut reader =
+            ArtifactReader::open_seek_expecting(ReadOnce(Cursor::new(bytes)), &retained).unwrap();
+        assert_eq!(reader.load_section("blob").unwrap().as_bytes().len(), 48 * 1024);
+    }
+
+    #[test]
     #[allow(
         unsafe_code,
         reason = "maps a temp file this test writes and never modifies while mapped"
@@ -962,7 +1017,7 @@ mod tests {
             .err(),
         );
 
-        // A seekable source is hashed from its current position and rewound before it is read.
+        // A seekable source is bound from its current position and the bound snapshot is read.
         let mut seek =
             ArtifactReader::open_seek_expecting(Cursor::new(written.clone()), &retained).unwrap();
         assert_eq!(seek.load_section("meta").unwrap().as_bytes(), b"meta");

@@ -412,8 +412,8 @@ pub fn decode_posterior_meta_from_path(
 
 /// As [`decode_posterior_meta_from_seek`], admitting only the artifact the consumer retained.
 ///
-/// The bytes from the current position of `r` are hashed as they are read. Only the metadata
-/// is materialized, and it is returned after the digest matches `retained`.
+/// The bytes from the current position of `r` are copied under the container limits and bound
+/// to `retained`. Only the metadata is decoded.
 ///
 /// # Errors
 ///
@@ -423,48 +423,17 @@ pub fn decode_posterior_meta_from_seek_expecting<R: std::io::Read + std::io::See
     r: R,
     retained: &crate::retained_artifact::RetainedArtifactIdentity,
 ) -> Result<CausalPosteriorWire, IoError> {
-    use std::io::Read;
-
-    use crate::container::ContainerLimits;
-    use crate::retained_artifact::{ARTIFACT_IDENTITY_DOMAIN, bind_retained_digest};
-
-    struct HashingReader<R> {
-        inner: R,
-        digest: blake3::Hasher,
-    }
-
-    impl<R: Read> Read for HashingReader<R> {
-        fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-            let n = self.inner.read(buffer)?;
-            self.digest.update(&buffer[..n]);
-            Ok(n)
-        }
-    }
-
-    let limits = ContainerLimits::default();
-    let cap = (limits.max_manifest_bytes as u64)
-        .saturating_add(limits.max_total_uncompressed_bytes)
-        .saturating_add(1 << 20);
-    let mut reader = HashingReader {
-        inner: r.take(cap.saturating_add(1)),
-        digest: blake3::Hasher::new_derive_key(ARTIFACT_IDENTITY_DOMAIN),
-    };
-    let metadata = read_selective_posterior_meta(&mut reader);
-    // Bind the entire presented input, including any bytes after the last declared section.
-    std::io::copy(&mut reader, &mut std::io::sink()).map_err(IoError::from)?;
-    if reader.inner.limit() == 0 {
-        return Err(IoError::TooLarge);
-    }
-    bind_retained_digest(
-        antecedent_core::SemanticDigest::from_bytes(*reader.digest.finalize().as_bytes()),
-        retained,
+    let bytes = crate::reader::read_bounded_artifact_input(
+        r,
+        &crate::container::ContainerLimits::default(),
     )?;
-    metadata
+    crate::retained_artifact::bind_retained_artifact(&bytes, retained)?;
+    read_selective_posterior_meta(bytes.as_slice())
 }
 
 /// As [`decode_posterior_meta_from_path`], admitting only the artifact the consumer retained.
 ///
-/// The whole file is hashed to bind it to `retained`, with only its metadata payload retained.
+/// The whole file is bounded and bound to `retained` before metadata decoding.
 ///
 /// # Errors
 ///
