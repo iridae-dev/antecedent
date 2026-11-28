@@ -274,6 +274,25 @@ class CapabilityGateTests(unittest.TestCase):
         problems, gaps = check(self.root, manifest, inventory, universe=[candidate])
         self.assertEqual((problems, gaps), ([], []))
 
+    def test_internal_rust_classifications_are_owned_by_the_facade_registry(self):
+        manifest, inventory = self.semantic_setup()
+        snapshot = "pub fn antecedent::helper()\n"
+        (self.root / "parity/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
+        inventory["items"] = rust_surface(snapshot)
+        registry = self.root / "parity/python_facade_surface.toml"
+        registry.write_text(
+            '[[entry]]\nrust="antecedent::helper"\nstatus="internal"\n'
+            'reason="Internal helper in the study journey."\n', encoding="utf-8",
+        )
+        self.assertEqual(check(self.root, manifest, inventory), ([], []))
+        journey = manifest["capability"][0]
+        journey["rust"] = ["antecedent::helper"]
+        journey["legacy_internal"] = ["antecedent::helper"]
+        self.assertEqual(check(self.root, manifest, inventory), ([], []))
+        registry.write_text("entry=[]\n", encoding="utf-8")
+        problems, _ = check(self.root, manifest, inventory)
+        self.assertTrue(any("no longer classified as internal" in item for item in problems))
+
     def test_a_rust_only_reason_row_is_not_a_gap(self):
         manifest, inventory = self.semantic_setup()
         universe = [{"id": "query:Absent", "names": ["Absent"]}]

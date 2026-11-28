@@ -227,6 +227,8 @@ def registry_problems(
                 problems.append(f"{rust}: bound row names no python entry")
             elif not index.resolves(python):
                 problems.append(f"{rust}: python entry {python} does not resolve under python/")
+        elif status in {"internal", "missing"} and not row.get("reason", "").strip():
+            problems.append(f"{rust}: {status} classification needs a reason")
     for rust in sorted(set(entries) - seen):
         problems.append(f"{rust}: public facade entry has no row in {REGISTRY.name}")
     return problems, counts
@@ -279,7 +281,8 @@ def self_test() -> int:
     assert explicit == {**entries, "antecedent::Plain": "type", "antecedent::Plain::run": "method"}
     index = PythonIndex(ROOT)
     rows = [
-        {"rust": "antecedent::PreparedThing", "kind": "type", "status": "internal"},
+        {"rust": "antecedent::PreparedThing", "kind": "type", "status": "internal",
+         "reason": "Constructed as part of a bound Python study."},
         {
             "rust": "antecedent::analysis::tier_diagnostics::read_tier_diagnostics",
             "kind": "fn",
@@ -293,9 +296,13 @@ def self_test() -> int:
     assert any("has no row" in p for p in problems), problems
     check = {"rust": "antecedent::Plain::run", "kind": "method", "status": "bound",
              "python": "antecedent.discovery.RPCMCI.run"}
-    typed = {"rust": "antecedent::Plain", "kind": "type", "status": "internal"}
+    typed = {"rust": "antecedent::Plain", "kind": "type", "status": "internal",
+             "reason": "An implementation detail of the bound journey."}
     problems, _ = registry_problems(explicit, [*rows, typed, check], index)
     assert not problems, problems
+    unexplained = {**typed, "reason": ""}
+    problems, _ = registry_problems(explicit, [*rows, unexplained, check], index)
+    assert any("internal classification needs a reason" in problem for problem in problems), problems
     check["rust"] = "antecedent::Plain::gone"
     problems, _ = registry_problems(explicit, [*rows, typed, check], index)
     assert any("gone: row names an entry" in problem for problem in problems), problems

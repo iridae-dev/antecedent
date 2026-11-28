@@ -534,7 +534,7 @@ def check(
     python_index = PythonIndex(root)
     registry = load_toml(root / "parity/python_facade_surface.toml")["entry"]
     internal = {row["rust"] for row in registry if row["status"] == "internal"}
-    seen, old_internal = set(), set()
+    seen = set()
     unit_ids = {unit["id"] for unit in universe or []}
     for cap in manifest.get("capability", []):
         label = cap.get("id", "")
@@ -547,7 +547,8 @@ def check(
         for legacy in cap.get("legacy_internal", []):
             if legacy not in cap.get("rust", []):
                 problems.append(f"{label}: old internal row not tied to its exact Rust symbol")
-        old_internal.update(cap.get("legacy_internal", []))
+            if legacy not in internal:
+                problems.append(f"{label}: {legacy} is no longer classified as internal")
         if not cap.get("owner") or not cap.get("behavior"):
             problems.append(f"{label}: missing concrete owner/behavior")
         # `rust` / `rust_types` are optional traceability pointers; when present they resolve.
@@ -603,10 +604,6 @@ def check(
                 problems.append(
                     f"{label}: missing semantic dimensions {sorted(required - delivered)}"
                 )
-    if old_internal != internal:
-        problems.append(
-            f"internal classifications not reconciled: missing={sorted(internal - old_internal)}, extra={sorted(old_internal - internal)}"
-        )
     if universe is not None:
         gaps.extend(semantic_gaps(root, manifest, universe))
     if complete:
