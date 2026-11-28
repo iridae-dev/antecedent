@@ -419,7 +419,7 @@ pub fn pit_available_for(kind: LawKind) -> bool {
 pub struct DistributionDrift {
     /// Always [`DIAGNOSTIC_LABEL`].
     pub label: &'static str,
-    /// Always [`diagnostic_calibration`]: no significance level is attached.
+    /// Calibration annotation of the distribution-drift unit.
     pub calibration: &'static str,
     /// Name of the route: `distribution_drift`.
     pub route: &'static str,
@@ -509,7 +509,9 @@ pub fn distribution_drift(
     }
     Ok(DistributionDrift {
         label: DIAGNOSTIC_LABEL,
-        calibration: diagnostic_calibration(),
+        calibration: antecedent_io_core::unit_calibration::capability(
+            "predictive_assessment.distribution_drift",
+        ),
         route: "distribution_drift",
         reference_cases: a.len(),
         comparison_cases: b.len(),

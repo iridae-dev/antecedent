@@ -192,7 +192,9 @@ pub(crate) fn difference(
         pairing: "paired_on_shared_observations",
         fit_overlap,
         label: super::calibration::DIAGNOSTIC_LABEL,
-        calibration: super::calibration::diagnostic_calibration(),
+        calibration: antecedent_io_core::unit_calibration::capability(
+            "predictive_assessment.score_differences",
+        ),
         interval: "not_reported",
     })
 }
