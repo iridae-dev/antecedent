@@ -122,6 +122,10 @@ impl ExecutedCyclicSystem {
         &self.report
     }
 
+    pub(super) fn into_report(self) -> CyclicExecutionReport {
+        Arc::unwrap_or_clone(self.report)
+    }
+
     pub(super) fn shared_report(&self) -> &Arc<CyclicExecutionReport> {
         &self.report
     }
@@ -276,6 +280,8 @@ impl PreparedStudy<CyclicPreparedState> {
         let publication =
             gate_program(ctx, &self.state).map_err(|refusal| unsupported(&refusal))?;
         let identity = self.state.lowered.identity();
+        #[cfg(test)]
+        CYCLIC_SYSTEM_EXECUTIONS.with(|count| count.set(count.get() + 1));
         publication.finish(
             self.state
                 .product
@@ -385,7 +391,7 @@ impl PreparedStudy<CyclicPreparedState> {
         }
         let execution = self.execute_retained(ctx)?;
         let bytes = execution.export(artifact_id, ctx)?;
-        Ok((Arc::unwrap_or_clone(execution.report), bytes))
+        Ok((execution.into_report(), bytes))
     }
 
     /// The same frozen request as a family program, which shares rebinding,
@@ -587,7 +593,13 @@ pub struct ExecutedCyclicFamily {
 
 #[cfg(test)]
 std::thread_local! {
+    static CYCLIC_SYSTEM_EXECUTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
     static CYCLIC_FAMILY_EXECUTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
+#[cfg(test)]
+pub(super) fn cyclic_system_execution_count() -> usize {
+    CYCLIC_SYSTEM_EXECUTIONS.with(std::cell::Cell::get)
 }
 
 #[cfg(test)]
@@ -1069,8 +1081,10 @@ mod support_tests {
                 diffusion: vec![4.0],
             },
         };
-        let prepared = Study::prepare_cyclic_family(&request, &ctx).unwrap();
+        let program = CompiledCyclicFamilyProgram::compile(&request, &ctx).unwrap();
+        let prepared = PreparedStudy { state: CyclicFamilyPreparedState::lower(program).unwrap() };
         let decision = prepared.state.support().expect("the family route is bound to a unit");
+        let route = prepared.state.lowered.route();
         assert_eq!(
             decision.unit.label(),
             crate::support::units_generated::CYCLIC_GENERAL_SYSTEMS.as_str()
@@ -1079,12 +1093,28 @@ mod support_tests {
             prepared.plan_view().unit_support().map(|unit| unit.status()),
             Some(decision.status)
         );
-        // The unit is supported, so every entry passes its gate and runs.
-        assert_eq!(decision.status, CellStatus::Supported);
-        assert!(gate_program(&ctx, &prepared.state).is_ok());
-        assert!(prepared.estimate(&ctx).is_ok());
-        assert!(prepared.execute_retained(&ctx).is_ok());
-        assert!(prepared.rebind(&request, &ctx).is_ok());
+
+        let should_refuse = decision.status == CellStatus::NotSupported;
+        let check = |run: &dyn Fn(&ExecutionContext) -> Result<(), CyclicArtifactError>| {
+            let ctx = ExecutionContext::for_tests(17);
+            let result = run(&ctx);
+            if should_refuse && !cfg!(feature = "development") {
+                assert!(
+                    matches!(result, Err(CyclicArtifactError::ScientificRefusal { code, detail, .. })
+                    if code == antecedent_core::reason_code!("not_supported") && detail == route)
+                );
+            } else {
+                result.expect("the declared route runs under this support decision");
+                assert_eq!(
+                    ctx.would_refuse().iter().any(|entry| entry.detail == route),
+                    should_refuse
+                );
+            }
+        };
+        check(&|ctx| Study::prepare_cyclic_family(&request, ctx).map(drop));
+        check(&|ctx| prepared.estimate(ctx).map(drop));
+        check(&|ctx| prepared.execute_retained(ctx).map(drop));
+        check(&|ctx| prepared.rebind(&request, ctx).map(drop));
     }
 }
 

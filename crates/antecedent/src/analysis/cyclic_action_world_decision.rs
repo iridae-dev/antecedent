@@ -32,11 +32,11 @@ use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::{Deserialize, Serialize};
 
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_action_world_chain_decision,
-    consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult,
+    compile_action_world_chain_decision, consume_chain_decision,
 };
 use super::{PreparedStudy, Study};
-use crate::analysis::cyclic::CyclicPreparedState;
+use crate::analysis::cyclic::{CyclicPreparedState, ExecutedCyclicSystem};
 use crate::analysis::program_handle::gate_program;
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -410,18 +410,29 @@ impl CompiledCyclicActionDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CyclicActionDecisionResult, CyclicActionDecisionError> {
+        let (source, _, decision) = self.execute_once(ctx)?;
+        Ok(CyclicActionDecisionResult {
+            cyclic: source.into_report(),
+            decision,
+            lowered_program_identity: self.lowered.identity(),
+        })
+    }
+
+    fn execute_once(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<
+        (ExecutedCyclicSystem, ChainDecisionPlan, ChainDecisionResult),
+        CyclicActionDecisionError,
+    > {
         let publication = gate_program(ctx, self)
             .map_err(|refusal| CyclicActionDecisionError::Invalid(refusal.message()))?;
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let cyclic = self.source.estimate(&scoped)?;
-        let draft = self.joint_chain(&cyclic)?;
-        let decision =
-            compile_action_world_chain_decision(draft, self.contract.clone(), ctx)?.execute(ctx)?;
-        publication.finish(Ok(CyclicActionDecisionResult {
-            cyclic,
-            decision,
-            lowered_program_identity: self.lowered.identity(),
-        }))
+        let source = self.source.execute_retained(&scoped)?;
+        let draft = self.joint_chain(source.report())?;
+        let chain = compile_action_world_chain_decision(draft, self.contract.clone(), ctx)?;
+        let decision = chain.execute(ctx)?;
+        publication.finish(Ok((source, chain, decision)))
     }
 
     /// Export both executable sources only after checking the result against a
@@ -438,31 +449,23 @@ impl CompiledCyclicActionDecision {
         if result.lowered_program_identity != self.lowered.identity() {
             return Err(CyclicActionDecisionError::Invalid("outer program identity differs"));
         }
-        let replay = self.execute(ctx)?;
-        if result.cyclic != replay.cyclic
-            || result.decision.chain.identity() != replay.decision.chain.identity()
-            || result.decision.decision != replay.decision.decision
+        let (source, chain, decision) = self.execute_once(ctx)?;
+        if &result.cyclic != source.report()
+            || result.decision.chain.identity() != decision.chain.identity()
+            || result.decision.decision != decision.decision
         {
             return Err(CyclicActionDecisionError::Invalid(
                 "model-derived decision differs on replay",
             ));
         }
-        let (cyclic, cyclic_artifact) = self.source.export(artifact_id, ctx)?;
-        if cyclic != result.cyclic {
-            return Err(CyclicActionDecisionError::Invalid("cyclic source changed during export"));
-        }
+        let cyclic_artifact = source.export(artifact_id, ctx)?;
         let contract = DecisionContractArtifact::new(self.contract.clone())?;
-        let inner = compile_action_world_chain_decision(
-            self.joint_chain(&cyclic)?,
-            self.contract.clone(),
-            ctx,
-        )?;
-        let chain_artifact = inner.export(&result.decision, artifact_id)?;
+        let chain_artifact = chain.export(&result.decision, artifact_id)?;
         let wire = CyclicActionDecisionWire {
             version: 1,
             required_feature: FEATURE.into(),
             program_identity: *self.lowered.identity().as_bytes(),
-            source_identity: cyclic.identity,
+            source_identity: source.identity().into(),
             cyclic_artifact,
             outputs: self.outputs.clone(),
             contract_identity: contract.identity().into(),
@@ -685,7 +688,9 @@ mod tests {
         let plan = compile_cyclic_action_world_decision(request(), outputs(), contract(), &ctx)
             .expect("model and decision compiler");
         let result = plan.execute(&ctx).expect("paired model-derived worlds");
+        let before_export = crate::analysis::cyclic::cyclic_system_execution_count();
         let bytes = plan.export(&result, "cyclic-paired-worlds", &ctx).expect("combined artifact");
+        assert_eq!(crate::analysis::cyclic::cyclic_system_execution_count(), before_export + 1);
         let replay = consume_cyclic_action_world_decision(&bytes, plan.lowered().identity(), &ctx)
             .expect("independent model and decision replay");
         assert_eq!(replay.decision.decision, result.decision.decision);
