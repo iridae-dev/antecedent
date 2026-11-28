@@ -273,3 +273,75 @@ fn multi_source_mz_shared_units() {
     });
     tally.assert();
 }
+
+/// Measure the live empirical publisher's target mean interval under the
+/// independent-study construction and the facade's fixed bootstrap budget.
+#[doc = "antecedent-calibration-group 1851 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.mz_empirical target_interventional_mean cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_live_independent_studies.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[allow(deprecated, reason = "exercises the direct prepared MZ Rust publisher")]
+fn multi_source_mz_live_independent_studies() {
+    let (catalog, exact) = evidence();
+    let catalog = with_studies(&catalog);
+    let functional = bound(&catalog);
+    let graph = graph();
+    let n = grid_n(800);
+    let known_risk = truth();
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "multi_source_mz_live_independent_studies",
+            dgp: "mz_figure_1_live_independent_studies",
+            interval: INTERVAL,
+        },
+        REPORTED_LEVEL,
+    );
+    for (unit, replicates_ok, band) in map_replicates(n_sim(), |replicate| {
+        let data = mz_figure_1_independent_studies(&exact, n, stream_seed(replicate, 0x47a6_bafd));
+        let ctx = ExecutionContext::for_tests(stream_seed(replicate, 0x07b1_dc86));
+        let prepared = antecedent::StudyBuilder::mz_transport_empirical(
+            graph.clone(),
+            functional.clone(),
+            MZ_TRANSPORT_DEFAULT_LIMITS,
+            data,
+            vec![request()],
+            ExactEvaluationLimits::default(),
+            &ctx,
+        )
+        .unwrap();
+        let result = prepared.estimate(&ctx).unwrap();
+        let unit = result.publication_unit().expect("a live result identifies its publisher");
+        assert_eq!(unit, "transport.mz_empirical");
+        let uncertainty = result.uncertainty();
+        assert_eq!(uncertainty.method.as_deref(), Some(INTERVAL));
+        assert_eq!(uncertainty.coverage_target, Some(REPORTED_LEVEL));
+        assert_eq!(uncertainty.replicates_requested, INDEPENDENT_REPLICATES);
+        let band = if uncertainty.available() {
+            assert_eq!(
+                uncertainty.replicates_ok + uncertainty.replicates_failed,
+                INDEPENDENT_REPLICATES,
+            );
+            assert_eq!(uncertainty.mean_intervals.len(), 1);
+            let mean = &uncertainty.mean_intervals[0];
+            assert_eq!(mean.len(), 1);
+            assert_eq!(mean[0].0, vid(Y).raw());
+            Some((mean[0].1, mean[0].2))
+        } else {
+            None
+        };
+        (unit, uncertainty.replicates_ok, band)
+    }) {
+        tally.bind_validation(
+            &Construction { unit: Some(format!("capability\t{unit}")), ..construction("iid") },
+            ScopeFacts {
+                row_count: n as u64,
+                replicates_ok: Some(replicates_ok),
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record(band, known_risk);
+    }
+    tally.assert();
+}
