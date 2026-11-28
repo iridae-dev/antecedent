@@ -68,7 +68,7 @@ fn decision(effect: &ScientificQuantity) -> DecisionContract {
     }
 }
 
-fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)> {
+fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis, Option<String>)> {
     let mut source_random = uniform(seed, 0xA01C_E001);
     let mut target_random = uniform(seed, 0xA01C_E002);
     let mut noise = gaussian(seed ^ 0xA01C_E003);
@@ -129,9 +129,12 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
     )
     .ok()?;
     let candidate = plan.calibration_candidate(&ctx).ok()?;
-    assert_eq!(candidate.result.calibration, "not_measured");
     assert_eq!(candidate.basis.interval_method.as_ref(), INTERVAL);
-    Some((candidate.interval, truth, candidate.basis))
+    assert_eq!(candidate.unit().kind(), "capability");
+    assert_eq!(candidate.unit().record_id(), "graph_imputation.compiled_decision");
+    let unit =
+        candidate.admitted_unit().map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()));
+    Some((candidate.interval, truth, candidate.basis, unit))
 }
 
 #[test]
@@ -143,7 +146,7 @@ fn graph_imputation_transport_target_frame_l95() {
         REPORTED_LEVEL,
     );
     for result in map_replicates(n_sim(), |rep| replicate(0xD0C0_5001 + rep, n)) {
-        if let Some((interval, truth, basis)) = result {
+        if let Some((interval, truth, basis, unit)) = result {
             let construction = Construction {
                 query: basis.query.to_string(),
                 graph_class: basis.graph_class.to_string(),
@@ -158,7 +161,7 @@ fn graph_imputation_transport_target_frame_l95() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: None,
+                unit,
             };
             tally.bind_validation(
                 &construction,

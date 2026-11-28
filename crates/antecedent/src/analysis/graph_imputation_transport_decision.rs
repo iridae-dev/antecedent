@@ -185,6 +185,21 @@ pub struct GraphImputationTransportCalibrationCandidate {
     pub interval: (f64, f64),
     /// Runtime construction and scope for a prospective coverage record.
     pub basis: CalibrationBasis,
+    owner: crate::support::unit::UnitDecision,
+}
+
+impl GraphImputationTransportCalibrationCandidate {
+    /// The outer compiler unit that formed this interval.
+    #[must_use]
+    pub fn unit(&self) -> &crate::support::UnitRef {
+        &self.owner.unit
+    }
+
+    /// The outer publisher eligible for binding to a scored calibration attempt.
+    #[must_use]
+    pub fn admitted_unit(&self) -> Option<&crate::support::UnitRef> {
+        (self.owner.status == crate::support::CellStatus::Supported).then_some(self.unit())
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -1191,7 +1206,10 @@ impl CompiledGraphImputationTransportDecision {
             0.0,
         )
         .with_validation("none");
-        Ok(GraphImputationTransportCalibrationCandidate { result, interval, basis })
+        let owner = self.support().ok_or(GraphImputationTransportDecisionError::Invalid(
+            "the target-effect interval candidate has no compiler support unit",
+        ))?;
+        Ok(GraphImputationTransportCalibrationCandidate { result, interval, basis, owner })
     }
 
     /// Export the original source, target frame, final contract and live
