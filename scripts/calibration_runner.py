@@ -85,7 +85,10 @@ class GroupSpec:
 
 def load_groups(root: Path) -> list[GroupSpec]:
     from calibration_family import group_slots
-    slots = group_slots(tomllib.loads((root / GROUPS).read_text(encoding="utf-8")))
+    from calibration_source_groups import source_groups
+
+    table = tomllib.loads((root / GROUPS).read_text(encoding="utf-8"))
+    slots = group_slots(table, source_groups(root))
     return [GroupSpec(index=i, label=r["label"], package=r["package"], target=r["target"],
                       features=tuple(r.get("features", ())),
                       tests=tuple(r["tests"]) if "tests" in r else None,
@@ -438,7 +441,10 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
     groups = load_groups(root)
     specs = {g.build_target: g for g in (*groups, *(t.group for t in tasks))}
     targets = build_target_selection(groups, tasks, env.get("ANTECEDENT_CALIBRATION_BUILD_GROUPS"))
-    features = {target: list(g.features) for target, g in specs.items() if g.features}
+    required = collections.defaultdict(set)
+    for g in (*groups, *(t.group for t in tasks)):
+        required[g.build_target].update(g.features)
+    features = {target: sorted(names) for target, names in required.items() if names}
     built = build_committed_targets(root, targets, deps_targets=sorted(specs), features=features)
     for record in built.values():
         validate_build(root, record)

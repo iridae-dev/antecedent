@@ -382,7 +382,7 @@ def validate_label_audit(audit: dict, root: Path = ROOT, sha: str | None = None)
             raise ValueError(f"source-fixed label review is stale: {row['path']}")
 
 
-def group_slots(table: dict):
+def group_slots(table: dict, declarations: dict[int, dict] | None = None):
     """Yield each permanent family slot; reserved slots have no runnable study."""
     rows = table["group"]
     reserved = table.get("reserved_group_indices", [])
@@ -394,16 +394,40 @@ def group_slots(table: dict):
     active = iter(rows)
     for index in range(1, size + 1):
         yield index, None if index in unused else next(active)
+    if not declarations:
+        return
+    ordered = sorted(declarations)
+    if ordered != list(range(size + 1, size + 1 + len(ordered))):
+        raise ValueError(f"source calibration group slots must append contiguously after slot {size}")
+    labels = {row["label"].translate(str.maketrans(" /:", "___")) for row in rows}
+    targets = {}
+    for row in rows:
+        targets.setdefault((row["package"], row["target"], bool(row["ignored"])), []).append(row)
+    for index in ordered:
+        row = declarations[index]
+        label = row["label"]
+        safe = label.translate(str.maketrans(" /:", "___"))
+        key = (row["package"], row["target"], row["ignored"])
+        peers = targets.setdefault(key, [])
+        if safe in labels or any(
+            "tests" not in peer or row["tests"][0] in peer["tests"] for peer in peers
+        ):
+            raise ValueError(f"{label}: source calibration group overlaps an existing group")
+        labels.add(safe)
+        peers.append(row)
+        yield index, row
 
 
-def gate_roster(gate: bytes, acceptance: bytes) -> list[dict]:
+def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | None = None) -> list[dict]:
     """The complete roster: the group table's rows, or an earlier shell driver's dry run."""
     if not gate.startswith(b"#!"):
         import tomllib
-        slots = group_slots(tomllib.loads(gate.decode("utf-8")))
+        slots = group_slots(tomllib.loads(gate.decode("utf-8")), declarations)
         groups = [{"index": i, "label": row["label"], "grid": bool(row["grid"])} if row is not None
                   else {"index": i, "label": f"reserved slot {i}", "grid": False} for i, row in slots]
         return _complete_roster(groups)
+    if declarations:
+        raise ValueError("source calibration groups require the frozen TOML roster")
     # Execute only the earlier driver's dry-run path in a scratch source tree.
     # This obtains the complete roster even when the caller selected a shard.
     with tempfile.TemporaryDirectory(prefix="calibration-family-") as directory:
@@ -450,10 +474,13 @@ def _complete_roster(groups: list[dict]) -> list[dict]:
 
 
 def build_manifest(root: Path = ROOT, audit: dict | None = None) -> dict:
+    from calibration_source_groups import source_groups
+
     audit = audit or json.loads((root / AUDIT_PATH).read_text(encoding="utf-8"))
     validate_label_audit(audit, root)
     gate = read_source(root, GATE_PATH)
     acceptance = read_source(root, ACCEPTANCE_PATH)
+    declarations = source_groups(root)
     manifest = {
         "schema": SCHEMA,
         "decision_protocol": decision.ID,
@@ -465,8 +492,10 @@ def build_manifest(root: Path = ROOT, audit: dict | None = None) -> dict:
         "gate_sha256": _sha(gate),
         "acceptance_sha256": _sha(acceptance),
         "label_audit_sha256": decision.digest(audit),
-        "groups": gate_roster(gate, acceptance),
+        "groups": gate_roster(gate, acceptance, declarations),
     }
+    if declarations:
+        manifest["source_groups_sha256"] = decision.digest(declarations)
 
     if decision.DOMAIN != decision.LEGACY_DOMAIN:
         manifest["hypothesis_allocations_sha256"] = allocation_digest(
@@ -499,9 +528,12 @@ def allocation_digest(root: Path, sha: str | None, groups: list[dict]) -> str:
 def validate_manifest(
     manifest: dict, audit: dict, root: Path = ROOT, sha: str | None = None
 ) -> dict:
+    from calibration_source_groups import source_groups
+
     validate_label_audit(audit, root, sha)
     gate = read_source(root, GATE_PATH, sha)
     acceptance = read_source(root, ACCEPTANCE_PATH, sha)
+    declarations = source_groups(root, sha)
     expected = {
         "schema": SCHEMA,
         "decision_protocol": decision.ID,
@@ -513,8 +545,10 @@ def validate_manifest(
         "gate_sha256": _sha(gate),
         "acceptance_sha256": _sha(acceptance),
         "label_audit_sha256": decision.digest(audit),
-        "groups": gate_roster(gate, acceptance),
+        "groups": gate_roster(gate, acceptance, declarations),
     }
+    if declarations:
+        expected["source_groups_sha256"] = decision.digest(declarations)
     if expected["validation_domain"] != decision.LEGACY_DOMAIN:
         expected["hypothesis_allocations_sha256"] = allocation_digest(root, sha, expected["groups"])
     if manifest != expected:
@@ -601,6 +635,17 @@ def current_config(root: Path = ROOT) -> dict:
     )
 
 
+def _preserve_published_source_slots(previous: dict, current: dict) -> None:
+    if "source_groups_sha256" not in previous:
+        return
+    if len(current["groups"]) < len(previous["groups"]):
+        raise ValueError("published source calibration slots cannot be removed")
+    for old, new in zip(previous["groups"], current["groups"]):
+        reserved = f"reserved slot {old['index']}"
+        if old != new and (new["label"] != reserved or old["label"] == reserved):
+            raise ValueError(f"published calibration slot {old['index']} cannot change owners or grid")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--refresh", action="store_true")
@@ -613,6 +658,9 @@ def main() -> int:
             )
         audit = reviewed_label_audit()
         manifest = build_manifest(audit=audit)
+        prior = ROOT / MANIFEST_PATH
+        if prior.is_file():
+            _preserve_published_source_slots(json.loads(prior.read_bytes()), manifest)
         (ROOT / AUDIT_PATH).write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
         (ROOT / MANIFEST_PATH).write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     config = current_config()
