@@ -140,7 +140,7 @@ BYTES_OR_PATH = re.compile(
     r":\s*&\[u8\]|:\s*Arc<\[u8\]>|:\s*Vec<u8>|:\s*Arc<Mmap>|&(?:std::path::)?Path\b|"
     r"AsRef<(?:std::path::)?Path>|:\s*(?:&mut )?R\b|impl (?:std::io::)?Read\b"
 )
-BINDS = ("load_expecting(", "bind_retained_artifact(", "bind_retained_digest(")
+BIND_CALL = re.compile(r"\b(?:bind_retained_artifact|bind_retained_digest)\s*\(")
 
 
 def _split_args(args: str) -> list[str]:
@@ -242,9 +242,14 @@ def form_problem(loader: str, bodies: list[str], forms: dict[str, list[str]],
             r"\s*(?:[\w:]+::)?load_expecting\(", body
         ):
             continue
-        bind_at = min((body.find(b) for b in BINDS if b in body), default=-1)
-        if bind_at >= 0:
-            prefix = body[:bind_at]
+        bind = BIND_CALL.search(body)
+        if bind:
+            prefix = body[:bind.start()]
+            if prefix.count("{") != prefix.count("}"):
+                return "binding can be bypassed in a nested block"
+            end = body.find(";", bind.end())
+            if end < 0 or "?" not in body[bind.end():end]:
+                return "does not propagate a failed binding"
             # Only permit the repository's bounded streaming preparation before binding.
             prefix = re.sub(r"\b(?:read_bounded_hashed_input|read_bounded_hashed_file)"
                             r"\([^;]*?\)\s*\?\s*;", "", prefix)
@@ -252,9 +257,9 @@ def form_problem(loader: str, bodies: list[str], forms: dict[str, list[str]],
             disallowed = set(prefixes) - RAW_READERS
             if disallowed and (rel, loader) not in LEGACY_ADMISSION:
                 return "calls code before binding the retained identity"
-        if bind_at >= 0:
+        if bind:
             call = re.search(rf"\b{re.escape(loader)}\s*\(", body)
-            if call and call.start() < bind_at:
+            if call and call.start() < bind.start():
                 return "reads the bytes before binding them"
             continue
         if any(re.search(rf"\b{re.escape(other)}\s*\(", body) for other in forms if other != loader):
@@ -325,6 +330,10 @@ def self_test() -> int:
         (unbound.replace("    consume(bytes)", "    // bind_retained_artifact(bytes, retained)?;\n"
                          "    consume(bytes)"), False),
         (late.replace("let out = consume(bytes);", "let out = another_decoder(bytes);"), False),
+        (unbound.replace("    consume(bytes)", "    if false { bind_retained_artifact(bytes, retained)?; }\n"
+                         "    consume(bytes)"), False),
+        (unbound.replace("    consume(bytes)", "    let _ = bind_retained_artifact(bytes, retained);\n"
+                         "    consume(bytes)"), False),
     ]
     failed = 0
     for src, ok in cases:

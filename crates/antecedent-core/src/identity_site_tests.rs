@@ -135,4 +135,10 @@ fn site_policy_reads() {
     set_law(&[(v(5), 1_u32), (v(5), 2), (v(6), 1)], |items| {
         Some(digest(&PolicyReads::new([], items.iter().copied())))
     });
+    let direct = PolicyReads {
+        current: [v(6), v(5), v(6)].into(),
+        history: [(v(6), 1), (v(5), 2), (v(6), 1)].into(),
+    };
+    let canonical = PolicyReads::new([v(5), v(6)], [(v(5), 2), (v(6), 1)]);
+    assert_eq!(digest(&direct), digest(&canonical));
 }

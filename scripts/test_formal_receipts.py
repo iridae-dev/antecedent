@@ -48,6 +48,17 @@ class FormalReceiptsTest(unittest.TestCase):
             changed = dict(record, trusted=["stronger assumption"])
             self.assertIn("manifest does not bind", " ".join(formal_receipts.check(root, [changed])))
 
+            model = "crates/library/src/helper.rs"
+            spec = {"id": "model", "checks": [{"kind": "machine_checked_proof",
+                                               "model_items": [{"file": model}]}]}
+            checker = formal_receipts.evidence.Checker(root)
+            formal_receipts.publish(root, [
+                formal_receipts.manifest(spec, "b" * 40, {"lean": "test"}, checker)
+            ])
+            self.assertEqual(formal_receipts.check(root, [spec]), [])
+            (root / model).write_text("different production model")
+            self.assertIn(f"file:{model}", " ".join(formal_receipts.check(root, [spec])))
+
     def test_lean_lint_handles_nested_comments_and_strings(self):
         source = '''/- /- sorry -/ still comment -/
 def message := "-- a string /-"

@@ -356,9 +356,13 @@ pub struct PolicyReads {
 
 impl CanonicalEncode for PolicyReads {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        encode_variables(writer, &self.current);
-        writer.word(count(self.history.len()));
-        for &(variable, lag) in self.history.as_ref() {
+        let canonical = (!self.current.windows(2).all(|pair| pair[0] < pair[1])
+            || !self.history.windows(2).all(|pair| pair[0] < pair[1]))
+        .then(|| Self::new(self.current.iter().copied(), self.history.iter().copied()));
+        let reads = canonical.as_ref().unwrap_or(self);
+        encode_variables(writer, &reads.current);
+        writer.word(count(reads.history.len()));
+        for &(variable, lag) in reads.history.as_ref() {
             variable.encode(writer);
             writer.word(u64::from(lag));
         }

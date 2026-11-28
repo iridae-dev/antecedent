@@ -61,6 +61,8 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
     paths.update(("formal/Antecedent.lean", "formal/lean-toolchain", "formal/lakefile.toml",
                   "formal/lake-manifest.json"))
     kinds = {check["kind"] for check in record["checks"]}
+    paths.update(model["file"] for check in record["checks"]
+                 for model in check.get("model_items", []))
     if kinds - {"machine_checked_proof"}:
         trees.update(RUST_INPUTS)
         paths.update(RUST_FILES)

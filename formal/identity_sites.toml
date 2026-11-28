@@ -1969,21 +1969,21 @@ concern = ""
 id = "core.value_expr.PolicyReads.new"
 file = "crates/antecedent-core/src/value_expr.rs"
 item = "impl:PolicyReads#0/fn:new#0"
-feeds = "PolicyReads::encode (current via encode_variables, history pairs in stored order)"
+feeds = "PolicyReads::encode (canonical current and history reads)"
 released = true
 status = "checked"
 checks = ["unit:crates/antecedent-core/src/identity_site_tests.rs::site_policy_reads", "adversarial:identity_sites.core.policy_reads"]
-note = "Fields are public, but validate_program requires the declaration to equal ValueExpr::reads() (built by PolicyReads::new), so every validated declaration is canonical."
+note = "PolicyReads::encode sorts and deduplicates both sets when a caller uses the public fields directly. The original byte framing for validated declarations is preserved."
 [[sites.collections]]
 name = "current"
 class = "set"
-canonical = "sort_unstable + dedup in constructor"
-concern = "Fields are pub, so a hand-built PolicyReads bypasses the canonicalization."
+canonical = "sort_unstable + dedup in constructor and at identity boundary"
+concern = ""
 [[sites.collections]]
 name = "history"
 class = "set"
-canonical = "sort_unstable + dedup of (variable, lag)"
-concern = "Same pub-field bypass."
+canonical = "sort_unstable + dedup of (variable, lag) in constructor and at identity boundary"
+concern = ""
 
 [[sites]]
 id = "design.accepted_preferences_artifact.accepted_identity"
