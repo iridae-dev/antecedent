@@ -24344,6 +24344,39 @@ fixtures = [
 ]
 
 [[record]]
+id = "estimate.graph_selection_per_imputation"
+capability = "estimate.graph_selection_per_imputation"
+status = "not_supported"
+consumer_question = "What is the point contrast when causal structure selection is rerun separately on every imputed table?"
+closed_question = "This composition still needs independent known-truth and repeated-sampling evidence for the pooled result."
+theorem = "The equal-weight mixture averages effect-posterior means over completed-table graph searches. This describes the implemented calculation. A total causal accuracy guarantee requires a design that independently verifies the observation, imputation, graph selection and response assumptions together."
+reference = "crates/antecedent/src/analysis/imputed_graph_selection.rs and estimate.randomized_missing_outcomes"
+guarantee = "stacked_point_requiring_independent_truth"
+graph_class = "A posterior over candidate DAGs is recomputed separately on each completed table."
+population_semantics = "The population and contrast of the caller-selected compatible compiled effect study."
+evidence_family = "The existing exact composition check reconstructs the pooled point from independently run table fits. Independent causal truth and repeated-sampling performance are owed."
+provider = "In-repository imputation, graph search, and Bayesian effect compiler; no foreign numerical result is consumed."
+estimand = "The equal-weight average of the fitted effect means over completed tables and their selected graph laws."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent", "antecedent-estimate", "antecedent-discovery"]
+identity_inputs = ["original rows, imputation specification, graph search declarations, effect query and model"]
+wire_changes = ["The returned point has its own support unit; no inherited contract or interval standing."]
+compatibility = "The development candidate still computes the described pooling. Release requires the exact composition's evidence."
+search = true
+bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "imputation and graph search admission", depth_limit = "bounded graph search", memory_limit = "execution admission limits" }
+refusals = [{ code = "not_supported", detail = "graph_selection_imputation.evidence_owed", when = "The pooled result has yet to earn independently scoped scientific evidence." }]
+routes = [
+  { name = "antecedent.analysis.api.estimate_with_graph_selection_per_imputation", stage = "evaluate", status = "closed", claim = "point_only", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "estimate.graph_selection_per_imputation.pooling.positive", role = "positive", evidence_test = "crates/antecedent/tests/missing_imputation_estimator_families.rs", evidence_assertion = "graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stacked", shared_evidence = true, intent = "The composed point agrees with separately computed table fits and its inner interval cannot escape." },
+  { id = "estimate.graph_selection_per_imputation.order.negative", role = "negative", evidence_test = "crates/antecedent/tests/missing_imputation_estimator_families.rs", evidence_assertion = "graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stacked", shared_evidence = true, intent = "Refuses a variable order that cannot index the searched graph atoms." },
+  { id = "estimate.graph_selection_per_imputation.own_scope.artifact", role = "artifact", intent = "An independently replayed record must bind the completed-table composition and reject substitute fitted-table authorities." },
+  { id = "estimate.graph_selection_per_imputation.stop.budget", role = "budget", intent = "Evidence is owed for budget and cancellation propagation across every completed-table search." },
+]
+
+[[record]]
 id = "forecast.event_count_interval"
 capability = "forecast.event_count_interval"
 status = "not_supported"

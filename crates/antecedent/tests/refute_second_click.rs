@@ -37,6 +37,23 @@ fn prepared_refute_second_click_preserves_ate() {
     assert!((second.estimate().as_effect().unwrap().ate - ate).abs() < 1e-15);
     assert!(!second.refutations.is_empty());
     assert!(second.diagnostics.iter().any(|d| d.code.as_ref() == "exec.refute.second_click"));
+    let owner = second.unit().expect("the returned refutation has an exact unit");
+    assert!(owner.record_id().ends_with("/full"));
+    #[cfg(feature = "evidence-trace")]
+    if let Some(path) = std::env::var_os(antecedent::support::TRACE_ENV) {
+        let trace = std::fs::read_to_string(path).unwrap();
+        let id = owner.record_id();
+        assert!(
+            trace.lines().any(|line| {
+                let mut fields = line.split('\t');
+                fields.next() == Some("route")
+                    && fields.nth(1) == Some("prepared_refute_second_click_preserves_ate")
+                    && fields.nth(1) == Some(owner.kind())
+                    && fields.next() == Some(id.as_str())
+            }),
+            "the completed refutation must witness its exact destination validation scope"
+        );
+    }
 
     let one_shot = Study::tabular(data)
         .graph(dag)

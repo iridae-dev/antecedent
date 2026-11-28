@@ -814,6 +814,11 @@ impl PreparedStudy {
             out.authority = crate::result::RuntimeRefutationAuthority::Fresh;
         }
         crate::analysis::target_validation::stamp_route_refutations(&mut out);
+        if same_execution {
+            out.trace_publication(self.plan.require_lowered(None)?.route());
+        } else {
+            out.stamp_support(Some(crate::support::CellStatus::NotSupported), None);
+        }
         Ok(out)
     }
 

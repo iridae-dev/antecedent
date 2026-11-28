@@ -10835,6 +10835,14 @@ evidence_test = "python/tests/test_pooled_differential_transport.py"
 evidence_assertion = "test_heterogeneity_widens_and_a_target_sample_narrows_the_interval"
 
 [[routes]]
+route = "antecedent.analysis.api.estimate_with_graph_selection_per_imputation"
+graph = "graph_selection_rerun_for_each_completed_table"
+evidence = "independent_scientific_check_and_performance_owed"
+functional = "equal_weight_stack_of_per_imputation_effect_posterior_means"
+guarantee = "release_refuses_the_unearned_composition"
+limits = "The pooled point and diagnostic variance are conditional on the missing-at-random, imputation and graph models; the procedure cannot inherit a completed-table claim."
+
+[[routes]]
 route = "antecedent.missing.multiple_imputation_with_graph_selection"
 graph = "graph_selection_rerun_for_each_completed_table"
 evidence = "fixed_seeded_imputation_and_graph_selection_fixture"

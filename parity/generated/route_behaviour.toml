@@ -8401,6 +8401,13 @@ routes = [
 ]
 
 [[record]]
+id = "estimate.graph_selection_per_imputation"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.api.estimate_with_graph_selection_per_imputation", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "point_only" },
+]
+
+[[record]]
 id = "forecast.event_count_interval"
 status = "not_supported"
 routes = [

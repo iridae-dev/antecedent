@@ -275,7 +275,10 @@ fn validate_over(
     // so the result's calibration and claim name the validation that actually ran (as the
     // fresh-run dispatcher does). A study whose stamp cannot be built stays unstamped.
     result.executed_contract =
-        prepared.executed_contract(&study.data, study.settings.refute, None).ok();
+        prepared.executed_contract(&base.data, study.settings.refute, None).ok();
+    if result.executed_contract.is_some() {
+        result.trace_publication(prepared.plan().require_lowered(None)?.route());
+    }
     Ok(result)
 }
 

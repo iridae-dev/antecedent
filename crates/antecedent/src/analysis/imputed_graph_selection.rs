@@ -32,6 +32,9 @@ use super::missing_imputation::{analysed_variables, fit_of, refused};
 use crate::discovery::{BayesianDiscoverParams, GraphPosterior};
 use crate::error::CausalError;
 use crate::result::{ImputationReport, StudyResult};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+const GRAPH_SELECTION_UNIT: UnitId = UnitId::new("estimate.graph_selection_per_imputation");
 
 /// The structure search re-run on every completed table: an exact (or order-MCMC above the
 /// enumeration cap) posterior over directed acyclic graphs of the table's columns.
@@ -118,6 +121,11 @@ pub fn estimate_with_graph_selection_per_imputation<F>(
 where
     F: Fn(&TabularData, GraphPosterior) -> StudyBuilder,
 {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(GRAPH_SELECTION_UNIT),
+        "graph_selection_imputation.evidence_owed",
+    )?;
     multiple_imputation::check_spec(&spec).map_err(|error| CausalError::Estimate(error.into()))?;
     let float_ids: Vec<VariableId> = data
         .storage()
@@ -241,5 +249,7 @@ where
     let mut missing = missing_data::report(MissingRoute::Static, true, covariates, accounting);
     missing.imputation = Some(report);
     result.extras.missing_data = Some(missing);
-    Ok(result)
+    let decision = publication.decision();
+    result.stamp_support(Some(decision.status), Some(decision.unit.clone()));
+    publication.finish(Ok(result))
 }

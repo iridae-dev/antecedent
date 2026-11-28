@@ -600,6 +600,7 @@ fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stac
         selection_study,
     )
     .unwrap();
+    assert_eq!(result.unit().unwrap().record_id(), "estimate.graph_selection_per_imputation",);
     let report = report_of(&result);
     assert_eq!(report.pooling.as_ref(), "stacked_graph_posterior_rerun");
     assert_eq!(report.estimator.as_ref(), "bayesian.gcomp");
