@@ -105,12 +105,7 @@ def problems() -> list[str]:
         er.settled_evidence(er.load_resolutions()),
         {(r["item"], r["evidence"]) for r in rows}, set(sources)))
 
-    cells = [row for (kind, _), row in sources.items() if kind == "matrix"]
-    published = published_intervals(cells, coverage.get("record", []))
-    for unit, methods in (links.get("intervals") or {}).items():
-        returned = set(methods) - {"none"}
-        if returned:
-            published.setdefault(tuple(unit.split("\t", 1)), set()).update(returned)
+    published = published_intervals(index, coverage.get("record", []), links, verified)
     out.extend(interval_problems(
         {key: unit.get("calibration_reason") for key, unit in index.items()}, published,
         {key for key, unit in index.items() if set(unit["calibration"]) & interval_records}))
@@ -248,25 +243,21 @@ def monotonicity_problems(items: dict[tuple[str, str], dict], index: dict[tuple[
     return out
 
 
-def published_intervals(cells: list[dict], records: list[dict]) -> dict[tuple[str, str], set[str]]:
-    """Matrix unit -> the interval methods of the coverage records measured on its exact
-    coordinates and estimator: each record is an interval the publisher returned for it."""
-    import collect_coverage_records as ccr
-    import evidence_baseline as eb
-
-    by_axes: dict[tuple, list[dict]] = {}
-    for record in records:
-        if record.get("interval_method") not in (None, "", "none"):
-            axes = (record.get("query"), record.get("graph_class"), record.get("inference"), record.get("structure"))
-            by_axes.setdefault(axes, []).append(record)
+def published_intervals(index: dict[tuple[str, str], dict], records: list[dict],
+                        *observations: dict) -> dict[tuple[str, str], set[str]]:
+    """Recover interval methods from their actual unit attachments and witnessed returns."""
+    interval_methods = {record["id"]: record["interval_method"] for record in records
+                        if record.get("interval_method") not in (None, "", "none")}
     out: dict[tuple[str, str], set[str]] = {}
-    for cell in cells:
-        axes = (cell.get("query"), cell.get("graph_class"), cell.get("inference"),
-                ccr.supported_record_structure(cell, {}))
-        methods = {str(r["interval_method"]) for r in by_axes.get(axes, [])
-                   if ccr.supported_record_matches(cell, r)}
+    for key, unit in index.items():
+        methods = {interval_methods[name] for name in unit["calibration"] if name in interval_methods}
         if methods:
-            out[("matrix", eb.cell_ident(cell))] = methods
+            out[key] = methods
+    for trace in observations:
+        for label, methods in trace.get("intervals", {}).items():
+            kind, _, ident = label.partition("\t")
+            if returned := set(methods) - {"none"}:
+                out.setdefault((kind, ident), set()).update(returned)
     return out
 
 
@@ -407,14 +398,17 @@ def self_test() -> None:
     assert performance_problems({point: point_unit, cell: refusal_unit}) == [
         "capability:point_fixture: output performance evidence owed",
     ]
-    row = {"query": "Q", "graph_class": "Dag", "structure": "explicit", "inference": "Frequentist",
-           "validation": "none", "estimators": ["e"]}
-    record = {"query": "Q", "graph_class": "Dag", "structure": "fixed", "inference": "Frequentist",
-              "validation": "none", "validation_schema": 2, "estimator": "e", "interval_method": "analytic_se",
-              "id": "cov.q.dag.frequentist.analytic_se.l95.x.v2_validation_none"}
-    assert published_intervals([row], [record, {**record, "estimator": "other", "interval_method": "x"},
-                                        {**record, "interval_method": "none"}]) == {cell: {"analytic_se"}}
-    assert published_intervals([{**row, "inference": "Bayesian"}], [record]) == {}
+    constructed = ("construction", cell[1] + "#refit")
+    record = {"id": "r1", "interval_method": "bootstrap_se"}
+    observed = {"intervals": {"\t".join(cell): ["none"], "\t".join(constructed): ["bootstrap_se"]}}
+    assert published_intervals(
+        {cell: {"calibration": ["r2"]}, constructed: {"calibration": ["r1"]}},
+        [record, {"id": "r2", "interval_method": "none"}], observed,
+    ) == {constructed: {"bootstrap_se"}}
+    assert published_intervals({cell: {"calibration": []}}, [record]) == {}
+    assert published_intervals(
+        {cell: {"calibration": []}}, [], {"intervals": {"\t".join(cell): ["none", "bootstrap_se"]}},
+    ) == {cell: {"bootstrap_se"}}
 
     for line in ('calibration: "not_measured",', 'pub const X_CALIBRATION: &str = "not_measured";',
                  '|| wire.calibration != "not_measured"', '("calibration", "not_measured".to_owned()),',
