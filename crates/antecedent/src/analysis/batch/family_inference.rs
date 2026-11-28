@@ -144,38 +144,8 @@ fn attach_batch_family_joint_inference(
     family_contrast: Option<CellFamilyContrast>,
     posterior: Option<(ScorePosteriorOptions, &ExecutionContext)>,
 ) {
-    if results.len() < 2 {
-        attach_candidate_selection(results, screen, &[], &[], None);
-        return;
-    }
-    let unit = crate::support::UnitId::new("estimate.batch_joint_family");
-    let publication = match crate::support::unit::begin_publication(
-        None,
-        &crate::support::unit::SupportKey::Unit(unit),
-        "antecedent.BatchStudy.joint_family",
-    ) {
-        Ok(publication) => publication,
-        Err(refusal) => {
-            withhold_family_inference(results, &refusal.to_string());
-            attach_candidate_selection(results, screen, &[], &[], None);
-            return;
-        }
-    };
     let outcome =
         family_joint_inference(results, data, queries, screen, family_contrast, posterior);
-    let mut emitted = false;
-    for result in results.iter_mut() {
-        if let Some(effect) = result.estimate.as_effect_mut()
-            && effect.joint.covariance.is_some()
-        {
-            effect.family.publication =
-                Some((unit.as_str(), publication.decision().status.as_str()));
-            emitted = true;
-        }
-    }
-    if emitted {
-        publication.returned();
-    }
     // One epilogue for every withheld path: record why, then record the selection without
     // any ranking statistics.
     let FamilyOutcome::Withheld(reason) = outcome else {
@@ -209,6 +179,17 @@ fn family_joint_inference(
     if results.len() < 2 {
         return FamilyOutcome::Withheld(FamilyWithheld::SingleClaim);
     }
+    let unit = crate::support::UnitId::new("estimate.batch_joint_family");
+    let publication = match crate::support::unit::begin_publication(
+        posterior.map(|(_, ctx)| ctx),
+        &crate::support::unit::SupportKey::Unit(unit),
+        "antecedent.BatchStudy.joint_family",
+    ) {
+        Ok(publication) => publication,
+        Err(refusal) => {
+            return FamilyOutcome::Withheld(FamilyWithheld::Inference(refusal.to_string()));
+        }
+    };
     let aligned = match align_levels(results, data, queries) {
         Ok(aligned) => aligned,
         Err(reason) => return FamilyOutcome::Withheld(FamilyWithheld::Unavailable(reason.into())),
@@ -219,7 +200,20 @@ fn family_joint_inference(
             "batch joint IF covariance could not be formed".into(),
         ));
     };
-    let crit = attach_level_intervals(results, &level_cov);
+    let status = if results
+        .iter()
+        .all(|result| result.support_status() == Some(crate::support::CellStatus::Supported))
+    {
+        publication.decision().status
+    } else {
+        crate::support::CellStatus::NotSupported
+    };
+    let crit = attach_level_intervals(results, &level_cov, (unit.as_str(), status.as_str()));
+    if crit.is_some() {
+        publication.returned_interval("simultaneous_band");
+    } else {
+        publication.returned();
+    }
 
     if queries.iter().any(|q| matches!(q, BatchQuery::Response(_))) {
         return attach_contrast_family(
@@ -266,6 +260,7 @@ fn align_levels(
 fn attach_level_intervals(
     results: &mut [StudyResult],
     level_cov: &antecedent_estimate::JointCovariance,
+    publication: (&'static str, &'static str),
 ) -> Option<f64> {
     let crit = resolve_max_t_critical(results, level_cov, "simultaneous interval");
     for (i, result) in results.iter_mut().enumerate() {
@@ -273,6 +268,7 @@ fn attach_level_intervals(
             continue;
         };
         effect.joint.covariance = Some(level_cov.clone());
+        effect.family.publication = Some(publication);
         if let Some(c) = crit {
             effect.family.simultaneous_interval =
                 Some((effect.ate - c * level_cov.se(i), effect.ate + c * level_cov.se(i), 0.95));

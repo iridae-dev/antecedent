@@ -1005,3 +1005,32 @@ fn rebound_batch_executes_without_compiling_its_checked_programs_again() {
         );
     }
 }
+
+#[test]
+fn a_single_member_cannot_publish_joint_family_evidence() {
+    let (data, graph) = two_by_two(500, 73);
+    let ctx = ExecutionContext::for_tests(73);
+    let single = deferred_batch(&data, &graph, &[ate(T1, Y1)], &ctx);
+    let completed = single.execute_retained(&ctx).unwrap();
+    let effect = completed.results()[0].estimate().as_effect().unwrap();
+    assert!(effect.family.publication.is_none());
+    assert!(effect.family.simultaneous_interval.is_none());
+    assert!(effect.family.adjusted_p_values.is_none());
+}
+
+#[test]
+fn joint_family_bounds_survive_the_member_artifact() {
+    let (data, graph) = two_by_two(500, 73);
+    let ctx = ExecutionContext::for_tests(73);
+    let prepared = deferred_batch(&data, &graph, &[ate(T1, Y1), ate(T1, Y2)], &ctx);
+    let completed = prepared.execute_retained(&ctx).unwrap();
+    let result = &completed.results()[0];
+    let effect = result.estimate().as_effect().unwrap();
+    let bounds = effect.family.simultaneous_interval.unwrap();
+    let (_, wire) = completed.prepared().plans()[0]
+        .execution_record_with_quantity_labels(result, &ctx, None)
+        .unwrap();
+    assert!(wire.joint_covariance.is_some());
+    assert_eq!(wire.simultaneous_interval, Some(bounds));
+    assert_eq!(wire.adjusted_p_values, effect.family.adjusted_p_values);
+}
