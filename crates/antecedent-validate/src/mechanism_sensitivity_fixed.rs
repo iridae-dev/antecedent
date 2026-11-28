@@ -12,6 +12,9 @@ use super::{
 /// Typed refusal for the fixed-graph sensitivity route.
 #[derive(Clone, Debug, PartialEq, Eq, Error)]
 pub enum FixedGraphSensitivityError {
+    /// Scientific evidence for the exact sensitivity construction is owed.
+    #[error(transparent)]
+    NotSupported(#[from] antecedent_core::NotSupported),
     /// Query does not name one outcome and one treatment parent.
     #[error("requires one outcome and one treatment parent")]
     InvalidQuery,

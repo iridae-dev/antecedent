@@ -938,9 +938,9 @@ impl MechanismProgram {
             ));
         }
         let fitted = if self.is_standard() {
-            crate::gcm::fit_gcm(graph.clone(), data)?
+            crate::gcm::fit_gcm_internal(graph.clone(), data)?
         } else {
-            crate::gcm::fit_gcm_with(graph.clone(), data, &self.registry, &self.options)?
+            crate::gcm::fit_gcm_with_internal(graph.clone(), data, &self.registry, &self.options)?
         };
         Ok(Arc::new(fitted))
     }

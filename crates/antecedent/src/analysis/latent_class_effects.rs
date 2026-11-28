@@ -41,6 +41,7 @@ pub use antecedent_io::latent_class_artifact::{
 use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed latent-class answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -57,7 +58,19 @@ impl LatentClassEffects {
     /// `.design_support_too_small` or an input-validation detail, and bounds exceeded; see
     /// [`LatentClassArtifactError::refusal`].
     pub fn fit(request: &LatentClassRequestWire) -> Result<Self, LatentClassArtifactError> {
-        Ok(Self { artifact: LatentClassArtifact::seal(request)? })
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("estimate.latent_class_effects")),
+            "LatentClassEffects::fit",
+        )
+        .map_err(|error| {
+            LatentClassArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        publication.finish(LatentClassArtifact::seal(request).map(|artifact| Self { artifact }))
     }
 
     /// Fit under the computation budget of `ctx`: its hard memory limit bounds the planned
@@ -70,7 +83,20 @@ impl LatentClassEffects {
         request: &LatentClassRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, LatentClassArtifactError> {
-        Ok(Self { artifact: LatentClassArtifact::seal_with(request, ctx)? })
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.latent_class_effects")),
+            "LatentClassEffects::fit_with",
+        )
+        .map_err(|error| {
+            LatentClassArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        publication
+            .finish(LatentClassArtifact::seal_with(request, ctx).map(|artifact| Self { artifact }))
     }
 
     /// Consume an exported artifact by refitting under the stored seed and configuration.

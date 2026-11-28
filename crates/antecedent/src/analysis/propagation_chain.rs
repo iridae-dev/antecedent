@@ -111,7 +111,7 @@ fn refusal(error: &PropagationChainError) -> ChainRefusal {
 /// The route a public chain entry runs under.
 const CHAIN_ROUTE: &str = "PropagationChain";
 
-fn unsupported(error: &antecedent_core::NotSupported) -> ChainRefusal {
+pub(super) fn unsupported(error: &antecedent_core::NotSupported) -> ChainRefusal {
     ChainRefusal::new(
         error.code(),
         antecedent_core::reason_details::propagation_chain::NOT_SUPPORTED,

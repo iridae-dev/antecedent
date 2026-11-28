@@ -488,7 +488,9 @@ def rust_test_features(path: Path, name: str) -> list[str]:
 
 
 @source_cache
-def rust_test_declaration_problems(path: Path, name: str, features: bool = False) -> list[str]:
+def rust_test_declaration_problems(
+    path: Path, name: str, features: bool = False, *, allow_ignored: bool = False,
+) -> list[str]:
     """Declaration checks shared by inventories; no execution claim.
 
     `features=True` accepts a test gated only on Cargo features; the caller
@@ -506,7 +508,7 @@ def rust_test_declaration_problems(path: Path, name: str, features: bool = False
     attrs = [re.sub(r"\s+", "", a) for a in item.attrs]
     if not any(a in ("#[test]", "#[tokio::test]") or a.startswith("#[tokio::test(") for a in attrs):
         problems.append(f"fn {name} has no #[test] attribute")
-    if any(a.startswith("#[ignore") for a in attrs):
+    if not allow_ignored and any(a.startswith("#[ignore") for a in attrs):
         problems.append(f"fn {name} is #[ignore]d")
     if (cfg := _disabling_cfg(item.attrs, features)) is not None:
         problems.append(f"fn {name} is compiled only under {cfg.strip()}")
@@ -525,9 +527,11 @@ def rust_test_declaration_problems(path: Path, name: str, features: bool = False
 
 
 @source_cache
-def static_rust_test(path: Path, name: str, *, features: bool = False) -> StaticTest:
-    """Why a citation is not a compiled, non-ignored test (empty = it is)."""
-    problems = list(rust_test_declaration_problems(path, name, features))
+def static_rust_test(
+    path: Path, name: str, *, features: bool = False, allow_ignored: bool = False,
+) -> StaticTest:
+    """Why a citation cannot be selected under the requested execution policy."""
+    problems = list(rust_test_declaration_problems(path, name, features, allow_ignored=allow_ignored))
     if not path.is_file():
         return StaticTest(name, problems)
     masked, items = rust_items(path)
@@ -771,9 +775,11 @@ def libtest_name(path: Path, name: str, root_file: Path) -> str:
     )
 
 
-def resolve_rust_test(path: Path, name: str, cwd: Path = ROOT) -> tuple[str | None, list[str]]:
+def resolve_rust_test(
+    path: Path, name: str, cwd: Path = ROOT, *, scientific: bool = False,
+) -> tuple[str | None, list[str]]:
     """Full libtest name of a cited Rust test, or the reasons it is not executing evidence."""
-    problems = static_rust_test(path, name).problems
+    problems = static_rust_test(path, name, features=scientific, allow_ignored=scientific).problems
     root = target_root(path)
     if root is None:
         return None, problems + [f"{path} is not under a cargo test or library target"]
@@ -792,7 +798,7 @@ def resolve_rust_test(path: Path, name: str, cwd: Path = ROOT) -> tuple[str | No
         return None, problems + [
             f"cargo does not list the test {full} in {crate} {' '.join(target)}"
         ]
-    if full in ignored:
+    if full in ignored and not scientific:
         return None, problems + [f"cargo lists {full} as ignored"]
     return full, problems
 
@@ -876,7 +882,10 @@ def _registry_rows(root: Path) -> dict[str, dict]:
     return _registry_rows_at(root, (stat.st_mtime_ns, stat.st_size))
 
 
-def registered_rust_assertions(cited: list[tuple[str, str]], root: Path = ROOT) -> list[dict]:
+def registered_rust_assertions(
+    cited: list[tuple[str, str]], root: Path = ROOT, *,
+    isolated: frozenset[tuple[str, str]] = frozenset(),
+) -> list[dict]:
     """Exact libtest identity of each cited Rust assertion.
 
     The cargo target comes from the test registry row of the file, or from the
@@ -919,7 +928,9 @@ def registered_rust_assertions(cited: list[tuple[str, str]], root: Path = ROOT) 
                 else f"{path_text}::{name}: outside its registered target {target}"
             )
             continue
-        declaration = rust_test_declaration_problems(path, name, True)
+        declaration = rust_test_declaration_problems(
+            path, name, True, allow_ignored=(path_text, name) in isolated,
+        )
         if declaration:
             problems.append(f"{path_text}::{name}: {declaration}")
             continue

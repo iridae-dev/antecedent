@@ -4,7 +4,7 @@ use super::{
     ExecutionContext, FittedGcm, Intervention, IteResult, MechanismFamily, MechanismRegistry,
     MechanismWorkspace, ModelError, NestedCounterfactualQuery, SelectionPolicy, TableView,
     TabularData, Value, VariableId, contrast_outcome_nodes, contrasts_from_abduction,
-    fit_gcm_counterfactual, fit_gcm_with, ite_from_abduction, map_mechanism_fit,
+    fit_gcm_counterfactual_internal, fit_gcm_with_internal, ite_from_abduction, map_mechanism_fit,
 };
 use antecedent_counterfactual::engine::nested_counterfactual_with_exo;
 
@@ -51,14 +51,14 @@ impl SelectedFamilies {
                 })
                 .collect();
             let options = super::SelectionOptions { constraints, ..Default::default() };
-            return fit_gcm_with(
+            return fit_gcm_with_internal(
                 (**graph).clone(),
                 data,
                 &MechanismRegistry::with_heterogeneity_families(),
                 &options,
             );
         }
-        let fitted = fit_gcm_counterfactual(graph, data)?;
+        let fitted = fit_gcm_counterfactual_internal(graph, data)?;
         if !self.sealed.load(std::sync::atomic::Ordering::Acquire) {
             let families = fitted
                 .assignments
@@ -211,7 +211,7 @@ impl CheckedCounterfactualOperation {
     fn fit(&self, data: &TabularData) -> Result<FittedGcm, CausalError> {
         match &self.selected {
             Some(selected) => selected.fit(&self.graph, data),
-            None => fit_gcm_counterfactual(&self.graph, data),
+            None => fit_gcm_counterfactual_internal(&self.graph, data),
         }
     }
 

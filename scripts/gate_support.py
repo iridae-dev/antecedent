@@ -194,18 +194,20 @@ class Ledger:
         return len(self._current), len(self._owed)
 
 
-_TEST_CACHE: dict[tuple[str, str], list[str]] = {}
+_TEST_CACHE: dict[tuple[str, str, bool], list[str]] = {}
 
 
-def test_problems(path: str, name: str) -> list[str]:
-    """Why `path::name` is not a declared, compiled, non-ignored test (empty = it is)."""
-    key = (path, name)
+def test_problems(path: str, name: str, *, scientific: bool = False) -> list[str]:
+    """Check the declaration under the ordinary or explicit scientific execution policy."""
+    key = (path, name, scientific)
     if key not in _TEST_CACHE:
         file = ROOT / path
         if not file.is_file():
             found = [f"{path}: missing"]
         elif path.endswith(".rs"):
-            found = list(test_evidence.static_rust_test(file, name).problems)
+            found = list(test_evidence.static_rust_test(
+                file, name, features=scientific, allow_ignored=scientific,
+            ).problems)
         elif path.endswith(".py"):
             found = list(test_evidence.static_python_test(file, name))
         else:
@@ -518,7 +520,7 @@ def independent_fixtures(record: dict) -> tuple[list[dict], list[str]]:
         if (test, name) in calibration_simulations():
             notes.append(f"{fx['id']}: {test}::{name} is a calibration simulation")
             continue
-        why = test_problems(test, name)
+        why = test_problems(test, name, scientific=True)
         if why:
             notes.append(f"{fx['id']}: {test}::{name}: {why[0]}")
             continue
@@ -918,14 +920,27 @@ PROGRAM_FAMILIES_SOURCE = "crates/antecedent/src/analysis/lowering/program_famil
 STRING_ROUTE_VARIANTS = {"CyclicFamily", "ExperimentPlanning", "PropagationChain"}
 
 
-def _literal_publication_match(code: str, syntax: str) -> set[str] | None:
+def _literal_publication_match(
+    code: str, syntax: str, *, optional: bool = False,
+) -> set[str] | None:
     """Read a finite match whose arms return literal standalone publication gates."""
     gate = re.compile(
         r'\s*(?:\w+::)*begin_publication\(\s*(?:None|Some\(\w+\))\s*,\s*'
         r'&(?:\w+::)*SupportKey::Unit\(\s*(?:\w+::)*UnitId::new\(\s*'
-        r'"([\w.]+)"\s*,?\s*\)\s*,?\s*\)\s*,\s*"[\w.:]+"\s*,?\s*\)\s*'
+        r'"([\w.]+)"\s*,?\s*\)\s*,?\s*\)\s*,\s*(?:"[\w.:]+"|[A-Za-z_]\w*)'
+        r'\s*,?\s*\)\s*' + (r'\.\s*map\(\s*Some\s*\)\s*' if optional else '')
     )
     units = set()
+
+    def parsed_arm(arm: str) -> bool:
+        if optional and re.fullmatch(r'\s*Ok\(\s*None\s*\)\s*', arm):
+            return True
+        literal = gate.fullmatch(arm)
+        if literal is None:
+            return False
+        units.add(literal[1])
+        return True
+
     arm_start = resume = 0
     arrow = None
     for token in re.finditer(r"=>|[(){}\[\],]", syntax):
@@ -937,10 +952,8 @@ def _literal_publication_match(code: str, syntax: str) -> set[str] | None:
             # Skip delimiters inside the arm pattern or its gate arguments.
             resume = test_evidence._match_bracket(syntax, position) + 1
             if value == "{" and arrow is not None and not syntax[arrow:position].strip():
-                literal = gate.fullmatch(code[position + 1:resume - 1])
-                if literal is None:
+                if not parsed_arm(code[position + 1:resume - 1]):
                     return None
-                units.add(literal[1])
                 arrow = None
                 remainder = syntax[resume:].lstrip()
                 if remainder.startswith(","):
@@ -951,19 +964,43 @@ def _literal_publication_match(code: str, syntax: str) -> set[str] | None:
                 return None
             arrow = token.end()
         elif value == ",":
-            if arrow is None or (literal := gate.fullmatch(code[arrow:position])) is None:
+            if arrow is None or not parsed_arm(code[arrow:position]):
                 return None
-            units.add(literal[1])
             arrow = None
             arm_start = resume = token.end()
     if arrow is not None:
-        literal = gate.fullmatch(code[arrow:])
-        if literal is None:
+        if not parsed_arm(code[arrow:]):
             return None
-        units.add(literal[1])
     elif syntax[arm_start:].strip():
         return None
     return units or None
+
+
+_PUBLICATION_SUCCESS = r'\s*\.\s*(?:returned(?:_interval)?|finish(?:_with)?)\s*\('
+
+
+def _publication_rebound(identifier: str, prefix: str) -> bool:
+    name = re.escape(identifier)
+    return bool(re.search(
+        r'\blet\s+(?:mut\s+)?' + name + r'\b|\b' + name + r'\s*=(?!=)',
+        prefix,
+    ))
+
+
+def _optional_publication_return(identifier: str, tail: str) -> bool:
+    """Recognize a successful receipt reached via unwrapping the same optional gate."""
+    unwrap = re.search(
+        r'\bif\s+let\s+Some\(\s*(\w+)\s*\)\s*=\s*' + re.escape(identifier) + r'\s*(\{)',
+        tail,
+    )
+    if unwrap is None or _publication_rebound(identifier, tail[:unwrap.start()]):
+        return False
+    opening = unwrap.start(2)
+    closing = test_evidence._match_bracket(tail, opening)
+    body = tail[opening + 1:closing]
+    receiver = unwrap[1]
+    returned = re.search(r'\b' + re.escape(receiver) + _PUBLICATION_SUCCESS, body)
+    return returned is not None and not _publication_rebound(receiver, body[:returned.start()])
 
 
 def standalone_capability_publishers(root: Path, *, problems: list[str] | None = None) -> set[str]:
@@ -996,11 +1033,16 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
                 opening = match.start(2)
                 closing = test_evidence._match_bracket(syntax, opening)
                 arms = body[opening + 1:closing]
-                if (not re.search(r'\bbegin_publication\s*\(', syntax[opening + 1:closing])
-                        or not re.search(r'\b' + re.escape(match[1]) + r'\s*\.\s*finish\(',
-                                         syntax[closing + 1:])):
+                if not re.search(r'\bbegin_publication\s*\(', syntax[opening + 1:closing]):
                     continue
-                units = _literal_publication_match(arms, syntax[opening + 1:closing])
+                tail = syntax[closing + 1:]
+                direct = re.search(r'\b' + re.escape(match[1]) + _PUBLICATION_SUCCESS, tail)
+                optional = _optional_publication_return(match[1], tail)
+                if not (optional or (direct and not _publication_rebound(match[1], tail[:direct.start()]))):
+                    continue
+                units = _literal_publication_match(
+                    arms, syntax[opening + 1:closing], optional=optional,
+                )
                 if units is not None:
                     found.update(units)
                     continue
@@ -1015,7 +1057,7 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
             ):
                 token, literal, constant = match.groups()
                 if not re.search(
-                    r'\b' + re.escape(token) + r'\s*\.\s*(?:returned(?:_interval)?|finish(?:_with)?)\(',
+                    r'\b' + re.escape(token) + _PUBLICATION_SUCCESS,
                     body[match.end():],
                 ):
                     continue
@@ -2072,6 +2114,7 @@ def main(argv: list[str]) -> int:
     if "--cited-tests" in argv:
         shard = argv[argv.index("--matrix-shard") + 1] if "--matrix-shard" in argv else "all"
         capabilities = []
+        scientific = set()
         if "--release-receipts" in argv:
             directory = Path(argv[argv.index("--release-receipts") + 1])
             test_evidence.release_passes = test_evidence.ReleasePasses(directory)
@@ -2079,10 +2122,13 @@ def main(argv: list[str]) -> int:
             if shard in ("all", "0"):
                 rows = _repo.load_toml(directory / "capabilities.toml")["fixture_evidence"]
                 capabilities = sorted({(ROOT / row["evidence_test"], row["evidence_assertion"]) for row in rows})
+                scientific = {(ROOT / row["evidence_test"], row["evidence_assertion"])
+                              for row in rows if row["id"].endswith((".truth", ".parity"))}
         found = cited_test_problems(shard)
         test_evidence.prefetch_rust_listings(capabilities)
         for path, name in capabilities:
-            problems = resolve_rust_test(path, name)[1] if path.suffix == ".rs" else resolve_python_test(path, name)
+            problems = (resolve_rust_test(path, name, scientific=(path, name) in scientific)[1]
+                        if path.suffix == ".rs" else resolve_python_test(path, name))
             found.extend(f"capability {path}::{name}: {problem}" for problem in problems)
         if test_evidence.release_passes:
             for lane, used in test_evidence.release_passes.used.items():

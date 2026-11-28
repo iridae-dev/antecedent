@@ -52,7 +52,7 @@ use antecedent_identify::SidLimits;
 
 use super::discovered_transport::{
     DEFAULT_ENVELOPE_MEMBER_BOUND, DiscoveredTransportError, DiscoveredTransportReport,
-    transport_discovered_structure_with_context,
+    evaluate_discovered_envelope,
 };
 use super::discovered_transport_estimate::{
     DiscoveredTransportEstimate, TransportEvidence, discovered_transport_io_failure,
@@ -779,7 +779,7 @@ impl CompiledDiscoveredClassTransport {
             DiscoveredClassTransportError::Program(CausalError::from(refusal))
         })?;
         let request = &self.request;
-        let transport = transport_discovered_structure_with_context(
+        let transport = evaluate_discovered_envelope(
             &found.outcome,
             &request.selection_targets,
             &request.query,
@@ -787,7 +787,10 @@ impl CompiledDiscoveredClassTransport {
             &scoped,
         );
         let stage = transport.as_ref().ok().and_then(|report| self.run_stage(report, &scoped));
-        publication.finish(Ok(DiscoveredClassTransportRun {
+        let publish = transport.is_ok()
+            && stage.as_ref().is_none_or(Result::is_ok)
+            && !matches!(request.stage, DiscoveredClassStage::TrialConfidenceSetReplay { .. });
+        let run = DiscoveredClassTransportRun {
             discovery: found.report,
             outcome: found.outcome,
             state: found.state,
@@ -795,7 +798,8 @@ impl CompiledDiscoveredClassTransport {
             lowered_program_identity: self.lowered.identity(),
             transport,
             stage,
-        }))
+        };
+        if publish { publication.finish(Ok(run)) } else { Ok(run) }
     }
 
     /// The stage's kernel on the report, with the same inputs the direct bridges pass.

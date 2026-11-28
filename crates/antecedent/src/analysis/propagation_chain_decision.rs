@@ -39,6 +39,16 @@ use super::propagation_chain::{
 use crate::analysis::program_handle::CompiledProgramHandle;
 use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram};
 use crate::planner::{PlanStage, PlanView};
+use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
+
+pub(super) fn admit_chain_dependency(ctx: &ExecutionContext) -> Result<(), ChainRefusal> {
+    require_program(
+        ctx,
+        &SupportKey::Unit(UnitId::new("composition.propagation_chain")),
+        "standalone chain decision dependency",
+    )
+    .map_err(|error| super::propagation_chain::unsupported(&error))
+}
 
 /// Refusal of the chain-and-decision compiler or its retained execution.
 #[derive(Debug, thiserror::Error)]
@@ -518,7 +528,14 @@ impl ChainDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainDecisionResult, ChainDecisionError> {
-        self.score_chain(self.chain.execute(ctx)?, ctx)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("composition.chain_decision")),
+            "ChainDecisionPlan::execute",
+        )
+        .map_err(|error| super::propagation_chain::unsupported(&error))?;
+        admit_chain_dependency(ctx)?;
+        publication.finish(self.execute_within_program(ctx))
     }
 
     pub(super) fn execute_for_composition(
@@ -637,6 +654,13 @@ pub fn consume_chain_decision(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ChainDecisionResult, ChainDecisionError> {
+    require_program(
+        ctx,
+        &SupportKey::Unit(UnitId::new("composition.chain_decision")),
+        "consume_chain_decision",
+    )
+    .map_err(|error| super::propagation_chain::unsupported(&error))?;
+    admit_chain_dependency(ctx)?;
     replay_chain_decision(bytes, expected_program, ctx, |recorded, contract, action_worlds, ctx| {
         if action_worlds {
             compile_action_world_chain_decision(recorded, contract, ctx)

@@ -30,7 +30,7 @@ use antecedent_contract::{
     ExternalCapability, ExternalRefusal, ExternalScientificObject, ExternalTrustState,
     ProviderObjectIdentity, ScientificQuantity, SignalProviderContract,
 };
-use antecedent_core::{ExecutionContext, SemanticDigest};
+use antecedent_core::{ExecutionContext, NotSupported, SemanticDigest};
 use antecedent_design::design_ranking_artifact::SealInputs;
 use antecedent_design::evsi::{
     CostToUtilityMap, EvsiCandidate, EvsiError, EvsiReport, EvsiRequest, StudyCostSpec,
@@ -49,6 +49,8 @@ use antecedent_io::quantity_wire::ScientificQuantityWire;
 use serde::Deserialize;
 
 use crate::planner::PhysicalExecutionPlan;
+use crate::support::DeferredPublications;
+use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
 use crate::{CausalError, CompileCause, Study};
 
 pub use antecedent_design::design_ranking_artifact::{
@@ -366,6 +368,9 @@ pub enum DesignRankingError {
     /// Compiling the study for the request refused.
     #[error(transparent)]
     Compile(CausalError),
+    /// The requested ranking publisher has not earned support.
+    #[error(transparent)]
+    Support(#[from] NotSupported),
 }
 
 impl From<SignalError> for DesignRankingError {
@@ -397,6 +402,10 @@ impl DesignRankingError {
             Self::Artifact(error) => error.refusal(),
             Self::Ranking(error) => Some(error.to_refusal()),
             Self::Compile(error) => compile_refusal(error),
+            Self::Support(error) => Some(
+                ExternalRefusal::new(error.code(), "evaluate", error.detail)
+                    .with_expected(error.missing.join(", ")),
+            ),
         }
     }
 }
@@ -736,8 +745,25 @@ pub fn evaluate(
     wire: DesignRankingRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("design.ranking_artifact")),
+        "design_ranking::evaluate",
+    )?;
     let prepared = Prepared::try_from(wire)?;
-    evaluate_prepared(&prepared, ctx, None)
+    publication.finish(evaluate_prepared(&prepared, ctx, None))
+}
+
+pub(super) fn evaluate_for_evidence_plan(
+    wire: DesignRankingRequestWire,
+    ctx: &ExecutionContext,
+) -> Result<DesignRankingEvaluation, DesignRankingError> {
+    require_program(
+        ctx,
+        &SupportKey::Unit(UnitId::new("design.ranking_artifact")),
+        "evidence_plan ranking dependency",
+    )?;
+    evaluate_prepared(&Prepared::try_from(wire)?, ctx, None)
 }
 
 /// Compile `study` as the state belief of the declared EVSI evaluation.
@@ -776,6 +802,11 @@ pub fn evaluate_for_study(
     wire: DesignRankingRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<DesignRankingEvaluation, DesignRankingError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("design.ranking_artifact")),
+        "design_ranking::evaluate_for_study",
+    )?;
     let prepared = Prepared::try_from(wire)?;
     let compiled = study
         .compile_evsi_program(&prepared.problem, &prepared.request, ctx)
@@ -796,16 +827,17 @@ pub fn evaluate_for_study(
             ))
         })?;
     let identity = lowered.identity();
-    let evaluation =
-        compiled.execute(&prepared.problem, &prepared.prior, ctx).map_err(|error| match error {
-            crate::analysis::claim_decision_programs::TerminalError::Refused(error) => {
-                DesignRankingError::Compile(error)
-            }
-            crate::analysis::claim_decision_programs::TerminalError::Kernel(error) => {
-                DesignRankingError::from(error)
-            }
-        })?;
-    seal_prepared(&prepared, evaluation, ctx, Some(identity))
+    let (evaluation, _) =
+        DeferredPublications::capture(|| compiled.execute(&prepared.problem, &prepared.prior, ctx));
+    let evaluation = evaluation.map_err(|error| match error {
+        crate::analysis::claim_decision_programs::TerminalError::Refused(error) => {
+            DesignRankingError::Compile(error)
+        }
+        crate::analysis::claim_decision_programs::TerminalError::Kernel(error) => {
+            DesignRankingError::from(error)
+        }
+    })?;
+    publication.finish(seal_prepared(&prepared, evaluation, ctx, Some(identity)))
 }
 
 fn evaluate_prepared(

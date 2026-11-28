@@ -82,6 +82,9 @@ use antecedent_validate::predictive_assessment::{
     ForecastLaw, LawSource, ProviderIdentity, ProviderTrustLabel,
 };
 
+use crate::support::DeferredPublications;
+use crate::support::unit::{SupportKey, UnitId, UnitPublication, begin_publication};
+
 /// A provider's own report that a call failed. It carries no scientific
 /// authority and no value.
 #[derive(Clone, Debug)]
@@ -268,6 +271,21 @@ impl CallbackExecutionError {
     fn before(refusal: ExternalRefusal, attempts: u64) -> Self {
         Self { refusal, invocations: 0, request_attempts: attempts }
     }
+}
+
+fn admit_callback_publication(
+    ctx: &ExecutionContext,
+    unit: UnitId,
+    entry: &'static str,
+    attempts: impl FnOnce() -> u64,
+) -> Result<UnitPublication, CallbackExecutionError> {
+    begin_publication(Some(ctx), &SupportKey::Unit(unit), entry).map_err(|error| {
+        CallbackExecutionError::before(
+            ExternalRefusal::new(error.code(), "evaluate", error.detail)
+                .with_offending(error.to_string()),
+            attempts(),
+        )
+    })
 }
 
 /// A refusal at the connection to a consumer, or of the execution after it.
@@ -621,6 +639,12 @@ impl CallbackSession {
     ) -> Result<CallbackExecution, CallbackExecutionError> {
         let ids = RecordIdentities::of(declaration, request);
         let attempts = self.attempts_of(&ids.request);
+        let publication = admit_callback_publication(
+            ctx,
+            UnitId::new("provider_callback.law_posterior_protocol"),
+            "CallbackSession::execute",
+            || attempts,
+        )?;
         let call = Call { declaration, request, inputs, policy, ids, attempts };
         let fail = |refusal: ExternalRefusal| CallbackExecutionError::before(refusal, attempts);
         Self::authorize(&call).map_err(fail)?;
@@ -631,11 +655,27 @@ impl CallbackSession {
             .plan_execution(provider, &call, evidence_state_digest.clone())
             .map_err(fail)?
         {
-            Decision::Reuse(execution) => return Ok(*execution),
+            Decision::Reuse(execution) => {
+                let replay = admit_callback_publication(
+                    ctx,
+                    UnitId::new("provider_callback.replay_policy"),
+                    "CallbackSession::execute reuse",
+                    || attempts,
+                )?;
+                if policy.phase == CallbackPhase::Execution {
+                    replay.returned();
+                }
+                return Ok(*execution);
+            }
             Decision::Recompute(reason) => reason,
         };
         Self::guard_invocation(&call, ctx).map_err(fail)?;
-        self.invoke_and_accept(provider, &call, ctx, reason, evidence_state_digest)
+        let execution =
+            self.invoke_and_accept(provider, &call, ctx, reason, evidence_state_digest)?;
+        if policy.phase == CallbackPhase::Execution {
+            publication.returned();
+        }
+        Ok(execution)
     }
 
     /// The declaration and query are well formed and the phase may invoke the
@@ -946,9 +986,20 @@ impl CallbackSession {
     ) -> Result<(Connection, CallbackExecution), CallbackConnectionError> {
         let connection = check_callback_connection(declaration, consumer, consumed_port)
             .map_err(CallbackConnectionError::Connection)?;
-        let execution = self
-            .execute(provider, declaration, request, inputs, policy, ctx)
-            .map_err(CallbackConnectionError::Execution)?;
+        let publication = admit_callback_publication(
+            ctx,
+            UnitId::new("provider_callback.consumers"),
+            "CallbackSession::execute_for_consumer",
+            || self.attempts_of(&RecordIdentities::of(declaration, request).request),
+        )
+        .map_err(CallbackConnectionError::Execution)?;
+        let (execution, _) = DeferredPublications::capture(|| {
+            self.execute(provider, declaration, request, inputs, policy, ctx)
+        });
+        let execution = execution.map_err(CallbackConnectionError::Execution)?;
+        if policy.phase == CallbackPhase::Execution {
+            publication.returned();
+        }
         Ok((connection, execution))
     }
 
@@ -996,6 +1047,17 @@ impl CallbackSession {
         // later identical request may reuse it under the replay contract.
         let slot = slot_of(&record.declaration, &record.request);
         let ids = RecordIdentities::of(&record.declaration, &record.request);
+        let publication = provider
+            .as_ref()
+            .map(|_| {
+                admit_callback_publication(
+                    ctx,
+                    UnitId::new("provider_callback.portable_result"),
+                    "CallbackSession::resume",
+                    || self.attempts_of(&ids.request),
+                )
+            })
+            .transpose()?;
         if let CallbackOutcome::Computed { invocations, .. } = &record.outcome {
             self.attempts
                 .entry(ids.request)
@@ -1025,8 +1087,14 @@ impl CallbackSession {
             );
             return Ok(CallbackResume::Unavailable { record: unavailable, refusal });
         };
-        let execution =
-            self.execute(provider, &record.declaration, &record.request, inputs, policy, ctx)?;
+        let (execution, _) = DeferredPublications::capture(|| {
+            self.execute(provider, &record.declaration, &record.request, inputs, policy, ctx)
+        });
+        let execution = execution?;
+        if let Some(publication) = publication.filter(|_| policy.phase == CallbackPhase::Execution)
+        {
+            publication.returned();
+        }
         Ok(CallbackResume::Answered(execution))
     }
 }

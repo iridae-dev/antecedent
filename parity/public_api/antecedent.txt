@@ -3162,6 +3162,7 @@ impl core::convert::From<antecedent_core::support_gate::NotSupported> for antece
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::composition::SequentialReliabilityBundleError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::composition::TrialIpwBundleError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError
+impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::design_ranking::DesignRankingError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::kernel_programs::bridge_images::ExactImageError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::kernel_programs::patient_surrogate::PatientSurrogateProgramError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError
@@ -33238,6 +33239,7 @@ pub variant antecedent::analysis::design_ranking::DesignRankingError::Compile(an
 pub variant antecedent::analysis::design_ranking::DesignRankingError::Evsi(antecedent_design::evsi::EvsiError)
 pub variant antecedent::analysis::design_ranking::DesignRankingError::InvalidRequest(alloc::string::String)
 pub variant antecedent::analysis::design_ranking::DesignRankingError::Ranking(antecedent_design::ranking::RankingError)
+pub variant antecedent::analysis::design_ranking::DesignRankingError::Support(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::design_ranking::ExternalLawDeclWire::DecisionValues { branch_probabilities: alloc::vec::Vec<f64>, action_ids: alloc::vec::Vec<alloc::string::String>, values: alloc::vec::Vec<alloc::vec::Vec<f64>> }
 pub variant antecedent::analysis::design_ranking::ExternalLawDeclWire::Likelihood { states: alloc::vec::Vec<f64>, statistics: alloc::vec::Vec<f64>, probabilities: alloc::vec::Vec<alloc::vec::Vec<f64>> }
 pub variant antecedent::analysis::design_ranking::ExternalLawDeclWire::Posterior { states: alloc::vec::Vec<f64>, statistics: alloc::vec::Vec<f64>, predictive: alloc::vec::Vec<f64>, posterior: alloc::vec::Vec<alloc::vec::Vec<f64>> }
@@ -33318,6 +33320,7 @@ pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::NoFail
 pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::NoRoute
 pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::Plan(antecedent_design::evidence_plan::EvidencePlanError)
 pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::Repair(antecedent_design::repair::RepairError)
+pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::Support(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::UnknownValueStudy(alloc::string::String)
 pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::Value(antecedent::analysis::design_ranking::DesignRankingError)
 pub variant antecedent::analysis::file_table::FileTableError::Capacity(antecedent_io_core::capacity_account::weighted_gaussian_capacity::WeightedCapacityError)

@@ -164,7 +164,7 @@ fn weighted_table(scm: &Scm, columns: &[Vec<f64>], weights: Vec<f64>) -> Tabular
 }
 
 /// One replicate: the interval and the truth, or `None` when the procedure reported none.
-fn replicate(rep: u64) -> Option<((f64, f64), f64)> {
+fn replicate(rep: u64, version: u32) -> Option<((f64, f64), f64)> {
     let topologies = Topology::for_degree(MAX_DEGREE);
     let topology = topologies[usize::try_from(rep).ok()? % topologies.len()];
     let seed = stream_seed(0x5E7_0057 + VARIABLES as u64, rep);
@@ -189,7 +189,7 @@ fn replicate(rep: u64) -> Option<((f64, f64), f64)> {
     contract.constraints.max_parents = Some(MAX_DEGREE);
     let rule = SplitRule::SeededPermutation {
         seed: stream_seed(seed, 5),
-        discovery_fraction: discovery_fraction(protocol_version()),
+        discovery_fraction: discovery_fraction(version),
     };
     let split = discover_on_split(&contract, &table, rule, &ctx).ok()?;
 
@@ -203,7 +203,7 @@ fn replicate(rep: u64) -> Option<((f64, f64), f64)> {
     let response = u32::try_from(scm.outcome).ok()?;
     let neighbourhood = match (&outcome.native, outcome.orientation_conflict) {
         (_, false) => treatment_parent_set(&outcome.structure, &scm.names, treatment, response),
-        (NativeResult::StaticCpdag(native), true) if protocol_version() >= 2 => {
+        (NativeResult::StaticCpdag(native), true) if version >= 2 => {
             treatment_parent_set_under_conflicts(
                 &outcome.structure,
                 &ConflictEvidence {
@@ -228,7 +228,7 @@ fn replicate(rep: u64) -> Option<((f64, f64), f64)> {
         levels: (0.0, 1.0),
         clusters: None,
     };
-    let effect = if protocol_version() == 3 {
+    let effect = if version == 3 {
         split.estimate_analysis_effect(&request, &ctx)
     } else {
         split.estimate_analysis_effect_hc1(&request, &ctx)
@@ -243,10 +243,35 @@ fn replicate(rep: u64) -> Option<((f64, f64), f64)> {
 
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[doc = "antecedent-calibration-group 610 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.sample_split_analysis_effect_hc3 weighted_population_total_effect.discovery_fraction_0_75.conflict_resolution_treatment_invariant.variance_hc3 cov.sample_split_weighted_effect.cpdag.frequentist.student_t_sandwich_effective_n.l95.weighted_split_effect_interval_calibrated.v2_validation_not_applicable.discovery_fraction_0_75_conflict_resolution_treatment_invariant_variance_hc3"]
 fn weighted_split_effect_interval_calibrated() {
-    let rows = grid_n(BASE_PARTICIPANTS);
-    eprintln!("calibration-protocol weighted_split_source_version={}", protocol_version());
-    let mut tally = CoverageTally::for_record(
+    let version = protocol_version();
+    if version < 3 {
+        measure_legacy_hc1(version);
+    } else {
+        measure_weighted_split(
+            version,
+            weighted_tally().measures("capability", "discovery.sample_split_analysis_effect_hc3"),
+        );
+    }
+}
+
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn weighted_split_effect_hc1_interval_calibrated() {
+    measure_legacy_hc1(2);
+}
+
+fn measure_legacy_hc1(version: u32) {
+    measure_weighted_split(
+        version,
+        weighted_tally().measures("capability", "discovery.sample_split_analysis_effect_hc1"),
+    );
+}
+
+fn weighted_tally() -> CoverageTally {
+    CoverageTally::for_record(
         RecordKey {
             test: "weighted_split_effect_interval_calibrated",
             dgp: "crates/antecedent/tests/common/sparse_scm.rs::simulate",
@@ -254,20 +279,24 @@ fn weighted_split_effect_interval_calibrated() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "discovery.sample_split_parent_set_effect");
-    if protocol_version() == 2 {
+}
+
+fn measure_weighted_split(version: u32, mut tally: CoverageTally) {
+    let rows = grid_n(BASE_PARTICIPANTS);
+    eprintln!("calibration-protocol weighted_split_source_version={version}");
+    if version == 2 {
         tally = tally.labelled(ALLOCATION_PROTOCOL);
-    } else if protocol_version() == 3 {
+    } else if version == 3 {
         tally = tally.labelled(CURRENT_PROTOCOL);
     }
     let mut widths = Vec::new();
     let mut magnitudes = Vec::new();
     let mut reported = 0_u32;
-    let runs = map_replicates(n_sim(), replicate);
+    let runs = map_replicates(n_sim(), |i| replicate(i, version));
     let total = u32::try_from(runs.len()).expect("replicate count fits u32");
     for run in runs {
         tally.bind_validation(
-            &construction_for_protocol(protocol_version()),
+            &construction_for_protocol(version),
             ScopeFacts {
                 row_count: rows as u64,
                 replicates_ok: None,

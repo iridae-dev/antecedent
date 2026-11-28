@@ -11,6 +11,16 @@ import test_evidence  # noqa: E402
 
 
 class IncludedModuleFeatures(unittest.TestCase):
+    def test_ignored_assertion_requires_explicit_scientific_selection(self):
+        source = REPO_ROOT / "crates/antecedent/tests/sample_split_weighted_effect_calibration.rs"
+        name = "weighted_split_effect_interval_calibrated"
+        self.assertTrue(any("#[ignore]" in p for p in test_evidence.static_rust_test(source, name).problems))
+        self.assertEqual(test_evidence.static_rust_test(
+            source, name, allow_ignored=True,
+        ).problems, [])
+        with patch.object(test_evidence, "cargo_listed", return_value=({name}, {name}, None)):
+            self.assertEqual(test_evidence.resolve_rust_test(source, name, scientific=True), (name, []))
+
     def test_suite_03_cross_world_evidence_resolves_its_module_feature(self):
         source = REPO_ROOT / "crates/antecedent/tests/cross_world_edge_contrast.rs"
         self.assertEqual(

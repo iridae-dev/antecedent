@@ -18,7 +18,9 @@ use crate::planner::lowered::{
     ProgramIdentityScope, ScientificProblem, StandaloneCompositionLoweredParts, UncertaintyReading,
 };
 use crate::planner::statistical::{Realization, StatisticalProgram};
-use crate::support::unit::{SupportKey, UnitId, require_program, require_program_unscoped};
+use crate::support::unit::{
+    SupportKey, UnitId, begin_publication, require_program, require_program_unscoped,
+};
 
 const COMPILE: &str = "antecedent.identify.compile_pag_identification";
 const CONSUME: &str = "antecedent.identify.consume_pag_identification";
@@ -163,9 +165,7 @@ impl CompiledPagIdentification {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PagIdentificationArtifact, PagReplayError> {
-        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        require_program(&scoped, &SupportKey::Unit(UNIT), COMPILE)?;
-        PagIdentificationArtifact::execute(self.problem.clone(), &scoped)
+        self.execute_with_stop_policy(ctx, PagIdentificationArtifact::execute)
     }
 
     /// Run identification and retain a deterministic work or depth stop.
@@ -176,9 +176,24 @@ impl CompiledPagIdentification {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<PagIdentificationArtifact, PagReplayError> {
+        self.execute_with_stop_policy(ctx, PagIdentificationArtifact::execute_retaining_stop)
+    }
+
+    fn execute_with_stop_policy(
+        &self,
+        ctx: &ExecutionContext,
+        execute: fn(
+            PagIdentificationProblem,
+            &ExecutionContext,
+        ) -> Result<PagIdentificationArtifact, PagReplayError>,
+    ) -> Result<PagIdentificationArtifact, PagReplayError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        require_program(&scoped, &SupportKey::Unit(UNIT), COMPILE)?;
-        PagIdentificationArtifact::execute_retaining_stop(self.problem.clone(), &scoped)
+        let publication = begin_publication(Some(&scoped), &SupportKey::Unit(UNIT), COMPILE)?;
+        let artifact = execute(self.problem.clone(), &scoped)?;
+        if matches!(artifact.proof(), PagIdentificationProof::ResourceStop { .. }) {
+            return Ok(artifact);
+        }
+        publication.finish(Ok(artifact))
     }
 }
 

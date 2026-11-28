@@ -6,6 +6,7 @@ from unittest.mock import patch
 
 from gate_compiled_path import Snapshots
 from rust_execution_audit import _method_body
+from rust_execution_composition_families import classify_composition_families
 from rust_execution_sources import RustExecutionSources
 import rust_execution_bridge_children as bridge
 
@@ -53,9 +54,15 @@ class BridgeChildrenExecutionTests(unittest.TestCase):
         self._check(_API + "consume_chain_decision", "consumer")
         self._check(_API + "consume_chain_robust_decision", "consumer")
 
-    def test_live_chain_scoring_stays_open(self):
-        self._check(_API + "ChainDecisionPlan::execute", None)
-        self._check(_API + "ChainRobustDecisionPlan::execute", None)
+    def test_live_chain_scoring_uses_its_own_boundary(self):
+        for owner in ("ChainDecisionPlan", "ChainRobustDecisionPlan"):
+            with self.subTest(owner=owner):
+                path = _API + owner + "::execute"
+                fn = self.signatures[path]
+                definition, = self.index.resolve(path)
+                body = _method_body(definition.text(ROOT), definition.name)
+                result = classify_composition_families(ROOT, fn, definition, body)
+                self.assertEqual(result and result["disposition"], "computed")
 
     def test_assessment_candidate_keeps_its_own_live_gate(self):
         self._change(

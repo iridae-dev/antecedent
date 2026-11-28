@@ -3,6 +3,7 @@ use super::{
     ExactPreparedState, ExactStudyResult, PreparedStudy, StatisticalPreparedState,
     StatisticalStudyResult, StudyBuilder,
 };
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 pub use antecedent_contract::TransportGridFailure;
 use antecedent_core::{ExecutionContext, IdentityDomain, NodeRef, VariableDomain, VariableId};
 use antecedent_estimate::{EmpiricalTableOptions, StatisticalTransportInput};
@@ -875,6 +876,35 @@ impl PreparedStudy<TransportGridState> {
     /// # Errors
     /// Global computational/numerical failure, cancellation, or missing raw samples after load.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<TransportGridResult, IoError> {
+        self.publish_grid(ctx, "PreparedStudy<TransportGridState>::estimate")
+    }
+
+    fn publish_grid(
+        &self,
+        ctx: &ExecutionContext,
+        entry: &'static str,
+    ) -> Result<TransportGridResult, IoError> {
+        let statistical = self.state.template.statistical;
+        let publication = match statistical {
+            true => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.grid_empirical")),
+                entry,
+            ),
+            false => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.grid_exact")),
+                entry,
+            ),
+        }
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        publication.finish(self.evaluate_grid(ctx))
+    }
+
+    pub(super) fn evaluate_grid(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<TransportGridResult, IoError> {
         let input = self
             .state
             .input
@@ -1041,7 +1071,8 @@ impl PreparedStudy<TransportGridState> {
         let mut frozen = ctx.clone();
         frozen.rng = antecedent_core::RngFactory::from_seed(self.state.seed);
         let candidate = self.replacement(input, &frozen)?;
-        let result = candidate.estimate(&frozen)?;
+        let result =
+            candidate.publish_grid(&frozen, "PreparedStudy<TransportGridState>::refresh")?;
         *self = candidate;
         Ok(result)
     }

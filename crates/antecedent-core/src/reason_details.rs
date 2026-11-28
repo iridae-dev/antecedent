@@ -1229,6 +1229,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "joint_cells.nuisance_provider",
     "joint_cells.ordering",
     "joint_cells.outcome_model_unsupported",
+    "joint_cells.publication_not_supported",
     "joint_cells_caller_learners.built_in_learner_declared",
     "joint_law_propagation.alignment_mismatch",
     "joint_law_propagation.artifact_invalid",
@@ -4403,6 +4404,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("joint_cells.nuisance_provider", &["invalid_argument"]),
     ("joint_cells.ordering", &["invalid_argument"]),
     ("joint_cells.outcome_model_unsupported", &["joint_cell_unsupported"]),
+    ("joint_cells.publication_not_supported", &["not_supported"]),
     ("joint_cells_caller_learners.built_in_learner_declared", &["option_not_applicable"]),
     ("joint_law_propagation.alignment_mismatch", &["joint_law_required"]),
     ("joint_law_propagation.artifact_invalid", &["invalid_argument"]),
@@ -9193,6 +9195,8 @@ pub mod joint_cells {
     pub const ORDERING: &str = "joint_cells.ordering";
     /// Detail `joint_cells.outcome_model_unsupported`.
     pub const OUTCOME_MODEL_UNSUPPORTED: &str = "joint_cells.outcome_model_unsupported";
+    /// Detail `joint_cells.publication_not_supported`.
+    pub const PUBLICATION_NOT_SUPPORTED: &str = "joint_cells.publication_not_supported";
 }
 
 /// Details in the `joint_cells_caller_learners` family.

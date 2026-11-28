@@ -427,7 +427,10 @@ pub fn consume_design_with_data(
         return Err(RecalcRunError::Request(RecalcRequestCode::DesignArtifactUnverified).into());
     }
     let mut session = DesignSession::new();
-    let outcome = execute_design_with_receipt(&mut session, request, ctx)?;
+    let (outcome, _publication) = crate::support::DeferredPublications::capture(|| {
+        execute_design_with_receipt(&mut session, request, ctx)
+    });
+    let outcome = outcome?;
     let replayed = antecedent_io::replay_analysis_result(&session.export_result()?)
         .map_err(|_| RecalcRunError::Request(RecalcRequestCode::InvalidDesignArtifact))?;
     // Compare the existing canonical wire digest, including unavailable numeric

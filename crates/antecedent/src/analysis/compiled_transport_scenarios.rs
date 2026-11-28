@@ -296,7 +296,7 @@ impl CompiledTransportScenarios {
         let publication = gate_program(&scoped, self).map_err(|refusal| {
             IoError::from(antecedent_estimate::EstimationError::from(refusal))
         })?;
-        let report = self.prepared.estimate(&scoped)?;
+        let report = self.prepared.evaluate_retained(&scoped)?;
         publication.finish(Ok(TransportScenariosRun {
             report,
             lowered_program_identity: self.lowered.identity(),

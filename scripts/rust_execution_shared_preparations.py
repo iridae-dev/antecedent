@@ -455,16 +455,6 @@ _FAMILIES = (
         },
     ),
     (
-        'Checks source compatibility, provider trust and the exact operation before storing the measurement request', 'prepared',
-        (
-            ('measurement_model.rs', None, 'check_request', 'ffba77a8d307116d526822afe5c21b69a6a8f1da462096b822e3c4440e3ecc19'),
-            ('measurement_model.rs', None, 'check_provider', 'dc9d4a6096c1f62d5a07f3b642be4260b9352094afd869437b087ea77dac8716'),
-        ),
-        {
-            'antecedent::StudyBuilder::measurement_model': ('measurement_model.rs', '6bc56402287a121fb9ad28aa0e275280b278db0572a3797f94ede2ccb2d476cf'),
-        },
-    ),
-    (
         'Checks the scenario premises and retains one deferred exact plan per compatible completion', 'prepared',
         (
             ('crates/antecedent-io/src/cpdag_completion_artifact.rs', 'CpdagScenarioPremises', 'prepare', '783d46c6d6c8df0f273b333d51b68af7e4a655af7b3ad790ff8856561f4d1048'),

@@ -27,6 +27,8 @@ mod sample_split_weighted_acceptance;
 mod saturation_interference_route;
 #[path = "schema_binding.rs"]
 mod schema_binding;
+#[path = "scientific_artifact_facades.rs"]
+mod scientific_artifact_facades;
 #[path = "scientific_bridge_facade.rs"]
 mod scientific_bridge_facade;
 #[path = "scientific_bridge_interval_facade.rs"]

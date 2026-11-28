@@ -172,8 +172,17 @@
   "categorical_treatment.compiled_candidate": [
    "categorical_treatment.compiled_candidate"
   ],
+  "choice_inference.hierarchical_study_ranking": [
+   "choice_inference.hierarchical_study_ranking"
+  ],
   "choice_inference.interval_candidates": [
    "choice_inference.contract"
+  ],
+  "choice_inference.operating_characteristics": [
+   "choice_inference.operating_characteristics"
+  ],
+  "choice_inference.pooled_study_ranking": [
+   "choice_inference.pooled_study_ranking"
   ],
   "cohort_decision.declared_shift": [
    "cohort_decision.declared_shift"
@@ -192,6 +201,12 @@
   ],
   "composition.bundle": [
    "composition.bundle"
+  ],
+  "composition.chain_decision": [
+   "composition.chain_decision"
+  ],
+  "composition.chain_robust_decision": [
+   "composition.chain_robust_decision"
   ],
   "composition.language_parity": [
    "composition.language_parity"
@@ -349,6 +364,18 @@
   "decision.transported_source": [
    "decision.transported_source"
   ],
+  "decision_evidence.adaptive_regime": [
+   "decision_evidence.adaptive_regime"
+  ],
+  "decision_evidence.excursion_panel_bridge": [
+   "decision_evidence.excursion_panel_bridge"
+  ],
+  "decision_evidence.joint_excursion_panel_bridge": [
+   "decision_evidence.joint_excursion_panel_bridge"
+  ],
+  "decision_evidence.static_regime": [
+   "decision_evidence.static_regime"
+  ],
   "decision_reliability.combined_uncertainty": [
    "decision_reliability.combined_uncertainty"
   ],
@@ -382,6 +409,9 @@
   "design.conditional_study_ranking": [
    "design.conditional_study_ranking"
   ],
+  "design.contract_bound_ranking": [
+   "design.contract_bound_ranking"
+  ],
   "design.evidence_obligations": [
    "design.evidence_obligations"
   ],
@@ -403,6 +433,9 @@
   "design.integrated_schedule_decision": [
    "design.integrated_schedule_decision"
   ],
+  "design.objective_ranking": [
+   "design.objective_ranking"
+  ],
   "design.prior_signal_planning": [
    "design.prior_signal_planning"
   ],
@@ -415,8 +448,14 @@
   "design.ranking_artifact": [
    "design.ranking_artifact"
   ],
+  "design.repair_bound_ranking": [
+   "design.repair_bound_ranking"
+  ],
   "design.repair_search_receipt": [
    "design.repair_search_receipt"
+  ],
+  "design.structure_identification": [
+   "design.structure_identification"
   ],
   "design.study_candidate": [
    "design.study_candidate"
@@ -427,8 +466,20 @@
   "discovery.per_population": [
    "discovery.per_population"
   ],
+  "discovery.pooled_imputation_posterior": [
+   "discovery.pooled_imputation_posterior"
+  ],
   "discovery.sample_split_analysis": [
    "discovery.sample_split_analysis"
+  ],
+  "discovery.sample_split_analysis_effect_cluster": [
+   "discovery.sample_split_analysis_effect_cluster"
+  ],
+  "discovery.sample_split_analysis_effect_hc1": [
+   "discovery.sample_split_analysis_effect_hc1"
+  ],
+  "discovery.sample_split_analysis_effect_hc3": [
+   "discovery.sample_split_analysis_effect_hc3"
   ],
   "discovery.sample_split_effect": [
    "discovery.sample_split_effect"
@@ -584,6 +635,9 @@
   ],
   "evidence_ledger.dependence_range": [
    "evidence_ledger.dependence_range"
+  ],
+  "evidence_ledger.equal_study_gaussian": [
+   "evidence_ledger.equal_study_gaussian"
   ],
   "evidence_ledger.evidence_reuse": [
    "evidence_ledger.evidence_reuse"
@@ -803,6 +857,15 @@
   "measurement.classical_continuous_error": [
    "measurement.classical_continuous_error"
   ],
+  "measurement.continuous_outcome_error": [
+   "measurement.continuous_outcome_error"
+  ],
+  "measurement.continuous_regression_calibration": [
+   "measurement.continuous_regression_calibration"
+  ],
+  "measurement.continuous_simex": [
+   "measurement.continuous_simex"
+  ],
   "measurement.detection_dependent_prevalence": [
    "measurement.detection_dependent_prevalence"
   ],
@@ -814,6 +877,9 @@
   ],
   "measurement.measured_exposure_effect": [
    "measurement.measured_exposure_effect"
+  ],
+  "measurement.measured_exposure_structure_effect": [
+   "measurement.measured_exposure_structure_effect"
   ],
   "measurement.model_contract": [
    "measurement.model_contract"
@@ -1132,6 +1198,18 @@
   "scientific_bridge.typed_bridges": [
    "scientific_bridge.typed_bridges"
   ],
+  "sensitivity.fixed_graph.conditional_mechanism": [
+   "sensitivity.fixed_graph.conditional_mechanism"
+  ],
+  "sensitivity.fixed_graph.outcome_kernel": [
+   "sensitivity.fixed_graph.outcome_kernel"
+  ],
+  "sensitivity.fixed_graph.root_mechanism": [
+   "sensitivity.fixed_graph.root_mechanism"
+  ],
+  "sensitivity.fixed_graph.treatment_level_kernel": [
+   "sensitivity.fixed_graph.treatment_level_kernel"
+  ],
   "sensitivity.joint_uncertainty": [
    "sensitivity.joint_uncertainty"
   ],
@@ -1273,8 +1351,20 @@
   "transport.cpdag_completion": [
    "transport.cpdag_completion"
   ],
+  "transport.discovered_static_estimate": [
+   "transport.discovered_static_estimate"
+  ],
+  "transport.discovered_temporal_estimate": [
+   "transport.discovered_temporal_estimate"
+  ],
   "transport.fitted_linear_gaussian_mechanism": [
    "transport.fitted_linear_gaussian_mechanism"
+  ],
+  "transport.grid_empirical": [
+   "transport.grid_empirical"
+  ],
+  "transport.grid_exact": [
+   "transport.grid_exact"
   ],
   "transport.handoff_artifact": [
    "transport.handoff_artifact"
@@ -1296,6 +1386,9 @@
   ],
   "transport.measurement_model": [
    "transport.measurement_model"
+  ],
+  "transport.mixed_source_point": [
+   "transport.mixed_source_point"
   ],
   "transport.multi_source_limited_experiment.bayesian": [
    "transport.multi_source_limited_experiment.bayesian"
@@ -1329,6 +1422,18 @@
   ],
   "transport.smoothed_dose_response.bayesian": [
    "transport.smoothed_dose_response.bayesian"
+  ],
+  "transport.statistical_empirical_support_posterior": [
+   "transport.statistical_empirical_support_posterior"
+  ],
+  "transport.statistical_learned_categorical": [
+   "transport.statistical_learned_categorical"
+  ],
+  "transport.statistical_plugin": [
+   "transport.statistical_plugin"
+  ],
+  "transport.statistical_state_space_posterior": [
+   "transport.statistical_state_space_posterior"
   ],
   "transport.surrogate_bridge_premise": [
    "transport.surrogate_bridge_premise"
@@ -2417,7 +2522,37 @@
    ],
    "digest": "d5f65233f2dacca5741d5ae53441609e851d11296f2451f01a205e2380806b39",
    "id": "choice_inference.contract",
-   "review": "non_algorithm_review",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Value a new independent respondent while preserving dependence between their repeated choices. Posterior integration is conditional on the retained counts and the supplied hierarchy."
+   ],
+   "digest": "1deacae25dc3fd984425ce8395ff18448e8319659bcc00fd3340e6035194e7e6",
+   "id": "choice_inference.hierarchical_study_ranking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "A retained categorical-choice contract fixes the looks and the rule; the distribution is conditional on the supplied kernel."
+   ],
+   "digest": "7b9e3fc7f5413a9647c5d3efcf8e56bf129f2a740d4ff5c400616c3b3c7ebcec",
+   "id": "choice_inference.operating_characteristics",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Rank prospective categorical studies using the posterior retained at the exact declared look and a pooled Dirichlet predictive law."
+   ],
+   "digest": "76a918fe6ffa5b940a47d57be17450a29ea0e435f109a44c5041b3061c917cb6",
+   "id": "choice_inference.pooled_study_ranking",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2514,6 +2649,26 @@
    "digest": "d50135c8a885de2c16f37bf83f7071d6df68108883323f53239300b0cde276d6",
    "id": "composition.bundle",
    "review": "non_algorithm_review",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Evaluate the exact declared action coordinates against aligned draws of the admitted chain. The law and decision share a retained compiled identity."
+   ],
+   "digest": "22e7935957f211f7542a72301452b9ac5ec0d7549015c5b031cdd39283b98eea",
+   "id": "composition.chain_decision",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Propagate each admitted chain row's assumption enclosure through interval arithmetic before comparing action utility and constraint bounds."
+   ],
+   "digest": "e7d76e54be8d8543406d592d91ccf2879fce0262d30669b10e3a609e4f8ba9a5",
+   "id": "composition.chain_robust_decision",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -3618,6 +3773,19 @@
   },
   {
    "deviations": [
+    "Finite discrete state and action histories use a prespecified complete deterministic action table; the g-formula integrates empirical full-history transitions under each adaptive policy, including treatment-affected states.",
+    "Source population, state and action identities, all policy rules, original episode data and assumptions remain in the native compiler recipe. The method requires sequential exchangeability, consistency, complete follow-up, isolation and observed support of every policy history.",
+    "A joint delete-subject jackknife retains failures and withholds covariance if any deletion loses support. Its derived normal interval is unsupported and uncalibrated; a distinct coverage experiment is registered without attesting its results.",
+    "An independent two-period hand calculation verifies the exact policy means and shared outcome covariance; it does not establish calibrated coverage or scientific authority."
+   ],
+   "digest": "5d66ddaca1cf13ac6ffeddd8b5674d7daa125ea2bbf59e929d5a513f0eb7098b",
+   "id": "decision_evidence.adaptive_regime",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Complete cluster randomization uses the existing multivariate Neyman estimator, retaining separate conservative arm covariance matrices. Fixed pretreatment adjustment is computed from retained cluster totals; only centered adjustment restores arm means to the original scale.",
     "Matched-pair assignment retains full treated and reference covariance over independent randomized pairs. The switchback route reuses the existing sequence sandwich with zero washout and a declared no-carryover premise; joint covariance is obtained by polarization.",
     "The compilation records source values, assignment design, exposure assumptions, intervention identities, and consistency declarations. Numerical execution does not grant a support or calibration to a derived nonlinear decision."
@@ -3653,6 +3821,55 @@
      ],
      "title": "A Generalization of Sampling Without Replacement from a Finite Universe",
      "year": 1952
+    }
+   ]
+  },
+  {
+   "deviations": [
+    "The adapter binds a native compiled excursion's exact population, outcome, units, assignment law, lag and intervention contrast to the existing panel experimental translation and current evidence ledger.",
+    "The existing panel update is a declared model-conditional Gaussian likelihood with known variance. An additional explicit likelihood assumption is required; the estimated excursion covariance is not substituted for that known variance.",
+    "The existing bridge owns the source-to-target mapping and retained uncertainty. An excursion is not silently treated as a sustained or adaptive regime, and the resulting model-conditional source is not promoted to identified causal authority or calibrated uncertainty."
+   ],
+   "digest": "cd5fd4f3555a0cccb0a1ee61e67407699f36e90736fc775f9d37707ea796860d",
+   "id": "decision_evidence.excursion_panel_bridge",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The joint update conditions the retained panel draws on one multivariate Gaussian likelihood whose covariance is the retained excursion's own joint arm-mean covariance mapped to treated-minus-control contrasts. Evidence with marginal variances only, or point estimates only, is refused rather than given an independence assumption.",
+    "Each component is validated by the existing single-component owner (bridge support, exact source and target scopes, window, mapping moments, ledger origins and overlap). The joint likelihood is the only new statistical object; the Cholesky and forward-solve kernels are the existing ones.",
+    "Cross-component dependence of the paired per-draw mappings is whatever the caller's slot pairing encodes; it is not inferred. The result stays model-conditional and uncalibrated, and only the bridged targets are informed."
+   ],
+   "digest": "14e33f48428f7718a790841c8734f1b2588cd18b665283b5186003052c9aae7e",
+   "id": "decision_evidence.joint_excursion_panel_bridge",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The existing observational static-regime g-formula, fitted inverse-probability weighting and doubly robust point functionals are evaluated separately for each outcome on the same complete recorded histories.",
+    "An explicitly selected whole-subject bootstrap uses the same refitting weights for every outcome and retains every failed slot; joint covariance is withheld if any refit fails. The default result is point-only. Sampling refits are not posterior draws, and the derived interval has no uncertainty support or measured calibration.",
+    "Sequential exchangeability, positivity, consistency, complete follow-up and isolation are declared assumptions; they are not inferred from numerical convergence."
+   ],
+   "digest": "fed94fcecb31eb33d268068f8b8ffa48d5069dafc147cdb1b0b55c0f770c6297",
+   "id": "decision_evidence.static_regime",
+   "review": "none",
+   "scope_limits": [],
+   "sources": [
+    {
+     "authors": [
+      "James Robins"
+     ],
+     "doi": "10.1016/0270-0255(86)90088-6",
+     "doi_verified": true,
+     "sections": [
+      "Sequential treatment regimes, g-computation and treatment weighting"
+     ],
+     "title": "A new approach to causal inference in mortality studies with a sustained exposure period — application to control of the healthy worker survivor effect",
+     "year": 1986
     }
    ]
   },
@@ -3996,6 +4213,16 @@
   },
   {
    "deviations": [
+    "Check that the declared ranking objective is eligible for the identified contract. Score active candidates and return positions in the caller's declared list."
+   ],
+   "digest": "453c6f51a5b765ead5df3dc79a4ebb56d28cb393a58868751979fafb25c761b0",
+   "id": "design.contract_bound_ranking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "The typed Python DecisionRegret declaration exposes the existing native utility callback and preposterior model through rank_designs; costs are not converted/subtracted and callable utilities have no portable artifact. Original callback failures retain their original exception cause. Native model precision remains conditional and not measured."
    ],
    "digest": "2882304cbd2d8b71fe32c766165e979931859decde754e4d25396a19a9f855bc",
@@ -4217,6 +4444,16 @@
    ]
   },
   {
+   "deviations": [
+    "Calculate the native objective on a compiler-bound candidate list and evaluation context. The result may be a heuristic score conditional on the declared context."
+   ],
+   "digest": "667b3fa6d065a065b0ec83da2b556e5f38c0f829220ca5f2c61b59f59176b152",
+   "id": "design.objective_ranking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
    "covered_by": [
     "design.evsi",
     "design.external_signal"
@@ -4286,11 +4523,31 @@
   },
   {
    "deviations": [
+    "Construct active candidates only from independently verified sufficient repair studies. Derive unlocks and preserve declared positions in the ranking."
+   ],
+   "digest": "7f159b928cf099263fad81b70bad030c024e5e77c97de9af86e393f9d2eabb14",
+   "id": "design.repair_bound_ranking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "A replayed receipt is a structural recomputation by the family checker from the stored hypothetical delta; it carries no numeric or causal claim."
    ],
    "digest": "7ccad89348990ff6e8230c10f756497ccadf9f5879d95ab59967525ea0e86680",
    "id": "design.repair_search_receipt",
    "review": "non_algorithm_review",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Apply the ID algorithm independently to every bound graph and requested intervention. The output does not propose or rank repairs."
+   ],
+   "digest": "993486d5fbd3d820f272041530e4c259da4f6668b0d740f93229f7d7f4b01e9c",
+   "id": "design.structure_identification",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -4869,6 +5126,17 @@
   },
   {
    "deviations": [
+    "Combines graph posteriors as an equal-weight mixture over each completed table. The scientific facade fixture exercises exact DAG discovery. The sampled search algorithms and their diagnostics retain distinct method obligations.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/structure_route/acceptance.rs."
+   ],
+   "digest": "6f62b8909784ed26b60809bfd1c868191f185a23182d2473d7cea38e6abc36d0",
+   "id": "discovery.pooled_imputation_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "The initial adjacency search is bounded by max_cond_size, which defaults to 3, rather than searching every conditioning depth required by oracle RFCI.",
     "Static RFCI applies Zhang's unprimed R9 and R10 (shared with static FCI); Zhang R5-R7 are omitted.",
     "Discriminating-path search is limited to 64 paths of length at most 8 and fails closed when that budget is exceeded."
@@ -4908,7 +5176,7 @@
    ],
    "digest": "1be0aa534060e2e13581b929d78dc05f4a51fb45fb9725986a58a99cfde46166",
    "id": "discovery.sample_split_analysis",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -4924,6 +5192,36 @@
      "year": 1975
     }
    ]
+  },
+  {
+   "deviations": [
+    "Estimate the declared linear contrast using only the bound analysis partition, and calculate grouped-score cluster covariance on its retained observations."
+   ],
+   "digest": "dd571651a5e014532261afa443663edd91b534bcd3f2229b8699952974037796",
+   "id": "discovery.sample_split_analysis_effect_cluster",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Estimate the declared linear contrast using only the bound analysis partition, and calculate historical HC1 degrees-of-freedom covariance on its retained observations."
+   ],
+   "digest": "1a20b1dab2a8099eaf4eb33fd59933abf3e74495e6f7fcdb961342fc3160b370",
+   "id": "discovery.sample_split_analysis_effect_hc1",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Estimate the declared linear contrast using only the bound analysis partition, and calculate HC3 leverage-corrected covariance on its retained observations."
+   ],
+   "digest": "2d39bb59a14368d4832ce3b565fdcf93d503d49cc97615f28896945ef67b918b",
+   "id": "discovery.sample_split_analysis_effect_hc3",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -7189,6 +7487,7 @@
   },
   {
    "deviations": [
+    "The decision-evidence projections (`decision_evidence.excursion`, `decision_evidence.static_regime`, `decision_evidence.static_regime_bootstrap`, `decision_evidence.matched_pairs`, `decision_evidence.switchback`, `decision_evidence.cluster`, `decision_evidence.adaptive_regime`) separately admit and publish their completed scope and joint law. Their gated native computations are prerequisites and emit no receipts on behalf of the projection.",
     "Independent native owners for full-program randomization, finite-carryover schedule randomization, full-history finite and continuous longitudinal g-computation, joint endogenous structural-feature 2SLS, joint regime/cohort/time differences in differences, and supported donor-world synthetic rollout effects. A compiler alias never substitutes one estimator for another design.",
     "Randomized means use known whole-program probabilities and fixed preassignment population weights with independent-unit/cluster sandwich covariance. Gaussian common-arm-mean likelihood and proper priors are a distinct statistical model. A separate finite-population Gaussian latent potential-response model retains unequal population weights and uncertainty about unobserved unit-by-arm responses.",
     "Continuous longitudinal g-computation fits all full-history initial, state and outcome conditional Gaussian mechanisms and transformed joint treatment densities. Treatment-affected covariates are integrated under exact schedules, not frozen. Frequentist episode bootstrap refits the complete procedure with failed slots retained; Bayesian inference uses proper Gaussian/inverse-gamma priors and aligned full-mechanism draws. Finite policy covariance must have full joint rank. No release coverage support is inferred.",
@@ -7201,9 +7500,9 @@
     "The ScientificTarget world-source port additionally checks complete source-codebook world semantics, source population, unit, outcome and terminal aggregation. Longitudinal physical arm dictionaries must generate the exact target schedule. This port admits randomized, finite-state and full-history continuous longitudinal world means; other native targets retain their own target kind instead of receiving an invalid world-mean cast.",
     "A contrast of a compiled native design is read as an interval through NativeJointDesignResult::contrast_interval_reading (capability `joint_response.interval_readings`): Student-t with a leverage-corrected variance and Satterthwaite degrees of freedom for whole-program randomization (the bias-reduced linearization of Bell and McCaffrey under a working variance proportional to the squared population weight, reducing to the n/(n-1) sandwich on n-1 degrees of freedom with equal weights), the normal interval of the joint covariance for the other frequentist moment laws, the projection of the joint conformal rectangle, the retained Wald interval of the complier ratio, and the equal-tailed interval of aligned posterior draws. The reading derives its calibration key from the result and is labelled calibrated only inside the conditions measured by crates/antecedent/tests/joint_response_calibration.rs; the designs that harness does not measure (adaptive and static regimes, excursions, cluster and matched-pair decision experiments, the exact switchback randomization test) keep no coverage record. Known-truth and posterior reference checks are not coverage. The capability inventory includes every promised design and records unfinished implementation obligations explicitly."
    ],
-   "digest": "ddd305c9c9122417adba1ec43f183e0477c501a9b94f749d230362a39729e937",
+   "digest": "8cb041f3ef3f983614f705198f7fe6275a51991e2b7265e4f7aad67ef78782d9",
    "id": "estimate.joint_design",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the exhaustive randomization test in switchback"
    ],
@@ -9778,6 +10077,16 @@
   },
   {
    "deviations": [
+    "The ledger requires declared independence and disjoint original rows. Pool equal study weights; estimate variance by the sample variance between studies divided by the study count."
+   ],
+   "digest": "b7c2c4310e048f0b06dd02cceaa624255460bf97a2186cbb4b686eafe0740088",
+   "id": "evidence_ledger.equal_study_gaussian",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Reuse reports the cited result's mass; it does not re-derive the cited result's numerical value."
    ],
    "digest": "65bc937346a0807d7dadeea790d365f3aa9dea3059da384bf91d1587518d16f3",
@@ -9844,7 +10153,7 @@
    ],
    "digest": "a37687f30033dc86d2b3d31f35475043139624cae5775ee77a856cf56a15ffb0",
    "id": "evidence_ledger.pooled_interval",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: a review of the DerSimonian-Laird or REML between-study variance (checked by the synthesis reference), of the coverage-record resolution that supports publication, or of the Ibragimov-Mueller conservativeness result, which is not re-derived"
    ],
@@ -11495,6 +11804,39 @@
   },
   {
    "deviations": [
+    "The identity-link branch reports the unadjusted ordinary slope. The scientific assertion checks this branch with an independent hand calculation on four rows.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/continuous_measurement.rs."
+   ],
+   "digest": "e82a9e10857f4cd966afd82e282b210b15fb09e15b433cba8e14ea6024f655a4",
+   "id": "measurement.continuous_outcome_error",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The regression-calibration solver is distinct from the classical moment-corrected route; the facade truth fixture checks recovery on a known logistic outcome law, with no coverage claim.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/continuous_measurement.rs."
+   ],
+   "digest": "23b9927c6a88932c0907192700f9485f7096b0773672e9210a2735db1e47f23f",
+   "id": "measurement.continuous_regression_calibration",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "This product adds declared independent error and extrapolates the fitted coefficient to the specified zero-error limit. The facade fixture exercises the quadratic extrapolant for a linear response.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/continuous_measurement.rs."
+   ],
+   "digest": "bbbd24e81028589f15493bad5c296b2d86ee12f666b6ef38ff775ed2f2e2f777",
+   "id": "measurement.continuous_simex",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Rogan and Gladen assume one sensitivity; here sensitivity is a declared function d(c) of a per-unit covariate (logistic or piecewise-linear) and the inversion pi = (sum D - n f)/(sum d(c) - n f) is derived in-repo, assuming the presence probability does not depend on c.",
     "The variance adds Bernoulli sampling variance, the covariance of the declared function's parameters and Var(f) by the delta method; it is first order and not validated for coverage.",
     "A partially declared monotone detection function yields sharp bounds [A/G(hi), A/G(lo)] on prevalence for the declaration; no interval over the bounds is offered.",
@@ -11673,6 +12015,17 @@
      "year": 1979
     }
    ]
+  },
+  {
+   "deviations": [
+    "The per-table analysis is supplied by the caller. The composed Rust unit covers estimation with the pooled graph posterior and the final Rubin combination under the declared measured-exposure design.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/measured_exposure.rs."
+   ],
+   "digest": "1278953954f307b7014ad458872e8cc9604b4ff04497a6d8850e019b28c6cead",
+   "id": "measurement.measured_exposure_structure_effect",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -13303,7 +13656,7 @@
    ],
    "digest": "832039b4bf94fc7f807249a343d882dc36299809108528d3c7c34c6ed4e8837b",
    "id": "recalculation.design_specific",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13355,7 +13708,7 @@
    ],
    "digest": "a792e1170d2631ccc969a23a8d95dcea1aed243cf2c7f8162b0e178d9d9002b2",
    "id": "recalculation.frozen_scores",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -13808,6 +14161,50 @@
      "year": 2014
     }
    ]
+  },
+  {
+   "deviations": [
+    "In-repository finite categorical contamination construction. It uses a checked source/target derivation and explicitly bound graph, regimes and snapshots. The result is an assumption range under those premises.",
+    "The direct Rust facade assertion reuses the known synthetic mechanism and independently calculated numerical targets from the existing validator tests."
+   ],
+   "digest": "c951f7258b0b9d66cf2c02db9d805845b83de91e9c948e497e4dd6d76363a272",
+   "id": "sensitivity.fixed_graph.conditional_mechanism",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "In-repository finite categorical contamination construction. It uses a checked source/target derivation and explicitly bound graph, regimes and snapshots. The result is an assumption range under those premises.",
+    "The direct Rust facade assertion reuses the known synthetic mechanism and independently calculated numerical targets from the existing validator tests."
+   ],
+   "digest": "2cbf0bb4fbd1d5de3418273abb4771357658fcbf3cb35eb669bc654fecaaa748",
+   "id": "sensitivity.fixed_graph.outcome_kernel",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "In-repository finite categorical contamination construction. It uses a checked source/target derivation and explicitly bound graph, regimes and snapshots. The result is an assumption range under those premises.",
+    "The direct Rust facade assertion reuses the known synthetic mechanism and independently calculated numerical targets from the existing validator tests."
+   ],
+   "digest": "728270c4ad3940654ee5e20c9cf655adfe04ddf4e1b89e69a4a7eb7393df0eae",
+   "id": "sensitivity.fixed_graph.root_mechanism",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "In-repository finite categorical contamination construction. It uses a checked source/target derivation and explicitly bound graph, regimes and snapshots. The result is an assumption range under those premises.",
+    "The direct Rust facade assertion reuses the known synthetic mechanism and independently calculated numerical targets from the existing validator tests."
+   ],
+   "digest": "0cdd9df905f7093afeeecf2320f70fa6fccdb59d79612a01c9301fc7e30c1748",
+   "id": "sensitivity.fixed_graph.treatment_level_kernel",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -14738,6 +15135,28 @@
    ]
   },
   {
+   "deviations": [
+    "The identified target response is shared across checked static class members or stated as a structural range. Bootstrap intervals are conditional on the class that discovery returned.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/discovered_transport_estimate.rs."
+   ],
+   "digest": "2878404ff1d827984528c8441aa3e16f113912f2b7165269e8665d222d94d93f",
+   "id": "transport.discovered_static_estimate",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Reads finite lagged windows with declared periodic coordinates; the block interval is conditional on the discovered class. The stationary truth reference checks a mean, not nominal interval coverage.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/discovered_transport_temporal.rs."
+   ],
+   "digest": "3a957b6e6300bc7773272854a8f72bcb0097e4f259c271780ae708cad928f340",
+   "id": "transport.discovered_temporal_estimate",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
    "covered_by": [
     "mechanism_composition.acyclic_joint_model"
    ],
@@ -14751,6 +15170,28 @@
    "digest": "3d36e214f11a4979314edc7862c00682ba1079f23523c2d542ca21a334d92c73",
    "id": "transport.fitted_linear_gaussian_mechanism",
    "review": "non_algorithm_review",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The empirical grid retains provider-specific point, bootstrap and posterior outputs where requested. The hand-counted point reference does not establish interval coverage or validate alternate providers.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/transport_grid.rs."
+   ],
+   "digest": "140612960a13646e584d7a815777b469bf57aa71cbdf0632915b50806d871b3e",
+   "id": "transport.grid_empirical",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Evaluates previously checked exact transport laws in request order and leaves missing or refused coordinates in place. No sampling interval is claimed from supplied exact laws.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/transport_grid.rs."
+   ],
+   "digest": "4b750b27cce9afda476d87a7f9188c4d04d491a263d898adcecc43e2b84ccf8b",
+   "id": "transport.grid_exact",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14870,6 +15311,17 @@
    "digest": "6a12326d24d543c0bfdb7ef2edb60792c1fc02199a478b37773f89bb917cf955",
    "id": "transport.measurement_model",
    "review": "non_algorithm_review",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Evaluates only exact finite laws against checked factors and the declared regime identities. The proof search is a separate scientific claim.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/mixed_source.rs."
+   ],
+   "digest": "b39911a0dbd3e0ceb1c0f00a4ef0788bda0f15c6d45ce1d72179a0510df3a6b4",
+   "id": "transport.mixed_source_point",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15094,6 +15546,50 @@
    "digest": "f53ace616e436263b516eb627c372a057134f340726233e69934586e03e0f2e1",
    "id": "transport.smoothed_dose_response.bayesian",
    "review": "non_algorithm_review",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Bayesian-bootstrap rows receive independent exponential weights. The posterior is supported only on observed joint cells. The finite-Dirichlet moment fixture checks the exact Rust posterior route.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs."
+   ],
+   "digest": "62a6ef58dcd794243bc5c9b64caf5f10576e406eb273aceeb447e0abf808f5dd",
+   "id": "transport.statistical_empirical_support_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Uses a declared learner to fit a coherent finite categorical joint. Empirical conditioning support remains checked. The saturated logistic fixture does not establish accuracy for every learner or extrapolation.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs."
+   ],
+   "digest": "3bf53bf3067c440ae8de5b8369bb41a538cc60f5ea9e4c2b59247e9de51cb8d0",
+   "id": "transport.statistical_learned_categorical",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Computes against the checked finite empirical cells. Outer-bootstrap assays score intervals from the same live Rust publisher and keep missing reports explicit.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs."
+   ],
+   "digest": "93f0adfd0c7924c5ccd6bb37db140dc633df3b3668938c713513b9c09fbbb5e4",
+   "id": "transport.statistical_plugin",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Draws probability vectors for the declared joint state space under a symmetric Dirichlet prior. It differs from empirical-support Bayesian bootstrap even on otherwise identical observations.",
+    "Standalone Rust publication boundary: crates/antecedent/src/analysis/statistical/estimation.rs."
+   ],
+   "digest": "0fae1653d39654e71492186b62730a7974fa15d5903fde9d9028944d1e26ab0e",
+   "id": "transport.statistical_state_space_posterior",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },

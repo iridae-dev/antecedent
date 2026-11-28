@@ -459,6 +459,42 @@ fn the_analysis_part_is_estimated_under_its_own_weights_with_its_effective_size(
 }
 
 #[test]
+fn clustered_split_uses_grouped_scores_under_either_public_request() {
+    let data = table(10);
+    let split = discover_on_split(&contract(), &data, rule(4), &ctx()).unwrap();
+    let x = split.analysis_rows().float64_values(VariableId::from_raw(0)).unwrap();
+    let y = split.analysis_rows().float64_values(VariableId::from_raw(1)).unwrap();
+    let groups: Vec<u32> = (0..x.len()).map(|i| (i % 10) as u32).collect();
+    let request = AnalysisEffectRequest {
+        treatment: VariableId::from_raw(0),
+        outcome: VariableId::from_raw(1),
+        adjustment: vec![],
+        levels: (0.0, 1.0),
+        clusters: Some(groups.clone()),
+    };
+    let n = x.len() as f64;
+    let x_mean = x.iter().sum::<f64>() / n;
+    let y_mean = y.iter().sum::<f64>() / n;
+    let sxx = x.iter().map(|v| (v - x_mean).powi(2)).sum::<f64>();
+    let slope = x.iter().zip(&y).map(|(x, y)| (x - x_mean) * (y - y_mean)).sum::<f64>() / sxx;
+    let mut scores = [0.0_f64; 10];
+    for ((x, y), group) in x.iter().zip(&y).zip(groups) {
+        let dx = x - x_mean;
+        scores[group as usize] += dx * (y - y_mean - slope * dx);
+    }
+    let se = (10.0 / 9.0 * (n - 1.0) / (n - 2.0)
+        * scores.iter().map(|score| score * score).sum::<f64>())
+    .sqrt()
+        / sxx;
+    let current = split.estimate_analysis_effect(&request, &ctx()).unwrap();
+    let legacy = split.estimate_analysis_effect_hc1(&request, &ctx()).unwrap();
+    assert_eq!(current.se_kind, antecedent_estimate::AnalyticSeKind::Cluster);
+    assert_eq!(current, legacy);
+    assert!((current.effect - slope).abs() < 1e-9);
+    assert!((current.standard_error - se).abs() < 1e-9, "{} vs {se}", current.standard_error);
+}
+
+#[test]
 fn an_unweighted_analysis_part_reports_no_weight_record() {
     let data = table(4);
     let split = discover_on_split(&contract(), &data, rule(8), &ctx()).unwrap();

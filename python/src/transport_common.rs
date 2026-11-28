@@ -261,6 +261,7 @@ impl TransportPyErr for antecedent::validate::FixedGraphSensitivityError {
     fn into_transport_py_err(self) -> PyErr {
         use antecedent::validate::FixedGraphSensitivityError as E;
         match self {
+            E::NotSupported(refusal) => crate::refusal(refusal.code(), refusal.to_string()),
             E::InvalidTransportProof | E::SnapshotMismatch => serialization_error(self),
             E::UnsupportedGraph | E::UnboundOutcomeFactor => {
                 crate::refusal(reason_code!("transport_unsupported_evaluator"), self.to_string())

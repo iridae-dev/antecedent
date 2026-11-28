@@ -1,0 +1,346 @@
+"""Verify admission, forwarding and replay for transport and measurement routes."""
+
+from rust_execution_shared_publishers import (
+    _digest,
+    _entry_contents,
+    _has_binding,
+    _item_contents,
+)
+
+_ANALYSIS = "crates/antecedent/src/analysis/"
+
+
+def _source(path):
+    return path if path.startswith("crates/") else _ANALYSIS + path
+
+
+def classify_transport_family(root, fn, definition, body):
+    if not body or not definition.source.startswith(_ANALYSIS):
+        return None
+    relative = definition.source.removeprefix(_ANALYSIS)
+    entry = _ENTRIES.get((relative, fn.impl_owner, fn.name))
+    if entry is None or definition.impl_owner != fn.impl_owner or definition.name != fn.name:
+        return None
+    fingerprint, helpers, bindings, disposition, witness = entry
+    try:
+        if _digest(_entry_contents(definition, root)) != fingerprint:
+            return None
+        if any(
+            _digest(_item_contents(root, _source(source), owner, name)) != expected
+            for source, owner, name, expected in helpers
+        ):
+            return None
+        if any(not _has_binding(root, _source(source), binding) for source, binding in bindings):
+            return None
+    except (OSError, ValueError):
+        return None
+    return dict(source=definition.source, disposition=disposition, witness=witness)
+
+
+# Source fingerprints preserve full Rust literals, including the scientific unit returned.
+_ENTRIES = {
+    ('admg_conditional_transport.rs', 'antecedent::PreparedAdmgConditionalTransport', 'estimate'): (
+        '267f5f92db492498b89e184d898b0787aff8318443847c0de2a2523ca0e8cfc6', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transport_common.rs', None, 'evaluate_plans', '325a6ac200afdd1bb5cedc1d2e322954c0c9a70e9fe71ebd65cff2b46ddf83e0'),
+        ), (), 'computed',
+        'Admits ADMG conditional transport and publishes only once all requested exact plans succeed.',
+    ),
+    ('mixed_source.rs', 'antecedent::PreparedMixedSource', 'estimate'): (
+        'c9083fba3fd406e1bf606aaed1e2ac0d96db912c4ee4916820aea79df3e8ebe3', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transport_common.rs', None, 'evaluate_plans', '325a6ac200afdd1bb5cedc1d2e322954c0c9a70e9fe71ebd65cff2b46ddf83e0'),
+        ), (), 'computed',
+        'Evaluates the checked mixed-source plans under their own exact numerical unit.',
+    ),
+    ('temporal_transport.rs', 'antecedent::PreparedTemporalTransport', 'estimate'): (
+        '7b0b8913f2a4bd470b3099b1a13282d1d74fd7a4e4f3cb90dc61e2ab9798e12e', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('crates/antecedent-estimate/src/temporal_transport.rs', 'PreparedTemporalSequence', 'evaluate', '99fb90a71e0e8d441c4167e8ffc01dcb031649f5b636c92d9484435347393c4e'),
+        ), (), 'computed',
+        'Publishes the point-only history-aware temporal sequence under its Rust admission.',
+    ),
+    ('transport_scenarios.rs', 'antecedent::PreparedTransportScenarios', 'estimate'): (
+        '91e54215a0be32f24ae61d8b3716a8df248831ad384fa92515537b7456eeb91f', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transport_scenarios.rs', 'PreparedTransportScenarios', 'evaluate_retained', 'af81925f09895018b30aae1234a84fff4575d6dc4eaacaff4d2d5632109025c5'),
+        ), (), 'computed',
+        'Admits and publishes the full scenario envelope and leaves the common evaluator neutral.',
+    ),
+    ('measurement_model.rs', 'antecedent::StudyBuilder', 'measurement_model'): (
+        '1a6dc4234f6da00e67d3e0d7f19768d7cb70391b45a71bb1fdddeb2d366a7931', (
+            ('measurement_model.rs', None, 'check_request', 'db43f59cdf46da5b1f3bc8b871f26c8f8e4abe4dae6db886f922fc77299b2167'),
+            ('measurement_model.rs', None, 'check_provider', '9ac523e90b372d17da5c05fb5b1bd46a7212fb03d04f1f4d2aabeebcf9e3f1e7'),
+        ), (), 'prepared',
+        'Checks source compatibility, provider trust and the exact operation before storing the measurement request.',
+    ),
+    ('measurement_model.rs', 'antecedent::PreparedMeasurementModel', 'estimate'): (
+        '47ad58eb4e0f809ccb2d1c642f13c1f69da01a7d1bf6238e7d90b8bc2e4c9f62', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'publish_estimate', '0112dc85792ea7a4ef2f6fde97d128a1c8c29e0d8218b41f94219d1469f408c3'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'evaluate_retained', '70b8be31389ec30efa8200fead005b1ad4191c98ad8c7c1e9ee51663c41562e8'),
+        ), (), 'computed',
+        'The retained input selects the precise correction unit before any numerical correction.',
+    ),
+    ('measurement_model.rs', 'antecedent::PreparedMeasurementModel', 'refresh'): (
+        '1455e557b5eb2466dd151dcb4e02de301b3d3c020cd9978c3ddf71216e5cfcd1', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'publish_estimate', '0112dc85792ea7a4ef2f6fde97d128a1c8c29e0d8218b41f94219d1469f408c3'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'evaluate_retained', '70b8be31389ec30efa8200fead005b1ad4191c98ad8c7c1e9ee51663c41562e8'),
+        ), (), 'computed',
+        'Keeps the measurement question and publishes the recomputed correction for replacement rows.',
+    ),
+    ('measurement_model.rs', 'antecedent::PreparedMeasurementModel', 'with_validation_parameters'): (
+        '57bca4cf89f8140a8d3097074612a7007e83644090fee87945ea669ae32d6db9', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'publish_estimate', '0112dc85792ea7a4ef2f6fde97d128a1c8c29e0d8218b41f94219d1469f408c3'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'evaluate_retained', '70b8be31389ec30efa8200fead005b1ad4191c98ad8c7c1e9ee51663c41562e8'),
+        ), (), 'computed',
+        'Rechecks validation and admits the exact retained correction before estimating on the new model.',
+    ),
+    ('continuous_measurement.rs', 'antecedent::PreparedMeasurementModel', 'estimate_continuous'): (
+        '8ef44771d756301acf16ce48db00293407f766b664c502d0dd3ba24ac690abe0', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('crates/antecedent-estimate/src/measurement/continuous.rs', None, 'correct_continuous_error', '0bb2f43e62061a76782007230c346f1511137bc47204b489205ef64deafeba8c'),
+        ), (), 'computed',
+        'Selects the unit for SIMEX, regression calibration, or the unadjusted outcome-error result.',
+    ),
+    ('compiled_measurement_transport.rs', 'antecedent::Study', 'compile_measurement_transport'): (
+        '7a5eda76317ea59136cdd331eea589d7b6229607b9619bcbd91516986be69c0c', (
+            ('transported_measurement.rs', None, 'transport_measurement', '08f3c9c0b56f3770f404c24fb6358463e27bdda59072188e3a8d159542937aec'),
+        ), (), 'prepared',
+        'Checks the population binding and lowers the question without correcting the retained data.',
+    ),
+    ('transported_measurement.rs', None, 'transport_measurement_estimate'): (
+        'c94591a3148b93e05f136fe7ff66e22c2937fe781732c6c38d3eb96bc721a9ae', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transported_measurement.rs', None, 'evaluate_transported_measurement', 'df9abe557beccb26ea0d067e9d3d500b693ada96a0dbefd76042a751fcf2aec6'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'evaluate_retained', '70b8be31389ec30efa8200fead005b1ad4191c98ad8c7c1e9ee51663c41562e8'),
+        ), (), 'computed',
+        'Publishes the rebound measurement correction and its transport receipt as a single Rust result.',
+    ),
+    ('transport_grid.rs', 'antecedent::PreparedStudy<antecedent::analysis::TransportGridState>', 'estimate'): (
+        'f356dddc2800ad322a27b2e670f8fa350394e8d38b968a4ae88ae85b72a1e240', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'publish_grid', '9a5ae423b84e49ab6620c39c88bb7d681e35bf7329197a5b4c0d4d0a20b6778f'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'evaluate_grid', 'e0ddb93f45a435ef6c570fae2698d2f6a36d5895c82bef1c96cf49efac8e6f7a'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'evaluate_eligible_points', 'eb9da81d9a3df5fb3fa0fa86634b6d3465c0dec195238a73d9d22c4f451c0df0'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'joint_statistical_estimates', 'dcca67202f191f099a196bfe601030d00af931577991d5c5d0f51d7dcd6432c8'),
+        ), (), 'computed',
+        'Admits the exact or empirical grid unit and publishes the completed ordered grid with local failures.',
+    ),
+    ('transport_grid.rs', 'antecedent::PreparedStudy<antecedent::analysis::TransportGridState>', 'refresh'): (
+        '3a0b0e15c25add38bd8670db533f98c6776d1064976395fbc30babf65b78aba4', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'publish_grid', '9a5ae423b84e49ab6620c39c88bb7d681e35bf7329197a5b4c0d4d0a20b6778f'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'evaluate_grid', 'e0ddb93f45a435ef6c570fae2698d2f6a36d5895c82bef1c96cf49efac8e6f7a'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'evaluate_eligible_points', 'eb9da81d9a3df5fb3fa0fa86634b6d3465c0dec195238a73d9d22c4f451c0df0'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'joint_statistical_estimates', 'dcca67202f191f099a196bfe601030d00af931577991d5c5d0f51d7dcd6432c8'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'replacement', '91da0260fd4f2689bf78af529cfb89e1df670b3eda16999e5deee5394e59ec42'),
+        ), (), 'computed',
+        'Rebinds and admits a compatible replacement grid before installing its successfully computed state.',
+    ),
+    ('discovered_transport.rs', None, 'transport_discovered_structure_with_context'): (
+        '4a4a9cc911d33d02d4cbdfcac1f3eb3987eed75a7fd637d8ff06771bb29d55b4', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('discovered_transport.rs', None, 'evaluate_discovered_envelope', 'e2d0eed5d8c9eac1a41fe5dc5a430f68220c14c3d55b75408dbacf601d6f82b3'),
+        ), (('discovered_transport.rs', 'pub(super) const DISCOVERED_ENVELOPE_UNIT: UnitId = UnitId::new("transport.cpdag_class_envelope");'),), 'computed',
+        'Admits and publishes the checked static structural envelope; compiled callers use the same neutral evaluator.',
+    ),
+    ('discovered_transport_temporal.rs', None, 'transport_discovered_temporal_structure_with_context'): (
+        '3b4be358750e9a925ba1f579859aeedd8cda9d8d1920290f01fca10761bc0433', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('discovered_transport_temporal.rs', None, 'across', 'f00c80930b7611799d92a8445913e6b5f867fae69ecab4a7d8ce53bda714447a'),
+        ), (('discovered_transport.rs', 'pub(super) const DISCOVERED_ENVELOPE_UNIT: UnitId = UnitId::new("transport.cpdag_class_envelope");'),), 'computed',
+        'Admits the identity-bound structural envelope over the discovered temporal class.',
+    ),
+    ('discovered_transport_temporal.rs', None, 'transport_temporal_class_with_context'): (
+        'd920ffb841113a629be95c3daff4fc50ed7502046f9ab334139682f2b0b19f8a', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('discovered_transport_temporal.rs', None, 'across', 'f00c80930b7611799d92a8445913e6b5f867fae69ecab4a7d8ce53bda714447a'),
+        ), (('discovered_transport.rs', 'pub(super) const DISCOVERED_ENVELOPE_UNIT: UnitId = UnitId::new("transport.cpdag_class_envelope");'),), 'computed',
+        'Admits the directly declared temporal graph class and publishes its evaluated structural envelope.',
+    ),
+    ('discovered_transport_estimate.rs', None, 'estimate_discovered_transport'): (
+        '3dd5a3b9b0a4cac7ed4f2548b76be237f23298fc9ab7db26580838755bf433f8', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned', '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned_interval', 'ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed'),
+            ('discovered_transport_estimate.rs', None, 'estimate_selected_discovered_transport', '0778bcc9b68d7e58115d0258d7c8e16eb7bd9f193e59933894758c1bc1412118'),
+            ('discovered_transport_estimate.rs', None, 'estimate_class', '86a9f2a06869e050c7bf72b983d30954d549226152dc8e096554337c98696af4'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'evaluate_grid', 'e0ddb93f45a435ef6c570fae2698d2f6a36d5895c82bef1c96cf49efac8e6f7a'),
+        ), (), 'computed',
+        'The static class numerical owner is distinct from the structural envelope and reports interval evidence only when it returns an interval.',
+    ),
+    ('discovered_transport_temporal.rs', None, 'estimate_discovered_temporal_transport'): (
+        '1b82c2c1c4c3672d7d018a5d71a3b6f3baa36b0f22394cd228711df5472213df', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned', '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned_interval', 'ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed'),
+            ('discovered_transport_estimate.rs', None, 'estimate_class', '86a9f2a06869e050c7bf72b983d30954d549226152dc8e096554337c98696af4'),
+            ('transport_grid.rs', 'PreparedStudy<TransportGridState>', 'evaluate_grid', 'e0ddb93f45a435ef6c570fae2698d2f6a36d5895c82bef1c96cf49efac8e6f7a'),
+        ), (), 'computed',
+        'The temporal class numerical owner is distinct from the structural envelope and reports block interval evidence only when it returns an interval.',
+    ),
+    ('transported_cohort.rs', None, 'transport_cohort_effect_from_result'): (
+        '2b15ad24336fb29a339f2b4f6424d057cf5bd6f144329cac3d6846d935cda859', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transported_cohort.rs', None, 'evaluate_cohort_transport', '23dc71a201eb498a815662936a8b25f174203896e59658484fd77bb71606bfcb'),
+        ), (('transported_cohort.rs', 'const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("transport.covariate_shift_cohort_effect");'),), 'computed',
+        'Publishes the new transported weighted mean only after the parent artifact and all shift premises pass.',
+    ),
+    ('transported_cohort.rs', 'antecedent::analysis::transported_cohort::TransportedCohort', 'decision_source'): (
+        '4c432426879373998c4642a9af3c1227941377adcf9254ea3766595f16d2aebf', (
+            ('crates/antecedent/src/support/unit.rs', None, 'require_program', '77a3d977b9066abf0013fa70dccf83b397fe49ac8f87f91dae4001a85ca48cf4'),
+            ('cohort_decision.rs', 'FittedEffectModel', 'decision_source', '75e4c74c2ac6ea7890877a0900df5aea69e5c03fec642bd5a1db7e883217c533'),
+        ), (('transported_cohort.rs', 'const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("transport.covariate_shift_cohort_effect");'),), 'consumer',
+        'Rechecks the parent transport admission and requires the extrapolative decision source to preserve the held weighted mean.',
+    ),
+    ('measured_exposure.rs', 'antecedent::StudyBuilder', 'measured_exposure'): (
+        '83278a455f5b23ff504db8fd104ccfd1a24091cdc031e48130c651f5af61a316', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('crates/antecedent-estimate/src/measurement/measured_exposure.rs', None, 'impute_exposure', 'bfb3bcf06c4550c27941c3da24b0bb3201bb0c509c846982860faa3489ef572c'),
+        ), (), 'computed',
+        'Admits the declared exposure mechanism before publishing the generated completed-table draws.',
+    ),
+    ('measured_exposure.rs', 'antecedent::analysis::measured_exposure::PreparedMeasuredExposure', 'estimate'): (
+        '4c7b7269e4799a78744a5c18760d246b5772e90301116f7556b8f11d8d36f8e5', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('measured_exposure.rs', 'PreparedMeasuredExposure', 'pool', '7799dc2a58b8df6bbc587881165fceb347ae9399fad9fb39dfca09e47d9172ac'),
+        ), (), 'computed',
+        'Publishes the successfully pooled effect over completed exposure tables under the measured exposure effect unit.',
+    ),
+    ('measured_exposure.rs', 'antecedent::analysis::measured_exposure::PreparedMeasuredExposure', 'structure_posterior'): (
+        '7050a4150a298a7f2b05660aa2bcec62a1ff228d1b321f6925aa99089bf31130', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('measured_exposure.rs', 'PreparedMeasuredExposure', 'completed_tables', '17562fa7342f01313ab928e7fe34dc76d856553ab8819fb2b7eaa02b39d95eda'),
+            ('structure_route/acceptance.rs', 'super::DiscoverySpec', 'pooled_posterior', '7d49d5bbe277976fb69834cc1736697ba23588404b6e7dec52e0e99eb8b37113'),
+            ('structure_route/acceptance.rs', 'super::DiscoverySpec', 'evaluate_pooled_posterior', '80fc47cefd4c73a71a8c89a7b241e505cab120ccc3fe70712238c3cc279471d5'),
+        ), (), 'forwarded',
+        'Passes the completed tables to the primary pooled discovery publisher and returns its accepted posterior unchanged.',
+    ),
+    ('measured_exposure.rs', 'antecedent::analysis::measured_exposure::PreparedMeasuredExposure', 'estimate_over_structures'): (
+        'b1c38f60ed693b0922647da915bce5071865a841e869c4a35b96ce7670ce7fb9', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('measured_exposure.rs', 'PreparedMeasuredExposure', 'completed_tables', '17562fa7342f01313ab928e7fe34dc76d856553ab8819fb2b7eaa02b39d95eda'),
+            ('structure_route/acceptance.rs', 'super::DiscoverySpec', 'evaluate_pooled_posterior', '80fc47cefd4c73a71a8c89a7b241e505cab120ccc3fe70712238c3cc279471d5'),
+            ('measured_exposure.rs', 'PreparedMeasuredExposure', 'pool', '7799dc2a58b8df6bbc587881165fceb347ae9399fad9fb39dfca09e47d9172ac'),
+        ), (), 'computed',
+        'Publishes the composed pooled effect only after the internal pooled discovery and every per-table analysis succeed.',
+    ),
+    ('structure_route/acceptance.rs', 'antecedent::DiscoverySpec', 'pooled_posterior'): (
+        '7d49d5bbe277976fb69834cc1736697ba23588404b6e7dec52e0e99eb8b37113', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('structure_route/acceptance.rs', 'super::DiscoverySpec', 'evaluate_pooled_posterior', '80fc47cefd4c73a71a8c89a7b241e505cab120ccc3fe70712238c3cc279471d5'),
+            ('structure_route/acceptance.rs', 'AcceptedPosterior', 'pooled', 'a5a024fd20987a90b06cb3466b69a7648458fb64992d156aeaa7ddd8b3492f01'),
+        ), (), 'computed',
+        'Publishes the accepted posterior after the selected discovery engines run and their posteriors are combined over completed tables.',
+    ),
+    ('statistical/estimation.rs', 'antecedent::PreparedStudy<antecedent::StatisticalPreparedState>', 'estimate_retained'): (
+        'db0d7d1f162d88b84307bb7f2ec51b9ccaa39348cccad09214a561d3953f8ad8', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned', '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned_interval', 'ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'publish_statistical', '6a0436ef0b7b02e99e304ebfb0f67d7ee81cad538078b80168f937b0355a952c'),
+            ('statistical/estimation.rs', 'StatisticalEvidence', 'from_results', '8229d27ba392d5fa65be12c1c1d9730ae73db7c5b4d14eafb0ca9f8cfaf8d87c'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'publish_retained', '4cace0235f92b9d904f39ca154f792a715edad500c0d3f755c87f3f8f0e5367b'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'evaluate_retained', '2d5e895b560e0e22465d1dfc86c0c5120ab5a8967bfffa495523172897a0db03'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'bayesian_estimates', '599d4a3dc8660219d4cf2aca41a2eedd029dd1d98483dd67bc76a30b7c81a9f3'),
+        ), (), 'computed',
+        'Admits the exact plug-in or learned point product and separately admits any finite-law posterior; records only returned products.',
+    ),
+    ('statistical.rs', 'antecedent::PreparedStudy<antecedent::StatisticalPreparedState>', 'estimate_checked'): (
+        'e1766175e8624242d21a4751daaa0fcd1989ef3ee13354094215fac4c5b346fe', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned', '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned_interval', 'ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'publish_statistical', '6a0436ef0b7b02e99e304ebfb0f67d7ee81cad538078b80168f937b0355a952c'),
+            ('statistical/estimation.rs', 'StatisticalEvidence', 'from_results', '8229d27ba392d5fa65be12c1c1d9730ae73db7c5b4d14eafb0ca9f8cfaf8d87c'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'publish_retained', '4cace0235f92b9d904f39ca154f792a715edad500c0d3f755c87f3f8f0e5367b'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'evaluate_retained', '2d5e895b560e0e22465d1dfc86c0c5120ab5a8967bfffa495523172897a0db03'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'bayesian_estimates', '599d4a3dc8660219d4cf2aca41a2eedd029dd1d98483dd67bc76a30b7c81a9f3'),
+        ), (), 'computed',
+        'Rejects wrong execution identity before invoking the same statistical publisher for the retained request.',
+    ),
+    ('statistical/grid.rs', 'antecedent::PreparedStudy<antecedent::StatisticalPreparedState>', 'estimate_grid'): (
+        'df6c62787d8b426a4a4e03e6390d1558c0f2ac608afa4cd910d0d751f6519bdd', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned', '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned_interval', 'ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'publish_statistical', '6a0436ef0b7b02e99e304ebfb0f67d7ee81cad538078b80168f937b0355a952c'),
+            ('statistical/estimation.rs', 'StatisticalEvidence', 'from_results', '8229d27ba392d5fa65be12c1c1d9730ae73db7c5b4d14eafb0ca9f8cfaf8d87c'),
+            ('statistical/grid.rs', 'PreparedStudy<StatisticalPreparedState>', 'estimate_grid_with', '5de6b22ea6f159793dc3734b994ca0d5a593bdfae137fce3383eeff79a55b911'),
+        ), (), 'computed',
+        'Admits the configured statistical products and records returned point or posterior observables only after all grid coordinates succeed.',
+    ),
+    ('statistical/retarget.rs', 'antecedent::PreparedStudy<antecedent::StatisticalPreparedState>', 'refresh'): (
+        '8e19fb57d4f523688bf68ea69e8545df5ab6d7a248b63b87c2dee9b8265e3d31', (
+            ('crates/antecedent/src/support/unit.rs', None, 'begin_publication', 'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned', '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned_interval', 'ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'publish_statistical', '6a0436ef0b7b02e99e304ebfb0f67d7ee81cad538078b80168f937b0355a952c'),
+            ('statistical/estimation.rs', 'StatisticalEvidence', 'from_results', '8229d27ba392d5fa65be12c1c1d9730ae73db7c5b4d14eafb0ca9f8cfaf8d87c'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'publish_retained', '4cace0235f92b9d904f39ca154f792a715edad500c0d3f755c87f3f8f0e5367b'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'evaluate_retained', '2d5e895b560e0e22465d1dfc86c0c5120ab5a8967bfffa495523172897a0db03'),
+            ('statistical/estimation.rs', 'PreparedStudy<StatisticalPreparedState>', 'bayesian_estimates', '599d4a3dc8660219d4cf2aca41a2eedd029dd1d98483dd67bc76a30b7c81a9f3'),
+            ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'replacement', '3e66ec2efb8783dd9b25d8b2f64615c7c2e8cff66a72bb02fca7c4fe9787f626'),
+        ), (), 'computed',
+        'Rebinds compatible statistical providers and publishes the result of a successful replacement atomically.',
+    ),
+    ('compiled_discovered_transport.rs', 'antecedent::analysis::compiled_discovered_transport::CompiledDiscoveredClassTransport', 'execute'): (
+        '904c39cae3588d0749beeb8996d81428c95ab8dd0506b5a122d4cb8fa18aac8a', (
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'returned', '2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21'),
+            ('discovered_transport.rs', None, 'evaluate_discovered_envelope', 'e2d0eed5d8c9eac1a41fe5dc5a430f68220c14c3d55b75408dbacf601d6f82b3'),
+            ('compiled_discovered_transport.rs', 'CompiledDiscoveredClassTransport', 'run_stage', '422b83db900979a205e4b65f81f56450b7c40b8b7a6c7dda58353d97e8f61fed'),
+        ), (), 'computed',
+        'Emits a structural-envelope receipt only when the checked live stage and envelope succeed.',
+    ),
+    ('compiled_transport_scenarios.rs', 'antecedent::analysis::compiled_transport_scenarios::CompiledTransportScenarios', 'estimate'): (
+        'e8b0a69d2e1b324ce5e695534426035e8abf69fed9214abcef4f08a58f74dc4e', (
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transport_scenarios.rs', 'PreparedTransportScenarios', 'evaluate_retained', 'af81925f09895018b30aae1234a84fff4575d6dc4eaacaff4d2d5632109025c5'),
+        ), (), 'computed',
+        'Finishes only the compiled scenario publication after evaluating the retained envelope without a nested receipt.',
+    ),
+    ('compiled_transported_cohort.rs', 'antecedent::analysis::compiled_transported_cohort::CompiledTransportedCohort', 'execute'): (
+        'a060ccd0f2d9d47f83eb51f8c399f3e48c434e92c98451f7aadffb39c107e2f6', (
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transported_cohort.rs', None, 'evaluate_cohort_transport', '23dc71a201eb498a815662936a8b25f174203896e59658484fd77bb71606bfcb'),
+        ), (), 'computed',
+        'Finishes the compiled transport receipt only after its neutral evaluator forms the transported cohort.',
+    ),
+    ('compiled_measurement_transport.rs', 'antecedent::analysis::compiled_measurement_transport::CompiledMeasurementTransport', 'execute'): (
+        '5e7229fcd4103f01f73ab54c6791802e059fa451934bd481e3660960f4f69b04', (
+            ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish', '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8'),
+            ('transported_measurement.rs', None, 'evaluate_transported_measurement', 'df9abe557beccb26ea0d067e9d3d500b693ada96a0dbefd76042a751fcf2aec6'),
+            ('measurement_model.rs', 'PreparedMeasurementModel', 'evaluate_retained', '70b8be31389ec30efa8200fead005b1ad4191c98ad8c7c1e9ee51663c41562e8'),
+        ), (), 'computed',
+        'Finishes the compiled measurement transport once the rebound-model estimate succeeds without a nested receipt.',
+    ),
+    ('transported_cohort.rs', None, 'verify_cohort_transport'): (
+        '899bdfac5c496d5f17706b280da758b460af96911917eb8a69a0e1e92f9a0dc0', (
+            ('transported_cohort.rs', None, 'evaluate_cohort_transport', '23dc71a201eb498a815662936a8b25f174203896e59658484fd77bb71606bfcb'),
+        ), (), 'consumer',
+        'Recomputes the cohort from its premises and compares its expected identity without live publication.',
+    ),
+}

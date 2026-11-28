@@ -1,10 +1,51 @@
 //! Retained-provider statistical estimation.
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use antecedent_estimate::EmpiricalTableEstimator;
+
 use super::{
     Assignment, ExecutionContext, IoError, PreparedStudy, StatisticalPreparedState,
     StatisticalStudyResult, VariableId, apply_posterior_draw_floor, assignments, bayesian_provider,
     err, estimate_err, point_options,
 };
+
+#[derive(Default)]
+pub(super) struct StatisticalEvidence {
+    #[cfg(feature = "evidence-trace")]
+    point: bool,
+    #[cfg(feature = "evidence-trace")]
+    point_interval: bool,
+    #[cfg(feature = "evidence-trace")]
+    posterior: bool,
+    #[cfg(feature = "evidence-trace")]
+    posterior_interval: bool,
+}
+
+impl StatisticalEvidence {
+    pub(super) fn from_results<'a>(
+        results: impl IntoIterator<Item = &'a StatisticalStudyResult>,
+    ) -> Self {
+        #[cfg(not(feature = "evidence-trace"))]
+        let _ = results;
+        #[cfg(feature = "evidence-trace")]
+        {
+            let mut evidence = Self::default();
+            for result in results {
+                evidence.point = true;
+                evidence.point_interval |= result.estimate().atom_intervals.is_some()
+                    || result.estimate().mean_intervals.is_some();
+                if let Some(posterior) = result.bayesian_estimate() {
+                    evidence.posterior |= !posterior.distributions.is_empty();
+                    evidence.posterior_interval |= !posterior.atom_intervals.is_empty()
+                        || !posterior.mean_intervals.is_empty();
+                }
+            }
+            evidence
+        }
+        #[cfg(not(feature = "evidence-trace"))]
+        Self {}
+    }
+}
 
 impl PreparedStudy<StatisticalPreparedState> {
     pub(super) fn bayesian_estimates(
@@ -44,6 +85,82 @@ impl PreparedStudy<StatisticalPreparedState> {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<StatisticalStudyResult, IoError> {
+        self.publish_retained(ctx, "PreparedStudy<StatisticalPreparedState>::estimate_retained")
+    }
+
+    pub(super) fn publish_statistical<T>(
+        &self,
+        ctx: &ExecutionContext,
+        entry: &'static str,
+        evaluate: impl FnOnce() -> Result<T, IoError>,
+        results: impl FnOnce(&T) -> StatisticalEvidence,
+    ) -> Result<T, IoError> {
+        let estimator = self.state.options.estimator;
+        let point = match estimator {
+            EmpiricalTableEstimator::Learned(_) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.statistical_learned_categorical")),
+                entry,
+            ),
+            _ => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.statistical_plugin")),
+                entry,
+            ),
+        }
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        let posterior = match estimator {
+            EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.statistical_empirical_support_posterior")),
+                entry,
+            )
+            .map(Some),
+            EmpiricalTableEstimator::StateSpaceDirichlet => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.statistical_state_space_posterior")),
+                entry,
+            )
+            .map(Some),
+            _ => Ok(None),
+        }
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        let result = evaluate()?;
+        #[cfg(not(feature = "evidence-trace"))]
+        let _ = (point, posterior, results);
+        #[cfg(feature = "evidence-trace")]
+        {
+            let evidence = results(&result);
+            if evidence.point_interval {
+                point.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+            } else if evidence.point {
+                point.returned();
+            }
+            if let Some(posterior) = posterior {
+                if evidence.posterior_interval {
+                    posterior.returned_interval(antecedent_estimate::POSTERIOR_EQUAL_TAIL);
+                } else if evidence.posterior {
+                    posterior.returned();
+                }
+            }
+        }
+        Ok(result)
+    }
+
+    pub(super) fn publish_retained(
+        &self,
+        ctx: &ExecutionContext,
+        entry: &'static str,
+    ) -> Result<StatisticalStudyResult, IoError> {
+        self.publish_statistical(
+            ctx,
+            entry,
+            || self.evaluate_retained(ctx),
+            |result| StatisticalEvidence::from_results(std::iter::once(result)),
+        )
+    }
+
+    fn evaluate_retained(&self, ctx: &ExecutionContext) -> Result<StatisticalStudyResult, IoError> {
         for reservation in &self.state.provider_retention {
             reservation.observe_current();
         }

@@ -194,7 +194,8 @@ impl PreparedStudy<StatisticalPreparedState> {
         ctx: &ExecutionContext,
     ) -> Result<StatisticalStudyResult, IoError> {
         let candidate = self.replacement(input, ctx)?;
-        let result = candidate.estimate_retained(ctx)?;
+        let result =
+            candidate.publish_retained(ctx, "PreparedStudy<StatisticalPreparedState>::refresh")?;
         *self = candidate;
         Ok(result)
     }

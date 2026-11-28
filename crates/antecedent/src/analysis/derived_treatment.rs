@@ -17,6 +17,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_core::reason_details::joint_cells::PUBLICATION_NOT_SUPPORTED;
 use antecedent_core::{ExecutionContext, VariableId, reason_code};
 use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::{
@@ -27,6 +28,7 @@ use serde::{Deserialize, Serialize};
 
 use super::preflight::{ArmSpec, PreflightInput, PreflightReport, preflight_design};
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 const STAGE: &str = "derived_treatment";
 
@@ -650,6 +652,12 @@ pub fn estimate_derived_joint_cells(
     config: &FactorizedJointConfig,
     ctx: &ExecutionContext,
 ) -> Result<(DerivedTreatmentPlan, FactorizedJointFit), CausalError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("estimate.factorized_joint_cells")),
+        PUBLICATION_NOT_SUPPORTED,
+    )
+    .map_err(CausalError::from)?;
     if declaration.transformation != Transformation::JointCell {
         return Err(refuse(
             reason_code!("derived_treatment_invalid"),
@@ -677,5 +685,5 @@ pub fn estimate_derived_joint_cells(
         config,
         ctx,
     )?;
-    Ok((plan, fit))
+    publication.finish(Ok((plan, fit)))
 }

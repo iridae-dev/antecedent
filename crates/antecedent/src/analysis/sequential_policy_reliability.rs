@@ -407,16 +407,34 @@ impl SequentialPolicyReliabilityPlan {
         // `reason=not_supported:` wire message, which the Python binding raises as such.
         let publication = crate::analysis::program_handle::gate_program(&scoped, self)
             .map_err(|refused| SequentialReliabilityError::Invalid(refused.message()))?;
+        publication.finish(self.evaluate_within_program(&scoped))
+    }
+
+    fn recompute(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<SequentialPolicyReliabilityResult, SequentialReliabilityError> {
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let _admission = crate::analysis::program_handle::gate_program(&scoped, self)
+            .map_err(|refused| SequentialReliabilityError::Invalid(refused.message()))?;
+        // The admission is retained, but verification earns no publication receipt.
+        self.evaluate_within_program(&scoped)
+    }
+
+    fn evaluate_within_program(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<SequentialPolicyReliabilityResult, SequentialReliabilityError> {
         // Enumerate reachable histories first: sampling cannot establish support.
         for policy in &self.policies {
-            evaluate_policy(&self.model, policy, EvaluationLimits::default(), &scoped)?;
+            evaluate_policy(&self.model, policy, EvaluationLimits::default(), ctx)?;
         }
         let draws = match &self.mode {
             SequentialReliabilityMode::Rollout(config) => {
                 let rows = self
                     .policies
                     .iter()
-                    .map(|policy| rollout_policy(&self.model, policy, *config, &scoped))
+                    .map(|policy| rollout_policy(&self.model, policy, *config, ctx))
                     .collect::<Result<Vec<_>, _>>()?;
                 rollout_decision_draws(&rows, &self.declaration.unit)?
             }
@@ -438,17 +456,17 @@ impl SequentialPolicyReliabilityPlan {
                     *seed,
                     *replicates,
                     *minimum_effective_sample_size,
-                    &scoped,
+                    ctx,
                 )?;
                 bootstrap_decision_draws(&bootstrap, &self.declaration.unit)?
             }
         };
-        let report = assess(&draws, None, &ReliabilityRequest::expected_utility(), &scoped)?;
-        publication.finish(Ok(SequentialPolicyReliabilityResult {
+        let report = assess(&draws, None, &ReliabilityRequest::expected_utility(), ctx)?;
+        Ok(SequentialPolicyReliabilityResult {
             draws,
             report,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
     /// Export raw declaration and diagnostic digests for independent recomputation.
     ///
@@ -462,7 +480,7 @@ impl SequentialPolicyReliabilityPlan {
         if result.lowered_program_identity != self.lowered.identity() {
             return Err(SequentialReliabilityError::Invalid("foreign result"));
         }
-        let replay = self.execute(ctx)?;
+        let replay = self.recompute(ctx)?;
         if replay.draws != result.draws || replay.report != result.report {
             return Err(SequentialReliabilityError::Invalid("result differs from raw evaluation"));
         }
@@ -545,7 +563,7 @@ pub fn consume_sequential_policy_reliability(
     {
         return Err(SequentialReliabilityError::Invalid("program identity mismatch"));
     }
-    let result = plan.execute(ctx)?;
+    let result = plan.recompute(ctx)?;
     if result.draws.digest_hex() != artifact.draws_digest
         || report_digest(&result.report)? != artifact.report_digest
     {

@@ -258,3 +258,17 @@ fn unidentified_error_variance_and_binary_outcome_error_carry_their_remedies() {
     assert_eq!(refusal.code, "route_not_supported");
     assert!(refusal.remedy.as_deref().is_some_and(|r| r.contains("binary misclassification")));
 }
+
+#[test]
+#[ignore = "scientific assertion"]
+fn identity_link_outcome_error_returns_the_hand_calculated_slope() {
+    let outcome = [0.0, 2.0, 5.0, 5.0];
+    let treatment = [0.0, 1.0, 2.0, 3.0];
+    let study = prepare(&classical(0.25), &outcome, &treatment);
+    let mut request =
+        input(&outcome, &treatment, OutcomeLink::Identity, CorrectionMethod::RegressionCalibration);
+    request.spec.location = ErrorLocation::Outcome;
+    let estimate = study.estimate_continuous(request, &ctx()).unwrap();
+    // Centered cross-products are 9.0 and the treatment sum of squares is 5.0.
+    assert!((estimate.point() - 1.8).abs() < 1e-12);
+}

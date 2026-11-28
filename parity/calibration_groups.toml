@@ -4947,14 +4947,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "sample_split_weighted_effect_calibration: weighted_split_effect_interval_calibrated"
-package = "antecedent"
-target = "sample_split_weighted_effect_calibration"
-tests = ["weighted_split_effect_interval_calibrated"]
-ignored = true
-grid = true
-
-[[group]]
 label = "sample_split_parent_set_effect_calibration: parent_set_linear_10_variables_hub_confounded_multi_path_nominal_95_coverage"
 package = "antecedent"
 target = "sample_split_parent_set_effect_calibration"

@@ -240,8 +240,15 @@ for row in rows:
 expected: dict[tuple[str, str, str], list[str]] = defaultdict(list)
 features: set[str] = set()
 if rust_cited:
+    scientific = frozenset(
+        (test, assertion) for test, assertion, labels in rust_cited
+        if static_only and table == "fixture_evidence"
+        and all(label.endswith((".truth", ".parity")) for label in labels)
+    )
     try:
-        resolved = registered_rust_assertions([(t, a) for t, a, _ in rust_cited], root)
+        resolved = registered_rust_assertions(
+            [(t, a) for t, a, _ in rust_cited], root, isolated=scientific,
+        )
         by_assertion = {(r["evidence_test"], r["evidence_assertion"]): r for r in resolved}
         groups = [(t, a, labels, [by_assertion[t, a]])
                   for t, a, labels in rust_cited]
@@ -249,7 +256,9 @@ if rust_cited:
         groups = []
         for t, a, labels in rust_cited:
             try:
-                groups.append((t, a, labels, registered_rust_assertions([(t, a)], root)))
+                groups.append((t, a, labels, registered_rust_assertions(
+                    [(t, a)], root, isolated=scientific,
+                )))
             except ValueError as problem:
                 failures.extend(labels)
                 print(f"FAIL: {', '.join(labels)}: {problem}")

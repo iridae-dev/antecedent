@@ -144,6 +144,14 @@ pub fn estimate_parent_set_effect_with_knowledge(
     split_seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<ParentSetEffect, IoError> {
+    let publication = crate::support::unit::begin_publication(
+        Some(ctx),
+        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
+            "discovery.sample_split_parent_set_effect",
+        )),
+        "estimate_parent_set_effect_with_knowledge",
+    )
+    .map_err(|error| super::kernel_programs::io_refusal(&error))?;
     let roles = table_roles(data, treatment, outcome)?;
     let mut source = ParentSetEffectSource::new(
         roles.names,
@@ -160,7 +168,7 @@ pub fn estimate_parent_set_effect_with_knowledge(
         source = source.with_knowledge(knowledge);
     }
     let run = split_parent_set_effect::run(&source, ctx)?;
-    Ok(ParentSetEffect { run, source: source.to_bytes()? })
+    publication.finish(Ok(ParentSetEffect { run, source: source.to_bytes()? }))
 }
 
 impl ParentSetEffect {

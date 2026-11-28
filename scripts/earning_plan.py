@@ -17,7 +17,7 @@ from calibration_groups import calibration_test
 from calibration_runner import load_groups
 from calibration_status import load_records
 from scientific_records import all_scientific_rows, locate, rust_execution_info
-from test_evidence import rust_test_declaration_problems, rust_test_features
+from test_evidence import rust_items, rust_test_declaration_problems, rust_test_features
 from unit_index import OUT
 
 
@@ -25,7 +25,8 @@ def science_selectors(root: Path) -> dict:
     selectors = defaultdict(list)
     for row in all_scientific_rows(root):
         path = root / row["evidence_test"]
-        if rust_test_declaration_problems(path, row["evidence_assertion"], features=True):
+        name = row["evidence_assertion"]
+        if rust_test_declaration_problems(path, name, features=True, allow_ignored=True):
             continue
         try:
             selector = locate(root, row)["selector"]
@@ -35,10 +36,14 @@ def science_selectors(root: Path) -> dict:
         cargo = root / "crates" / exact["crate"] / "Cargo.toml"
         extra = cargo_target_feature_args(cargo, exact["target"])
         target_features = extra[1].split(",") if extra else []
-        features = sorted(set(target_features) | set(rust_test_features(path, row["evidence_assertion"])))
+        features = sorted(set(target_features) | set(rust_test_features(path, name)))
+        declaration = next(item for item in rust_items(path)[1]
+                           if item.kind == "fn" and item.name == name)
         item = {
             "package": exact["crate"], "target_args": exact["target"],
             "features": features, "libtest": exact["libtest"],
+            "ignored": any("".join(attr.split()).startswith("#[ignore")
+                           for attr in declaration.attrs),
         }
         if item not in selectors[selector]:
             selectors[selector].append(item)

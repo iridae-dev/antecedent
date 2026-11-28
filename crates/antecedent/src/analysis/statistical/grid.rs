@@ -37,7 +37,16 @@ impl PreparedStudy<StatisticalPreparedState> {
         requests: &[Assignment],
         ctx: &ExecutionContext,
     ) -> Result<Vec<(Self, StatisticalStudyResult)>, IoError> {
-        self.estimate_grid_with(requests, None, ctx)
+        self.publish_statistical(
+            ctx,
+            "PreparedStudy<StatisticalPreparedState>::estimate_grid",
+            || self.estimate_grid_with(requests, None, ctx),
+            |results| {
+                super::estimation::StatisticalEvidence::from_results(
+                    results.iter().map(|(_, result)| result),
+                )
+            },
+        )
     }
 
     /// [`Self::estimate_grid`] for a caller that already evaluated each request's plan on this

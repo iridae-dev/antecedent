@@ -157,6 +157,9 @@ fn deferred_statistical_grid_fits_only_on_execution_and_honors_caller_cache_pool
         .unwrap();
     let actual = first.estimate(&ctx).unwrap();
     assert!(matches!(actual.points()[0], TransportGridPoint::Unavailable(_)));
+    // The retained source trial has seven positives in ten rows.
+    let mean = actual.points()[1].distribution().unwrap().mean(v(1)).unwrap();
+    assert!((mean - 0.7).abs() < 1e-12, "empirical trial mean: {mean}");
     assert_eq!(actual.identity(), old.identity());
     assert_eq!(actual.export().unwrap(), old.export().unwrap());
     let mut disabled = ctx.clone();

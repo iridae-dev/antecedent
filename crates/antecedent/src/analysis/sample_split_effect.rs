@@ -78,6 +78,14 @@ pub fn estimate_effect_on_split(
     split_seed: u64,
     ctx: &ExecutionContext,
 ) -> Result<SplitEffect, IoError> {
+    let publication = crate::support::unit::begin_publication(
+        Some(ctx),
+        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
+            "discovery.sample_split_effect",
+        )),
+        "estimate_effect_on_split",
+    )
+    .map_err(|error| super::kernel_programs::io_refusal(&error))?;
     let roles = table_roles(data, treatment, outcome)?;
     let source = SplitEffectSource::new(
         roles.names,
@@ -88,7 +96,7 @@ pub fn estimate_effect_on_split(
         ctx.rng.master_seed(),
     );
     let run = split_effect::run(&source, ctx)?;
-    Ok(SplitEffect { run, source: source.to_bytes()? })
+    publication.finish(Ok(SplitEffect { run, source: source.to_bytes()? }))
 }
 
 /// A table as a replayable source holds it: names, float columns and the role indices.

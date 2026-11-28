@@ -119,7 +119,7 @@ pub struct StudyRank {
     pub net_value: f64,
     /// Whether the order against the next candidate is not established by the method.
     pub rank_uncertain: bool,
-    /// The calibration state of the study-ranking unit ([`study_rank_calibration`]).
+    /// Calibration of the exact public ranking product, when a publisher binds it.
     pub calibration: &'static str,
 }
 
@@ -382,7 +382,7 @@ pub fn rank_studies_with_context(
             method,
             net_value: evsi - c.cost,
             rank_uncertain: false,
-            calibration: study_rank_calibration(),
+            calibration: "not_measured",
         });
     }
     rows.sort_by(|a, b| b.net_value.total_cmp(&a.net_value));
@@ -713,7 +713,7 @@ pub fn rank_hierarchical_studies(
                 },
                 net_value: evsi - candidate.cost,
                 rank_uncertain: false,
-                calibration: study_rank_calibration(),
+                calibration: "not_measured",
             }
         })
         .collect();

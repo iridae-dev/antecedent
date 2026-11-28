@@ -8,7 +8,7 @@ use super::{
     PhysicalExecutionPlan, Strategy, StudyResult, TableView, TabularData, VariableId,
     anomaly_attribution_query_with, attribute_distribution_change, attribute_unit_change,
     bayesian_draw_count, binary_cf_interventions, elapsed_ns,
-    finish_identified_execute_with_context, fit_gcm, identification_from_cache_or,
+    finish_identified_execute_with_context, fit_gcm_internal, identification_from_cache_or,
     identify_static_query, map_mechanism_fit, mechanism_change_detection, nan_effect,
     parametric_scm_identification, provenance_ids, shared_identification_from_cache_or,
 };
@@ -692,7 +692,7 @@ impl super::Study {
         let selection = self.select_attribution_rows(data, graph)?;
         let missing_report = selection.as_ref().map(|selection| selection.report.clone());
         let data = selection.as_ref().map_or(data, |selection| &selection.table);
-        let fitted = fit_gcm(graph.clone(), data)?;
+        let fitted = fit_gcm_internal(graph.clone(), data)?;
         // Score all rows (preserving the prior facade behavior of ignoring `unit_rows`
         // for the published mean) while honoring the query's reference. Fixing the
         // reference is what gives the mean anomaly score a sample-independent truth.
@@ -900,7 +900,7 @@ impl super::Study {
                     query.outcome,
                 ))
             })?;
-        let fitted = fit_gcm(graph.clone(), data)?;
+        let fitted = fit_gcm_internal(graph.clone(), data)?;
         let point_result = attribute_distribution_change(
             &fitted.model,
             data,
@@ -1028,7 +1028,7 @@ impl super::Study {
     ) -> Result<StudyResult, CausalError> {
         let started = Instant::now();
         query.validate()?;
-        let fitted = fit_gcm(graph.clone(), data)?;
+        let fitted = fit_gcm_internal(graph.clone(), data)?;
         let detections = mechanism_change_detection(
             &fitted.model,
             data,
@@ -1062,7 +1062,7 @@ impl super::Study {
     ) -> Result<StudyResult, CausalError> {
         let started = Instant::now();
         query.validate()?;
-        let fitted = fit_gcm(graph.clone(), data)?;
+        let fitted = fit_gcm_internal(graph.clone(), data)?;
         let result = attribute_unit_change(&fitted.model, data, query, ctx)?;
         Ok(self.finish_gcm(
             physical,

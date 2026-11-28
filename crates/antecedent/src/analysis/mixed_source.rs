@@ -8,6 +8,7 @@
 //! evidence under another snapshot, regime or catalog needs a new decision.
 use super::StudyBuilder;
 use super::transport_common::{compile_plans, err, estimate_err, eval_err, evaluate_plans};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_expr::{
     Assignment, ExactDistribution, ExactEvaluationLimits, ExactEvaluationPlan, ExactTransportData,
@@ -155,12 +156,18 @@ impl PreparedMixedSource {
     /// Evaluate every retained plan. Exact laws are point-only.
     ///
     /// # Errors
-    /// Cancellation or an evaluation refusal.
+    /// Cancellation, a support refusal, or an evaluation refusal.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<MixedSourceResult, IoError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.mixed_source_point")),
+            "PreparedMixedSource::estimate",
+        )
+        .map_err(antecedent_estimate::EstimationError::from)?;
         let distributions = evaluate_plans("mixed-source estimate", &self.plans, ctx, |plan| {
             plan.evaluate(ctx).map_err(|e| eval_err(&e))
         })?;
-        Ok(MixedSourceResult { distributions })
+        publication.finish(Ok(MixedSourceResult { distributions }))
     }
 
     /// Replace the laws for the snapshots the frozen catalog binds and recompile.

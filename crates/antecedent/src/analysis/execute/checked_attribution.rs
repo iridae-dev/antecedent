@@ -8,7 +8,8 @@ use super::{
     IdentifiedResultContext, IdentifierId, InferenceMode, Instant, OverlapPolicy,
     PhysicalExecutionPlan, Strategy, Study, StudyResult, TableView, TabularData, TimeSeriesData,
     VariableId, anomaly_attribution_query_with, bayesian_draw_count, elapsed_ns,
-    finish_identified_execute_with_context, fit_gcm, nan_effect, parametric_scm_identification,
+    finish_identified_execute_with_context, fit_gcm_internal, nan_effect,
+    parametric_scm_identification,
 };
 use crate::analysis::prepared::Inspect;
 use crate::analysis::proof_support::proof_supplies_method_and_functional;
@@ -908,7 +909,7 @@ impl CheckedAttributionOperation {
         submitted_rows: Option<&[usize]>,
     ) -> Result<StudyResult, CausalError> {
         let started = Instant::now();
-        let fitted = fit_gcm(self.graph.clone(), data)?;
+        let fitted = fit_gcm_internal(self.graph.clone(), data)?;
         // A series request names original ticks, translated by the entry path.
         // Keep the existing static scoring convention unchanged.
         let scorer_query = if self.lag_aligned.is_some() {
@@ -1021,7 +1022,7 @@ impl CheckedAttributionOperation {
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
         let started = Instant::now();
-        let fitted = fit_gcm(self.graph.clone(), data)?;
+        let fitted = fit_gcm_internal(self.graph.clone(), data)?;
         let change = self
             .change_attribution(
                 &fitted.model,

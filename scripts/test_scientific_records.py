@@ -594,6 +594,29 @@ if __name__ == "__main__":
 
 
 class ExactTestNameTests(unittest.TestCase):
+    def test_module_prefix_belongs_to_the_selected_cargo_target(self):
+        from unittest.mock import patch
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "crates/c/tests/reference.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text("#[test]\nfn hand_calculation() {}\n", encoding="utf-8")
+            row = {"evidence_test": "crates/c/tests/reference.rs"}
+            suite = source.with_name("suite_01.rs")
+            with (
+                patch("test_evidence.target_root", return_value=(suite, "c", ["--test", "suite_01"])),
+                patch("test_evidence.module_path", return_value="reference::"),
+            ):
+                self.assertEqual(sr.exact_test_name(root, row, {
+                    "selector": "c::reference::hand_calculation",
+                    "target": ["--test", "reference"],
+                }), "hand_calculation")
+                self.assertEqual(sr.exact_test_name(root, row, {
+                    "selector": "c::suite_01::reference::hand_calculation",
+                    "target": ["--test", "suite_01"],
+                }), "reference::hand_calculation")
+
     def test_inline_modules_are_part_of_the_name_and_a_missing_test_stops(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

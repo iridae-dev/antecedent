@@ -21,9 +21,10 @@ use super::propagation_chain::{
     ChainReading, PropagationChain, PropagationChainPlan, compile_propagation_chain,
     compile_propagation_chain_within_program,
 };
-use super::propagation_chain_decision::ChainDecisionError;
+use super::propagation_chain_decision::{ChainDecisionError, admit_chain_dependency};
 use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram};
 use crate::planner::{PlanStage, PlanView};
+use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
 
 const ARTIFACT_FEATURE: &str = "chain_robust_decision_v1";
 /// Maximum encoded bytes before the independent consumer decodes an artifact.
@@ -255,7 +256,14 @@ impl ChainRobustDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-        self.score_chain(self.chain.execute(ctx)?, ctx)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("composition.chain_robust_decision")),
+            "ChainRobustDecisionPlan::execute",
+        )
+        .map_err(|error| super::propagation_chain::unsupported(&error))?;
+        admit_chain_dependency(ctx)?;
+        publication.finish(self.execute_within_program(ctx))
     }
 
     pub(super) fn execute_for_composition(
@@ -478,6 +486,13 @@ pub fn consume_chain_robust_decision(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
+    require_program(
+        ctx,
+        &SupportKey::Unit(UnitId::new("composition.chain_robust_decision")),
+        "consume_chain_robust_decision",
+    )
+    .map_err(|error| super::propagation_chain::unsupported(&error))?;
+    admit_chain_dependency(ctx)?;
     replay_chain_robust_decision(bytes, expected_program, ctx, compile_chain_robust_decision)
 }
 
@@ -633,6 +648,12 @@ mod tests {
         let result = plan.execute(&ctx).expect("robust decision");
         assert_eq!(result.dominant_action.as_deref(), Some("publish"));
         assert!(result.actions.iter().all(|action| action.certainly_admissible));
+        // The three traffic rows average to 2. The common shift is in [0,1],
+        // and the wait action subtracts a fixed 10 from every row.
+        for (action, expected) in result.actions.iter().zip([(2.0, 3.0), (-8.0, -7.0)]) {
+            assert!((action.utility_lower - expected.0).abs() < 1e-12);
+            assert!((action.utility_upper - expected.1).abs() < 1e-12);
+        }
         let bytes = plan.export(&result, "robust-wishlists").expect("artifact");
         let replay =
             consume_chain_robust_decision(&bytes, Some(result.lowered_program_identity), &ctx)

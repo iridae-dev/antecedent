@@ -1562,6 +1562,7 @@ class joint_cells:  # noqa: N801
     NUISANCE_PROVIDER: Final = "joint_cells.nuisance_provider"
     ORDERING: Final = "joint_cells.ordering"
     OUTCOME_MODEL_UNSUPPORTED: Final = "joint_cells.outcome_model_unsupported"
+    PUBLICATION_NOT_SUPPORTED: Final = "joint_cells.publication_not_supported"
 
 
 class joint_cells_caller_learners:  # noqa: N801
@@ -5282,6 +5283,7 @@ ALL: Final[tuple[str, ...]] = (
     "joint_cells.nuisance_provider",
     "joint_cells.ordering",
     "joint_cells.outcome_model_unsupported",
+    "joint_cells.publication_not_supported",
     "joint_cells_caller_learners.built_in_learner_declared",
     "joint_law_propagation.alignment_mismatch",
     "joint_law_propagation.artifact_invalid",
@@ -8467,6 +8469,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "joint_cells.nuisance_provider": ("invalid_argument",),
     "joint_cells.ordering": ("invalid_argument",),
     "joint_cells.outcome_model_unsupported": ("joint_cell_unsupported",),
+    "joint_cells.publication_not_supported": ("not_supported",),
     "joint_cells_caller_learners.built_in_learner_declared": ("option_not_applicable",),
     "joint_law_propagation.alignment_mismatch": ("joint_law_required",),
     "joint_law_propagation.artifact_invalid": ("invalid_argument",),

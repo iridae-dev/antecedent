@@ -25,7 +25,7 @@
 
 use std::sync::Arc;
 
-use antecedent_core::{ExecutionContext, VariableId};
+use antecedent_core::{ExecutionContext, NotSupported, VariableId};
 use antecedent_design::{
     CandidateGeneration, DurableStudyCandidate, EvidencePlanError, FailureRoutes, PlanInputs,
     PlanValue, RepairArtifactError, RepairError, RepairLimits, RepairObjective, RepairReport,
@@ -39,11 +39,12 @@ use super::contract::{FailureInputs, failure_evidence_needs, failure_inputs, fai
 use super::design_ranking::{
     CandidateDeclWire, CostDeclWire, CostMapDeclWire, DecisionDeclWire, DesignRankingError,
     DesignRankingEvaluation, DesignRankingRequestWire, MonteCarloDeclWire, ProviderDeclWire,
-    SignalDeclWire, evaluate,
+    SignalDeclWire, evaluate_for_evidence_plan,
 };
 use super::execute::Study;
 use super::prepared::PreparedStudy;
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 pub use antecedent_design::{
     EvidencePlan, EvidencePlanArtifact, EvidencePlanArtifactError, PlanOption, PlanOutcome,
@@ -130,6 +131,8 @@ pub enum EvidencePlanFacadeError {
     Repair(RepairError),
     /// The study did not compile, so no retained failure could be read.
     Compile(CausalError),
+    /// The requested evidence plan publisher has not earned support.
+    Support(NotSupported),
     /// The plan refused (unequal cost units, no studies, ...).
     Plan(EvidencePlanError),
     /// The value evaluation refused.
@@ -147,6 +150,7 @@ impl EvidencePlanFacadeError {
                 antecedent_core::reason_code!("invalid_argument")
             }
             Self::Repair(error) => error.code,
+            Self::Support(error) => error.code(),
             Self::Plan(error) => error.code,
             Self::Value(error) => error
                 .refusal()
@@ -169,6 +173,7 @@ impl EvidencePlanFacadeError {
                 antecedent_core::reason_details::evidence_plan::COMPILE_REFUSED.to_owned()
             }
             Self::Repair(error) => error.detail.to_owned(),
+            Self::Support(error) => error.detail.to_owned(),
             Self::Plan(error) => error.detail.to_owned(),
             Self::Value(error) => error.refusal().map_or_else(
                 || antecedent_core::reason_details::design_ranking::INVALID_REQUEST.to_owned(),
@@ -201,6 +206,7 @@ impl std::fmt::Display for EvidencePlanFacadeError {
                  failure cannot be read: {error}"
             ),
             Self::Repair(error) => write!(f, "{error}"),
+            Self::Support(error) => write!(f, "{error}"),
             Self::Plan(error) => write!(f, "{error}"),
             Self::Value(error) => write!(f, "{error}"),
         }
@@ -371,6 +377,12 @@ pub fn plan_over_routes(
     if routes.routes.is_empty() {
         return Err(EvidencePlanFacadeError::NoRoute);
     }
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("design.evidence_plan")),
+        "plan_over_routes",
+    )
+    .map_err(EvidencePlanFacadeError::Support)?;
     let generation = generate_candidates(&routes.obligations());
     let mut reports = Vec::with_capacity(routes.routes.len());
     let mut repair_artifacts: Vec<Result<RepairReportArtifact, RepairArtifactError>> = Vec::new();
@@ -385,7 +397,9 @@ pub fn plan_over_routes(
         reports.push(report);
     }
     let evaluation = match &request.value {
-        Some(value) => Some(evaluate(value_request(value, &request.candidates)?, ctx)?),
+        Some(value) => {
+            Some(evaluate_for_evidence_plan(value_request(value, &request.candidates)?, ctx)?)
+        }
         None => None,
     };
     let value = evaluation
@@ -407,7 +421,14 @@ pub fn plan_over_routes(
                 &plan,
             )
         });
-    Ok(EvidencePlanResult { plan, generation, reports, value: evaluation, names, artifact })
+    publication.finish(Ok(EvidencePlanResult {
+        plan,
+        generation,
+        reports,
+        value: evaluation,
+        names,
+        artifact,
+    }))
 }
 
 impl PreparedStudy {

@@ -235,6 +235,56 @@ _DECISION_BRIDGE_PREREQUISITES = (
 )
 
 _ENTRIES = {
+    ('crates/antecedent/src/analysis/pag_identification.rs', 'antecedent::analysis::pag_identification::CompiledPagIdentification', 'execute'): (
+        '67f58848c862a9aa65a236743a847ef4ce029e451fbdd73b8943cce750349b1a',
+        (_UNIT_BEGIN, _UNIT_FINISH, ('crates/antecedent/src/analysis/pag_identification.rs', 'CompiledPagIdentification',
+            'execute_with_stop_policy', 'ff86d978cca481b001fd428d898a583d11f327936bce3286208438a4ee4aed4f')),
+        (),
+        'computed',
+        'Runs the identified or obstructed PAG query under one publication gate.',
+    ),
+    ('crates/antecedent/src/analysis/pag_identification.rs', 'antecedent::analysis::pag_identification::CompiledPagIdentification', 'execute_retaining_stop'): (
+        '5fb4991a65461fccd1eaf9783c3ee96d9f44c74dced31a0b84e5186f22793f18',
+        (_UNIT_BEGIN, _UNIT_FINISH, ('crates/antecedent/src/analysis/pag_identification.rs', 'CompiledPagIdentification',
+            'execute_with_stop_policy', 'ff86d978cca481b001fd428d898a583d11f327936bce3286208438a4ee4aed4f')),
+        (),
+        'computed',
+        'Returns bounded operational stops without crediting a completed PAG conclusion.',
+    ),
+    ('crates/antecedent/src/analysis/tier_diagnostics.rs', None, 'tier_diagnostics'): (
+        'b4ba1c2985311cfbd3b8b259537010be39ee187a54a815fa3bbb73dfda9469b3',
+        (_UNIT_BEGIN, _UNIT_FINISH, ('crates/antecedent/src/analysis/tier_diagnostics.rs', None,
+            'read_tier_diagnostics', '2798293a6b0ea730b1140fe84c7218c1e76994c94354461f70bb9104de0ad28f')),
+        (),
+        'computed',
+        'Publishes the exact assembled diagnostics only after checking the stored estimate and tier.',
+    ),
+    ('crates/antecedent/src/analysis/derived_treatment.rs', None, 'check_derived_treatment'): (
+        '201946a324d51185e35842f9aefafd89021c5bd028aa6761793767ff2da48452',
+        (),
+        (),
+        'prepared',
+        'Checks declared source roles, adjustment and observed values and retains only preflight diagnostics.',
+    ),
+    ('crates/antecedent/src/analysis/derived_treatment.rs', None, 'estimate_derived_joint_cells'): (
+        '944534a6160351947d4e2393939599c8a7f1a10cd037079fd1e0111af1685ca2',
+        (_UNIT_BEGIN, _UNIT_FINISH) + (
+            ('crates/antecedent/src/analysis/derived_treatment.rs', None, 'check_derived_treatment', '201946a324d51185e35842f9aefafd89021c5bd028aa6761793767ff2da48452'),
+        ),
+        (('crates/antecedent/src/analysis/derived_treatment.rs', _UNIT_IMPORT),),
+        'computed',
+        'Validates the declared adjustment and publishes the exact factorized joint-cell fit only after success.',
+    ),
+    ('crates/antecedent/src/analysis/recalc_design.rs', None, 'consume_design_with_data'): (
+        'd7701cda72cb562a7b4a7af2e01b4407b2db877ec5aab14e7db2b20d2d30575a',
+        () + (
+            ('crates/antecedent/src/analysis/recalc_design.rs', None, 'execute_design_with_receipt', '36d3874011ce58791df4a05ed7330ee4ccb7eb12d54054707dcf6e81a68b25eb'),
+            ('crates/antecedent/src/support/trace.rs', 'DeferredPublications', 'capture', 'eb50c7f120ef1c968b374724d1ddd2802e3624ecf5366d5c0d265cb86933a951'),
+        ),
+        (),
+        'consumer',
+        'Recomputes the retained design without a live receipt and matches its source contract and canonical result digest.',
+    ),
     (_DECISION_BRIDGE, None, 'condition_panel_on_compiled_excursion'): (
         'b475502222f067a845979ac70ce572c4f374dd6ed3e3391e7a103b051a502fbf',
         _DECISION_BRIDGE_PREREQUISITES + (

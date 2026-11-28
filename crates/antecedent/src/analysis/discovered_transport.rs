@@ -49,6 +49,7 @@
     reason = "the public error shape is kept as released; boxing the refusal would break callers that match on it"
 )]
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::{CanonicalWriter, ExecutionContext, TransportQuery, VariableId};
 use antecedent_data::TabularData;
@@ -224,6 +225,44 @@ pub fn transport_discovered_structure(
 /// # Errors
 /// As [`transport_discovered_structure`], including typed identification memory/cancellation.
 pub fn transport_discovered_structure_with_context(
+    outcome: &DiscoveryOutcome,
+    selection_targets: &[VariableId],
+    query: &TransportQuery,
+    member_bound: usize,
+    ctx: &ExecutionContext,
+) -> Result<DiscoveredTransportReport, DiscoveredTransportError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(DISCOVERED_ENVELOPE_UNIT),
+        "transport_discovered_structure_with_context",
+    )
+    .map_err(discovered_support_refusal)?;
+    publication.finish(evaluate_discovered_envelope(
+        outcome,
+        selection_targets,
+        query,
+        member_bound,
+        ctx,
+    ))
+}
+
+pub(super) const DISCOVERED_ENVELOPE_UNIT: UnitId = UnitId::new("transport.cpdag_class_envelope");
+
+pub(super) fn discovered_support_refusal(
+    refusal: antecedent_core::NotSupported,
+) -> DiscoveredTransportError {
+    DiscoveredTransportError::Refused(DiscoveredTransportRefusal {
+        code: refusal.code(),
+        detail: antecedent_core::reason_details::discovered_transport::CLASS_NOT_IDENTIFIED,
+        unresolved: Vec::new(),
+        exhausted_search_bounds: 0,
+        unknown_selection_targets: Vec::new(),
+        member_reasons: Vec::new(),
+        remedy: refusal.to_string(),
+    })
+}
+
+pub(super) fn evaluate_discovered_envelope(
     outcome: &DiscoveryOutcome,
     selection_targets: &[VariableId],
     query: &TransportQuery,

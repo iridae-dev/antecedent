@@ -6,6 +6,9 @@ pub use antecedent_design::source_evidence::{
 };
 use std::sync::Arc;
 
+use crate::support::DeferredPublications;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
 /// A read-only receipt issued only after actual original checked estimation and full comparison.
 /// It restores no executable state, provider authority or calibration support.
 #[derive(Clone, Debug)]
@@ -22,11 +25,9 @@ impl SourceResolution {
         prepared: &crate::PreparedStudy,
         ctx: &ExecutionContext,
     ) -> Result<Self, SourceEvidenceError> {
-        crate::support::unit::require_program(
-            ctx,
-            &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-                "composition.source_evidence",
-            )),
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("composition.source_evidence")),
             "antecedent.source_evidence.SourceEvidence.resolve_with",
         )
         .map_err(|refusal| SourceEvidenceError { code: refusal.code(), detail: refusal.detail })?;
@@ -57,7 +58,10 @@ impl SourceResolution {
                 antecedent_core::reason_details::source_evidence::RESOLUTION_SCOPE_UNSUPPORTED,
             ));
         };
-        let result = prepared.estimate(data, ctx).map_err(|_| {
+        // The historical child calculation is for comparison only. It cannot
+        // earn live evidence, even when the source does compare successfully.
+        let (result, _) = DeferredPublications::capture(|| prepared.estimate(data, ctx));
+        let result = result.map_err(|_| {
             refuse(antecedent_core::reason_details::source_evidence::SOURCE_EXECUTION_FAILED)
         })?;
         let first = evidence.coordinates().first().ok_or_else(|| {
@@ -79,7 +83,7 @@ impl SourceResolution {
                 refuse(antecedent_core::reason_details::source_evidence::SOURCE_ENCODING_FAILED)
             })?;
         evidence.require_same_source(&SourceEvidence::from_result(&bytes)?)?;
-        Ok(Self {
+        publication.finish(Ok(Self {
             source_digest: evidence.summary()["source_artifact_digest"]
                 .as_str()
                 .ok_or_else(|| {
@@ -89,7 +93,7 @@ impl SourceResolution {
                 })?
                 .to_owned(),
             dependencies: evidence.unresolved().to_vec(),
-        })
+        }))
     }
     /// Exact independently compared original source artifact digest.
     #[must_use]

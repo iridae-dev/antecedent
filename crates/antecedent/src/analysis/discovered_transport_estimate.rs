@@ -48,6 +48,7 @@ use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{
     CanonicalWriter, DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog,
     EvidenceKind, EvidenceRegime, ExecutionContext, RegimeBinding, RegimeId, RegimeKind,
@@ -1003,7 +1004,7 @@ fn evaluate_member(
         ),
         ctx,
     );
-    let result = match grid.and_then(|study| study.estimate(ctx)) {
+    let result = match grid.and_then(|study| study.evaluate_grid(ctx)) {
         Ok(result) => result,
         Err(error) if is_evidence_gap(&error) => {
             return Ok(MemberOutcome::Unestimable { detail: error.to_string() });
@@ -1349,7 +1350,25 @@ pub fn estimate_discovered_transport(
     evidence: &TransportEvidence<'_>,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportEstimate, DiscoveredTransportError> {
-    estimate_selected_discovered_transport(report, query, evidence, None, None, ctx)
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("transport.discovered_static_estimate")),
+        "estimate_discovered_transport",
+    )
+    .map_err(super::discovered_transport::discovered_support_refusal)?;
+    let estimate =
+        estimate_selected_discovered_transport(report, query, evidence, None, None, ctx)?;
+    if estimate.answer().interval.is_some() {
+        let method = if evidence.block_length.is_some() {
+            "circular_block_bootstrap"
+        } else {
+            antecedent_estimate::PERCENTILE_BOOTSTRAP
+        };
+        publication.returned_interval(method);
+    } else {
+        publication.returned();
+    }
+    Ok(estimate)
 }
 
 fn estimation_ancestral_graph(

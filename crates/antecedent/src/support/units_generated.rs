@@ -69,14 +69,15 @@ pub(crate) const DECISION_RELIABILITY_SAMPLED_DECISION: UnitId =
 pub(crate) const DESIGN_ADAPTIVE_POLICY_SEARCH: UnitId =
     UnitId::new("design.adaptive_policy_search");
 pub(crate) const DESIGN_EVIDENCE_OBLIGATIONS: UnitId = UnitId::new("design.evidence_obligations");
-pub(crate) const DESIGN_EVIDENCE_PLAN: UnitId = UnitId::new("design.evidence_plan");
 pub(crate) const DESIGN_EVSI: UnitId = UnitId::new("design.evsi");
 pub(crate) const DESIGN_EXPERIMENT_PLANNING: UnitId = UnitId::new("design.experiment_planning");
 pub(crate) const DESIGN_IDENTIFICATION_REPAIR: UnitId = UnitId::new("design.identification_repair");
 pub(crate) const DESIGN_INTEGRATED_SCHEDULE_DECISION: UnitId =
     UnitId::new("design.integrated_schedule_decision");
+pub(crate) const DESIGN_OBJECTIVE_RANKING: UnitId = UnitId::new("design.objective_ranking");
 pub(crate) const DESIGN_PRIOR_SIGNAL_PLANNING: UnitId = UnitId::new("design.prior_signal_planning");
-pub(crate) const DESIGN_RANKING_ARTIFACT: UnitId = UnitId::new("design.ranking_artifact");
+pub(crate) const DESIGN_STRUCTURE_IDENTIFICATION: UnitId =
+    UnitId::new("design.structure_identification");
 pub(crate) const DESIGN_STUDY_PLANNING: UnitId = UnitId::new("design.study_planning");
 pub(crate) const DISCOVERY_PER_POPULATION: UnitId = UnitId::new("discovery.per_population");
 pub(crate) const DISCOVERY_SAMPLE_SPLIT_EFFECT: UnitId =
@@ -311,13 +312,13 @@ pub(crate) fn unit_of(route: &str) -> Option<UnitId> {
         }
         "AdaptivePolicySearch" => Some(DESIGN_ADAPTIVE_POLICY_SEARCH),
         "EvidenceObligations" => Some(DESIGN_EVIDENCE_OBLIGATIONS),
-        "StructureIdentification" => Some(DESIGN_EVIDENCE_PLAN),
         "ChoiceStudyRanking" | "EvsiAttachedDecision" | "FiniteActionDecision" => Some(DESIGN_EVSI),
         "ExperimentPlanning" => Some(DESIGN_EXPERIMENT_PLANNING),
         "IdentificationRepair" | "ZTransportEvidencePlanning" => Some(DESIGN_IDENTIFICATION_REPAIR),
         "IntegratedScheduleDecision" => Some(DESIGN_INTEGRATED_SCHEDULE_DECISION),
+        "DesignRanking" => Some(DESIGN_OBJECTIVE_RANKING),
         "PriorSignalAdaptation" => Some(DESIGN_PRIOR_SIGNAL_PLANNING),
-        "DesignRanking" => Some(DESIGN_RANKING_ARTIFACT),
+        "StructureIdentification" => Some(DESIGN_STRUCTURE_IDENTIFICATION),
         "StudyAdditionPlanning" => Some(DESIGN_STUDY_PLANNING),
         "PerPopulationStructureSearch" => Some(DISCOVERY_PER_POPULATION),
         "SampleSplitEffect" => Some(DISCOVERY_SAMPLE_SPLIT_EFFECT),

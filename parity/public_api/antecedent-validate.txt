@@ -474,6 +474,7 @@ impl core::cmp::PartialOrd for antecedent_validate::JointFactor
 impl core::cmp::PartialOrd for antecedent_validate::Recommendation
 impl core::cmp::PartialOrd for antecedent_validate::predictive_assessment::ObservationKey
 impl core::cmp::PartialOrd for antecedent_validate::predictive_assessment::ScoreKind
+impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent_validate::FixedGraphSensitivityError
 impl core::convert::From<antecedent_data::error::DataError> for antecedent_validate::StalenessError
 impl core::convert::From<antecedent_data::error::DataError> for antecedent_validate::ValidationError
 impl core::convert::From<antecedent_data::error::DataError> for antecedent_validate::data_diagnostics::DataDiagnosticsError
@@ -4296,6 +4297,7 @@ pub variant antecedent_validate::FixedGraphSensitivityError::InvalidParentLaw
 pub variant antecedent_validate::FixedGraphSensitivityError::InvalidQuery
 pub variant antecedent_validate::FixedGraphSensitivityError::InvalidTransportProof
 pub variant antecedent_validate::FixedGraphSensitivityError::Kernel(antecedent_validate::DiscreteKernelSensitivityError)
+pub variant antecedent_validate::FixedGraphSensitivityError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent_validate::FixedGraphSensitivityError::SnapshotMismatch
 pub variant antecedent_validate::FixedGraphSensitivityError::UnboundOutcomeFactor
 pub variant antecedent_validate::FixedGraphSensitivityError::UnsupportedGraph

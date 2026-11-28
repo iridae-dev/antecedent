@@ -31,6 +31,7 @@
 
 use std::sync::Arc;
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{Assumption, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::measurement::{
@@ -82,22 +83,6 @@ impl From<MeasurementError> for MeasuredExposureError {
 
 fn input(message: impl Into<String>) -> MeasuredExposureError {
     MeasuredExposureError::Input(message.into())
-}
-
-/// The support gate of the measured-exposure unit at the entry point `entry`, which pools
-/// results the caller's study decided under its own units.
-fn require_unit(
-    ctx: Option<&ExecutionContext>,
-    entry: &'static str,
-) -> Result<(), MeasuredExposureError> {
-    let key = crate::support::unit::SupportKey::Unit(
-        crate::support::units_generated::MEASUREMENT_MEASURED_EXPOSURE_EFFECT,
-    );
-    match ctx {
-        Some(ctx) => crate::support::unit::require_program(ctx, &key, entry),
-        None => crate::support::unit::require_program_unscoped(&key, entry),
-    }
-    .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))
 }
 
 /// The named numeric columns of the analysis table.
@@ -224,8 +209,36 @@ impl StudyBuilder {
             covariates: &covariates,
             covariate_count: request.covariates.len(),
         };
+        let publication = match declaration {
+            ExposureMeasurement::Misclassified { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.exposure_misclassification")),
+                "StudyBuilder::measured_exposure",
+            ),
+            ExposureMeasurement::Soft { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.soft_exposure")),
+                "StudyBuilder::measured_exposure",
+            ),
+            ExposureMeasurement::Detected { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.detection_dependent_prevalence")),
+                "StudyBuilder::measured_exposure",
+            ),
+            ExposureMeasurement::RepeatCoded { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.repeat_codings_latent_class")),
+                "StudyBuilder::measured_exposure",
+            ),
+        }
+        .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
         let draws = impute_exposure(declaration, &data, request.draws, request.seed, ctx)?;
-        Ok(PreparedMeasuredExposure { request, columns, draws, context: ctx.clone() })
+        publication.finish(Ok(PreparedMeasuredExposure {
+            request,
+            columns,
+            draws,
+            context: ctx.clone(),
+        }))
     }
 }
 
@@ -371,8 +384,13 @@ impl PreparedMeasuredExposure {
         &self,
         analyse: impl FnMut(&TabularData) -> Result<StudyResult, CausalError>,
     ) -> Result<MeasuredExposureEstimate, MeasuredExposureError> {
-        require_unit(None, "antecedent.measured_exposure.PreparedMeasuredExposure.estimate")?;
-        self.pool(analyse, true, None, &self.context)
+        let publication = begin_publication(
+            Some(&self.context),
+            &SupportKey::Unit(UnitId::new("measurement.measured_exposure_effect")),
+            "PreparedMeasuredExposure::estimate",
+        )
+        .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
+        publication.finish(self.pool(analyse, true, None, &self.context))
     }
 
     /// The posterior over structures of the completed tables: `spec` runs on every one, the
@@ -390,12 +408,14 @@ impl PreparedMeasuredExposure {
         variables: &[VariableId],
         ctx: &ExecutionContext,
     ) -> Result<AcceptedPosterior, MeasuredExposureError> {
-        let tables = (0..self.draws.draw_count)
-            .map(|k| self.completed_table(k))
-            .collect::<Result<Vec<_>, _>>()?;
+        let tables = self.completed_tables()?;
         let source = self.measurement_statement();
         spec.pooled_posterior(&tables, variables, Some(&source), ctx)
             .map_err(MeasuredExposureError::Analysis)
+    }
+
+    fn completed_tables(&self) -> Result<Vec<TabularData>, MeasuredExposureError> {
+        (0..self.draws.draw_count).map(|k| self.completed_table(k)).collect()
     }
 
     /// The structure search on the completed tables and the effect over the pooled posterior,
@@ -416,12 +436,23 @@ impl PreparedMeasuredExposure {
         ctx: &ExecutionContext,
         mut analyse: impl FnMut(&TabularData, &AcceptedPosterior) -> Result<StudyResult, CausalError>,
     ) -> Result<MeasuredExposureEstimate, MeasuredExposureError> {
-        require_unit(
+        let publication = begin_publication(
             Some(ctx),
-            "antecedent.measured_exposure.PreparedMeasuredExposure.estimate_over_structures",
-        )?;
-        let posterior = self.structure_posterior(spec, variables, ctx)?;
-        self.pool(|table| analyse(table, &posterior), false, Some(&posterior), ctx)
+            &SupportKey::Unit(UnitId::new("measurement.measured_exposure_structure_effect")),
+            "PreparedMeasuredExposure::estimate_over_structures",
+        )
+        .map_err(|refusal| MeasuredExposureError::Analysis(refusal.into()))?;
+        let tables = self.completed_tables()?;
+        let source = self.measurement_statement();
+        let posterior = spec
+            .evaluate_pooled_posterior(&tables, variables, Some(&source), ctx)
+            .map_err(MeasuredExposureError::Analysis)?;
+        publication.finish(self.pool(
+            |table| analyse(table, &posterior),
+            false,
+            Some(&posterior),
+            ctx,
+        ))
     }
 
     fn measurement_statement(&self) -> String {

@@ -19023,3 +19023,9 @@ id = "z_transport_composition.intervention_factorized_components"
 family = "z_transport_composition"
 codes = ["not_supported"]
 meaning = "The exact two-source composition has outstanding scientific evidence."
+
+[[detail]]
+id = "joint_cells.publication_not_supported"
+family = "joint_cells"
+codes = ["not_supported"]
+meaning = "The exact factorized joint-cell result is missing current scientific evidence."

@@ -314,10 +314,12 @@ def _forward(body: str) -> str | None:
 
 
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
+    from rust_execution_artifact_families import classify_artifact_family
     from rust_execution_bridge_children import classify_bridge_children
     from rust_execution_bridge_transport import classify_bridge_transport
     from rust_execution_choice_lifecycle import classify_choice_lifecycle
     from rust_execution_composition import classify_composition
+    from rust_execution_composition_families import classify_composition_families
     from rust_execution_consumers import classify_consumer
     from rust_execution_counterfactual_transport import classify_counterfactual_transport
     from rust_execution_cyclic import classify_cyclic
@@ -344,6 +346,7 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_temporal_transport import classify_temporal_transport
     from rust_execution_tradeoff import classify_tradeoff
     from rust_execution_transport_preparations import classify_transport_preparation
+    from rust_execution_transport_families import classify_transport_family
     from rust_execution_typed_transport import classify_typed_transport
 
     if not functions:
@@ -371,7 +374,10 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
         if body is None:
             continue
         if shared := (
-            classify_shared_reader(root, fn, definition, body)
+            classify_artifact_family(root, fn, definition, body)
+            or classify_composition_families(root, fn, definition, body)
+            or classify_transport_family(root, fn, definition, body)
+            or classify_shared_reader(root, fn, definition, body)
             or classify_shared_preparations(root, fn, definition, body)
             or classify_shared_publisher(root, fn, definition, body)
             or classify_shared_declaration(root, fn, definition, body)

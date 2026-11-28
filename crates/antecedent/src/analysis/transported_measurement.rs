@@ -52,6 +52,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::measurement::LatentPosteriorTrust;
 use antecedent_contract::{ExternalScientificObject, ExternalTrustState};
 use antecedent_core::ExecutionContext;
@@ -426,6 +427,24 @@ pub fn transport_measurement_estimate(
     provider: Option<(&ExternalScientificObject, &ExternalTrustState)>,
     ctx: &ExecutionContext,
 ) -> Result<TransportedMeasurementEstimate, MeasurementModelRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("transport.measurement_model")),
+        "transport_measurement_estimate",
+    )
+    .map_err(MeasurementModelRefusal::from_support)?;
+    publication
+        .finish(evaluate_transported_measurement(models, structure, binding, input, provider, ctx))
+}
+
+pub(super) fn evaluate_transported_measurement(
+    models: &[MeasurementModel],
+    structure: Option<&PopulationErrorStructure>,
+    binding: MeasurementAnalysisBinding,
+    input: MeasurementInput,
+    provider: Option<(&ExternalScientificObject, &ExternalTrustState)>,
+    ctx: &ExecutionContext,
+) -> Result<TransportedMeasurementEstimate, MeasurementModelRefusal> {
     if ctx.cancellation.is_cancelled() {
         return Err(MeasurementModelRefusal {
             code: antecedent_core::reason_code!("cancelled_no_claim"),
@@ -445,6 +464,6 @@ pub fn transport_measurement_estimate(
         provider,
         ctx,
     )?;
-    let estimate = prepared.estimate(ctx)?;
+    let estimate = prepared.evaluate_retained(ctx)?;
     Ok(TransportedMeasurementEstimate { estimate, receipt })
 }

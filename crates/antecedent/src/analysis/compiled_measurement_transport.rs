@@ -49,7 +49,7 @@ use super::measurement_model::{
 use super::program_handle::{CompiledProgramHandle, gate_program};
 use super::supplied_identity::{unencoded_variant, variant};
 use super::transported_measurement::{
-    TransportedMeasurementEstimate, transport_measurement, transport_measurement_estimate,
+    TransportedMeasurementEstimate, evaluate_transported_measurement, transport_measurement,
 };
 use crate::analysis::execute::Study;
 use crate::error::CausalError;
@@ -436,7 +436,7 @@ impl CompiledMeasurementTransport {
                 remedy: None,
             })?;
         let request = &self.request;
-        publication.finish(transport_measurement_estimate(
+        publication.finish(evaluate_transported_measurement(
             &request.models,
             request.structure.as_ref(),
             request.binding.clone(),

@@ -57,6 +57,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication, require_program};
 use antecedent_core::ExecutionContext;
 pub use antecedent_learn::transported_effect::{
     FeatureOverlap, OverlapAssessment, SELECTION_SHIFT_ASSUMPTION, SelectionShiftDeclaration,
@@ -308,6 +309,12 @@ impl TransportedCohort {
         outcome_units: &str,
         ctx: &ExecutionContext,
     ) -> Result<CohortDecisionSource, TransportRefusal> {
+        require_program(
+            ctx,
+            &SupportKey::Unit(COHORT_TRANSPORT_UNIT),
+            "TransportedCohort::decision_source",
+        )
+        .map_err(cohort_support_refusal)?;
         if outcome_units.trim().is_empty() {
             return Err(invalid(
                 DETAIL_UNITS_REQUIRED,
@@ -385,6 +392,41 @@ pub fn transport_cohort_effect_from_result(
     shift: Option<&SelectionShiftDeclaration>,
     ctx: &ExecutionContext,
 ) -> Result<TransportedCohort, TransportRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(COHORT_TRANSPORT_UNIT),
+        "transport_cohort_effect_from_result",
+    )
+    .map_err(cohort_support_refusal)?;
+    publication.finish(evaluate_cohort_transport(
+        artifact,
+        expected_claim,
+        source_population,
+        cohort,
+        shift,
+        ctx,
+    ))
+}
+
+const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("transport.covariate_shift_cohort_effect");
+
+fn cohort_support_refusal(refusal: antecedent_core::NotSupported) -> TransportRefusal {
+    TransportRefusal {
+        code: refusal.code(),
+        detail: "transport.covariate_shift_cohort_effect",
+        subject: refusal.to_string(),
+        remedy: "earn scientific evidence for the covariate-shift cohort transport",
+    }
+}
+
+pub(super) fn evaluate_cohort_transport(
+    artifact: &[u8],
+    expected_claim: Option<&str>,
+    source_population: &str,
+    cohort: &CohortBinding,
+    shift: Option<&SelectionShiftDeclaration>,
+    ctx: &ExecutionContext,
+) -> Result<TransportedCohort, TransportRefusal> {
     let model = match expected_claim {
         Some(claim) => FittedEffectModel::load_expecting(artifact, claim),
         None => FittedEffectModel::load(artifact),
@@ -440,14 +482,8 @@ pub fn verify_cohort_transport(
     expected_identity: &str,
     ctx: &ExecutionContext,
 ) -> Result<TransportedCohort, TransportRefusal> {
-    let transported = transport_cohort_effect_from_result(
-        artifact,
-        expected_claim,
-        source_population,
-        cohort,
-        shift,
-        ctx,
-    )?;
+    let transported =
+        evaluate_cohort_transport(artifact, expected_claim, source_population, cohort, shift, ctx)?;
     if transported.identity() != expected_identity {
         return Err(TransportRefusal {
             code: antecedent_core::reason_code!("transport_not_certified"),

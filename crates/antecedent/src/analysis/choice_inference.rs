@@ -386,7 +386,14 @@ impl ChoiceInferenceSession {
             });
         }
         let spec = contract_procedure_spec(&self.contract).map_err(from_estimator)?;
-        choice_operating_characteristics(&spec, kernel, ctx).map_err(from_estimator)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("choice_inference.operating_characteristics")),
+            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
+        publication
+            .finish(choice_operating_characteristics(&spec, kernel, ctx).map_err(from_estimator))
     }
 
     /// Rank candidate additional studies by the expected value of sample information about the
@@ -419,14 +426,28 @@ impl ChoiceInferenceSession {
                         .into(),
             });
         }
-        let posterior = contract_posterior(&self.contract, look, ctx).map_err(from_estimator)?;
-        rank_studies_with_context(&posterior.alpha, values, candidates, seed, ctx).map_err(
-            |e: ChoiceEvsiError| ChoiceInferenceRefusal {
-                code: e.registered_code(),
-                detail: "choice_inference.ranking_invalid".to_owned(),
-                message: e.to_string(),
-            },
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("choice_inference.pooled_study_ranking")),
+            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
         )
+        .map_err(result_support_refusal)?;
+        let posterior = contract_posterior(&self.contract, look, ctx).map_err(from_estimator)?;
+        let mut rankings =
+            rank_studies_with_context(&posterior.alpha, values, candidates, seed, ctx).map_err(
+                |e: ChoiceEvsiError| ChoiceInferenceRefusal {
+                    code: e.registered_code(),
+                    detail: "choice_inference.ranking_invalid".to_owned(),
+                    message: e.to_string(),
+                },
+            )?;
+        let calibration = antecedent_io_core::unit_calibration::capability(
+            "choice_inference.pooled_study_ranking",
+        );
+        for ranking in &mut rankings {
+            ranking.calibration = calibration;
+        }
+        publication.finish(Ok(rankings))
     }
 
     /// Rank one- or two-choice studies of one new independent respondent under a retained
@@ -473,6 +494,12 @@ impl ChoiceInferenceSession {
             .admit_paradigm(InferenceParadigm::BayesianPosterior)
             .map_err(|r| from_external(&r))?;
         let rows = self.contract.respondents_at(*look as usize).map_err(|r| from_external(&r))?;
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("choice_inference.hierarchical_study_ranking")),
+            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
         let quote = rows
             .len()
             .checked_mul(
@@ -499,13 +526,19 @@ impl ChoiceInferenceSession {
             log_concentration_mean: *log_concentration_mean,
             log_concentration_sd: *log_concentration_sd,
         };
-        rank_hierarchical_studies(&prior, &counts, values, candidates, ctx).map_err(|e| {
-            ChoiceInferenceRefusal {
+        let mut rankings = rank_hierarchical_studies(&prior, &counts, values, candidates, ctx)
+            .map_err(|e| ChoiceInferenceRefusal {
                 code: e.registered_code(),
                 detail: "choice_inference.ranking_invalid".into(),
                 message: e.to_string(),
-            }
-        })
+            })?;
+        let calibration = antecedent_io_core::unit_calibration::capability(
+            "choice_inference.hierarchical_study_ranking",
+        );
+        for ranking in &mut rankings {
+            ranking.calibration = calibration;
+        }
+        publication.finish(Ok(rankings))
     }
 
     /// Request an interval or coverage statement without naming a result.

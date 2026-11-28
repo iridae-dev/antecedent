@@ -11973,3 +11973,30 @@ guarantee = "declared_invariance_point_only_extrapolative_label_box_overlap_chec
 evidence_test = "crates/antecedent/tests/compiled_twins_transport_families.rs"
 evidence_assertion = "compiled_cohort_transport_refuses_without_a_declaration"
 notes = "Runs transport_cohort_effect_from_result over transport_cohort_effect; point-only, extrapolative."
+[[routes]]
+route = "antecedent.transport.exact.mechanism_sensitivity"
+stage = "evaluate"
+status = "closed"
+reason_code = "not_supported"
+record = "sensitivity.fixed_graph.outcome_kernel"
+
+[[routes]]
+route = "antecedent.transport.exact.mechanism_sensitivity_at_treatment_level"
+stage = "evaluate"
+status = "closed"
+reason_code = "not_supported"
+record = "sensitivity.fixed_graph.treatment_level_kernel"
+
+[[routes]]
+route = "antecedent.transport.exact.mechanism_sensitivity_root_mechanism"
+stage = "evaluate"
+status = "closed"
+reason_code = "not_supported"
+record = "sensitivity.fixed_graph.root_mechanism"
+
+[[routes]]
+route = "antecedent.transport.exact.mechanism_sensitivity_conditional_mechanism"
+stage = "evaluate"
+status = "closed"
+reason_code = "not_supported"
+record = "sensitivity.fixed_graph.conditional_mechanism"

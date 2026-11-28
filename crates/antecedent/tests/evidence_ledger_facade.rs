@@ -1286,6 +1286,24 @@ fn cancellation_stops_before_a_synthesis_and_leaves_the_session_unchanged() {
 }
 
 #[test]
+fn equal_study_gaussian_point_uses_study_dispersion_and_ignores_variance_weights() {
+    let (mut session, mut summaries) = study_family(3);
+    for (summary, (estimate, variance)) in
+        summaries.iter_mut().zip([(1.0, 0.01), (4.0, 3.0), (7.0, 100.0)])
+    {
+        summary.estimate = estimate;
+        summary.variance = variance;
+    }
+    let outcome = session.pool_gaussian_studies(pooling("equal study", summaries), &ctx()).unwrap();
+    let SynthesisValue::EqualStudyGaussian(fit) = outcome.value else {
+        panic!("expected equal-study Gaussian point");
+    };
+    // Mean 4, squared deviations 9 + 0 + 9, divided by n(n-1) = 6.
+    close(fit.estimate, 4.0, "mean");
+    close(fit.variance, 3.0, "variance of the mean");
+}
+
+#[test]
 fn equal_study_gaussian_pool_has_a_distinct_conservative_interval_and_durable_replay() {
     let (mut session, mut summaries) = study_family(5);
     let ys = [0.0, 2.0, 6.0, 7.0, 10.0];

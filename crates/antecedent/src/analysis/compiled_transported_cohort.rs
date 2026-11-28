@@ -24,7 +24,7 @@ use antecedent_learn::transported_effect::{SelectionShiftDeclaration, TransportR
 
 use super::compiled_point_program::PointProgram;
 use super::program_handle::{CompiledProgramHandle, gate_program};
-use super::transported_cohort::{TransportedCohort, transport_cohort_effect_from_result};
+use super::transported_cohort::{TransportedCohort, evaluate_cohort_transport};
 use crate::analysis::execute::Study;
 use crate::planner::PlanView;
 use crate::planner::lowered::{EvidenceRole, FunctionalKind, LoweredProgram, ProgramCell};
@@ -195,7 +195,7 @@ impl CompiledTransportedCohort {
         let publication =
             gate_program(&scoped, self).map_err(|error| refusal(error.to_string()))?;
         let request = &self.request;
-        publication.finish(transport_cohort_effect_from_result(
+        publication.finish(evaluate_cohort_transport(
             &request.artifact,
             request.expected_claim.as_deref(),
             &request.source_population,

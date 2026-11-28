@@ -29,6 +29,40 @@ def first_cell():
 
 
 class CompilerOwnedCapabilities(unittest.TestCase):
+    def test_optional_publication_requires_a_literal_gate_and_matching_receipt(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "crates/antecedent/src/statistical.rs"
+            source.parent.mkdir(parents=True)
+            text = (
+                'fn estimate() {\n'
+                ' let publication = match estimator {\n'
+                '   Estimator::Bayes => begin_publication(Some(ctx), &SupportKey::Unit('
+                'UnitId::new("estimate.posterior")), entry).map(Some),\n'
+                '   Estimator::Point => Ok(None),\n'
+                ' }?;\n'
+                ' let estimate = evaluate()?;\n'
+                ' if let Some(receipt) = publication { receipt.returned(); }\n'
+                ' Ok(estimate)\n'
+                '}\n'
+            )
+            source.write_text(text)
+            self.assertEqual(
+                gate_support.standalone_capability_publishers(root), {"estimate.posterior"},
+            )
+            source.write_text(text.replace("receipt.returned()", "other.returned()"))
+            self.assertFalse(gate_support.standalone_capability_publishers(root))
+            source.write_text(text.replace(
+                "receipt.returned()", "let receipt = other(); receipt.returned()",
+            ))
+            self.assertFalse(gate_support.standalone_capability_publishers(root))
+            source.write_text(text.replace("Ok(None)", "other_gate().map(Some)"))
+            problems = []
+            self.assertFalse(gate_support.standalone_capability_publishers(root, problems=problems))
+            self.assertEqual(problems, [
+                "crates/antecedent/src/statistical.rs::estimate: unresolved standalone publication match",
+            ])
+
     def test_publication_match_requires_a_literal_gate_in_every_arm(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -435,12 +469,16 @@ class ExecutableLinkCurrency(unittest.TestCase):
             "author": "fixture",
         }
         self.assertEqual(residue.resolution_problems([migration], items, sources), [])
-        check, scope, estimator = unit_index.construction_checks()[child_key]
+        references = unit_index.temporal_modality_references(gate_support.ROOT)
+        route, original = references[child_key]
         revised = {
-            **unit_index.construction_checks(),
-            child_key: (check.replace("panel_stacked_estimate", "other_panel_estimate"), scope, estimator),
+            **references,
+            child_key: (route, tuple(
+                (check.replace("panel_stacked_estimate", "other_panel_estimate"), scope)
+                for check, scope in original
+            )),
         }
-        with patch.object(unit_index, "construction_checks", return_value=revised):
+        with patch.object(unit_index, "temporal_modality_references", return_value=revised):
             self.assertTrue(any("claim source changed" in problem
                                 for problem in residue.resolution_problems([migration], items, sources)))
         unsupported = ("construction", f"{parent[1]}#made_up_scope")

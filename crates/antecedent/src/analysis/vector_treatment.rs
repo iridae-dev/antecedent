@@ -39,6 +39,7 @@ pub use antecedent_io::vector_treatment_artifact::{
 use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed joint vector-treatment answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -55,7 +56,19 @@ impl VectorTreatment {
     pub fn evaluate(
         request: &VectorTreatmentRequest,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        Ok(Self { artifact: VectorTreatmentArtifact::seal(request)? })
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("estimate.vector_treatment")),
+            "VectorTreatment::evaluate",
+        )
+        .map_err(|error| {
+            VectorTreatmentArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        publication.finish(VectorTreatmentArtifact::seal(request).map(|artifact| Self { artifact }))
     }
 
     /// Fit under the computation budget of `ctx`: its hard memory limit bounds the planned
@@ -68,7 +81,21 @@ impl VectorTreatment {
         request: &VectorTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, VectorTreatmentArtifactError> {
-        Ok(Self { artifact: VectorTreatmentArtifact::seal_with(request, ctx)? })
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.vector_treatment")),
+            "VectorTreatment::evaluate_with",
+        )
+        .map_err(|error| {
+            VectorTreatmentArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        publication.finish(
+            VectorTreatmentArtifact::seal_with(request, ctx).map(|artifact| Self { artifact }),
+        )
     }
 
     /// Consume an exported artifact by recomputing the coefficients, full covariance, contrasts

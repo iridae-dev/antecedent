@@ -44,6 +44,7 @@ pub use antecedent_io::nonlinear_mediation_artifact::{
 use antecedent_core::ExecutionContext;
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed nonlinear-mediation answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -62,7 +63,26 @@ impl NonlinearMediation {
     pub fn estimate(
         request: &NonlinearMediationRequestWire,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        Ok(Self { artifact: NonlinearMediationArtifact::seal(request)? })
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("estimate.nonlinear_mediation")),
+            "NonlinearMediation::estimate",
+        )
+        .map_err(|error| {
+            NonlinearMediationArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        let artifact = NonlinearMediationArtifact::seal(request)?;
+        #[cfg(feature = "evidence-trace")]
+        if artifact.estimate().total_interval.is_some() {
+            publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+            return Ok(Self { artifact });
+        }
+        publication.returned();
+        Ok(Self { artifact })
     }
 
     /// Estimate under the computation budget of `ctx`: its hard memory limit bounds the planned
@@ -75,7 +95,26 @@ impl NonlinearMediation {
         request: &NonlinearMediationRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, NonlinearMediationArtifactError> {
-        Ok(Self { artifact: NonlinearMediationArtifact::seal_with(request, ctx)? })
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.nonlinear_mediation")),
+            "NonlinearMediation::estimate_with",
+        )
+        .map_err(|error| {
+            NonlinearMediationArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        let artifact = NonlinearMediationArtifact::seal_with(request, ctx)?;
+        #[cfg(feature = "evidence-trace")]
+        if artifact.estimate().total_interval.is_some() {
+            publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+            return Ok(Self { artifact });
+        }
+        publication.returned();
+        Ok(Self { artifact })
     }
 
     /// Consume an exported artifact by re-estimating from its embedded dataset, premises and

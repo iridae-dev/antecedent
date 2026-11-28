@@ -40,6 +40,7 @@ use antecedent_core::ExecutionContext;
 use antecedent_estimate::categorical_treatment::CategoricalTreatmentFit;
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed categorical-treatment answer.
 #[derive(Clone, Debug, PartialEq)]
@@ -57,7 +58,20 @@ impl CategoricalTreatment {
     pub fn evaluate(
         request: &CategoricalTreatmentRequest,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        Ok(Self { artifact: CategoricalTreatmentArtifact::seal(request)? })
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("estimate.categorical_treatment")),
+            "CategoricalTreatment::evaluate",
+        )
+        .map_err(|error| {
+            CategoricalTreatmentArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        publication
+            .finish(CategoricalTreatmentArtifact::seal(request).map(|artifact| Self { artifact }))
     }
 
     /// Fit under the computation budget of `ctx`: its hard memory limit bounds the planned
@@ -70,7 +84,7 @@ impl CategoricalTreatment {
         request: &CategoricalTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        Ok(Self { artifact: CategoricalTreatmentArtifact::seal_with(request, ctx)? })
+        Self::evaluate_declared(request, &CategoricalRowsRequest::default(), ctx)
     }
 
     /// Fit the declared regime under declared sampling weights, clusters or a Newey-West lag.
@@ -91,7 +105,22 @@ impl CategoricalTreatment {
         rows: &CategoricalRowsRequest,
         ctx: &ExecutionContext,
     ) -> Result<Self, CategoricalTreatmentArtifactError> {
-        Ok(Self { artifact: CategoricalTreatmentArtifact::seal_declared(request, rows, ctx)? })
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.categorical_treatment")),
+            "CategoricalTreatment::evaluate_declared",
+        )
+        .map_err(|error| {
+            CategoricalTreatmentArtifactError::refused(
+                error.code(),
+                antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                error.to_string(),
+            )
+        })?;
+        publication.finish(
+            CategoricalTreatmentArtifact::seal_declared(request, rows, ctx)
+                .map(|artifact| Self { artifact }),
+        )
     }
 
     /// Check rows still held, with their declared weights and clusters, against the digest.

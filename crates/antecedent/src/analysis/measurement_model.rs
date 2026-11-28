@@ -68,6 +68,7 @@
 
 use std::fmt::Write as _;
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::measurement::{
     LatentPosteriorTrust, MeasurementOperation, MeasurementRequest, check_latent_posterior,
     check_measurement_request, route_card,
@@ -145,6 +146,15 @@ impl From<MeasurementModelRefusal> for crate::CausalError {
 }
 
 impl MeasurementModelRefusal {
+    pub(super) fn from_support(refusal: antecedent_core::NotSupported) -> Self {
+        Self {
+            code: refusal.code(),
+            detail: antecedent_core::reason_details::measurement_model::ROUTE_MISMATCH.to_owned(),
+            message: refusal.to_string(),
+            remedy: None,
+        }
+    }
+
     fn from_estimate(error: &MeasurementError) -> Self {
         Self {
             code: error.code,
@@ -679,11 +689,56 @@ impl PreparedMeasurementModel {
     /// The estimator's coded refusals (reliability, Youden index, confusion
     /// conditioning, replicates or draws below the model's minimum, rank
     /// deficiency) or cancellation. Nothing is returned partially.
+    pub fn estimate(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<MeasurementEstimate, MeasurementModelRefusal> {
+        self.publish_estimate(ctx, "PreparedMeasurementModel::estimate")
+    }
+
+    fn publish_estimate(
+        &self,
+        ctx: &ExecutionContext,
+        entry: &'static str,
+    ) -> Result<MeasurementEstimate, MeasurementModelRefusal> {
+        let input = &self.input;
+        let publication = match input {
+            MeasurementInput::ClassicalLinear { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.classical_continuous_error")),
+                entry,
+            ),
+            MeasurementInput::RepeatedLinear { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.repeated_measurements")),
+                entry,
+            ),
+            MeasurementInput::BinaryPrevalence { .. }
+            | MeasurementInput::BinaryRiskDifference { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.binary_misclassification")),
+                entry,
+            ),
+            MeasurementInput::Categorical { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.probabilistic_categorical")),
+                entry,
+            ),
+            MeasurementInput::LatentPosterior { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.external_latent_posterior")),
+                entry,
+            ),
+        }
+        .map_err(MeasurementModelRefusal::from_support)?;
+        publication.finish(self.evaluate_retained(ctx))
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "one match over the model's route, each arm assembling its corrected functional from the same retained data"
     )]
-    pub fn estimate(
+    pub(super) fn evaluate_retained(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<MeasurementEstimate, MeasurementModelRefusal> {
@@ -844,7 +899,7 @@ impl PreparedMeasurementModel {
             input,
             trust: self.trust,
         };
-        let estimate = prepared.estimate(ctx)?;
+        let estimate = prepared.publish_estimate(ctx, "PreparedMeasurementModel::refresh")?;
         Ok(MeasurementRefresh { prepared, estimate })
     }
 
@@ -909,7 +964,8 @@ impl PreparedMeasurementModel {
             input: self.input.clone(),
             trust: self.trust,
         };
-        let estimate = prepared.estimate(ctx)?;
+        let estimate = prepared
+            .publish_estimate(ctx, "PreparedMeasurementModel::with_validation_parameters")?;
         Ok(MeasurementRefresh { prepared, estimate })
     }
 }

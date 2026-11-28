@@ -48,6 +48,7 @@ pub use antecedent_io::temporal_counterfactual_general_artifact::{
 };
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Stage id reported on a cancellation raised by this cell.
 pub const STAGE_TEMPORAL_COUNTERFACTUAL: &str = "temporal_counterfactual";
@@ -72,7 +73,25 @@ impl TemporalCounterfactual {
         request: &TemporalCounterfactualRequestWire,
         ctx: &ExecutionContext,
     ) -> Result<Self, TemporalCounterfactualArtifactError> {
-        Ok(Self { artifact: TemporalCounterfactualArtifact::seal(request, ctx)? })
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("counterfactual.temporal_fixed_population")),
+            "TemporalCounterfactual::evaluate",
+        )
+        .map_err(|error| {
+            TemporalCounterfactualArtifactError::Refused(Box::new(RefusalWire {
+                code: error.code().to_owned(),
+                stage: "evaluate".to_owned(),
+                detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED
+                    .to_owned(),
+                offending: None,
+                remedy: Some(error.to_string()),
+                witness: None,
+            }))
+        })?;
+        publication.finish(
+            TemporalCounterfactualArtifact::seal(request, ctx).map(|artifact| Self { artifact }),
+        )
     }
 
     /// Consume an exported artifact by recomputing both worlds.

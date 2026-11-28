@@ -223,9 +223,10 @@ fn predictive_chain_decision_compiles_and_scores_nonlinear_actions() {
     assert_eq!(lowered_decision.actions(), 2);
     let result = plan.execute(&ctx).expect("decision on retained law");
     assert_eq!(result.chain.output_law().map(|(draws, _)| draws.len()), Some(4));
-    assert!(
-        result.decision.actions[0].expected_utility > result.decision.actions[1].expected_utility
-    );
+    // The retained rows are 1, 2, 3, 4. Promote squares them and hold
+    // returns them unchanged, so the finite-law action means are 7.5 and 2.5.
+    assert!((result.decision.actions[0].expected_utility - 7.5).abs() < 1e-12);
+    assert!((result.decision.actions[1].expected_utility - 2.5).abs() < 1e-12);
     assert_eq!(result.lowered_program_identity, result.chain.lowered_program_identity());
     let bytes = plan.export(&result, "wishlists-decision").expect("versioned artifact");
     let consumed = consume_chain_decision(&bytes, Some(result.lowered_program_identity), &ctx)

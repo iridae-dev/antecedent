@@ -943,7 +943,25 @@ pub fn evaluate_graph(
 ///
 /// Propagates model fit / assignment failures.
 pub fn fit_gcm(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
+    let publication = admit_mechanism_selection(None)?;
+    publication.finish(fit_gcm_internal(graph, data))
+}
+
+pub(crate) fn fit_gcm_internal(graph: Dag, data: &TabularData) -> Result<FittedGcm, CausalError> {
     fit_with_registry(&MechanismRegistry::standard(), Arc::new(graph), data, CausalError::from)
+}
+
+fn admit_mechanism_selection(
+    ctx: Option<&ExecutionContext>,
+) -> Result<crate::support::unit::UnitPublication, CausalError> {
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    begin_publication(
+        ctx,
+        &SupportKey::Unit(UnitId::new("gcm.model.mechanism_selection")),
+        "gcm fit mechanism selection",
+    )
+    .map_err(CausalError::from)
 }
 
 /// Compile `graph` and fit `registry` to `data`; `fit_error` maps a failure of the
@@ -979,6 +997,14 @@ pub fn fit_gcm_counterfactual(
     graph: &Arc<Dag>,
     data: &TabularData,
 ) -> Result<FittedGcm, CausalError> {
+    let publication = admit_mechanism_selection(None)?;
+    publication.finish(fit_gcm_counterfactual_internal(graph, data))
+}
+
+fn fit_gcm_counterfactual_internal(
+    graph: &Arc<Dag>,
+    data: &TabularData,
+) -> Result<FittedGcm, CausalError> {
     fit_with_registry(
         &MechanismRegistry::with_heterogeneity_families(),
         Arc::clone(graph),
@@ -1009,6 +1035,16 @@ pub fn fit_gcm_with(
     registry: &MechanismRegistry,
     options: &SelectionOptions,
 ) -> Result<FittedGcm, CausalError> {
+    let publication = admit_mechanism_selection(None)?;
+    publication.finish(fit_gcm_with_internal(graph, data, registry, options))
+}
+
+pub(crate) fn fit_gcm_with_internal(
+    graph: Dag,
+    data: &TabularData,
+    registry: &MechanismRegistry,
+    options: &SelectionOptions,
+) -> Result<FittedGcm, CausalError> {
     let compiled = CompiledCausalModel::compile(graph)?;
     let (store, assignments) = registry
         .assign_and_fit_with(&compiled, data, SelectionPolicy::BestScore, options)
@@ -1027,6 +1063,7 @@ pub fn fit_gcm_polled(
     selection: Option<(&MechanismRegistry, &SelectionOptions)>,
     ctx: &ExecutionContext,
 ) -> Result<FittedGcm, CausalError> {
+    let publication = admit_mechanism_selection(Some(ctx))?;
     let compiled = CompiledCausalModel::compile(graph)?;
     let standard = MechanismRegistry::standard();
     let defaults = SelectionOptions::default();
@@ -1038,7 +1075,7 @@ pub fn fit_gcm_polled(
             other if selection.is_some() => map_mechanism_fit(other),
             other => CausalError::from(other),
         })?;
-    Ok(FittedGcm { model: compiled.with_mechanisms(store), assignments })
+    publication.finish(Ok(FittedGcm { model: compiled.with_mechanisms(store), assignments }))
 }
 
 /// Every family a candidate token may name exactly, by its registry id.

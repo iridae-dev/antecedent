@@ -166,8 +166,8 @@ pub fn tier_diagnostics(
     result: &StudyResult,
     ctx: &ExecutionContext,
 ) -> Result<TierDiagnostics, TierDiagnosticsError> {
-    crate::support::unit::require_program(
-        ctx,
+    let publication = crate::support::unit::begin_publication(
+        Some(ctx),
         &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
             "estimate.tier_diagnostics",
         )),
@@ -178,6 +178,13 @@ pub fn tier_diagnostics(
         detail: refusal.detail,
         message: refusal.message().to_owned(),
     })?;
+    publication.finish(read_tier_diagnostics(result, ctx))
+}
+
+fn read_tier_diagnostics(
+    result: &StudyResult,
+    ctx: &ExecutionContext,
+) -> Result<TierDiagnostics, TierDiagnosticsError> {
     observe(ctx)?;
     let derived = |rule: &str| {
         result.identification.derivation.steps.iter().any(|step| step.rule.as_ref() == rule)

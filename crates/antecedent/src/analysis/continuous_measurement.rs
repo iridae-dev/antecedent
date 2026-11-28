@@ -19,6 +19,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::measurement::MeasurementOperation;
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
@@ -128,6 +129,25 @@ impl PreparedMeasurementModel {
             }));
         }
         self.check_operation(MeasurementOperation::LinearAdjustedEffect)?;
+        let correction = (&input.spec.location, &input.spec.method);
+        let publication = match correction {
+            (ErrorLocation::Outcome, _) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.continuous_outcome_error")),
+                "PreparedMeasurementModel::estimate_continuous",
+            ),
+            (_, CorrectionMethod::RegressionCalibration) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.continuous_regression_calibration")),
+                "PreparedMeasurementModel::estimate_continuous",
+            ),
+            (_, CorrectionMethod::Simex { .. }) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("measurement.continuous_simex")),
+                "PreparedMeasurementModel::estimate_continuous",
+            ),
+        }
+        .map_err(MeasurementModelRefusal::from_support)?;
         let binding = self.binding();
         // The data are in the model's coordinates, as for `estimate`.
         let data_binding = DataBinding {
@@ -146,11 +166,11 @@ impl PreparedMeasurementModel {
         };
         let effect = correct_continuous_error(self.model(), &data_binding, &data, &input.spec, ctx)
             .map_err(|error| refusal_of(&error))?;
-        Ok(ContinuousMeasurementEstimate {
+        publication.finish(Ok(ContinuousMeasurementEstimate {
             model: self.model().clone(),
             binding: binding.clone(),
             effect,
-        })
+        }))
     }
 }
 

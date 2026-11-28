@@ -420,13 +420,15 @@ impl Study {
         // The band is drawn from its declared seed, as the sealed artifact draws it.
         let mut band_ctx = ctx.clone();
         band_ctx.rng = antecedent_core::RngFactory::from_seed(band_seed);
-        let run = compiled.evaluate(&band_ctx)?;
+        let scoped = band_ctx.enter_lowered_dispatch(compiled.lowered.identity());
+        let publication = gate_program(&scoped, &compiled).map_err(EstimationError::from)?;
+        let run = compiled.evaluate(&scoped)?;
         let artifact = DoseGridArtifactWire::seal_bias_aware_fit(request, &run.fit)?;
-        Ok(SealedDoseGridBiasAware {
+        publication.finish(Ok(SealedDoseGridBiasAware {
             sealed: DoseGridFunctional::from_artifact(artifact),
             run,
             compiled,
-        })
+        }))
     }
 }
 
@@ -465,36 +467,23 @@ impl CompiledDoseGridBiasAware {
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<DoseGridBiasAwareRun, CausalError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication = gate_program(&scoped, self)?;
-        let fit = estimate_dose_grid_bias_aware_declared(
-            &self.request.row_request(),
-            &self.request.row_declaration(),
-            self.request.curvature_bound,
-            self.request.band_replicates,
-            &scoped,
-        )?;
-        publication.finish(Ok(DoseGridBiasAwareRun {
-            fit,
-            lowered_program_identity: self.lowered.identity(),
-            calibration_estimator: CALIBRATION_ESTIMATOR,
-        }))
+        publication.finish(self.evaluate(&scoped).map_err(CausalError::from))
     }
 
-    /// [`Self::execute`] with the kernel's own refusal, for the sealed row.
+    /// Evaluate after the caller admits the result it will publish.
     fn evaluate(&self, ctx: &ExecutionContext) -> Result<DoseGridBiasAwareRun, EstimationError> {
-        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication = gate_program(&scoped, self)?;
         let fit = estimate_dose_grid_bias_aware_declared(
             &self.request.row_request(),
             &self.request.row_declaration(),
             self.request.curvature_bound,
             self.request.band_replicates,
-            &scoped,
+            ctx,
         )?;
-        publication.finish(Ok(DoseGridBiasAwareRun {
+        Ok(DoseGridBiasAwareRun {
             fit,
             lowered_program_identity: self.lowered.identity(),
             calibration_estimator: CALIBRATION_ESTIMATOR,
-        }))
+        })
     }
 }
 

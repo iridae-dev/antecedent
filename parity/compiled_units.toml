@@ -1062,7 +1062,7 @@ entry = { rust = "crates/antecedent/src/analysis/design_planning_programs.rs", p
 [[route]]
 lowering = "DesignRanking"
 unit_kind = "capability"
-unit = "design.ranking_artifact"
+unit = "design.objective_ranking"
 entry = { rust = "crates/antecedent/src/analysis/design_planning_programs.rs", python = "python/antecedent/design/ranking.py" }
 
 [[route]]
@@ -1074,7 +1074,7 @@ entry = { rust = "crates/antecedent/src/analysis/design_planning_programs.rs", p
 [[route]]
 lowering = "StructureIdentification"
 unit_kind = "capability"
-unit = "design.evidence_plan"
+unit = "design.structure_identification"
 entry = { rust = "crates/antecedent/src/analysis/design_planning_programs.rs", python = "python/antecedent/design/plans.py" }
 
 [[route]]

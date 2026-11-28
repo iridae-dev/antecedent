@@ -55,8 +55,8 @@ pub(super) use crate::accepted::{AcceptedGraph, GraphClass, GraphRef};
 pub(super) use crate::callback_plan::mark_python_callback_plan;
 pub(super) use crate::error::CausalError;
 pub(super) use crate::gcm::{
-    anomaly_attribution_query_with, attribute_distribution_change, attribute_unit_change, fit_gcm,
-    map_mechanism_fit, mechanism_change_detection,
+    anomaly_attribution_query_with, attribute_distribution_change, attribute_unit_change,
+    fit_gcm_internal, map_mechanism_fit, mechanism_change_detection,
 };
 pub(super) use crate::inference::{
     BayesianConfig, InferenceMode, resolve_bayesian_prior_with_conflict,

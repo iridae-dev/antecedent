@@ -1077,7 +1077,7 @@ impl PreparedStudy<StatisticalPreparedState> {
         if execution != self.state.identities.execution {
             return Err(err("transport.stale_request"));
         }
-        self.estimate_retained(ctx)
+        self.publish_retained(ctx, "PreparedStudy<StatisticalPreparedState>::estimate_checked")
     }
 
     /// Estimate using retained providers.

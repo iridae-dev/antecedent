@@ -366,6 +366,23 @@ impl super::DiscoverySpec {
         source: Option<&str>,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<AcceptedPosterior, CausalError> {
+        let publication = crate::support::unit::begin_publication(
+            Some(ctx),
+            &crate::support::unit::SupportKey::Unit(crate::support::unit::UnitId::new(
+                "discovery.pooled_imputation_posterior",
+            )),
+            "DiscoverySpec::pooled_posterior",
+        )?;
+        publication.finish(self.evaluate_pooled_posterior(tables, variables, source, ctx))
+    }
+
+    pub(in crate::analysis) fn evaluate_pooled_posterior(
+        &self,
+        tables: &[antecedent_data::TabularData],
+        variables: &[antecedent_core::VariableId],
+        source: Option<&str>,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<AcceptedPosterior, CausalError> {
         use crate::discovery::CiSoftWeight;
         use crate::discovery::engines::{
             discover_pooled_ci_screened_posterior, discover_pooled_exact_dag_posterior,

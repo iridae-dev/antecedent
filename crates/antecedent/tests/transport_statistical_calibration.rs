@@ -9,13 +9,15 @@ mod common;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use antecedent::StudyBuilder;
 use antecedent_core::{
     DependenceGroup, DistributionAvailability, Environment, EvidenceCatalog, EvidenceKind,
     EvidenceRegime, ExecutionContext, RegimeBinding, RegimeId, RegimeKind, SamplingDesign,
     TargetSampling, Value, VariableCoordinate, VariableDomain, VariableId,
 };
 use antecedent_estimate::{
-    EmpiricalTableOptions, RegimeSample, StatisticalTransportInput, evaluate_statistical_transport,
+    EmpiricalTableEstimator, EmpiricalTableOptions, LearnerSpec, LogisticSpec, RegimeSample,
+    StatisticalTransportInput,
 };
 use antecedent_expr::{Assignment, ExactEvaluationLimits};
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
@@ -123,8 +125,9 @@ fn binding(regime: RegimeId, snapshot: &str) -> RegimeBinding {
     reason = "one interval check per call: functional, input, request, outcome, seed, sample size, tally and truth are the replicate's coordinates"
 )]
 fn mean_interval(
+    diagram: &SelectionDiagram,
     functional: &antecedent_identify::BoundTransportFunctional,
-    input: &StatisticalTransportInput,
+    input: StatisticalTransportInput,
     request: Assignment,
     outcome: VariableId,
     seed: u64,
@@ -133,15 +136,19 @@ fn mean_interval(
     truth: f64,
 ) {
     let ctx = ExecutionContext::for_tests(seed);
-    match evaluate_statistical_transport(
-        functional,
+    let estimate = StudyBuilder::statistical_transport(
+        diagram.clone(),
+        functional.clone(),
         input,
         request,
         ExactEvaluationLimits::default(),
-        &options(),
+        options(),
         &ctx,
-    ) {
-        Ok(estimate) => {
+    )
+    .and_then(|prepared| prepared.estimate_retained(&ctx));
+    match estimate {
+        Ok(result) => {
+            let estimate = result.estimate();
             let ok = estimate.uncertainty.as_ref().map(|row| row.replicates_ok);
             tally.bind_validation(
                 &construction(),
@@ -162,7 +169,8 @@ fn mean_interval(
     }
 }
 
-fn target_observational_xy() -> (antecedent_identify::BoundTransportFunctional, Assignment) {
+fn target_observational_xy()
+-> (SelectionDiagram, antecedent_identify::BoundTransportFunctional, Assignment) {
     let mut graph = Admg::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     let diagram = SelectionDiagram::try_new(graph, [v(1)]).unwrap();
@@ -195,7 +203,11 @@ fn target_observational_xy() -> (antecedent_identify::BoundTransportFunctional, 
         Some(TargetSampling::RepresentativeSample),
     )
     .unwrap();
-    (proof.bind_catalog(&catalog).unwrap(), Assignment::from_pairs([(v(0), Value::Int64(1))]))
+    (
+        diagram,
+        proof.bind_catalog(&catalog).unwrap(),
+        Assignment::from_pairs([(v(0), Value::Int64(1))]),
+    )
 }
 
 fn xy_sample(n: usize, seed: u64, px: f64, py0: f64, py1: f64, snapshot: &str) -> RegimeSample {
@@ -216,6 +228,43 @@ fn xy_sample(n: usize, seed: u64, px: f64, py0: f64, py1: f64, snapshot: &str) -
     )
 }
 
+#[test]
+#[ignore = "scientific assertion"]
+fn learned_categorical_transport_recovers_the_saturated_logistic_probability() {
+    let (diagram, functional, request) = target_observational_xy();
+    let table = sample(
+        "target",
+        RegimeId::from_raw(0),
+        "obs",
+        Vec::new(),
+        BTreeMap::from([
+            (v(0), vec![Some(0.0); 4].into_iter().chain(vec![Some(1.0); 4]).collect()),
+            (v(1), [0.0, 0.0, 0.0, 1.0, 0.0, 1.0, 1.0, 1.0].into_iter().map(Some).collect()),
+        ]),
+    );
+    let ctx = ExecutionContext::for_tests(7);
+    let prepared = StudyBuilder::statistical_transport(
+        diagram,
+        functional,
+        StatisticalTransportInput { supplied: vec![], samples: vec![table] },
+        request,
+        ExactEvaluationLimits::default(),
+        EmpiricalTableOptions {
+            estimator: EmpiricalTableEstimator::Learned(LearnerSpec::Logistic(LogisticSpec {
+                ridge_lambda: 0.0,
+            })),
+            bootstrap_replicates: 0,
+            ..EmpiricalTableOptions::default()
+        },
+        &ctx,
+    )
+    .unwrap();
+    let reported = prepared.estimate_retained(&ctx).unwrap().distribution().mean(v(1)).unwrap();
+    // A binary predictor with a free intercept has one fitted probability per group.
+    // The maximizer for X=1 is the observed proportion, 3 of 4 rows.
+    assert!((reported - 0.75).abs() < 1e-6, "{reported}");
+}
+
 /// Shared target joint: `P(X=1)=0.5`, `P(Y=1|X)=0.3 + 0.4 X`.
 fn xy_shared_joint(n: usize, seed: u64) -> RegimeSample {
     xy_sample(n, seed, 0.5, 0.3, 0.7, "obs")
@@ -230,7 +279,7 @@ fn xy_rare_treatment(n: usize, seed: u64) -> RegimeSample {
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn shared_factor_target_observational_nominal_coverage() {
     let n = grid_n(200);
-    let (functional, request) = target_observational_xy();
+    let (diagram, functional, request) = target_observational_xy();
     let mut tally = keyed("shared_factor_target_observational_nominal_coverage", "xy_shared_joint");
     for (rep, input) in map_replicates(n_sim(), |rep| {
         (
@@ -241,7 +290,17 @@ fn shared_factor_target_observational_nominal_coverage() {
             },
         )
     }) {
-        mean_interval(&functional, &input, request.clone(), v(1), rep, n as u64, &mut tally, 0.7);
+        mean_interval(
+            &diagram,
+            &functional,
+            input,
+            request.clone(),
+            v(1),
+            rep,
+            n as u64,
+            &mut tally,
+            0.7,
+        );
     }
     tally.assert();
 }
@@ -250,7 +309,7 @@ fn shared_factor_target_observational_nominal_coverage() {
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn weak_overlap_near_empty_conditioner_boundary() {
     let n = grid_n(200);
-    let (functional, request) = target_observational_xy();
+    let (diagram, functional, request) = target_observational_xy();
     let mut tally = keyed("weak_overlap_near_empty_conditioner_boundary", "xy_rare_treatment");
     for (rep, input) in map_replicates(n_sim(), |rep| {
         (
@@ -261,12 +320,23 @@ fn weak_overlap_near_empty_conditioner_boundary() {
             },
         )
     }) {
-        mean_interval(&functional, &input, request.clone(), v(1), rep, n as u64, &mut tally, 0.7);
+        mean_interval(
+            &diagram,
+            &functional,
+            input,
+            request.clone(),
+            v(1),
+            rep,
+            n as u64,
+            &mut tally,
+            0.7,
+        );
     }
     tally.emit_named_boundary();
 }
 
-fn standardize_functional() -> (antecedent_identify::BoundTransportFunctional, Assignment) {
+fn standardize_functional()
+-> (SelectionDiagram, antecedent_identify::BoundTransportFunctional, Assignment) {
     let mut graph = Admg::with_variables(3);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
@@ -315,7 +385,7 @@ fn standardize_functional() -> (antecedent_identify::BoundTransportFunctional, A
     else {
         panic!("catalog-identified");
     };
-    (*bound, Assignment::from_pairs([(v(1), Value::Int64(1))]))
+    (diagram, *bound, Assignment::from_pairs([(v(1), Value::Int64(1))]))
 }
 
 /// `Y | do(X=1), Z ~ Bern(0.25 + 0.4 Z)`, target `P(Z=1)=0.3` ⇒ `E[Y|do(X=1)]=0.37`.
@@ -358,18 +428,29 @@ fn standardize_imbalance(n_target: usize, seed: u64) -> StatisticalTransportInpu
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn source_target_imbalance_standardize_nominal_coverage() {
     let n = grid_n(400);
-    let (functional, request) = standardize_functional();
+    let (diagram, functional, request) = standardize_functional();
     let mut tally =
         keyed("source_target_imbalance_standardize_nominal_coverage", "standardize_imbalance");
     for (rep, input) in
         map_replicates(n_sim(), |rep| (rep, standardize_imbalance(n, rep.wrapping_mul(1_000_037))))
     {
-        mean_interval(&functional, &input, request.clone(), v(2), rep, n as u64, &mut tally, 0.37);
+        mean_interval(
+            &diagram,
+            &functional,
+            input,
+            request.clone(),
+            v(2),
+            rep,
+            n as u64,
+            &mut tally,
+            0.37,
+        );
     }
     tally.assert();
 }
 
-fn frontdoor_functional() -> (antecedent_identify::BoundTransportFunctional, Assignment) {
+fn frontdoor_functional()
+-> (SelectionDiagram, antecedent_identify::BoundTransportFunctional, Assignment) {
     let mut graph = Admg::with_variables(3);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
     graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
@@ -404,7 +485,11 @@ fn frontdoor_functional() -> (antecedent_identify::BoundTransportFunctional, Ass
         Some(TargetSampling::RepresentativeSample),
     )
     .unwrap();
-    (proof.bind_catalog(&catalog).unwrap(), Assignment::from_pairs([(v(0), Value::Int64(1))]))
+    (
+        diagram,
+        proof.bind_catalog(&catalog).unwrap(),
+        Assignment::from_pairs([(v(0), Value::Int64(1))]),
+    )
 }
 
 fn frontdoor_binary_scm(n: usize, seed: u64) -> RegimeSample {
@@ -433,7 +518,7 @@ fn frontdoor_binary_scm(n: usize, seed: u64) -> RegimeSample {
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn recursive_frontdoor_nominal_coverage() {
     let n = grid_n(300);
-    let (functional, request) = frontdoor_functional();
+    let (diagram, functional, request) = frontdoor_functional();
     let mut tally = keyed("recursive_frontdoor_nominal_coverage", "frontdoor_binary_scm");
     for (rep, input) in map_replicates(n_sim(), |rep| {
         (
@@ -444,7 +529,17 @@ fn recursive_frontdoor_nominal_coverage() {
             },
         )
     }) {
-        mean_interval(&functional, &input, request.clone(), v(2), rep, n as u64, &mut tally, 0.495);
+        mean_interval(
+            &diagram,
+            &functional,
+            input,
+            request.clone(),
+            v(2),
+            rep,
+            n as u64,
+            &mut tally,
+            0.495,
+        );
     }
     tally.assert();
 }

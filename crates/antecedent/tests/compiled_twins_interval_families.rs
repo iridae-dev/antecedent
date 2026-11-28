@@ -534,8 +534,8 @@ mod adaptive {
 mod choice {
     use super::{Study, assert_twin, beta_quantile, ctx};
     use antecedent::analysis::choice_inference::{
-        ChoiceDesignDeclaration, ChoiceInferenceSession, ChoiceLook, ChoiceRequest,
-        ChoiceRespondent,
+        ChoiceDesignDeclaration, ChoiceInferenceSession, ChoiceKernel, ChoiceLook, ChoiceRequest,
+        ChoiceRespondent, StudyCandidate,
     };
     use antecedent_contract::adaptive_design::{
         AssignmentFamily, MonitoringStrategy, OutcomeStructure, ProcedureCell,
@@ -610,6 +610,54 @@ mod choice {
 
     fn close(actual: f64, expected: f64) {
         assert!((actual - expected).abs() < 1e-8, "expected {expected}, got {actual}");
+    }
+
+    #[test]
+    fn live_operating_characteristics_match_the_two_look_binomial_paths() {
+        let law = binary_study(false, 0.05)
+            .operating_characteristics(&ChoiceKernel::Fixed { theta: vec![0.5; 2] }, &ctx())
+            .expect("two-look law");
+        // At the first look, the two equal choices give Beta(3, 1) and
+        // expected loss 1/32. The two split paths have symmetric Beta(2, 2)
+        // loss 3/16, so exactly two of four paths enroll through the final look.
+        // Of the eight remaining three-choice paths, two give Beta(5, 2)
+        // loss 9/448 and stop at the final look. The other six give Beta(4, 3)
+        // loss 19/224 and reach the horizon without a rule stop.
+        close(law.rule_stop[0], 0.5);
+        close(law.rule_stop[1], 0.125);
+        close(law.horizon_probability, 0.375);
+        close(law.expected_enrolled, 3.5);
+    }
+
+    #[test]
+    fn live_pooled_study_ranking_matches_the_one_choice_beta_update() {
+        let mut declaration = binary_study(false, 0.01).contract().declaration().clone();
+        declaration.respondents[1].counts = vec![0, 1];
+        let session = ChoiceInferenceSession::prepare(declaration).expect("split first look");
+        let candidate = StudyCandidate { label: "one".into(), observations: 1, cost: 0.02 };
+        let rows = session.rank_studies(0, &[1.0, 1.0], &[candidate], 17, &ctx()).unwrap();
+        // The split first look leaves Beta(2, 2). One more choice changes the
+        // winning posterior share from 1/2 to 3/5 in either predictive branch.
+        close(rows[0].evsi, 0.1);
+        close(rows[0].net_value, 0.08);
+    }
+
+    #[test]
+    fn live_hierarchical_study_has_zero_value_when_new_data_cannot_change_the_action() {
+        let request = ChoiceRequest::Hierarchical {
+            look: 1,
+            shapes: vec![1.0; 2],
+            log_concentration_mean: 5.0_f64.ln(),
+            log_concentration_sd: 1.0,
+        };
+        let candidate = StudyCandidate { label: "one".into(), observations: 1, cost: 0.02 };
+        let rows = binary_study(true, 0.75)
+            .rank_hierarchical_studies(&request, &[1.0, 0.0], &[candidate], &ctx())
+            .unwrap();
+        // The first option wins for every posterior. Taking the expectation of
+        // its updated utility over the predictive outcomes recovers its present utility.
+        assert!(rows[0].evsi.abs() < 1e-6, "{:?}", rows[0]);
+        assert!((rows[0].net_value + 0.02).abs() < 1e-6, "{:?}", rows[0]);
     }
 
     #[test]

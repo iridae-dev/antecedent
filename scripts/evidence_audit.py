@@ -906,10 +906,9 @@ def all_scientific_rows(root: Path) -> list[dict]:
 
 def scientific_rust_rows(root: Path) -> list[dict]:
     rows = all_scientific_rows(root)
-    rust = registered_rust_assertions(
-        [(r["evidence_test"], r["evidence_assertion"]) for r in rows if r["evidence_test"].endswith(".rs")],
-        root,
-    )
+    selected = [(r["evidence_test"], r["evidence_assertion"])
+                for r in rows if r["evidence_test"].endswith(".rs")]
+    rust = registered_rust_assertions(selected, root, isolated=frozenset(selected))
     if not rust:
         raise ValueError("scientific Rust selection is empty")
     return rust

@@ -35,6 +35,8 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
+use super::discovered_transport::{DISCOVERED_ENVELOPE_UNIT, discovered_support_refusal};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{CanonicalWriter, ExecutionContext, TransportQuery, VariableId};
 use antecedent_discovery::selective::{DiscoveredStructure, DiscoveryOutcome, NativeResult};
 use antecedent_identify::TemporalCompletionGraph;
@@ -262,6 +264,12 @@ pub fn transport_discovered_temporal_structure_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTemporalTransportReport, DiscoveredTransportError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(DISCOVERED_ENVELOPE_UNIT),
+        "transport_discovered_temporal_structure_with_context",
+    )
+    .map_err(discovered_support_refusal)?;
     let exhausted = exhausted_bounds(outcome);
     let class = match &outcome.native {
         NativeResult::TemporalDag(result) => TemporalClass::Dag(&result.evidence.graph),
@@ -282,12 +290,12 @@ pub fn transport_discovered_temporal_structure_with_context(
         }
     };
     let envelope = across(class, exhausted, member_bound, horizon, selection_targets, query, ctx)?;
-    Ok(finish(
+    publication.finish(Ok(finish(
         envelope,
         outcome.structure_identity,
         Some(outcome.result_identity),
         selection_targets,
-    ))
+    )))
 }
 
 /// The structural transport verdict of `query` at `horizon` across a temporal class held as a
@@ -336,6 +344,12 @@ pub fn transport_temporal_class_with_context(
     member_bound: usize,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTemporalTransportReport, DiscoveredTransportError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(DISCOVERED_ENVELOPE_UNIT),
+        "transport_temporal_class_with_context",
+    )
+    .map_err(discovered_support_refusal)?;
     let envelope = across(
         class,
         exhausted_search_bounds,
@@ -350,7 +364,7 @@ pub fn transport_temporal_class_with_context(
         TemporalClass::Cpdag(graph) => DiscoveredStructure::from_temporal_cpdag(graph).identity(),
         TemporalClass::Pag(graph) => TemporalCompletionGraph::Mag(graph.clone()).digest(),
     };
-    Ok(finish(envelope, structure, None, selection_targets))
+    publication.finish(Ok(finish(envelope, structure, None, selection_targets)))
 }
 
 // -- estimate ---------------------------------------------------------------------------------
@@ -419,6 +433,12 @@ pub fn estimate_discovered_temporal_transport(
     evidence: &TransportEvidence<'_>,
     ctx: &ExecutionContext,
 ) -> Result<DiscoveredTransportEstimate, DiscoveredTransportError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("transport.discovered_temporal_estimate")),
+        "estimate_discovered_temporal_transport",
+    )
+    .map_err(discovered_support_refusal)?;
     super::discovered_transport_estimate::validate_evidence_query(query)?;
     let envelope = report.envelope();
     let window = envelope.window();
@@ -498,5 +518,11 @@ pub fn estimate_discovered_temporal_transport(
         unresolved,
         status: envelope.status(),
     };
-    estimate_class(&class, &problems, &columns, &settings, ctx)
+    let estimate = estimate_class(&class, &problems, &columns, &settings, ctx)?;
+    if estimate.answer().interval.is_some() {
+        publication.returned_interval("circular_block_bootstrap");
+    } else {
+        publication.returned();
+    }
+    Ok(estimate)
 }

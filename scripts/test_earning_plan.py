@@ -6,11 +6,27 @@ from unittest.mock import patch
 
 from calibration_groups import CalibrationTest, _macro_test
 from calibration_runner import GroupSpec
-from earning_plan import assay_selectors, plan
+from earning_plan import assay_selectors, plan, science_selectors
 from test_evidence import rust_test_declaration_problems, rust_test_features
 
 
 class EarningPlanTests(unittest.TestCase):
+    def test_explicit_scientific_assertion_can_be_ignored_by_ordinary_tests(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "tests" / "example.rs"
+            source.parent.mkdir()
+            source.write_text('#[test]\n#[ignore = "science"]\nfn exact() { assert!(true); }\n')
+            row = {"evidence_test": "tests/example.rs", "evidence_assertion": "exact"}
+            info = {"crate": "example", "target": ["--test", "example"], "libtest": "exact"}
+            with patch("earning_plan.all_scientific_rows", return_value=[row]), \
+                 patch("earning_plan.locate", return_value={"selector": "example::example::exact"}), \
+                 patch("earning_plan.rust_execution_info", return_value=info), \
+                 patch("earning_plan.cargo_target_feature_args", return_value=[]):
+                selector = science_selectors(root)["example::example::exact"]
+            self.assertTrue(selector["ignored"])
+            self.assertEqual(selector["libtest"], "exact")
+
     def test_recorded_assay_requires_the_same_features_and_ignore_mode(self):
         definition = CalibrationTest(("fixture", "trial", "exact"), ("experimental",), True)
         groups = [

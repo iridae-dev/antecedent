@@ -356,9 +356,11 @@ def exact_test_name(root: Path, row: dict, info: dict) -> str:
     if len(found) != 1:
         raise SelectorError(f"{info['selector']}: {len(found)} functions named {function} in {row['evidence_test']}")
     # The module path is where the file is declared, which a `#[path]` attribute can make
-    # differ from where it sits; the selector keeps the file-location form as its identity.
+    # differ from where it sits. A test can also be reachable from a second Cargo target.
+    # Use a discovered module path only for the target the scheduler actually selected.
     target = te.target_root(root / row["evidence_test"])
-    if target is not None:
+    scheduled = info.get("target")
+    if target is not None and (not scheduled or target[2][:len(scheduled)] == scheduled):
         prefix = te.module_path(root / row["evidence_test"], target[0]).rstrip(":")
     inner = [block.name for block in sorted(te.module_items(masked), key=lambda block: block.body[0])
              if block.body[0] < found[0] < block.body[1]]

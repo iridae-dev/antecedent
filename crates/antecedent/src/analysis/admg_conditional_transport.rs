@@ -9,6 +9,7 @@
 //! binds; the proof is unchanged.
 use super::StudyBuilder;
 use super::transport_common::{compile_plans, estimate_err, evaluate_plans};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_estimate::AdmgConditionalExactPlan;
 use antecedent_expr::{Assignment, ExactDistribution, ExactEvaluationLimits, ExactTransportData};
@@ -188,11 +189,17 @@ impl PreparedAdmgConditionalTransport {
     /// Cancellation, an evaluation refusal, or a zero-mass conditioning event
     /// (`transport_support_failure`).
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<AdmgConditionalResult, IoError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.admg_conditional")),
+            "PreparedAdmgConditionalTransport::estimate",
+        )
+        .map_err(antecedent_estimate::EstimationError::from)?;
         let distributions =
             evaluate_plans("admg conditional transport estimate", &self.plans, ctx, |plan| {
                 plan.evaluate(ctx).map_err(estimate_err)
             })?;
-        Ok(AdmgConditionalResult { distributions })
+        publication.finish(Ok(AdmgConditionalResult { distributions }))
     }
 
     /// Replace the laws for the snapshots the frozen catalog binds and recompile.

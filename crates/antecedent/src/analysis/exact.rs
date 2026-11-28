@@ -430,13 +430,18 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        antecedent_validate::fixed_graph_mechanism_sensitivity(
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.outcome_kernel")),
+            "PreparedStudy<ExactPreparedState>::mechanism_sensitivity",
+        )?;
+        publication.finish(antecedent_validate::fixed_graph_mechanism_sensitivity(
             &self.state.diagram,
             self.state.functional.derivation().query(),
             &self.state.functional,
             spec,
             ctx,
-        )
+        ))
     }
 
     /// Evaluate one-factor outcome-kernel sensitivity restricted to a single
@@ -453,14 +458,19 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        antecedent_validate::fixed_graph_treatment_level_sensitivity(
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.treatment_level_kernel")),
+            "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_at_treatment_level",
+        )?;
+        publication.finish(antecedent_validate::fixed_graph_treatment_level_sensitivity(
             &self.state.diagram,
             self.state.functional.derivation().query(),
             &self.state.functional,
             spec,
             treatment_level,
             ctx,
-        )
+        ))
     }
 
     /// Evaluate bounded contamination of an isolated root mechanism that is a
@@ -477,14 +487,19 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphRootMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        antecedent_validate::fixed_graph_root_mechanism_sensitivity(
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.root_mechanism")),
+            "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_root_mechanism",
+        )?;
+        publication.finish(antecedent_validate::fixed_graph_root_mechanism_sensitivity(
             &self.state.diagram,
             self.state.functional.derivation().query(),
             &self.state.functional,
             spec,
             mechanism,
             ctx,
-        )
+        ))
     }
 
     /// Evaluate bounded contamination of a checked categorical conditional
@@ -501,14 +516,19 @@ impl PreparedStudy<ExactPreparedState> {
         antecedent_validate::FixedGraphConditionalMechanismSensitivityResult,
         antecedent_validate::FixedGraphSensitivityError,
     > {
-        antecedent_validate::fixed_graph_conditional_mechanism_sensitivity(
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.fixed_graph.conditional_mechanism")),
+            "PreparedStudy<ExactPreparedState>::mechanism_sensitivity_conditional_mechanism",
+        )?;
+        publication.finish(antecedent_validate::fixed_graph_conditional_mechanism_sensitivity(
             &self.state.diagram,
             self.state.functional.derivation().query(),
             &self.state.functional,
             spec,
             mechanism,
             ctx,
-        )
+        ))
     }
 
     fn reasoning(evaluated: bool) -> ReasoningView {
@@ -1404,3 +1424,6 @@ mod tests {
         reject(&changed);
     }
 }
+
+#[cfg(test)]
+mod sensitivity_tests;

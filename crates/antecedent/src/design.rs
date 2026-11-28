@@ -19,6 +19,7 @@ use antecedent_core::{
 use crate::analysis::CausalContract;
 use crate::error::CausalError;
 use crate::support::CellStatus;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 pub use crate::analysis::composition_integrated_schedule::{
     CompiledIntegratedScheduleDecision, compile_integrated_schedule_decision,
@@ -289,15 +290,32 @@ where
     if active.is_empty() {
         return Ok(incomplete_ranking(&preview.violations));
     }
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("design.contract_bound_ranking")),
+        "rank_designs_bound",
+    )?;
     let ranking = rank_designs(ranker, objective, &active, eval, ctx)?;
-    Ok(remap_ranking(ranking, &index_map, &preview.violations))
+    let result = remap_ranking(ranking, &index_map, &preview.violations);
+    if !result.ranked.is_empty() {
+        publication.returned();
+    }
+    Ok(result)
 }
 
 fn require_rankable_contract(contract: &CausalContract) -> Result<(), CausalError> {
-    if !matches!(contract.support_status, Some(CellStatus::Supported)) {
-        return Err(CausalError::Unsupported {
-            message: crate::error::RANK_DESIGNS_REQUIRES_SUPPORT,
-        });
+    let unsupported =
+        || CausalError::Unsupported { message: crate::error::RANK_DESIGNS_REQUIRES_SUPPORT };
+    match contract.support_status {
+        Some(CellStatus::Supported) => {}
+        Some(CellStatus::NotSupported) => {
+            antecedent_core::support_gate::require_supported_unscoped(
+                "contract-bound design ranking prerequisite",
+                &["current support for the prepared identification contract"],
+            )
+            .map_err(|_| unsupported())?;
+        }
+        _ => return Err(unsupported()),
     }
     if contract.identities.identification_product.is_none() {
         return Err(CausalError::Unsupported {
@@ -747,33 +765,37 @@ where
     };
     let preview =
         preview_design_rank(contract, objective, &candidates, &derived_eval, decision_target)?;
-    let mut ranking = if preview.unresolved {
-        incomplete_ranking(&preview.violations)
-    } else {
-        let (active, index_map) = active_candidates(&candidates, &preview.violations);
-        if active.is_empty() {
-            incomplete_ranking(&preview.violations)
-        } else {
-            let scored = rank_designs(ranker, objective, &active, &derived_eval, ctx)?;
-            remap_ranking(scored, &index_map, &preview.violations)
+    let finish = |mut ranking: ScoredDesignRanking| {
+        // Candidate indices are positions among the verified designs; report
+        // them as positions in the declared slice, violations included.
+        let to_declared = |index: usize| indices[index];
+        remap_ranked(&mut ranking.ranked, to_declared);
+        ranking.violations = remap_violations(not_verified, &ranking.violations, to_declared);
+        StudyDesignRanking {
+            ranking,
+            verified: indices,
+            unverified: unlocks.unverified,
+            unlock: unlocks.variables,
         }
     };
-    // Candidate indices are positions among the verified designs; report them as
-    // positions in the declared slice, violations included.
-    let to_declared = |index: usize| indices[index];
-    remap_ranked(&mut ranking.ranked, to_declared);
-    let violations = remap_violations(not_verified, &ranking.violations, to_declared);
-    Ok(StudyDesignRanking {
-        ranking: ScoredDesignRanking {
-            ranked: ranking.ranked,
-            violations,
-            budget: ranking.budget,
-            early_stopped: ranking.early_stopped,
-        },
-        verified: indices,
-        unverified: unlocks.unverified,
-        unlock: unlocks.variables,
-    })
+    if preview.unresolved {
+        return Ok(finish(incomplete_ranking(&preview.violations)));
+    }
+    let (active, index_map) = active_candidates(&candidates, &preview.violations);
+    if active.is_empty() {
+        return Ok(finish(incomplete_ranking(&preview.violations)));
+    }
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("design.repair_bound_ranking")),
+        "rank_studies_bound",
+    )?;
+    let scored = rank_designs(ranker, objective, &active, &derived_eval, ctx)?;
+    let result = finish(remap_ranking(scored, &index_map, &preview.violations));
+    if !result.ranking.ranked.is_empty() {
+        publication.returned();
+    }
+    Ok(result)
 }
 
 // --- Further items the language bindings use, re-exported from their defining crates ---

@@ -45,7 +45,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_transport.rs',
         'Checks retained identities and compares the recomputed temporal report.',
-        '6556680b304f1d066297df44e4bb39c8e831af41edf2d28a219ffc3f5091eff5',
+        'a61a1d0ce2a87803fb9d60fee610f039fc83bc67c31eed77b8e038f5ae537b60',
         {
             'antecedent::analysis::api::consume_temporal_transport_artifact':
                 '9def25420b77033aab58fe3f4478da0629516b9690e6d44a576c00532d1d88ab',
@@ -58,7 +58,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/transport_scenarios.rs',
         'Checks archived scenarios and source bindings and compares the recomputed report.',
-        '9f2c7bfad8085dd0159b0aff11249ffcb3da70b9b54435946f6e51302c74fc63',
+        '7d091321571662c0263c3f154b19a517d2807da1413156f16ee064202a1c7407',
         {
             'antecedent::analysis::api::consume_transport_scenarios_artifact':
                 '095da430671f3ddbe4b9b9f1896f30c9cfe1bbf02b30a1e7c7ce98542ed52f3b',
@@ -71,7 +71,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/mixed_source.rs',
         'Checks archived proof and provider identities and returns only replayed distributions.',
-        '808ba324c73d9859d0dabeff91decd06f93d2c982473fd574179e7b03ab73597',
+        'a44887674a7796ba49d83ff51b7d5953fb6abba42a9386880236ac67b55a4e31',
         {
             'antecedent::analysis::api::consume_mixed_source_artifact':
                 'b11b2a3257b999c7c71e466928b5eb143eeb388a56568774622628e45ef91008',
@@ -123,7 +123,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/categorical_treatment.rs',
         'Delegates to the checked retained categorical replay and wraps the resulting artifact.',
-        'a21e00416518cddb5ce28d5b881c6567635b1b7c780eb434213f8ba0dfb73dab',
+        '19d7a46262346541fabd271646692ece74a094b113f821d7a78ccd2a5430a532',
         {
             'antecedent::analysis::categorical_treatment::CategoricalTreatment::consume_with':
                 'e9d770e3835b68a264063259d844623e9d2b575ee2cd04a501c195b9ddfd744c',
@@ -136,7 +136,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/vector_treatment.rs',
         'Checks the retained joint fit, scores and expected identity.',
-        'a5b0a7c77511dc6e4a526219ddd6b2ce25f5f836e7d735e46e56b909fe8212df',
+        '21d838c3322c3b0203dc5bdb26623c25e30a2252fc0f613674cdb4221a01f9a8',
         {
             'antecedent::analysis::vector_treatment::VectorTreatment::consume_with':
                 '5ee91595b02f5cbb3b87b1be59977fcbe97fb96842829894a61ed5bc87c708fd',
@@ -149,7 +149,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/latent_class_effects.rs',
         'Replays the retained latent-class fit with the required data and validates the reported result.',
-        'a6b59ef10f96e0ed968907f45946551479acb2b90a56a19eedd3dd9c5c83a0dc',
+        '91c118639694cfa1469303b8f0b65cba48b78a6ad7b04f6e5307889654b78650',
         {
             'antecedent::analysis::latent_class_effects::LatentClassEffects::consume_with':
                 'e1df2f53c5f7f00d3eb6efc418e96b396aa7a73fa7973f164b196a66a9eeb43b',
@@ -162,7 +162,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/nonlinear_mediation.rs',
         'Replays the retained mediation fit with the required data and validates the reported result.',
-        '4e75359ed58896e46787ac874b15b004b943cd020623d6096e089bada39618e2',
+        '7b0b025d82ab52b6e41acd1c31bc94eab778ce171bde266cc0cce1c0c031ea46',
         {
             'antecedent::analysis::nonlinear_mediation::NonlinearMediation::consume_with':
                 '83cf47b1c87530f6fd1648d054593225e78009babb6d3bca9069be166a84f287',
@@ -175,7 +175,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/dose_grid_functional.rs',
         'Checks the bounded dose-grid replay against its archived premises, data and result.',
-        '7f52b58e87f5d88bf0c53a7bb92e35008681ac0638d886bf5f0ae8f39704bff4',
+        'ba9a578b366a906e7de74cd87891ee3ac69ab1d5019495c86f458f42dd22ad32',
         {
             'antecedent::analysis::dose_grid_functional::DoseGridFunctional::consume_with_context':
                 '80650cc0a2c4d6c75227dc66a79171ed9944d65b2e000b3f20a50d517bb9c312',
@@ -188,7 +188,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_counterfactual.rs',
         'Verifies the retained temporal counterfactual against its reconstructed result.',
-        '83ca2cbc425278b09d20b0c1e30dc28fd81adce0e11a63093d907c6f282ef776',
+        '77276b110dbc784d948263d20bfda4d46ef7d5fc5c37c31e42455c56f005a172',
         {
             'antecedent::analysis::temporal_counterfactual::TemporalCounterfactual::consume':
                 'fb8c7d9faa857e154e812973e00017385ba63f317dc482a8cf752329d6912b36',
@@ -201,7 +201,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/temporal_counterfactual.rs',
         'Verifies the retained multi-action counterfactual against its reconstructed result.',
-        '83ca2cbc425278b09d20b0c1e30dc28fd81adce0e11a63093d907c6f282ef776',
+        '77276b110dbc784d948263d20bfda4d46ef7d5fc5c37c31e42455c56f005a172',
         {
             'antecedent::analysis::temporal_counterfactual::GeneralTemporalCounterfactual::consume':
                 '60cd24503abc4f455caec811e6cf1fe2e17f49240728905771e5ec680e32c66f',
@@ -227,7 +227,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/bayesian_posterior_row.rs',
         'Checks the retained posterior row and carries its replay context and observed facts.',
-        'b07038a2adbb675cf92795f337ed55e9287db4969be76b977c69845f2813561d',
+        'fbf088e93da85beb2665cb2b490b9f297822f29f12737f1af8e44e76ef8ef726',
         {
             'antecedent::analysis::bayesian_posterior_row::BayesianPosteriorRow::consume_with_context':
                 'cec4b49e63e4701450c22a5a3a54423f94f6a1a5ff686fce235306942ef8c6a0',
@@ -478,7 +478,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/sample_split_analysis.rs',
         'Checks the retained split against its source mask, weights and reconstructed receipt.',
-        'e9031e1f7a3e6a2ac7f433b6e1109720e1929b20218da7507cfdfd49b08919f3',
+        '40fe1b4c81aa268f5cf97806dc98792b99cd34b5ecaf41962e39660448b7255a',
         {
             'antecedent::analysis::sample_split_analysis::SplitDiscovery::verify_against_source':
                 '548a2228288315eb972fce89ce93abf728778cd1f7d70a85890934e6a4df0b69',
@@ -549,7 +549,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/sample_split_analysis.rs',
         'Checks the analysis table against the retained split receipt and returns only success or refusal.',
-        'e9031e1f7a3e6a2ac7f433b6e1109720e1929b20218da7507cfdfd49b08919f3',
+        '40fe1b4c81aa268f5cf97806dc98792b99cd34b5ecaf41962e39660448b7255a',
         {
             'antecedent::analysis::sample_split_analysis::SplitDiscovery::check_analysis_table':
                 'd47f0399ff06e0ed929b88221bb1ec954c2af2cd611db28af21536d0cb28f55c',
@@ -575,14 +575,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/pag_identification.rs',
         'Checks the archived PAG result and reconstructed program against separately retained identities.',
-        '8aeff96cec54ebe2420c4dcaefdb96d81c59b5dabedf92c5d261f52ffb0a2055',
+        'cea07048627aee56c95b4ab93d01481c9a92662301449ec9434643829f991032',
         {
             'antecedent::analysis::pag_identification::consume_pag_identification':
                 '5d9f61cfcff1e347ca8ad98922ebc629a93246f9458dd968460a8e866c80babb',
         },
         {
             'crates/antecedent/src/analysis/pag_identification.rs':
-                '9c5fdcead16baa2fc3d0b4d5b5ae546d63211f233f4a2123204e3dba2e7f341a',
+                'ffa66ee92fc906d5043b75b1f3ba491b2a845d4d836853606869e9d8b69f1df3',
             'crates/antecedent-io-core/src/pag_identification.rs':
                 'de481a3affffbcc4d4f7714c26e5576643ba3a8cc6cc4315c284f525bc0f5a91',
         },
@@ -605,14 +605,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/transported_cohort.rs',
         "Recomputes the declared extrapolative cohort transport and requires the caller's retained identity.",
-        '00f852a294ed86d6eaebe448f1d30dc4ac9e825a3bbd6ab5057f77e4389febff',
+        '1a358af8739e84b8196e27cdc6af3910aa5c2c545e948e4b58d3a9dae50ccf68',
         {
             'antecedent::analysis::transported_cohort::verify_cohort_transport':
-                '3a304dae9692904d1e586ac800e25e818784ee2b5f131a05297cde88ec8626e8',
+                '7af68857eeec9d1c44dfd989960501529b8fa37ea80f466e4e447d080904a678',
         },
         {
             'crates/antecedent/src/analysis/transported_cohort.rs':
-                'b863ae2e000d6fc4485c40a1e16f0e61ecbf9da8194ff0b18efcaf75ca312762',
+                '7c415befb9962d0729d3aab53ab6d1c113622acb1b20def988d9efbccdc2e527',
             'crates/antecedent-learn/src/transported_effect.rs':
                 '779708dd84afa9cab7de652516c36d7ce683db82423f09a206cc0d1c0ad007da',
         },
@@ -732,9 +732,9 @@ _CHAIN_DECISION_ROUTES = {
 }
 _CHAIN_DECISION_DEPENDENCIES = {
     'crates/antecedent/src/analysis/propagation_chain.rs':
-        '35b6daa7ef4d964f8e4359f4a94472a556942ca8a653abd46340197c8be2fa79',
+        '47bccbcf18401c80dc874b57a3ef4d9a80f0d089698b5f2b8ca2383192c36d1f',
     'crates/antecedent/src/analysis/propagation_chain_decision.rs':
-        'ee5b370aee75ab7460c43b7203dcafddf4536aaf6965005f0ff1fc255fcad014',
+        'eb27494f8031bf78937dd8cd7472fef20195a615e12ca06c4aa658441a689669',
     'crates/antecedent/src/analysis/program_handle.rs':
         '520640eb8ed4b674638658034a21214be10df5bb1ae798b272efb58b0644923d',
 }

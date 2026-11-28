@@ -1,4 +1,4 @@
-//! The unsupported Bayesian randomized-dose grid posterior and its portable artifact.
+//! The Bayesian randomized-dose grid posterior and its portable artifact.
 //!
 //! The dose-grid row has no `Study` query (its frequentist row,
 //! [`crate::analysis::dose_grid_functional`], is a standalone family too), so its Bayesian
@@ -10,9 +10,8 @@
 //! `bayesian.continuous_dose_policy`) and the smoothed dose transport posterior is
 //! [`crate::PreparedSmoothedDose::posterior`].
 //!
-//! The row is explicitly unsupported and its calibration is `not_measured`; the result says so and
-//! no support-matrix coordinate is claimed. [`BayesianPosteriorRow::evaluate`] runs and seals the
-//! row; [`BayesianPosteriorRow::consume`] recomputes the posterior from the exported table and
+//! [`BayesianPosteriorRow::evaluate`] checks scientific support before running and sealing the
+//! row. [`BayesianPosteriorRow::consume`] recomputes the posterior from the exported table and
 //! refuses any resealed change of premise, table or value.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -25,6 +24,7 @@ pub use antecedent_io::bayesian_posterior_row_artifact::{
 };
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A sealed or consumed Bayesian posterior row.
 #[derive(Clone, Debug)]
@@ -238,15 +238,27 @@ impl crate::PreparedStudy<PosteriorRowPreparedState> {
         &self,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<BayesianPosteriorRow, PosteriorRowArtifactError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.dose_grid_posterior")),
+            "PreparedStudy<PosteriorRowPreparedState>::estimate",
+        )
+        .map_err(|error| PosteriorRowArtifactError::Refused {
+            code: error.code(),
+            detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED.to_owned(),
+            message: error.to_string(),
+        })?;
         let observed = antecedent_core::execution_attempt::observe_with_context(ctx, || {
             self.state.program.artifact(ctx)
         });
-        Ok(BayesianPosteriorRow {
+        let result = BayesianPosteriorRow {
             artifact: observed.result?,
             _program: std::sync::Arc::clone(&self.state.program),
             native_execution: observed.facts,
             execution_context: super::resource_policy::CompiledResourcePolicy::retain(ctx),
-        })
+        };
+        publication.returned_interval("posterior_quantile");
+        Ok(result)
     }
     /// Execute the retained operation while preserving facts on failure and cancellation.
     #[must_use]

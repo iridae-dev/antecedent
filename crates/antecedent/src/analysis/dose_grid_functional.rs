@@ -37,6 +37,7 @@ pub use antecedent_io::dose_grid_functional_artifact::{
 };
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Evaluate the row with bias-aware intervals and, for a grid, a simultaneous band.
 ///
@@ -84,7 +85,10 @@ impl DoseGridFunctional {
     /// `dose_grid.insufficient_local_weight` or `dose_grid.non_finite_result`; see
     /// [`DoseGridArtifactError::refusal`].
     pub fn evaluate(request: DoseGridRequestWire) -> Result<Self, DoseGridArtifactError> {
-        Ok(Self { artifact: DoseGridArtifactWire::seal(request)? })
+        Self::evaluate_with_context(
+            request,
+            &antecedent_core::ExecutionContext::production_default(0),
+        )
     }
 
     /// Wrap an artifact sealed by this crate.
@@ -99,7 +103,23 @@ impl DoseGridFunctional {
         request: DoseGridRequestWire,
         ctx: &antecedent_core::ExecutionContext,
     ) -> Result<Self, DoseGridArtifactError> {
-        Ok(Self { artifact: DoseGridArtifactWire::seal_with_context(request, ctx)? })
+        if request.bias_aware.is_some() {
+            return crate::Study::seal_dose_grid_bias_aware(request, ctx)
+                .map(|result| result.sealed);
+        }
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.dose_grid_functional")),
+            "DoseGridFunctional::evaluate_with_context",
+        )
+        .map_err(|error| DoseGridArtifactError::Refused {
+            code: error.code(),
+            detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED.to_owned(),
+            message: error.to_string(),
+        })?;
+        publication.finish(
+            DoseGridArtifactWire::seal_with_context(request, ctx).map(|artifact| Self { artifact }),
+        )
     }
 
     /// Consume with bounded worker, memory and cancellation controls.

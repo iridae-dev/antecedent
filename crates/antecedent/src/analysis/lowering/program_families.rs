@@ -244,11 +244,11 @@ macro_rules! program_families {
             /// A frozen z-transport failure and the declared evidence that would repair it.
             ZTransportEvidencePlanning => Planning, unit "design.identification_repair";
             /// A ranking of candidate designs under an objective over a graph posterior.
-            DesignRanking => Planning, unit "design.ranking_artifact";
+            DesignRanking => Planning, unit "design.objective_ranking";
             /// Further choice studies ranked by expected value of sample information.
             ChoiceStudyRanking => Planning, unit "design.evsi";
             /// Identification flags of graphs and graph posteriors, with and without interventions.
-            StructureIdentification => Planning, unit "design.evidence_plan";
+            StructureIdentification => Planning, unit "design.structure_identification";
             /// Classical sID, the evidence-catalog search and binding, and meta-transport identification.
             ClassicalTransportIdentification => DesignBased, unit "transport.classical_identification";
             /// Single-source z-transport, its catalog binding and the two-source combination.

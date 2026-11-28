@@ -845,6 +845,12 @@ impl EvidenceLedgerSession {
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
         let (sources, estimates, _) = Self::studies(&request.summaries)?;
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("evidence_ledger.equal_study_gaussian")),
+            "EvidenceLedgerSession::pool_gaussian_studies",
+        )
+        .map_err(publication_refusal)?;
         let combination = CombinationRequest {
             label: request.label,
             operation: SynthesisOperation::StatisticalPooling {
@@ -853,7 +859,7 @@ impl EvidenceLedgerSession {
             },
             replaces: request.replaces,
         };
-        self.combine_numeric(
+        publication.finish(self.combine_numeric(
             combination,
             sources,
             move || {
@@ -865,7 +871,7 @@ impl EvidenceLedgerSession {
             },
             None,
             ctx,
-        )
+        ))
     }
 
     /// Random-effects pooling of independent studies, with Cochran's `Q`,

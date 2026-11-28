@@ -85,6 +85,7 @@ pub use antecedent_discovery::selective::reuse::{
 };
 
 use super::selective_discovery::discovery_rows_source;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 const BINDING_TAG: &str = "antecedent.sample_split_analysis.binding.v1";
 
@@ -201,6 +202,14 @@ pub fn discover_on_split(
     rule: SplitRule,
     ctx: &ExecutionContext,
 ) -> Result<SplitDiscovery, SelectiveDiscoveryError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis")),
+        "discover_on_split",
+    )
+    .map_err(|error| {
+        SelectiveDiscoveryError::refused(error.code(), error.detail, error.message())
+    })?;
     let split = split_rows(data, &contract.variables, rule)?;
     let contract = contract_on_part(contract, &split.discovery)?;
     let mut adapter = StaticSelectiveDiscovery::new();
@@ -212,7 +221,12 @@ pub fn discover_on_split(
             "the discovery run retained no outcome",
         )
     })?;
-    Ok(SplitDiscovery { split, outcome, report, variables: contract.variables.clone() })
+    publication.finish(Ok(SplitDiscovery {
+        split,
+        outcome,
+        report,
+        variables: contract.variables.clone(),
+    }))
 }
 
 impl SplitDiscovery {
@@ -497,7 +511,7 @@ impl SplitDiscovery {
         request: &AnalysisEffectRequest,
         ctx: &ExecutionContext,
     ) -> Result<SplitAnalysisEffect, EstimationError> {
-        self.estimate_analysis_effect_with_kind(request, ctx, AnalyticSeKind::Hc3)
+        self.estimate_analysis_effect_with_kind(request, ctx, SplitSandwich::Hc3)
     }
 
     /// Estimate the same effect with the historical HC1 independent-row sandwich.
@@ -513,15 +527,37 @@ impl SplitDiscovery {
         request: &AnalysisEffectRequest,
         ctx: &ExecutionContext,
     ) -> Result<SplitAnalysisEffect, EstimationError> {
-        self.estimate_analysis_effect_with_kind(request, ctx, AnalyticSeKind::Hc1)
+        self.estimate_analysis_effect_with_kind(request, ctx, SplitSandwich::Hc1)
     }
 
     fn estimate_analysis_effect_with_kind(
         &self,
         request: &AnalysisEffectRequest,
         ctx: &ExecutionContext,
-        se_kind: AnalyticSeKind,
+        requested: SplitSandwich,
     ) -> Result<SplitAnalysisEffect, EstimationError> {
+        let sandwich = if request.clusters.is_some() { SplitSandwich::Cluster } else { requested };
+        let publication = match sandwich {
+            SplitSandwich::Hc3 => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis_effect_hc3")),
+                "estimate_analysis_effect",
+            ),
+            SplitSandwich::Hc1 => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis_effect_hc1")),
+                "estimate_analysis_effect_hc1",
+            ),
+            SplitSandwich::Cluster => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("discovery.sample_split_analysis_effect_cluster")),
+                "estimate_analysis_effect_cluster",
+            ),
+        }
+        .map_err(|error| {
+            EstimationError::refused_detail(error.code(), error.detail, error.message())
+        })?;
+        let se_kind = sandwich.se_kind();
         let binding =
             self.check_analysis_table(self.analysis_rows()).map_err(|error| match error {
                 SelectiveDiscoveryError::Refused { code, detail, remedy } => {
@@ -555,9 +591,7 @@ impl SplitDiscovery {
             estimator = estimator.with_sampling_weights(SamplingWeights::new(weights.to_vec())?);
         }
         if let Some(clusters) = &request.clusters {
-            estimator = estimator
-                .with_se_kind(AnalyticSeKind::Cluster)
-                .with_source_cluster_ids(clusters.clone());
+            estimator = estimator.with_source_cluster_ids(clusters.clone());
         }
         let prepared = estimator.prepare(self.analysis_rows(), &estimand, &query)?;
         let fit = estimator.fit(
@@ -566,7 +600,7 @@ impl SplitDiscovery {
             ctx,
             antecedent_core::AssumptionSet::new(),
         )?;
-        Ok(SplitAnalysisEffect {
+        publication.finish(Ok(SplitAnalysisEffect {
             effect: fit.ate,
             standard_error: fit.se_analytic(),
             se_kind: fit.uncertainty.analytic.kind.unwrap_or(se_kind),
@@ -575,6 +609,23 @@ impl SplitDiscovery {
             coefficients: 2 + request.adjustment.len() as u64,
             analysis_row_ids: self.analysis_row_ids().to_vec(),
             binding,
-        })
+        }))
+    }
+}
+
+#[derive(Clone, Copy)]
+enum SplitSandwich {
+    Hc3,
+    Hc1,
+    Cluster,
+}
+
+impl SplitSandwich {
+    const fn se_kind(self) -> AnalyticSeKind {
+        match self {
+            Self::Hc3 => AnalyticSeKind::Hc3,
+            Self::Hc1 => AnalyticSeKind::Hc1,
+            Self::Cluster => AnalyticSeKind::Cluster,
+        }
     }
 }

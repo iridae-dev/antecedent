@@ -12,6 +12,7 @@
 //! scenario on the same shared budget and reported in the same envelope.
 use super::StudyBuilder;
 use super::transport_common::{EvidenceSearch, estimate_err};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{EvidenceCatalog, ExecutionContext, SearchLimits};
 use antecedent_estimate::StatisticalTransportInput;
 use antecedent_estimate::transport_scenarios::{
@@ -170,6 +171,19 @@ impl PreparedTransportScenarios {
     /// # Errors
     /// A numerical failure or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ScenarioSetReport, IoError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.finite_scenario_envelope")),
+            "PreparedTransportScenarios::estimate",
+        )
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        publication.finish(self.evaluate_retained(ctx))
+    }
+
+    pub(super) fn evaluate_retained(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ScenarioSetReport, IoError> {
         self.inner.evaluate(ctx).map_err(estimate_err)
     }
 

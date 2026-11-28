@@ -5403,13 +5403,13 @@ witness = "self.identify_horizon(template, mediation, horizon_steps)"
 path = "antecedent::analysis::compiled_dose_grid_bias_aware::CompiledDoseGridBiasAware::execute"
 source = "crates/antecedent/src/analysis/compiled_dose_grid_bias_aware.rs"
 disposition = "computed"
-witness = "publication.finish(Ok(DoseGridBiasAwareRun"
+witness = "publication.finish(self.evaluate(&scoped).map_err(CausalError::from))"
 
 [[rust_result]]
 path = "antecedent::Study::seal_dose_grid_bias_aware"
 source = "crates/antecedent/src/analysis/compiled_dose_grid_bias_aware.rs"
-disposition = "forwarded"
-witness = "let run = compiled.evaluate(&band_ctx)?"
+disposition = "computed"
+witness = "let artifact = DoseGridArtifactWire::seal_bias_aware_fit(request, &run.fit)?; publication.finish(Ok(SealedDoseGridBiasAware"
 
 [[rust_result]]
 path = "antecedent::Study::identify_only"

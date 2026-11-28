@@ -435,26 +435,28 @@ def _synthetic_problems(path: str, assertion: str) -> list[str]:
     return [f"{path}: evidence must be a collected Rust or Python test"]
 
 
-def _static_problems(path: str, assertion: str) -> list[str]:
+def _static_problems(path: str, assertion: str, *, scientific: bool = False) -> list[str]:
     if path.endswith(".rs"):
-        return static_rust_test(root / path, assertion).problems
+        return static_rust_test(
+            root / path, assertion, features=scientific, allow_ignored=scientific,
+        ).problems
     if path.endswith(".py"):
         return static_python_test(root / path, assertion)
     return [f"{path}: evidence must be a collected Rust or Python test"]
 
 
-def resolve(path: str, assertion: str) -> list[str]:
+def resolve(path: str, assertion: str, *, scientific: bool = False) -> list[str]:
     if SYNTHETIC and outside_repo(path):
         return _synthetic_problems(path, assertion)
     if STATIC_ONLY:
-        return _static_problems(path, assertion)
+        return _static_problems(path, assertion, scientific=scientific)
     cached = None
     if CACHE_DIR:
-        cached = Path(CACHE_DIR) / hashlib.sha1(f"{path}::{assertion}".encode()).hexdigest()
+        cached = Path(CACHE_DIR) / hashlib.sha1(f"{path}::{assertion}::{scientific}".encode()).hexdigest()
         if cached.is_file():
             return json.loads(cached.read_text(encoding="utf-8"))
     if path.endswith(".rs"):
-        problems = resolve_rust_test(root / path, assertion)[1]
+        problems = resolve_rust_test(root / path, assertion, scientific=scientific)[1]
     elif path.endswith(".py"):
         problems = resolve_python_test(root / path, assertion)
     else:
@@ -935,7 +937,7 @@ for rec in records:
                 f"{rid}: fixture {fid} needs both evidence_test and evidence_assertion",
             )
         elif path:
-            problems = resolve(path, assertion)
+            problems = resolve(path, assertion, scientific=role in {"truth", "parity"})
             for p in problems:
                 fail("evidence_unresolved", f"{rid}: {fid}: {p}")
             evidence_rows.append((fid, path, assertion))

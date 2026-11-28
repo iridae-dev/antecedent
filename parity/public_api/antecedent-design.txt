@@ -2213,6 +2213,7 @@ impl core::convert::From<&antecedent_design::inverse_query::PosteriorFeasibility
 impl core::convert::From<antecedent_contract::external_refusal::ExternalRefusal> for antecedent_design::sequential_evaluation::SequentialEvaluationError
 impl core::convert::From<antecedent_core::execution::pipeline::MapExecutionError<antecedent_design::evsi::EvsiError>> for antecedent_design::evsi::EvsiError
 impl core::convert::From<antecedent_core::query::error::QueryError> for antecedent_design::ZTransportPlanningError
+impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent_design::decision_evidence::EvidenceRefusal
 impl core::convert::From<antecedent_design::DecisionCriterion> for antecedent_design::decision_wire::CriterionWire
 impl core::convert::From<antecedent_design::DesignError> for antecedent_design::design_ranking_artifact::DesignRankingArtifactError
 impl core::convert::From<antecedent_design::DesignError> for antecedent_design::evsi::EvsiError
@@ -16749,6 +16750,7 @@ pub variant antecedent_design::decision_evidence::EvidenceRefusal::IncompatibleI
 pub variant antecedent_design::decision_evidence::EvidenceRefusal::IncompatiblePopulation { requested: alloc::string::String, available: alloc::string::String }
 pub variant antecedent_design::decision_evidence::EvidenceRefusal::InterferenceUnspecified
 pub variant antecedent_design::decision_evidence::EvidenceRefusal::Invalid(alloc::string::String)
+pub variant antecedent_design::decision_evidence::EvidenceRefusal::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent_design::decision_evidence::EvidenceRefusal::Resource(alloc::string::String)
 pub variant antecedent_design::decision_evidence::EvidenceRefusal::TooManyUnknowns(usize)
 pub variant antecedent_design::decision_evidence::EvidenceRefusal::UnsupportedAssignmentDesign(alloc::string::String)

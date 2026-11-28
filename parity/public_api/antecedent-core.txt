@@ -8498,6 +8498,7 @@ pub const antecedent_core::reason_details::decision_evidence::INCOMPATIBLE_INTER
 pub const antecedent_core::reason_details::decision_evidence::INCOMPATIBLE_POPULATION: &str
 pub const antecedent_core::reason_details::decision_evidence::INTERFERENCE_UNSPECIFIED: &str
 pub const antecedent_core::reason_details::decision_evidence::INVALID_DECLARATION: &str
+pub const antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::decision_evidence::RESOURCE_LIMIT: &str
 pub const antecedent_core::reason_details::decision_evidence::TOO_MANY_UNKNOWNS: &str
 pub const antecedent_core::reason_details::decision_evidence::UNSUPPORTED_ASSIGNMENT_DESIGN: &str
@@ -9038,6 +9039,7 @@ pub const antecedent_core::reason_details::joint_cells::NO_SUPPORTED_CELL: &str
 pub const antecedent_core::reason_details::joint_cells::NUISANCE_PROVIDER: &str
 pub const antecedent_core::reason_details::joint_cells::ORDERING: &str
 pub const antecedent_core::reason_details::joint_cells::OUTCOME_MODEL_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::joint_cells::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::joint_cells_caller_learners::BUILT_IN_LEARNER_DECLARED: &str
 pub const antecedent_core::reason_details::joint_law_propagation::ALIGNMENT_MISMATCH: &str
 pub const antecedent_core::reason_details::joint_law_propagation::ARTIFACT_INVALID: &str
