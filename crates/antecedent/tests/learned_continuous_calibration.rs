@@ -1,10 +1,10 @@
 //! Coverage of the learned continuous-outcome trial transport interval
 //! against known truth.
 //!
-//! The estimator measured is the whole composed one the public route withholds:
+//! The estimator measured is the whole composed public analytic route:
 //! cross-fitted outcome and membership nuisances, the augmented inverse-odds
 //! score, the overlap gate, and the design-specific analytic influence variance
-//! (`LearnedContinuousOptions::analytic_interval_internal`). The previously
+//! (`PreparedLearnedContinuous::interval`). The previously
 //! proposed percentile bootstrap failed its sample-size grid and is not scored
 //! as a supported candidate. No component AIPW formula is scored on its own.
 //!
@@ -35,6 +35,7 @@ mod common;
 #[path = "learned_continuous_dgp/mod.rs"]
 mod dgp;
 
+use antecedent::StudyBuilder;
 use antecedent_core::ExecutionContext;
 use antecedent_estimate::{
     LearnedContinuousOptions, LearnerSpec, LinearSpec, TrialAipwInput,
@@ -92,11 +93,10 @@ fn analytic_record(design: Design, test: &'static str, dgp_name: &'static str) {
         RecordKey { test, dgp: dgp_name, interval: "analytic_se" },
         REPORTED_LEVEL,
     )
-    .measures("capability", "transport.learned_continuous_trial");
+    .measures("capability", "transport.learned_continuous_trial.analytic_interval");
     let mut analytic_options = options();
     analytic_options.bootstrap = 0;
     let (diagram, query, _) = graph();
-    let id = TransportIdentifier::new().identify(&diagram, &query).unwrap();
     let rows = map_replicates(n_sim(), |rep| {
         let seed = stream_seed(rep, 0x4C43);
         let input = match design {
@@ -105,13 +105,24 @@ fn analytic_record(design: Design, test: &'static str, dgp_name: &'static str) {
                 learned_continuous_independent_samples_good_overlap(n.0, n.1, seed)
             }
         };
-        analytic_options
-            .analytic_interval_internal(&id, &input, &ExecutionContext::for_tests(rep))
-            .ok()
+        let ctx = ExecutionContext::for_tests(rep);
+        StudyBuilder::learned_continuous_transport(
+            diagram.clone(),
+            query.clone(),
+            input,
+            analytic_options,
+            Vec::new(),
+            &ctx,
+        )
+        .ok()?
+        .interval(&ctx)
+        .ok()?
+        .estimate()
+        .interval
     });
     for row in rows {
         match row {
-            Some((_, band)) => {
+            Some(band) => {
                 tally.bind_validation(
                     &analytic_construction(),
                     ScopeFacts {
