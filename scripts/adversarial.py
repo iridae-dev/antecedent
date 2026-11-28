@@ -36,6 +36,8 @@ import sys
 from pathlib import Path
 
 from _repo import REPO_ROOT, load_toml
+import formal_receipts
+from formal_receipts import clean_environment, committed_source
 
 CAMPAIGN = Path("parity/adversarial_campaign.toml")
 KINDS = {"preserving", "changing", "invalid", "bound"}
@@ -120,8 +122,12 @@ def _outcomes(runner: str, output: str, returncode: int, names: list[str]) -> di
                           output, re.S)
             result[name] = {"SUCCESSFUL": "passed", "FAILED": "failed"}[m.group(1)] if m else "not run"
         else:  # a Lean build checks every module or fails
-            failed = re.search(rf"✖ .*{re.escape(name)}", output) or returncode != 0
-            result[name] = "failed" if failed else "passed"
+            module = re.escape(name.replace(".", "/") + ".lean")
+            failure = re.search(
+                rf"^.*{module}:\d+:\d+: error: (?:unsolved goals|Type mismatch|type mismatch|"
+                r"Tactic .* failed|Plausible|.*counterexample)", output, re.M
+            )
+            result[name] = "passed" if returncode == 0 else "failed" if failure else "not run"
     return result
 
 
@@ -134,6 +140,9 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None) -> dict[
     outcomes: dict[str, str] = {}
     for runner, cases in by_runner.items():
         spec = runners[runner]
+        if not prepare(root, runner):
+            outcomes.update((case["id"], "not run") for case in cases)
+            continue
         # A runner with `case_args` runs one invocation per case (a Kani harness each, under the
         # runner's `timeout`); otherwise one invocation runs every case of the runner.
         groups = [[case] for case in cases] if "case_args" in spec else [cases]
@@ -142,16 +151,56 @@ def run_cases(root: Path, campaign: dict, only: set[str] | None = None) -> dict[
     return outcomes
 
 
+def prepare(root: Path, runner: str) -> bool:
+    commands = []
+    directory = root
+    if runner == "python":
+        directory = root / "python"
+        pin = (root / "formal/python-version").read_text(encoding="utf-8").strip()
+        commands = [
+            ["uv", "sync", "--locked", "--python", pin, "--group", "dev", "--no-install-project"],
+            ["uv", "run", "--no-sync", "maturin", "develop", "--locked", "--release", "--skip-install"],
+            ["uv", "run", "--no-sync", "python", "-c",
+             "import antecedent; assert antecedent.build_flavor() == 'release'"],
+        ]
+    elif runner in LEAN_MODULES:
+        directory = root / LEAN_MODULES[runner]
+        if runner == "aeneas":
+            if not setup(["bash", "formal/rust/extract.sh"], root):
+                return False
+            commands = [["lake", "build", "AntecedentRust.Extracted.Standing.Funs",
+                         "AntecedentRust.Extracted.Transform.Funs",
+                         "AntecedentRust.Extracted.Revalidation.Funs",
+                         "AntecedentRust.Extracted.Support.Funs",
+                         "AntecedentRust.Extracted.Framing.Funs"]]
+        else:
+            commands = [["lake", "build", "Antecedent.Standing", "Antecedent.Identity",
+                         "Antecedent.Acceptance", "Antecedent.Framing", "Antecedent.Contract",
+                         "Antecedent.Revalidation"]]
+    return all(setup(command, directory) for command in commands)
+
+
+def setup(command: list[str], directory: Path) -> bool:
+    try:
+        return subprocess.run(command, cwd=directory, env=clean_environment(),
+                              timeout=3600).returncode == 0
+    except (OSError, subprocess.TimeoutExpired) as error:
+        print(f"adversarial: setup failed: {error}", file=sys.stderr)
+        return False
+
+
 def _run_group(root: Path, runner: str, spec: dict, cases: list[dict]) -> dict[str, str]:
     command = list(spec["command"])
     if "case_args" in spec:
-        command += [arg.format(test=cases[0]["test"]) for arg in spec["case_args"]]
+        test = cases[0]["test"]
+        command += [arg.format(test=test, module=test.replace(".", "/") + ".lean")
+                    for arg in spec["case_args"]]
     try:
         # A session of its own, so a timeout ends the whole process group (cargo kani leaves
         # its CBMC solver running when only cargo is killed).
         proc = subprocess.Popen(
             command, cwd=root / spec["directory"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-            text=True, start_new_session=True,
+            text=True, start_new_session=True, env=clean_environment(),
         )
     except OSError as error:
         print(f"adversarial: runner {runner} could not start: {error}", file=sys.stderr)
@@ -166,12 +215,30 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict]) -> dict[s
         return {c["id"]: "not run" for c in cases}
     output = stdout + stderr
     names = _outcomes(runner, output, proc.returncode, [c["test"] for c in cases])
-    if proc.returncode != 0 and all(names[c["test"]] == "not run" for c in cases):
+    if proc.returncode != 0 and not any(outcome == "failed" for outcome in names.values()):
+        names = dict.fromkeys(names, "not run")
         print(f"adversarial: runner {runner} failed before running its cases:\n{output[-3000:]}", file=sys.stderr)
     return {case["id"]: names[case["test"]] for case in cases}
 
 
 def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | None = None) -> int:
+    if mutations:
+        try:
+            with committed_source(root) as (snapshot, head):
+                checker = formal_receipts.evidence.Checker(root)
+                receipt = formal_receipts.manifest(formal_receipts.campaign_record(), head, {}, checker)
+                if _run(snapshot, True, runners, receipt["formal_execution"]):
+                    return 1
+            formal_receipts.publish(root, [receipt])
+            return 0
+        except (OSError, ValueError, subprocess.CalledProcessError) as error:
+            print(f"adversarial: {error}", file=sys.stderr)
+            return 1
+    return _run(root, False, runners)
+
+
+def _run(root: Path, mutations: bool, runners: set[str] | None,
+         execution: dict | None = None) -> int:
     campaign = load(root)
     errors = validate(root, campaign)
     unknown = (runners or set()) - set(campaign["runners"])
@@ -197,6 +264,7 @@ def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | Non
         print(f"adversarial: {len(outcomes)} cases passed")
         return 0
     report: dict[str, str] = {}
+    detections: dict[str, list[str]] = {}
     for mutation in campaign["mutations"]:
         path = root / mutation["file"]
         original = path.read_text(encoding="utf-8")
@@ -210,34 +278,35 @@ def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | Non
             path.write_text(original, encoding="utf-8")
         if any(v == "failed" for v in results.values()):
             report[mutation["id"]] = "detected"
+            detections[mutation["id"]] = sorted(case for case, verdict in results.items()
+                                                 if verdict == "failed")
         elif any(v == "not run" for v in results.values()):
             report[mutation["id"]] = "unexecuted"
         else:
             report[mutation["id"]] = "undetected"
-    # Restoring a mutated Rust file must also restore any translation regenerated from it.
-    if any(m["file"].startswith("crates/") for m in campaign["mutations"]) and "aeneas" in campaign["runners"]:
-        subprocess.run(["bash", "formal/rust/extract.sh"], cwd=root, capture_output=True)
-    changed = subprocess.run(
-        ["git", "status", "--porcelain", "--", *sorted({m["file"] for m in campaign["mutations"]}),
-         "formal/rust/AntecedentRust/Extracted"],
-        cwd=root, capture_output=True, text=True,
-    ).stdout.strip()
     for mid, status in report.items():
         print(f"  {status:10} {mid}")
-    if changed:
-        print(f"adversarial: files left changed after the mutations:\n{changed}", file=sys.stderr)
-        return 1
     failing = {k: v for k, v in report.items() if v != "detected"}
     if failing:
         print(f"adversarial: mutations not detected: {failing}", file=sys.stderr)
         return 1
+    if execution is not None:
+        import json
+
+        execution["campaign"] = json.dumps({"cases": sorted(outcomes), "detected_by": detections},
+                                           sort_keys=True)
     print(f"adversarial: {len(outcomes)} cases passed; {len(report)} mutations detected")
     return 0
 
 
 def main(argv: list[str]) -> int:
-    if argv[:1] == ["check"]:
+    if argv == ["check"]:
         return check()
+    if argv == ["check", "--receipt"]:
+        errors = formal_receipts.check(REPO_ROOT, [formal_receipts.campaign_record()])
+        for error in errors:
+            print(f"adversarial: {error}", file=sys.stderr)
+        return int(bool(errors))
     if argv[:1] == ["run"]:
         rest = argv[1:]
         runners = None

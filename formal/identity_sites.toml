@@ -3656,12 +3656,12 @@ concern = "set-like id lists copied in the claim's order; canonical order is wha
 [[sites]]
 id = "io_core.identity.graph.GraphIdentityWire.premises"
 file = "crates/antecedent-io-core/src/identity/graph.rs"
-item = "impl:GraphIdentityWire#0/fn:premises#0"
+item = "impl:GraphIdentityWire#0/fn:try_premises#0"
 feeds = "Scientific projection of a GraphPosterior graph identity hashed into identification premises (IdentificationIdentityWire graph, digest_wire/digest_canonical); atoms in the persisted identification payload"
 released = true
 status = "checked"
 checks = ["adversarial:identity_sites.io_graph.graph_posterior_premises"]
-note = "The to_cbor(..).unwrap_or_default() sort key cannot reach a digest: identification_digest encodes the same atoms with the same encoder and fails on any atom that does not encode."
+note = "Identification aborts with the CBOR error if any atom cannot be encoded for sorting."
 [[sites.collections]]
 name = "atoms (keyed)"
 class = "multiset"

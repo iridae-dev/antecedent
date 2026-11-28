@@ -519,7 +519,7 @@ pub fn identification_digest(wire: &IdentificationIdentityWire) -> Result<Semant
         graph: &'a GraphIdentityWire,
         observation: &'a [u8; 32],
     }
-    let graph = wire.graph.premises();
+    let graph = wire.graph.try_premises()?;
     digest_wire(
         IdentityDomain::Identification,
         &Premises {

@@ -73,6 +73,21 @@ impl FittedEffectModel {
             .map(|retained| Self { retained })
     }
 
+    /// Load a retained effect model after binding the original bytes to a saved identity.
+    ///
+    /// An expected claim, when supplied, is checked after the artifact has been bound.
+    ///
+    /// # Errors
+    /// Returns a refusal for a mismatched artifact, an unexpected claim, or invalid model data.
+    pub fn load_retained(
+        artifact: &[u8],
+        expected_claim: Option<&str>,
+        retained: &antecedent_io::RetainedArtifactIdentity,
+    ) -> Result<Self, CohortRefusal> {
+        RetainedEffectModel::from_analysis_result_expecting(artifact, expected_claim, retained)
+            .map(|retained| Self { retained })
+    }
+
     /// Retain a caller-built compact linear model whose response declares a conditional
     /// treatment contrast. The model is a declaration, so its sources are never native, and
     /// it is the one route that carries a coefficient covariance.

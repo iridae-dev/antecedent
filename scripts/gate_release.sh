@@ -130,8 +130,10 @@ echo "== parity schema, inventories and provenance =="
 step bash scripts/gate_parity_schema.sh
 step python3 scripts/check_parity_inventories.py
 step bash scripts/gate_provenance_schema.sh
-step python3 scripts/assurance.py check
+step python3 scripts/assurance.py check --legacy
 step python3 scripts/assurance.py --self-test
+step python3 scripts/identity_sites.py --self-test
+step python3 scripts/standing_sites.py --self-test
 step python3 scripts/operation_records.py check
 step python3 scripts/adversarial.py check
 step python3 scripts/check_retained_artifact_loaders.py

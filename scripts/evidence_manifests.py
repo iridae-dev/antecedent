@@ -142,6 +142,7 @@ NORMALIZATION = "raw-bytes-v1"
 # so what it attests still holds.
 ANALYZER = "compiler-items-v2"
 ANALYZERS = ("compiler-items-v1", ANALYZER)
+FORMAL_ANALYZER = "formal-source-trees-v1"
 HEX = re.compile(r"[0-9a-f]{64}\Z")
 KINDS = ("file", "tree", "env", "membership", "evidence_file", "glob", "build_env",
          "rust_items", "rust_names", "rust_guards", "declarations", "locked_package", "build_recipe")
@@ -375,6 +376,14 @@ def validate(manifest: dict, binding: dict) -> None:
         path = relative_path(fallback.get("path"))
         if ("tree", path) not in seen and ("membership", path) not in seen:
             raise InvalidManifest("fallback boundary must have a tree dependency")
+    if binding["kind"] == "formal":
+        execution = manifest.get("formal_execution")
+        if (manifest["analyzer"] != FORMAL_ANALYZER or not isinstance(execution, dict)
+                or not execution or not all(
+                    isinstance(tool, str) and isinstance(identity, str) and identity
+                    for tool, identity in execution.items())
+                or not re.fullmatch(r"[0-9a-f]{40}", manifest.get("commit", ""))):
+            raise InvalidManifest("invalid formal execution receipt")
     if "nix_build" in manifest:
         validate_nix_receipt(manifest["nix_build"], binding, inputs)
 def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict]) -> None:
@@ -841,7 +850,8 @@ class Checker:
             reasons = result["reasons"]
             if manifest["compiler"] != {k: self.pin[k] for k in ("release", "commit")}:
                 reasons.append("compiler_identity_changed")
-            if manifest["analyzer"] not in ANALYZERS:
+            policies = (FORMAL_ANALYZER,) if binding["kind"] == "formal" else ANALYZERS
+            if manifest["analyzer"] not in policies:
                 reasons.append("analyzer_policy_changed")
             if "nix_build" in manifest:
                 self.recheck_nix(manifest["nix_build"]["policy"])
@@ -929,11 +939,18 @@ def _stored(root: Path) -> set[str]:
 def reachable_evidence(root: Path) -> set[str]:
     """Stored evidence a record still reaches: its pass or manifest and every object they
     name. Every ledger that cites manifests counts."""
-    from claim_passes import PASS_INDEX
+    from claim_passes import PASS_INDEX, pass_ref
     from calibration_judgments import references as calibration_judgment_references
     checker = Checker(root)
     reached: set[str] = set()
     references = {ref for _, ref in inventory(root) if isinstance(ref, str)} | calibration_judgment_references(root)
+    from formal_receipts import campaign_record
+
+    formal_records = root / "parity/assurance_records.toml"
+    if formal_records.exists():
+        references.update(pass_ref("formal", row["id"])
+                          for row in _repo.load_toml(formal_records)["records"])
+    references.add(pass_ref("formal", campaign_record()["id"]))
     for ref in references:
         if not isinstance(ref, str):
             continue

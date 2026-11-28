@@ -23,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 PASS_INDEX = "parity/passes.json"
-KINDS = ("scientific", "calibration", "probe")
+KINDS = ("scientific", "calibration", "probe", "formal")
 
 
 def pass_ref(kind: str, key: str) -> str:

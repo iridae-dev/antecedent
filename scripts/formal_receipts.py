@@ -1,0 +1,127 @@
+"""Earn and verify formal passes in the shared evidence store."""
+
+from __future__ import annotations
+
+import io
+import os
+import subprocess
+import tarfile
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+import claim_passes
+import evidence_manifests as evidence
+
+POLICY = "formal-source-trees-v1"
+TOOLS = {"machine_checked_proof": "lean", "verified_implementation": "lean+aeneas",
+         "bounded_model_check": "kani", "campaign": "campaign"}
+# Capture whole source trees until both compiler frontends report a complete closure.
+RUST_INPUTS = (".cargo", "crates", "python")
+RUST_FILES = ("Cargo.toml", "Cargo.lock", "rust-toolchain.toml")
+RECIPE_FILES = ("scripts/assurance.py", "scripts/formal_receipts.py")
+
+
+def git(root: Path, *args: str) -> bytes:
+    return subprocess.check_output(["git", *args], cwd=root)
+
+
+@contextmanager
+def committed_source(root: Path):
+    """Run in a fresh archive so local configuration and ignored build products cannot enter."""
+    head = git(root, "rev-parse", "HEAD").decode().strip()
+    if git(root, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("earning formal evidence requires a clean checkout")
+    if git(root, "rev-parse", "HEAD").decode().strip() != head:
+        raise ValueError("HEAD changed while selecting the source commit")
+    with tempfile.TemporaryDirectory(prefix="antecedent-formal-") as directory:
+        snapshot = Path(directory)
+        with tarfile.open(fileobj=io.BytesIO(git(root, "archive", head))) as archive:
+            archive.extractall(snapshot, filter="data")
+        yield snapshot, head
+        if git(root, "rev-parse", "HEAD").decode().strip() != head or git(
+            root, "status", "--porcelain", "--untracked-files=all"
+        ):
+            raise ValueError("checkout changed while earning formal evidence")
+
+
+def binding(record: dict) -> dict:
+    definition = {key: value for key, value in record.items() if key != "result"}
+    return {"kind": "formal", "key": record["id"],
+            "fingerprint": evidence.digest(evidence.canonical(definition))}
+
+
+def campaign_record() -> dict:
+    return {"id": "adversarial_campaign", "checks": [{"kind": "campaign"}]}
+
+
+def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
+    paths = {"formal/toolchain.toml", *RECIPE_FILES}
+    trees = {"formal/Antecedent"}
+    paths.update(("formal/Antecedent.lean", "formal/lean-toolchain", "formal/lakefile.toml",
+                  "formal/lake-manifest.json"))
+    kinds = {check["kind"] for check in record["checks"]}
+    if kinds - {"machine_checked_proof"}:
+        trees.update(RUST_INPUTS)
+        paths.update(RUST_FILES)
+    if "verified_implementation" in kinds:
+        trees.add("formal/rust")
+    if "bounded_model_check" in kinds:
+        trees.add("formal/kani")
+    if "campaign" in kinds:
+        paths.update(("parity/adversarial_campaign.toml", "scripts/adversarial.py", "formal/python-version"))
+        trees.update(("formal/rust", "formal/kani", "formal/adversarial", "conformance", "spec"))
+    entries = [*(("file", path) for path in sorted(paths)),
+               *(("tree", path) for path in sorted(trees))]
+    return [{"kind": kind, "path": path, "role": "execution",
+             "digest": checker.input_digest(kind, path)} for kind, path in entries]
+
+
+def manifest(record: dict, head: str, execution: dict, checker: evidence.Checker) -> dict:
+    return {
+        "schema": evidence.SCHEMA,
+        "normalization": evidence.NORMALIZATION,
+        "record": binding(record),
+        "commit": head,
+        "compiler": {key: checker.pin[key] for key in ("release", "commit")},
+        "analyzer": POLICY,
+        "inputs": inputs(checker, record),
+        "fallbacks": [],
+        "formal_execution": execution,
+    }
+
+
+def publish(root: Path, manifests: list[dict]) -> None:
+    updates = {}
+    for receipt in manifests:
+        address, _, _ = evidence.store_manifest(root, receipt)
+        updates[claim_passes.pass_ref("formal", receipt["record"]["key"])] = address
+    claim_passes.write_index(root, lambda index: index.update(updates))
+
+
+def check(root: Path, records: list[dict]) -> list[str]:
+    checker = evidence.Checker(root)
+    errors = []
+    for record in records:
+        ref = claim_passes.pass_ref("formal", record["id"])
+        verdict = checker.check(binding(record), ref)
+        if not verdict["current"]:
+            errors.extend(f"{record['id']}: {reason}" for reason in verdict["reasons"])
+            continue
+        receipt = checker.load(ref)
+        # Check completeness as well as freshness. A pass cannot omit a required input or tool.
+        if sorted(receipt["inputs"], key=lambda input: input["path"]) != sorted(
+            inputs(checker, record), key=lambda input: input["path"]
+        ):
+            errors.append(f"{record['id']}: incomplete formal input coverage")
+        expected = {TOOLS[entry["kind"]] for entry in record["checks"]}
+        if set(receipt["formal_execution"]) != expected:
+            errors.append(f"{record['id']}: incomplete formal execution")
+    return errors
+
+
+def clean_environment() -> dict[str, str]:
+    """Keep compiler and package resolution on the repository's recipes."""
+    excluded = ("CARGO_", "RUST", "CHARON_", "EXTRACT_", "LEAN_", "LAKE_")
+    return {key: value for key, value in os.environ.items()
+            if not key.startswith(excluded) or key in {"CARGO_HOME", "RUSTUP_HOME"}}

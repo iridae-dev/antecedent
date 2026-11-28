@@ -29,6 +29,8 @@ import re
 import sys
 from pathlib import Path
 
+import _rust_source
+
 ROOT = Path(__file__).resolve().parents[1]
 CRATES = [
     "crates/antecedent-io-core/src",
@@ -188,6 +190,7 @@ def _strip_tests(src: str) -> str:
 
 def loaders(rel: str, src: str) -> list[str]:
     found = []
+    src = _rust_source.lex(src).skeleton
     for m in FN.finditer(src):
         attrs, name, _generics, args, ret = m.groups()
         if any(tag in attrs for tag in ("doc(hidden)", "deprecated", "cfg(test)")):
@@ -213,6 +216,7 @@ def loaders(rel: str, src: str) -> list[str]:
 def bound_forms(src: str) -> dict[str, list[str]]:
     """Every bound form in `src`: name -> bodies (one per impl that defines it)."""
     forms: dict[str, list[str]] = {}
+    src = _rust_source.lex(src).skeleton
     for m in FN.finditer(src):
         _attrs, name, _generics, args, _ret = m.groups()
         if "RetainedArtifactIdentity" in args:
@@ -220,13 +224,34 @@ def bound_forms(src: str) -> dict[str, list[str]]:
     return forms
 
 
-def form_problem(loader: str, bodies: list[str], forms: dict[str, list[str]]) -> str | None:
+# These published entry points bind a section or a streaming result. Their signatures
+# are retained for compatibility while full-byte admission moves to separate APIs.
+LEGACY_ADMISSION = {
+    ("crates/antecedent-io-core/src/compiled_study.rs", "open"),
+    ("crates/antecedent-io-core/src/posterior.rs", "decode_posterior_meta_from_seek"),
+}
+RAW_READERS = {"read_bounded_hashed_input", "read_bounded_hashed_file", "stream_position",
+               "saturating_add", "take", "read_to_end", "read", "as_ref", "len", "new",
+               "map_err", "let", "if", "is_some", "Some", "Ok", "Err"}
+
+
+def form_problem(loader: str, bodies: list[str], forms: dict[str, list[str]],
+                 rel: str = "") -> str | None:
     for body in bodies:
         if body.lstrip().startswith(("antecedent_io_core::load_expecting(", "crate::retained_artifact::load_expecting(", "load_expecting(")) or re.match(
             r"\s*(?:[\w:]+::)?load_expecting\(", body
         ):
             continue
         bind_at = min((body.find(b) for b in BINDS if b in body), default=-1)
+        if bind_at >= 0:
+            prefix = body[:bind_at]
+            # Only permit the repository's bounded streaming preparation before binding.
+            prefix = re.sub(r"\b(?:read_bounded_hashed_input|read_bounded_hashed_file)"
+                            r"\([^;]*?\)\s*\?\s*;", "", prefix)
+            prefixes = re.findall(r"\b([A-Za-z_]\w*)\s*\(", prefix)
+            disallowed = set(prefixes) - RAW_READERS
+            if disallowed and (rel, loader) not in LEGACY_ADMISSION:
+                return "calls code before binding the retained identity"
         if bind_at >= 0:
             call = re.search(rf"\b{re.escape(loader)}\s*\(", body)
             if call and call.start() < bind_at:
@@ -257,7 +282,7 @@ def problems(root: Path = ROOT) -> tuple[list[str], list[tuple[str, str, str]]]:
             if want not in forms:
                 errors.append(f"{rel}: {loader} has no bound form {want}(…, retained: &RetainedArtifactIdentity)")
                 continue
-            problem = form_problem(loader, forms[want], forms)
+            problem = form_problem(loader, forms[want], forms, rel)
             if problem:
                 errors.append(f"{rel}: {want} {problem}")
             listed.append((rel, loader, want))
@@ -297,6 +322,9 @@ def self_test() -> int:
     cases = [
         (good, True), (missing, False), (late, False), (unbound, False), (hidden, True),
         (nested, False), (streamed, True),
+        (unbound.replace("    consume(bytes)", "    // bind_retained_artifact(bytes, retained)?;\n"
+                         "    consume(bytes)"), False),
+        (late.replace("let out = consume(bytes);", "let out = another_decoder(bytes);"), False),
     ]
     failed = 0
     for src, ok in cases:

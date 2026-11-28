@@ -71,7 +71,7 @@ jobs:
       # between 3.12.7 and 3.12.13), so pin the exact patch the digests were bound under.
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version: "3.12.16"
+          python-version-file: formal/python-version
 
       - name: Install uv
         uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
@@ -589,11 +589,14 @@ jobs:
         with:
           workspaces: formal/adversarial
 
-      # Fails when a required case (parity/adversarial_campaign.toml) did not run or failed.
-      # The Python cases run with the Python test suite, the Lean and Aeneas cases in the
-      # proofs job and the Kani cases in the kani job.
-      - name: Run the generated cases
-        run: python3 scripts/adversarial.py run --runners rust
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version-file: formal/python-version
+
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+
+      - name: Run the Rust, facade and Python campaign cases
+        run: python3 scripts/adversarial.py run --runners rust,facade,python
 
   # Linux source-tree Python checks all use one native extension from this run.
   # Keep the full release wheel matrix independent: it checks packaged installs
