@@ -6789,7 +6789,7 @@
     "capability:transport.synthesis_transported_prior": "owed",
     "capability:transport.temporal_path_continuous": "owed",
     "capability:transport.temporal_path_sampled": "owed",
-    "capability:transport.temporal_path_specific": "flagged",
+    "capability:transport.temporal_path_specific": "owed",
     "capability:transport.trial_aipw_caller_learners": "owed",
     "capability:transport.trial_ipw_decision": "flagged",
     "capability:transport.two_step_temporal": "owed",
@@ -10628,10 +10628,6 @@
     },
     "capability:transport.temporal_path_sampled": {
       "cov.path_specific.time_ordered_selection_admg.frequentist.paired_delta_wald_clamped_95.l95.sampled_temporal_path_transport_l95.v2_validation_none": "owed"
-    },
-    "capability:transport.temporal_path_specific": {
-      "cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none": "flagged",
-      "cov.path_specific.time_ordered_selection_admg.frequentist.paired_delta_wald_clamped_95.l95.sampled_temporal_path_transport_l95.v2_validation_none": "flagged"
     },
     "capability:transport.trial_ipw_decision": {
       "cov.outcome_prediction.dag.bayesian.nearest_rank_95.l95.trial_ipw_predictive_treated_outcome_l95.v2_validation_none": "flagged"

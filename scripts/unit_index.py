@@ -290,6 +290,13 @@ def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> li
     return sorted(groups)
 
 
+def measurements_for_unit(
+    records: list[str], owners: dict[str, tuple[str, str]], unit: tuple[str, str],
+) -> set[str]:
+    """A source-owned assay can only contribute to the declared unit's standing."""
+    return {record for record in records if owners.get(record, unit) == unit}
+
+
 def performance_states(
     source: dict | None, historical: list[str], returned: set[str], current: set[str], publishes: bool,
     *, source_assays: dict[str, str] | None = None,
@@ -361,12 +368,14 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     }
     registered_assays = defaultdict(dict)
     registered_groups = defaultdict(set)
+    assay_owners = {}
     for group in source_groups(ROOT).values():
         for owner, product, assay in group.get("assays", ()):
             kind, _, ident = owner.partition(":")
             key = (kind, ident)
             registered_assays[key][assay] = product
             registered_groups[key].add(group["label"])
+            assay_owners[assay] = key
     required = dict(cited_passes()) if support else {}
     if support:
         for key, row in sources.items():
@@ -461,7 +470,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         calibration = sorted(r for r in unit["calibration"] if r in coverage)
         if kind == "construction" and not calibration:
             reason = "estimator_grid_not_measured"
-        valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & coverage.keys())
+        eligible = measurements_for_unit(calibration, assay_owners, key)
+        valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
         executed = executed_science.get(key, set()) & current
         evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current, executed)
@@ -478,10 +488,12 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                 support_status = "not_supported"
         emits_product = publishes_product(kind, row)
         assays, products, measurement_state = performance_states(
-            row, calibration, returned_measurements.get(key, set()) & coverage.keys(),
+            row, sorted(eligible), returned_measurements.get(key, set()) & eligible,
             set(valid_measurements), emits_product, source_assays=registered_assays.get(key),
         )
-        interval_records = [r for r in calibration if coverage[r].get("interval_method") not in (None, "", "none")]
+        interval_records = sorted(
+            r for r in eligible if coverage[r].get("interval_method") not in (None, "", "none")
+        )
         out.append({
             "kind": kind,
             "id": ident,

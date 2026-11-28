@@ -297,6 +297,22 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
                 self.assertEqual(products, {"exact_interval": {"assays": ["cov.trial"], "state": expected}})
                 self.assertEqual(summary, expected)
 
+    def test_migrated_assay_is_retained_as_history_for_its_old_unit(self):
+        original = ("capability", "transport.path.exact")
+        owner = ("capability", "transport.path.sampled")
+        historical = ["cov.interval"]
+        owners = {"cov.interval": owner}
+        eligible = unit_index.measurements_for_unit(historical, owners, original)
+        self.assertEqual(eligible, set())
+        self.assertEqual(historical, ["cov.interval"])
+        self.assertEqual(
+            unit_index.measurements_for_unit(historical, owners, owner), {"cov.interval"},
+        )
+        self.assertEqual(
+            unit_index.performance_states({}, list(eligible), eligible, eligible, True),
+            ({}, {}, "owed"),
+        )
+
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
             ("capability", "point"): {

@@ -327,6 +327,7 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_prepared_families import classify_prepared_families
     from rust_execution_recalculation import classify_recalculation
     from rust_execution_sampling import classify_sampling
+    from rust_execution_smoothed_dose import classify_smoothed_dose
     from rust_execution_temporal_transport import classify_temporal_transport
     from rust_execution_tradeoff import classify_tradeoff
     from rust_execution_transport_preparations import classify_transport_preparation
@@ -375,6 +376,9 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if sampling := classify_sampling(root, fn, definition, body):
             found[key] = sampling
+            continue
+        if smoothed := classify_smoothed_dose(root, fn, definition, body):
+            found[key] = smoothed
             continue
         if event := classify_event(root, fn, definition, body):
             found[key] = event
