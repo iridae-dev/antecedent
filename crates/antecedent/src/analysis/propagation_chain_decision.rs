@@ -32,7 +32,10 @@ use antecedent_io::quantity_wire::DistributionMeaningWire;
 use serde::{Deserialize, Serialize};
 
 use super::lowering::chain::lower_chain_with_decision;
-use super::propagation_chain::{PropagationChain, PropagationChainPlan, compile_propagation_chain};
+use super::propagation_chain::{
+    PropagationChain, PropagationChainPlan, compile_propagation_chain,
+    compile_propagation_chain_within_program,
+};
 use crate::analysis::program_handle::CompiledProgramHandle;
 use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram};
 use crate::planner::{PlanStage, PlanView};
@@ -122,7 +125,23 @@ fn compile_chain_decision_with_worlds(
     ctx: &ExecutionContext,
     action_worlds: bool,
 ) -> Result<ChainDecisionPlan, ChainDecisionError> {
-    let chain = compile_propagation_chain(draft, ctx)?;
+    prepare_chain_decision(compile_propagation_chain(draft, ctx)?, contract, action_worlds)
+}
+
+/// Compile a predictive decision stage from inputs retained by its enclosing program.
+pub(super) fn compile_chain_decision_within_program(
+    draft: PropagationChainRecordWire,
+    contract: DecisionContract,
+    ctx: &ExecutionContext,
+) -> Result<ChainDecisionPlan, ChainDecisionError> {
+    prepare_chain_decision(compile_propagation_chain_within_program(draft, ctx)?, contract, false)
+}
+
+fn prepare_chain_decision(
+    chain: PropagationChainPlan,
+    contract: DecisionContract,
+    action_worlds: bool,
+) -> Result<ChainDecisionPlan, ChainDecisionError> {
     contract.validate()?;
     if !matches!(chain.plan().reading, ChainReading::Posterior | ChainReading::Predictive) {
         return Err(ChainDecisionError::Coordinate(
@@ -509,6 +528,13 @@ impl ChainDecisionPlan {
         self.score_chain(self.chain.execute_for_composition(ctx)?, ctx)
     }
 
+    pub(super) fn execute_within_program(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ChainDecisionResult, ChainDecisionError> {
+        self.score_chain(self.chain.execute_within_program(ctx)?, ctx)
+    }
+
     fn score_chain(
         &self,
         chain: PropagationChain,
@@ -611,6 +637,58 @@ pub fn consume_chain_decision(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ChainDecisionResult, ChainDecisionError> {
+    replay_chain_decision(
+        bytes,
+        expected_program,
+        ctx,
+        |recorded, contract, action_worlds, ctx| {
+            if action_worlds {
+                compile_action_world_chain_decision(recorded, contract, ctx)
+            } else {
+                compile_chain_decision(recorded, contract, ctx)
+            }
+        },
+        ChainDecisionPlan::execute_for_composition,
+    )
+}
+
+/// Replay an embedded predictive decision without consulting standalone support.
+pub(super) fn consume_chain_decision_within_program(
+    bytes: &[u8],
+    expected_program: SemanticDigest,
+    ctx: &ExecutionContext,
+) -> Result<ChainDecisionResult, ChainDecisionError> {
+    replay_chain_decision(
+        bytes,
+        Some(expected_program),
+        ctx,
+        |recorded, contract, action_worlds, ctx| {
+            if action_worlds {
+                return Err(ChainDecisionError::Coordinate(
+                    "an embedded bridge decision must retain a predictive chain",
+                ));
+            }
+            compile_chain_decision_within_program(recorded, contract, ctx)
+        },
+        ChainDecisionPlan::execute_within_program,
+    )
+}
+
+fn replay_chain_decision(
+    bytes: &[u8],
+    expected_program: Option<SemanticDigest>,
+    ctx: &ExecutionContext,
+    compile: impl FnOnce(
+        PropagationChainRecordWire,
+        DecisionContract,
+        bool,
+        &ExecutionContext,
+    ) -> Result<ChainDecisionPlan, ChainDecisionError>,
+    execute: fn(
+        &ChainDecisionPlan,
+        &ExecutionContext,
+    ) -> Result<ChainDecisionResult, ChainDecisionError>,
+) -> Result<ChainDecisionResult, ChainDecisionError> {
     if bytes.len() > MAX_CHAIN_DECISION_ARTIFACT_BYTES {
         return Err(ChainDecisionError::Coordinate(
             "chain decision artifact exceeds its byte limit",
@@ -633,11 +711,12 @@ pub fn consume_chain_decision(
         .consume(Some(&wire.chain_identity), ctx)
         .map_err(|error| ChainDecisionError::Chain(error.to_refusal()))?;
     let contract = DecisionContractArtifact::from_bytes(&wire.contract, &wire.contract_identity)?;
-    let plan = if wire.required_feature == ACTION_WORLD_DECISION_FEATURE {
-        compile_action_world_chain_decision(recorded, contract.contract().clone(), ctx)?
-    } else {
-        compile_chain_decision(recorded, contract.contract().clone(), ctx)?
-    };
+    let plan = compile(
+        recorded,
+        contract.contract().clone(),
+        wire.required_feature == ACTION_WORLD_DECISION_FEATURE,
+        ctx,
+    )?;
     let identity = plan.lowered().identity();
     if wire.lowered_program_identity != *identity.as_bytes()
         || expected_program.is_some_and(|expected| expected != identity)
@@ -646,7 +725,7 @@ pub fn consume_chain_decision(
             "chain decision program identity differs from the independently retained identity",
         ));
     }
-    let mut result = plan.execute_for_composition(ctx)?;
+    let mut result = execute(&plan, ctx)?;
     if result.chain.identity() != wire.chain_identity
         || decision_result_fingerprint(&result.decision, result.chain.identity())?
             != wire.decision_fingerprint

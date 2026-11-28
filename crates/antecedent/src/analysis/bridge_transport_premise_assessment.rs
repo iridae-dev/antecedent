@@ -19,6 +19,7 @@ use antecedent_core::{
     PhysicalOperator, ScoreFrequentist, ScoreModel, SemanticDigest,
 };
 use antecedent_io::IoError;
+use antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS;
 use antecedent_kernels::norm_inv;
 use serde::{Deserialize, Serialize};
 
@@ -432,7 +433,7 @@ fn predicted_variance(
     Ok(variance)
 }
 
-fn fingerprint(result: &BridgeTransportPremiseAssessmentResult) -> [u8; 32] {
+fn fingerprint(result: &BridgeTransportPremiseAssessmentResult, calibration: &str) -> [u8; 32] {
     let mut writer =
         CanonicalWriter::new("antecedent.bridge_transport_premise_assessment.result.v1");
     writer
@@ -441,7 +442,7 @@ fn fingerprint(result: &BridgeTransportPremiseAssessmentResult) -> [u8; 32] {
         .word(result.target_fit.intercept.to_bits())
         .word(result.target_fit.slope.to_bits())
         .word(u64::from(result.equivalence_screen_passed))
-        .text(result.calibration)
+        .text(calibration)
         .bytes(result.lowered_program_identity.as_bytes());
     for point in &result.grid {
         writer
@@ -497,7 +498,18 @@ impl CompiledBridgeTransportPremiseAssessment {
         let publication = gate_program(&scoped, self).map_err(|refusal| {
             BridgeTransportPremiseAssessmentError::Invalid(refusal.to_string())
         })?;
-        if scoped.cancellation.is_cancelled() {
+        publication.finish(self.evaluate_within_program(&scoped).map(|mut result| {
+            result.calibration = self.unit_calibration();
+            result
+        }))
+    }
+
+    /// Refit the retained trials without publishing a standalone assessment.
+    pub(super) fn evaluate_within_program(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<BridgeTransportPremiseAssessmentResult, BridgeTransportPremiseAssessmentError> {
+        if ctx.cancellation.is_cancelled() {
             return Err(invalid("bridge premise assessment was cancelled"));
         }
         let source_fit = fit_trial_level_linear(&self.request.source)
@@ -531,14 +543,14 @@ impl CompiledBridgeTransportPremiseAssessment {
             point.lower > -self.request.equivalence_margin
                 && point.upper < self.request.equivalence_margin
         });
-        publication.finish(Ok(BridgeTransportPremiseAssessmentResult {
+        Ok(BridgeTransportPremiseAssessmentResult {
             source_fit,
             target_fit,
             grid,
             equivalence_screen_passed,
-            calibration: self.unit_calibration(),
+            calibration: LEGACY_WIRE_STATUS,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Digest of the assessment's construction: the declared premise, the fit
@@ -621,8 +633,34 @@ impl CompiledBridgeTransportPremiseAssessment {
         result: &BridgeTransportPremiseAssessmentResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, BridgeTransportPremiseAssessmentError> {
-        let live = self.execute(ctx)?;
-        if fingerprint(result) != fingerprint(&live) {
+        let calibration = self.unit_calibration();
+        if result.calibration != calibration {
+            return Err(invalid("bridge premise assessment changed on replay"));
+        }
+        self.seal_replayed_assessment(result, calibration, ctx)
+    }
+
+    /// Encode the verified child without attributing live standalone calibration.
+    pub(super) fn export_within_program(
+        &self,
+        result: &BridgeTransportPremiseAssessmentResult,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<u8>, BridgeTransportPremiseAssessmentError> {
+        self.seal_replayed_assessment(result, LEGACY_WIRE_STATUS, ctx)
+    }
+
+    fn seal_replayed_assessment(
+        &self,
+        result: &BridgeTransportPremiseAssessmentResult,
+        calibration: &'static str,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<u8>, BridgeTransportPremiseAssessmentError> {
+        let replay = self.evaluate_within_program(ctx)?;
+        let result_fingerprint = fingerprint(&replay, calibration);
+        if fingerprint(result, calibration) != result_fingerprint
+            || result.source_fit != replay.source_fit
+            || result.target_fit != replay.target_fit
+        {
             return Err(invalid("bridge premise assessment changed on replay"));
         }
         let bytes = antecedent_io::to_cbor(&AssessmentArtifactWire {
@@ -630,7 +668,7 @@ impl CompiledBridgeTransportPremiseAssessment {
             required_feature: FEATURE.into(),
             input: self.input.clone(),
             program_identity: *self.lowered.identity().as_bytes(),
-            result_fingerprint: fingerprint(&live),
+            result_fingerprint,
         })?;
         if bytes.len() > MAX_ARTIFACT_BYTES {
             return Err(invalid("bridge premise artifact exceeds its byte bound"));
@@ -674,11 +712,17 @@ pub(crate) fn recompile_bridge_transport_premise_assessment(
     if plan.lowered.identity() != expected_program {
         return Err(invalid("recompiled bridge premise program differs"));
     }
-    let live = plan.execute(ctx)?;
-    if fingerprint(&live) != wire.result_fingerprint {
+    let replay = plan.evaluate_within_program(ctx)?;
+    // Version 1 put the producer's label inside the result digest, without
+    // storing it separately. Both historical labels must authenticate against
+    // the same independently replayed numerical result.
+    let valid = [LEGACY_WIRE_STATUS, "calibrated"]
+        .into_iter()
+        .any(|status| fingerprint(&replay, status) == wire.result_fingerprint);
+    if !valid {
         return Err(invalid("bridge premise assessment differs on replay"));
     }
-    Ok((plan, live))
+    Ok((plan, replay))
 }
 
 #[cfg(test)]
@@ -739,6 +783,34 @@ mod tests {
         )
         .unwrap();
         assert_eq!(replay, result);
+    }
+
+    #[test]
+    fn v1_assessment_replays_historical_labels_without_current_standing() {
+        let ctx = ExecutionContext::for_tests(73);
+        let plan = compile_bridge_transport_premise_assessment(assessment_of(
+            &trial_rows("source", 0.0),
+            &trial_rows("target", 0.05),
+            &[-0.8, 0.0, 0.8],
+        ))
+        .unwrap();
+        let mut result = plan.evaluate_within_program(&ctx).unwrap();
+        let identity = plan.lowered().identity();
+        result.calibration = "calibrated";
+        let bytes = plan.export_within_program(&result, &ctx).unwrap();
+        let mut legacy: AssessmentArtifactWire = antecedent_io::from_cbor(&bytes).unwrap();
+        assert_eq!(legacy.result_fingerprint, fingerprint(&result, LEGACY_WIRE_STATUS));
+        legacy.result_fingerprint = fingerprint(&result, "calibrated");
+        let bytes = antecedent_io::to_cbor(&legacy).unwrap();
+        let replay = consume_bridge_transport_premise_assessment(&bytes, identity, &ctx).unwrap();
+        assert_eq!(replay.calibration, LEGACY_WIRE_STATUS);
+        result.calibration = LEGACY_WIRE_STATUS;
+        assert_eq!(replay, result);
+
+        result.grid[0].upper += 1.0;
+        legacy.result_fingerprint = fingerprint(&result, "calibrated");
+        let bytes = antecedent_io::to_cbor(&legacy).unwrap();
+        assert!(consume_bridge_transport_premise_assessment(&bytes, identity, &ctx).is_err());
     }
 
     /// `(trial id, surrogate effect, terminal effect)` of twenty trials on one line.
@@ -860,11 +932,16 @@ mod tests {
         let mut changed = base.clone();
         changed.grid[1].upper += 1.0;
         variants.push(changed);
-        crate::identity_laws::all_distinct(&variants.iter().map(fingerprint).collect::<Vec<_>>());
+        crate::identity_laws::all_distinct(
+            &variants
+                .iter()
+                .map(|result| fingerprint(result, result.calibration))
+                .collect::<Vec<_>>(),
+        );
         crate::identity_laws::bit_exact(|difference| {
             let mut changed = base.clone();
             changed.grid[0].difference = difference;
-            Some(fingerprint(&changed))
+            Some(fingerprint(&changed, changed.calibration))
         });
     }
 }
