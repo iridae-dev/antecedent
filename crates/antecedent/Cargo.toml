@@ -1746,6 +1746,10 @@ name = "validated_linear_adjustment_calibration"
 path = "tests/validated_linear_adjustment_calibration.rs"
 
 [[test]]
+name = "temporal_modality_calibration"
+path = "tests/temporal_modality_calibration.rs"
+
+[[test]]
 name = "transport_exact_calibration"
 path = "tests/transport_exact_calibration.rs"
 

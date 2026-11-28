@@ -67,8 +67,9 @@ impl StudyResult {
     /// correlation is not the `iid` construction of exchangeable rows: its variance ignores
     /// the dependence the data have, and a calibration measured for `iid` rows says nothing
     /// about it. It is labelled `serial_unmodelled`; a Newey-West kernel SE models the serial
-    /// correlation and is labelled `serial_hac`. Every other modality keeps
-    /// [`Self::base_dependence`]. The posterior bindings keep the base label too: a temporal
+    /// correlation and is labelled `serial_hac`. A multi-environment cluster-HAC
+    /// SE clusters by environment. Other modes keep [`Self::base_dependence`].
+    /// The posterior bindings keep the base label too: a temporal
     /// posterior's serial-dependence handling (long-run tempering) is part of its construction
     /// and named by its posterior key, not by this dimension.
     fn se_dependence(&self, se_kind: Option<antecedent_estimate::AnalyticSeKind>) -> &'static str {
@@ -81,6 +82,11 @@ impl StudyResult {
                 }
                 _ => "serial_unmodelled",
             },
+            C::MultiEnvironment
+                if matches!(se_kind, Some(AnalyticSeKind::PanelClusterHac { .. })) =>
+            {
+                "environment_cluster"
+            }
             // A table routed as `Tabular` can still be one serial table (a trial-to-target series):
             // a Newey-West or equal-weighted cosine SE there is serial-dependence handling and is labelled so. Every
             // other tabular SE keeps the base label, so `iid` records keep their keys.
