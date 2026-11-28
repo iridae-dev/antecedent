@@ -22,7 +22,7 @@ use antecedent_io::propagation_chain_record::PropagationChainRecordWire;
 use antecedent_kernels::quantile_type7_sorted;
 use serde::{Deserialize, Serialize};
 
-use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
+use super::program_handle::{CompiledProgramHandle, gate_program};
 use super::propagation_chain::{PropagationChain, PropagationChainPlan, compile_propagation_chain};
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -71,22 +71,15 @@ program_handles!(
     CompiledPanelBlockSamplingAssumptionUnion,
 );
 
-/// The support gate every public execution of a union passes before any chain runs, and so
-/// every export and independent replay, which re-execute it. A release build refuses a union
-/// whose unit is not supported; a development build records what it would refuse and runs.
-fn gate_release_support<H: CompiledProgramHandle>(
-    ctx: &ExecutionContext,
-    handle: &H,
-) -> Result<ProgramPublication, SamplingAssumptionUnionError> {
-    gate_program(ctx, handle).map_err(|error| {
-        SamplingAssumptionUnionError::Chain(ChainRefusal::new(
-            error.code(),
-            antecedent_core::reason_details::sampling_assumption_union::NOT_SUPPORTED,
-            error.message(),
-            None,
-            antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
-        ))
-    })
+/// Preserve the union's scoped refusal when its compiler gate denies execution.
+fn support_refusal(error: antecedent_core::NotSupported) -> SamplingAssumptionUnionError {
+    SamplingAssumptionUnionError::Chain(ChainRefusal::new(
+        error.code(),
+        antecedent_core::reason_details::sampling_assumption_union::NOT_SUPPORTED,
+        error.message(),
+        None,
+        antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
+    ))
 }
 
 /// Prespecified original chain and whole-chain bootstrap replicates. The
@@ -413,7 +406,7 @@ impl CompiledSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-        let publication = gate_release_support(ctx, self)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid("resampling execution seed changed"));
         }
@@ -791,7 +784,7 @@ impl CompiledIidSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-        let publication = gate_release_support(ctx, self)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "IID bootstrap execution seed changed",
@@ -1188,7 +1181,7 @@ impl CompiledClusterSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-        let publication = gate_release_support(ctx, self)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "cluster bootstrap execution seed changed",
@@ -1623,7 +1616,7 @@ impl CompiledStratifiedClusterSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-        let publication = gate_release_support(ctx, self)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "cluster bootstrap execution seed changed",
@@ -1999,7 +1992,7 @@ impl CompiledMovingBlockSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-        let publication = gate_release_support(ctx, self)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap execution seed changed",
@@ -2433,7 +2426,7 @@ impl CompiledStratifiedMovingBlockSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-        let publication = gate_release_support(ctx, self)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap execution seed changed",
@@ -2863,7 +2856,7 @@ impl CompiledPanelBlockSamplingAssumptionUnion {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SamplingAssumptionUnionResult, SamplingAssumptionUnionError> {
-        let publication = gate_release_support(ctx, self)?;
+        let publication = gate_program(ctx, self).map_err(support_refusal)?;
         if ctx.rng.master_seed() != self.seed {
             return Err(SamplingAssumptionUnionError::Invalid(
                 "moving-block bootstrap execution seed changed",
