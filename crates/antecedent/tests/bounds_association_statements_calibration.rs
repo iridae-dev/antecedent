@@ -29,7 +29,7 @@ use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, Z95, ar1_noise, gaussian,
     grid_n, grid_seed, map_replicates, n_sim, normal_interval, stream_seed, uniform,
 };
-use common::calibration_bind::{bind_reported, constructions};
+use common::calibration_bind::{bind_reported, constructions, keep_exact_publisher};
 
 /// One replicate's construction, scope facts and validation mode as the bind helpers take them.
 type Reported = (Construction, ScopeFacts, &'static str);
@@ -40,6 +40,7 @@ fn v(raw: u32) -> VariableId {
 
 /// What a design states about the interval it scores.
 struct Scored<'a> {
+    published_bounds: bool,
     interval_method: &'a str,
     level: f64,
     se_kind: &'a str,
@@ -57,10 +58,9 @@ struct Scored<'a> {
 /// fields set to the interval scored.
 fn reported_as(prepared: &PreparedStudy, result: &StudyResult, scored: &Scored<'_>) -> Reported {
     let contract = prepared.contract_for_result(result).expect("execution contract");
-    let (base, scope, _) = constructions(&contract, result)
-        .into_iter()
-        .next()
-        .expect("the runtime reports a calibration basis");
+    let reported = constructions(&contract, result);
+    let (base, scope, _) =
+        reported.first().cloned().expect("the runtime reports a calibration basis");
     let posterior = scored.posterior.map_or(base.posterior.clone(), Into::into);
     let construction = Construction {
         structure: "design".into(),
@@ -75,7 +75,11 @@ fn reported_as(prepared: &PreparedStudy, result: &StudyResult, scored: &Scored<'
     };
     let scope =
         ScopeFacts { replicates_ok: scored.replicates, posterior_draws: scored.draws, ..scope };
-    (construction, scope, "not_applicable")
+    keep_exact_publisher(
+        &reported,
+        (construction, scope, "not_applicable"),
+        scored.published_bounds,
+    )
 }
 // ------------------------------------------------------------------ bounds
 
@@ -293,6 +297,7 @@ fn analysis_interval(n: usize, seed: u64, design: Analysis) -> Option<([f64; 2],
         &prepared,
         &result,
         &Scored {
+            published_bounds: !matches!(design.source, Source::StandardError),
             interval_method: design.interval,
             level: REPORTED_LEVEL,
             se_kind: match design.source {
@@ -408,6 +413,30 @@ fn the_distance_correlation_of_the_normal_law_matches_its_closed_form() {
     assert!((bivariate_normal_distance_correlation(1.0) - 1.0).abs() < 1e-12);
     let value = bivariate_normal_distance_correlation(CORRELATION);
     assert!((value - 0.454_126_504_440_247_7).abs() < 1e-12, "{value}");
+}
+
+#[test]
+fn descriptive_logistic_bounds_do_not_borrow_the_linear_slope_owner() {
+    for design in [
+        Analysis {
+            replicates: REPLICATES,
+            source: Source::Spread,
+            interval: "studentized_spread",
+            ..LOGISTIC
+        },
+        Analysis {
+            bayesian: true,
+            source: Source::Posterior,
+            interval: "posterior_equal_tailed",
+            ..LOGISTIC
+        },
+    ] {
+        let ([lower, upper], (scored, _, _)) = analysis_interval(TABLE_ROWS, 325_000, design)
+            .expect("the descriptive logistic output");
+        assert!(lower.is_finite() && upper.is_finite() && lower < upper);
+        assert_eq!(scored.interval_method, design.interval);
+        assert_eq!(scored.unit, None);
+    }
 }
 
 #[test]

@@ -33,7 +33,7 @@ use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
     map_replicates, n_sim,
 };
-use common::calibration_bind::constructions;
+use common::calibration_bind::{constructions, keep_exact_publisher};
 
 const INTERVAL: &str = "analytic_se";
 const OUTCOME: VariableId = VariableId::from_raw(0);
@@ -544,26 +544,74 @@ fn measure_small_arm(
     let runs = map_replicates(n_sim(), |rep| {
         let (study, result, truth) =
             run_trial(n, adjustment, Assignment::WeakArm { treated }, grid_seed(seed_base + rep));
-        let interval = result.randomized_effect().expect("a randomized result").interval_95;
-        let bound = constructions(&study.inspect().expect("inspect"), &result)
-            .into_iter()
-            .find(|(construction, _, _)| construction.interval_method == INTERVAL);
+        let fit = result.randomized_effect().expect("a randomized result");
+        let interval = (fit.uncertainty.as_ref() == weak_arm_uncertainty(adjustment))
+            .then_some(fit.interval_95)
+            .flatten();
+        let bound = constructions(&study.inspect().expect("inspect"), &result).into_iter().find(
+            |(construction, _, _)| {
+                construction.interval_method == INTERVAL && construction.se_kind == "hc2"
+            },
+        );
         (interval, truth, bound)
     });
     for (interval, truth, bound) in runs {
         // A replicate that publishes no interval is a skip (a miss), never a free pass.
-        let (Some([lower, upper]), Some((construction, scope, _))) = (interval, bound) else {
+        let (Some([lower, upper]), Some(reported)) = (interval, bound) else {
             tally.skip();
             continue;
         };
-        tally.bind_validation(
-            &self::construction(&construction.estimator, &construction.se_kind),
-            scope,
-            "not_applicable",
+        let (base, scope, _) = &reported;
+        let (scored, scope, validation) = keep_exact_publisher(
+            std::slice::from_ref(&reported),
+            (construction(&base.estimator, &base.se_kind), *scope, "not_applicable"),
+            true,
         );
+        tally.bind_validation(&scored, scope, validation);
         tally.record(Some((lower, upper)), truth);
     }
     tally.assert();
+}
+
+fn weak_arm_uncertainty(adjustment: Adjustment) -> &'static str {
+    match adjustment {
+        Adjustment::Score => "complete_difference_in_means_hc2_bell_mccaffrey_student_interval",
+        Adjustment::Ancova => "bernoulli_ancova_hc2_bell_mccaffrey_student_interval",
+    }
+}
+
+#[test]
+fn an_assay_keeps_only_the_exact_publisher_of_the_scored_bounds() {
+    let mut base = construction("randomized.ancova_itt", "hc2");
+    let owner = "capability\tfixture.interval";
+    base.unit = Some(owner.into());
+    let scope = ScopeFacts {
+        row_count: 300,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    let scored = (base, scope, "not_applicable");
+    let reported = std::slice::from_ref(&scored);
+    let bind = |claim, published| keep_exact_publisher(reported, claim, published).0.unit;
+    assert_eq!(bind(scored.clone(), true).as_deref(), Some(owner));
+    assert_eq!(bind(scored.clone(), false), None);
+
+    let mut other_method = scored.clone();
+    other_method.0.interval_method = "percentile_bootstrap".into();
+    let mut other_level = scored.clone();
+    other_level.0.reported_level = 0.90;
+    let mut other_basis = scored.clone();
+    other_basis.0.functional = "another_functional".into();
+    let mut other_scope = scored.clone();
+    other_scope.1.row_count -= 1;
+    let mut other_validation = scored.clone();
+    other_validation.2 = "unknown";
+    for changed in [other_method, other_level, other_basis, other_scope, other_validation] {
+        assert_eq!(bind(changed, true), None);
+    }
+    let ambiguous = [scored.clone(), scored.clone()];
+    assert_eq!(keep_exact_publisher(&ambiguous, scored, true).0.unit, None);
 }
 
 /// A smaller arm of 20 of 300 participants is below the normal interval's support. The
@@ -600,15 +648,12 @@ fn weak_arm_ancova_hc2_student_interval() {
 /// interval's.
 #[test]
 fn the_small_arm_interval_is_published_under_its_own_construction() {
-    for (adjustment, label) in [
-        (Adjustment::Score, "complete_difference_in_means_hc2_bell_mccaffrey_student_interval"),
-        (Adjustment::Ancova, "bernoulli_ancova_hc2_bell_mccaffrey_student_interval"),
-    ] {
+    for adjustment in [Adjustment::Score, Adjustment::Ancova] {
         let (study, result, truth) =
             run_trial(300, adjustment, Assignment::WeakArm { treated: 20 }, 7);
         let fit = result.randomized_effect().expect("a randomized effect result");
         let [lower, upper] = fit.interval_95.expect("a 20-participant arm publishes an interval");
-        assert_eq!(fit.uncertainty.as_ref(), label);
+        assert_eq!(fit.uncertainty.as_ref(), weak_arm_uncertainty(adjustment));
         assert!(lower < truth + 0.5 && truth - 0.5 < upper);
         let standard_error = fit.standard_error.expect("the interval carries its standard error");
         assert!(

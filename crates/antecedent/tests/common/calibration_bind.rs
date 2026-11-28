@@ -83,6 +83,31 @@ pub fn constructions(
         .collect()
 }
 
+/// Keep the publisher only when the assay scores that exact returned interval and its full
+/// runtime basis. A projection can still describe historical scores without an owner.
+pub fn keep_exact_publisher(
+    reported: &[(Construction, ScopeFacts, &'static str)],
+    (mut scored, scope, validation): (Construction, ScopeFacts, &'static str),
+    published_bounds: bool,
+) -> (Construction, ScopeFacts, &'static str) {
+    scored.unit = None;
+    if published_bounds && !matches!(scored.interval_method.as_str(), "" | "none") {
+        let mut matching = reported.iter().filter(|(base, facts, mode)| {
+            let unowned = Construction { unit: None, ..base.clone() };
+            base.reported_level.to_bits() == scored.reported_level.to_bits()
+                && unowned == scored
+                && *facts == scope
+                && *mode == validation
+        });
+        if let Some((base, _, _)) = matching.next()
+            && matching.next().is_none()
+        {
+            scored.unit.clone_from(&base.unit);
+        }
+    }
+    (scored, scope, validation)
+}
+
 /// Bind `result`, executed from `contract`'s program, to `tally`: the
 /// reported interval whose method the tally's [`super::calibration::RecordKey`] declared.
 ///

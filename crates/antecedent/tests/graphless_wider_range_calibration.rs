@@ -68,7 +68,7 @@ use common::calibration::{
     Z95, ar1_noise, gaussian, grid_n, grid_seed, map_replicates, n_sim, normal_interval,
     stream_seed, uniform, unit_uniform,
 };
-use common::calibration_bind::{bind_reported, constructions};
+use common::calibration_bind::{bind_reported, constructions, keep_exact_publisher};
 
 /// One replicate's construction, scope facts and validation mode as the bind helpers take them.
 type Reported = (Construction, ScopeFacts, &'static str);
@@ -1300,6 +1300,7 @@ fn bayesian_rollout_bootstrap_credible_interval_upper_units() {
 
 /// What a design states about the interval it scores.
 struct Stated<'a> {
+    published_bounds: bool,
     interval_method: &'a str,
     level: f64,
     se_kind: &'a str,
@@ -1317,10 +1318,9 @@ struct Stated<'a> {
 /// fields set to the interval scored.
 fn reported_as(prepared: &PreparedStudy, result: &StudyResult, stated: &Stated<'_>) -> Reported {
     let contract = prepared.contract_for_result(result).expect("execution contract");
-    let (base, scope, _) = constructions(&contract, result)
-        .into_iter()
-        .next()
-        .expect("the runtime reports a calibration basis");
+    let reported = constructions(&contract, result);
+    let (base, scope, _) =
+        reported.first().cloned().expect("the runtime reports a calibration basis");
     let posterior = stated.posterior.map_or(base.posterior.clone(), Into::into);
     let construction = Construction {
         structure: "design".into(),
@@ -1335,7 +1335,7 @@ fn reported_as(prepared: &PreparedStudy, result: &StudyResult, stated: &Stated<'
     };
     let scope =
         ScopeFacts { replicates_ok: stated.replicates, posterior_draws: stated.draws, ..scope };
-    (construction, scope, NO_VALIDATION)
+    keep_exact_publisher(&reported, (construction, scope, NO_VALIDATION), stated.published_bounds)
 }
 
 // ------------------------------------------------------------------ binary-instrument bounds
@@ -1468,6 +1468,7 @@ fn iv_interval(n: usize, seed: u64, bayesian: bool) -> Option<([f64; 2], Reporte
         &prepared,
         &result,
         &Stated {
+            published_bounds: true,
             interval_method: wanted,
             level: interval.level,
             se_kind: "",
@@ -1676,6 +1677,7 @@ fn association_interval(n: usize, seed: u64, design: Design) -> Option<([f64; 2]
         &prepared,
         &result,
         &Stated {
+            published_bounds: !matches!(design.source, Source::StandardError),
             interval_method: design.interval,
             level: REPORTED_LEVEL,
             // A posterior interval has no standard-error construction of its own.
