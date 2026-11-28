@@ -259,9 +259,9 @@ pub fn transport_typed(
         return Err(CompositionError::Incoherent { findings });
     }
 
+    let identity = identity_of(request, &chosen, &native, &dispositions);
     let mechanisms: Vec<FittedMechanism> = order.iter().map(|v| chosen[v].clone()).collect();
     let dispositions: Vec<TypedDisposition> = dispositions.into_values().collect();
-    let identity = identity_of(request, &mechanisms, &dispositions);
     Ok(TransportedTypedModel {
         mechanisms,
         dispositions,
@@ -408,24 +408,32 @@ fn write_mechanism(w: &mut CanonicalWriter, m: &FittedMechanism) {
 
 fn identity_of(
     request: &TypedTransportRequest,
-    mechanisms: &[FittedMechanism],
-    dispositions: &[TypedDisposition],
+    mechanisms: &BTreeMap<String, FittedMechanism>,
+    target_mechanisms: &BTreeMap<&str, &FittedMechanism>,
+    dispositions: &BTreeMap<String, TypedDisposition>,
 ) -> [u8; 32] {
     let mut w = CanonicalWriter::new(TAG_IDENTITY);
     w.word(u64::from(TYPED_TRANSPORT_VERSION));
     w.text(&request.target.population).text(&request.target.regime);
     w.real(request.invariance_level);
-    let mut sorted: Vec<&FittedMechanism> = mechanisms.iter().collect();
-    sorted.sort_by(|a, b| a.variable().cmp(b.variable()));
-    w.word(sorted.len() as u64);
-    for m in sorted {
-        let role =
-            dispositions.iter().find(|d| d.variable == m.variable()).map_or(0, |d| match d.role {
-                MechanismRole::Transported => 1,
-                MechanismRole::NativeInTarget => 2,
-            });
-        w.word(role);
-        write_mechanism(&mut w, m);
+    w.word(mechanisms.len() as u64);
+    for (variable, mechanism) in mechanisms {
+        let disposition = &dispositions[variable];
+        w.word(match disposition.role {
+            MechanismRole::Transported => 1,
+            MechanismRole::NativeInTarget => 2,
+        });
+        write_mechanism(&mut w, mechanism);
+        w.presence(disposition.consistency.is_some());
+        if let Some(check) = disposition.consistency {
+            // Admission computes a consistency check only when a comparator fit exists.
+            write_mechanism(&mut w, target_mechanisms[variable.as_str()]);
+            w.real(check.statistic)
+                .word(check.degrees_of_freedom as u64)
+                .real(check.p_value)
+                .real(check.level)
+                .presence(check.rejected);
+        }
     }
     w.word(request.invariances.len() as u64);
     let mut invariances: Vec<&InvarianceDeclaration> = request.invariances.iter().collect();

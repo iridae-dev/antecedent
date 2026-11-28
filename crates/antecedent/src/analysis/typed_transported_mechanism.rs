@@ -31,8 +31,8 @@
 //! source-fit covariance for a carried mechanism and the target-fit covariance for a refit
 //! one; the transport assumption adds no variance ([`UNCERTAINTY_SCOPE`]). Monte Carlo
 //! error is numerical-approximation uncertainty and is reported apart. The receipt's
-//! inference label is `point_only`, its support label is `extrapolative`; the interval
-//! route is not supported ([`TypedTransportedComposition::interval`]).
+//! inference label is `point_only` and its support label is `extrapolative`. The point,
+//! parameter uncertainty and interval routes have their own support admission.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -53,8 +53,9 @@ use super::mechanism_exports::model_crate::typed_mechanism_transport::{
     TransportedTypedModel, fit_mechanism_polled, invariance_check, refit_in_target_polled,
     transport_typed,
 };
+use crate::support::unit::{SupportKey, UnitId, begin_publication, decide};
 use antecedent_contract::ExternalRefusal;
-use antecedent_core::ExecutionContext;
+use antecedent_core::{ExecutionContext, NotSupported};
 use antecedent_model::compose::{
     CompositionError, MeanContrast, MechanismContext, MechanismProvenance,
 };
@@ -107,6 +108,7 @@ pub struct TypedTransportReceipt {
 pub struct TypedTransportedComposition {
     inner: TransportedTypedModel,
     receipt: TypedTransportReceipt,
+    live_publication: bool,
 }
 
 fn refusal(
@@ -121,6 +123,16 @@ fn refusal(
             ExternalRefusal::new(code, stage, detail).with_offending(subject).with_remedy(remedy),
         ],
     }
+}
+
+fn publication_refusal(error: NotSupported) -> MechanismCompositionRefusal {
+    refusal(
+        error.code(),
+        "compose",
+        antecedent_core::reason_details::mechanism_composition::PUBLICATION_NOT_SUPPORTED,
+        error.to_string(),
+        "use a typed-mechanism product that has route evidence",
+    )
 }
 
 fn model_error(error: CompositionError) -> MechanismCompositionRefusal {
@@ -208,10 +220,18 @@ pub fn fit_typed_mechanism(
     design_from: Option<&FittedMechanism>,
     ctx: &ExecutionContext,
 ) -> Result<FittedMechanism, MechanismCompositionRefusal> {
-    fit_mechanism_polled(spec, columns, context, provenance, design_from, &|| {
-        ctx.cancellation.is_cancelled()
-    })
-    .map_err(|e| fit_error(&e))
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("transport.typed_mechanism_fit")),
+        "transport.typed_mechanism_fit",
+    )
+    .map_err(publication_refusal)?;
+    publication.finish(
+        fit_mechanism_polled(spec, columns, context, provenance, design_from, &|| {
+            ctx.cancellation.is_cancelled()
+        })
+        .map_err(|e| fit_error(&e)),
+    )
 }
 
 /// Refit a source mechanism's specification on target data, on the source's design.
@@ -225,10 +245,18 @@ pub fn refit_typed_mechanism_in_target(
     provenance: MechanismProvenance,
     ctx: &ExecutionContext,
 ) -> Result<FittedMechanism, MechanismCompositionRefusal> {
-    refit_in_target_polled(source, columns, context, provenance, &|| {
-        ctx.cancellation.is_cancelled()
-    })
-    .map_err(|e| fit_error(&e))
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("transport.typed_mechanism_refit")),
+        "transport.typed_mechanism_refit",
+    )
+    .map_err(publication_refusal)?;
+    publication.finish(
+        refit_in_target_polled(source, columns, context, provenance, &|| {
+            ctx.cancellation.is_cancelled()
+        })
+        .map_err(|e| fit_error(&e)),
+    )
 }
 
 /// Wald comparison of a source and a target fit of one mechanism.
@@ -290,6 +318,20 @@ pub fn transport_typed_mechanisms(
     request: &TypedTransportRequest,
     ctx: &ExecutionContext,
 ) -> Result<TypedTransportedComposition, MechanismCompositionRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("transport.typed_mechanism_composition")),
+        "transport.typed_mechanism_composition",
+    )
+    .map_err(publication_refusal)?;
+    publication.finish(rebuild_typed_transport(request, ctx, true))
+}
+
+fn rebuild_typed_transport(
+    request: &TypedTransportRequest,
+    ctx: &ExecutionContext,
+    live_publication: bool,
+) -> Result<TypedTransportedComposition, MechanismCompositionRefusal> {
     if ctx.cancellation.is_cancelled() {
         return Err(model_error(CompositionError::Cancelled));
     }
@@ -314,7 +356,7 @@ pub fn transport_typed_mechanisms(
         inference: TYPED_TRANSPORT_INFERENCE,
         assumptions: assumptions_of(request, &inner),
     };
-    Ok(TypedTransportedComposition { inner, receipt })
+    Ok(TypedTransportedComposition { inner, receipt, live_publication })
 }
 
 impl TypedTransportedComposition {
@@ -336,12 +378,11 @@ impl TypedTransportedComposition {
         self.inner.identity_hex()
     }
 
-    /// The standing this composition states as a claim in a composition graph: built from
-    /// mechanisms the library composed, so no provider trust; the interval route is not supported,
-    /// so no calibration record is claimed; support `extrapolative`.
+    /// The standing this composition states in a graph. The claim is point-only and
+    /// extrapolative. A verified replay does not carry current publication authority.
     #[must_use]
     pub fn claim_standing(&self) -> super::composition_verification::ClaimStanding {
-        typed_transport_standing()
+        typed_transport_standing(self.live_publication)
     }
 
     /// The composition-graph node of this transported composition under `key`.
@@ -355,6 +396,7 @@ impl TypedTransportedComposition {
             TYPED_TRANSPORT_SUPPORT,
             Vec::new(),
         )
+        .with_standing(self.claim_standing())
     }
 
     /// Every component, sorted by variable.
@@ -380,7 +422,13 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<ContrastEstimate, MechanismCompositionRefusal> {
-        self.inner.mean_contrast(contrast, draws, ctx).map_err(model_error)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.typed_mechanism_point")),
+            "transport.typed_mechanism_point",
+        )
+        .map_err(publication_refusal)?;
+        publication.finish(self.inner.mean_contrast(contrast, draws, ctx).map_err(model_error))
     }
 
     /// First-order parameter uncertainty of a contrast, scoped by [`UNCERTAINTY_SCOPE`].
@@ -394,7 +442,14 @@ impl TypedTransportedComposition {
         draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<TypedFunctionalUncertainty, MechanismCompositionRefusal> {
-        self.inner.mean_contrast_uncertainty(contrast, draws, ctx).map_err(model_error)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.typed_mechanism_uncertainty")),
+            "transport.typed_mechanism_uncertainty",
+        )
+        .map_err(publication_refusal)?;
+        publication
+            .finish(self.inner.mean_contrast_uncertainty(contrast, draws, ctx).map_err(model_error))
     }
 
     /// The first-order interval of a transported contrast at `level`, with its calibration
@@ -410,19 +465,29 @@ impl TypedTransportedComposition {
         ctx: &ExecutionContext,
         level: f64,
     ) -> Result<super::mechanism_composition::FirstOrderInterval, MechanismCompositionRefusal> {
-        let uncertainty = self.mean_contrast_uncertainty(contrast, draws, ctx)?;
-        super::mechanism_composition::FirstOrderInterval::wald(
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.typed_mechanism_interval")),
+            "transport.typed_mechanism_interval",
+        )
+        .map_err(publication_refusal)?;
+        let uncertainty =
+            self.inner.mean_contrast_uncertainty(contrast, draws, ctx).map_err(model_error)?;
+        let interval = super::mechanism_composition::FirstOrderInterval::wald(
             uncertainty.estimate.value,
             uncertainty.variance,
             level,
-        )
+        )?;
+        publication.returned_interval("delta_method_wald");
+        Ok(interval)
     }
 }
 
-/// Recompute the transport and require its identity to be the retained one.
+/// Recompute the transport and every consistency check under the current identity format.
+/// A legacy identity cannot verify a receipt because it omitted comparator fits and checks.
 ///
 /// # Errors
-/// Whatever [`transport_typed_mechanisms`] refuses, and
+/// A cancelled or incoherent transport, or
 /// `typed_mechanism_transport.transport_identity_mismatch` when the recomputed identity is
 /// not `expected_identity_hex`.
 pub fn verify_typed_transport(
@@ -430,7 +495,7 @@ pub fn verify_typed_transport(
     expected_identity_hex: &str,
     ctx: &ExecutionContext,
 ) -> Result<TypedTransportedComposition, MechanismCompositionRefusal> {
-    let transported = transport_typed_mechanisms(request, ctx)?;
+    let transported = rebuild_typed_transport(request, ctx, false)?;
     if transported.identity_hex() != expected_identity_hex {
         return Err(refusal(
             antecedent_core::reason_code!("quantity_semantics_mismatch"),
@@ -443,10 +508,19 @@ pub fn verify_typed_transport(
     Ok(transported)
 }
 
-/// The standing of every typed transported composition: library-composed (no provider
-/// trust), no interval route (no calibration record), and the support of its label.
-fn typed_transport_standing() -> super::composition_verification::ClaimStanding {
-    super::composition_verification::library_transported_standing(TYPED_TRANSPORT_SUPPORT, &[])
+fn typed_transport_standing(
+    live_publication: bool,
+) -> super::composition_verification::ClaimStanding {
+    let unit = UnitId::new("transport.typed_mechanism_composition");
+    let standing =
+        super::composition_verification::library_transported_standing(TYPED_TRANSPORT_SUPPORT, &[]);
+    if live_publication
+        && decide(&SupportKey::Unit(unit)).status == crate::support::CellStatus::Supported
+    {
+        standing
+    } else {
+        standing.with_unsupported(vec![unit.as_str().to_owned()])
+    }
 }
 
 #[cfg(test)]
@@ -458,13 +532,17 @@ mod standing_tests {
 
     #[test]
     fn site_a_typed_transport_states_no_trust_no_record_and_its_own_label() {
-        let standing = typed_transport_standing();
+        let standing = typed_transport_standing(false);
         assert_eq!(standing.trust, TrustStanding::NotApplicable);
         assert_eq!(standing.calibration, CalibrationDeclaration::PointOnly);
         // The label is extrapolative, never supported, and the graph standing is exactly the
         // library rule for it: a label past extrapolative would name its coordinates.
         assert_eq!(TYPED_TRANSPORT_SUPPORT, "extrapolative");
-        assert_eq!(standing, library_transported_standing(TYPED_TRANSPORT_SUPPORT, &[]));
+        assert_eq!(
+            standing,
+            library_transported_standing(TYPED_TRANSPORT_SUPPORT, &[])
+                .with_unsupported(vec!["transport.typed_mechanism_composition".into()])
+        );
         assert!(matches!(
             library_transported_standing("outside_empirical_support", &[]).support,
             SupportStanding::Unsupported { .. }

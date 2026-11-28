@@ -336,6 +336,7 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_temporal_transport import classify_temporal_transport
     from rust_execution_tradeoff import classify_tradeoff
     from rust_execution_transport_preparations import classify_transport_preparation
+    from rust_execution_typed_transport import classify_typed_transport
 
     if not functions:
         return {}
@@ -369,6 +370,9 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if bridge := classify_bridge_transport(root, fn, definition, body):
             found[key] = bridge
+            continue
+        if typed := classify_typed_transport(root, fn, definition, body):
+            found[key] = typed
             continue
         if bridge_children := classify_bridge_children(root, fn, definition, body):
             found[key] = bridge_children

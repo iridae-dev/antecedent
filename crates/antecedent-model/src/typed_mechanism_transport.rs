@@ -78,7 +78,7 @@ use fitting::matvec;
 pub use fitting::{fit_mechanism, fit_mechanism_polled, refit_in_target, refit_in_target_polled};
 
 /// Version of this route's identity encoding.
-pub const TYPED_TRANSPORT_VERSION: u32 = 1;
+pub const TYPED_TRANSPORT_VERSION: u32 = 2;
 
 /// Most parents of one mechanism.
 pub const MAX_TYPED_PARENTS: usize = 32;
