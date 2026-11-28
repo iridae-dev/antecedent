@@ -212,6 +212,47 @@ class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):
 
 
 class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
+    def test_one_measured_product_does_not_attest_other_products_or_criteria(self):
+        source = {
+            "inference_outputs": [
+                {"id": "point", "public_producers": ["route.point"],
+                 "allocated_coverage_records": ["point_error"]},
+                {"id": "decision", "public_producers": ["route.decide"],
+                 "allocated_coverage_records": ["decision_agreement", "decision_regret"]},
+                {"id": "interval", "public_producers": ["route.interval"],
+                 "allocated_coverage_records": ["interval_95"]},
+                {"id": "new.output", "closed_producers": ["route.closed"]},
+            ],
+        }
+        assays, products, summary = unit_index.performance_states(
+            source, ["interval_95", "decision_agreement", "other_owner"],
+            {"interval_95", "decision_agreement"}, {"interval_95", "point_error", "other_owner"}, True,
+        )
+        self.assertEqual(assays, {
+            "decision_agreement": "flagged", "decision_regret": "owed",
+            "interval_95": "current", "point_error": "owed",
+        })
+        self.assertEqual({name: product["state"] for name, product in products.items()}, {
+            "point": "owed", "decision": "flagged", "interval": "current", "new.output": "owed",
+        })
+        self.assertEqual(summary, "flagged")
+        with patch.object(generator, "load", return_value={"support": []}):
+            snapshot = generator.unit_status_snapshot(
+                {"graphless": [], "capabilities": []},
+                {("capability", "mixed"): {
+                    "state": {"calibration": "calibrated", "calibration_evidence": summary},
+                    "performance_assays": assays,
+                }},
+                constructions=[],
+            )
+        self.assertEqual(snapshot["performance_assays"], {"capability:mixed": assays})
+
+    def test_an_exact_assay_does_not_attest_an_undeclared_unit_scope(self):
+        assays, products, summary = unit_index.performance_states(
+            {}, ["interval_95"], {"interval_95"}, {"interval_95"}, True,
+        )
+        self.assertEqual((assays, products, summary), ({"interval_95": "current"}, {}, "flagged"))
+
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
             ("capability", "point"): {

@@ -876,6 +876,11 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
         for (kind, ident), unit in sorted(indexed.items())
         if (state := unit["state"].get("calibration_evidence")) in {"current", "flagged", "owed"}
     }
+    performance_assays = {
+        f"{kind}:{ident}": assays
+        for (kind, ident), unit in sorted(indexed.items())
+        if (assays := unit.get("performance_assays"))
+    }
     constructions = (unit_index.construction_support_states(result, indexed)
                      if constructions is None else constructions)
     candidate_states = candidates or {}
@@ -892,6 +897,7 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
         "constructions": constructions,
         "calibration": calibration,
         "performance_evidence": performance_evidence,
+        "performance_assays": performance_assays,
     }
 
 

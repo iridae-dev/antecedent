@@ -279,6 +279,51 @@ def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> li
     return sorted(groups)
 
 
+def performance_states(
+    source: dict | None, historical: list[str], returned: set[str], current: set[str], publishes: bool,
+) -> tuple[dict[str, str], dict[str, dict], str]:
+    """Judge exact recorded assays and declared products without transferring between them."""
+    source = source or {}
+    products = {
+        output["id"]: sorted(set(output.get("allocated_coverage_records", [])))
+        for output in source.get("inference_outputs", [])
+        if output.get("id") and (output.get("public_producers") or output.get("closed_producers")
+                                 or output.get("allocated_coverage_records"))
+    }
+    declared = set(source.get("coverage_records", [])) | set(source.get("candidate_coverage_records", []))
+    declared.update(record for records in products.values() for record in records)
+    assays = {
+        record: (
+            "current" if record in current and record in returned
+            else "flagged" if record in returned else "owed"
+        )
+        for record in sorted(declared | returned)
+    }
+
+    def state(records: list[str]) -> str:
+        if records and all(assays[record] == "current" for record in records):
+            return "current"
+        if any(assays[record] in {"current", "flagged"} for record in records):
+            return "flagged"
+        return "owed"
+
+    product_states = {name: {"assays": records, "state": state(records)}
+                      for name, records in sorted(products.items())}
+    complete = (
+        declared and all(assays[record] == "current" for record in assays)
+        and all(value["state"] == "current" for value in product_states.values())
+    )
+    if not publishes:
+        summary = "not_applicable"
+    elif complete:
+        summary = "current"
+    elif historical or returned:
+        summary = "flagged"
+    else:
+        summary = "owed"
+    return assays, product_states, summary
+
+
 def build(support: bool = True, attesting_ids: list[str] | None = None,
           candidates: dict[tuple[str, str], str] | None = None, *,
           links: dict | None = None, verified_links: dict | None = None,
@@ -315,6 +360,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     traced_science: dict[tuple[str, str], set[str]] = {}
     executed_science: dict[tuple[str, str], set[str]] = {}
     traced_measurements: dict[tuple[str, str], set[str]] = {}
+    returned_measurements: dict[tuple[str, str], set[str]] = {}
     for table, half in (("passes", "scientific"), ("records", "calibration")):
         if half == "scientific" and not support:
             continue
@@ -331,8 +377,10 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         traced_science.setdefault(key, set()).add(ident)
                         if key in returned or key in decided and not publishes_product(kind, sources.get(key)):
                             executed_science.setdefault(key, set()).add(ident)
-                    elif half == "calibration" and ident in current_record_links and key in returned:
-                        traced_measurements.setdefault(key, set()).add(ident)
+                    elif half == "calibration" and key in returned:
+                        returned_measurements.setdefault(key, set()).add(ident)
+                        if ident in current_record_links:
+                            traced_measurements.setdefault(key, set()).add(ident)
     coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
     measurement_claims = read("parity/calibration_obligations.toml").get("claims", {})
     baseline = {(item["kind"], item["id"]): item for item in eb.load()["items"]}
@@ -401,13 +449,10 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             if parent_evidence != "current":
                 support_status = "not_supported"
         emits_product = publishes_product(kind, row)
-        measurement_state = "not_applicable"
-        if valid_measurements and len(valid_measurements) == len(calibration):
-            measurement_state = "current"
-        elif calibration:
-            measurement_state = "flagged"
-        elif emits_product:
-            measurement_state = "owed"
+        assays, products, measurement_state = performance_states(
+            row, calibration, returned_measurements.get(key, set()) & coverage.keys(),
+            set(valid_measurements), emits_product,
+        )
         interval_records = [r for r in calibration if coverage[r].get("interval_method") not in (None, "", "none")]
         out.append({
             "kind": kind,
@@ -422,6 +467,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "calibration": [record_at[r] for r in calibration],
             "calibration_current": [record_at[r] for r in valid_measurements],
             "calibration_reason": reason,
+            "performance_assays": assays,
+            "performance_products": products,
             "state": {
                 "support": support_status,
                 "scientific": evidence,
