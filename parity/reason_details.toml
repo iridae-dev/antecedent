@@ -19001,13 +19001,13 @@ codes = ["not_supported"]
 meaning = "The batch joint-inference product lacks its own current scientific evidence."
 
 [[detail]]
-id = "z_transport_estimate.independent_components"
-family = "z_transport_estimate"
+id = "z_transport_composition.independent_components"
+family = "z_transport_composition"
 codes = ["not_supported"]
 meaning = "The exact two-source composition has outstanding scientific evidence."
 
 [[detail]]
-id = "z_transport_estimate.intervention_factorized_components"
-family = "z_transport_estimate"
+id = "z_transport_composition.intervention_factorized_components"
+family = "z_transport_composition"
 codes = ["not_supported"]
 meaning = "The exact two-source composition has outstanding scientific evidence."

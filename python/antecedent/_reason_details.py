@@ -4036,6 +4036,13 @@ class weighted_target:  # noqa: N801
     OVERLAP_FAILED: Final = "weighted_target.overlap_failed"
 
 
+class z_transport_composition:  # noqa: N801
+    INDEPENDENT_COMPONENTS: Final = "z_transport_composition.independent_components"
+    INTERVENTION_FACTORIZED_COMPONENTS: Final = (
+        "z_transport_composition.intervention_factorized_components"
+    )
+
+
 class z_transport_estimate:  # noqa: N801
     COMBINATION_ATOM_LIMIT: Final = "z_transport_estimate.combination_atom_limit"
     COMPONENTS_NOT_INDEPENDENT: Final = "z_transport_estimate.components_not_independent"
@@ -4043,10 +4050,6 @@ class z_transport_estimate:  # noqa: N801
         "z_transport_estimate.cross_source_interval_not_supported"
     )
     EMPIRICAL_COUNTS_REQUIRED: Final = "z_transport_estimate.empirical_counts_required"
-    INDEPENDENT_COMPONENTS: Final = "z_transport_estimate.independent_components"
-    INTERVENTION_FACTORIZED_COMPONENTS: Final = (
-        "z_transport_estimate.intervention_factorized_components"
-    )
     INVALID_INDEPENDENT_COMPONENT_LAW: Final = (
         "z_transport_estimate.invalid_independent_component_law"
     )
@@ -7214,12 +7217,12 @@ ALL: Final[tuple[str, ...]] = (
     "vector_treatment.weights_need_robust_covariance",
     "vector_treatment.wrong_contract",
     "weighted_target.overlap_failed",
+    "z_transport_composition.independent_components",
+    "z_transport_composition.intervention_factorized_components",
     "z_transport_estimate.combination_atom_limit",
     "z_transport_estimate.components_not_independent",
     "z_transport_estimate.cross_source_interval_not_supported",
     "z_transport_estimate.empirical_counts_required",
-    "z_transport_estimate.independent_components",
-    "z_transport_estimate.intervention_factorized_components",
     "z_transport_estimate.invalid_independent_component_law",
     "z_transport_estimate.physical_plan_program_mismatch",
 )
@@ -10496,12 +10499,12 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "vector_treatment.weights_need_robust_covariance": ("option_not_applicable",),
     "vector_treatment.wrong_contract": ("route_not_supported",),
     "weighted_target.overlap_failed": ("transport_target_overlap_failed",),
+    "z_transport_composition.independent_components": ("not_supported",),
+    "z_transport_composition.intervention_factorized_components": ("not_supported",),
     "z_transport_estimate.combination_atom_limit": ("transport_budget_cancel",),
     "z_transport_estimate.components_not_independent": ("transport_not_certified",),
     "z_transport_estimate.cross_source_interval_not_supported": ("route_not_supported",),
     "z_transport_estimate.empirical_counts_required": ("transport_missing_provider",),
-    "z_transport_estimate.independent_components": ("not_supported",),
-    "z_transport_estimate.intervention_factorized_components": ("not_supported",),
     "z_transport_estimate.invalid_independent_component_law": ("invalid_argument",),
     "z_transport_estimate.physical_plan_program_mismatch": ("invalid_argument",),
 }

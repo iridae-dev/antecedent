@@ -24968,6 +24968,10 @@ search = false
 refusals = [
   { detail = "z_transport_estimate.empirical_counts_required" },
   { detail = "z_transport_estimate.physical_plan_program_mismatch" },
+  { detail = "z_transport_estimate.components_not_independent" },
+  { detail = "z_transport_estimate.cross_source_interval_not_supported" },
+  { detail = "z_transport_estimate.invalid_independent_component_law" },
+  { detail = "z_transport_estimate.combination_atom_limit" },
 ]
 
 [record.bounds]
@@ -27234,7 +27238,7 @@ compatibility = "The prepared compatibility method and compiled method share the
 search = false
 bounds = { cancellation = true }
 refusals = [
-  { code = "not_supported", detail = "z_transport_estimate.independent_components", when = "The exact two-source composition has outstanding scientific evidence." },
+  { code = "not_supported", detail = "z_transport_composition.independent_components", when = "The exact two-source composition has outstanding scientific evidence." },
   { code = "transport_not_certified", detail = "z_transport_estimate.components_not_independent", when = "Two prepared formulas to combine do not share one graph and target, come from one source, or their outcomes neither lie in disconnected graph components nor factorize under the intervention, so their product is not certified as the target law." },
   { code = "route_not_supported", detail = "z_transport_estimate.cross_source_interval_not_supported", when = "A component to combine carries an empirical interval; no joint resampling of two sources is implemented." },
   { code = "invalid_argument", detail = "z_transport_estimate.invalid_independent_component_law", when = "The combination's atom limit is zero, the two component laws share an outcome, or a component law is malformed." },
@@ -27273,7 +27277,7 @@ compatibility = "The prepared compatibility method and compiled method share the
 search = false
 bounds = { cancellation = true }
 refusals = [
-  { code = "not_supported", detail = "z_transport_estimate.intervention_factorized_components", when = "The exact two-source composition has outstanding scientific evidence." },
+  { code = "not_supported", detail = "z_transport_composition.intervention_factorized_components", when = "The exact two-source composition has outstanding scientific evidence." },
   { code = "transport_not_certified", detail = "z_transport_estimate.components_not_independent", when = "Two prepared formulas to combine do not share one graph and target, come from one source, or their outcomes neither lie in disconnected graph components nor factorize under the intervention, so their product is not certified as the target law." },
   { code = "route_not_supported", detail = "z_transport_estimate.cross_source_interval_not_supported", when = "A component to combine carries an empirical interval; no joint resampling of two sources is implemented." },
   { code = "invalid_argument", detail = "z_transport_estimate.invalid_independent_component_law", when = "The combination's atom limit is zero, the two component laws share an outcome, or a component law is malformed." },

@@ -10975,12 +10975,12 @@ pub const antecedent_core::reason_details::vector_treatment::UNKNOWN_CONTRAST_CO
 pub const antecedent_core::reason_details::vector_treatment::WEIGHTS_NEED_ROBUST_COVARIANCE: &str
 pub const antecedent_core::reason_details::vector_treatment::WRONG_CONTRACT: &str
 pub const antecedent_core::reason_details::weighted_target::OVERLAP_FAILED: &str
+pub const antecedent_core::reason_details::z_transport_composition::INDEPENDENT_COMPONENTS: &str
+pub const antecedent_core::reason_details::z_transport_composition::INTERVENTION_FACTORIZED_COMPONENTS: &str
 pub const antecedent_core::reason_details::z_transport_estimate::COMBINATION_ATOM_LIMIT: &str
 pub const antecedent_core::reason_details::z_transport_estimate::COMPONENTS_NOT_INDEPENDENT: &str
 pub const antecedent_core::reason_details::z_transport_estimate::CROSS_SOURCE_INTERVAL_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::z_transport_estimate::EMPIRICAL_COUNTS_REQUIRED: &str
-pub const antecedent_core::reason_details::z_transport_estimate::INDEPENDENT_COMPONENTS: &str
-pub const antecedent_core::reason_details::z_transport_estimate::INTERVENTION_FACTORIZED_COMPONENTS: &str
 pub const antecedent_core::reason_details::z_transport_estimate::INVALID_INDEPENDENT_COMPONENT_LAW: &str
 pub const antecedent_core::reason_details::z_transport_estimate::PHYSICAL_PLAN_PROGRAM_MISMATCH: &str
 pub const antecedent_core::recalc::MAX_EXTERNAL_BRANCHES: u8
@@ -13862,6 +13862,7 @@ pub mod antecedent_core::reason_details::unit_change
 pub mod antecedent_core::reason_details::vector_posterior
 pub mod antecedent_core::reason_details::vector_treatment
 pub mod antecedent_core::reason_details::weighted_target
+pub mod antecedent_core::reason_details::z_transport_composition
 pub mod antecedent_core::reason_details::z_transport_estimate
 pub mod antecedent_core::recalc
 pub mod antecedent_core::refusal

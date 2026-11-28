@@ -3166,12 +3166,12 @@ pub const REASON_DETAILS: &[&str] = &[
     "vector_treatment.weights_need_robust_covariance",
     "vector_treatment.wrong_contract",
     "weighted_target.overlap_failed",
+    "z_transport_composition.independent_components",
+    "z_transport_composition.intervention_factorized_components",
     "z_transport_estimate.combination_atom_limit",
     "z_transport_estimate.components_not_independent",
     "z_transport_estimate.cross_source_interval_not_supported",
     "z_transport_estimate.empirical_counts_required",
-    "z_transport_estimate.independent_components",
-    "z_transport_estimate.intervention_factorized_components",
     "z_transport_estimate.invalid_independent_component_law",
     "z_transport_estimate.physical_plan_program_mismatch",
 ];
@@ -6338,12 +6338,12 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("vector_treatment.weights_need_robust_covariance", &["option_not_applicable"]),
     ("vector_treatment.wrong_contract", &["route_not_supported"]),
     ("weighted_target.overlap_failed", &["transport_target_overlap_failed"]),
+    ("z_transport_composition.independent_components", &["not_supported"]),
+    ("z_transport_composition.intervention_factorized_components", &["not_supported"]),
     ("z_transport_estimate.combination_atom_limit", &["transport_budget_cancel"]),
     ("z_transport_estimate.components_not_independent", &["transport_not_certified"]),
     ("z_transport_estimate.cross_source_interval_not_supported", &["route_not_supported"]),
     ("z_transport_estimate.empirical_counts_required", &["transport_missing_provider"]),
-    ("z_transport_estimate.independent_components", &["not_supported"]),
-    ("z_transport_estimate.intervention_factorized_components", &["not_supported"]),
     ("z_transport_estimate.invalid_independent_component_law", &["invalid_argument"]),
     ("z_transport_estimate.physical_plan_program_mismatch", &["invalid_argument"]),
 ];
@@ -13589,6 +13589,14 @@ pub mod weighted_target {
     pub const OVERLAP_FAILED: &str = "weighted_target.overlap_failed";
 }
 
+/// Details in the `z_transport_composition` family.
+pub mod z_transport_composition {
+    /// Detail `z_transport_composition.independent_components`.
+    pub const INDEPENDENT_COMPONENTS: &str = "z_transport_composition.independent_components";
+    /// Detail `z_transport_composition.intervention_factorized_components`.
+    pub const INTERVENTION_FACTORIZED_COMPONENTS: &str = "z_transport_composition.intervention_factorized_components";
+}
+
 /// Details in the `z_transport_estimate` family.
 pub mod z_transport_estimate {
     /// Detail `z_transport_estimate.combination_atom_limit`.
@@ -13599,10 +13607,6 @@ pub mod z_transport_estimate {
     pub const CROSS_SOURCE_INTERVAL_NOT_SUPPORTED: &str = "z_transport_estimate.cross_source_interval_not_supported";
     /// Detail `z_transport_estimate.empirical_counts_required`.
     pub const EMPIRICAL_COUNTS_REQUIRED: &str = "z_transport_estimate.empirical_counts_required";
-    /// Detail `z_transport_estimate.independent_components`.
-    pub const INDEPENDENT_COMPONENTS: &str = "z_transport_estimate.independent_components";
-    /// Detail `z_transport_estimate.intervention_factorized_components`.
-    pub const INTERVENTION_FACTORIZED_COMPONENTS: &str = "z_transport_estimate.intervention_factorized_components";
     /// Detail `z_transport_estimate.invalid_independent_component_law`.
     pub const INVALID_INDEPENDENT_COMPONENT_LAW: &str = "z_transport_estimate.invalid_independent_component_law";
     /// Detail `z_transport_estimate.physical_plan_program_mismatch`.

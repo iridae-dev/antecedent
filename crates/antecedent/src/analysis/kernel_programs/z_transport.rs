@@ -298,7 +298,7 @@ impl CompiledZTransport {
         let publication = crate::support::unit::begin_publication(
             Some(ctx),
             &crate::support::unit::SupportKey::Unit(unit),
-            antecedent_core::reason_details::z_transport_estimate::INDEPENDENT_COMPONENTS,
+            antecedent_core::reason_details::z_transport_composition::INDEPENDENT_COMPONENTS,
         )
         .map_err(|refusal| io_refusal(&refusal))?;
         publication.finish(
@@ -340,7 +340,7 @@ impl CompiledZTransport {
         let publication = crate::support::unit::begin_publication(
             Some(ctx),
             &crate::support::unit::SupportKey::Unit(unit),
-            antecedent_core::reason_details::z_transport_estimate::INTERVENTION_FACTORIZED_COMPONENTS,
+            antecedent_core::reason_details::z_transport_composition::INTERVENTION_FACTORIZED_COMPONENTS,
         )
         .map_err(|refusal| io_refusal(&refusal))?;
         publication.finish(

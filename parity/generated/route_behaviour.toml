@@ -8559,6 +8559,10 @@ status = "supported"
 refusals = [
   { code = "transport_missing_provider", detail = "z_transport_estimate.empirical_counts_required" },
   { code = "invalid_argument", detail = "z_transport_estimate.physical_plan_program_mismatch" },
+  { code = "transport_not_certified", detail = "z_transport_estimate.components_not_independent" },
+  { code = "route_not_supported", detail = "z_transport_estimate.cross_source_interval_not_supported" },
+  { code = "invalid_argument", detail = "z_transport_estimate.invalid_independent_component_law" },
+  { code = "transport_budget_cancel", detail = "z_transport_estimate.combination_atom_limit" },
 ]
 routes = [
   { route = "antecedent.StudyBuilder.z_transport", stage = "prepare", status = "supported", claim = "point_only" },
