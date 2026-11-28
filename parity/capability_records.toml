@@ -11930,6 +11930,11 @@ routes = [
   { name = "antecedent.mechanism_composition.PreparedMechanismComposition.export", stage = "representation", status = "supported", claim = "point_only" },
   { name = "antecedent.mechanism_composition.consume_mechanism_composition_artifact", stage = "consume", status = "supported", claim = "point_only", covers = ["mechanism_composition_consume"] },
   { name = "antecedent.mechanism_composition.PreparedMechanismComposition.interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { name = "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law", stage = "evaluate", status = "supported", claim = "point_only" },
+  { name = "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast", stage = "evaluate", status = "supported", claim = "point_only" },
+  { name = "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty", stage = "uncertainty", status = "supported", claim = "none" },
+  { name = "antecedent.mechanism_composition.PreparedMechanismComposition.sample", stage = "evaluate", status = "supported", claim = "none" },
+  { name = "antecedent.mechanism_composition.PreparedMechanismComposition.finite_law", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
 fixtures = [
   { id = "mechanism_composition.acyclic_joint_model.first_order_wald_interval.construction", role = "construction", intent = "The first-order Wald interval of the mediated contrast equals 13.5 -/+ 1.959964 sqrt(0.648625) from the hand-derived gradient (3, 6, 1, 2, 4.5) and the declared cross covariance 0.002.", evidence_test = "crates/antecedent/tests/mechanism_composition_facade.rs", evidence_assertion = "independent_assumption_and_declared_covariance_give_different_checked_variances" },
@@ -17273,6 +17278,7 @@ refusals = [
 ]
 routes = [
   { name = "antecedent_contract.joint_law_rule.transported_dependence_required", stage = "prepare", status = "closed", reason_code = "joint_law_required", permanent_in_release = true, refusal_test = "crates/antecedent-contract/src/joint_law_rule.rs", refusal_assertion = "a_transported_interval_needs_an_aligned_law_or_a_covariance" },
+  { name = "antecedent.joint_law_propagation.propagate_transported", stage = "evaluate", status = "supported", claim = "none" },
 ]
 fixtures = [
   { id = "joint_law.transported_composition.moment_truth.truth", role = "truth", evidence_kind = "internal_known_truth", known_truth_fixture = "conformance/composition/transported_composition", intent = "A transported claim's three pieces composed under a supplied covariance have mean c.m and variance c'Sigma c with every cross term kept, and under the aligned draws of one joint law the population moments of the row combinations, both equal to exact rational arithmetic to 1e-12; declared independence and unknown dependence are refused with transported_dependence_required.", limitations = "One three-piece covariance and eight aligned rows; point moments only, no interval and no coverage.", evidence_test = "crates/antecedent/tests/composed_uncertainty_facade.rs", evidence_assertion = "a_transported_composition_equals_the_independent_moment_truth" },
@@ -20310,6 +20316,7 @@ routes = [
   { name = "antecedent.joint_law_propagation.propagate_aligned_linear_spread", stage = "evaluate", status = "supported", claim = "none" },
   { name = "antecedent.python.joint_law_propagation.linear_moments_spread", stage = "evaluate", status = "supported", claim = "none" },
   { name = "antecedent.python.joint_law_propagation.aligned_linear_spread", stage = "evaluate", status = "supported", claim = "none" },
+  { name = "antecedent.horizon_composition.compose_horizons", stage = "evaluate", status = "supported", claim = "none" },
 ]
 fixtures = [
   { id = "joint_law.composed_spread_linear.spread_label_and_dependence.positive", role = "positive", intent = "A contrast under a covariance gives the label uncalibrated_spread while the point keeps point_only; shared evidence declared independent refuses evidence_double_counted; unpaired marginals refuse index pairing.", evidence_test = "crates/antecedent-contract/src/joint_law_rule.rs", evidence_assertion = "a_spread_is_labelled_and_needs_the_same_dependence_as_the_point" },
@@ -20362,6 +20369,7 @@ routes = [
   { name = "antecedent.joint_law_propagation.propagate_spread", stage = "evaluate", status = "supported", claim = "none" },
   { name = "antecedent.python.joint_law_propagation.spread", stage = "evaluate", status = "supported", claim = "none" },
   { name = "antecedent.horizon_composition.horizon_composition_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { name = "antecedent.horizon_composition.compose_horizons_with", stage = "evaluate", status = "supported", claim = "none" },
 ]
 fixtures = [
   { id = "joint_law.composed_spread_aligned_functional.enumerated_rows.positive", role = "positive", intent = "Composed nonlinear rows match the ten-row enumerated joint law (variance 0.64 * 10/9) and the rotated-pairing control differs.", evidence_test = "crates/antecedent-stats/src/joint_law/tests.rs", evidence_assertion = "composed_nonlinear_rows_match_the_enumerated_joint_law" },
@@ -24997,17 +25005,7 @@ stage = "evaluate"
 status = "supported"
 claim = "point_only"
 
-[[record.routes]]
-name = "antecedent.PreparedZTransport.estimate_independent_components"
-stage = "evaluate"
-status = "supported"
-claim = "point_only"
 
-[[record.routes]]
-name = "antecedent.PreparedZTransport.estimate_intervention_factorized_components"
-stage = "evaluate"
-status = "supported"
-claim = "point_only"
 
 [[record.routes]]
 name = "antecedent.analysis.kernel_programs.z_transport.compile_z_transport"
@@ -25033,17 +25031,7 @@ stage = "evaluate"
 status = "supported"
 claim = "point_only"
 
-[[record.routes]]
-name = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_independent_components"
-stage = "evaluate"
-status = "supported"
-claim = "point_only"
 
-[[record.routes]]
-name = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_intervention_factorized_components"
-stage = "evaluate"
-status = "supported"
-claim = "point_only"
 
 [[record.fixtures]]
 id = "transport.single_source_z_transport.enumerated_surrogate_law.truth"
@@ -25066,12 +25054,6 @@ intent = "Two single-source formulas in disconnected components of W -> Z, X -> 
 evidence_test = "crates/antecedent/src/analysis/z_transport.rs"
 evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect"
 
-[[record.fixtures]]
-id = "transport.single_source_z_transport.factorized_components.truth"
-role = "truth"
-intent = "Two single-source factors of one connected graph W -> Z, X -> Y, W <-> X combine under the intervention into the joint target law and contrast enumerated from the structural model; the disconnected-component entry refuses them."
-evidence_test = "crates/antecedent/src/analysis/z_transport.rs"
-evidence_assertion = "connected_complementary_sources_execute_the_enumerated_joint_target_effect"
 
 [[record.fixtures]]
 id = "transport.single_source_z_transport.dual_environment_catalog.positive"
@@ -27251,4 +27233,68 @@ fixtures = [
   { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live HierarchicalStopping publisher against an independent known answer under its declared model." },
   { id = "choice_inference.hierarchical_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for HierarchicalStopping." },
   { id = "choice_inference.hierarchical_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact HierarchicalStopping result with an independently replayed artifact, including the request and contract identity." },
+]
+
+[[record]]
+id = "transport.z_transport.independent_components"
+capability = "transport.z_transport.independent_components"
+status = "not_supported"
+consumer_question = "What is the joint target outcome law for two separately checked z-transport factors?"
+theorem = "Product distribution when the component outcome and treatment sets lie in disconnected graph components. The input laws remain scoped to their own checked source and target contracts."
+reference = "provenance/transport.single_source_z_transport.toml"
+guarantee = "exact_joint_target_product_under_checked_factorization"
+graph_class = "A common finite discrete selection ADMG with the appropriate checked separation."
+population_semantics = "A common target and two distinct source populations under compatible interventions."
+evidence_family = "Exact finite laws and a separately specified joint truth. Synthetic performance remains owed."
+provider = "Rust z-transport composition."
+estimand = "Product distribution when the component outcome and treatment sets lie in disconnected graph components."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["both checked formulas and their input laws", "treatment requests", "atom limit"]
+wire_changes = ["Live joint results carry their publication unit."]
+compatibility = "The prepared compatibility method and compiled method share the same gate."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "z_transport_estimate.independent_components", when = "The exact joint product lacks current scientific evidence." }]
+routes = [
+  { name = "antecedent.PreparedZTransport.estimate_independent_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_independent_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.z_transport.independent_components.truth", role = "truth", intent = "Compare the joint result with the independently enumerated target law.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect", shared_evidence = true },
+  { id = "transport.z_transport.independent_components.positive", role = "positive", intent = "Evaluate the joint product for two compatible, checked sources.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect", shared_evidence = true },
+  { id = "transport.z_transport.independent_components.negative", role = "negative", intent = "Refuse an invalid request before publishing a joint result.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.z_transport.intervention_factorized_components"
+capability = "transport.z_transport.intervention_factorized_components"
+status = "not_supported"
+consumer_question = "What is the joint target outcome law for two separately checked z-transport factors?"
+theorem = "Product distribution when intervened outcomes m-separate conditional on the union of treatments. The input laws remain scoped to their own checked source and target contracts."
+reference = "provenance/transport.single_source_z_transport.toml"
+guarantee = "exact_joint_target_product_under_checked_factorization"
+graph_class = "A common finite discrete selection ADMG with the appropriate checked separation."
+population_semantics = "A common target and two distinct source populations under compatible interventions."
+evidence_family = "Exact finite laws and a separately specified joint truth. Synthetic performance remains owed."
+provider = "Rust z-transport composition."
+estimand = "Product distribution when intervened outcomes m-separate conditional on the union of treatments."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["both checked formulas and their input laws", "treatment requests", "atom limit"]
+wire_changes = ["Live joint results carry their publication unit."]
+compatibility = "The prepared compatibility method and compiled method share the same gate."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "z_transport_estimate.intervention_factorized_components", when = "The exact joint product lacks current scientific evidence." }]
+routes = [
+  { name = "antecedent.PreparedZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.z_transport.intervention_factorized_components.truth", role = "truth", intent = "Compare the joint result with the independently enumerated target law.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "connected_complementary_sources_execute_the_enumerated_joint_target_effect", shared_evidence = true },
+  { id = "transport.z_transport.intervention_factorized_components.positive", role = "positive", intent = "Evaluate the joint product for two compatible, checked sources.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "connected_complementary_sources_execute_the_enumerated_joint_target_effect", shared_evidence = true },
+  { id = "transport.z_transport.intervention_factorized_components.negative", role = "negative", intent = "Refuse an invalid request before publishing a joint result.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "factorized_components_refuse_a_factor_that_omits_an_ancestral_treatment", shared_evidence = true },
 ]

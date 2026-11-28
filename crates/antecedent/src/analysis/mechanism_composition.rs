@@ -90,6 +90,7 @@ pub use antecedent_io::mechanism_composition_artifact::{
 };
 
 use super::StudyBuilder;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The refusals of a composition request: every defect found, each with a
 /// registered reason code, a namespaced `mechanism_composition.*` detail, the
@@ -158,6 +159,27 @@ impl From<MechanismCompositionRefusal> for IoError {
     fn from(refusal: MechanismCompositionRefusal) -> Self {
         Self::Refused { code: refusal.code(), message: refusal.to_string() }
     }
+}
+
+fn publish_mechanism<T>(
+    ctx: Option<&ExecutionContext>,
+    entry: &'static str,
+    compute: impl FnOnce() -> Result<T, MechanismCompositionRefusal>,
+) -> Result<T, MechanismCompositionRefusal> {
+    let publication = begin_publication(
+        ctx,
+        &SupportKey::Unit(UnitId::new("mechanism_composition.acyclic_joint_model")),
+        entry,
+    )
+    .map_err(|refusal| {
+        MechanismCompositionRefusal::of(
+            refusal.code(),
+            "compose",
+            antecedent_core::reason_details::mechanism_composition::PUBLICATION_NOT_SUPPORTED,
+            refusal.to_string(),
+        )
+    })?;
+    publication.finish(compute())
 }
 
 impl From<MechanismCompositionRefusal> for crate::CausalError {
@@ -701,8 +723,14 @@ impl PreparedMechanismComposition {
         contrast: &MeanContrast,
         level: f64,
     ) -> Result<FirstOrderInterval, MechanismCompositionRefusal> {
-        let uncertainty = self.mean_contrast_uncertainty(contrast)?;
-        FirstOrderInterval::wald(uncertainty.point, uncertainty.variance, level)
+        publish_mechanism(
+            None,
+            "antecedent.mechanism_composition.PreparedMechanismComposition.interval",
+            || {
+                let uncertainty = self.contrast_uncertainty(contrast)?;
+                FirstOrderInterval::wald(uncertainty.point, uncertainty.variance, level)
+            },
+        )
     }
 
     /// Variables whose mechanism was fitted in another population or regime and
@@ -746,7 +774,11 @@ impl PreparedMechanismComposition {
         &self,
         interventions: &[(&str, f64)],
     ) -> Result<JointGaussian, MechanismCompositionRefusal> {
-        self.gaussian()?.law(interventions).map_err(model_refusal)
+        publish_mechanism(
+            None,
+            "antecedent.mechanism_composition.PreparedMechanismComposition.intervention_law",
+            || self.gaussian()?.law(interventions).map_err(model_refusal),
+        )
     }
 
     /// `sum_k weight_k * E[outcome | do(arm_k)]`, exact given the declared
@@ -758,7 +790,11 @@ impl PreparedMechanismComposition {
         &self,
         contrast: &MeanContrast,
     ) -> Result<f64, MechanismCompositionRefusal> {
-        self.gaussian()?.mean_contrast(contrast).map_err(model_refusal)
+        publish_mechanism(
+            None,
+            "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast",
+            || self.gaussian()?.mean_contrast(contrast).map_err(model_refusal),
+        )
     }
 
     /// The first-order delta-method variance of a contrast of interventional
@@ -771,6 +807,17 @@ impl PreparedMechanismComposition {
     /// the fit did not report, an assembled law that is not positive
     /// semidefinite, and the errors of [`Self::mean_contrast`].
     pub fn mean_contrast_uncertainty(
+        &self,
+        contrast: &MeanContrast,
+    ) -> Result<FunctionalUncertainty, MechanismCompositionRefusal> {
+        publish_mechanism(
+            None,
+            "antecedent.mechanism_composition.PreparedMechanismComposition.mean_contrast_uncertainty",
+            || self.contrast_uncertainty(contrast),
+        )
+    }
+
+    fn contrast_uncertainty(
         &self,
         contrast: &MeanContrast,
     ) -> Result<FunctionalUncertainty, MechanismCompositionRefusal> {
@@ -806,7 +853,11 @@ impl PreparedMechanismComposition {
         ctx: &ExecutionContext,
     ) -> Result<SampleTable, MechanismCompositionRefusal> {
         check_cancelled(ctx)?;
-        self.gaussian()?.sample(interventions, n_rows, ctx).map_err(model_refusal)
+        publish_mechanism(
+            Some(ctx),
+            "antecedent.mechanism_composition.PreparedMechanismComposition.sample",
+            || self.gaussian()?.sample(interventions, n_rows, ctx).map_err(model_refusal),
+        )
     }
 
     /// The exact finite joint law under `do(interventions)` by truncated
@@ -821,7 +872,11 @@ impl PreparedMechanismComposition {
         ctx: &ExecutionContext,
     ) -> Result<FiniteLaw, MechanismCompositionRefusal> {
         check_cancelled(ctx)?;
-        self.finite()?.law(interventions, ctx).map_err(model_refusal)
+        publish_mechanism(
+            Some(ctx),
+            "antecedent.mechanism_composition.PreparedMechanismComposition.finite_law",
+            || self.finite()?.law(interventions, ctx).map_err(model_refusal),
+        )
     }
 
     /// Replace the mechanisms named by `refits` with their refits and
@@ -917,14 +972,20 @@ impl PreparedMechanismComposition {
         ctx: &ExecutionContext,
     ) -> Result<MechanismCompositionExport, MechanismCompositionRefusal> {
         check_cancelled(ctx)?;
-        let wire = MechanismCompositionArtifactWire::seal(&self.spec, query, ctx)
-            .map_err(artifact_refusal)?;
-        let bytes = wire.export().map_err(artifact_refusal)?;
-        Ok(MechanismCompositionExport {
-            bytes,
-            premises_digest: wire.premises_digest.clone(),
-            result: wire.result,
-        })
+        publish_mechanism(
+            Some(ctx),
+            "antecedent.mechanism_composition.PreparedMechanismComposition.export",
+            || {
+                let wire = MechanismCompositionArtifactWire::seal(&self.spec, query, ctx)
+                    .map_err(artifact_refusal)?;
+                let bytes = wire.export().map_err(artifact_refusal)?;
+                Ok(MechanismCompositionExport {
+                    bytes,
+                    premises_digest: wire.premises_digest.clone(),
+                    result: wire.result,
+                })
+            },
+        )
     }
 }
 

@@ -1251,6 +1251,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "joint_law_propagation.no_interval_construction",
     "joint_law_propagation.no_posterior_for_fixed_law_inputs",
     "joint_law_propagation.nonlinear_needs_aligned_joint_law",
+    "joint_law_propagation.publication_not_supported",
     "joint_law_propagation.shared_evidence_declared_independent",
     "joint_law_propagation.spread_needs_supported_dependence",
     "joint_law_propagation.structure_not_verified",
@@ -1473,6 +1474,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "mechanism_composition.provenance_declared_mechanism_unacknowledged",
     "mechanism_composition.provenance_missing_artifact",
     "mechanism_composition.provenance_missing_evidence",
+    "mechanism_composition.publication_not_supported",
     "mechanism_composition.quantity_conditioned_event",
     "mechanism_composition.quantity_conditioning_mismatch",
     "mechanism_composition.quantity_functional_mismatch",
@@ -3168,6 +3170,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "z_transport_estimate.components_not_independent",
     "z_transport_estimate.cross_source_interval_not_supported",
     "z_transport_estimate.empirical_counts_required",
+    "z_transport_estimate.independent_components",
+    "z_transport_estimate.intervention_factorized_components",
     "z_transport_estimate.invalid_independent_component_law",
     "z_transport_estimate.physical_plan_program_mismatch",
 ];
@@ -4419,6 +4423,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("joint_law_propagation.no_interval_construction", &["uncertainty_representation_insufficient"]),
     ("joint_law_propagation.no_posterior_for_fixed_law_inputs", &["uncertainty_representation_insufficient"]),
     ("joint_law_propagation.nonlinear_needs_aligned_joint_law", &["joint_law_required"]),
+    ("joint_law_propagation.publication_not_supported", &["not_supported"]),
     ("joint_law_propagation.shared_evidence_declared_independent", &["evidence_double_counted"]),
     ("joint_law_propagation.spread_needs_supported_dependence", &["uncertainty_representation_insufficient"]),
     ("joint_law_propagation.structure_not_verified", &["route_not_supported"]),
@@ -4641,6 +4646,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("mechanism_composition.provenance_declared_mechanism_unacknowledged", &["mechanism_composition_incoherent"]),
     ("mechanism_composition.provenance_missing_artifact", &["mechanism_composition_incoherent"]),
     ("mechanism_composition.provenance_missing_evidence", &["mechanism_composition_incoherent"]),
+    ("mechanism_composition.publication_not_supported", &["not_supported"]),
     ("mechanism_composition.quantity_conditioned_event", &["quantity_semantics_mismatch"]),
     ("mechanism_composition.quantity_conditioning_mismatch", &["quantity_semantics_mismatch"]),
     ("mechanism_composition.quantity_functional_mismatch", &["quantity_semantics_mismatch"]),
@@ -6336,6 +6342,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("z_transport_estimate.components_not_independent", &["transport_not_certified"]),
     ("z_transport_estimate.cross_source_interval_not_supported", &["route_not_supported"]),
     ("z_transport_estimate.empirical_counts_required", &["transport_missing_provider"]),
+    ("z_transport_estimate.independent_components", &["not_supported"]),
+    ("z_transport_estimate.intervention_factorized_components", &["not_supported"]),
     ("z_transport_estimate.invalid_independent_component_law", &["invalid_argument"]),
     ("z_transport_estimate.physical_plan_program_mismatch", &["invalid_argument"]),
 ];
@@ -9233,6 +9241,8 @@ pub mod joint_law_propagation {
     pub const NO_POSTERIOR_FOR_FIXED_LAW_INPUTS: &str = "joint_law_propagation.no_posterior_for_fixed_law_inputs";
     /// Detail `joint_law_propagation.nonlinear_needs_aligned_joint_law`.
     pub const NONLINEAR_NEEDS_ALIGNED_JOINT_LAW: &str = "joint_law_propagation.nonlinear_needs_aligned_joint_law";
+    /// Detail `joint_law_propagation.publication_not_supported`.
+    pub const PUBLICATION_NOT_SUPPORTED: &str = "joint_law_propagation.publication_not_supported";
     /// Detail `joint_law_propagation.shared_evidence_declared_independent`.
     pub const SHARED_EVIDENCE_DECLARED_INDEPENDENT: &str = "joint_law_propagation.shared_evidence_declared_independent";
     /// Detail `joint_law_propagation.spread_needs_supported_dependence`.
@@ -9749,6 +9759,8 @@ pub mod mechanism_composition {
     pub const PROVENANCE_MISSING_ARTIFACT: &str = "mechanism_composition.provenance_missing_artifact";
     /// Detail `mechanism_composition.provenance_missing_evidence`.
     pub const PROVENANCE_MISSING_EVIDENCE: &str = "mechanism_composition.provenance_missing_evidence";
+    /// Detail `mechanism_composition.publication_not_supported`.
+    pub const PUBLICATION_NOT_SUPPORTED: &str = "mechanism_composition.publication_not_supported";
     /// Detail `mechanism_composition.quantity_conditioned_event`.
     pub const QUANTITY_CONDITIONED_EVENT: &str = "mechanism_composition.quantity_conditioned_event";
     /// Detail `mechanism_composition.quantity_conditioning_mismatch`.
@@ -13587,6 +13599,10 @@ pub mod z_transport_estimate {
     pub const CROSS_SOURCE_INTERVAL_NOT_SUPPORTED: &str = "z_transport_estimate.cross_source_interval_not_supported";
     /// Detail `z_transport_estimate.empirical_counts_required`.
     pub const EMPIRICAL_COUNTS_REQUIRED: &str = "z_transport_estimate.empirical_counts_required";
+    /// Detail `z_transport_estimate.independent_components`.
+    pub const INDEPENDENT_COMPONENTS: &str = "z_transport_estimate.independent_components";
+    /// Detail `z_transport_estimate.intervention_factorized_components`.
+    pub const INTERVENTION_FACTORIZED_COMPONENTS: &str = "z_transport_estimate.intervention_factorized_components";
     /// Detail `z_transport_estimate.invalid_independent_component_law`.
     pub const INVALID_INDEPENDENT_COMPONENT_LAW: &str = "z_transport_estimate.invalid_independent_component_law";
     /// Detail `z_transport_estimate.physical_plan_program_mismatch`.

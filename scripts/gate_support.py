@@ -915,6 +915,54 @@ PROGRAM_FAMILIES_SOURCE = "crates/antecedent/src/analysis/lowering/program_famil
 STRING_ROUTE_VARIANTS = {"CyclicFamily", "ExperimentPlanning", "PropagationChain"}
 
 
+def _literal_publication_match(code: str, syntax: str) -> set[str] | None:
+    """Read a finite match whose arms return literal standalone publication gates."""
+    gate = re.compile(
+        r'\s*(?:\w+::)*begin_publication\(\s*(?:None|Some\(\w+\))\s*,\s*'
+        r'&(?:\w+::)*SupportKey::Unit\(\s*(?:\w+::)*UnitId::new\(\s*'
+        r'"([\w.]+)"\s*,?\s*\)\s*,?\s*\)\s*,\s*"[\w.:]+"\s*,?\s*\)\s*'
+    )
+    units = set()
+    arm_start = resume = 0
+    arrow = None
+    for token in re.finditer(r"=>|[(){}\[\],]", syntax):
+        position = token.start()
+        if position < resume:
+            continue
+        value = token[0]
+        if value in {"(", "{", "["}:
+            # Skip delimiters inside the arm pattern or its gate arguments.
+            resume = test_evidence._match_bracket(syntax, position) + 1
+            if value == "{" and arrow is not None and not syntax[arrow:position].strip():
+                literal = gate.fullmatch(code[position + 1:resume - 1])
+                if literal is None:
+                    return None
+                units.add(literal[1])
+                arrow = None
+                remainder = syntax[resume:].lstrip()
+                if remainder.startswith(","):
+                    resume = len(syntax) - len(remainder) + 1
+                arm_start = resume
+        elif value == "=>":
+            if arrow is not None:
+                return None
+            arrow = token.end()
+        elif value == ",":
+            if arrow is None or (literal := gate.fullmatch(code[arrow:position])) is None:
+                return None
+            units.add(literal[1])
+            arrow = None
+            arm_start = resume = token.end()
+    if arrow is not None:
+        literal = gate.fullmatch(code[arrow:])
+        if literal is None:
+            return None
+        units.add(literal[1])
+    elif syntax[arm_start:].strip():
+        return None
+    return units or None
+
+
 def standalone_capability_publishers(root: Path, *, problems: list[str] | None = None) -> set[str]:
     """Find static unit owners actually used at a standalone Rust publication boundary."""
     files = []
@@ -940,6 +988,23 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
             if item.kind != "fn" or any(attr.startswith("#[test") for attr in item.attrs):
                 continue
             body = masked.code[slice(*item.body)]
+            syntax = masked.skeleton[slice(*item.body)]
+            for match in re.finditer(r'\blet\s+(\w+)\s*=\s*match\s+&?\w+\s*(\{)', syntax):
+                opening = match.start(2)
+                closing = test_evidence._match_bracket(syntax, opening)
+                arms = body[opening + 1:closing]
+                if (not re.search(r'\bbegin_publication\s*\(', syntax[opening + 1:closing])
+                        or not re.search(r'\b' + re.escape(match[1]) + r'\s*\.\s*finish\(',
+                                         syntax[closing + 1:])):
+                    continue
+                units = _literal_publication_match(arms, syntax[opening + 1:closing])
+                if units is not None:
+                    found.update(units)
+                    continue
+                problem = f"{path.relative_to(root)}::{item.name}: unresolved standalone publication match"
+                if problems is None:
+                    raise ValueError(problem)
+                problems.append(problem)
             for match in re.finditer(
                 r'\blet\s+(\w+)\s*=\s*(?:match\s+)?(?:\w+::)*(?:begin_publication|when_supported)\s*\('
                 r'[^;]*?\bSupportKey::Unit\(\s*' + owner + r'\s*,?\s*\)',

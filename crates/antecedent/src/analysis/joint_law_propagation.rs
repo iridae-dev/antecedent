@@ -57,6 +57,8 @@ use antecedent_stats::{
     DecisionVerdict, NORMAL_APPROXIMATION_CONSTRUCTION, normal_interval_candidate,
 };
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
 /// The refusals of a propagation request: each with a registered reason code,
 /// a namespaced `joint_law_propagation.*` detail, the offending subject and a
 /// remedy that names the dependence information that would support it.
@@ -701,8 +703,96 @@ pub fn propagate(
     numbers: PropagationRequestWire,
     ctx: &ExecutionContext,
 ) -> Result<PropagationClaim, Refusal> {
+    use PropagationRequestWire as Wire;
+
+    let spread = declared.reading == RequestedReading::Spread;
+    let transported = declared.operation == PropagationOperation::TransportedComposition;
+    let publication = match &numbers {
+        Wire::LinearCombination { .. } | Wire::AlignedLinearCombination { .. }
+            if transported && spread =>
+        {
+            begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("joint_law.composed_spread_transported")),
+                "antecedent.joint_law_propagation.propagate_transported_spread",
+            )
+        }
+        Wire::LinearCombination { .. }
+        | Wire::AlignedLinearCombination { .. }
+        | Wire::AlignedFunctional { .. }
+            if transported =>
+        {
+            begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("joint_law.transported_composition")),
+                "antecedent.joint_law_propagation.propagate_transported",
+            )
+        }
+        Wire::LinearCombination { .. } if spread => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.composed_spread_linear")),
+            "antecedent.joint_law_propagation.propagate_linear_moments_spread",
+        ),
+        Wire::AlignedLinearCombination { .. } if spread => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.composed_spread_linear")),
+            "antecedent.joint_law_propagation.propagate_aligned_linear_spread",
+        ),
+        Wire::LinearCombination { .. } | Wire::AlignedLinearCombination { .. } => {
+            begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("joint_law.linear_moment_propagation")),
+                "antecedent.joint_law_propagation.propagate",
+            )
+        }
+        Wire::AlignedFunctional { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.aligned_nonlinear_functional")),
+            "antecedent.joint_law_propagation.propagate_aligned_functional",
+        ),
+        Wire::AlignedFunctionalSpread { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.composed_spread_aligned_functional")),
+            "antecedent.joint_law_propagation.propagate_spread",
+        ),
+        Wire::AlignedExceedance { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.composed_exceedance")),
+            "antecedent.joint_law_propagation.propagate_composed_exceedance",
+        ),
+        Wire::MixtureExceedance { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.composed_exceedance")),
+            "antecedent.joint_law_propagation.propagate_mixture_exceedance",
+        ),
+        Wire::Mixture { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.known_weight_mixture")),
+            "antecedent.joint_law_propagation.propagate_mixture",
+        ),
+        Wire::FrechetEnvelope { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.dependence_envelope")),
+            "antecedent.joint_law_propagation.propagate_dependence_envelope",
+        ),
+        Wire::CorrelationRange { .. } | Wire::PooledCorrelationRange { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("joint_law.dependence_envelope")),
+            "antecedent.joint_law_propagation.propagate_correlation_range",
+        ),
+    }
+    .map_err(|refusal| Refusal::one(publication_refusal(refusal)))?;
     let artifact = JointLawPropagationArtifactWire::seal(declared, numbers, ctx)?;
-    Ok(PropagationClaim { declared: declared.clone(), artifact })
+    publication.finish(Ok(PropagationClaim { declared: declared.clone(), artifact }))
+}
+
+pub(super) fn publication_refusal(refusal: antecedent_core::NotSupported) -> ExternalRefusal {
+    ExternalRefusal::new(
+        refusal.code(),
+        JOINT_LAW_STAGE,
+        antecedent_core::reason_details::joint_law_propagation::PUBLICATION_NOT_SUPPORTED,
+    )
+    .with_offending(refusal.to_string())
 }
 
 fn paired(x: &PropagationDraws, y: &PropagationDraws) -> Result<(), Refusal> {

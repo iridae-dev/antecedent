@@ -32,6 +32,9 @@ use antecedent_estimate::{
 };
 use antecedent_stats::{DrawSpread, aligned_linear_draws, aligned_map_draws, draw_spread};
 
+use super::joint_law_propagation::publication_refusal;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
 /// The draws of one dose's cells across the horizons of a temporal response, one column per
 /// horizon, row `r` of every column belonging to the same joint realization.
 #[derive(Clone, Debug, PartialEq)]
@@ -204,6 +207,24 @@ pub fn compose_horizons(
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<ComposedHorizons, ExternalRefusal> {
+    let publication = begin_publication(
+        None,
+        &SupportKey::Unit(UnitId::new("joint_law.composed_spread_linear")),
+        "antecedent.horizon_composition.compose_horizons",
+    )
+    .map_err(publication_refusal)?;
+    publication.finish(compose_linear_horizons(draws, coefficients, operation))
+}
+
+#[allow(
+    clippy::result_large_err,
+    reason = "a refusal is the cold path of a once-per-call check; boxing the error would not pay"
+)]
+fn compose_linear_horizons(
+    draws: &HorizonDraws,
+    coefficients: &[f64],
+    operation: PropagationOperation,
+) -> Result<ComposedHorizons, ExternalRefusal> {
     if coefficients.len() != draws.horizons.len() {
         return Err(refuse(
             antecedent_core::reason_code!("invalid_argument"),
@@ -314,14 +335,12 @@ pub fn horizon_composition_interval(
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<HorizonCompositionInterval, ExternalRefusal> {
-    let publication = crate::support::unit::begin_publication(
+    let publication = begin_publication(
         None,
-        &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-            "joint_law.composed_spread_aligned_functional",
-        )),
+        &SupportKey::Unit(UnitId::new("joint_law.composed_spread_aligned_functional")),
         "antecedent.horizon_composition.horizon_composition_interval",
     )
-    .map_err(|refusal| ExternalRefusal::new(refusal.code(), JOINT_LAW_STAGE, refusal.detail))?;
+    .map_err(publication_refusal)?;
     if operation.class() == antecedent_contract::PropagationClass::Nonlinear {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
@@ -332,7 +351,7 @@ pub fn horizon_composition_interval(
         ));
     }
     let draws = horizon_draws(response, dose_index)?;
-    let composed = compose_horizons(&draws, coefficients, operation)?;
+    let composed = compose_linear_horizons(&draws, coefficients, operation)?;
     let unreadable = || {
         refuse(
             antecedent_core::reason_code!("invalid_argument"),
@@ -466,6 +485,12 @@ pub fn compose_horizons_with(
     map: &dyn Fn(&[f64]) -> f64,
     ctx: &ExecutionContext,
 ) -> Result<ComposedHorizons, ExternalRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("joint_law.composed_spread_aligned_functional")),
+        "antecedent.horizon_composition.compose_horizons_with",
+    )
+    .map_err(publication_refusal)?;
     if operation.class() != antecedent_contract::PropagationClass::Nonlinear {
         return Err(refuse(
             antecedent_core::reason_code!("option_not_applicable"),
@@ -499,13 +524,13 @@ pub fn compose_horizons_with(
             "compose at least two joint realizations",
         )
     })?;
-    Ok(ComposedHorizons {
+    publication.finish(Ok(ComposedHorizons {
         plan,
         coordinate,
         draws: composed,
         spread,
         label: UNCALIBRATED_SPREAD_LABEL,
-    })
+    }))
 }
 
 /// The point surface of a response.

@@ -1600,6 +1600,7 @@ class joint_law_propagation:  # noqa: N801
     NONLINEAR_NEEDS_ALIGNED_JOINT_LAW: Final = (
         "joint_law_propagation.nonlinear_needs_aligned_joint_law"
     )
+    PUBLICATION_NOT_SUPPORTED: Final = "joint_law_propagation.publication_not_supported"
     SHARED_EVIDENCE_DECLARED_INDEPENDENT: Final = (
         "joint_law_propagation.shared_evidence_declared_independent"
     )
@@ -1910,6 +1911,7 @@ class mechanism_composition:  # noqa: N801
     )
     PROVENANCE_MISSING_ARTIFACT: Final = "mechanism_composition.provenance_missing_artifact"
     PROVENANCE_MISSING_EVIDENCE: Final = "mechanism_composition.provenance_missing_evidence"
+    PUBLICATION_NOT_SUPPORTED: Final = "mechanism_composition.publication_not_supported"
     QUANTITY_CONDITIONED_EVENT: Final = "mechanism_composition.quantity_conditioned_event"
     QUANTITY_CONDITIONING_MISMATCH: Final = "mechanism_composition.quantity_conditioning_mismatch"
     QUANTITY_FUNCTIONAL_MISMATCH: Final = "mechanism_composition.quantity_functional_mismatch"
@@ -4041,6 +4043,10 @@ class z_transport_estimate:  # noqa: N801
         "z_transport_estimate.cross_source_interval_not_supported"
     )
     EMPIRICAL_COUNTS_REQUIRED: Final = "z_transport_estimate.empirical_counts_required"
+    INDEPENDENT_COMPONENTS: Final = "z_transport_estimate.independent_components"
+    INTERVENTION_FACTORIZED_COMPONENTS: Final = (
+        "z_transport_estimate.intervention_factorized_components"
+    )
     INVALID_INDEPENDENT_COMPONENT_LAW: Final = (
         "z_transport_estimate.invalid_independent_component_law"
     )
@@ -5293,6 +5299,7 @@ ALL: Final[tuple[str, ...]] = (
     "joint_law_propagation.no_interval_construction",
     "joint_law_propagation.no_posterior_for_fixed_law_inputs",
     "joint_law_propagation.nonlinear_needs_aligned_joint_law",
+    "joint_law_propagation.publication_not_supported",
     "joint_law_propagation.shared_evidence_declared_independent",
     "joint_law_propagation.spread_needs_supported_dependence",
     "joint_law_propagation.structure_not_verified",
@@ -5515,6 +5522,7 @@ ALL: Final[tuple[str, ...]] = (
     "mechanism_composition.provenance_declared_mechanism_unacknowledged",
     "mechanism_composition.provenance_missing_artifact",
     "mechanism_composition.provenance_missing_evidence",
+    "mechanism_composition.publication_not_supported",
     "mechanism_composition.quantity_conditioned_event",
     "mechanism_composition.quantity_conditioning_mismatch",
     "mechanism_composition.quantity_functional_mismatch",
@@ -7210,6 +7218,8 @@ ALL: Final[tuple[str, ...]] = (
     "z_transport_estimate.components_not_independent",
     "z_transport_estimate.cross_source_interval_not_supported",
     "z_transport_estimate.empirical_counts_required",
+    "z_transport_estimate.independent_components",
+    "z_transport_estimate.intervention_factorized_components",
     "z_transport_estimate.invalid_independent_component_law",
     "z_transport_estimate.physical_plan_program_mismatch",
 )
@@ -8474,6 +8484,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
         "uncertainty_representation_insufficient",
     ),
     "joint_law_propagation.nonlinear_needs_aligned_joint_law": ("joint_law_required",),
+    "joint_law_propagation.publication_not_supported": ("not_supported",),
     "joint_law_propagation.shared_evidence_declared_independent": ("evidence_double_counted",),
     "joint_law_propagation.spread_needs_supported_dependence": (
         "uncertainty_representation_insufficient",
@@ -8712,6 +8723,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     ),
     "mechanism_composition.provenance_missing_artifact": ("mechanism_composition_incoherent",),
     "mechanism_composition.provenance_missing_evidence": ("mechanism_composition_incoherent",),
+    "mechanism_composition.publication_not_supported": ("not_supported",),
     "mechanism_composition.quantity_conditioned_event": ("quantity_semantics_mismatch",),
     "mechanism_composition.quantity_conditioning_mismatch": ("quantity_semantics_mismatch",),
     "mechanism_composition.quantity_functional_mismatch": ("quantity_semantics_mismatch",),
@@ -10488,6 +10500,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "z_transport_estimate.components_not_independent": ("transport_not_certified",),
     "z_transport_estimate.cross_source_interval_not_supported": ("route_not_supported",),
     "z_transport_estimate.empirical_counts_required": ("transport_missing_provider",),
+    "z_transport_estimate.independent_components": ("not_supported",),
+    "z_transport_estimate.intervention_factorized_components": ("not_supported",),
     "z_transport_estimate.invalid_independent_component_law": ("invalid_argument",),
     "z_transport_estimate.physical_plan_program_mismatch": ("invalid_argument",),
 }

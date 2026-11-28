@@ -7158,6 +7158,12 @@ codes = ["joint_law_required"]
 meaning = "A product, nonlinear functional or chained transformation is requested over inputs declared independent."
 
 [[detail]]
+id = "joint_law_propagation.publication_not_supported"
+family = "joint_law_propagation"
+codes = ["not_supported"]
+meaning = "The owning unit lacks the evidence required to return this joint-law product."
+
+[[detail]]
 id = "joint_law_propagation.shared_evidence_declared_independent"
 family = "joint_law_propagation"
 codes = ["evidence_double_counted"]
@@ -8488,6 +8494,12 @@ id = "mechanism_composition.regime_undeclared_invariance"
 family = "mechanism_composition"
 codes = ["quantity_semantics_mismatch"]
 meaning = "A mechanism fitted in another regime has no declared invariance."
+
+[[detail]]
+id = "mechanism_composition.publication_not_supported"
+family = "mechanism_composition"
+codes = ["not_supported"]
+meaning = "The owning unit lacks the evidence required to return this mechanism composition product."
 
 [[detail]]
 id = "mechanism_composition.request_unsupported"
@@ -18987,3 +18999,15 @@ id = "batch_joint_family.evidence_owed"
 family = "batch_joint_family"
 codes = ["not_supported"]
 meaning = "The batch joint-inference product lacks its own current scientific evidence."
+
+[[detail]]
+id = "z_transport_estimate.independent_components"
+family = "z_transport_estimate"
+codes = ["not_supported"]
+meaning = "The exact two-source composition has outstanding scientific evidence."
+
+[[detail]]
+id = "z_transport_estimate.intervention_factorized_components"
+family = "z_transport_estimate"
+codes = ["not_supported"]
+meaning = "The exact two-source composition has outstanding scientific evidence."

@@ -29,6 +29,37 @@ def first_cell():
 
 
 class CompilerOwnedCapabilities(unittest.TestCase):
+    def test_publication_match_requires_a_literal_gate_in_every_arm(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "crates/antecedent/src/compose.rs"
+            source.parent.mkdir(parents=True)
+            source_text = (
+                'fn compose() {\n'
+                ' let publication = match &numbers {\n'
+                '   Wire::Point { .. } => begin_publication(None, &SupportKey::Unit('
+                'UnitId::new("compose.point")), "point"),\n'
+                '   Wire::Spread { .. } => begin_publication(Some(ctx), &SupportKey::Unit('
+                'UnitId::new("compose.spread")), "spread"),\n'
+                ' }?;\n'
+                ' let product = evaluate(numbers)?;\n'
+                ' publication.finish(Ok(product))\n'
+                '}\n'
+            )
+            source.write_text(source_text)
+            self.assertEqual(
+                gate_support.standalone_capability_publishers(root),
+                {"compose.point", "compose.spread"},
+            )
+            source.write_text(source_text.replace(
+                'UnitId::new("compose.spread")', 'unverified_owner',
+            ))
+            problems = []
+            self.assertFalse(gate_support.standalone_capability_publishers(root, problems=problems))
+            self.assertEqual(problems, [
+                "crates/antecedent/src/compose.rs::compose: unresolved standalone publication match",
+            ])
+
     def test_typed_native_publication_is_a_rust_product_with_both_debts(self):
         with TemporaryDirectory() as directory:
             root = Path(directory)
