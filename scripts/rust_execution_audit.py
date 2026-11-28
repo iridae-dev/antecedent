@@ -199,6 +199,61 @@ def _supplied_output(root: Path, body: str, source: str, owner: str) -> str | No
     return None
 
 
+def _supplied_preparation(root: Path, body: str, source: str, result: str) -> str | None:
+    """The exact returned handle retains the declaration, without running a kernel."""
+    imports = re.search(r"\buse\s+crate::analysis::supplied_terminal::\{([^}]+)\}", source)
+    if not imports or not {"lower", "TerminalSpec", "compiled_terminal"} <= {
+        name.strip() for name in imports[1].split(",")
+    }:
+        return None
+    if re.search(r"\b(?:fn|let)\s+lower\b|\bmacro_rules!\s+compiled_terminal\b", source):
+        return None
+    result_type = re.match(r"core::result::Result<antecedent::(?:\w+::)+(?P<leaf>\w+),", result)
+    if not result_type:
+        return None
+    owner = result_type["leaf"]
+    if not re.search(rf"\bcompiled_terminal!\s*\{{\s*(?:#\[[^\]]*\]\s*)*{owner}\s*\{{", source):
+        return None
+    lowering = re.search(r"\blet\s+lowered\s*=\s*lower\(\s*TerminalSpec\s*\{", body)
+    if (
+        not lowering
+        or len(re.findall(r"\blet\s+(?:mut\s+)?lowered\b", body)) != 1
+        or re.search(r"\breturn\b(?!\s+Err\s*\()", body)
+        or re.search(r"\b(?:execute|estimate|finish_publication|begin_publication)\w*\s*\(", body)
+        or _top_level_semicolons(body[:lowering.start()]) is None
+    ):
+        return None
+    compact = re.sub(r"\s+", "", body[lowering.start():])
+    split = _top_level_semicolons(compact)
+    if not split or len(split) != 1 or not compact[:split[0]].endswith(")?"):
+        return None
+    lower_call = compact[len("letlowered="):split[0] - 1]
+    tail = compact[split[0] + 1:]
+    if not (
+        _closed_call(lower_call, "lower")
+        and _closed_call(tail, "Ok")
+        and tail.startswith(f"Ok({owner}{{")
+        and re.search(r"(?:,|\{)lowered[,}]", tail)
+    ):
+        return None
+    from rust_execution_kernel_artifacts import _local_function
+
+    if _local_function(root, _SUPPLIED_TERMINAL, "lower") != (
+        "letsources:Arc<[EvidenceSourceRef]>=Arc::from([EvidenceSourceRef{role:spec.role,"
+        "digest:Some(spec.question)}]);lower_over(spec,sources)"
+    ):
+        return None
+    if not _local_function(root, _SUPPLIED_TERMINAL, "lower_over").endswith(
+        "Ok(Arc::new(StandaloneCompositionLoweredParts{cell:spec.cell,scientific,identification,"
+        "statistical,evidence,physical,claim:ClaimDemand{uncertainty:spec.reading.uncertainty(),"
+        "kind:spec.claim},}.finish(),))"
+    ):
+        return None
+    if _supplied_gate(root)[1]:
+        return "The compiler seals the supplied declaration into the returned terminal handle"
+    return None
+
+
 _INPUT_GATE = re.compile(
     r"\blet\s+(?P<receipt>[a-zA-Z_]\w*)\s*=\s*(?P<operand>[a-zA-Z_]\w*)\.gate\s*\("
 )
@@ -261,8 +316,21 @@ def _forward(body: str) -> str | None:
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_composition import classify_composition
     from rust_execution_consumers import classify_consumer
+    from rust_execution_cyclic import classify_cyclic
+    from rust_execution_declared_queries import classify_declared_query
+    from rust_execution_events import classify_event
+    from rust_execution_exact import classify_exact
+    from rust_execution_handle_gates import classify_handle_gate
     from rust_execution_joint_panel import classify_joint_panel
     from rust_execution_kernel_artifacts import classify_kernel_artifact
+    from rust_execution_kernel_preparation import classify_kernel_preparation
+    from rust_execution_prepared_families import classify_prepared_families
+    from rust_execution_recalculation import classify_recalculation
+    from rust_execution_sampling import classify_sampling
+    from rust_execution_smoothed_dose import classify_smoothed_dose
+    from rust_execution_temporal_transport import classify_temporal_transport
+    from rust_execution_tradeoff import classify_tradeoff
+    from rust_execution_transport_preparations import classify_transport_preparation
 
     if not functions:
         return {}
@@ -288,13 +356,50 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if body is None:
             continue
-        if "joint_panel" in definition.source:
-            panel = classify_joint_panel(root, fn, definition, body)
-            if panel is not None:
-                found[key] = panel
-                continue
+        if panel := classify_joint_panel(root, fn, definition, body):
+            found[key] = panel
+            continue
+        if prepared := classify_prepared_families(root, fn, definition, body):
+            found[key] = prepared
+            continue
+        if transport := classify_temporal_transport(root, fn, definition, body):
+            found[key] = transport
+            continue
+        if transport := classify_transport_preparation(root, index, fn, definition, body):
+            found[key] = transport
+            continue
         if kernel := classify_kernel_artifact(root, index, fn, definition, body):
             found[key] = kernel
+            continue
+        if preparation := classify_kernel_preparation(root, index, fn, definition, body):
+            found[key] = preparation
+            continue
+        if sampling := classify_sampling(root, fn, definition, body):
+            found[key] = sampling
+            continue
+        if smoothed := classify_smoothed_dose(root, fn, definition, body):
+            found[key] = smoothed
+            continue
+        if event := classify_event(root, fn, definition, body):
+            found[key] = event
+            continue
+        if exact := classify_exact(root, fn, definition, body):
+            found[key] = exact
+            continue
+        if handle_gate := classify_handle_gate(root, index, fn, definition, body):
+            found[key] = handle_gate
+            continue
+        if declared := classify_declared_query(root, index, fn, definition, body):
+            found[key] = declared
+            continue
+        if tradeoff := classify_tradeoff(root, index, fn, definition, body):
+            found[key] = tradeoff
+            continue
+        if cyclic := classify_cyclic(root, index, fn, definition, body):
+            found[key] = cyclic
+            continue
+        if recalc := classify_recalculation(root, fn, definition, body):
+            found[key] = recalc
             continue
         if composition := classify_composition(root, fn, definition, body):
             found[key] = composition
@@ -304,8 +409,11 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
         if not witness:
             syntax = source_text(definition.source)
             owner = fn.impl_owner or ""
-            witness = _gated_output(body, syntax, owner) or _supplied_output(root, body, syntax, owner)
-            disposition = "computed"
+            witness = _supplied_preparation(root, body, syntax, fn.ret)
+            disposition = "prepared"
+            if not witness:
+                witness = _gated_output(body, syntax, owner) or _supplied_output(root, body, syntax, owner)
+                disposition = "computed"
         if witness:
             found[key] = dict(source=definition.source, witness=witness, disposition=disposition)
         elif fn.owner and (target := _forward(body)):

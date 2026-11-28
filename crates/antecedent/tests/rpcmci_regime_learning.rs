@@ -126,6 +126,49 @@ fn stationary_series_declares_one_regime_and_short_counts_are_infeasible() {
 }
 
 #[test]
+fn weak_coefficient_break_prefers_one_regime_and_refuses_short_counts() {
+    const ROWS: usize = 172;
+    const CHANGE: usize = 111;
+    let mut rng = CausalRng::from_seed(8092);
+    let (x, mut y): (Vec<_>, Vec<_>) = (0..ROWS)
+        .map(|_| {
+            (
+                antecedent_kernels::rng::standard_normal(&mut rng),
+                antecedent_kernels::rng::standard_normal(&mut rng),
+            )
+        })
+        .unzip();
+    for t in 1..ROWS {
+        let slope = if t < CHANGE { 0.74 } else { 0.75 };
+        y[t] += slope * x[t - 1];
+    }
+    let data =
+        TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1).unwrap();
+    let params = DiscoverParams {
+        alpha: 0.05,
+        fdr: Some(antecedent::inference::FdrAdjustment::bh()),
+        ..params()
+    };
+    let options = RpcmciLearning {
+        starts: 4,
+        switch_penalty: 25.0,
+        ..RpcmciLearning::new(RegimeCountPolicy::Bic { max_regimes: 4 })
+    };
+    let spec = DiscoverySpec::rpcmci_learn(params, Some(62), options, "parcorr").unwrap();
+    let study =
+        Study::series(data).discovery(spec, vec![variable(0), variable(1)]).build().unwrap();
+    let execution = CompiledExecution::run(&study, &ExecutionContext::production(14, 1)).unwrap();
+    let discovered = result(&execution);
+    let report = discovered.learning.as_ref().unwrap();
+    assert_eq!(report.selected_count, 1);
+    assert_eq!(report.infeasible_counts, [3, 4]);
+    assert_eq!(discovered.assignments.regimes.len(), ROWS);
+    assert!(discovered.assignments.regimes.iter().all(|label| label.raw() == 0));
+    assert!(report.converged);
+    assert_eq!(report.graph_agreement, [None]);
+}
+
+#[test]
 fn portable_shared_series_replays_and_accepts_explicit_regimes() {
     use antecedent::GraphRef;
     use antecedent::analysis::composition::{

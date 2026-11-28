@@ -1,3 +1,7 @@
+# The facade publishers `choice_inference.pooled_stopping` and
+# `choice_inference.hierarchical_stopping` apply this decision rule to their
+# separately qualified posterior.
+
 # Algorithm provenance for adaptive_inference.decision_theoretic_stopping (see docs/adaptive-inference.md).
 
 feature_id = "adaptive_inference.decision_theoretic_stopping"

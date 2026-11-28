@@ -284,6 +284,35 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
         )
         self.assertEqual((assays, products, summary), ({"interval_95": "current"}, {}, "flagged"))
 
+    def test_source_declared_assay_earns_only_with_its_own_current_receipt(self):
+        declared = {"cov.trial": "exact_interval"}
+        cases = [(set(), set(), "owed"), ({"cov.trial"}, set(), "flagged"),
+                 ({"cov.trial"}, {"cov.trial"}, "current")]
+        for returned, current, expected in cases:
+            with self.subTest(expected=expected):
+                assays, products, summary = unit_index.performance_states(
+                    None, [], returned, current, True, source_assays=declared,
+                )
+                self.assertEqual(assays, {"cov.trial": expected})
+                self.assertEqual(products, {"exact_interval": {"assays": ["cov.trial"], "state": expected}})
+                self.assertEqual(summary, expected)
+
+    def test_migrated_assay_is_retained_as_history_for_its_old_unit(self):
+        original = ("capability", "transport.path.exact")
+        owner = ("capability", "transport.path.sampled")
+        historical = ["cov.interval"]
+        owners = {"cov.interval": owner}
+        eligible = unit_index.measurements_for_unit(historical, owners, original)
+        self.assertEqual(eligible, set())
+        self.assertEqual(historical, ["cov.interval"])
+        self.assertEqual(
+            unit_index.measurements_for_unit(historical, owners, owner), {"cov.interval"},
+        )
+        self.assertEqual(
+            unit_index.performance_states({}, list(eligible), eligible, eligible, True),
+            ({}, {}, "owed"),
+        )
+
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
             ("capability", "point"): {
@@ -520,7 +549,8 @@ class ExecutableLinkCurrency(unittest.TestCase):
         links = {"passes": {}, "records": {"cov.point": {"returned": [list(source)]}},
                  "unadmitted_records": []}
         with (
-            patch("evidence_residue.claim_sources", return_value={source: claim, migrated: claim}),
+            patch("evidence_residue.claim_sources",
+                  return_value={source: {**claim, "coverage_records": ["cov.point"]}, migrated: claim}),
             patch("evidence_residue.load_resolutions", return_value=[resolution]),
             patch("evidence_residue.resolution_problems", return_value=[]),
             patch("evidence_baseline.load", return_value={"items": []}),
@@ -538,6 +568,20 @@ class ExecutableLinkCurrency(unittest.TestCase):
 
 
 class CitedChecksAreRows(unittest.TestCase):
+    def test_temporal_modality_references_preserve_the_earlier_exact_cell(self):
+        key = "panel_temporal_effect_dag"
+        primary = dict(zip(unit_index.CELL_AXES,
+                           ("PulseEffect", "TemporalDag", "explicit", "Frequentist", "none"),
+                           strict=True))
+        expanded = {**primary, "query": "SustainedEffect", "structure": "accepted",
+                    "inference": "Bayesian", "validation": "full"}
+        for cell, expected in [(primary, "panel_stacked_estimate_with_cluster_se"),
+                               (expanded, "panel_dag_effect_validation_known_truth")]:
+            with self.subTest(cell=cell):
+                binding = unit_index.construction_binding(cell, key)
+                self.assertEqual(binding["exact_check"].rsplit("::", 1)[1], expected)
+        self.assertIsNone(unit_index.construction_binding({**expanded, "query": "ResponseCurve"}, key))
+
     def test_every_rust_check_the_rule_cites_is_a_scientific_row(self):
         """A cited check with no scientific row could never earn its record."""
         import scientific_records

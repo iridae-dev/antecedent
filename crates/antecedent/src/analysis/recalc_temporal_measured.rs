@@ -181,7 +181,18 @@ impl CheckedMeasuredTemporal {
         ctx: &ExecutionContext,
         limits: MeasuredLimits,
     ) -> Result<Self, TemporalRunError> {
-        Self::produce_with_wire_status(session, config, ctx, limits, LEGACY_WIRE_STATUS)
+        let publication = super::recalc_receipt::begin_recalc_publication(
+            Some(ctx),
+            "recalculation.temporal",
+            "antecedent.recalc_temporal.TemporalSession.dependent_interval",
+        )?;
+        publication.finish(Self::produce_with_wire_status(
+            session,
+            config,
+            ctx,
+            limits,
+            LEGACY_WIRE_STATUS,
+        ))
     }
 
     fn produce_with_wire_status(

@@ -542,18 +542,25 @@ impl CompiledTemporalPathTransport {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication = gate_program(&scoped, self)
             .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
-        let active = self.active.evaluate(&self.data, &scoped)?;
-        let baseline = self.baseline.evaluate(&self.data, &scoped)?;
+        publication.finish(self.evaluate(&scoped))
+    }
+
+    fn evaluate(
+        &self,
+        scoped: &ExecutionContext,
+    ) -> Result<TemporalPathTransportResult, TemporalPathTransportError> {
+        let active = self.active.evaluate(&self.data, scoped)?;
+        let baseline = self.baseline.evaluate(&self.data, scoped)?;
         let contrast = active.probability() - baseline.probability();
         if !contrast.is_finite() {
             return Err(TemporalPathTransportError::Invalid("the path contrast is nonfinite"));
         }
-        publication.finish(Ok(TemporalPathTransportResult {
+        Ok(TemporalPathTransportResult {
             active,
             baseline,
             contrast,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Seal the two independently replayable identification/evaluation
@@ -566,7 +573,10 @@ impl CompiledTemporalPathTransport {
         result: &TemporalPathTransportResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, TemporalPathTransportError> {
-        let live = self.execute(ctx)?;
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let _admission = gate_program(&scoped, self)
+            .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
+        let live = self.evaluate(&scoped)?;
         if result.lowered_program_identity != self.lowered.identity()
             || result.active.probability().to_bits() != live.active.probability().to_bits()
             || result.baseline.probability().to_bits() != live.baseline.probability().to_bits()
@@ -884,7 +894,7 @@ fn lower_sampled(
     let physical = PhysicalLayer { operators: operators.into(), design };
     Ok(Arc::new(
         StandaloneCompositionLoweredParts {
-            cell: ProgramCell::TemporalPathTransport,
+            cell: ProgramCell::SampledTemporalPathTransport,
             scientific,
             identification: IdentificationLayer::NonGraphical(Arc::new(
                 NonGraphicalIdentification::SharedEvidenceContract { contract: query },
@@ -1023,16 +1033,23 @@ impl CompiledSampledTemporalPathTransport {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication = gate_program(&scoped, self)
             .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
+        publication.finish(self.evaluate(&scoped))
+    }
+
+    fn evaluate(
+        &self,
+        scoped: &ExecutionContext,
+    ) -> Result<SampledTemporalPathTransportResult, TemporalPathTransportError> {
         let estimate = estimate_sampled_counterfactual_transport_contrast(
             self.active.derivation(),
             self.baseline.derivation(),
             &self.request,
-            &scoped,
+            scoped,
         )?;
-        publication.finish(Ok(SampledTemporalPathTransportResult {
+        Ok(SampledTemporalPathTransportResult {
             estimate,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Expose a prospective whole-contrast coverage candidate at a stable
@@ -1046,7 +1063,10 @@ impl CompiledSampledTemporalPathTransport {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<SampledTemporalPathCalibrationCandidate, TemporalPathTransportError> {
-        let result = self.execute(ctx)?;
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let publication = gate_program(&scoped, self)
+            .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
+        let result = self.evaluate(&scoped)?;
         let standard_error = result
             .estimate
             .standard_error
@@ -1104,7 +1124,7 @@ impl CompiledSampledTemporalPathTransport {
             0.0,
         )
         .with_validation("none");
-        Ok(SampledTemporalPathCalibrationCandidate { result, interval, basis })
+        publication.finish(Ok(SampledTemporalPathCalibrationCandidate { result, interval, basis }))
     }
 
     /// Seal the sampled request and result after a fresh compiler execution.
@@ -1116,7 +1136,10 @@ impl CompiledSampledTemporalPathTransport {
         result: &SampledTemporalPathTransportResult,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, TemporalPathTransportError> {
-        let live = self.execute(ctx)?;
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let _admission = gate_program(&scoped, self)
+            .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
+        let live = self.evaluate(&scoped)?;
         if live != *result {
             return Err(TemporalPathTransportError::Invalid(
                 "sampled path result differs on replay",
@@ -1193,7 +1216,8 @@ pub fn consume_sampled_temporal_path_transport(
     {
         return Err(TemporalPathTransportError::Invalid("sampled path program does not recompile"));
     }
-    let live = compiled.execute(ctx)?;
+    let scoped = ctx.enter_lowered_dispatch(compiled.lowered.identity());
+    let live = compiled.evaluate(&scoped)?;
     let replayed = SampledPathResultWire::from_result(&live);
     if replayed.active_bits != wire.result.active_bits
         || replayed.baseline_bits != wire.result.baseline_bits
@@ -1395,6 +1419,13 @@ fn continuous_chain_worlds(
 }
 
 fn continuous_chain_fingerprint(result: &ContinuousChainTransportResult) -> [u8; 32] {
+    continuous_chain_fingerprint_with_status(result, crate::support::NOT_MEASURED)
+}
+
+fn continuous_chain_fingerprint_with_status(
+    result: &ContinuousChainTransportResult,
+    status: &str,
+) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.continuous_chain_transport.result.v1");
     writer
         .word(result.active.to_bits())
@@ -1402,9 +1433,24 @@ fn continuous_chain_fingerprint(result: &ContinuousChainTransportResult) -> [u8;
         .word(result.contrast.to_bits())
         .word(result.interval.0.to_bits())
         .word(result.interval.1.to_bits())
-        .text(result.calibration)
+        .text(status)
         .bytes(result.lowered_program_identity.as_bytes());
     writer.finish()
+}
+
+fn matches_continuous_chain_archive(
+    result: &ContinuousChainTransportResult,
+    expected: [u8; 32],
+) -> bool {
+    [
+        crate::support::NOT_MEASURED,
+        "calibrated",
+        "measured_below_nominal",
+        "no_interval_reported",
+        "estimator_grid_not_measured",
+    ]
+    .into_iter()
+    .any(|status| continuous_chain_fingerprint_with_status(result, status) == expected)
 }
 
 /// Compile the restricted chain and a common paired resampling schedule.
@@ -1541,7 +1587,7 @@ pub fn compile_continuous_chain_transport(
     }
     let lowered = Arc::new(
         StandaloneCompositionLoweredParts {
-            cell: ProgramCell::TemporalPathTransport,
+            cell: ProgramCell::ContinuousChainTransport,
             scientific,
             identification: IdentificationLayer::NonGraphical(Arc::new(
                 NonGraphicalIdentification::SharedEvidenceContract { contract: query },
@@ -1600,12 +1646,20 @@ impl CompiledContinuousChainTransport {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ContinuousChainTransportResult, TemporalPathTransportError> {
-        if ctx.rng.master_seed() != self.seed {
-            return Err(TemporalPathTransportError::Invalid("continuous chain seed changed"));
-        }
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication = gate_program(&scoped, self)
             .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
+        publication.finish(self.evaluate(&scoped, self.unit_calibration()))
+    }
+
+    fn evaluate(
+        &self,
+        scoped: &ExecutionContext,
+        calibration: &'static str,
+    ) -> Result<ContinuousChainTransportResult, TemporalPathTransportError> {
+        if scoped.rng.master_seed() != self.seed {
+            return Err(TemporalPathTransportError::Invalid("continuous chain seed changed"));
+        }
         let arms: Vec<Vec<_>> = [false, true]
             .iter()
             .map(|arm| self.request.source.iter().filter(|row| row.treated == *arm).collect())
@@ -1652,14 +1706,14 @@ impl CompiledContinuousChainTransport {
                 "continuous chain contrast is nonfinite",
             ));
         }
-        publication.finish(Ok(ContinuousChainTransportResult {
+        Ok(ContinuousChainTransportResult {
             active,
             baseline,
             contrast,
             interval,
-            calibration: self.unit_calibration(),
+            calibration,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        })
     }
 
     /// Seal the complete raw schedule after fresh result verification.
@@ -1672,7 +1726,11 @@ impl CompiledContinuousChainTransport {
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, TemporalPathTransportError> {
         let fingerprint = continuous_chain_fingerprint(result);
-        if fingerprint != continuous_chain_fingerprint(&self.execute(ctx)?) {
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let _admission = gate_program(&scoped, self)
+            .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
+        let replayed = self.evaluate(&scoped, crate::support::NOT_MEASURED)?;
+        if fingerprint != continuous_chain_fingerprint(&replayed) {
             return Err(TemporalPathTransportError::Invalid("continuous chain result differs"));
         }
         let bytes = antecedent_io::to_cbor(&ContinuousChainTransportWire {
@@ -1720,8 +1778,9 @@ pub fn consume_continuous_chain_transport(
     if plan.lowered.identity() != expected {
         return Err(TemporalPathTransportError::Invalid("continuous chain program differs"));
     }
-    let result = plan.execute(ctx)?;
-    if continuous_chain_fingerprint(&result) != wire.result_fingerprint {
+    let scoped = ctx.enter_lowered_dispatch(plan.lowered.identity());
+    let result = plan.evaluate(&scoped, crate::support::NOT_MEASURED)?;
+    if !matches_continuous_chain_archive(&result, wire.result_fingerprint) {
         return Err(TemporalPathTransportError::Invalid(
             "continuous chain result differs on replay",
         ));
@@ -1748,7 +1807,10 @@ impl CompiledContinuousChainTransport {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ContinuousChainCalibrationCandidate, TemporalPathTransportError> {
-        let result = self.execute(ctx)?;
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let publication = gate_program(&scoped, self)
+            .map_err(|refusal| TemporalPathTransportError::Invalid(refusal.message()))?;
+        let result = self.evaluate(&scoped, self.unit_calibration())?;
         // The edge structure is the construction; the arm and target sample
         // sizes are data, and the source size is the scope's row count.
         let mut writer =
@@ -1782,13 +1844,38 @@ impl CompiledContinuousChainTransport {
             0.0,
         )
         .with_validation("none");
-        Ok(ContinuousChainCalibrationCandidate { result, basis })
+        publication.finish(Ok(ContinuousChainCalibrationCandidate { result, basis }))
     }
 }
 
 #[cfg(test)]
 mod continuous_chain_tests {
     use super::*;
+
+    #[cfg(feature = "evidence-trace")]
+    fn successful_publications() -> Option<Vec<String>> {
+        let path = std::env::var_os(crate::support::TRACE_ENV)?;
+        let thread = std::thread::current();
+        let test = thread.name().expect("named Rust test");
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| {
+                    let mut fields = line.split('\t');
+                    let kind = fields.next()?;
+                    if fields.nth(1)? != test {
+                        return None;
+                    }
+                    match kind {
+                        "route" => fields.next().map(str::to_owned),
+                        "unit-return" => fields.nth(1).map(str::to_owned),
+                        _ => None,
+                    }
+                })
+                .collect(),
+        )
+    }
 
     #[test]
     fn continuous_chain_shared_schedule_replays() {
@@ -1819,13 +1906,47 @@ mod continuous_chain_tests {
             bootstrap_replicates: 100,
         };
         let plan = compile_continuous_chain_transport(request.clone(), &ctx).unwrap();
+        assert_eq!(plan.plan_view().route().as_str(), "ContinuousChainTransport");
+        assert_eq!(
+            plan.plan_view().unit_support().unwrap().unit(),
+            "transport.temporal_path_continuous"
+        );
+        #[cfg(feature = "evidence-trace")]
+        let before = successful_publications();
         let candidate = plan.calibration_candidate(&ctx).unwrap();
+        #[cfg(feature = "evidence-trace")]
+        let after = successful_publications();
+        #[cfg(feature = "evidence-trace")]
+        if let (Some(before), Some(after)) = (&before, &after) {
+            assert_eq!(&after[before.len()..], &["ContinuousChainTransport"]);
+        }
         assert!((candidate.result.contrast - 2.0).abs() < 1e-10);
-        assert_eq!(candidate.result.calibration, "not_measured");
+        assert_eq!(candidate.result.calibration, plan.unit_calibration());
         let artifact = plan.export(&candidate.result, &ctx).unwrap();
         let replay =
             consume_continuous_chain_transport(&artifact, plan.lowered().identity(), &ctx).unwrap();
-        assert_eq!(candidate.result, replay);
+        assert_eq!(
+            ContinuousChainTransportResult {
+                calibration: crate::support::NOT_MEASURED,
+                ..candidate.result.clone()
+            },
+            replay,
+        );
+        let mut legacy: ContinuousChainTransportWire = antecedent_io::from_cbor(&artifact).unwrap();
+        legacy.result_fingerprint =
+            continuous_chain_fingerprint_with_status(&candidate.result, "calibrated");
+        let replay = consume_continuous_chain_transport(
+            &antecedent_io::to_cbor(&legacy).unwrap(),
+            plan.lowered().identity(),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(replay.calibration, crate::support::NOT_MEASURED);
+        let mut altered = candidate.result.clone();
+        altered.contrast += 1.0;
+        assert!(plan.export(&altered, &ctx).is_err());
+        #[cfg(feature = "evidence-trace")]
+        assert_eq!(successful_publications(), after);
         let mut alternate = request.clone();
         alternate.active_treatment_edges = vec![false, true, true];
         let alternate_plan = compile_continuous_chain_transport(alternate, &ctx).unwrap();
@@ -1840,6 +1961,15 @@ mod continuous_chain_tests {
             )
             .is_err()
         );
+        // With both mediator edges held at baseline, the outcome equation gives a
+        // constant direct contrast of four in every full-rank arm-stratified draw.
+        // The empirical endpoint quantiles must therefore both equal four.
+        let mut direct = request.clone();
+        direct.active_treatment_edges = vec![false, false, true];
+        let result =
+            compile_continuous_chain_transport(direct, &ctx).unwrap().execute(&ctx).unwrap();
+        assert!((result.interval.0 - 4.0).abs() < 1e-10);
+        assert!((result.interval.1 - 4.0).abs() < 1e-10);
         let mut invalid = request;
         invalid.mediator_parents[1] = vec![1];
         assert!(compile_continuous_chain_transport(invalid, &ctx).is_err());
@@ -2082,7 +2212,7 @@ mod site_tests {
     }
 
     #[test]
-    fn site_continuous_chain_transport_result_fingerprint_reads_every_field() {
+    fn site_continuous_chain_transport_fingerprint_binds_the_numerical_result() {
         let base = ContinuousChainTransportResult {
             active: 1.0,
             baseline: 0.5,
@@ -2105,8 +2235,8 @@ mod site_tests {
         changed.interval = (0.75, 0.25);
         variants.push(changed);
         let mut changed = base.clone();
-        changed.calibration = "measured";
-        variants.push(changed);
+        changed.calibration = "calibrated";
+        assert_eq!(continuous_chain_fingerprint(&base), continuous_chain_fingerprint(&changed));
         let mut changed = base.clone();
         changed.lowered_program_identity = SemanticDigest::from_bytes([4; 32]);
         variants.push(changed);

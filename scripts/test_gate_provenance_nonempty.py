@@ -10,6 +10,21 @@ GATE = Path(__file__).with_name("gate_provenance_schema.py").resolve()
 
 
 class ProvenanceNonempty(unittest.TestCase):
+    def test_compiled_unit_can_reuse_its_declared_capability_reference(self):
+        import generate_method_provenance as generator
+
+        metadata = {
+            "route": [{"unit": "owner"}, {"unit": "gap"}],
+            "method_provenance": [{"unit": "gap", "unavailable": "The referenced method is different."}],
+        }
+        links = {}
+        references = {"owner": "provenance/method.toml", "gap": "provenance/method.toml"}
+        with patch.object(generator, "load", return_value=metadata):
+            self.assertEqual(generator.compiled_unit_links({"method"}, links, references), ["gap"])
+            self.assertEqual(links, {"owner": ["method"]})
+            with self.assertRaisesRegex(ValueError, "owner"):
+                generator.compiled_unit_links({"method"}, {}, {"owner": "docs/method.toml"})
+
     def test_array_returning_generic_generator_binds_its_own_body(self):
         from review_items import items_digest
 

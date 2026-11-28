@@ -92,14 +92,14 @@ fn write_route(path: &std::path::Path, route: &str, unit: Option<&UnitRef>, evid
         line.push('\t');
         line.push_str(&unit);
     }
-    write_line(path, &line);
+    write_publication_line(path, &line);
 }
 
 /// Publish a product of a unit whose API has no separate compiled route cell.
 pub(crate) fn unit_returned(unit: &UnitRef) {
     #[cfg(feature = "evidence-trace")]
     if let Some(path) = std::env::var_os(TRACE_ENV) {
-        write_line(
+        write_publication_line(
             std::path::Path::new(&path),
             &format!("unit-return\t{}\t{}\t{}", origin(), unit.kind(), unit.record_id()),
         );
@@ -113,7 +113,7 @@ pub(crate) fn unit_returned(unit: &UnitRef) {
 pub(crate) fn interval_reported(unit: &UnitRef, method: &str) {
     #[cfg(feature = "evidence-trace")]
     if let Some(path) = std::env::var_os(TRACE_ENV) {
-        write_line(
+        write_publication_line(
             std::path::Path::new(&path),
             &format!("interval\t{}\t{}\t{}\t{method}", origin(), unit.kind(), unit.record_id()),
         );
@@ -134,7 +134,88 @@ pub(crate) fn output_produced(values: impl FnOnce() -> Option<Vec<u8>>) {
 fn write_output(path: &std::path::Path, values: Option<&[u8]>) {
     let digest = values
         .map_or_else(|| "unsupported".into(), |values| blake3::hash(values).to_hex().to_string());
-    write_line(path, &format!("output-v2\t{}\t{digest}", origin()));
+    write_publication_line(path, &format!("output-v2\t{}\t{digest}", origin()));
+}
+
+/// Member publication records that have yet to cross a successful batch boundary.
+pub(crate) struct DeferredPublications {
+    #[cfg(feature = "evidence-trace")]
+    lines: PublicationLines,
+}
+
+impl DeferredPublications {
+    /// Record a member's existing publication lines without emitting them on the worker.
+    #[inline]
+    pub(crate) fn capture<T>(execute: impl FnOnce() -> T) -> (T, Self) {
+        #[cfg(feature = "evidence-trace")]
+        let capture = std::env::var_os(TRACE_ENV).is_some().then(PublicationScope::start);
+        let result = execute();
+        (
+            result,
+            Self {
+                #[cfg(feature = "evidence-trace")]
+                lines: capture.map_or_else(Vec::new, PublicationScope::take),
+            },
+        )
+    }
+
+    /// Publish after every member and the enclosing result have completed successfully.
+    #[cfg(feature = "evidence-trace")]
+    pub(crate) fn publish(self) {
+        for (path, line) in self.lines {
+            write_publication_line(&path, &line);
+        }
+    }
+}
+
+#[cfg(feature = "evidence-trace")]
+type PublicationLines = Vec<(std::path::PathBuf, String)>;
+
+#[cfg(feature = "evidence-trace")]
+thread_local! {
+    static PUBLICATION_SCOPES: std::cell::RefCell<Vec<PublicationLines>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+#[cfg(feature = "evidence-trace")]
+struct PublicationScope;
+
+#[cfg(feature = "evidence-trace")]
+impl PublicationScope {
+    fn start() -> Self {
+        PUBLICATION_SCOPES.with_borrow_mut(|scopes| scopes.push(Vec::new()));
+        Self
+    }
+
+    fn take(self) -> PublicationLines {
+        PUBLICATION_SCOPES.with_borrow_mut(|scopes| {
+            std::mem::take(scopes.last_mut().expect("active publication scope"))
+        })
+    }
+}
+
+#[cfg(feature = "evidence-trace")]
+impl Drop for PublicationScope {
+    fn drop(&mut self) {
+        PUBLICATION_SCOPES.with_borrow_mut(|scopes| {
+            drop(scopes.pop());
+        });
+    }
+}
+
+#[cfg(feature = "evidence-trace")]
+fn write_publication_line(path: &std::path::Path, line: &str) {
+    let buffered = PUBLICATION_SCOPES.with_borrow_mut(|scopes| {
+        if let Some(lines) = scopes.last_mut() {
+            lines.push((path.to_owned(), line.to_owned()));
+            true
+        } else {
+            false
+        }
+    });
+    if !buffered {
+        write_line(path, line);
+    }
 }
 
 /// Declare, for a test that executes several units, a unit `kind`/`id` its assertions are

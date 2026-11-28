@@ -166,6 +166,21 @@ pub fn compile_propagation_chain(
     draft: PropagationChainRecordWire,
     ctx: &ExecutionContext,
 ) -> Result<PropagationChainPlan, ChainRefusal> {
+    require_bound_chain(&draft)?;
+    reject_chain_builder_reentry(ctx)?;
+    compile_chain(draft, None, ctx)
+}
+
+/// Lower a chain stage assembled from an enclosing program's retained inputs.
+pub(super) fn compile_propagation_chain_within_program(
+    draft: PropagationChainRecordWire,
+    ctx: &ExecutionContext,
+) -> Result<PropagationChainPlan, ChainRefusal> {
+    require_bound_chain(&draft)?;
+    compile_chain(draft, None, ctx)
+}
+
+fn require_bound_chain(draft: &PropagationChainRecordWire) -> Result<(), ChainRefusal> {
     if draft.required_features.iter().any(|feature| feature == PROPAGATION_CHAIN_DEFERRED_FEATURE) {
         return Err(ChainRefusal::new(
             antecedent_core::reason_code!("invalid_argument"),
@@ -176,7 +191,7 @@ pub fn compile_propagation_chain(
             antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
         ));
     }
-    compile_chain(draft, None, ctx)
+    Ok(())
 }
 
 /// Compile a declared chain whose family table is bound at execution
@@ -190,14 +205,11 @@ pub fn compile_deferred_propagation_chain(
     draft: PropagationChainDraftWire,
     ctx: &ExecutionContext,
 ) -> Result<PropagationChainPlan, ChainRefusal> {
+    reject_chain_builder_reentry(ctx)?;
     compile_chain(draft.record, Some(draft.deferred), ctx)
 }
 
-fn compile_chain(
-    mut draft: PropagationChainRecordWire,
-    deferred: Option<ChainDeferredTableWire>,
-    ctx: &ExecutionContext,
-) -> Result<PropagationChainPlan, ChainRefusal> {
+fn reject_chain_builder_reentry(ctx: &ExecutionContext) -> Result<(), ChainRefusal> {
     if ctx.lowered_dispatch().is_some() {
         return Err(ChainRefusal::new(
             antecedent_core::reason_code!("public_builder_reentry"),
@@ -207,6 +219,14 @@ fn compile_chain(
             antecedent_contract::propagation_chain::FIX_CHAIN_DECLARATION,
         ));
     }
+    Ok(())
+}
+
+fn compile_chain(
+    mut draft: PropagationChainRecordWire,
+    deferred: Option<ChainDeferredTableWire>,
+    ctx: &ExecutionContext,
+) -> Result<PropagationChainPlan, ChainRefusal> {
     if ctx.cancellation.is_cancelled() {
         return Err(ChainRefusal::new(
             antecedent_core::reason_code!("cancelled_no_claim"),
@@ -350,6 +370,14 @@ impl PropagationChainPlan {
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<PropagationChain, ChainRefusal> {
         let publication = gate_chain(ctx, self)?;
         publication.finish(self.execute_within_program(ctx))
+    }
+
+    pub(super) fn execute_for_composition(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PropagationChain, ChainRefusal> {
+        let _admission = gate_chain(ctx, self)?;
+        self.execute_within_program(ctx)
     }
 
     /// Execute the retained program as a part of an enclosing program's execution. The
@@ -646,12 +674,10 @@ pub fn consume_propagation_chain(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<ConsumedPropagationChain, ChainRefusal> {
-    let publication = gate_chain_consume(ctx)?;
-    publication.finish(
-        PropagationChainRecordWire::decode(bytes)
-            .and_then(|record| record.consume(expected_identity, ctx))
-            .map_err(|error| refusal(&error)),
-    )
+    let _admission = gate_chain_consume(ctx)?;
+    PropagationChainRecordWire::decode(bytes)
+        .and_then(|record| record.consume(expected_identity, ctx))
+        .map_err(|error| refusal(&error))
 }
 
 /// The independent product of separately drawn columns as one aligned table:
@@ -879,16 +905,21 @@ impl ChainAuthority {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<PropagationChain, ChainRefusal> {
-        let mut current = chain.clone();
+        let mut next = chain.clone();
+        let changes = &mut next.record.changes;
+        let previous = changes.len();
         for (source, _reason) in self.retired(ledger) {
-            let already = current.record().changes.iter().any(
+            let already = changes.iter().any(
                 |change| matches!(change, ChainChangeWire::Withdraw { source: named } if *named == source),
             );
             if !already {
-                current = current.withdraw(&source, ctx)?;
+                changes.push(ChainChangeWire::withdraw(&source));
             }
         }
-        Ok(current)
+        if changes.len() == previous {
+            return Ok(next);
+        }
+        PropagationChain::seal(next.record, ctx)
     }
 }
 

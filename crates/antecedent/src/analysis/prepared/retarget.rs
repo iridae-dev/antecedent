@@ -127,21 +127,7 @@ impl PreparedStudy {
         depends_on: &[antecedent_core::VariableId],
         ctx: &ExecutionContext,
     ) -> Result<StudyResult, CausalError> {
-        check_retarget_cancelled(ctx)?;
-        let (result, failure) =
-            antecedent_core::numerical_admission::with_context_and_failure(ctx, || {
-                self.retarget_with_bound_execution(weights, depends_on, ctx)
-            });
-        check_retarget_cancelled(ctx)?;
-        if let (true, Some(failure)) = (result.is_err(), failure) {
-            return Err(match failure {
-                antecedent_core::execution::AdmissionError::Cancelled => {
-                    CausalError::Cancelled { stage: "retarget" }
-                }
-                failure => CausalError::Resource { message: failure.to_string() },
-            });
-        }
-        let mut result = result?;
+        let mut result = self.retarget_retained(weights, depends_on, ctx)?;
         if self.score_table.is_none() {
             use crate::support::unit::{SupportKey, UnitId, begin_publication};
             let publication = begin_publication(
@@ -177,6 +163,32 @@ impl PreparedStudy {
             publication.returned();
         }
         Ok(result)
+    }
+
+    /// Compute the retained retarget under the caller's publication boundary.
+    /// The original prepared cell, target weights, ancestry, overlap and
+    /// numerical admission are checked by the same path as public retargeting.
+    pub(in crate::analysis) fn retarget_retained(
+        &self,
+        weights: &[f64],
+        depends_on: &[antecedent_core::VariableId],
+        ctx: &ExecutionContext,
+    ) -> Result<StudyResult, CausalError> {
+        check_retarget_cancelled(ctx)?;
+        let (result, failure) =
+            antecedent_core::numerical_admission::with_context_and_failure(ctx, || {
+                self.retarget_with_bound_execution(weights, depends_on, ctx)
+            });
+        check_retarget_cancelled(ctx)?;
+        if let (true, Some(failure)) = (result.is_err(), failure) {
+            return Err(match failure {
+                antecedent_core::execution::AdmissionError::Cancelled => {
+                    CausalError::Cancelled { stage: "retarget" }
+                }
+                failure => CausalError::Resource { message: failure.to_string() },
+            });
+        }
+        result
     }
 
     fn retarget_with_bound_execution(

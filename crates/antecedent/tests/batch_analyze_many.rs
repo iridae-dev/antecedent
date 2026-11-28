@@ -633,7 +633,28 @@ fn cancelled_batch_execution_never_publishes_into_a_prepared_or_completed_branch
     use antecedent_core::execution_attempt::{Operation, observe_with_context};
     let (data, graph) = two_by_two(400, 101);
     let queries = [ate(T1, Y1), ate(T1, Y2)];
-    let ctx = ExecutionContext::for_tests(101);
+    let mut ctx = ExecutionContext::for_tests(101);
+    ctx.parallelism.max_threads = antecedent_core::NonZeroThreadCount::new(1).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    let publications = || {
+        let path = std::env::var_os(antecedent::support::TRACE_ENV)?;
+        let thread = std::thread::current();
+        let name = thread.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let fields = line.split('\t').take(3).collect::<Vec<_>>();
+                    matches!(
+                        fields.as_slice(),
+                        ["route" | "route-diagnostic" | "output-v2" | "interval" | "unit-return",
+                         _, test] if *test == name
+                    )
+                })
+                .count(),
+        )
+    };
     let prepared = deferred_batch(&data, &graph, &queries, &ctx);
     let completed = prepared.execute_retained(&ctx).unwrap();
     let original_point = completed.results()[0].estimate().as_effect().unwrap().ate.to_bits();
@@ -653,12 +674,20 @@ fn cancelled_batch_execution_never_publishes_into_a_prepared_or_completed_branch
     }
     let mut stopped = ctx.clone();
     stopped.cancellation = CancellationToken::new();
-    let sink: Arc<dyn antecedent::analysis::StageResultSink> =
+    let first_point = CancellationToken::new();
+    let first: Arc<dyn antecedent::analysis::StageResultSink> =
+        Arc::new(CancelOnPoint(first_point.clone()));
+    let second: Arc<dyn antecedent::analysis::StageResultSink> =
         Arc::new(CancelOnPoint(stopped.cancellation.clone()));
-    let observed = prepared.with_stage_sinks(vec![sink; queries.len()]).unwrap();
+    let observed = prepared.with_stage_sinks(vec![first, second]).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    let before = publications();
     let attempt = observe_with_context(&stopped, || observed.execute_retained(&stopped));
     assert!(attempt.result.is_err());
+    assert!(first_point.is_requested());
     assert!(stopped.cancellation.is_requested());
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications(), before);
     assert!(attempt.report.counts(Operation::GlmFit).completed > 0);
     assert!(attempt.report.is_complete());
     assert_eq!(prepared.materialized_plan_count(), 0);
@@ -671,6 +700,10 @@ fn cancelled_batch_execution_never_publishes_into_a_prepared_or_completed_branch
     let recovered = prepared.execute_retained(&ctx).unwrap();
     for (before, after) in completed.results().iter().zip(recovered.results()) {
         assert_bit_identical(before, after, "recovery after cancelled execution");
+    }
+    #[cfg(feature = "evidence-trace")]
+    if let Some(before) = before {
+        assert!(publications().is_some_and(|after| after > before));
     }
 }
 

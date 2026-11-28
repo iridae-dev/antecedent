@@ -1316,26 +1316,39 @@ impl PreparedBatch {
                         stage: crate::analysis::stage::STAGE_ESTIMATE_POINT,
                     });
                 }
-                let (result, used) = nuisances.scope(|| {
-                    let (mut ready, scores_owed) =
-                        bound.plans[index].materialize_for_estimate(inner)?;
-                    let result = ready.estimate_with_shared(data, shared.clone(), inner)?;
-                    if let Some(from_shared_design) = scores_owed {
-                        ready.retain_estimated_scores(&result, from_shared_design, inner)?;
-                    }
-                    ready.set_stage_sink(None);
-                    Ok::<_, CausalError>((ready, result))
-                });
-                result.map(|(ready, result)| (ready, result, used))
+                let ((result, used), publication) =
+                    crate::support::DeferredPublications::capture(|| {
+                        nuisances.scope(|| {
+                            let (mut ready, scores_owed) =
+                                bound.plans[index].materialize_for_estimate(inner)?;
+                            let result = ready.estimate_with_shared(data, shared.clone(), inner)?;
+                            if let Some(from_shared_design) = scores_owed {
+                                ready.retain_estimated_scores(
+                                    &result,
+                                    from_shared_design,
+                                    inner,
+                                )?;
+                            }
+                            ready.set_stage_sink(None);
+                            Ok::<_, CausalError>((ready, result))
+                        })
+                    });
+                result.map(|(ready, result)| (ready, result, used, publication))
             })
             .map_err(batch_map_error)?;
         let mut plans = Vec::with_capacity(completed.len());
         let mut results = Vec::with_capacity(completed.len());
         let mut uses = Vec::with_capacity(completed.len());
-        for (plan, result, used) in completed {
+        #[cfg(feature = "evidence-trace")]
+        let mut publications = Vec::with_capacity(completed.len());
+        for (plan, result, used, publication) in completed {
             plans.push(plan);
             results.push(result);
             uses.push(used);
+            #[cfg(feature = "evidence-trace")]
+            publications.push(publication);
+            #[cfg(not(feature = "evidence-trace"))]
+            let _ = publication;
         }
         attach_prepared_batch_joint_inference(
             &mut results,
@@ -1366,7 +1379,7 @@ impl PreparedBatch {
                 })
                 .collect(),
         );
-        Ok(CompletedBatch {
+        let completed = CompletedBatch {
             prepared: Self {
                 plans,
                 execution_owner: Some(BatchExecutionOwner::capture(ctx)?),
@@ -1374,7 +1387,12 @@ impl PreparedBatch {
             },
             results: results.into_iter().map(Arc::new).collect(),
             scores,
-        })
+        };
+        #[cfg(feature = "evidence-trace")]
+        for publication in publications {
+            publication.publish();
+        }
+        Ok(completed)
     }
 
     /// Re-estimate every frozen plan on `data` and attach joint-family inference.

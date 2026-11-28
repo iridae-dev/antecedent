@@ -217,14 +217,38 @@ fn dr_first_unchanged_utility_and_weighted_laws_match_known_truth_and_fresh_fits
 #[test]
 fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() {
     use antecedent::analysis::recalc_dr::DrSession;
+    #[cfg(feature = "evidence-trace")]
+    let publications = |unit| {
+        let path = std::env::var_os(antecedent::support::TRACE_ENV)?;
+        let current = std::thread::current();
+        let name = current.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let fields = line.split('\t').collect::<Vec<_>>();
+                    matches!(fields.as_slice(), ["unit-return", _, test, "capability", owner] if *test == name && *owner == unit)
+                })
+                .count(),
+        )
+    };
     let mut session = DrSession::new();
+    #[cfg(feature = "evidence-trace")]
+    let retarget_before = publications("recalculation.prepared_score_retarget");
     run(&mut session, &request(true));
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications("recalculation.prepared_score_retarget"), retarget_before);
     assert_eq!(session.prediction_columns().unwrap(), vec!["z"]);
     let fitted = session.fitted_effect().unwrap();
     let bytes = serde_json::to_vec(fitted).unwrap();
     let portable: antecedent_estimate::FittedEffect = serde_json::from_slice(&bytes).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    let before = publications("recalculation.doubly_robust");
     let predicted =
         session.predict(&[VariableId::from_raw(2)], &[&[-1.0, 1.0]], 2, &ctx()).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications("recalculation.doubly_robust"), before.map(|count| count + 1));
     let independent =
         portable.predict(&[VariableId::from_raw(2)], &[&[-1.0, 1.0]], 2, &ctx()).unwrap();
     close(predicted[0], 1.5);
@@ -300,6 +324,8 @@ fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() 
             antecedent::analysis::recalc_receipt::RecalcRequestCode::DrPredictionOutOfSupport
         ))
     ));
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications("recalculation.doubly_robust"), before.map(|count| count + 1));
     assert_eq!(run(&mut session, &request(true)).receipt.totals().total(), 0);
     let mut dml = DrSession::new();
     run(&mut dml, &request(false));

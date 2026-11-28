@@ -1058,7 +1058,7 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
             route_owners[route].add("graphless")
     from unit_index import FINISH, temporal_modality_checks
     if (root / FINISH.relative_to(ROOT)).is_file():
-        for route, (key, _, _, _) in temporal_modality_checks(root).items():
+        for route, (key, _, _) in temporal_modality_checks(root).items():
             route_owners[route].add(f"construction:#{key}")
     routes = [{"lowering": route, "owners": sorted(route_owners[route])}
               for route in sorted(route_names(registry_text(root)))]

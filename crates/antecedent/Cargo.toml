@@ -1741,6 +1741,18 @@ path = "tests/longitudinal_schedule_calibration.rs"
 name = "integrated_schedule_decision"
 path = "tests/integrated_schedule_decision.rs"
 
+[[test]]
+name = "validated_linear_adjustment_calibration"
+path = "tests/validated_linear_adjustment_calibration.rs"
+
+[[test]]
+name = "temporal_modality_calibration"
+path = "tests/temporal_modality_calibration.rs"
+
+[[test]]
+name = "transport_exact_calibration"
+path = "tests/transport_exact_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"

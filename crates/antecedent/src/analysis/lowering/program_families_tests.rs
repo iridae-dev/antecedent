@@ -18,6 +18,19 @@ use crate::support::units_generated::unit_of;
 /// write (the two spellings agree for every family) and the family that lowers it.
 const PINNED: &[(C, R, &str, F)] = &[
     (C::ObservationalPolicy, R::ObservationalPolicy, "ObservationalPolicy", F::DesignBased),
+    (C::DeclaredObservation, R::DeclaredObservation, "DeclaredObservation", F::Structural),
+    (
+        C::ObservationPosteriorUpdate,
+        R::ObservationPosteriorUpdate,
+        "ObservationPosteriorUpdate",
+        F::Structural,
+    ),
+    (
+        C::ObservationEvidenceRequirement,
+        R::ObservationEvidenceRequirement,
+        "ObservationEvidenceRequirement",
+        F::Structural,
+    ),
     (
         C::JointMeasuredObservation,
         R::JointMeasuredObservation,
@@ -73,6 +86,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         F::Structural,
     ),
     (
+        C::AssessedBridgeRobustDecision,
+        R::AssessedBridgeRobustDecision,
+        "AssessedBridgeRobustDecision",
+        F::Structural,
+    ),
+    (
+        C::AssessedBridgePosteriorDecision,
+        R::AssessedBridgePosteriorDecision,
+        "AssessedBridgePosteriorDecision",
+        F::Structural,
+    ),
+    (
         C::JointTransportEffectDecision,
         R::JointTransportEffectDecision,
         "JointTransportEffectDecision",
@@ -98,6 +123,18 @@ const PINNED: &[(C, R, &str, F)] = &[
     ),
     (C::TemporalPathTransport, R::TemporalPathTransport, "TemporalPathTransport", F::Temporal),
     (
+        C::SampledTemporalPathTransport,
+        R::SampledTemporalPathTransport,
+        "SampledTemporalPathTransport",
+        F::Temporal,
+    ),
+    (
+        C::ContinuousChainTransport,
+        R::ContinuousChainTransport,
+        "ContinuousChainTransport",
+        F::Temporal,
+    ),
+    (
         C::SamplingAssumptionUnion,
         R::SamplingAssumptionUnion,
         "SamplingAssumptionUnion",
@@ -119,6 +156,24 @@ const PINNED: &[(C, R, &str, F)] = &[
         C::MovingBlockSamplingAssumptionUnion,
         R::MovingBlockSamplingAssumptionUnion,
         "MovingBlockSamplingAssumptionUnion",
+        F::PropagationChain,
+    ),
+    (
+        C::StratifiedClusterSamplingAssumptionUnion,
+        R::StratifiedClusterSamplingAssumptionUnion,
+        "StratifiedClusterSamplingAssumptionUnion",
+        F::PropagationChain,
+    ),
+    (
+        C::StratifiedMovingBlockSamplingAssumptionUnion,
+        R::StratifiedMovingBlockSamplingAssumptionUnion,
+        "StratifiedMovingBlockSamplingAssumptionUnion",
+        F::PropagationChain,
+    ),
+    (
+        C::PanelBlockSamplingAssumptionUnion,
+        R::PanelBlockSamplingAssumptionUnion,
+        "PanelBlockSamplingAssumptionUnion",
         F::PropagationChain,
     ),
     (C::PolicySubsampling, R::PolicySubsampling, "PolicySubsampling", F::DesignBased),
@@ -694,6 +749,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         F::Structural,
     ),
     (
+        C::JointZTransportMechanismSensitivity,
+        R::JointZTransportMechanismSensitivity,
+        "JointZTransportMechanismSensitivity",
+        F::Structural,
+    ),
+    (
+        C::JointZTransportSensitivityInterval,
+        R::JointZTransportSensitivityInterval,
+        "JointZTransportSensitivityInterval",
+        F::Structural,
+    ),
+    (
         C::DiscoveredClassTransport,
         R::DiscoveredClassTransport,
         "DiscoveredClassTransport",
@@ -913,4 +980,23 @@ fn every_program_family_and_named_route_runs_under_a_unit() {
             );
         }
     }
+}
+
+#[test]
+fn bridge_decision_variants_keep_their_own_admission_units() {
+    let expected = [
+        (C::BridgeTransportDecision, "transport.bridge_decision"),
+        (C::AssessedBridgeTransportDecision, "transport.bridge_decision.assessed"),
+        (C::AssessedBridgeRobustDecision, "transport.bridge_decision.robust"),
+        (C::AssessedBridgePosteriorDecision, "transport.bridge_decision.posterior"),
+    ];
+    let units: BTreeSet<_> = expected
+        .iter()
+        .map(|(cell, expected)| {
+            let unit = unit_of(cell.as_str()).expect("bridge result has a declared owner");
+            assert_eq!(unit.as_str(), *expected);
+            unit.as_str()
+        })
+        .collect();
+    assert_eq!(units.len(), expected.len());
 }

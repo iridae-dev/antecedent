@@ -192,6 +192,30 @@ class ReceiptTests(unittest.TestCase):
         self.assertFalse(any(links.record_link(kernel, "r", {x})[0].values()))
         self.assertEqual(links.record_link(kernel, "r", {x}, facade=False)[0], {"declared": {x}})
 
+    def test_construction_tally_requires_a_source_declared_construction_at_its_cell(self):
+        cell = "PulseEffect/TemporalDag/explicit/Frequentist/none"
+        axes = dict(zip(
+            ("query", "graph_class", "structure", "inference", "validation"),
+            cell.split("/"),
+            strict=True,
+        ))
+        with patch("evidence_residue.claim_sources", return_value={("matrix", cell): axes}):
+            claimable = links.claimable_units()
+        exact = f"construction\t{cell}#panel_temporal_effect_dag"
+        sibling = f"construction\t{cell}#panel_temporal_response_dag"
+
+        def receipt(owner):
+            return {"executed": [owner], "returned": [owner], "record_owners": {"r": owner}}
+
+        self.assertEqual(
+            links.record_link(receipt(exact), "r", claimable, measured_owner=exact),
+            ({"executed": {exact}, "returned": {exact}}, False),
+        )
+        with self.assertRaisesRegex(ValueError, "unknown evidence unit"):
+            links.record_link(receipt(sibling), "r", claimable, measured_owner=sibling)
+        with self.assertRaisesRegex(ValueError, "differs from returned owner"):
+            links.record_link(receipt(exact), "r", claimable, measured_owner=sibling)
+
     def test_an_unbound_tally_cannot_inherit_the_test_outputs(self):
         x, y = "capability\tx", "capability\ty"
         for returned in ([x], [x, y]):

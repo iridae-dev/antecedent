@@ -8638,13 +8638,31 @@ routes = [
   { route = "antecedent.analysis.temporal_path_transport.compile_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.CompiledTemporalPathTransport.execute", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.consume_temporal_path_transport", stage = "consume", status = "supported", claim = "point_only" },
+  { route = "antecedent.transport.temporal_paths.compile_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "transport.temporal_path_sampled"
+status = "supported"
+refusals = [
+  { code = "invalid_argument", detail = "counterfactual_transport.invalid_query" },
+]
+routes = [
   { route = "antecedent.analysis.temporal_path_transport.compile_sampled_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.CompiledSampledTemporalPathTransport.execute", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.consume_sampled_temporal_path_transport", stage = "consume", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "transport.temporal_path_continuous"
+status = "supported"
+refusals = [
+  { code = "invalid_argument", detail = "counterfactual_transport.invalid_query" },
+]
+routes = [
   { route = "antecedent.analysis.temporal_path_transport.compile_continuous_chain_transport", stage = "prepare", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.temporal_path_transport.CompiledContinuousChainTransport.execute", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.analysis.temporal_path_transport.CompiledContinuousChainTransport.execute", stage = "evaluate", status = "supported", claim = "interval" },
   { route = "antecedent.analysis.temporal_path_transport.consume_continuous_chain_transport", stage = "consume", status = "supported", claim = "point_only" },
-  { route = "antecedent.transport.temporal_paths.compile_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
 ]
 
 [[record]]
@@ -8663,6 +8681,27 @@ routes = [
   { route = "antecedent.analysis.sampling_assumption_union.consume_sampling_assumption_union", stage = "consume", status = "supported", claim = "none" },
   { route = "antecedent.python.sampling_assumption_union.sampling_assumption_union", stage = "representation", status = "supported", claim = "none" },
   { route = "antecedent.python.sampling_assumption_union.consume_sampling_assumption_union", stage = "consume", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.sampling_assumption_union.stratified_cluster"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedClusterSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.sampling_assumption_union.stratified_moving_block"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedMovingBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.sampling_assumption_union.panel_block"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sampling_assumption_union.CompiledPanelBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
 ]
 
 [[record]]
@@ -8817,6 +8856,13 @@ refusals = [
 routes = [
   { route = "antecedent.analysis.transport_identification.compile_transport_identification", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.analysis.transport_identification.CompiledTransportIdentification.identify", stage = "identify", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.exact_law"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.estimate_retained", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
 ]
 
 [[record]]

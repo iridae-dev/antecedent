@@ -21,6 +21,9 @@ use antecedent_validate::{
 use serde::{Deserialize, Serialize};
 
 use super::PreparedZTransport;
+use super::joint_sensitivity::{
+    JointSensitivityOperation, JointSensitivitySource, enter_joint_sensitivity,
+};
 
 /// The sampling descriptor of the version 3 joint sensitivity artifact: the
 /// declared method and why its interval is withheld. It lives with this closed
@@ -62,23 +65,31 @@ impl PreparedZTransport {
         level: f64,
         ctx: &ExecutionContext,
     ) -> Result<JointSensitivityInterval, IoError> {
-        match joint_sensitivity_bootstrap_interval_internal(
-            self.diagram(),
-            self.functional(),
-            self.data(),
+        let (scoped, publication) = enter_joint_sensitivity(
+            JointSensitivitySource::Retained(self),
             spec,
-            replicates,
-            level,
+            JointSensitivityOperation::Interval { seed: ctx.rng.master_seed(), replicates, level },
             ctx,
-        ) {
-            Ok(Ok(interval)) => Ok(interval),
-            Ok(Err(reason)) => Err(IoError::Refused {
-                code: reason_code!("transport_numerical_failure"),
-                message: reason.into(),
-            }),
-            Err(error) => {
-                Err(IoError::Refused { code: error.reason_code(), message: error.to_string() })
-            }
-        }
+        )?;
+        publication.finish(
+            match joint_sensitivity_bootstrap_interval_internal(
+                self.diagram(),
+                self.functional(),
+                self.data(),
+                spec,
+                replicates,
+                level,
+                &scoped,
+            ) {
+                Ok(Ok(interval)) => Ok(interval),
+                Ok(Err(reason)) => Err(IoError::Refused {
+                    code: reason_code!("transport_numerical_failure"),
+                    message: reason.into(),
+                }),
+                Err(error) => {
+                    Err(IoError::Refused { code: error.reason_code(), message: error.to_string() })
+                }
+            },
+        )
     }
 }

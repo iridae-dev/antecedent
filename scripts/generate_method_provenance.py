@@ -164,7 +164,9 @@ def dedupe(items: list[str]) -> list[str]:
     return seen
 
 
-def compiled_unit_links(stems: set[str], capability: dict[str, list[str]]) -> list[str]:
+def compiled_unit_links(
+    stems: set[str], capability: dict[str, list[str]], references: dict[str, str],
+) -> list[str]:
     """Check that every standalone compiled unit has an explicit provenance disposition."""
     units = load(COMPILED_UNITS)
     compiled = {route["unit"] for route in units["route"]}
@@ -183,6 +185,13 @@ def compiled_unit_links(stems: set[str], capability: dict[str, list[str]]) -> li
             capability[unit] = dedupe(records)
         else:
             gaps.add(unit)
+    # A capability record can name its retained method directly. Use that
+    # declaration after explicit bindings and reviewed unavailable dispositions.
+    for unit in compiled - capability.keys() - gaps:
+        reference = references.get(unit, "")
+        match = re.fullmatch(r"provenance/([\w.-]+)\.toml", reference)
+        if match and match[1] in stems:
+            capability[unit] = [match[1]]
     if missing := compiled - capability.keys() - gaps:
         raise ValueError(f"compiled units without a method provenance disposition: {sorted(missing)}")
     return sorted(gaps)
@@ -210,14 +219,15 @@ def build() -> dict:
                 table[role][name] = dedupe(linked)
             else:
                 unlinked[role].append(name)
-    capability_ids = {r["id"] for r in load(CAPABILITIES).get("record") or []}
+    references = {r["id"]: str(r.get("reference", "")) for r in load(CAPABILITIES).get("record") or []}
+    capability_ids = references.keys()
     for capability in sorted(capability_ids | set(by_route)):
         own = ALIAS.get(capability, capability)
         linked = ([own] if own in stems else []) + by_route.get(capability, [])
         if linked:
             table["capability"][capability] = dedupe(linked)
 
-    unlinked["capability"] = compiled_unit_links(stems, table["capability"])
+    unlinked["capability"] = compiled_unit_links(stems, table["capability"], references)
     cited = {stem for keyed in table.values() for linked in keyed.values() for stem in linked}
     # A wrapper's numerics live in its covered_by records; cite those too.
     pending = sorted(cited)

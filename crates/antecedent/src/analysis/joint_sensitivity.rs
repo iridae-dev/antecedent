@@ -28,7 +28,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use antecedent_core::{CanonicalWriter, ExecutionContext, SearchStop, reason_code};
+use antecedent_contract::ClaimKind;
+use antecedent_core::{CanonicalWriter, ExecutionContext, SearchStop, SemanticDigest, reason_code};
 use antecedent_io::z_transport_artifact::{ZTransportArtifactWire, ZTransportConsumeLimits};
 use antecedent_io::{IoError, decode_with_version, to_cbor};
 use antecedent_validate::{
@@ -37,9 +38,131 @@ use antecedent_validate::{
     z_transport_joint_mechanism_sensitivity,
 };
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 use super::PreparedZTransport;
 use super::joint_sensitivity_uncertainty::JointSamplingWire;
+
+use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
+use super::supplied_identity::Declaration;
+use super::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
+use super::z_transport_sensitivity_program::bind_retained_source;
+use crate::planner::lowered::{
+    Composition, EvidenceRole, FunctionalKind, LoweredProgram, ProgramCell,
+};
+
+pub(super) enum JointSensitivitySource<'a> {
+    Retained(&'a PreparedZTransport),
+    Artifact(&'a [u8], ZTransportConsumeLimits),
+}
+
+pub(super) enum JointSensitivityOperation {
+    Range,
+    Interval { seed: u64, replicates: u32, level: f64 },
+}
+
+struct JointSensitivityProgram(Arc<LoweredProgram>);
+
+impl CompiledProgramHandle for JointSensitivityProgram {
+    fn program(&self) -> &Arc<LoweredProgram> {
+        &self.0
+    }
+}
+
+pub(super) fn enter_joint_sensitivity(
+    source: JointSensitivitySource<'_>,
+    spec: &JointDeviationSpec,
+    operation: JointSensitivityOperation,
+    ctx: &ExecutionContext,
+) -> Result<(ExecutionContext, ProgramPublication), IoError> {
+    admit_compile(ctx).map_err(|error| IoError::Refused {
+        code: reason_code!("public_builder_reentry"),
+        message: error.to_string(),
+    })?;
+    let mut declaration = Declaration::new("antecedent.joint_mechanism_sensitivity.question.v1");
+    match source {
+        JointSensitivitySource::Retained(prepared) => {
+            bind_retained_source(
+                &mut declaration,
+                prepared.diagram(),
+                prepared.functional(),
+                prepared.data(),
+            )?;
+        }
+        JointSensitivitySource::Artifact(bytes, limits) => {
+            let digest =
+                SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(BASELINE_DOMAIN, bytes));
+            declaration
+                .field("artifact", &digest)
+                .field("evaluation_operations", &limits.evaluation.operations)
+                .field("evaluation_depth", &limits.evaluation.depth)
+                .field("max_support_rows", &limits.max_support_rows)
+                .field("max_laws", &limits.max_laws)
+                .field("max_law_cells", &limits.max_law_cells);
+        }
+    }
+    // Order does not change this query, but duplicate factors must reach the validator.
+    let mut factors: Vec<_> = spec
+        .factors
+        .iter()
+        .map(|bound| (bound.factor.name(), bound.max_fraction.to_bits()))
+        .collect();
+    factors.sort_unstable();
+    declaration
+        .field("factors", &factors)
+        .field("total_budget", &spec.total_budget)
+        .field("decision_threshold", &spec.decision_threshold)
+        .field("tolerance", &spec.tolerance)
+        .field("frontier_points", &spec.frontier_points)
+        .field("operations", &spec.limits.operations)
+        .field("depth", &spec.limits.depth)
+        .field("memory_bytes", &spec.limits.memory_bytes);
+    let (cell, plan_id, evaluator, reading) = match operation {
+        JointSensitivityOperation::Range => (
+            ProgramCell::JointZTransportMechanismSensitivity,
+            "sensitivity.joint_z_mechanism.v1",
+            "z_transport_joint_mechanism_sensitivity",
+            Reading::Envelope,
+        ),
+        JointSensitivityOperation::Interval { seed, replicates, level } => {
+            declaration
+                .field("seed", &seed)
+                .field("replicates", &replicates)
+                .field("level", &level);
+            (
+                ProgramCell::JointZTransportSensitivityInterval,
+                "sensitivity.joint_z_uncertainty.v1",
+                "joint_sensitivity_bootstrap_interval",
+                Reading::Sampling,
+            )
+        }
+    };
+    declaration
+        .field("allow_portable_optimized", &ctx.kernel_policy.allow_portable_optimized)
+        .field("allow_arch_simd", &ctx.kernel_policy.allow_arch_simd)
+        .field("force_scalar", &ctx.kernel_policy.force_scalar);
+    let lowered = lower(TerminalSpec {
+        cell,
+        plan_id,
+        functional: FunctionalKind::IdentifiedSet,
+        graph_class: "selection_diagram",
+        question: declaration.finish(),
+        evaluator,
+        reading,
+        role: EvidenceRole::TransportSource,
+        composition: Composition::Transported,
+        decision: None,
+        claim: Some(ClaimKind::Bounds),
+    })
+    .map_err(|error| IoError::Convert(error.to_string()))?;
+    let program = JointSensitivityProgram(lowered);
+    let scoped = ctx.enter_lowered_dispatch(program.0.identity());
+    let publication = gate_program(&scoped, &program).map_err(|refusal| IoError::Refused {
+        code: refusal.code(),
+        message: refusal.to_string(),
+    })?;
+    Ok((scoped, publication))
+}
 
 /// The joint sensitivity artifact format this reader writes and accepts.
 pub const JOINT_SENSITIVITY_ARTIFACT_VERSION: u32 = 3;
@@ -60,14 +183,22 @@ impl PreparedZTransport {
         spec: &JointDeviationSpec,
         ctx: &ExecutionContext,
     ) -> Result<JointMechanismSensitivityResult, IoError> {
-        z_transport_joint_mechanism_sensitivity(
-            self.diagram(),
-            self.functional(),
-            self.data(),
+        let (scoped, publication) = enter_joint_sensitivity(
+            JointSensitivitySource::Retained(self),
             spec,
+            JointSensitivityOperation::Range,
             ctx,
+        )?;
+        publication.finish(
+            z_transport_joint_mechanism_sensitivity(
+                self.diagram(),
+                self.functional(),
+                self.data(),
+                spec,
+                &scoped,
+            )
+            .map_err(|error| joint_error(&error)),
         )
-        .map_err(|error| joint_error(&error))
     }
 }
 
@@ -369,6 +500,22 @@ impl JointSensitivityArtifactWire {
         limits: ZTransportConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
+        let (scoped, publication) = enter_joint_sensitivity(
+            JointSensitivitySource::Artifact(&baseline_artifact, limits),
+            spec,
+            JointSensitivityOperation::Range,
+            ctx,
+        )?;
+        publication.finish(Self::build_range(baseline_artifact, spec, limits, &scoped))
+    }
+
+    /// Build the same checked range as a component of an already admitted program.
+    pub(super) fn build_range(
+        baseline_artifact: Vec<u8>,
+        spec: &JointDeviationSpec,
+        limits: ZTransportConsumeLimits,
+        ctx: &ExecutionContext,
+    ) -> Result<Self, IoError> {
         let consumed =
             ZTransportArtifactWire::consume_with_limits(&baseline_artifact, limits, ctx)?;
         let result = z_transport_joint_mechanism_sensitivity(
@@ -560,7 +707,7 @@ impl JointSensitivityArtifactWire {
         }
         let spec = wire.replay_spec()?;
         let recomputed =
-            Self::checked_with_limits(wire.baseline_artifact.clone(), &spec, limits.baseline, ctx)?;
+            Self::build_range(wire.baseline_artifact.clone(), &spec, limits.baseline, ctx)?;
         let mut expected = recomputed.body;
         // The declared cap is a premise (premises digest) that replay cannot
         // re-derive: the replay ran under the stored effective cap, which the

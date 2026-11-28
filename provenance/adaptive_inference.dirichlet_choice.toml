@@ -1,3 +1,6 @@
+# The facade publisher `choice_inference.pooled_posterior` uses this posterior
+# after qualifying the prior against the retained look.
+
 # Algorithm provenance for adaptive_inference.dirichlet_choice (see docs/choice-evidence.md).
 
 feature_id = "adaptive_inference.dirichlet_choice"

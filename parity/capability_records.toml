@@ -10200,6 +10200,7 @@ refusals = [
   { detail = "measured_interval.no_interval_of_this_kind" },
 ]
 routes = [{ name = "antecedent.inference.MeasuredInference.load", stage = "consume", status = "supported", claim = "point_only", covers = ["MeasuredInference.consume", "MeasuredInference.consume_expecting", "MeasuredInference.export", "NativeMeasuredInference.export", "consume_measured_inference", "report_seal", "build_report", "encode_report", "decode", "decode_expecting"] }]
+surface_internal = [{ name = "build_report_for", why = "Doc-hidden cross-crate formatter for the native publisher's measured scalar metadata. The report grants no execution or calibration authority." }]
 fixtures = [{ id = "inference.measured_scalar.measured_factory.positive", role = "positive", intent = "Independent retained identity validation and immutable defensive-copy semantics.", evidence_test = "python/tests/test_measured_inference.py", evidence_assertion = "test_expectation_immutable_and_independent_declaration" }, { id = "inference.measured_scalar.measured_forgery.negative", role = "negative", intent = "Public constructors cannot mint native scientific authority.", evidence_test = "python/tests/test_measured_inference.py", evidence_assertion = "test_public_constructors_cannot_mint_authority" }, { id = "inference.measured_scalar.measured_original_source.artifact", role = "artifact", intent = "Actual source producer/export/fresh native consumer and resealed scalar/source/current-record mutations.", evidence_test = "crates/antecedent-io/src/measured_inference/transport.rs", evidence_assertion = "every_measured_transport_variant_matches_original_execution_basis_bit_for_bit" }, { id = "inference.measured_scalar.measured_serialized_forgery.negative", role = "negative", intent = "A caller-sealed readable report with calibrated flags and forged record cannot grant original native source authority through any measured consumer.", evidence_test = "crates/antecedent-io/src/measured_inference.rs", evidence_assertion = "sealed_calibrated_flags_and_forged_record_never_grant_source_authority" }, { id = "inference.measured_scalar.hand_calculated_measured_interval.truth", role = "truth", intent = "A measured candidate executed through its original native engine equals the hand calculation: arm means 2 and 3 with a shift of 1 give point 1.2, variance 0.8*0.2/25 + 2*(40/19)/20, and the interval endpoints 1.2 minus and plus z times that standard error, to 1e-12.", evidence_test = "crates/antecedent-io/src/measured_inference/mnar_candidate.rs", evidence_assertion = "execution_matches_hand_calculated_shifted_interval" , shared_evidence = true }]
 inference_outputs = []
 surface_rust = ["crates/antecedent-io/src/measured_inference.rs"]
@@ -23189,7 +23190,7 @@ fixtures = [
   { id = "discovery.structure_posterior.observed_marginals.independent_integration.truth", role = "truth", intent = "Compiled exact signed-uniform marginals with a missing outcome cell agree with an independent integration of the missing value and the coefficient in the joint density (three rows, within three Monte Carlo error bounds).", evidence_test = "crates/antecedent/tests/compiled_twins_selective_and_observed.rs", evidence_assertion = "compiled_observed_marginals_agree_with_an_independent_integration" },
   { id = "discovery.structure_posterior.observed_marginals.kernel_twin.parity", role = "parity", intent = "Compiled partially observed signed-uniform marginals equal the kernel bit for bit under the run's master seed.", evidence_test = "crates/antecedent/tests/compiled_twins_selective_and_observed.rs", evidence_assertion = "compiled_observed_marginals_are_the_kernel_under_the_master_seed" },
   { id = "discovery.structure_posterior.rpcmci_regime_truth.truth", role = "truth", intent = "Independent linear time series with a known change from x[t-1] causing y[t] to y[t-1] causing x[t] recovers both lagged links, and recovers regime labels after allowing permutation. A rebuilt study with the same raw rows and seed exactly agrees.", evidence_test = "crates/antecedent/tests/rpcmci_regime_learning.rs", evidence_assertion = "independent_changing_graphs_recover_labels_and_replay" },
-  { id = "discovery.structure_posterior.rpcmci_weak_departure.truth", role = "truth", intent = "On an independently simulated near-stationary series the explicit classification BIC selects one regime and reports counts that cannot meet the minimum duration.", evidence_test = "python/tests/test_rpcmci_regime_learning.py", evidence_assertion = "test_rpcmci_bic_prefers_a_single_regime_with_weak_departure_and_skips_short_counts" },
+  { id = "discovery.structure_posterior.rpcmci_weak_departure.truth", role = "truth", intent = "On an independently simulated near-stationary series the explicit classification BIC selects one regime and reports counts that cannot meet the minimum duration.", evidence_test = "crates/antecedent/tests/rpcmci_regime_learning.rs", evidence_assertion = "weak_coefficient_break_prefers_one_regime_and_refuses_short_counts" },
   { id = "discovery.structure_posterior.rpcmci_python_replay.artifact", role = "artifact", intent = "Python returns the assignment and canonical marked edges, checks the planted graph change, and independently re-executes on the original rows and seed. A changed seed or row is refused by the replay check.", evidence_test = "python/tests/test_rpcmci_regime_learning.py", evidence_assertion = "test_rpcmci_learns_regimes_and_known_graph_then_verifies_raw_series_and_seed" },
   { id = "discovery.structure_posterior.rpcmci_duration_admission.negative", role = "negative", intent = "A low resource budget refuses the learned duration optimizer before allocation.", evidence_test = "crates/antecedent/tests/rpcmci_regime_learning.rs", evidence_assertion = "learned_duration_search_charges_admission_before_allocating_candidates" },
 ]
@@ -24660,12 +24661,12 @@ capability = "transport.bridge_decision"
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "Given a surrogate-to-terminal bridge whose transportability premise is declared, what decision does the transported predictive law of the terminal outcome support, and can an independent consumer replay it?"
-theorem = "The source draws are mapped row for row by the declared bridge mapping (an affine map, or the fitted trial-level line with its Student-t coefficient draws), so the transported law is the source table with the bridged column replaced under the same alignment; each action's utility is then averaged over those rows, so a linear utility scores the mean of the mapped draws and a squared utility their second moment. The result is conditional on the declared transport premise, which is retained in the program identity and never estimated here. The assessed variant binds a matching premise assessment; the robust variant shifts every mapped row across the assessed discrepancy envelope; the target-posterior variant scores an independent normal target-line posterior with the transferred source innovation."
+theorem = "The source draws are mapped row for row by the declared bridge mapping (an affine map, or the fitted trial-level line with its Student-t coefficient draws), so the transported law is the source table with the bridged column replaced under the same alignment; each action's utility is then averaged over those rows, so a linear utility scores the mean of the mapped draws and a squared utility their second moment. The result is conditional on the declared transport premise, which is retained in the program identity and never estimated here."
 reference = "provenance/transport.bridge_decision.toml"
 guarantee = "premise_conditional_decision_on_the_transported_predictive_law_with_independent_replay"
 graph_class = "Not applicable: a declared bridge contract and a declared transport premise, not a graph."
-population_semantics = "The target population of the bridge and the decision; the source law and the validation trials come from the population and regime the premise names, and the premise is declared, not estimated."
-evidence_family = "Aligned posterior-predictive or interventional-predictive draws of the surrogate, a checked bridge contract with a declared transportability premise, and, for the assessed variants, independent source and target validation trials."
+population_semantics = "The target population of the bridge and the decision; the source law comes from the population and regime the premise names, and the premise is declared, not estimated."
+evidence_family = "Aligned posterior-predictive or interventional-predictive draws of the surrogate, a checked bridge contract with a declared transportability premise."
 provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
 estimand = "Expected utility of each declared action over the transported terminal-outcome law, conditional on the declared premise."
 inference_claim = "none"
@@ -24679,20 +24680,16 @@ owners = [
 prerequisite_records = [
     "scientific_bridge.distribution_bridges",
     "transport.surrogate_bridge_premise",
-    "transport.bridge_premise_assessment",
 ]
-prerequisite_reason = "The route executes the bridge of draws, states the transport premise and, for the assessed variants, binds the premise assessment of its own record."
+prerequisite_reason = "The route executes the bridge of draws under the declared transport premise."
 identity_inputs = [
     "bridge contract (mapping, assumptions, transport premise, dependence)",
     "source draw table and its alignment",
     "stream seed",
     "decision contract",
-    "premise assessment identity (assessed variants)",
-    "robust contract (robust variant)",
-    "target posterior premises (target-posterior variant)",
 ]
 wire_changes = [
-    "None: the combined artifacts bridge_transport_decision_v1, assessed_bridge_transport_decision_v1 and their robust and target-posterior siblings already exist; this record registers them.",
+    "The existing bridge_transport_decision_v1 artifact binds the declared premise and can be independently replayed.",
 ]
 compatibility = "Registers the existing implementation and evidence; no result of a valid use changes."
 search = false
@@ -24701,7 +24698,6 @@ refusals = [
     { detail = "scientific_bridge.outside_validated_range" },
     { detail = "scientific_bridge.draws_meaning_mismatch" },
     { detail = "scientific_bridge.source_dependence_missing" },
-    { detail = "scientific_bridge.validation_trials_too_few" },
 ]
 inference_outputs = []
 
@@ -24721,61 +24717,7 @@ status = "supported"
 claim = "none"
 
 [[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_transport_decision"
-stage = "prepare"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeTransportDecision.execute"
-stage = "evaluate"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_robust_decision"
-stage = "prepare"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeRobustDecision.execute"
-stage = "evaluate"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_posterior_decision"
-stage = "prepare"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgePosteriorDecision.execute"
-stage = "evaluate"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
 name = "antecedent.analysis.bridge_transport_decision.consume_bridge_transport_decision"
-stage = "consume"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_transport_decision"
-stage = "consume"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_robust_decision"
-stage = "consume"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_posterior_decision"
 stage = "consume"
 status = "supported"
 claim = "none"
@@ -24800,25 +24742,11 @@ evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
 evidence_assertion = "an_affine_bridge_decision_scores_the_known_map_of_the_source_draws"
 
 [[record.fixtures]]
-id = "transport.bridge_decision.robust_bounds_hand_written.truth"
-role = "truth"
-intent = "A trial-level bridge maps the draws through the fitted line (the bridged mean equals the line at the draws within the coefficient draws' Monte Carlo error), and the linear action's robust bounds equal that mean shifted by the widest Bonferroni Wald band computed from hand-written ordinary least squares."
-evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-evidence_assertion = "the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands"
-
-[[record.fixtures]]
 id = "transport.bridge_decision.conditional_decision.positive"
 role = "positive"
 intent = "A predictive affine bridge with a declared premise and a nonlinear utility compiles, executes, exports and replays."
 evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
 evidence_assertion = "predictive_transport_bridge_and_nonlinear_utility_compile_together"
-
-[[record.fixtures]]
-id = "transport.bridge_decision.matched_assessment_artifact.artifact"
-role = "artifact"
-intent = "A matched trial validation and bridge decision export one artifact that an independent consumer replays, with the assessment and decision equal to the live result."
-evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
-evidence_assertion = "matched_trial_validation_and_bridge_decision_replay_together"
 
 [[record.fixtures]]
 id = "transport.bridge_decision.no_declared_premise.negative"
@@ -24828,18 +24756,239 @@ evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
 evidence_assertion = "a_bridge_without_a_declared_premise_does_not_compile"
 
 [[record.fixtures]]
-id = "transport.bridge_decision.mismatched_assessment.negative"
-role = "negative"
-intent = "An assessment whose source mapping is not the bridge's own mapping is refused when binding the assessed decision."
-evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-evidence_assertion = "an_assessment_of_another_mapping_is_not_the_assessment_of_the_bridge"
-
-[[record.fixtures]]
 id = "transport.bridge_decision.support_unit.lifecycle"
 role = "lifecycle"
 intent = "A compiled program reports the support decision of its unit, and a run records what a release build would refuse only while the unit is unsupported."
 evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
 evidence_assertion = "the_routes_report_and_consult_the_support_unit_of_their_records"
+
+[[record]]
+id = "transport.bridge_decision.assessed"
+capability = "transport.bridge_decision.assessed"
+inference_inventory_disposition = "no_new_inference_outputs"
+status = "supported"
+consumer_question = "What does the transported source law imply for the decision when assessed against matching independent source and target trials?"
+theorem = "The compiler binds a premise assessment with the same trial mapping and declared transport premise as the base bridge. It uses the base bridge's transported source law for the decision and reports the assessment's target-minus-source discrepancy and equivalence screen alongside it. The screen leaves the decision conditional on the declared premise."
+reference = "provenance/transport.bridge_decision.assessed.toml"
+guarantee = "matched_premise_assessment_with_premise_conditional_decision_and_independent_replay"
+graph_class = "Not applicable. The compiler binds a declared bridge contract to an assessment of independent trials."
+population_semantics = "The declared target population and its source regime, with validation trial scopes bound to the bridge contract."
+evidence_family = "The source-predictive draws, declared bridge contract and matching premise assessment from independent source and target trials."
+provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
+estimand = "Expected utility of each declared action under the same transported source law as the base decision, with the separate discrepancy screen."
+inference_claim = "none"
+inference_notes = "The discrepancy screen is a model-conditional diagnostic. Calibration of the decision is reported as not_measured."
+owners = [
+    "antecedent",
+    "antecedent-contract",
+    "antecedent-design",
+    "antecedent-io",
+]
+prerequisite_records = [
+    "transport.bridge_decision",
+    "transport.bridge_premise_assessment",
+]
+prerequisite_reason = "The assessment must match the bridge's own mapping and premise before the transported decision can be paired with it."
+identity_inputs = [
+    "base bridge decision identity",
+    "matched premise assessment identity",
+]
+wire_changes = [
+    "The existing assessed_bridge_transport_decision_v1 artifact carries the inputs needed for independent replay.",
+]
+compatibility = "Historical artifacts retain their registered schema and can be independently replayed."
+search = false
+refusals = [
+    { detail = "scientific_bridge.transport_premise_mismatch" },
+]
+inference_outputs = []
+
+[record.bounds]
+cancellation = true
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_transport_decision"
+stage = "prepare"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeTransportDecision.execute"
+stage = "evaluate"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_transport_decision"
+stage = "consume"
+status = "supported"
+claim = "none"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.assessed.matched_known_map.truth"
+role = "truth"
+intent = "The live matched-assessment decision preserves the known transported source-law moments and utilities, and reports the planted shift inside the stated margin."
+evidence_test = "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs"
+evidence_assertion = "matched_bridge_decision_preserves_the_known_source_mapping"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.assessed.matched_assessment_artifact.artifact"
+role = "artifact"
+intent = "A matched trial validation and bridge decision export one artifact that an independent consumer replays, with the assessment and decision equal to the live result."
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "matched_trial_validation_and_bridge_decision_replay_together"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.assessed.mismatched_assessment.negative"
+role = "negative"
+intent = "An assessment whose source mapping is not the bridge's own mapping is refused when binding the assessed decision."
+evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+evidence_assertion = "an_assessment_of_another_mapping_is_not_the_assessment_of_the_bridge"
+
+[[record]]
+id = "transport.bridge_decision.robust"
+capability = "transport.bridge_decision.robust"
+inference_inventory_disposition = "no_new_inference_outputs"
+status = "supported"
+consumer_question = "Which action maximizes worst-case utility across the discrepancy envelope measured by the matched assessment?"
+theorem = "The decision shifts every row of the transported law across the range from the smallest lower bound to the largest upper bound of the matched assessment. Action utilities are evaluated over the declared shift scenarios, and the decision selects the action with the largest minimum utility. The envelope is conditional on the independent trial model and assessed grid."
+reference = "provenance/transport.bridge_decision.robust.toml"
+guarantee = "maximin_utility_over_the_declared_discrepancy_scenarios_with_independent_replay"
+graph_class = "Not applicable. The compiler binds a declared bridge contract to an assessment of independent trials."
+population_semantics = "The declared target population under the matched assessment, with transported source draws shifted over the assessed discrepancy envelope."
+evidence_family = "The matched assessed decision, grid of target-minus-source discrepancy bands and declared robust decision contract."
+provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
+estimand = "Minimum and maximum expected utility over the evaluated discrepancy scenarios for each action, with a maximin action verdict."
+inference_claim = "none"
+inference_notes = "The Wald bands supply the range of shifts. The utility envelope has no coverage or reliability claim and calibration is reported as not_measured."
+owners = [
+    "antecedent",
+    "antecedent-contract",
+    "antecedent-design",
+    "antecedent-io",
+]
+prerequisite_records = [
+    "transport.bridge_decision.assessed",
+]
+prerequisite_reason = "The robust decision uses the matched assessment's discrepancy bands and the transported draw table of the assessed decision."
+identity_inputs = [
+    "matched assessed bridge decision identity",
+    "robust decision contract",
+]
+wire_changes = [
+    "The existing assessed_bridge_discrepancy_robust_decision_v1 artifact carries the inputs needed for independent replay.",
+]
+compatibility = "Historical artifacts retain their registered schema and can be independently replayed."
+search = false
+refusals = [
+    { detail = "scientific_bridge.transport_premise_mismatch" },
+]
+inference_outputs = []
+
+[record.bounds]
+cancellation = true
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_robust_decision"
+stage = "prepare"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeRobustDecision.execute"
+stage = "evaluate"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_robust_decision"
+stage = "consume"
+status = "supported"
+claim = "none"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.robust.robust_bounds_hand_written.truth"
+role = "truth"
+intent = "A trial-level bridge maps the draws through the fitted line (the bridged mean equals the line at the draws within the coefficient draws' Monte Carlo error), and the linear action's robust bounds equal that mean shifted by the widest Bonferroni Wald band computed from hand-written ordinary least squares."
+evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+evidence_assertion = "the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands"
+
+[[record]]
+id = "transport.bridge_decision.posterior"
+capability = "transport.bridge_decision.posterior"
+inference_inventory_disposition = "no_new_inference_outputs"
+status = "supported"
+consumer_question = "Which action minimizes expected regret when an independent target-trial line posterior is combined with the transported source innovation?"
+theorem = "The independent target trial line is fitted using a normal residual likelihood and the declared reference-variance prior proportional to inverse residual variance. A draw from its joint coefficient and variance posterior is combined with the transported source innovation under the declared independence premise. Utility and regret are scored over the resulting positively weighted predictive law."
+reference = "provenance/transport.bridge_decision.posterior.toml"
+guarantee = "expected_regret_on_the_declared_target_posterior_predictive_law_with_independent_replay"
+graph_class = "Not applicable. The compiler binds a declared bridge contract to an assessment of independent trials."
+population_semantics = "The declared target population, informed by independent target validation trials and the transported source innovation under the stated premises."
+evidence_family = "A matching assessed bridge decision, independent target validation trials, reference-variance prior and declared innovation transfer premises."
+provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
+estimand = "Expected utility and expected regret of each action under the target posterior predictive law with transferred source innovation."
+inference_claim = "none"
+inference_notes = "The posterior predictive spread and the action verdict are conditional on the declared model. Calibration is reported as not_measured."
+owners = [
+    "antecedent",
+    "antecedent-contract",
+    "antecedent-design",
+    "antecedent-io",
+]
+prerequisite_records = [
+    "transport.bridge_decision.assessed",
+]
+prerequisite_reason = "The route uses the matched assessment's independent target trials and the assessed decision's source bridge to transfer innovation."
+identity_inputs = [
+    "matched assessed bridge decision identity",
+    "target-posterior premises",
+]
+wire_changes = [
+    "The existing assessed_bridge_target_posterior_decision_v1 artifact carries the inputs needed for independent replay.",
+]
+compatibility = "Historical artifacts retain their registered schema and can be independently replayed."
+search = false
+refusals = [
+    { detail = "scientific_bridge.source_dependence_missing" },
+    { detail = "scientific_bridge.transport_premise_mismatch" },
+    { detail = "scientific_bridge.validation_trials_too_few" },
+]
+inference_outputs = []
+
+[record.bounds]
+cancellation = true
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_posterior_decision"
+stage = "prepare"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgePosteriorDecision.execute"
+stage = "evaluate"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_posterior_decision"
+stage = "consume"
+status = "supported"
+claim = "none"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.posterior.independent_known_optimum.truth"
+role = "truth"
+intent = "The live posterior predictive decision matches independent Gaussian target-line and source-innovation reference moments and expected regrets, and chooses the known optimal action."
+evidence_test = "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs"
+evidence_assertion = "posterior_predictive_bridge_chooses_the_independent_known_optimum"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.posterior.positive_weights_replay.artifact"
+role = "artifact"
+intent = "The independent target posterior and source innovation retain positive mass and row order through exact replay of the decision and its chain artifact."
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "independent_target_posterior_and_source_innovation_replay_together"
 
 [[record]]
 id = "transport.bridge_premise_assessment"
@@ -25452,16 +25601,16 @@ capability = "transport.temporal_path_specific"
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "On an explicitly time-ordered graph, what is the path-specific contrast of a treatment in the target population, transported from the source evidence?"
-theorem = "The unrolled graph is time-checked (every directed edge advances time); the active world reads the active treatment level on the declared edges and the baseline level on the others; each world's target outcome probability is identified and evaluated by the finite counterfactual transport engine on the same regime laws, and the contrast is their difference, exact for the supplied laws. The sampled route is the plug-in on count tables with a paired delta-method spread, and the continuous chain fits sequential linear mechanisms on randomized source units and composes the worlds, with a paired bootstrap spread."
+theorem = "The unrolled graph is time-checked. Compare the two identified target worlds on the same exact supplied factors under the declared edge intervention and baseline."
 reference = "provenance/transport.temporal_path_specific.toml"
-guarantee = "exact_contrast_on_supplied_finite_laws_with_plug_in_sampled_and_linear_chain_variants_and_independent_replay"
-graph_class = "Explicitly time-ordered finite selection ADMG (exact and sampled routes); an observed DAG with independent structural errors and linear mechanisms (continuous chain)."
-population_semantics = "The target population of the transport problem; source evidence regimes are cited by the identified derivations and supplied as exact laws, count tables or randomized source rows."
-evidence_family = "Exact finite laws, or sampled count tables with a declared overlap and unseen-cell rule, or randomized source rows with sequential mediators and a target baseline sample."
-provider = "antecedent::analysis::temporal_path_transport over antecedent::analysis::counterfactual_transport and antecedent_estimate::counterfactual_transport_sampled"
-estimand = "The target-population difference between the outcome probability (or mean) under the active edge intervention and under the baseline world."
+guarantee = "exact_contrast_on_supplied_finite_laws_and_independent_replay"
+graph_class = "Explicitly time-ordered finite selection ADMG."
+population_semantics = "The target population of the checked transport problem; exact laws supply each cited source regime."
+evidence_family = "Checked paired worlds on finite exact supplied laws."
+provider = "antecedent::analysis::temporal_path_transport::CompiledTemporalPathTransport"
+estimand = "The difference between the exact target outcome probabilities under the active and baseline edge interventions."
 inference_claim = "none"
-inference_notes = "Point contrast on the supplied evidence; the sampled and continuous spreads are uncalibrated and no coverage is claimed (calibration is reported as not_measured)."
+inference_notes = "Exact probability contrast on the supplied finite laws."
 owners = [
     "antecedent",
     "antecedent-identify",
@@ -25472,16 +25621,15 @@ owners = [
 prerequisite_records = [
     "counterfactual.transport_general",
 ]
-prerequisite_reason = "The exact and sampled routes identify and evaluate each world with that record's engine."
+prerequisite_reason = "The exact route identifies and evaluates each world with that record's engine."
 identity_inputs = [
     "unrolled graph, selections and time coordinates",
     "treatment, outcome, control, active and outcome levels",
     "active edges",
-    "evidence catalog and regime laws or count tables (with overlap and unseen-cell rule)",
-    "or the source rows, mediator parents, treatment edges and bootstrap schedule (continuous chain)",
+    "evidence catalog and exact regime laws",
 ]
 wire_changes = [
-    "None: the temporal_path_transport_v1 and sampled_temporal_path_transport_v1 artifacts already exist; this record registers them.",
+    "The temporal_path_transport_v1 exact artifact is retained.",
 ]
 compatibility = "Registers the existing implementation and evidence; no result of a valid use changes. The static transported path-specific route stays closed."
 search = false
@@ -25516,6 +25664,80 @@ status = "supported"
 claim = "point_only"
 
 [[record.routes]]
+name = "antecedent.transport.temporal_paths.compile_temporal_path_transport"
+stage = "prepare"
+status = "supported"
+claim = "point_only"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_enumerated_direct_effect.truth"
+role = "truth"
+shared_evidence = true
+intent = "The exact contrast, both world probabilities and the replay equal the independent finite-SCM oracle's enumerated target values (1/2, 23/64 and the direct effect 9/64 of the covariate-shift mediation model), and a non-time-ordered arrow refuses."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_declared_path.positive"
+role = "positive"
+shared_evidence = true
+intent = "The admitted temporal path executes both exact target worlds and returns their direct contrast."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_declared_path.negative"
+role = "negative"
+shared_evidence = true
+intent = "A declared arrow that does not advance time is refused."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_replay.artifact"
+role = "artifact"
+shared_evidence = true
+intent = "An independent Rust consumer replays the enumerated exact contrast under the retained program identity."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.support_unit.lifecycle"
+role = "lifecycle"
+intent = "The exact and sampled programs report the support decision of their unit, and a run records what a release build would refuse only while the unit is unsupported."
+evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
+evidence_assertion = "the_path_routes_report_and_consult_the_support_unit_of_their_record"
+
+[[record]]
+id = "transport.temporal_path_sampled"
+capability = "transport.temporal_path_sampled"
+status = "supported"
+consumer_question = "What is the paired sampled contrast in the target population?"
+theorem = "The count-table plug-in evaluates the two checked worlds and estimates their shared-data delta standard error."
+reference = "provenance/transport.temporal_path_specific.toml"
+guarantee = "compiler_bound_paired_target_contrast"
+graph_class = "A time-ordered finite selection ADMG and declared sampled overlap rule."
+population_semantics = "The source and target populations given by the checked request."
+evidence_family = "Compiler-retained source observations and the target intervention schedule."
+provider = "antecedent::analysis::temporal_path_transport::CompiledSampledTemporalPathTransport::execute"
+estimand = "The paired target outcome probability contrast and its Delta standard error."
+inference_claim = "point_only"
+calibration_reason = "not_measured"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["temporal structure, intervention, supplied data and paired numerical recipe"]
+wire_changes = ["The existing archive identity and numerical replay checks are preserved."]
+compatibility = "Live scientific standing belongs to this exact numerical route. A retained artifact verifies without a new publication."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "counterfactual_transport.invalid_query" }]
+fixtures = [
+  { id = "transport.temporal_path_sampled.known_truth.truth", role = "truth", intent = "Both world estimates and their paired contrast agree with the independent finite-SCM oracle.", shared_evidence = true, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect" },
+  { id = "transport.temporal_path_sampled.live_execution.positive", role = "positive", intent = "Exercise the retained compiler and check the exact result it returns.", shared_evidence = true, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect" },
+  { id = "transport.temporal_path_sampled.replay.artifact", role = "artifact", intent = "Round-trip the result under its independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect" },
+  { id = "transport.temporal_path_sampled.invalid_structure.negative", role = "negative", intent = "Refuse a declaration outside the admitted temporal structure.", shared_evidence = false, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "an_arrow_that_does_not_advance_time_is_refused_for_the_sampled_route" },
+]
+
+[[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.compile_sampled_temporal_path_transport"
 stage = "prepare"
 status = "supported"
@@ -25533,6 +25755,36 @@ stage = "consume"
 status = "supported"
 claim = "point_only"
 
+[[record]]
+id = "transport.temporal_path_continuous"
+capability = "transport.temporal_path_continuous"
+status = "supported"
+consumer_question = "What is the paired continuous-chain contrast in the target population?"
+theorem = "Fit the sequential chain on randomized source rows and refit both worlds on a common stratified resampling schedule."
+reference = "provenance/transport.temporal_path_specific.toml"
+guarantee = "compiler_bound_paired_target_contrast"
+graph_class = "A sequential linear DAG with randomized source treatment and independent target baselines."
+population_semantics = "The source and target populations given by the checked request."
+evidence_family = "Compiler-retained source observations and the target intervention schedule."
+provider = "antecedent::analysis::temporal_path_transport::CompiledContinuousChainTransport::execute"
+estimand = "The target path mean contrast and its paired percentile bootstrap interval."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["temporal structure, intervention, supplied data and paired numerical recipe"]
+wire_changes = ["The existing archive identity and numerical replay checks are preserved."]
+compatibility = "Live scientific standing belongs to this exact numerical route. A retained artifact verifies without a new publication."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "counterfactual_transport.invalid_query" }]
+fixtures = [
+  { id = "transport.temporal_path_continuous.known_truth.truth", role = "truth", intent = "A randomized linear chain gives planted outgoing-edge contrasts of 2 and 7.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.live_execution.positive", role = "positive", intent = "Exercise the retained compiler and check the exact result it returns.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.replay.artifact", role = "artifact", intent = "Round-trip the result under its independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.direct_edge.construction", role = "construction", intent = "Every paired resample has analytic direct contrast 4 when only the outcome treatment edge changes, so both endpoint quantiles equal 4.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.invalid_structure.negative", role = "negative", intent = "Refuse a declaration outside the admitted temporal structure.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+]
+
 [[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.compile_continuous_chain_transport"
 stage = "prepare"
@@ -25543,69 +25795,13 @@ claim = "point_only"
 name = "antecedent.analysis.temporal_path_transport.CompiledContinuousChainTransport.execute"
 stage = "evaluate"
 status = "supported"
-claim = "point_only"
+claim = "interval"
 
 [[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.consume_continuous_chain_transport"
 stage = "consume"
 status = "supported"
 claim = "point_only"
-
-[[record.routes]]
-name = "antecedent.transport.temporal_paths.compile_temporal_path_transport"
-stage = "prepare"
-status = "supported"
-claim = "point_only"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.exact_enumerated_direct_effect.truth"
-role = "truth"
-intent = "The exact contrast, both world probabilities and the replay equal the independent finite-SCM oracle's enumerated target values (1/2, 23/64 and the direct effect 9/64 of the covariate-shift mediation model), and a non-time-ordered arrow refuses."
-evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
-evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.sampled_enumerated_direct_effect.truth"
-role = "truth"
-intent = "The sampled plug-in on count tables proportional to the exact laws equals the same enumerated direct effect, and the sealed estimate replays."
-evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
-evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.continuous_chain_planted_paths.truth"
-role = "truth"
-intent = "A linear sequential chain with planted coefficients recovers the path contrast 2 for the treatment-to-first-mediator edge and 7 for the remaining edges within 1e-10, and refuses a mediator ordering that is not time-ordered."
-evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs"
-evidence_assertion = "continuous_chain_shared_schedule_replays"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.sampled_python.positive"
-role = "positive"
-intent = "The Python surface returns the plug-in contrast 9/64 on integer counts with an uncalibrated standard error and replays."
-evidence_test = "python/tests/test_temporal_path_transport.py"
-evidence_assertion = "test_sampled_path_contrast_is_the_plug_in_with_an_uncalibrated_error_and_replays"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.exact_python_replay.artifact"
-role = "artifact"
-intent = "The exact contrast equals the enumerated rational truth through Python and an independent consumer replays it, refusing a foreign identity."
-evidence_test = "python/tests/test_temporal_path_transport.py"
-evidence_assertion = "test_exact_path_contrast_matches_the_enumerated_direct_effect_and_replays"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.arrow_not_advancing_time.negative"
-role = "negative"
-intent = "An arrow that does not advance time is refused for the sampled route."
-evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
-evidence_assertion = "an_arrow_that_does_not_advance_time_is_refused_for_the_sampled_route"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.support_unit.lifecycle"
-role = "lifecycle"
-intent = "The exact and sampled programs report the support decision of their unit, and a run records what a release build would refuse only while the unit is unsupported."
-evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
-evidence_assertion = "the_path_routes_report_and_consult_the_support_unit_of_their_record"
-
 
 [[record]]
 id = "composition.sampling_assumption_union"
@@ -25646,6 +25842,99 @@ fixtures = [
  { id = "composition.sampling_assumption_union.artifact", role = "artifact", intent = "The sealed declaration, seed and result recompile and replay under a separately retained program identity; any other identity is refused.", evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "whole_chain_bootstrap_union_replays_at_the_final_coordinate" },
 ]
 
+
+
+[[record]]
+id = "composition.sampling_assumption_union.stratified_cluster"
+capability = "composition.sampling_assumption_union.stratified_cluster"
+status = "not_supported"
+consumer_question = "What bounds result from stratified-cluster whole-chain resampling?"
+theorem = "Complete cluster draws stay within each declared stratum and preserve the cluster's member rows. Fixed assumptions and the two-sided basic bootstrap of the endpoint means are retained."
+reference = "provenance/composition.sampling_assumption_union.toml"
+guarantee = "whole_chain_endpoint_bootstrap_candidate"
+graph_class = "Not applicable."
+population_semantics = "Declared rows, group identifiers, and the original fixed assumptions."
+evidence_family = "Known resampling group membership and hand-evaluated terminal endpoints."
+provider = "antecedent::analysis::sampling_assumption_union::CompiledStratifiedClusterSamplingAssumptionUnion::execute"
+estimand = "Basic-bootstrap lower and upper bounds for the assumption envelope endpoints."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent"]
+identity_inputs = ["original propagation chain and resampling declaration", "seed and replicate count"]
+wire_changes = ["The v1 program identity and replay digests are preserved."]
+compatibility = "The live variant obtains its own scientific standing. Retained artifacts still verify their original identity and output."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "sampling_assumption_union.not_supported" }]
+routes = [{ name = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedClusterSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.sampling_assumption_union.stratified_cluster.whole_chain.positive", role = "positive", intent = "Check retained sampling groups against the known rows and assert on the compiler’s live endpoint result.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+  { id = "composition.sampling_assumption_union.stratified_cluster.known_truth.truth", role = "truth", intent = "Check the exact resampling schedule and live endpoint result against known rows.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+  { id = "composition.sampling_assumption_union.stratified_cluster.invalid_group.negative", role = "negative", intent = "Reject an incompatible declaration or independently retained identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+  { id = "composition.sampling_assumption_union.stratified_cluster.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_clusters_are_kept_complete_and_replayed" },
+]
+
+
+[[record]]
+id = "composition.sampling_assumption_union.stratified_moving_block"
+capability = "composition.sampling_assumption_union.stratified_moving_block"
+status = "not_supported"
+consumer_question = "What bounds result from stratified-moving-block whole-chain resampling?"
+theorem = "Overlapping blocks stay consecutive within their declared series, including interleaved series. Fixed assumptions and the two-sided basic bootstrap of the endpoint means are retained."
+reference = "provenance/composition.sampling_assumption_union.toml"
+guarantee = "whole_chain_endpoint_bootstrap_candidate"
+graph_class = "Not applicable."
+population_semantics = "Declared rows, group identifiers, and the original fixed assumptions."
+evidence_family = "Known resampling group membership and hand-evaluated terminal endpoints."
+provider = "antecedent::analysis::sampling_assumption_union::CompiledStratifiedMovingBlockSamplingAssumptionUnion::execute"
+estimand = "Basic-bootstrap lower and upper bounds for the assumption envelope endpoints."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent"]
+identity_inputs = ["original propagation chain and resampling declaration", "seed and replicate count"]
+wire_changes = ["The v1 program identity and replay digests are preserved."]
+compatibility = "The live variant obtains its own scientific standing. Retained artifacts still verify their original identity and output."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "sampling_assumption_union.not_supported" }]
+routes = [{ name = "antecedent.analysis.sampling_assumption_union.CompiledStratifiedMovingBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.sampling_assumption_union.stratified_moving_block.whole_chain.positive", role = "positive", intent = "Check retained sampling groups against the known rows and assert on the compiler’s live endpoint result.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+  { id = "composition.sampling_assumption_union.stratified_moving_block.known_truth.truth", role = "truth", intent = "Check the exact resampling schedule and live endpoint result against known rows.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+  { id = "composition.sampling_assumption_union.stratified_moving_block.invalid_group.negative", role = "negative", intent = "Reject an incompatible declaration or independently retained identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+  { id = "composition.sampling_assumption_union.stratified_moving_block.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "stratified_moving_blocks_stay_within_interleaved_series_and_replay" },
+]
+
+
+[[record]]
+id = "composition.sampling_assumption_union.panel_block"
+capability = "composition.sampling_assumption_union.panel_block"
+status = "not_supported"
+consumer_question = "What bounds result from panel-block whole-chain resampling?"
+theorem = "Two-stage draws select source panels and preserve consecutive blocks within the sampled panel. Fixed assumptions and the two-sided basic bootstrap of the endpoint means are retained."
+reference = "provenance/composition.sampling_assumption_union.toml"
+guarantee = "whole_chain_endpoint_bootstrap_candidate"
+graph_class = "Not applicable."
+population_semantics = "Declared rows, group identifiers, and the original fixed assumptions."
+evidence_family = "Known resampling group membership and hand-evaluated terminal endpoints."
+provider = "antecedent::analysis::sampling_assumption_union::CompiledPanelBlockSamplingAssumptionUnion::execute"
+estimand = "Basic-bootstrap lower and upper bounds for the assumption envelope endpoints."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent"]
+identity_inputs = ["original propagation chain and resampling declaration", "seed and replicate count"]
+wire_changes = ["The v1 program identity and replay digests are preserved."]
+compatibility = "The live variant obtains its own scientific standing. Retained artifacts still verify their original identity and output."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "sampling_assumption_union.not_supported" }]
+routes = [{ name = "antecedent.analysis.sampling_assumption_union.CompiledPanelBlockSamplingAssumptionUnion.execute", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.sampling_assumption_union.panel_block.whole_chain.positive", role = "positive", intent = "Check retained sampling groups against the known rows and assert on the compiler’s live endpoint result.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+  { id = "composition.sampling_assumption_union.panel_block.known_truth.truth", role = "truth", intent = "Check the exact resampling schedule and live endpoint result against known rows.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+  { id = "composition.sampling_assumption_union.panel_block.invalid_group.negative", role = "negative", intent = "Reject an incompatible declaration or independently retained identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+  { id = "composition.sampling_assumption_union.panel_block.bound_replay.artifact", role = "artifact", intent = "Round trip the exact result under an independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/sampling_assumption_union.rs", evidence_assertion = "resampled_panels_keep_one_source_panel_and_consecutive_blocks" },
+]
 
 [[record]]
 id = "composition.propagation_chain"
@@ -25807,6 +26096,36 @@ fixtures = [
  { id = "transport.classical_identification.compiled_twin.invariance", role = "invariance", intent = "The compiled program returns the direct kernel decision, derivation record and rendered functional for classical sID.", evidence_test = "crates/antecedent/tests/compiled_twins_transport_identify.rs", evidence_assertion = "classical_sid_equals_the_compiled_identification" },
  { id = "transport.classical_identification.compiled_catalog_twin.invariance", role = "invariance", intent = "The compiled catalog search and binding return the direct kernel results.", evidence_test = "crates/antecedent/tests/compiled_twins_transport_identify.rs", evidence_assertion = "catalog_search_and_binding_of_a_derivation_equal_the_compiled_identification" },
  { id = "transport.classical_identification.compiled_meta_twin.invariance", role = "invariance", intent = "The compiled meta-transport identification returns the direct kernel result.", evidence_test = "crates/antecedent/tests/compiled_twins_transport_identify.rs", evidence_assertion = "meta_transport_equals_the_compiled_identification" },
+]
+
+[[record]]
+id = "transport.exact_law"
+capability = "transport.exact_law"
+status = "not_supported"
+consumer_question = "What target interventional law follows from the checked transport proof and exact supplied factors?"
+theorem = "Evaluate the checked classical transport functional on the immutable, normalized exact laws bound to its evidence catalog and requested intervention."
+reference = "provenance/transport.classical_identification.toml"
+guarantee = "exact_law_evaluation_with_required_factor_support"
+graph_class = "Static selection diagram with a checked classical derivation."
+population_semantics = "One named target population, under the bound intervention."
+evidence_family = "A binary source experiment with invariant mechanism and exact counterfactual target probabilities."
+provider = "antecedent::analysis::exact::PreparedStudy<ExactPreparedState>::estimate_retained"
+estimand = "The complete normalized target interventional probability mass."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["checked graph, query, catalog binding and supplied law snapshot", "intervention and exact evaluation limits"]
+wire_changes = ["The exact-law v2 archive format and its identity checks are retained."]
+compatibility = "Live evaluation requires current scientific standing. Historical consumption verifies the identities and recomputes the same laws."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.exact_law", when = "The exact-law publisher owes current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedStudy.estimate_retained", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.exact_law.binary_truth.truth", role = "truth", intent = "Check both target probabilities and the changed snapshot against the supplied invariant binary experiment.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
+  { id = "transport.exact_law.retained.positive", role = "positive", intent = "Run the native retained publisher under both declared interventions.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
+  { id = "transport.exact_law.stale_execution.negative", role = "negative", intent = "Refuse the original execution identity after changing the laws.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
+  { id = "transport.exact_law.replay.artifact", role = "artifact", intent = "Verify the refreshed target masses under the round-tripped exact identities.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
 ]
 
 [[record]]
@@ -27124,7 +27443,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.pooled_posterior.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_posterior_equals_the_beta_closed_form" },
+  { id = "choice_inference.pooled_posterior.exact_result.positive", role = "positive", intent = "Compare the live pooled posterior to the Beta(5, 2) closed form.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_posterior_equals_the_beta_closed_form" },
+  { id = "choice_inference.pooled_posterior.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_posterior_equals_the_beta_closed_form" },
   { id = "choice_inference.pooled_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Posterior." },
   { id = "choice_inference.pooled_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Posterior result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27153,7 +27473,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.pooled_stopping.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_stopping_compares_analytic_loss_to_the_rule" },
+  { id = "choice_inference.pooled_stopping.exact_result.positive", role = "positive", intent = "Compare the live decision on either side of the analytic expected loss.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_stopping_compares_analytic_loss_to_the_rule" },
+  { id = "choice_inference.pooled_stopping.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_stopping_compares_analytic_loss_to_the_rule" },
   { id = "choice_inference.pooled_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Stopping." },
   { id = "choice_inference.pooled_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Stopping result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27182,7 +27503,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.hierarchical_posterior.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_posterior_respects_exact_option_symmetry" },
+  { id = "choice_inference.hierarchical_posterior.exact_result.positive", role = "positive", intent = "Verify the exact symmetric posterior predictions for the declared option-symmetric sample.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_posterior_respects_exact_option_symmetry" },
+  { id = "choice_inference.hierarchical_posterior.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_posterior_respects_exact_option_symmetry" },
   { id = "choice_inference.hierarchical_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Hierarchical." },
   { id = "choice_inference.hierarchical_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Hierarchical result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27211,7 +27533,8 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_stopping_respects_the_symmetric_loss_bound" },
+  { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", intent = "Verify the live decision against the symmetric posterior loss bound.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_stopping_respects_the_symmetric_loss_bound" },
+  { id = "choice_inference.hierarchical_stopping.known_truth.truth", role = "truth", intent = "Check the result against an independent numerical prediction.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_stopping_respects_the_symmetric_loss_bound" },
   { id = "choice_inference.hierarchical_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for HierarchicalStopping." },
   { id = "choice_inference.hierarchical_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact HierarchicalStopping result with an independently replayed artifact, including the request and contract identity." },
 ]

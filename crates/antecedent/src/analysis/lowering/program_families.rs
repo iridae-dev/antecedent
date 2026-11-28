@@ -25,6 +25,12 @@ macro_rules! program_families {
             [$($($context)*)?]
             /// Complete observational policy learning and scoring.
             ObservationalPolicy => DesignBased, unit "estimate.observational_policy_value";
+            /// Observation, intervention, or parameter redraw over a declared composed model.
+            DeclaredObservation => Structural, unit "observation_query.finite_law_conditioning";
+            /// Exact posterior update of a declared finite or conjugate model.
+            ObservationPosteriorUpdate => Structural, unit "observation_query.posterior_update";
+            /// Exact evidence requirement for a declared probability threshold.
+            ObservationEvidenceRequirement => Structural, unit "observation_query.evidence_requirement";
             /// Joint measured-signal observation of a composed finite model.
             JointMeasuredObservation => Structural, unit "observation_query.finite_law_conditioning";
             /// Dependent-error measurement of one finite construct.
@@ -42,7 +48,11 @@ macro_rules! program_families {
             /// Premise assessment of a checked bridge transport.
             BridgeTransportPremiseAssessment => Structural, unit "transport.bridge_premise_assessment";
             /// Matched bridge validation and conditional predictive utility.
-            AssessedBridgeTransportDecision => Structural, unit "transport.bridge_decision";
+            AssessedBridgeTransportDecision => Structural, unit "transport.bridge_decision.assessed";
+            /// Envelope-robust predictive utility under matched bridge validation.
+            AssessedBridgeRobustDecision => Structural, unit "transport.bridge_decision.robust";
+            /// Predictive utility under an independent target-line posterior.
+            AssessedBridgePosteriorDecision => Structural, unit "transport.bridge_decision.posterior";
             /// Fitted source-target effect posterior and utility.
             JointTransportEffectDecision => Structural, unit "transport.joint_transport_decision";
             /// Trial inverse-probability-weighted transport and a decision.
@@ -53,6 +63,10 @@ macro_rules! program_families {
             JointTransportPredictiveDecision => Structural, unit "transport.joint_transport_decision";
             /// Target-population time-ordered path-specific transport.
             TemporalPathTransport => Temporal, unit "transport.temporal_path_specific";
+            /// Sampled paired contrast on a time-ordered selection graph.
+            SampledTemporalPathTransport => Temporal, unit "transport.temporal_path_sampled";
+            /// Full-refit bootstrap contrast on a continuous sequential chain.
+            ContinuousChainTransport => Temporal, unit "transport.temporal_path_continuous";
             /// Whole-chain resampling union around an assumption envelope.
             SamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
             /// Whole-chain resampling union with independent and identically distributed units.
@@ -61,6 +75,12 @@ macro_rules! program_families {
             ClusterSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
             /// Whole-chain resampling union with moving-block resampling.
             MovingBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
+            /// Complete cluster draws stay within each declared stratum and preserve the cluster's member rows.
+            StratifiedClusterSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.stratified_cluster";
+            /// Overlapping blocks stay consecutive within their declared series, including interleaved series.
+            StratifiedMovingBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.stratified_moving_block";
+            /// Two-stage draws select source panels and preserve consecutive blocks within the sampled panel.
+            PanelBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.panel_block";
             /// An observational policy value under m-out-of-n full-refit subsampling.
             PolicySubsampling => DesignBased, unit "estimate.observational_policy_value";
             /// Sequential policy evaluation with a reliability diagnostic.
@@ -336,6 +356,10 @@ macro_rules! program_families {
             SuppliedEstimateEValue => PropagationChain, unit "sensitivity.supplied_estimate_evalue";
             /// The outcome-kernel contamination range of a checked z-transport formula.
             ZTransportMechanismSensitivity => Structural, unit "sensitivity.joint_mechanism";
+            /// Joint mechanism assumption range of a checked surrogate z-transport formula.
+            JointZTransportMechanismSensitivity => Structural, unit "sensitivity.joint_mechanism";
+            /// Endpoint bootstrap interval for a checked joint z-transport sensitivity range.
+            JointZTransportSensitivityInterval => Structural, unit "sensitivity.joint_uncertainty";
             /// Transport over the equivalence class a compiled static selective search returns:
             /// its envelope, an estimate, a trial-compatible estimate or a confidence set.
             DiscoveredClassTransport => DesignBased, unit "transport.cpdag_class_envelope";

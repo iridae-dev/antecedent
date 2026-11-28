@@ -33,6 +33,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
@@ -49,21 +50,28 @@ TEMPORAL_MODALITY_ROW = re.compile(
 CONSTRUCTION_CHECK_OWED = "no independent check executes the exact construction scope"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 NOT_MEASURED = "not_measured"
+ModalityReferences = tuple[tuple[str, tuple[str, ...]], ...]
 
 
 @cache
-def temporal_modality_checks(root: Path = ROOT) -> dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...]]]:
-    """Typed lowering -> its construction key, executing assertion and matrix scope."""
+def temporal_modality_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ...], ModalityReferences]]:
+    """Typed lowering -> its construction key, matrix scope and ordered exact references."""
     text = (root / FINISH.relative_to(ROOT)).read_text(encoding="utf-8")
     block = text[text.index("const TEMPORAL_MODALITY_CHECKS"):]
     rows = TEMPORAL_MODALITY_ROW.findall(block[:block.index("];")])
-    checks = {route: (key, test, tuple(scope.split("/")), tuple(reference.split("/")))
-              for route, key, test, scope, reference in rows}
-    if (not checks or len(checks) != len(rows)
-            or any(len(scope) != len(CELL_AXES) or len(reference) != len(CELL_AXES)
-                   for _, _, scope, reference in checks.values())):
+    if not rows:
         raise ValueError("invalid temporal modality check scope in finish.rs")
-    return checks
+    checks = {}
+    for route, key, test, scope, reference in rows:
+        axes = tuple(scope.split("/"))
+        exact = tuple(reference.split("/"))
+        prior_key, prior_axes, references = checks.setdefault(route, (key, axes, []))
+        if (len(axes) != len(CELL_AXES) or len(exact) != len(CELL_AXES)
+                or (key, axes) != (prior_key, prior_axes)
+                or any(owned == exact for _, owned in references)):
+            raise ValueError(f"invalid temporal modality check scope for {route} in finish.rs")
+        references.append((test, exact))
+    return {route: (key, axes, tuple(references)) for route, (key, axes, references) in checks.items()}
 
 
 @cache
@@ -77,10 +85,10 @@ def construction_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ..
     if not checks or len(checks) != len(rows) or any(len(axes) != len(CELL_AXES)
                                                     for _, axes, _ in checks.values()):
         raise ValueError("invalid construction check scope in finish.rs")
-    for key, test, scope, _ in temporal_modality_checks(root).values():
+    for key, scope, references in temporal_modality_checks(root).values():
         if key in checks:
             raise ValueError(f"duplicate construction key {key}")
-        checks[key] = test, scope, "*"
+        checks[key] = references[0][0], scope, "*"
     return checks
 
 
@@ -90,9 +98,9 @@ def construction_axes_match(cell: dict, axes: tuple[str, ...]) -> bool:
 
 
 @cache
-def temporal_modality_references(root: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
-    return {key: (route, reference)
-            for route, (key, _, _, reference) in temporal_modality_checks(root).items()}
+def temporal_modality_references(root: Path) -> dict[str, tuple[str, ModalityReferences]]:
+    return {key: (route, references)
+            for route, (key, _, references) in temporal_modality_checks(root).items()}
 
 
 def construction_binding(cell: dict, key: str, *, root: Path = ROOT) -> dict | None:
@@ -104,10 +112,13 @@ def construction_binding(cell: dict, key: str, *, root: Path = ROOT) -> dict | N
     if ((method != "*" and method not in cell.get("estimators", []))
             or not construction_axes_match(cell, axes)):
         return None
-    route, reference = temporal_modality_references(root).get(key, (None, axes))
+    route, references = temporal_modality_references(root).get(key, (None, ((check, axes),)))
+    matching = next(((test, reference) for test, reference in references
+                     if construction_axes_match(cell, reference)), None)
+    check, reference = matching or references[0]
     return {"route": route, "scope": axes, "estimator": method,
             "scientific_check_scope": reference, "scientific_assertion": check,
-            "exact_check": check if construction_axes_match(cell, reference) else None}
+            "exact_check": check if matching else None}
 
 
 def construction_units(sources: dict[tuple[str, str], dict], *,
@@ -279,8 +290,16 @@ def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> li
     return sorted(groups)
 
 
+def measurements_for_unit(
+    records: list[str], owners: dict[str, tuple[str, str]], unit: tuple[str, str],
+) -> set[str]:
+    """A source-owned assay can only contribute to the declared unit's standing."""
+    return {record for record in records if owners.get(record, unit) == unit}
+
+
 def performance_states(
     source: dict | None, historical: list[str], returned: set[str], current: set[str], publishes: bool,
+    *, source_assays: dict[str, str] | None = None,
 ) -> tuple[dict[str, str], dict[str, dict], str]:
     """Judge exact recorded assays and declared products without transferring between them."""
     source = source or {}
@@ -290,6 +309,13 @@ def performance_states(
         if output.get("id") and (output.get("public_producers") or output.get("closed_producers")
                                  or output.get("allocated_coverage_records"))
     }
+    allocated = {assay: product for product, assays in products.items() for assay in assays}
+    for assay, product in (source_assays or {}).items():
+        if assay in allocated and allocated[assay] != product:
+            raise ValueError(f"{assay}: source declaration names a different performance product")
+        assays = products.setdefault(product, [])
+        if assay not in assays:
+            assays.append(assay)
     declared = set(source.get("coverage_records", [])) | set(source.get("candidate_coverage_records", []))
     declared.update(record for records in products.values() for record in records)
     assays = {
@@ -307,7 +333,7 @@ def performance_states(
             return "flagged"
         return "owed"
 
-    product_states = {name: {"assays": records, "state": state(records)}
+    product_states = {name: {"assays": sorted(records), "state": state(records)}
                       for name, records in sorted(products.items())}
     complete = (
         declared and all(assays[record] == "current" for record in assays)
@@ -329,6 +355,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
           links: dict | None = None, verified_links: dict | None = None,
           ledger_current: set[str] | None = None, include_method_scopes: bool = True) -> dict:
     import calibration_status as cs
+    from calibration_source_groups import source_groups
     import evidence_baseline as eb
     import evidence_links as el
     import evidence_residue as er
@@ -339,6 +366,16 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         key: {"scientific": set(), "calibration": set()}
         for key in sources.keys() | constructions.keys() if key not in aliases
     }
+    registered_assays = defaultdict(dict)
+    registered_groups = defaultdict(set)
+    assay_owners = {}
+    for group in source_groups(ROOT).values():
+        for owner, product, assay in group.get("assays", ()):
+            kind, _, ident = owner.partition(":")
+            key = (kind, ident)
+            registered_assays[key][assay] = product
+            registered_groups[key].add(group["label"])
+            assay_owners[assay] = key
     required = dict(cited_passes()) if support else {}
     if support:
         for key, row in sources.items():
@@ -433,7 +470,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         calibration = sorted(r for r in unit["calibration"] if r in coverage)
         if kind == "construction" and not calibration:
             reason = "estimator_grid_not_measured"
-        valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & coverage.keys())
+        eligible = measurements_for_unit(calibration, assay_owners, key)
+        valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
         executed = executed_science.get(key, set()) & current
         evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current, executed)
@@ -450,16 +488,19 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                 support_status = "not_supported"
         emits_product = publishes_product(kind, row)
         assays, products, measurement_state = performance_states(
-            row, calibration, returned_measurements.get(key, set()) & coverage.keys(),
-            set(valid_measurements), emits_product,
+            row, sorted(eligible), returned_measurements.get(key, set()) & eligible,
+            set(valid_measurements), emits_product, source_assays=registered_assays.get(key),
         )
-        interval_records = [r for r in calibration if coverage[r].get("interval_method") not in (None, "", "none")]
+        interval_records = sorted(
+            r for r in eligible if coverage[r].get("interval_method") not in (None, "", "none")
+        )
         out.append({
             "kind": kind,
             "id": ident,
             "claim": er.unit_digest(sources, key),
             "publishes_product": emits_product,
-            "measurement_groups": measurement_groups(key, measurement_claims),
+            "measurement_groups": sorted(set(measurement_groups(key, measurement_claims))
+                                         | registered_groups.get(key, set())),
             "scientific": [pass_at[p] for p in sorted(unit["scientific"])],
             "scientific_current": [pass_at[p] for p in sorted(current)],
             "scientific_executed": [pass_at[p] for p in sorted(executed)],

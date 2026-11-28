@@ -203,7 +203,27 @@ fn temporal_history_portable_flags_cannot_supply_fits_and_raw_resume_rebuilds() 
 fn temporal_history_empirical_artifact_is_independently_checked_from_raw_units() {
     let mut producer = TemporalSession::new();
     let r = effect();
+    #[cfg(feature = "evidence-trace")]
+    let publications = || {
+        let path = std::env::var_os(antecedent::support::TRACE_ENV)?;
+        let current = std::thread::current();
+        let name = current.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let fields = line.split('\t').collect::<Vec<_>>();
+                    matches!(fields.as_slice(), ["unit-return", _, test, "capability", "recalculation.temporal"] if *test == name)
+                })
+                .count(),
+        )
+    };
+    #[cfg(feature = "evidence-trace")]
+    let before = publications();
     let expected = run(&mut producer, &r);
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications(), before.map(|count| count + 1));
     let bytes = producer.export_result().unwrap();
     let (replayed, measured) =
         count_static_work(|| consume_temporal_recalc_artifact(&bytes, &ctx()));
@@ -225,6 +245,8 @@ fn temporal_history_empirical_artifact_is_independently_checked_from_raw_units()
         )))
     ));
     assert_eq!(measured.factor_builds, 0);
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications(), before.map(|count| count + 1));
 }
 
 #[test]

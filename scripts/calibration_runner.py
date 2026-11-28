@@ -181,13 +181,16 @@ def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> st
     if group.source is None or not group.tests or len(group.tests) != 1:
         return "source calibration assays require an exact Rust definition"
     expected = {rid: (unit.replace(":", "\t", 1), product) for unit, product, rid in group.assays}
+    # A one-run group leaves the environment unset. The Rust harness then uses
+    # BASE_GRID_POINT (1), distinct from an explicit low-grid run (0).
+    expected_point = 1 if point is None else point
     seen = set()
     try:
         for record in study_record_lines(log_lines(output)):
             rid = record["id"]
             if (rid in seen or rid not in expected or record["test"] != f"{group.source}::{group.tests[0]}"
                     or (measurement_owner(record), record.get("functional")) != expected[rid]
-                    or type(record.get("grid_point")) is not int or record["grid_point"] != (point or 0)
+                    or type(record.get("grid_point")) is not int or record["grid_point"] != expected_point
                     or type(record.get("replicates")) is not int or record["replicates"] <= 0
                     or record.get("bound_replicates") != record["replicates"]):
                 return f"{rid}: measurement differs from its source-declared test, unit, product or grid"

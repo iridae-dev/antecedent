@@ -26,6 +26,9 @@ use super::transport_common::{
     GraphFields, assignments, digest, err, law_wires, ordered_laws, rebind_snapshots,
     rebuild_checked_proof, requirements,
 };
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+const EXACT_LAW: UnitId = UnitId::new("transport.exact_law");
 
 /// Distinct identity layers for a prepared exact-law study.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -72,6 +75,7 @@ pub struct ExactStudyResult {
     distribution: ExactDistribution,
     identities: ExactStudyIdentities,
     reasoning: ReasoningView,
+    publisher: Option<UnitId>,
 }
 impl ExactStudyResult {
     /// Complete target law, including supplied-law zero atoms.
@@ -88,6 +92,13 @@ impl ExactStudyResult {
     #[must_use]
     pub const fn reasoning(&self) -> &ReasoningView {
         &self.reasoning
+    }
+
+    /// Publisher of a live standalone result. Replay retains the scientific values.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn publication_unit(&self) -> Option<&'static str> {
+        self.publisher.map(UnitId::as_str)
     }
 }
 
@@ -551,6 +562,19 @@ impl PreparedStudy<ExactPreparedState> {
     /// # Errors
     /// Support failure, cancellation, or resource exhaustion. No partial result escapes.
     pub fn estimate_retained(&self, ctx: &ExecutionContext) -> Result<ExactStudyResult, IoError> {
+        let publication =
+            begin_publication(Some(ctx), &SupportKey::Unit(EXACT_LAW), "transport.exact_law")
+                .map_err(|error| IoError::Refused {
+                    code: error.code(),
+                    message: error.message().to_owned(),
+                })?;
+        publication.finish(self.evaluate_retained(ctx).map(|mut result| {
+            result.publisher = Some(EXACT_LAW);
+            result
+        }))
+    }
+
+    fn evaluate_retained(&self, ctx: &ExecutionContext) -> Result<ExactStudyResult, IoError> {
         for retention in &self.state.provider_retention {
             retention.observe_current();
         }
@@ -566,6 +590,7 @@ impl PreparedStudy<ExactPreparedState> {
             distribution,
             identities: self.state.identities.clone(),
             reasoning: Self::reasoning(true),
+            publisher: None,
         }
     }
     /// Preview using the common transformation/invalidation contract.
@@ -942,7 +967,7 @@ impl PreparedStudy<ExactPreparedState> {
         if prepared.state.identities != wire.identities {
             return Err(err("transport artifact identity mismatch"));
         }
-        let result = prepared.estimate_retained(ctx)?;
+        let result = prepared.evaluate_retained(ctx)?;
         let atoms: Vec<Vec<_>> = result
             .distribution
             .atoms

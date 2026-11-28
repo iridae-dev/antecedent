@@ -203,6 +203,9 @@ SOURCE_REVIEW = {
     "graph_narrow_cross_fitted_subsampling_policy_calibration.rs": "The source-fixed graph-checked three-fold policy design of graph_narrow_cross_fitted_policy_calibration on a near-tie outcome law. The 500/1000/2000-row grid reruns all folds with 100 half-sample subsamples and scores the basic subsampling 0.95 interval, with the finite-population sqrt(m/(n-m)) deviation scaling and (B + 1) p quantile positions, against the route's stated target, the population value of each realized fold policy weighted by its fold's share of the scored rows, after an independent replay. The target replaced the row-wise conditional means of the scored rows, and the scaling and positions replaced sqrt(m/n) and type-7 quantiles, after a measured coverage of one; the construction is keyed separately. No label or target is chosen by observed coverage.",
     "sampled_temporal_path_transport_calibration.rs": "One source-fixed finite-SCM mediation design with covariate shift; every cited source and target regime is sampled independently. The 20000/40000/80000-unit-per-regime grid scores the clamped paired-delta 0.95 whole-contrast interval against the finite oracle and binds the runtime basis; refusals are counted. One uniform draw per sampled unit replaced a sampler that redrew inside its binary search after most replicates were refused for unseen cells; no coverage was scored under the old sampler's law.",
     "trial_ipw_predictive_calibration.rs": "One source-fixed known-randomization trial and independent target units sharing a Gaussian outcome law with a known treatment effect. Each replicate fits the normalized IPW predictive decision, scores the 0.95 nearest-rank treated-outcome interval against a fresh target outcome, checks the exact interval basis and action-choice scope, and reports the true-optimum choice rate.",
+    "validated_linear_adjustment_calibration.rs": "Five fixed matrix cells on one prespecified threshold-confounded Gaussian regression law, drawn on distinct streams. Each 200/400/800-row replicate refits the published 0.95 linear-adjustment interval through its own explicit or accepted DAG and validation suite and scores it against the known effect 1.75. The graph route, suite, target, level, stream and receipt identities are fixed by the test declarations.",
+    "transport_exact_calibration.rs": "One prespecified invariant binary threshold SCM family. Each seeded replicate draws both thresholds, passes the source laws to the native exact transport publisher and scores all four returned masses against the analytic target law at absolute tolerance 1e-12. There is no sampled outcome or interval; the fixed label and seed derive from the test definition.",
+    "temporal_modality_calibration.rs": "Two source-fixed temporal pulse constructions on independent streams. Each replicate samples 64 independent groups at 48/64/128 time points per group, with AR(1) treatment and noise at coefficient 0.6 within each group. It runs the declared panel or multi-environment route, binds its own published analytic interval and scores the lag-one effect 1.35. Both modalities use a fixed explicit graph and no refutation, and each has its own exact source declaration.",
 }
 PATH_REVIEW = {
     "crates/antecedent-io-core/src/calibration.rs": "Runtime calibration lookup and its test fixtures; no Monte Carlo family producer.",
@@ -386,24 +389,19 @@ def group_slots(table: dict, declarations: dict[int, dict] | None = None):
     """Yield each permanent family slot; reserved slots have no runnable study."""
     rows = table["group"]
     reserved = table.get("reserved_group_indices", [])
-    size = len(rows) + len(reserved)
+    declarations = declarations or {}
+    size = len(rows) + len(reserved) + len(declarations)
     if (any(type(i) is not int or not 1 <= i <= size for i in reserved)
             or len(set(reserved)) != len(reserved)):
         raise ValueError("invalid reserved calibration group indices")
     unused = set(reserved)
-    active = iter(rows)
-    for index in range(1, size + 1):
-        yield index, None if index in unused else next(active)
-    if not declarations:
-        return
-    ordered = sorted(declarations)
-    if ordered != list(range(size + 1, size + 1 + len(ordered))):
-        raise ValueError(f"source calibration group slots must append contiguously after slot {size}")
+    if any(not 1 <= index <= size or index in unused for index in declarations):
+        raise ValueError("source calibration group slots must fill migrated slots or append contiguously")
     labels = {row["label"].translate(str.maketrans(" /:", "___")) for row in rows}
     targets = {}
     for row in rows:
         targets.setdefault((row["package"], row["target"], bool(row["ignored"])), []).append(row)
-    for index in ordered:
+    for index in sorted(declarations):
         row = declarations[index]
         label = row["label"]
         safe = label.translate(str.maketrans(" /:", "___"))
@@ -415,7 +413,14 @@ def group_slots(table: dict, declarations: dict[int, dict] | None = None):
             raise ValueError(f"{label}: source calibration group overlaps an existing group")
         labels.add(safe)
         peers.append(row)
-        yield index, row
+    active = iter(rows)
+    for index in range(1, size + 1):
+        if index in unused:
+            yield index, None
+        elif index in declarations:
+            yield index, declarations[index]
+        else:
+            yield index, next(active)
 
 
 def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | None = None) -> list[dict]:

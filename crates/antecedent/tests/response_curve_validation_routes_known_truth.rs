@@ -32,12 +32,13 @@ use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, EstimatorId, IdentifierId, InferenceMode,
     RefuteSuite, Study, StudyResult,
 };
+use antecedent_contract::DataClassification;
 use antecedent_core::{
-    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional,
-    ResponseIdentification, ResponseQuery, ResponseValue, TemporalPolicy, TemporalResponseSpec,
-    VariableId,
+    CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, Lag,
+    ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue, TemporalEffectQuery,
+    TemporalPolicy, TemporalResponseSpec, Value as InterventionValue, VariableId,
 };
-use antecedent_data::{PanelData, PanelUnit, TabularData, TimeSeriesData};
+use antecedent_data::{MultiEnvironmentData, PanelData, PanelUnit, TabularData, TimeSeriesData};
 use antecedent_discovery::adjacency_mask::set_edge;
 use antecedent_discovery::{
     GraphPosterior, GraphPosteriorAtomKind, SamplingSummary, temporal_cpdag_from_dbn_masks,
@@ -656,6 +657,88 @@ fn response_curve_validation_panel_known_truth() {
     }
 }
 
+/// The lag-one law gives a contrast of 1.8 for both interventions.
+fn assert_dag_effects(
+    builder: impl Fn() -> antecedent::analysis::StudyBuilder,
+    classification: DataClassification,
+    construction: &str,
+    tolerance: f64,
+    ctx: &ExecutionContext,
+) {
+    for (effect, policy) in [
+        ("PulseEffect", TemporalPolicy::pulse(-1)),
+        ("SustainedEffect", TemporalPolicy::sustained(-1, -1)),
+    ] {
+        let query =
+            TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+                .with_policy(policy)
+                .with_horizon_steps(1)
+                .with_max_history_lag(Some(1));
+        for accepted in [false, true] {
+            let structure = fixed_structure(accepted);
+            for (inference, mode) in
+                [("Frequentist", InferenceMode::Frequentist), ("Bayesian", bayesian())]
+            {
+                for (validation, suite) in [
+                    ("none", RefuteSuite::None),
+                    ("cheap", RefuteSuite::Cheap),
+                    ("full", RefuteSuite::Full),
+                ] {
+                    let cell = format!("{effect}/TemporalDag/{structure}/{inference}/{validation}");
+                    let builder = builder();
+                    let builder = if accepted {
+                        builder.graph(AcceptedGraph::temporal_dag(lag_graph()))
+                    } else {
+                        builder.graph(lag_graph())
+                    };
+                    let builder = builder
+                        .temporal_query(query.clone())
+                        .inference(mode.clone())
+                        .refute(suite)
+                        .bootstrap_replicates(0);
+                    let result = run_retained(builder, &cell, ctx);
+                    let unit = result.unit().expect("the temporal effect has a publishing owner");
+                    assert_eq!(unit.kind(), "construction", "{cell}");
+                    assert_eq!(unit.record_id(), format!("{cell}#{construction}"));
+                    assert_eq!(result.logical_plan.data_classification, classification, "{cell}");
+                    assert_eq!(result.posterior.is_some(), inference == "Bayesian", "{cell}");
+                    assert_eq!(result.refutations.is_empty(), suite == RefuteSuite::None, "{cell}");
+                    let estimate = result.estimate().as_effect().unwrap();
+                    assert!((estimate.ate - 1.8).abs() <= tolerance, "{cell}: {}", estimate.ate);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn panel_dag_effect_validation_known_truth() {
+    let pin = fixture();
+    let panel = lag_panel(&pin);
+    assert_dag_effects(
+        || Study::panel(panel.clone()),
+        DataClassification::Panel,
+        "panel_temporal_effect_dag",
+        number(&pin, &["curve_absolute_tolerance"]),
+        &ExecutionContext::for_tests(941),
+    );
+}
+
+#[test]
+fn multi_environment_dag_effect_validation_known_truth() {
+    let pin = fixture();
+    let environments =
+        lag_panel(&pin).units().iter().map(|unit| unit.series.clone()).collect::<Vec<_>>();
+    let data = MultiEnvironmentData::try_new(environments).unwrap();
+    assert_dag_effects(
+        || Study::series_multi(data.clone()),
+        DataClassification::MultiEnvironment,
+        "multi_environment_temporal_effect",
+        number(&pin, &["curve_absolute_tolerance"]),
+        &ExecutionContext::for_tests(942),
+    );
+}
+
 /// The front-door ADMG fixture read as a `TemporalAdmg` template (`from_static_contemporaneous`),
 /// which the executor projects to its contemporaneous ADMG and runs as the general-ID plug-in.
 /// Returns the table, the template, the curve query on the grid `[0, 1]` and the fixture document.
@@ -895,6 +978,204 @@ fn response_curve_validation_panel_class_known_truth() {
                         assert!((value - truth).abs() <= band, "{label}: {value} vs {truth}");
                     }
                     assert_curve_reports(&label, &result, suite);
+                }
+            }
+        }
+    }
+}
+
+/// Fit the missing panel response cells on a declared linear law. Intervention responses
+/// produce a singleton surface and do not use the mean-curve refuter.
+fn assert_other_panel_responses(
+    graph: &str,
+    construction: &str,
+    builder: impl Fn(bool) -> antecedent::analysis::StudyBuilder,
+    responses: (&[f64], Option<u32>),
+    truth: impl Fn(f64) -> f64,
+    tolerance: f64,
+) {
+    let (grid, history) = responses;
+    let dose = 0.5;
+    let intervention = ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: VariableId::from_raw(1),
+        interventions: Arc::from([Intervention::set(
+            VariableId::from_raw(0),
+            InterventionValue::f64(dose),
+        )]),
+    })
+    .with_temporal(spec(history));
+    let ctx = ExecutionContext::for_tests(943);
+    for (kind, query, doses) in [
+        ("ResponseCurve", curve(grid, 1, history), grid),
+        ("InterventionResponse", intervention, &[dose][..]),
+    ] {
+        for accepted in [false, true] {
+            let structure = fixed_structure(accepted);
+            for (inference, mode) in
+                [("Frequentist", InferenceMode::Frequentist), ("Bayesian", bayesian())]
+            {
+                for (validation, suite) in [
+                    ("none", RefuteSuite::None),
+                    ("cheap", RefuteSuite::Cheap),
+                    ("full", RefuteSuite::Full),
+                ] {
+                    if kind == "ResponseCurve" && suite != RefuteSuite::None {
+                        continue;
+                    }
+                    let cell = format!("{kind}/{graph}/{structure}/{inference}/{validation}");
+                    let builder = builder(accepted)
+                        .query(query.clone())
+                        .inference(mode.clone())
+                        .refute(suite)
+                        .bootstrap_replicates(0);
+                    let result = run_retained(builder, &cell, &ctx);
+                    let owner = result.unit().expect("the response publishes a construction");
+                    assert_eq!(owner.kind(), "construction", "{cell}");
+                    assert_eq!(owner.record_id(), format!("{cell}#{construction}"));
+                    assert_eq!(result.logical_plan.data_classification, DataClassification::Panel);
+                    assert!(result.refutations.is_empty(), "{cell}: unexpected curve refutation");
+                    let values = published(&result);
+                    assert_eq!(values.len(), doses.len(), "{cell}");
+                    for (value, &dose) in values.iter().zip(doses) {
+                        let expected = truth(dose);
+                        assert!(
+                            (value - expected).abs() <= tolerance,
+                            "{cell}: {value} vs {expected}"
+                        );
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn other_panel_dag_responses_match_known_truth() {
+    let pin = fixture();
+    let panel = lag_panel(&pin);
+    let grid = numbers(&pin["panel"], "grid");
+    assert_other_panel_responses(
+        "TemporalDag",
+        "panel_temporal_response_dag",
+        |accepted| {
+            let study = Study::panel(panel.clone());
+            if accepted {
+                study.graph(AcceptedGraph::temporal_dag(lag_graph()))
+            } else {
+                study.graph(lag_graph())
+            }
+        },
+        (&grid, None),
+        |dose| 1.2 + 1.8 * dose,
+        number(&pin, &["curve_absolute_tolerance"]),
+    );
+}
+
+#[test]
+fn other_panel_class_responses_match_known_truth() {
+    let pin = fixture();
+    let (panel, mean_z) = class_panel(&pin);
+    let grid = numbers(&pin["class_panel"], "grid");
+    for (graph, pag) in [("TemporalCpdag", false), ("TemporalPag", true)] {
+        assert_other_panel_responses(
+            graph,
+            "panel_temporal_response_class",
+            |accepted| fixed_class_panel(&panel, pag, accepted),
+            (&grid, Some(1)),
+            |dose| 1.4 * dose + 0.6 * mean_z,
+            number(&pin, &["curve_absolute_tolerance"]),
+        );
+    }
+}
+
+fn fixed_class_panel(
+    panel: &PanelData,
+    pag: bool,
+    accepted: bool,
+) -> antecedent::analysis::StudyBuilder {
+    let study = Study::panel(panel.clone());
+    match (pag, accepted) {
+        (false, false) => study.graph(temporal_cpdag()),
+        (false, true) => study.graph(AcceptedGraph::from(temporal_cpdag())),
+        (true, false) => study.graph(temporal_pag()),
+        (true, true) => study.graph(AcceptedGraph::from(temporal_pag())),
+    }
+}
+
+#[test]
+fn other_panel_class_effects_match_known_truth() {
+    let pin = fixture();
+    let (panel, _) = class_panel(&pin);
+    let tolerance = number(&pin, &["curve_absolute_tolerance"]);
+    let ctx = ExecutionContext::for_tests(944);
+    for (kind, policy) in [
+        ("PulseEffect", TemporalPolicy::pulse(-1)),
+        ("SustainedEffect", TemporalPolicy::sustained(-1, -1)),
+    ] {
+        let query =
+            TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+                .with_policy(policy)
+                .with_horizon_steps(1)
+                .with_max_history_lag(Some(1));
+        for (graph, pag) in [("TemporalCpdag", false), ("TemporalPag", true)] {
+            for accepted in [false, true] {
+                let structure = fixed_structure(accepted);
+                for (inference, mode) in
+                    [("Frequentist", InferenceMode::Frequentist), ("Bayesian", bayesian())]
+                {
+                    for (validation, suite) in [
+                        ("none", RefuteSuite::None),
+                        ("cheap", RefuteSuite::Cheap),
+                        ("full", RefuteSuite::Full),
+                    ] {
+                        let cell = format!("{kind}/{graph}/{structure}/{inference}/{validation}");
+                        let builder = fixed_class_panel(&panel, pag, accepted)
+                            .temporal_query(query.clone())
+                            .inference(mode.clone())
+                            .refute(suite)
+                            .bootstrap_replicates(0);
+                        let result = run_retained(builder, &cell, &ctx);
+                        let owner =
+                            result.unit().expect("the class effect publishes a construction");
+                        assert_eq!(owner.kind(), "construction", "{cell}");
+                        assert_eq!(
+                            owner.record_id(),
+                            format!("{cell}#panel_temporal_effect_class")
+                        );
+                        assert_eq!(
+                            result.logical_plan.data_classification,
+                            DataClassification::Panel
+                        );
+                        assert_eq!(
+                            result.refutations.is_empty(),
+                            suite == RefuteSuite::None,
+                            "{cell}"
+                        );
+                        let mixture =
+                            result.structural_response.as_ref().expect("completion atoms");
+                        assert_eq!(
+                            mixture.weight_basis,
+                            antecedent::StructuralWeightBasis::CompletionEnumeration
+                        );
+                        assert!(result.posterior.is_none(), "{cell}: no pooled class posterior");
+                        assert!(mixture.identified_mass > 0.0, "{cell}: no fitted completion");
+                        for atom in &mixture.atoms {
+                            if let Some(value) = &atom.value {
+                                let ResponseValue::Scalar(effect) = value else {
+                                    panic!("{cell}: a fitted atom must return a scalar effect");
+                                };
+                                assert!(
+                                    (effect - 1.4).abs() <= tolerance,
+                                    "{cell}: {effect} vs 1.4"
+                                );
+                                assert_eq!(
+                                    atom.posterior.is_some(),
+                                    inference == "Bayesian",
+                                    "{cell}"
+                                );
+                            }
+                        }
+                    }
                 }
             }
         }

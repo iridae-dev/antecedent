@@ -374,8 +374,8 @@ evidence = "validated_exact_laws_and_supplied_finite_catalog"
 functional = "target_interventional_distribution"
 guarantee = "immutable_authority_atomic_refresh_and_identity_invalidation"
 limits = "Exact-law contract only; no sampling uncertainty or arbitrary finite-catalog completeness."
-evidence_test = "python/tests/test_transport_exact.py"
-evidence_assertion = "test_checked_exact_transport_execution_survives_builder_disposal"
+evidence_test = "crates/antecedent/tests/examples_run.rs"
+evidence_assertion = "example_transport_exact_runs"
 
 [[routes]]
 route = "antecedent.transport.consume_exact"
@@ -386,8 +386,8 @@ evidence = "validated_exact_laws_and_supplied_finite_catalog"
 functional = "target_interventional_distribution"
 guarantee = "independently_checked_embedded_exact_law_claim"
 limits = "Exact-law contract only; no sampling uncertainty or arbitrary finite-catalog completeness."
-evidence_test = "python/tests/test_transport_exact.py"
-evidence_assertion = "test_consume_exact_estimates_from_the_embedded_law_after_builder_disposal"
+evidence_test = "crates/antecedent/tests/examples_run.rs"
+evidence_assertion = "example_transport_exact_runs"
 
 [[routes]]
 route = "transport.exact_table_evaluate"

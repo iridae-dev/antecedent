@@ -19,6 +19,7 @@ use serde::{Deserialize, Serialize};
 use super::lowering::chain::lower_chain_with_decision;
 use super::propagation_chain::{
     ChainReading, PropagationChain, PropagationChainPlan, compile_propagation_chain,
+    compile_propagation_chain_within_program,
 };
 use super::propagation_chain_decision::ChainDecisionError;
 use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram};
@@ -162,7 +163,22 @@ pub fn compile_chain_robust_decision(
     contract: DecisionContract,
     ctx: &ExecutionContext,
 ) -> Result<ChainRobustDecisionPlan, ChainDecisionError> {
-    let chain = compile_propagation_chain(draft, ctx)?;
+    prepare_robust_decision(compile_propagation_chain(draft, ctx)?, contract)
+}
+
+/// Compile a robust decision stage from inputs retained by its enclosing program.
+pub(super) fn compile_chain_robust_decision_within_program(
+    draft: PropagationChainRecordWire,
+    contract: DecisionContract,
+    ctx: &ExecutionContext,
+) -> Result<ChainRobustDecisionPlan, ChainDecisionError> {
+    prepare_robust_decision(compile_propagation_chain_within_program(draft, ctx)?, contract)
+}
+
+fn prepare_robust_decision(
+    chain: PropagationChainPlan,
+    contract: DecisionContract,
+) -> Result<ChainRobustDecisionPlan, ChainDecisionError> {
     contract.validate()?;
     if chain.plan().reading != ChainReading::AssumptionEnvelope
         || !matches!(contract.criterion, DecisionCriterion::MaximinOverStructures)
@@ -235,13 +251,34 @@ impl ChainRobustDecisionPlan {
     ///
     /// # Errors
     /// An invalidated output, a nonfinite utility enclosure, or cancellation.
-    #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
-    #[allow(clippy::float_cmp, reason = "a required probability of exactly one demands certainty")]
     pub fn execute(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-        let chain = self.chain.execute(ctx)?;
+        self.score_chain(self.chain.execute(ctx)?, ctx)
+    }
+
+    pub(super) fn execute_for_composition(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
+        self.score_chain(self.chain.execute_for_composition(ctx)?, ctx)
+    }
+
+    pub(super) fn execute_within_program(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
+        self.score_chain(self.chain.execute_within_program(ctx)?, ctx)
+    }
+
+    #[allow(clippy::too_many_lines, reason = "the steps read in order in one place")]
+    #[allow(clippy::float_cmp, reason = "a required probability of exactly one demands certainty")]
+    fn score_chain(
+        &self,
+        chain: PropagationChain,
+        ctx: &ExecutionContext,
+    ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
         let (lower, upper, stored_weights) =
             chain.output_envelope().ok_or(ChainDecisionError::Coordinate(
                 "the assumption envelope was withdrawn or is unavailable",
@@ -441,6 +478,44 @@ pub fn consume_chain_robust_decision(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
+    replay_chain_robust_decision(
+        bytes,
+        expected_program,
+        ctx,
+        compile_chain_robust_decision,
+        ChainRobustDecisionPlan::execute,
+    )
+}
+
+/// Replay an embedded robust decision without consulting standalone support.
+pub(super) fn consume_chain_robust_decision_within_program(
+    bytes: &[u8],
+    expected_program: SemanticDigest,
+    ctx: &ExecutionContext,
+) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
+    replay_chain_robust_decision(
+        bytes,
+        Some(expected_program),
+        ctx,
+        compile_chain_robust_decision_within_program,
+        ChainRobustDecisionPlan::execute_within_program,
+    )
+}
+
+fn replay_chain_robust_decision(
+    bytes: &[u8],
+    expected_program: Option<SemanticDigest>,
+    ctx: &ExecutionContext,
+    compile: fn(
+        PropagationChainRecordWire,
+        DecisionContract,
+        &ExecutionContext,
+    ) -> Result<ChainRobustDecisionPlan, ChainDecisionError>,
+    execute: fn(
+        &ChainRobustDecisionPlan,
+        &ExecutionContext,
+    ) -> Result<ChainRobustDecisionResult, ChainDecisionError>,
+) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
     if bytes.len() > MAX_CHAIN_ROBUST_DECISION_BYTES {
         return Err(ChainDecisionError::Coordinate(
             "robust decision artifact exceeds its byte limit",
@@ -456,13 +531,13 @@ pub fn consume_chain_robust_decision(
         .consume(Some(&wire.chain_identity), ctx)
         .map_err(|error| ChainDecisionError::Chain(error.to_refusal()))?;
     let contract = DecisionContractArtifact::from_bytes(&wire.contract, &wire.contract_identity)?;
-    let plan = compile_chain_robust_decision(recorded, contract.contract().clone(), ctx)?;
+    let plan = compile(recorded, contract.contract().clone(), ctx)?;
     if wire.lowered_program_identity != *plan.lowered().identity().as_bytes()
         || expected_program.is_some_and(|expected| expected != plan.lowered().identity())
     {
         return Err(ChainDecisionError::Coordinate("robust decision program identity mismatch"));
     }
-    let result = plan.execute(ctx)?;
+    let result = execute(&plan, ctx)?;
     if result.chain.identity() != wire.chain_identity
         || result_fingerprint(&result) != wire.result_fingerprint
     {
@@ -574,6 +649,30 @@ mod tests {
             consume_chain_robust_decision(&bytes, Some(result.lowered_program_identity), &ctx)
                 .expect("independent replay");
         assert_eq!(replay, result);
+
+        let scoped = ctx.enter_lowered_dispatch(SemanticDigest::from_bytes([1; 32]));
+        assert!(compile_chain_robust_decision(draft(), contract(), &scoped).is_err());
+        let embedded = compile_chain_robust_decision_within_program(draft(), contract(), &scoped)
+            .expect("enclosing program compiles its retained stage");
+        assert_eq!(embedded.lowered().identity(), result.lowered_program_identity);
+        assert_eq!(embedded.execute_within_program(&scoped).unwrap(), result);
+        assert_eq!(
+            consume_chain_robust_decision_within_program(
+                &bytes,
+                result.lowered_program_identity,
+                &scoped,
+            )
+            .unwrap(),
+            result
+        );
+        assert!(
+            consume_chain_robust_decision_within_program(
+                &bytes,
+                SemanticDigest::from_bytes([1; 32]),
+                &scoped,
+            )
+            .is_err()
+        );
     }
 
     #[test]

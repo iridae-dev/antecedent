@@ -1993,6 +1993,7 @@ fn temporal_modality_route(
 
 /// Each typed lowering owns its own dataset modality on every applicable matrix coordinate.
 /// The final field delimits where the cited assertion actually publishes its reference result.
+/// The first matching reference retains the existing citation where published scopes overlap.
 const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
     (
         RouteCell::MultiEnvTemporalEffect,
@@ -2002,11 +2003,25 @@ const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
         "PulseEffect/TemporalDag/explicit/Frequentist/none",
     ),
     (
+        RouteCell::MultiEnvTemporalEffect,
+        "multi_environment_temporal_effect",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::multi_environment_dag_effect_validation_known_truth",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
+    ),
+    (
         RouteCell::PanelTemporalEffectDag,
         "panel_temporal_effect_dag",
         "crates/antecedent/tests/data_modalities.rs::panel_stacked_estimate_with_cluster_se",
         "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
         "PulseEffect/TemporalDag/explicit/Frequentist/none",
+    ),
+    (
+        RouteCell::PanelTemporalEffectDag,
+        "panel_temporal_effect_dag",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::panel_dag_effect_validation_known_truth",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
     ),
     (
         RouteCell::PanelTemporalEffectClass,
@@ -2016,6 +2031,13 @@ const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
         "PulseEffect/TemporalCpdag/explicit/Frequentist/none",
     ),
     (
+        RouteCell::PanelTemporalEffectClass,
+        "panel_temporal_effect_class",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_class_effects_match_known_truth",
+        "PulseEffect|SustainedEffect/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
+        "PulseEffect|SustainedEffect/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
+    ),
+    (
         RouteCell::PanelTemporalResponseDag,
         "panel_temporal_response_dag",
         "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::response_curve_validation_panel_known_truth",
@@ -2023,11 +2045,39 @@ const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
         "ResponseCurve/TemporalDag/accepted|explicit/Bayesian|Frequentist/cheap|full",
     ),
     (
+        RouteCell::PanelTemporalResponseDag,
+        "panel_temporal_response_dag",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_dag_responses_match_known_truth",
+        "ResponseCurve|InterventionResponse/TemporalDag/accepted|explicit/*/*",
+        "ResponseCurve/TemporalDag/accepted|explicit/Bayesian|Frequentist/none",
+    ),
+    (
+        RouteCell::PanelTemporalResponseDag,
+        "panel_temporal_response_dag",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_dag_responses_match_known_truth",
+        "ResponseCurve|InterventionResponse/TemporalDag/accepted|explicit/*/*",
+        "InterventionResponse/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
+    ),
+    (
         RouteCell::PanelTemporalResponseClass,
         "panel_temporal_response_class",
         "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::response_curve_validation_panel_class_known_truth",
         "ResponseCurve|InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
         "ResponseCurve/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/cheap|full",
+    ),
+    (
+        RouteCell::PanelTemporalResponseClass,
+        "panel_temporal_response_class",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_class_responses_match_known_truth",
+        "ResponseCurve|InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
+        "ResponseCurve/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/none",
+    ),
+    (
+        RouteCell::PanelTemporalResponseClass,
+        "panel_temporal_response_class",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::other_panel_class_responses_match_known_truth",
+        "ResponseCurve|InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
+        "InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
     ),
 ];
 

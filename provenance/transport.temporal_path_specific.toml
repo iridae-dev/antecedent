@@ -1,3 +1,7 @@
+# The checked publishers `transport.temporal_path_sampled` and
+# `transport.temporal_path_continuous` use the separate numerical
+# constructions described here.
+
 feature_id = "transport.temporal_path_specific"
 implementation_crate = "antecedent"
 source_translation = false

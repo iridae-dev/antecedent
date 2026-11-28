@@ -58,6 +58,7 @@ pub(crate) use gate::construction_status;
 pub(crate) use matrix::is_declared_candidate;
 #[doc(hidden)]
 pub use raw_native::{RawNativeEvidence, RawNativeProduct};
+pub(crate) use trace::DeferredPublications;
 pub(crate) use trace::executed as trace_executed;
 pub(crate) use trace::interval_reported as trace_interval;
 #[cfg(feature = "evidence-trace")]
