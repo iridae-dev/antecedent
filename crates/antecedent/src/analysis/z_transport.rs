@@ -47,6 +47,7 @@ pub struct PreparedZTransport {
 /// nominal percentile interval that is not a coverage claim.
 #[derive(Clone, Debug)]
 pub struct ZTransportResult {
+    publication_unit: Option<crate::support::UnitId>,
     distribution: ExactDistribution,
     interval_method: Option<&'static str>,
     interval_reason: &'static str,
@@ -55,6 +56,55 @@ pub struct ZTransportResult {
 }
 
 impl ZTransportResult {
+    /// The capability that published this live result.
+    #[must_use]
+    pub const fn publication_unit(&self) -> Option<crate::support::UnitId> {
+        self.publication_unit
+    }
+
+    pub(in crate::analysis) fn with_publication_unit(
+        mut self,
+        unit: crate::support::UnitId,
+    ) -> Self {
+        self.publication_unit = Some(unit);
+        self
+    }
+
+    pub(in crate::analysis) fn with_composition_unit(self, unit: crate::support::UnitId) -> Self {
+        #[cfg(feature = "evidence-trace")]
+        crate::support::trace_output(|| {
+            use antecedent_core::{CanonicalEncode, CanonicalWriter};
+            let law = self.distribution();
+            let mut writer = CanonicalWriter::new("antecedent.z_transport.composition.v1");
+            writer.text(unit.as_str()).word(law.outcomes.len() as u64);
+            for outcome in law.outcomes.iter() {
+                writer.word(u64::from(outcome.raw()));
+            }
+            writer.word(law.atoms.len() as u64);
+            for (atom, probability) in law.atoms.iter().zip(law.probabilities.iter()) {
+                writer.word(atom.len() as u64);
+                for value in atom.iter() {
+                    value.encode(&mut writer);
+                }
+                writer.real(*probability);
+            }
+            writer.word(law.support.len() as u64);
+            for premise in law.support.iter() {
+                writer
+                    .word(u64::from(premise.expression.raw()))
+                    .text(premise.status)
+                    .opt_real(premise.denominator)
+                    .word(premise.assignment.len() as u64);
+                for (coordinate, value) in premise.assignment.iter() {
+                    writer.word(u64::from(coordinate.raw()));
+                    value.encode(&mut writer);
+                }
+            }
+            Some(writer.finish().to_vec())
+        });
+        self.with_publication_unit(unit)
+    }
+
     /// Target interventional outcome distribution.
     #[must_use]
     pub const fn distribution(&self) -> &ExactDistribution {
@@ -161,6 +211,7 @@ impl ZTransportResult {
         let mut support = first.support.to_vec();
         support.extend(second.support.iter().cloned());
         Ok(Self {
+            publication_unit: None,
             distribution: ExactDistribution {
                 outcomes: outcomes.into(),
                 atoms: atoms.into(),
@@ -236,6 +287,7 @@ pub fn consume_z_transport_artifact_with_limits(
     Ok((
         consumed.diagram,
         ZTransportResult {
+            publication_unit: None,
             distribution: consumed.distribution,
             interval_method: None,
             interval_reason: "no_interval_reported",
@@ -255,7 +307,7 @@ impl PreparedZTransport {
     /// interval results, cancellation, or a product larger than `max_atoms`.
     #[deprecated(
         since = "3.1.0",
-        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate_independent_components, which calls the same evaluation after the ZTransportEstimate unit's support gate"
+        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate_independent_components, which shares the same exact composition admission"
     )]
     pub fn estimate_independent_components(
         left: &Self,
@@ -263,11 +315,13 @@ impl PreparedZTransport {
         max_atoms: usize,
         ctx: &ExecutionContext,
     ) -> Result<ZTransportResult, IoError> {
-        Self::combine_independent_components(left, right, max_atoms, ctx)
+        super::kernel_programs::z_transport::CompiledZTransport::combine_independent_components(
+            left, right, max_atoms, ctx,
+        )
     }
 
-    /// The evaluation behind [`Self::estimate_independent_components`], which the compiled
-    /// `ZTransportEstimate` route calls after its support gate.
+    /// The evaluation behind [`Self::estimate_independent_components`], called after exact
+    /// composition admission.
     pub(crate) fn combine_independent_components(
         left: &Self,
         right: &Self,
@@ -308,7 +362,7 @@ impl PreparedZTransport {
     /// product larger than `max_atoms`.
     #[deprecated(
         since = "3.1.0",
-        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate_intervention_factorized_components, which calls the same evaluation after the ZTransportEstimate unit's support gate"
+        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate_intervention_factorized_components, which shares the same exact composition admission"
     )]
     pub fn estimate_intervention_factorized_components(
         left: &Self,
@@ -316,7 +370,9 @@ impl PreparedZTransport {
         max_atoms: usize,
         ctx: &ExecutionContext,
     ) -> Result<ZTransportResult, IoError> {
-        Self::combine_factorized_components(left, right, max_atoms, ctx)
+        super::kernel_programs::z_transport::CompiledZTransport::combine_factorized_components(
+            left, right, max_atoms, ctx,
+        )
     }
 
     /// The evaluation behind [`Self::estimate_intervention_factorized_components`], which the
@@ -363,7 +419,7 @@ impl PreparedZTransport {
     /// Returns an error if the checked plan or its evidence cannot be evaluated.
     #[deprecated(
         since = "3.1.0",
-        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate, which calls the same evaluation after the ZTransportEstimate unit's support gate"
+        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate, which shares the same exact composition admission"
     )]
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ZTransportResult, IoError> {
         self.estimate_with(None, 0, ctx)
@@ -379,7 +435,7 @@ impl PreparedZTransport {
     /// Returns an error if the posterior provider cannot evaluate the retained evidence.
     #[deprecated(
         since = "3.1.0",
-        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate_bayesian, which calls the same evaluation after the ZTransportEstimate unit's support gate"
+        note = "use Study::compile_z_transport (or Study::compile_z_transport_empirical) and CompiledZTransport::estimate_bayesian, which shares the same exact composition admission"
     )]
     pub fn estimate_bayesian(
         &self,
@@ -405,6 +461,7 @@ impl PreparedZTransport {
             .evaluate(ctx)
             .map_err(|e| estimate_err(antecedent_estimate::refuse_eval(&e)))?;
         let point_only = |reason: &'static str| ZTransportResult {
+            publication_unit: None,
             distribution: distribution.clone(),
             interval_method: None,
             interval_reason: reason,
@@ -461,6 +518,7 @@ impl PreparedZTransport {
             return Ok(point_only(reason));
         }
         Ok(ZTransportResult {
+            publication_unit: None,
             distribution,
             interval_method: Some(method),
             interval_reason: antecedent_estimate::Z_TRANSPORT_INTERVAL_NOT_MEASURED,
@@ -1002,6 +1060,34 @@ pub(super) mod tests {
         (diagram, functional, data, assignment)
     }
 
+    fn assertion_combine_independent_components(
+        left: &PreparedZTransport,
+        right: &PreparedZTransport,
+        max_atoms: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ZTransportResult, IoError> {
+        if cfg!(feature = "development") {
+            PreparedZTransport::estimate_independent_components(left, right, max_atoms, ctx)
+        } else {
+            PreparedZTransport::combine_independent_components(left, right, max_atoms, ctx)
+        }
+    }
+
+    fn assertion_combine_factorized_components(
+        left: &PreparedZTransport,
+        right: &PreparedZTransport,
+        max_atoms: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ZTransportResult, IoError> {
+        if cfg!(feature = "development") {
+            PreparedZTransport::estimate_intervention_factorized_components(
+                left, right, max_atoms, ctx,
+            )
+        } else {
+            PreparedZTransport::combine_factorized_components(left, right, max_atoms, ctx)
+        }
+    }
+
     fn independent_component(
         graph: &SelectionDiagram,
         population: &str,
@@ -1241,14 +1327,14 @@ pub(super) mod tests {
             0.40,
             Some(&active_proofs[1].derivation),
         );
-        let control = PreparedZTransport::estimate_independent_components(
+        let control = assertion_combine_independent_components(
             &alpha_control,
             &beta_control,
             4,
             &ExecutionContext::for_tests(0),
         )
         .unwrap();
-        let active = PreparedZTransport::estimate_independent_components(
+        let active = assertion_combine_independent_components(
             &alpha_active,
             &beta_active,
             4,
@@ -1284,7 +1370,7 @@ pub(super) mod tests {
         assert_eq!(control.interval_reason(), "no_interval_reported");
         assert_eq!(control.coverage_target(), None);
         assert!(
-            PreparedZTransport::estimate_independent_components(
+            assertion_combine_independent_components(
                 &alpha_control,
                 &beta_control,
                 3,
@@ -1441,7 +1527,7 @@ pub(super) mod tests {
                 beta_y1,
                 Some(&proofs[1].derivation),
             );
-            PreparedZTransport::estimate_intervention_factorized_components(
+            assertion_combine_factorized_components(
                 &alpha,
                 &beta,
                 4,
@@ -1504,7 +1590,7 @@ pub(super) mod tests {
         let beta =
             independent_component(&diagram, "beta", x, y, false, 0.65, Some(&proofs[1].derivation));
         assert!(
-            PreparedZTransport::estimate_independent_components(
+            assertion_combine_independent_components(
                 &alpha,
                 &beta,
                 4,
@@ -1533,7 +1619,7 @@ pub(super) mod tests {
         );
         let left = independent_component(&diagram, "alpha", t, y1, false, 0.3, None);
         let right = independent_component(&diagram, "beta", x, y2, false, 0.6, None);
-        let refused = PreparedZTransport::estimate_intervention_factorized_components(
+        let refused = assertion_combine_factorized_components(
             &left,
             &right,
             4,
@@ -1556,7 +1642,7 @@ pub(super) mod tests {
         let (x, z, y) = (VariableId::from_raw(0), VariableId::from_raw(1), VariableId::from_raw(2));
         let left = independent_component(&diagram, "alpha", x, z, false, 0.3, None);
         let mixed = independent_component(&diagram, "beta", x, y, true, 0.6, None);
-        let refused = PreparedZTransport::estimate_intervention_factorized_components(
+        let refused = assertion_combine_factorized_components(
             &left,
             &mixed,
             4,
@@ -1567,7 +1653,7 @@ pub(super) mod tests {
             "{refused:?}"
         );
         let aligned = independent_component(&diagram, "beta", x, y, false, 0.6, None);
-        let combined = PreparedZTransport::estimate_intervention_factorized_components(
+        let combined = assertion_combine_factorized_components(
             &left,
             &aligned,
             4,

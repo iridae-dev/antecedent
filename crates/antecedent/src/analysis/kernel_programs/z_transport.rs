@@ -237,7 +237,11 @@ impl CompiledZTransport {
     /// unit is not supported, and the refusals of the evaluation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ZTransportResult, IoError> {
         let publication = self.gate(ctx)?;
-        publication.finish(self.prepared().estimate_with(None, 0, ctx))
+        publication.finish(self.prepared().estimate_with(None, 0, ctx).map(|result| {
+            result.with_publication_unit(crate::support::UnitId::new(
+                "transport.single_source_z_transport",
+            ))
+        }))
     }
 
     /// Pass the support gate and attach a finite-discrete posterior interval instead of the
@@ -253,7 +257,13 @@ impl CompiledZTransport {
         ctx: &ExecutionContext,
     ) -> Result<ZTransportResult, IoError> {
         let publication = self.gate(ctx)?;
-        publication.finish(self.prepared().estimate_with(Some(provider), draws, ctx))
+        publication.finish(self.prepared().estimate_with(Some(provider), draws, ctx).map(
+            |result| {
+                result.with_publication_unit(crate::support::UnitId::new(
+                    "transport.single_source_z_transport",
+                ))
+            },
+        ))
     }
 
     /// Pass the support gate of both programs and combine two separately compiled formulas
@@ -269,14 +279,32 @@ impl CompiledZTransport {
         max_atoms: usize,
         ctx: &ExecutionContext,
     ) -> Result<ZTransportResult, IoError> {
-        let publication = left.gate(ctx)?;
-        let _right_admission = right.gate(ctx)?;
-        publication.finish(PreparedZTransport::combine_independent_components(
-            left.prepared(),
-            right.prepared(),
-            max_atoms,
+        Self::combine_independent_components(left.prepared(), right.prepared(), max_atoms, ctx)
+    }
+
+    pub(in crate::analysis) fn combine_independent_components(
+        left: &PreparedZTransport,
+        right: &PreparedZTransport,
+        max_atoms: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ZTransportResult, IoError> {
+        // Both checked inputs have this same route. One decision admits both.
+        let _input_admission = crate::analysis::program_handle::gate_named_program(
             ctx,
-        ))
+            EXACT.cell.plan_route().as_str(),
+        )
+        .map_err(|refusal| io_refusal(&refusal))?;
+        let unit = crate::support::UnitId::new("transport.z_transport.independent_components");
+        let publication = crate::support::unit::begin_publication(
+            Some(ctx),
+            &crate::support::unit::SupportKey::Unit(unit),
+            antecedent_core::reason_details::z_transport_estimate::INDEPENDENT_COMPONENTS,
+        )
+        .map_err(|refusal| io_refusal(&refusal))?;
+        publication.finish(
+            PreparedZTransport::combine_independent_components(left, right, max_atoms, ctx)
+                .map(|result| result.with_composition_unit(unit)),
+        )
     }
 
     /// Pass the support gate of both programs and combine two separately compiled factors whose
@@ -292,14 +320,33 @@ impl CompiledZTransport {
         max_atoms: usize,
         ctx: &ExecutionContext,
     ) -> Result<ZTransportResult, IoError> {
-        let publication = left.gate(ctx)?;
-        let _right_admission = right.gate(ctx)?;
-        publication.finish(PreparedZTransport::combine_factorized_components(
-            left.prepared(),
-            right.prepared(),
-            max_atoms,
+        Self::combine_factorized_components(left.prepared(), right.prepared(), max_atoms, ctx)
+    }
+
+    pub(in crate::analysis) fn combine_factorized_components(
+        left: &PreparedZTransport,
+        right: &PreparedZTransport,
+        max_atoms: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<ZTransportResult, IoError> {
+        // Both checked inputs have this same route. One decision admits both.
+        let _input_admission = crate::analysis::program_handle::gate_named_program(
             ctx,
-        ))
+            EXACT.cell.plan_route().as_str(),
+        )
+        .map_err(|refusal| io_refusal(&refusal))?;
+        let unit =
+            crate::support::UnitId::new("transport.z_transport.intervention_factorized_components");
+        let publication = crate::support::unit::begin_publication(
+            Some(ctx),
+            &crate::support::unit::SupportKey::Unit(unit),
+            antecedent_core::reason_details::z_transport_estimate::INTERVENTION_FACTORIZED_COMPONENTS,
+        )
+        .map_err(|refusal| io_refusal(&refusal))?;
+        publication.finish(
+            PreparedZTransport::combine_factorized_components(left, right, max_atoms, ctx)
+                .map(|result| result.with_composition_unit(unit)),
+        )
     }
 
     /// Rebind fresh laws under the retained checked program, as `PreparedZTransport::refresh`

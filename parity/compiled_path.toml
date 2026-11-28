@@ -61,12 +61,12 @@ direct = true
 [[row]]
 path = "antecedent::PreparedZTransport::estimate_independent_components"
 disposition = "forwarder"
-unit = "ZTransportEstimate"
+unit = "antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_independent_components"
 direct = true
 [[row]]
 path = "antecedent::PreparedZTransport::estimate_intervention_factorized_components"
 disposition = "forwarder"
-unit = "ZTransportEstimate"
+unit = "antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_intervention_factorized_components"
 direct = true
 [[row]]
 path = "antecedent::PrimaryEstimate::as_effect"
@@ -491,13 +491,11 @@ route = "ZTransportEstimate"
 [[row]]
 path = "antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_independent_components"
 disposition = "owner"
-unit = "ZTransportEstimate"
-route = "ZTransportEstimate"
+unit = "transport.z_transport.independent_components"
 [[row]]
 path = "antecedent::analysis::kernel_programs::z_transport::CompiledZTransport::estimate_intervention_factorized_components"
 disposition = "owner"
-unit = "ZTransportEstimate"
-route = "ZTransportEstimate"
+unit = "transport.z_transport.intervention_factorized_components"
 [[row]]
 path = "antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift::measured_interval"
 disposition = "owner"
@@ -3255,6 +3253,11 @@ path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResu
 disposition = "forwarder"
 unit = "AdaptiveResultInterval"
 [[row]]
+path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_live_interval"
+disposition = "owner"
+unit = "adaptive_inference.unsupported_guarantees"
+route = "AdaptiveResultInterval"
+[[row]]
 path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::seal"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
@@ -3353,6 +3356,11 @@ disposition = "consumer"
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_interval"
 disposition = "forwarder"
 unit = "ChoiceResultInterval"
+[[row]]
+path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_live_interval"
+disposition = "owner"
+unit = "choice_inference.interval_candidates"
+route = "ChoiceResultInterval"
 [[row]]
 path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::seal"
 disposition = "not_scientific"

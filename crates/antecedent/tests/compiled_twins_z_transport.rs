@@ -396,6 +396,7 @@ fn prepare_both(
     (prepared, program)
 }
 
+#[cfg(feature = "development")]
 #[test]
 fn compiled_independent_components_equal_the_direct_combination_bit_for_bit() {
     // W -> Z and X -> Y in disconnected components; alpha controls W, beta controls X.
@@ -419,6 +420,10 @@ fn compiled_independent_components_equal_the_direct_combination_bit_for_bit() {
         )
         .unwrap();
         same_result(&left, &right);
+        assert_eq!(
+            right.publication_unit().unwrap().as_str(),
+            "transport.z_transport.independent_components"
+        );
         // The atom limit refuses on both paths alike.
         assert!(
             PreparedZTransport::estimate_independent_components(&alpha, &beta, 3, &ctx).is_err()
@@ -435,6 +440,7 @@ fn compiled_independent_components_equal_the_direct_combination_bit_for_bit() {
     }
 }
 
+#[cfg(feature = "development")]
 #[test]
 fn compiled_factorized_components_equal_the_direct_combination_bit_for_bit() {
     // X -> Z and X -> Y: Z and Y factorize given X, both factors at X = 0.
@@ -458,6 +464,10 @@ fn compiled_factorized_components_equal_the_direct_combination_bit_for_bit() {
     .unwrap();
     same_result(&direct, &compiled);
     assert_eq!(compiled.distribution().outcomes.as_ref(), [z, y]);
+    assert_eq!(
+        compiled.publication_unit().unwrap().as_str(),
+        "transport.z_transport.intervention_factorized_components"
+    );
 }
 
 #[test]
