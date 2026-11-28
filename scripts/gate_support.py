@@ -619,6 +619,7 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
         data = unit_index.build(
             attesting_ids=[], candidates=unit_index.structural_states(result),
             ledger_current=ledger.current_selectors if ledger is not None else None,
+            include_method_scopes=False,
         )
         unit_index.scientific_support(result, unit_index.resolve(data))
     return result

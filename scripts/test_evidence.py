@@ -512,9 +512,9 @@ def rust_test_declaration_problems(path: Path, name: str, features: bool = False
 
 
 @source_cache
-def static_rust_test(path: Path, name: str) -> StaticTest:
+def static_rust_test(path: Path, name: str, *, features: bool = False) -> StaticTest:
     """Why a citation is not a compiled, non-ignored test (empty = it is)."""
-    problems = list(rust_test_declaration_problems(path, name))
+    problems = list(rust_test_declaration_problems(path, name, features))
     if not path.is_file():
         return StaticTest(name, problems)
     masked, items = rust_items(path)

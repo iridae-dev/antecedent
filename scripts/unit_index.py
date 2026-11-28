@@ -17,6 +17,10 @@ join, computed and never edited:
                resolution assigns it (parity/evidence_resolutions.toml)
   state        derived support status (embedded snapshot) and calibration state
 
+Lower-layer method propositions own their exact independent assertion passes in
+their reviewed source scope. These rows carry scientific currency without crediting
+a facade publication or adding a product-performance claim.
+
 Support reads only `scientific`; `calibration` annotates. A coverage record whose test ran
 under trace but reached no supported unit is `unadmitted`, with the units its test refused:
 it measures a construction no unit admits and backs no claim.
@@ -223,7 +227,7 @@ def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> li
 def build(support: bool = True, attesting_ids: list[str] | None = None,
           candidates: dict[tuple[str, str], str] | None = None, *,
           links: dict | None = None, verified_links: dict | None = None,
-          ledger_current: set[str] | None = None) -> dict:
+          ledger_current: set[str] | None = None, include_method_scopes: bool = True) -> dict:
     import calibration_status as cs
     import evidence_baseline as eb
     import evidence_links as el
@@ -251,10 +255,6 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         verified_links, _ = el.verified_projection(links)
     current_pass_links, current_record_links = el.current_link_ids(links, verified_links)
     recorded_passes = recorded_scientific_passes() if support else set()
-    current_passes = set()
-    if support:
-        current_passes = (current_scientific_passes(current_pass_links) if ledger_current is None
-                          else current_pass_links & ledger_current)
     refused = refused_interval_units(links, units)
     traced_science: dict[tuple[str, str], set[str]] = {}
     executed_science: dict[tuple[str, str], set[str]] = {}
@@ -297,12 +297,26 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                 elif half == "pass" and ident in recorded_passes:
                     units[key]["scientific"].add(ident)
 
+    held_passes = {selector for unit in units.values() for selector in unit["scientific"]}
+    unowned_lower = {selector for selector in recorded_passes - held_passes
+                     if selector.startswith("antecedent-") and selector.count("::") >= 2}
+    method_scopes = {}
+    if unowned_lower and include_method_scopes:
+        from method_assertions import owners
+
+        method_scopes = owners(ROOT, unowned_lower)
+    method_passes = {selector for scope in method_scopes.values() for selector in scope["assertions"]}
+    possible_science = current_pass_links | method_passes
+    current_passes = set()
+    if support:
+        current_passes = (current_scientific_passes(possible_science) if ledger_current is None
+                          else possible_science & ledger_current)
     if attesting_ids is None:
         to_check = [coverage[name] for name in sorted(current_record_links & coverage.keys())]
         attesting_ids = cs.current_ids(ROOT, records=to_check) if to_check else []
     attesting = set(attesting_ids)
     states = (candidate_states() if candidates is None else candidates) if support else {}
-    passes = sorted({p for u in units.values() for p in u["scientific"]})
+    passes = sorted(held_passes | method_passes)
     records = sorted({r for u in units.values() for r in u["calibration"]})
     pass_at = {p: i for i, p in enumerate(passes)}
     record_at = {r: i for i, r in enumerate(records)}
@@ -374,6 +388,28 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "calibration_reason": "support_not_admitted",
             "support_reason": detail,
             "state": {"support": "not_supported", "scientific": "owed",
+                      "calibration": NOT_MEASURED, "calibration_evidence": "not_applicable"},
+        })
+    for ident, scope in method_scopes.items():
+        required_science = set(scope["assertions"])
+        earned = required_science & current_passes
+        evidence, owed = scientific_state(required_science, required_science, earned, earned)
+        current_positions = [pass_at[selector] for selector in sorted(earned)]
+        out.append({
+            "kind": "method",
+            "id": ident,
+            "claim": er.digest(scope),
+            "method_source": scope["source"],
+            "publishes_product": False,
+            "measurement_groups": [],
+            "scientific": [pass_at[selector] for selector in sorted(required_science)],
+            "scientific_current": current_positions,
+            "scientific_executed": current_positions,
+            "scientific_owed": sorted(owed),
+            "calibration": [],
+            "calibration_current": [],
+            "calibration_reason": None,
+            "state": {"support": "not_supported", "scientific": evidence,
                       "calibration": NOT_MEASURED, "calibration_evidence": "not_applicable"},
         })
     out.sort(key=lambda row: (row["kind"], row["id"]))

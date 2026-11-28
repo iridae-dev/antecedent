@@ -1,0 +1,121 @@
+"""Historical method attribution is exact and remains narrower than publication."""
+
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import method_assertions as methods
+import unit_index
+from provenance_links import method_review_digest
+from review_items import items_digest
+
+
+class MethodAssertions(unittest.TestCase):
+    def fixture(self, directory):
+        root = Path(directory)
+        source = "crates/antecedent-kernel/src/lib.rs"
+        path = root / source
+        path.parent.mkdir(parents=True)
+        (path.parent.parent / "Cargo.toml").write_text(
+            '[package]\nname="antecedent-kernel"\nversion="0.1.0"\n'
+        )
+        path.write_text(
+            "fn square(x: i32) -> i32 { x * x }\n"
+            "#[cfg(test)] mod tests {\n"
+            "#[test]\nfn squared_two() { assert_eq!(super::square(2), 4); }\n"
+            "#[test]\nfn another_test() { assert_eq!(super::square(3), 9); }\n"
+            "}\n"
+        )
+        return root, source
+
+    def test_review_owns_only_the_exact_bound_assertion(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(methods, "claim_rows", return_value=[]):
+            root, source = self.fixture(directory)
+            provenance = root / "provenance/square.toml"
+            provenance.parent.mkdir()
+            declaration = {"feature_id": "square"}
+            parts = [
+                'feature_id = "square"',
+                "[method_review]",
+                'status = "reviewed_with_limits"',
+                'scope = "The square of a signed integer."',
+                'historical_exposure = "Local review."',
+                'redistribution = "Repository fixture."',
+                'limitations = "One input only."',
+                'assumptions = ["Exact integer arithmetic."]',
+                'sources = ["Integer multiplication."]',
+                'findings_resolved = ["The square of two equals four."]',
+                f'record_sha256 = "{method_review_digest(declaration)}"',
+            ]
+            # Implementation and assertion may share a source in Rust. The review
+            # schema binds distinct artifact paths, so use the real integration split.
+            test_path = root / "crates/antecedent-kernel/tests/point.rs"
+            test_path.parent.mkdir()
+            test_path.write_text(
+                "#[test] fn squared_two() { assert_eq!(2 * 2, 4); }\n"
+                "#[test] fn another_test() { assert_eq!(3 * 3, 9); }\n"
+            )
+            tested = test_path.relative_to(root).as_posix()
+            for role, path, items in (
+                ("implementation", source, ["fn square"]),
+                ("assertion", tested, ["fn squared_two"]),
+            ):
+                part, problem = items_digest(root / path, items)
+                self.assertIsNone(problem)
+                parts.extend(("[[method_review.artifacts]]", f'role = "{role}"', f'path = "{path}"',
+                              f"items = {json.dumps(items)}", f'sha256 = "{part}"'))
+            provenance.write_text("\n".join(parts) + "\n")
+            selector = "antecedent-kernel::point::squared_two"
+            by_name = {selector, "antecedent-kernel::lib::squared_two",
+                       "antecedent-kernel::point::another_test"}
+            with patch("test_evidence.ROOT", root):
+                self.assertEqual(methods.by_selector(methods.owners(root, by_name)),
+                                 {selector: ["square"]})
+                # The same assertion and method labels cannot revive a stale review.
+                provenance.write_text(provenance.read_text().replace(
+                    'feature_id = "square"', 'feature_id = "different_square"'))
+                self.assertEqual(methods.owners(root, by_name), {})
+
+    def test_exact_inline_scope_does_not_take_credit_for_a_facade_claim(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, source = self.fixture(directory)
+            selector = "antecedent-kernel::lib::squared_two"
+            row = {"id": "square", "registry": "parity/kernel.toml", "status": "done",
+                   "evidence_test": source, "evidence_assertion": "squared_two",
+                   "evidence_kind": "internal_known_truth", "roles": ["scientific"],
+                   "known_truth_reference": {
+                       "kind": "closed_form", "source": source + "::squared_two",
+                       "proposition": "Two squared equals four.", "tolerance": "exact",
+                       "limitations": "One integer input.",
+                   }}
+            with patch("test_evidence.ROOT", root), patch.object(methods, "claim_rows", return_value=[
+                row, {**row, "registry": "parity/support_cells.toml"},
+                {**row, "registry": "parity/kernel_other.toml", "known_truth_reference": {
+                    **row["known_truth_reference"], "source": source + "::another_test",
+                }},
+            ]):
+                self.assertEqual(methods.by_selector(methods.owners(root, {selector})),
+                                 {selector: ["parity/kernel.toml::square"]})
+
+    def test_current_method_evidence_does_not_publish_support(self):
+        selector = "antecedent-kernel::lib::squared_two"
+        scope = {"id": "square", "source": "provenance/square.toml",
+                 "claim": "Exact integer square.", "assertions": {selector: {}}}
+        links = {"passes": {}, "records": {}, "unadmitted_records": []}
+        with (
+            patch("evidence_residue.claim_sources", return_value={}),
+            patch("evidence_residue.load_resolutions", return_value=[]),
+            patch("evidence_baseline.load", return_value={"items": []}),
+            patch.object(unit_index, "read", return_value={}),
+            patch.object(unit_index, "cited_passes", return_value={}),
+            patch.object(unit_index, "recorded_scientific_passes", return_value={selector}),
+            patch.object(methods, "owners", return_value={"square": scope}),
+        ):
+            data = unit_index.build(attesting_ids=[], candidates={}, links=links,
+                                    verified_links=links, ledger_current={selector})
+        method, = unit_index.resolve(data).values()
+        self.assertEqual(method["state"]["scientific"], "current")
+        self.assertEqual(method["state"]["support"], "not_supported")
+        self.assertFalse(method["publishes_product"])

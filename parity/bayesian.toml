@@ -425,6 +425,7 @@ evidence_kind = "internal_known_truth"
 known_truth_fixture = "crates/antecedent-estimate/tests/z_transport_cited_evidence.rs"
 evidence_test = "crates/antecedent-estimate/tests/z_transport_cited_evidence.rs"
 evidence_assertion = "bayesian_cited_margin_publishes_an_not_measured_posterior"
+known_truth_reference = { kind = "closed_form", source = "crates/antecedent-estimate/tests/z_transport_cited_evidence.rs::bayesian_cited_margin_publishes_an_not_measured_posterior", proposition = "The generated cited law has P(Y=1 | do(X=0)) = 0.2. This anchors the bound transport point checked against both posterior providers.", tolerance = "Absolute 0.005 on the point", limitations = "One binary single-source cited margin. The posterior reading tests bracket and status; it supplies no coverage measurement." }
 limitations = "Single-source z-transport cited count tables. The empirical-support Bayesian bootstrap and the declared-state-space Dirichlet each re-evaluate the bound formula. Intervals are withheld when fewer than two draws succeed, the failure fraction exceeds the bootstrap rule, or the draw count is below the percentile floor. A published equal-tail interval is pointwise and its reason is estimator_grid_not_measured until the release calibration pass. Exact laws stay point-only."
 notes = "The default empirical interval remains the percentile bootstrap. Coverage is not measured here."
 
