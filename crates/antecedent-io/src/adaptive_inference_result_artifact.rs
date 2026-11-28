@@ -400,6 +400,25 @@ fn compute_group_sequential_result(
     })
 }
 
+/// Compute the result a request asks of a contract.
+///
+/// The live result requires its own current support. The route is authorized first: the paradigm must be one the contract's
+/// procedure cell is supported for, the exposure must equal the assignment and
+/// the delay must not depend on the outcome. Value order:
+///
+/// * Bayesian posterior: per arm `alpha, beta, mean, variance,
+///   probability_best, expected_loss`.
+/// * Posterior stopping: `best_arm, probability_best, expected_loss, stop`.
+/// * Adaptive weighting: `estimate, variance, units, effective_units,
+///   max_weight_share`.
+/// * Confidence sequence: per arm `count, mean, lower, upper`, then the
+///   contrast `lower, upper` when asked.
+/// * Group sequential: `stopped_at` (`-1` when no look crossed), then per
+///   performed look `critical, statistic, spent`.
+///
+/// # Errors
+/// Missing support evidence, a refused authorization, a request outside the contract, a floor failure,
+/// an outcome outside a route's range, or cancellation.
 pub fn compute_adaptive_result(
     contract: &AdaptiveDesignContract,
     spec: &AdaptiveResultSpec,
@@ -443,25 +462,6 @@ fn live_result_unit(contract: &AdaptiveDesignContract, spec: &AdaptiveResultSpec
     clippy::too_many_lines,
     reason = "one arm per paradigm keeps each route's data preparation next to its estimator call"
 )]
-/// Compute the result a request asks of a contract.
-///
-/// The route is authorized first: the paradigm must be one the contract's
-/// procedure cell is supported for, the exposure must equal the assignment and
-/// the delay must not depend on the outcome. Value order:
-///
-/// * Bayesian posterior: per arm `alpha, beta, mean, variance,
-///   probability_best, expected_loss`.
-/// * Posterior stopping: `best_arm, probability_best, expected_loss, stop`.
-/// * Adaptive weighting: `estimate, variance, units, effective_units,
-///   max_weight_share`.
-/// * Confidence sequence: per arm `count, mean, lower, upper`, then the
-///   contrast `lower, upper` when asked.
-/// * Group sequential: `stopped_at` (`-1` when no look crossed), then per
-///   performed look `critical, statistic, spent`.
-///
-/// # Errors
-/// A refused authorization, a request outside the contract, a floor failure,
-/// an outcome outside a route's range, or cancellation.
 fn replay_adaptive_result(
     contract: &AdaptiveDesignContract,
     spec: &AdaptiveResultSpec,

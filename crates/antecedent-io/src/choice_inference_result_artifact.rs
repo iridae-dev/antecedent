@@ -259,7 +259,7 @@ fn hierarchical_inputs(
 
 /// Compute the result a request asks of a contract.
 ///
-/// The route is authorized first: the paradigm must be one the contract's cell is supported for,
+/// The live result requires its own current support. The route is authorized first: the paradigm must be one the contract's cell is supported for,
 /// and the request's outcome structure must be the cell's. Value order:
 ///
 /// * Posterior: per option `alpha, mean, probability_best, expected_loss`, then the observations
@@ -271,8 +271,8 @@ fn hierarchical_inputs(
 /// * Hierarchical stopping: `best_option, probability_best, expected_loss, stop`.
 ///
 /// # Errors
-/// A refused authorization, a request outside the contract, a numerical refusal, or
-/// cancellation.
+/// Missing support evidence, a refused authorization, a request outside the contract,
+/// a numerical refusal, or cancellation.
 pub fn compute_choice_result(
     contract: &ChoiceDesignContract,
     spec: &ChoiceResultSpec,
