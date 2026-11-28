@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterator, Mapping, Sequence
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 from pydantic import Field, PrivateAttr
 
@@ -1070,7 +1070,8 @@ class AnalysisResult(ResultModel, ResultAPI):
        (:class:`ValidationView`) -- the sections of the run.
     4. ``interval_bindings`` -- every interval reported, primary first, with its method and
        level; ``missing_data`` -- the missing-data policy and row accounting.
-    5. ``performance`` (:class:`PerformanceView`) and ``plan`` -- cost and plan.
+    5. ``performance_evidence`` -- currency of the declared performance assay.
+    6. ``performance`` (:class:`PerformanceView`) and ``plan`` -- cost and plan.
 
     ``effect`` and ``ate`` return the primary scalar but warn when a point would misrepresent
     the claim (a partially identified or graph-dependent answer); ``answer`` never does.
@@ -1220,6 +1221,10 @@ class AnalysisResult(ResultModel, ResultAPI):
     #: record with ``route``, ``outcome``, ``failed`` and ``unevaluable_mass`` (``None`` when
     #: the route did not report a mass). The same shape as ``CausalError.route_diagnostics``.
     route_diagnostics: Sequence[Mapping[str, Any]] = ()
+    #: Current standing of the declared performance assay, independent of interval calibration.
+    performance_evidence: Literal["current", "flagged", "owed", "not_applicable"] = Field(
+        default="not_applicable", exclude=True
+    )
 
     def model_post_init(self, __context: Any) -> None:
         super().model_post_init(__context)

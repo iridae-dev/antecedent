@@ -6,10 +6,10 @@ import json
 import os
 from collections.abc import Callable
 from contextvars import ContextVar
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from functools import wraps
 from pathlib import Path
-from typing import Any, ParamSpec, TypeVar, cast
+from typing import Any, Literal, ParamSpec, TypeVar, cast
 
 from . import _native
 
@@ -27,6 +27,10 @@ class DirectEvidence:
     calibration_state: str
     missing_evidence: tuple[str, ...]
     native: tuple[str, ...]
+    #: Current standing of the declared performance assay, independent of interval calibration.
+    performance_evidence: Literal["current", "flagged", "owed", "not_applicable"] = field(
+        default="not_applicable", compare=False
+    )
 
 
 def producer(
@@ -54,7 +58,15 @@ def producer(
             status, calibration, owed = (
                 ("not_supported", calibration_reason, missing) if row is None else row
             )
-            evidence = DirectEvidence(unit, status, calibration, tuple(owed), native)
+            performance_lookup = getattr(_native, "direct_producer_performance_evidence", None)
+            performance_state = (
+                performance_lookup(unit)
+                if performance_lookup is not None
+                else ("owed" if performance is not None else "not_applicable")
+            )
+            evidence = DirectEvidence(
+                unit, status, calibration, tuple(owed), native, performance_state
+            )
             fields: dict[str, object] = {"direct_evidence": evidence}
             if status == "supported":
                 fields["support_status"] = status

@@ -1389,6 +1389,18 @@ impl StudyResult {
         self.unit().map_or(crate::support::NOT_MEASURED, crate::support::unit_calibration)
     }
 
+    /// The current evidence for this result's declared performance assay.
+    ///
+    /// This also covers point and decision products whose interval calibration separately reports
+    /// that no interval was published.
+    #[must_use]
+    pub fn performance_evidence(&self) -> crate::support::PerformanceEvidence {
+        self.unit().map_or(
+            crate::support::PerformanceEvidence::NotApplicable,
+            crate::support::unit_performance_evidence,
+        )
+    }
+
     /// Stamp the status `status` the unit `unit` decided.
     pub(crate) fn stamp_support(
         &mut self,

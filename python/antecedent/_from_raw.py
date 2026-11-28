@@ -1729,6 +1729,7 @@ def _wrap_ate(
         provenance=provenance,
         plan=_plan_from_raw(raw),
         evidence_status=getattr(raw, "evidence_status", None),
+        performance_evidence=getattr(raw, "performance_evidence", "not_applicable"),
         would_refuse=tuple(
             {"code": code, "detail": detail, "missing": tuple(missing)}
             for code, detail, missing in getattr(raw, "would_refuse", ())

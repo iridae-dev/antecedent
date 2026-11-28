@@ -530,6 +530,7 @@ class CycleGuardTests(_InputCase):
             "capabilities": [{"id": "c", "status": "unsupported", "missing_evidence": ["y"]}],
             "constructions": [{"id": "k", "status": "unsupported", "missing_evidence": ["z"]}],
             "calibration": {"graphless:g": "calibrated"},
+            "performance_evidence": {"graphless:g": "current"},
         }
         self.write_json()
         self.write(
@@ -553,6 +554,7 @@ class CycleGuardTests(_InputCase):
             self.unit[array][0]["status"] = "supported"
             self.unit[array][0]["missing_evidence"] = []
         self.unit["calibration"]["graphless:g"] = "flagged"
+        self.unit["performance_evidence"]["graphless:g"] = "owed"
         self.write_json()
         self.assertEqual(before, self.closure_fp())
 
@@ -584,6 +586,7 @@ class CycleGuardTests(_InputCase):
             lambda: self.support["supported"].append({"query": "Q"}),
             lambda: self.unit["graphless"][0].update(id="g2"),
             lambda: self.unit["capabilities"].append({"id": "c2"}),
+            lambda: self.unit["capabilities"][0].update(candidate=True),
         ):
             before = self.closure_fp()
             mutate()

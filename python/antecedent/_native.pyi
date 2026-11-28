@@ -1570,6 +1570,7 @@ class AnalysisResult:
     validation: ValidationSection
     performance: PerformanceSection
     evidence_status: str | None
+    performance_evidence: Literal["current", "flagged", "owed", "not_applicable"]
     structural_weight_basis: str | None
     structural_identified_mass: float | None
     structural_unidentified_mass: float | None
@@ -5651,6 +5652,9 @@ def build_flavor() -> str:
     """`"release"` or `"development"` (a development build runs `not_supported` routes)."""
 
 def direct_producer_evidence(unit: str) -> tuple[str, str, list[str]] | None: ...
+def direct_producer_performance_evidence(
+    unit: str,
+) -> Literal["current", "flagged", "owed", "not_applicable"]: ...
 
 def default_user_threads() -> int:
     """Default product `threads` (`available_parallelism`, capped)."""

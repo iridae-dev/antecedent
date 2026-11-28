@@ -14,6 +14,55 @@ use std::sync::OnceLock;
 /// The default state of a unit without current coverage evidence.
 pub const NOT_MEASURED: &str = "not_measured";
 
+/// Currency of a unit's declared performance assay, including point, decision, and interval
+/// products. Currency describes the evidence, independently of the measured outcome.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum PerformanceEvidence {
+    /// There is current attributable measurement evidence.
+    Current,
+    /// Measurement evidence exists but does not attest to the current product.
+    Flagged,
+    /// The product declares a performance assay that is still owed.
+    Owed,
+    /// The result has no applicable performance evidence annotation.
+    #[default]
+    NotApplicable,
+}
+
+impl PerformanceEvidence {
+    /// The stable public spelling of this annotation.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Current => "current",
+            Self::Flagged => "flagged",
+            Self::Owed => "owed",
+            Self::NotApplicable => "not_applicable",
+        }
+    }
+}
+
+#[derive(serde::Deserialize)]
+struct PerformanceSnapshot {
+    #[serde(default)]
+    performance_evidence: HashMap<String, PerformanceEvidence>,
+}
+
+/// Current performance evidence for the given unit, determined from the reader's snapshot.
+#[must_use]
+pub fn performance_evidence(kind: &str, id: &str) -> PerformanceEvidence {
+    static STATES: OnceLock<HashMap<String, PerformanceEvidence>> = OnceLock::new();
+    let states = STATES.get_or_init(|| {
+        serde_json::from_str::<PerformanceSnapshot>(include_str!(
+            "../data/unit_support_status.json"
+        ))
+        .map(|snapshot| snapshot.performance_evidence)
+        .unwrap_or_default()
+    });
+    states.get(&format!("{kind}:{id}")).copied().unwrap_or_default()
+}
+
 /// Fixed marker for an existing artifact format that carries no calibration evidence.
 ///
 /// Retained artifacts replay independently of the reader's evidence snapshot. Live
@@ -84,6 +133,26 @@ mod tests {
     #[test]
     fn an_unlisted_unit_is_not_measured() {
         assert_eq!(capability("no.such.unit"), NOT_MEASURED);
+        assert_eq!(
+            performance_evidence("capability", "no.such.unit"),
+            PerformanceEvidence::NotApplicable
+        );
+    }
+
+    #[test]
+    fn performance_evidence_and_interval_calibration_decode_independently() {
+        let raw = r#"{
+            "performance_evidence": {"direct:a": "current", "direct:b": "flagged", "direct:c": "owed"},
+            "calibration": {"direct:a": "no_interval_reported"}
+        }"#;
+        let performance = serde_json::from_str::<PerformanceSnapshot>(raw).unwrap();
+        assert_eq!(performance.performance_evidence["direct:a"], PerformanceEvidence::Current);
+        assert_eq!(performance.performance_evidence["direct:b"], PerformanceEvidence::Flagged);
+        assert_eq!(performance.performance_evidence["direct:c"], PerformanceEvidence::Owed);
+        let malformed = raw.replace("current", "unknown");
+        assert!(serde_json::from_str::<PerformanceSnapshot>(&malformed).is_err());
+        let calibration = serde_json::from_str::<Snapshot>(&malformed).unwrap();
+        assert_eq!(calibration.calibration["direct:a"], "no_interval_reported");
     }
 
     #[test]

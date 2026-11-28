@@ -411,6 +411,7 @@ pub(crate) fn ate_result_from_analysis(
         result.support_status().map(antecedent::support::CellStatus::as_str).map(str::to_string);
 
     Ok(AteAnalysisResult {
+        performance_evidence: result.performance_evidence().as_str(),
         structural_weight_basis,
         structural_identified_mass,
         structural_unidentified_mass,

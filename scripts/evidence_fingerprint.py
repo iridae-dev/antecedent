@@ -120,6 +120,7 @@ DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
         "direct[].status",
         "direct[].missing_evidence",
         "calibration",
+        "performance_evidence",
     ),
     # The coverage registry stores each record's dependency fingerprint.
     "parity/coverage_records.toml": ("record[].fingerprint", "record[].dependency_manifest"),
