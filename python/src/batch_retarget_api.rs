@@ -51,6 +51,7 @@ fn band_json(
     match report.simultaneous_interval(level, seed, draws, ctx) {
         Ok(band) => Ok(serde_json::json!({
             "status": "published",
+            "support_status": band.support_status.as_str(),
             "level": band.level,
             "seed": band.seed,
             "draws": band.draws,
@@ -93,6 +94,7 @@ fn report_json(report: &BatchRetargetReport, simultaneous: serde_json::Value) ->
                 "query_index": claim.query_index,
                 "estimand": claim.estimand,
                 "status": if point.std_error.is_some() { "ok" } else { "point_only" },
+                "support_status": point.support_status.as_str(),
                 "value": point.value,
                 "std_error": point.std_error,
                 "uncertainty_kind": point.uncertainty_kind.as_str(),
@@ -121,6 +123,7 @@ fn report_json(report: &BatchRetargetReport, simultaneous: serde_json::Value) ->
                 "name": contrast.name,
                 "terms": contrast.terms,
                 "status": if point.std_error.is_some() { "ok" } else { "point_only" },
+                "support_status": point.support_status.as_str(),
                 "value": point.value,
                 "std_error": point.std_error,
                 "uncertainty_kind": point.uncertainty_kind.as_str(),

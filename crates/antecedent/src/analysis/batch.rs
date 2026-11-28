@@ -1504,6 +1504,7 @@ impl PreparedBatch {
             scores,
             request,
             &self.estimator_fingerprint,
+            publication.decision().status,
             ctx,
         )?;
         if report.claims.iter().any(|claim| claim.outcome.is_ok())

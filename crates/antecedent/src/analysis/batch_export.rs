@@ -136,7 +136,7 @@ impl BatchRetargetReport {
                     row.value = Some(point.value);
                     row.std_error = point.std_error;
                     row.uncertainty_kind = point.uncertainty_kind.as_str();
-                    row.support_status = "supported";
+                    row.support_status = point.support_status.as_str();
                     row.n_eff = Some(point.n_eff);
                     row.diagnostics.clone_from(&point.diagnostics);
                     row.nuisance_provenance = Some(point.nuisance_provenance.clone());
@@ -162,6 +162,7 @@ impl BatchRetargetReport {
                     row.value = Some(point.value);
                     row.std_error = point.std_error;
                     row.uncertainty_kind = point.uncertainty_kind.as_str();
+                    row.support_status = point.support_status.as_str();
                 }
                 Err(failure) => {
                     (

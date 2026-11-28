@@ -439,6 +439,7 @@ class SimultaneousInterval:
     seed: int
     draws: int
     members: tuple[SimultaneousBandMember, ...]
+    support_status: str = _direct_status.NOT_ASSESSED
 
 
 @dataclass(frozen=True, repr=False)
@@ -541,7 +542,7 @@ class BatchRetarget:
             for claim in self.claims
         )
         assessed = any(claim.support_status != "not_assessed" for claim in self.claims)
-        supported = all(claim.support_status == "supported" for claim in self.claims)
+        supported = bool(self.claims) and all(claim.support_status == "supported" for claim in self.claims)
         refused = any(claim.support_status == "not_supported" for claim in self.claims)
         support_standing = (
             "supported"
@@ -634,6 +635,7 @@ class BatchRetarget:
             raise _refused(raw["reason_code"], f"{raw['detail']}: {raw['message']}")
         return SimultaneousInterval(
             level=float(raw["level"]),
+            support_status=raw.get("support_status", _direct_status.NOT_ASSESSED),
             critical_value=float(raw["critical_value"]),
             seed=int(raw["seed"]),
             draws=int(raw["draws"]),
@@ -678,7 +680,7 @@ def _retarget_member(raw: Mapping[str, Any], kind: str) -> RetargetMember:
         support_status=(
             "not_supported"
             if failure.get("support_refused")
-            else (_direct_status.NOT_ASSESSED if failure else "supported")
+            else raw.get("support_status", _direct_status.NOT_ASSESSED)
         ),
         refusal_code=failure.get("reason_code"),
         refusal_detail=failure.get("detail"),

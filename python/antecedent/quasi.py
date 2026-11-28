@@ -24,9 +24,8 @@ from typing import Any, Literal
 
 import numpy as np
 
-from . import _deprecation, _direct_evidence, _direct_status
+from . import _deprecation, _direct_evidence, _direct_status, _native
 from ._data import as_columns
-from ._native import categorical_did_groups as _categorical_did_groups
 from ._native import difference_in_differences as _difference_in_differences
 from ._native import group_time_att as _group_time_att
 from .errors import CausalUnsupportedError, CausalValueError
@@ -1610,7 +1609,7 @@ def estimate_categorical_did(
     from .outcomes import require_success
 
     codes = {level: index for index, level in enumerate(levels)}
-    pairs = _categorical_did_groups([codes[_level_key(value)] for value in raw_group], len(levels), codes[reference])
+    pairs = _native.categorical_did_groups([codes[_level_key(value)] for value in raw_group], len(levels), codes[reference])
     contrasts: list[CategoricalDidContrast] = []
     for level in levels:
         if level == reference:

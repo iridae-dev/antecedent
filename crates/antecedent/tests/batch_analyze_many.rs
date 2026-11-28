@@ -451,7 +451,9 @@ fn completed_batch_shares_actual_fits_and_retains_final_family_evidence() {
         let result = &completed.results()[index];
         assert_bit_identical(result, &solo(&data, &graph, query, 73), "completed batch");
         assert_eq!(shared_design_field(result, "shares_propensity"), "true");
-        assert!(result.estimate().as_effect().unwrap().joint.covariance.is_some());
+        let effect = result.estimate().as_effect().unwrap();
+        assert!(effect.joint.covariance.is_some());
+        assert_eq!(effect.family.publication.map(|p| p.0), Some("estimate.batch_joint_family"));
         let (_, body) = completed.prepared().plans()[index]
             .execution_record_with_quantity_labels(result, &ctx, None)
             .unwrap();

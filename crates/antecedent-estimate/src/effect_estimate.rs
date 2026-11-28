@@ -334,6 +334,9 @@ impl CompiledFamilyContrast {
 #[derive(Clone, Debug, Default)]
 #[non_exhaustive]
 pub struct FamilyInference {
+    /// Live publisher and support decision for the statistics computed across members.
+    /// Historical numerical artifacts have no live family admission.
+    pub publication: Option<(&'static str, &'static str)>,
     /// Checked scientific binding required before a joint-cell family contrast is exposed.
     /// Native retention only: older numerical artifact formats omit this binding and do not
     /// gain current scientific authority when decoded.

@@ -454,7 +454,11 @@ fn a_failed_member_is_reported_and_the_family_is_never_complete() {
         && r.scores_source == "prepared"));
     let row = |name: &str| rows.iter().find(|r| r.name == name).unwrap();
     assert_eq!(row("good").status, "ok");
-    assert_eq!(row("good").support_status, "supported");
+    assert_eq!(
+        row("good").support_status,
+        report.claims[0].outcome.as_ref().unwrap().support_status.as_str()
+    );
+    assert_eq!(row("good_only").support_status, row("good").support_status);
     assert_eq!(row("spiked").status, "failed");
     assert_eq!(row("spiked").support_status, "not_supported");
     assert_eq!(row("spiked").refusal_code.as_deref(), Some("positivity_violated"));

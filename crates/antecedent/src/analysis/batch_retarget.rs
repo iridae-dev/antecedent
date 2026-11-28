@@ -406,6 +406,8 @@ fn member_failure(error: &CausalError) -> MemberFailure {
 /// A retargeted claim's point and support.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ClaimPoint {
+    /// Earned standing of the retarget operation and the source plan.
+    pub support_status: crate::support::CellStatus,
     /// The retargeted point `θ_k`.
     pub value: f64,
     /// Plug-in standard error `sqrt(Σ_kk)`, absent for a point-only member.
@@ -443,6 +445,8 @@ pub struct ClaimReport {
 /// A contrast's value.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ContrastPoint {
+    /// Earned standing of the participating retargeted claims.
+    pub support_status: crate::support::CellStatus,
     /// `Σ c_k θ_k`.
     pub value: f64,
     /// `sqrt(c'Σc)`, present only when every term carries covariance.
@@ -624,6 +628,7 @@ fn evaluate_claim(
     table: Option<&ScoreTable>,
     claim: &RetargetClaim,
     source: ScoreSource,
+    family_standing: crate::support::CellStatus,
 ) -> Result<Evaluated, MemberFailure> {
     let table = table.ok_or_else(|| MemberFailure::from(scores_unavailable(source)))?;
     if table.distinct_threshold_count() > 0 {
@@ -704,6 +709,12 @@ fn evaluate_claim(
         }),
         cluster: cluster_df.and(plan.cluster_units(table)),
         point: ClaimPoint {
+            support_status: if plan.support_status() == Some(crate::support::CellStatus::Supported)
+            {
+                family_standing
+            } else {
+                crate::support::CellStatus::NotSupported
+            },
             value,
             std_error: None,
             uncertainty_kind: UncertaintyKind::None,
@@ -842,6 +853,7 @@ fn contrast_outcome(
 ) -> Result<ContrastPoint, MemberFailure> {
     let mut value = 0.0;
     let mut all_bearing = true;
+    let mut support_status = crate::support::CellStatus::Supported;
     for (name, c) in &contrast.coefficients {
         let point = claims
             .iter()
@@ -853,11 +865,15 @@ fn contrast_outcome(
                     format!("contrast {:?} reads claim {name:?}, which failed", contrast.name),
                 ))
             })?;
+        if point.support_status != crate::support::CellStatus::Supported {
+            support_status = crate::support::CellStatus::NotSupported;
+        }
         value += c * point.value;
         all_bearing &= point.std_error.is_some();
     }
     if !all_bearing {
         return Ok(ContrastPoint {
+            support_status,
             value,
             std_error: None,
             uncertainty_kind: UncertaintyKind::None,
@@ -885,6 +901,7 @@ fn contrast_outcome(
         )));
     }
     Ok(ContrastPoint {
+        support_status,
         value,
         std_error: Some(variance.max(0.0).sqrt()),
         uncertainty_kind: UncertaintyKind::PlugInScoreCovariance,
@@ -949,6 +966,7 @@ pub(crate) fn retarget_family(
     scores: &BatchScores,
     request: &BatchRetargetRequest,
     estimator_fingerprint: &str,
+    family_standing: crate::support::CellStatus,
     ctx: &ExecutionContext,
 ) -> Result<BatchRetargetReport, BatchRetargetError> {
     validate_request(request, plans.len())?;
@@ -985,6 +1003,7 @@ pub(crate) fn retarget_family(
                 scores.table(claim.query_index),
                 claim,
                 scores.source,
+                family_standing,
             )
             .map_err(|failure| failure.about(&claim.name)),
         );
@@ -1209,6 +1228,8 @@ pub struct BandMember {
 /// band). Measured coverage belongs to the calibration harness.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SimultaneousBand {
+    /// Standing of the family construction and every contributing claim.
+    pub support_status: crate::support::CellStatus,
     /// The nominal level the critical value was taken at.
     pub level: f64,
     /// Seed of the Monte-Carlo stream.
@@ -1349,7 +1370,17 @@ impl BatchRetargetReport {
                 })
             })
             .collect::<Result<Vec<_>, BatchRetargetError>>()?;
-        let band = SimultaneousBand { level, seed, draws, critical_value, members };
+        let support_status = if self.claims.iter().all(|claim| {
+            claim
+                .outcome
+                .as_ref()
+                .is_ok_and(|p| p.support_status == crate::support::CellStatus::Supported)
+        }) {
+            publication.decision().status
+        } else {
+            crate::support::CellStatus::NotSupported
+        };
+        let band = SimultaneousBand { support_status, level, seed, draws, critical_value, members };
         publication.returned_interval(band.interval_method());
         #[cfg(feature = "evidence-trace")]
         crate::support::trace_output(|| Some(band.output_profile(reference_df)));
@@ -1369,6 +1400,7 @@ mod tests {
     #[test]
     fn a_band_output_profile_binds_its_member_bounds_and_reference() {
         let band = SimultaneousBand {
+            support_status: crate::support::CellStatus::Supported,
             level: 0.95,
             seed: 3,
             draws: 100,
@@ -1555,6 +1587,7 @@ mod tests {
 
     fn point(value: f64, std_error: Option<f64>) -> ClaimPoint {
         ClaimPoint {
+            support_status: crate::support::CellStatus::Supported,
             value,
             std_error,
             uncertainty_kind: if std_error.is_some() {
@@ -1590,6 +1623,24 @@ mod tests {
 
     fn claim_report(name: &str, outcome: Result<ClaimPoint, MemberFailure>) -> ClaimReport {
         ClaimReport { name: name.into(), query_index: 0, estimand: "e".into(), outcome }
+    }
+
+    #[test]
+    fn a_completed_contrast_keeps_an_unearned_members_standing() {
+        let mut owed = point(2.0, None);
+        owed.support_status = crate::support::CellStatus::NotSupported;
+        let claims =
+            vec![claim_report("earned", Ok(point(5.0, None))), claim_report("owed", Ok(owed))];
+        let contrast = RetargetContrast {
+            name: "difference".into(),
+            coefficients: vec![("earned".into(), 1.0), ("owed".into(), -1.0)],
+        };
+        let result = contrast_outcome(&contrast, &claims, None).unwrap();
+        assert_eq!(result.value, 3.0);
+        assert_eq!(result.support_status, crate::support::CellStatus::NotSupported);
+        let rows = report(claims).tidy_rows();
+        assert_eq!(rows[0].support_status, "supported");
+        assert_eq!(rows[1].support_status, "not_supported");
     }
 
     #[test]

@@ -5404,3 +5404,15 @@ path = "antecedent::strategy_table::select_claim"
 source = "crates/antecedent/src/strategy_table/ids.rs"
 disposition = "computed"
 witness = "claim.restrict_claim(&restriction); } Ok((claim, estimand))"
+
+[[rust_result]]
+path = "antecedent::PreparedBatch::estimate"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "computed"
+witness = "attach_prepared_batch_joint_inference("
+
+[[rust_result]]
+path = "antecedent::BatchStudy::estimate_many"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "computed"
+witness = "attach_batch_joint_inference("

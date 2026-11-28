@@ -456,7 +456,8 @@ def test_the_tidy_export_carries_identity_provenance_and_failed_members():
     assert all(r["family_size"] == 3 and r["family_failed"] == 1 for r in rows)
     assert all(not r["family_complete"] for r in rows)
     ok, short, contrast = rows
-    assert ok["status"] == "ok" and ok["support_status"] == "supported"
+    assert ok["status"] == "ok" and ok["support_status"] == report.claims[0].support_status
+    assert contrast["support_status"] == ok["support_status"]
     assert ok["uncertainty_kind"] == "plug_in_score_covariance" and ok["refusal_code"] is None
     assert short["status"] == "failed" and short["value"] is None
     assert short["refusal_code"] == "invalid_argument" and short["refusal_message"]
@@ -499,3 +500,14 @@ def test_a_retarget_cost_counts_the_reads_of_the_retained_scores_without_retarge
     # An undeclared depends_on column is refused as in the retarget itself.
     with pytest.raises(CausalValueError):
         batch.retarget_cost([RetargetClaim("a", 0, plus, depends_on=["no_such_column"])])
+
+def test_member_reads_the_rust_verdict_even_when_the_computation_succeeds():
+    from antecedent._batch import _retarget_member
+
+    point = {"name": "example", "status": "point_only", "value": 3.0}
+    assert _retarget_member(point, "claim").support_status == "not_assessed"
+    for kind in ("claim", "contrast"):
+        for standing in ("supported", "not_supported"):
+            member = _retarget_member({**point, "support_status": standing}, kind)
+            assert member.value == 3.0
+            assert member.support_status == standing

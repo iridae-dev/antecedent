@@ -27068,3 +27068,29 @@ fixtures = [
   { id = "discovery.learned_rpcmci_replay.fresh_process.artifact", role = "artifact", intent = "A fresh Python process reconstructs the report. Both reviewed graphs use the exact original rows and uninterrupted lag windows.", evidence_test = "python/tests/test_rpcmci_regime_learning.py", evidence_assertion = "test_portable_shared_series_replays_in_fresh_process_and_reviews_each_graph" },
   { id = "discovery.learned_rpcmci_replay.operational_stops.negative", role = "negative", intent = "The public reader distinguishes an incorrect retained identity, insufficient memory and cancellation by code while preserving the portable refusal detail.", evidence_test = "python/tests/test_rpcmci_regime_learning.py", evidence_assertion = "test_portable_replay_distinguishes_identity_memory_and_cancellation" },
 ]
+
+[[record]]
+id = "estimate.batch_joint_family"
+capability = "estimate.batch_joint_family"
+status = "not_supported"
+consumer_question = "Which joint summaries does a batch of fitted claims support?"
+closed_question = "Joint level and contrast covariance, simultaneous intervals, adjusted p-values and posterior families require independent evidence for their exact constructions."
+theorem = "Embed centered influences on the common rows, compute the cross-claim covariance, and construct simultaneous intervals and multiplicity adjustments for the declared family."
+reference = "crates/antecedent/src/analysis/batch/family_inference.rs"
+guarantee = "joint_family_requires_own_evidence"
+graph_class = "The structures of the contributing compiled claims."
+population_semantics = "The declared batch family and its common row universe."
+evidence_family = "A retained-batch regression observes a joint covariance and its exact publisher. Independent truth checks and performance assays for the individual products remain owed."
+provider = "Native batch family inference."
+estimand = "The jointly evaluated level or contrast family."
+inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["claim family, inference construction, contributing score rows"]
+wire_changes = ["Live family statistics carry the family publication decision."]
+compatibility = "Release withholds unearned joint statistics; member results retain their own decisions."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "batch.joint_family.evidence_owed", when = "The family publication has outstanding evidence." }]
+routes = [{ name = "antecedent.BatchStudy.joint_family", stage = "evaluate", status = "closed", claim = "interval", reason_code = "not_supported" }]
+fixtures = [{ id = "estimate.batch_joint_family.retained.positive", role = "positive", shared_evidence = true, evidence_test = "crates/antecedent/tests/batch_analyze_many.rs", evidence_assertion = "completed_batch_shares_actual_fits_and_retains_final_family_evidence", intent = "A completed native batch retains a joint covariance under the family publisher." }]
