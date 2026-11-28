@@ -224,6 +224,22 @@ impl ExactEvaluationPlan {
     pub const fn arena(&self) -> &CausalExprArena {
         &self.arena
     }
+
+    /// Give a retained publisher its own output layout so it can verify the origin of a result.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn with_distinct_output_layout(mut self) -> Self {
+        self.outcomes = Arc::from(self.outcomes.as_ref());
+        self
+    }
+
+    /// Whether the result retained this plan's output layout.
+    #[doc(hidden)]
+    #[must_use]
+    pub fn shares_output_layout(&self, distribution: &ExactDistribution) -> bool {
+        Arc::ptr_eq(&self.outcomes, &distribution.outcomes)
+    }
+
     /// Evaluate atomically; no partial result escapes on failure.
     ///
     /// # Errors

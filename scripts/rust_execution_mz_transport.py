@@ -10,11 +10,12 @@ _STATS = "crates/antecedent-estimate/src/statistical_transport.rs"
 _IDENTIFY = "crates/antecedent-identify/src/sid/mz_transport.rs"
 _WIRE = "crates/antecedent-io/src/mz_transport_artifact.rs"
 _POINT = "crates/antecedent-io-core/src/transport_point_wire.rs"
+_PLAN = "crates/antecedent-expr/src/exact_plan.rs"
 
 # The prepared routes stop at exact plans, after verifying the graph-bound
 # derivation, the cited levels, and the supplied provider laws.
 _PREPARE = (
-    (_SOURCE, None, "compile", "e7a2d83d7968e972e928a10b3aa09559f63c23bb4fce2fef197eb777dc907c56"),
+    (_SOURCE, None, "compile", "65936289cbdebf65cf09bda73e39d472832efe06397578991155f6e7de8a0835"),
     (_IDENTIFY, None, "bind_mz_transport_catalog",
      "f264c3dca7dea3d991d8ccbd22f8a837806e59703d03d89331984924e5b8af64"),
     ("crates/antecedent/src/analysis/transport_common.rs", None, "compile_plans",
@@ -34,12 +35,12 @@ _EXACT_BUILDER = (
 )
 # Replay independently verifies the stored derivation and law inputs, checks
 # every point and contrast, and recomputes any interval from its archived seed.
-# Only after that succeeds can the facade look up current interval metadata.
+# The facade never consults live standing for replay.
 _REPLAY = (
     (_WIRE, "MzTransportArtifactWire", "consume_with_limits",
      "0a0f86c34b4dfd03aa587728f30727c8cd238666e3931f251bdef31f5a25882b"),
     (_WIRE, "MzTransportArtifactWire", "consume_checked",
-     "7770a818f45417ef35e28f2755a5b0f8868b55bd7554a4d103a3cc06a998aa80"),
+     "3250eab3b216a8c2a3803dcd9d1976dd9eb854350e3599c9b043d9312d912075"),
     (_WIRE, "MzTransportArtifactWire", "decode",
      "b098ccf486f22001b9d195b2bcf3eaff871f45358100053d6dfea415248c7210"),
     (_WIRE, "MzTransportArtifactWire", "validate_shape",
@@ -56,8 +57,22 @@ _REPLAY = (
      "e6f5a907dfc6517d0e327beaf8183d2a96067dad197364f48952efdc4151144b"),
     (_STATS, None, "mz_transport_bootstrap_interval",
      "719207403cab00a0a08adc68f4bce6b73faa09a5fb92d128afb19172e8032e8f"),
-    (_SOURCE, None, "interval_calibration", "861339196b4abb29a09f2569cac4110d00f242d9fa7ff8d0fb196f8aa7735cac"),
-    (_SOURCE, None, "mz_interval_basis", "90075605653b417783f231751575e2a4fd0ab97fc5034dcf08055fc4b6c6d59e"),
+    (_WIRE, None, "replay_points", "2784bb7ed19dc2d75fb5b0bf3ca1bd2a182177cdff4013683e9c44eddb724d78"),
+)
+_LIVE = (
+    (_SOURCE, "PreparedMzTransport", "estimate_empirical", "b51efb3009f3de4bbde0234f5e9bfbac6c7b8c2cbe52a5b83b863bfd253abc8a"),
+    (_SOURCE, "PreparedMzTransport", "evaluate", "225d98e56ebc6ad98a6adea9bfe8992b4e882b2549e71e1c093f088c04727d9b"),
+    (_SOURCE, None, "publication_refusal", "f705250849202d2df87d7de0778bca90caf0b3f4f086741939a4a453fecb4a7a"),
+    (_STATS, None, "mz_transport_bootstrap_interval",
+     "719207403cab00a0a08adc68f4bce6b73faa09a5fb92d128afb19172e8032e8f"),
+)
+_EXPORT = (
+    (_SOURCE, None, "compile", "65936289cbdebf65cf09bda73e39d472832efe06397578991155f6e7de8a0835"),
+    (_PLAN, "ExactEvaluationPlan", "with_distinct_output_layout", "c58008dcc69f9aaddd46065ec5bc7b7fe8300db383a4a4b06053e92c7b77f44d"),
+    (_PLAN, "ExactEvaluationPlan", "shares_output_layout", "a8b1a8ff6a115148327c1da58abeecb75284f4dca282dc6e1d31a70e29674e17"),
+    (_WIRE, "MzTransportArtifactWire", "checked", "b9817ffd1dd397921fc8946a385762e3e82f9b72d87e3d3a1dabb2d976f0bcc4"),
+    (_WIRE, "MzTransportArtifactWire", "build", "75cfaa28ed2347db900ff80e0240a2dfd5969c4ea19b3c717061efcf3922b31b"),
+    *_REPLAY,
 )
 _ENTRIES = {
     ("antecedent::StudyBuilder", "mz_transport"): (
@@ -75,9 +90,17 @@ _ENTRIES = {
         "Recompiles replacement laws under the retained proof, catalog, and intervention requests",
     ),
     (None, "consume_mz_transport_artifact"): (
-        "1854e69cd66bb85faf15004599f300a1b387c500f8268cc27c92b08f910a5a4d",
+        "6f04c73c5f9a0df37809b85c01b31d14bf12a9c72a8b0bc0c2e0324cf3e6ff7a",
         (*_PREPARE, *_REPLAY), "consumer",
         "Independently checks the retained proof and replays every point, contrast, and stored interval",
+    ),
+    ("antecedent::PreparedMzTransport", "estimate"): (
+        "a24eae2ae3337021b559085a9524c31ba2897fd6a22d103b0a4d040ced47dd55", _LIVE, "computed",
+        "Exact and counted MZ estimates admit and publish distinct Rust units, with interval credit only when reported",
+    ),
+    ("antecedent::MzTransportResult", "export_named"): (
+        "3696ff92528a967d3b48795a00f723f11b11754392bcb213441843364b1c64bc", _EXPORT, "consumer",
+        "Checks the originating plan for every retained point and independently recomputes the sealed result",
     ),
 }
 

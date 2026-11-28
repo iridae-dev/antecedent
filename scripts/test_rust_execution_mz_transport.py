@@ -64,9 +64,21 @@ class MzTransportExecutionTests(unittest.TestCase):
         with patch.object(mz, "_typed_item", side_effect=borrowed):
             self._verify(_CONSUMER, None)
 
-    def test_unbound_export_and_ungated_executor_stay_open(self):
-        self._verify("antecedent::MzTransportResult::export_named", None)
-        self._verify("antecedent::PreparedMzTransport::estimate", None)
+    def test_bound_export_and_gated_execution_have_exact_source_witnesses(self):
+        self._verify("antecedent::MzTransportResult::export_named", "consumer")
+        self._verify("antecedent::PreparedMzTransport::estimate", "computed")
+
+    def test_aliasing_output_layouts_invalidates_export_witness(self):
+        original = mz._typed_item
+
+        def borrowed(root, source, name, owner):
+            body = original(root, source, name, owner)
+            if (source, name) == (mz._PLAN, "with_distinct_output_layout"):
+                return "{ self }"
+            return body
+
+        with patch.object(mz, "_typed_item", side_effect=borrowed):
+            self._verify("antecedent::MzTransportResult::export_named", None)
 
 
 if __name__ == "__main__":

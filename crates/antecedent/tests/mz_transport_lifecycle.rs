@@ -399,7 +399,8 @@ fn counted_laws_report_the_interval_with_its_calibration_annotation() {
     let consumed =
         consume_mz_transport_artifact(&bytes, MzTransportConsumeLimits::default(), &ctx).unwrap();
     assert_eq!(consumed.uncertainty(), uncertainty);
-    assert_eq!(consumed.calibration(), result.calibration());
+    assert_eq!(consumed.calibration().status, CalibrationStatus::NotMeasured);
+    assert_eq!(consumed.publication_unit(), None);
     // Moved bounds, another seed or another replicate count do not recompute.
     let original = MzTransportArtifactWire::decode(&bytes).unwrap();
     let rejects = |edit: &dyn Fn(&mut MzUncertaintyWire)| {

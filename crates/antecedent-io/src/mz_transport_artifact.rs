@@ -507,6 +507,7 @@ impl MzTransportArtifactWire {
             requests: input.requests,
             limits: input.limits,
         };
+        replay_points(&problem, &wire.results, ctx)?;
         check_uncertainty(&problem, &wire.uncertainty, &wire.results, ctx)?;
         Ok(wire)
     }
@@ -745,21 +746,13 @@ impl MzTransportArtifactWire {
         let data = ExactTransportData::try_new(laws, limits.max_support_rows)
             .map_err(|error| MzTransportArtifactError::LawInvalid(error.to_string()))?;
         let requests = wire.requests.iter().map(|r| request_of(r)).collect::<Vec<_>>();
-        let mut distributions = Vec::with_capacity(requests.len());
-        for (request, stored) in requests.iter().zip(&wire.results) {
-            let distribution = antecedent_estimate::evaluate_exact_mz_transport(
-                &functional,
-                data.clone(),
-                request.clone(),
-                limits.evaluation,
-                ctx,
-            )
-            .map_err(|error| antecedent_estimate::refuse_eval(&error))?;
-            if !stored.replays(&MzTransportPointWire::from_distribution(&distribution)) {
-                return Err(MzTransportArtifactError::PointMismatch.into());
-            }
-            distributions.push(distribution);
-        }
+        let point_problem = IntervalProblem {
+            functional: &functional,
+            data: &data,
+            requests: &requests,
+            limits: limits.evaluation,
+        };
+        let distributions = replay_points(&point_problem, &wire.results, ctx)?;
         let contrasts = mz_point_contrasts(&distributions)?;
         if !same_bits(&contrasts, &wire.contrasts) {
             return Err(MzTransportArtifactError::ContrastMismatch.into());
@@ -806,6 +799,32 @@ struct IntervalProblem<'a> {
     data: &'a ExactTransportData,
     requests: &'a [Assignment],
     limits: ExactEvaluationLimits,
+}
+
+fn replay_points(
+    problem: &IntervalProblem<'_>,
+    points: &[MzTransportPointWire],
+    ctx: &ExecutionContext,
+) -> Result<Vec<ExactDistribution>, IoError> {
+    let IntervalProblem { functional, data, requests, limits } = *problem;
+    requests
+        .iter()
+        .zip(points)
+        .map(|(request, stored)| {
+            let distribution = antecedent_estimate::evaluate_exact_mz_transport(
+                functional,
+                data.clone(),
+                request.clone(),
+                limits,
+                ctx,
+            )
+            .map_err(|error| antecedent_estimate::refuse_eval(&error))?;
+            if !stored.replays(&MzTransportPointWire::from_distribution(&distribution)) {
+                return Err(MzTransportArtifactError::PointMismatch.into());
+            }
+            Ok(distribution)
+        })
+        .collect()
 }
 
 /// Re-derive the interval bookkeeping and check the stored one against it.

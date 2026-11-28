@@ -15,6 +15,7 @@
 //! dependence reason (undeclared or unsupported sampling dependence).
 use super::StudyBuilder;
 use super::transport_common::{compile_plans, err, estimate_err, eval_err, evaluate_plans};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{ExecutionContext, SearchLimits, TheoremScope};
 use antecedent_expr::{
     Assignment, ExactDistribution, ExactEvaluationLimits, ExactEvaluationPlan, ExactTransportData,
@@ -26,8 +27,8 @@ use antecedent_io::mz_transport_artifact::{
     MzUncertaintyWire, mz_point_contrasts,
 };
 use antecedent_io_core::calibration::{
-    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, NO_INTERVAL_REPORTED,
-    capability_interval_slot,
+    CONSTRUCTION_NOT_MEASURED, CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire,
+    NO_INTERVAL_REPORTED, capability_interval_slot,
 };
 use antecedent_io_core::contract_section::CalibrationSlotWire;
 
@@ -35,6 +36,8 @@ use antecedent_io_core::contract_section::CalibrationSlotWire;
 pub const MZ_INTERVAL_REPLICATES: u32 = 999;
 /// Nominal level of the multi-source interval.
 pub const MZ_INTERVAL_LEVEL: f64 = 0.95;
+const MZ_POINT_UNIT: UnitId = UnitId::new("transport.mz_exact_point");
+const MZ_EMPIRICAL_UNIT: UnitId = UnitId::new("transport.mz_empirical");
 
 /// Calibration slot of the interval of `uncertainty` over `data` under `functional`.
 fn interval_calibration(
@@ -61,7 +64,7 @@ fn interval_calibration(
         .min()
         .unwrap_or(0);
     capability_interval_slot(
-        "transport.multi_source_limited_experiment",
+        MZ_EMPIRICAL_UNIT.as_str(),
         &mz_interval_basis(
             shared,
             rows,
@@ -128,9 +131,16 @@ pub struct MzTransportResult {
     contrasts: Vec<MzContrastWire>,
     uncertainty: MzUncertaintyWire,
     calibration: CalibrationSlotWire,
+    publication_unit: Option<UnitId>,
 }
 
 impl MzTransportResult {
+    /// The Rust unit that produced a live result. Replayed artifacts have no publisher.
+    #[must_use]
+    pub fn publication_unit(&self) -> Option<&'static str> {
+        self.publication_unit.map(UnitId::as_str)
+    }
+
     /// The point distribution of request 0.
     #[must_use]
     pub fn distribution(&self) -> &ExactDistribution {
@@ -187,6 +197,15 @@ impl MzTransportResult {
         variable_names: &[String],
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, IoError> {
+        if self.distributions.len() != prepared.plans.len()
+            || self
+                .distributions
+                .iter()
+                .zip(&prepared.plans)
+                .any(|(distribution, plan)| !plan.shares_output_layout(distribution))
+        {
+            return Err(err("mz-transport result was not produced by this preparation"));
+        }
         MzTransportArtifactWire::checked(
             MzTransportArtifactInput {
                 graph: &prepared.graph,
@@ -217,13 +236,17 @@ pub fn consume_mz_transport_artifact(
     ctx: &ExecutionContext,
 ) -> Result<MzTransportResult, IoError> {
     let consumed = MzTransportArtifactWire::consume_with_limits(bytes, limits, ctx)?;
-    let calibration =
-        interval_calibration(&consumed.functional, &consumed.data, &consumed.wire.uncertainty);
+    let calibration = CalibrationSlotWire::not_measured(if consumed.wire.uncertainty.available() {
+        CONSTRUCTION_NOT_MEASURED
+    } else {
+        NO_INTERVAL_REPORTED
+    });
     Ok(MzTransportResult {
         distributions: consumed.distributions,
         contrasts: consumed.contrasts,
         uncertainty: consumed.wire.uncertainty,
         calibration,
+        publication_unit: None,
     })
 }
 
@@ -320,6 +343,7 @@ fn compile(
             limits,
             ctx,
         )
+        .map(ExactEvaluationPlan::with_distinct_output_layout)
         .map_err(|e| eval_err(&e))
     })
 }
@@ -350,11 +374,40 @@ impl PreparedMzTransport {
     /// # Errors
     /// Cancellation or an evaluation refusal.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<MzTransportResult, IoError> {
+        if self.data.laws().iter().all(|law| law.empirical_counts().is_some()) {
+            return self.estimate_empirical(ctx);
+        }
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(MZ_POINT_UNIT),
+            "PreparedMzTransport::estimate",
+        )
+        .map_err(publication_refusal)?;
+        publication.finish(self.evaluate(MZ_POINT_UNIT, ctx))
+    }
+
+    fn estimate_empirical(&self, ctx: &ExecutionContext) -> Result<MzTransportResult, IoError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(MZ_EMPIRICAL_UNIT),
+            "PreparedMzTransport::estimate",
+        )
+        .map_err(publication_refusal)?;
+        let result = self.evaluate(MZ_EMPIRICAL_UNIT, ctx)?;
+        if result.uncertainty.available() {
+            publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+        } else {
+            publication.returned();
+        }
+        Ok(result)
+    }
+
+    fn evaluate(&self, unit: UnitId, ctx: &ExecutionContext) -> Result<MzTransportResult, IoError> {
         let distributions = evaluate_plans("mz-transport estimate", &self.plans, ctx, |plan| {
             plan.evaluate(ctx).map_err(|e| eval_err(&e))
         })?;
         let contrasts = mz_point_contrasts(&distributions)?;
-        let uncertainty = if self.data.laws().iter().any(|law| law.empirical_counts().is_none()) {
+        let uncertainty = if unit == MZ_POINT_UNIT {
             MzUncertaintyWire::point_only()
         } else {
             let seed = ctx.rng.master_seed();
@@ -373,7 +426,13 @@ impl PreparedMzTransport {
             MzUncertaintyWire::from_bootstrap(&run, MZ_INTERVAL_REPLICATES, MZ_INTERVAL_LEVEL, seed)
         };
         let calibration = interval_calibration(&self.functional, &self.data, &uncertainty);
-        Ok(MzTransportResult { distributions, contrasts, uncertainty, calibration })
+        Ok(MzTransportResult {
+            distributions,
+            contrasts,
+            uncertainty,
+            calibration,
+            publication_unit: Some(unit),
+        })
     }
 
     /// Replace the laws for the snapshots the frozen catalog binds and recompile.
@@ -438,6 +497,10 @@ impl PreparedMzTransport {
     pub fn plans(&self) -> &[ExactEvaluationPlan] {
         &self.plans
     }
+}
+
+fn publication_refusal(error: antecedent_core::support_gate::NotSupported) -> IoError {
+    IoError::Refused { code: error.code(), message: error.to_string() }
 }
 
 #[cfg(test)]
