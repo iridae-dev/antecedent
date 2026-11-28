@@ -3178,9 +3178,9 @@
       "id": "cyclic.action_world_decisions",
       "status": "not_supported",
       "missing_evidence": [
+        "flagged: antecedent::cyclic_action_world_reference::coupled_action_worlds_match_the_closed_form_equilibria_and_paired_regrets: current scientific execution link owed",
         "flagged: antecedent::lib::analysis::cyclic_action_world_decision::paired_equilibrium_worlds_are_derived_and_replayed: current scientific execution link owed",
-        "flagged: antecedent::lib::analysis::cyclic_target_feedback_decision::paired_target_worlds_refit_and_replay: current scientific execution link owed",
-        "flagged: tests/test_cyclic_unit_support.py::test_compiled_action_worlds_equal_the_hand_solved_equilibria: current scientific execution link owed"
+        "flagged: antecedent::lib::analysis::cyclic_target_feedback_decision::paired_target_worlds_refit_and_replay: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4129,8 +4129,31 @@
       "id": "transport.bridge_decision",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::lib::analysis::bridge_transport_decision::an_affine_bridge_decision_scores_the_known_map_of_the_source_draws: current scientific execution link owed",
+        "flagged: antecedent::lib::analysis::bridge_transport_decision::an_affine_bridge_decision_scores_the_known_map_of_the_source_draws: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.bridge_decision.assessed",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::assessed_bridge_posterior_decision_reference::matched_bridge_decision_preserves_the_known_source_mapping: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.bridge_decision.robust",
+      "status": "not_supported",
+      "missing_evidence": [
         "flagged: antecedent::lib::analysis::bridge_transport_decision::the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.bridge_decision.posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::assessed_bridge_posterior_decision_reference::posterior_predictive_bridge_chooses_the_independent_known_optimum: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -6755,6 +6778,9 @@
     "capability:transport.assumption_range": "owed",
     "capability:transport.augmented_response_grid": "owed",
     "capability:transport.bridge_decision": "owed",
+    "capability:transport.bridge_decision.assessed": "owed",
+    "capability:transport.bridge_decision.posterior": "owed",
+    "capability:transport.bridge_decision.robust": "owed",
     "capability:transport.bridge_premise_assessment": "flagged",
     "capability:transport.classical_identification": "owed",
     "capability:transport.covariate_shift_cohort_effect": "owed",
@@ -10584,6 +10610,12 @@
     },
     "capability:temporal.dependent_interval": {
       "cov.temporal_transport.selection_admg.frequentist.bootstrap_studentized.l95.temporal_two_step_units_studentized_l95.v2_validation_not_applicable": "owed"
+    },
+    "capability:transport.bridge_decision": {
+      "cov.policy_value.declared_affine_transport.exact.none.l99.affine_bridge_decision_known_optimum_performance.v2_validation_none": "owed"
+    },
+    "capability:transport.bridge_decision.posterior": {
+      "cov.policy_value.independent_target_validation.bayesian.none.l95.posterior_bridge_decision_known_optimum_performance.v2_validation_none": "owed"
     },
     "capability:transport.bridge_premise_assessment": {
       "cov.mechanism_change.trial_level_bridge.frequentist.bonferroni_normal_wald_95_grid.l95.bridge_target_mapping_discrepancy_grid_l95.v2_validation_none": "flagged"

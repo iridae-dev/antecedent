@@ -11,6 +11,7 @@
 # cargo nextest run --ignore-default-filter -E "$(python3 scripts/evidence_audit.py rust-calibration-simulation-filter)"
 default-filter = """
 not (
+  (package(=antecedent) and binary(=assessed_bridge_posterior_decision_reference) and test(/^(?:affine_bridge_decision_known_optimum_performance|posterior_bridge_decision_known_optimum_performance)$/)) or
   (package(=antecedent) and binary(=continuous_chain_transport_calibration) and test(=continuous_chain_transport_l95)) or
   (package(=antecedent) and binary(=sampled_temporal_path_transport_calibration) and test(=sampled_temporal_path_transport_l95)) or
   (package(=antecedent) and binary(=suite_01) and test(/^(?:adaptive_inference_facade::a_group_sequential_repeated_interval_is_bound_to_its_record|adaptive_inference_facade::a_thompson_credible_interval_inside_the_measured_range_is_bound_to_its_record|adaptive_inference_facade::a_weighted_contrast_and_a_confidence_sequence_are_bound_to_their_records|adaptive_participant_acceptance::adaptive_selected_alternative_data_chosen|adaptive_participant_acceptance::adaptive_simultaneous_comparisons_against_control|adaptive_participant_facade::a_simulation_returns_a_receipt_and_labelled_measured_properties|batch_retarget_known_truth::the_max_t_band_covers_the_known_retargeted_truths_family_wise|bayesian_iv_rd_staged::iv_joint_fixed_loading_public_intervals_calibrate_under_declared_law|bayesian_iv_rd_staged::rd_posterior_intervals_calibrate_under_declared_local_linear_law)$/)) or
@@ -39,6 +40,7 @@ not (
 ) and
 not (
   (package(=antecedent) and binary(=admg_frontdoor_validation_known_truth) and test(/^(?:admg_graph_posterior_average_effect_matches_the_frontdoor_formula_under_cheap_and_full|admg_intervention_response_matches_the_frontdoor_formula_under_cheap_and_full)$/)) or
+  (package(=antecedent) and binary(=assessed_bridge_posterior_decision_reference) and test(/^(?:matched_bridge_decision_preserves_the_known_source_mapping|posterior_predictive_bridge_chooses_the_independent_known_optimum)$/)) or
   (package(=antecedent) and binary(=association_count_conjugate) and test(/^(?:a_binary_outcomes_conditional_probability_is_the_same_posterior|the_exceedance_of_each_cell_is_the_beta_binomial_posterior_in_closed_form|the_rate_of_a_count_outcome_in_each_cell_is_the_gamma_poisson_posterior_in_closed_form)$/)) or
   (package(=antecedent) and binary(=attribution_refuter_known_truth) and test(/^(?:anomaly_attribution_refuter_states_known_truth|temporal_anomaly_attribution_refuter_states_known_truth)$/)) or
   (package(=antecedent) and binary(=bayesian_intervention_response_refuter_truth) and test(=bayesian_level_cheap_and_full_pass_on_the_clean_law_at_the_closed_form_level)) or
@@ -79,6 +81,7 @@ not (
   (package(=antecedent) and binary(=cross_world_dag_validation_truth) and test(/^(?:counterfactual_dag_cheap_and_full_validation_refutes_the_structural_slope|nested_dag_validation_refutes_the_structural_direct_effect)$/)) or
   (package(=antecedent) and binary(=cross_world_posterior_truth) and test(/^(?:nested_graph_posterior_executes_from_the_retained_plan_without_the_builder|nested_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite)$/)) or
   (package(=antecedent) and binary(=cross_world_temporal_truth) and test(/^(?:temporal_cross_world_cells_execute_from_the_retained_plan_without_the_builder|temporal_cross_world_cells_match_the_linear_mechanism_under_every_suite|temporal_lead_refuters_pass_the_clean_series_at_their_size_and_flag_a_planted_anticipation)$/)) or
+  (package(=antecedent) and binary(=cyclic_action_world_reference) and test(=coupled_action_worlds_match_the_closed_form_equilibria_and_paired_regrets)) or
   (package(=antecedent) and binary(=dag_response_validation_known_truth) and test(=dag_intervention_response_matches_the_closed_forms_under_cheap_and_full)) or
   (package(=antecedent) and binary(=derivative_refuter_known_truth) and test(=derivative_refuter_states_known_truth)) or
   (package(=antecedent) and binary(=dirichlet_update_exact) and test(/^(?:decision_functionals_of_the_dirichlet_posterior_mean_match_the_conjugate_update|finite_action_inverse_boundary_is_the_conjugate_posterior_mean|functional_inverse_boundary_is_the_conjugate_posterior_mean|msm_posterior_is_the_identified_ate_of_the_conjugate_updated_laws)$/)) or
