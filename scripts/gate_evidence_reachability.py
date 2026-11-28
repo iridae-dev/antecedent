@@ -205,12 +205,11 @@ for _fixture, _cited_by in sorted(_kt_cited.items()):
 # by a group of the gate (parity/calibration_groups.toml): a whole-file group of its
 # suite, or an exact test name of a group. An orphan is silently never measured while
 # the diagnostics and registries describe the coverage in the present tense.
-_groups = []
+_groups = {}
 for _row in _tomllib.loads((root / "parity/calibration_groups.toml").read_text(encoding="utf-8"))["group"]:
-    # The file a group runs: its test target, or for a library group its package.
-    _head = _row["package"] if _row["target"] == "lib" else _row["target"]
-    for _name in _row.get("tests") or [""]:
-        _groups.append((_head, _name))
+    if not _row.get("ignored"):
+        continue
+    _groups.setdefault((_row["package"], _row["target"]), set()).update(_row.get("tests") or [""])
 if not _groups:
     fail.append("parity/calibration_groups.toml lists no calibration group")
 CLAIM = re.compile(r'#\[ignore\s*=\s*"calibration: run (?:via|through) scripts/measure_calibration\.sh"\]')
@@ -227,19 +226,13 @@ for p in sorted(root.glob("crates/**/*.rs")):
         if fn is None:
             continue  # macro-generated test name: covered by its macro's group
         n_claimed += 1
-        parts = p.parts
-        owner = parts[1] if parts[0] == "crates" else ""
-        in_src = "src" in parts
+        target = test_evidence.target_root(p)
         covered = False
-        for head, filt in _groups:
-            same_file = head == p.stem or (in_src and head == owner)
-            if not same_file:
-                continue
-            # No filter: the group runs the whole file. A filter matches by
-            # substring (module path included), or exactly under --exact.
-            if not filt or filt.rsplit("::", 1)[-1] in fn:
-                covered = True
-                break
+        if target:
+            root_file, package, args = target
+            selectors = _groups.get((package, "lib" if args[0] == "--lib" else args[1]), ())
+            exact = test_evidence.libtest_name(p, fn, root_file)
+            covered = "" in selectors or exact in selectors
         if not covered:
             fail.append(
                 f"{p}:{i + 1} `{fn}` claims to be a calibration measurement but no group of "

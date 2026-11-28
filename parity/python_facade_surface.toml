@@ -6283,3 +6283,9 @@ rust = "antecedent::analysis::observational_survival::observational_survival_cal
 kind = "fn"
 status = "internal"
 reason = "the observational survival route reports this calibration state in each result's calibration field; Python reads it there and has no separate call"
+
+[[entry]]
+rust = "antecedent::support::unit_performance_evidence"
+kind = "fn"
+status = "internal"
+reason = "The native result publisher projects this Rust decision onto the Python result's performance evidence."

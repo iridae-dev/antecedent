@@ -559,14 +559,14 @@
     },
     {
       "path": "crates/antecedent-io-core/src/calibration.rs",
-      "sha256": "88d75e274948cb6d32bc7c7c47f9906d1bc7c4fc389afba57c53529ed90c5a12",
+      "sha256": "1404490e987bb93e88a59ab4048f525150a386cbafa24850ad36f34713ef44a6",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Runtime calibration lookup and its test fixtures; no Monte Carlo family producer."
     },
     {
       "path": "crates/antecedent-io-core/src/coverage_records_data.rs",
-      "sha256": "8dab4f942017cb8313ddf826d1681327fb0b5d98c36eb04b6514fb4a510a1707",
+      "sha256": "8d818b2b868338b2ccebf00748848e4b3d6d6614b371982dd6811f24056e4bba",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Embedded registry consumer/tests only; no calibration hypothesis constructor."
@@ -884,7 +884,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_binding.rs",
-      "sha256": "7b5786f54bd16d85127db04c29a5ced10d2f251dd6f0d714fb37399f08b693b8",
+      "sha256": "4bce7f4e13b9e37b02832a252dbe37a3e9b5172e618815457c81fc28b36d13c2",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -893,37 +893,42 @@
           "argument": "RecordKey {\n            test: \"published_linear_adjustment_analytic_interval_coverage\",\n            dgp: \"published_linear_trial\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 629,
+          "line": 447,
+          "call": "CoverageTally::for_record(",
+          "argument": "key, REPORTED_LEVEL"
+        },
+        {
+          "line": 676,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.90"
         },
         {
-          "line": 660,
+          "line": 707,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         },
         {
-          "line": 664,
+          "line": 711,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         },
         {
-          "line": 667,
+          "line": 714,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         },
         {
-          "line": 672,
+          "line": 719,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         },
         {
-          "line": 679,
+          "line": 726,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         },
         {
-          "line": 689,
+          "line": 736,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         }
@@ -1176,14 +1181,14 @@
     },
     {
       "path": "crates/antecedent/tests/common/calibration.rs",
-      "sha256": "e9479050edcd305d3747bb3f54ce3dcbdc076b2998cacae69cf309543543249d",
+      "sha256": "8afecc1dd64b88278b31e96314fae4c3a6abb305c8d66716bb8e7b338c465108",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared tally definition plus bounded unit fixtures; actual named hypothesis labels/levels come from audited caller sources."
     },
     {
       "path": "crates/antecedent/tests/common/calibration_bind.rs",
-      "sha256": "944827f66a0291dcb1c6d9974d2b9609b7e0a093bafeb067e344a66b2b34102e",
+      "sha256": "8289ce08754d553006c176c53016ee096858988313e272f09a7de9f340ef8b55",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared immutable construction/record-key binding, no calibration outcomes choose hypotheses."
@@ -1708,11 +1713,11 @@
     },
     {
       "path": "crates/antecedent/tests/graph_imputation_transport_calibration.rs",
-      "sha256": "1a71d823a509670f4a854911874ca0976c725a4312ea2f93ed96e3ea08924dc0",
+      "sha256": "c985e9d06d65cc298ed8708f31a8cf78ccb8161585ffeec1d72bd0c669535427",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 141,
+          "line": 144,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }

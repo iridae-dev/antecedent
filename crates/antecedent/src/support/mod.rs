@@ -52,8 +52,7 @@ pub(crate) mod units_generated;
 
 pub(crate) use calibration::capability_calibration;
 pub use calibration::{
-    NOT_MEASURED, PerformanceEvidence, direct_unit_calibration, direct_unit_performance_evidence,
-    unit_calibration, unit_performance_evidence,
+    NOT_MEASURED, PerformanceEvidence, unit_calibration, unit_performance_evidence,
 };
 pub(crate) use gate::construction_status;
 pub(crate) use matrix::is_declared_candidate;
