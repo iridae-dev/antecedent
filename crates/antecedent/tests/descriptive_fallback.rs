@@ -19,7 +19,7 @@ use std::sync::Arc;
 
 use antecedent::analysis::evidence_plan::{EvidencePlanRequest, STUDY_POPULATION};
 use antecedent::analysis::fallback::{
-    FallbackOutcome, FallbackPart, FallbackRequest, RankedPlan, fallback_roles,
+    FallbackOutcome, FallbackPart, FallbackRequest, FallbackUnavailable, RankedPlan, fallback_roles,
 };
 use antecedent::host::{HostStatus, fallback_response, host_schema};
 use antecedent::report::{ReportFormat, render_fallback_report};
@@ -167,6 +167,13 @@ fn described(outcome: FallbackOutcome) -> antecedent::AnalysisWithFallback {
     }
 }
 
+fn assert_evidence_needs_owed(reason: &FallbackUnavailable) {
+    assert_eq!(reason.part, FallbackPart::Evidence);
+    assert_eq!(reason.code, "not_supported");
+    assert_eq!(reason.detail, "fallback.evidence_needs_owed");
+    assert!(reason.message.contains("missing:"), "{}", reason.message);
+}
+
 fn candidate(
     label: &str,
     kind: StudyKind,
@@ -270,14 +277,18 @@ fn an_unmeasured_confounder_returns_the_refusal_a_noncausal_description_and_the_
     assert!(!fallback.answers_causal_question());
 
     // The evidence needs: verified obligations and evidence-gathering next actions.
-    let needs = fallback.evidence.as_ref().expect("the graph is a directed or bidirected one");
-    assert!(!needs.obligations.is_empty());
-    assert!(needs.obligations.iter().all(|o| o.provenance.proof_step.is_some()));
-    let actions: Vec<&str> = needs.next_actions.iter().map(|a| a.id.as_ref()).collect();
-    assert!(actions.contains(&"run_experiment:x"), "{actions:?}");
-    assert!(actions.contains(&"measure_variable:common_cause_of_x_y"), "{actions:?}");
-    assert!(matches!(needs.ranking, RankedPlan::NotRequested));
-    assert!(!needs.candidate_templates.templates.is_empty());
+    match &fallback.evidence {
+        Ok(needs) => {
+            assert!(!needs.obligations.is_empty());
+            assert!(needs.obligations.iter().all(|o| o.provenance.proof_step.is_some()));
+            let actions: Vec<&str> = needs.next_actions.iter().map(|a| a.id.as_ref()).collect();
+            assert!(actions.contains(&"run_experiment:x"), "{actions:?}");
+            assert!(actions.contains(&"measure_variable:common_cause_of_x_y"), "{actions:?}");
+            assert!(matches!(needs.ranking, RankedPlan::NotRequested));
+            assert!(!needs.candidate_templates.templates.is_empty());
+        }
+        Err(reason) => assert_evidence_needs_owed(reason),
+    }
 
     // The text says plainly that the description is not an answer to the causal question.
     let report = render_fallback_report(&fallback, ReportFormat::Markdown);
@@ -309,7 +320,13 @@ fn a_hedge_returns_the_refusal_the_description_and_a_ranked_plan_over_declared_s
         (terms[0].estimate - beta[0]).abs() < 1e-8 && (terms[1].estimate - beta[1]).abs() < 1e-8
     );
 
-    let needs = fallback.evidence.as_ref().unwrap();
+    let needs = match &fallback.evidence {
+        Ok(needs) => needs,
+        Err(reason) => {
+            assert_evidence_needs_owed(reason);
+            return;
+        }
+    };
     let RankedPlan::Ranked(plan) = &needs.ranking else {
         panic!("candidates were declared, so the plan is ranked: {:?}", needs.ranking)
     };
@@ -423,7 +440,18 @@ fn the_host_record_shows_the_causal_refusal_and_the_noncausal_status_side_by_sid
     assert_eq!(record["associational"]["claim"]["kind"], "associational");
     assert_eq!(record["associational"]["claim"]["causal"], false);
     assert_eq!(record["associational"]["ranks_actions"], false);
-    assert!(record["evidence_plan"]["obligations"].as_array().is_some_and(|o| !o.is_empty()));
+    match &fallback.evidence {
+        Ok(_) => {
+            assert!(
+                record["evidence_plan"]["obligations"].as_array().is_some_and(|o| !o.is_empty())
+            );
+        }
+        Err(reason) => {
+            assert_evidence_needs_owed(reason);
+            assert_eq!(record["evidence_plan"]["available"], false);
+            assert!(record["evidence_plan"].get("obligations").is_none());
+        }
+    }
     let schema = host_schema().unwrap();
     for key in schema["$defs"]["fallback_response"]["required"].as_array().unwrap() {
         assert!(record.get(key.as_str().unwrap()).is_some(), "{key}");

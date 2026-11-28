@@ -5416,3 +5416,9 @@ path = "antecedent::BatchStudy::estimate_many"
 source = "crates/antecedent/src/analysis/batch.rs"
 disposition = "computed"
 witness = "attach_batch_joint_inference("
+
+[[rust_result]]
+path = "antecedent::Study::analyze_with_fallback"
+source = "crates/antecedent/src/analysis/fallback.rs"
+disposition = "computed"
+witness = "let evidence = self.evidence_needs(request, ctx)?;"

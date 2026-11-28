@@ -54,6 +54,9 @@ use super::execute::Study;
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
 use crate::result::StudyResult;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+const EVIDENCE_NEEDS_UNIT: UnitId = UnitId::new("design.fallback_evidence_needs");
 
 /// What the descriptive part of a fallback is, in one sentence a report repeats.
 pub const NONCAUSAL_NOTICE: &str = "The associational result describes the observed law of the \
@@ -676,6 +679,22 @@ impl Study {
             Err(unavailable) => return Ok(Err(unavailable)),
         };
         stopped(ctx)?;
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(EVIDENCE_NEEDS_UNIT),
+            "fallback.evidence_needs_owed",
+        );
+        let publication = match publication {
+            Ok(publication) => publication,
+            Err(error) => {
+                return Ok(Err(FallbackUnavailable::new(
+                    FallbackPart::Evidence,
+                    error.code(),
+                    error.detail,
+                    error.to_string(),
+                )));
+            }
+        };
         let observed: Vec<VariableId> = (0..names.len())
             .filter_map(|raw| u32::try_from(raw).ok().map(VariableId::from_raw))
             .filter(|variable| graph.dense_of_static(*variable).is_some())
@@ -727,14 +746,17 @@ impl Study {
                 }
             }
         };
-        Ok(Ok(EvidenceNeeds {
+        let result = EvidenceNeeds {
             names: labels,
             observed,
             obligations,
             next_actions,
             candidate_templates,
             ranking,
-        }))
+        };
+        crate::support::trace_interval(&publication.decision().unit, "none");
+        publication.returned();
+        Ok(Ok(result))
     }
 }
 
