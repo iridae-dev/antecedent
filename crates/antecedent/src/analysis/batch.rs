@@ -52,8 +52,8 @@ use crate::error::CausalError;
 use crate::result::StudyResult;
 
 use super::batch_retarget::{
-    BatchRetargetError, BatchRetargetReport, BatchRetargetRequest, BatchScores, ScoreSource,
-    retarget_family,
+    BatchRetargetError, BatchRetargetReport, BatchRetargetRequest, BatchScores, RETARGET_UNIT,
+    ScoreSource, retarget_family,
 };
 use super::builder::{DataInput, RefuteSuite, StudyBuilder};
 use super::execute::Study;
@@ -1489,9 +1489,7 @@ impl PreparedBatch {
     ) -> Result<BatchRetargetReport, BatchRetargetError> {
         let publication = crate::support::unit::begin_publication(
             Some(ctx),
-            &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
-                "estimate.batch_retarget_covariance",
-            )),
+            &crate::support::unit::SupportKey::Unit(RETARGET_UNIT),
             "antecedent.PreparedBatch.retarget",
         )
         .map_err(|refusal| BatchRetargetError {

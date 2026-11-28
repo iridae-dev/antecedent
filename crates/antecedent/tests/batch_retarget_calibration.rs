@@ -1,5 +1,5 @@
-//! Coverage of the unpublished family-level max-t band of a batch retarget (record
-//! `estimate.batch_retarget_covariance`, unsupported route
+//! Coverage of the family-level max-t band of a batch retarget (record
+//! `estimate.batch_retarget_covariance`, interval route
 //! `antecedent.PreparedBatch.simultaneous_interval`).
 //!
 //! Four retargeted AIPW claims share one row snapshot: two binary treatments and two
@@ -11,8 +11,8 @@
 //! (covered) or 2.0 (missed), the same way the response-curve simultaneous band is scored.
 //!
 //! `batch_retarget_max_t_simultaneous_band` is registered in `parity/calibration_groups.toml`
-//! (`run_br`, measured over the sample-size grid); its coverage is `not_measured`, so the
-//! published interval stays closed (`not_supported`) and no coverage record exists. The evaluator is `BatchRetargetReport::simultaneous_interval`.
+//! (`run_br`, measured over the sample-size grid). The test scores bands produced by
+//! `BatchRetargetReport::simultaneous_interval` and binds the returned band's owner.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -112,18 +112,20 @@ fn request(fx: &Fixture, rows: &[antecedent_data::GlobalId]) -> BatchRetargetReq
     }
 }
 
-/// One replicate: simulate, prepare, retarget the four claims and form the unpublished band.
-fn replicate(n: usize, data_seed: u64, band_seed: u64) -> Option<SimultaneousBand> {
+/// One replicate: simulate, prepare, retarget the four claims and return the band's row count.
+fn replicate(n: usize, data_seed: u64, band_seed: u64) -> Option<(SimultaneousBand, usize)> {
     let fx = fixture(n, data_seed);
     let ctx = ExecutionContext::for_tests(band_seed);
     let prepared = prepare(&fx, &ctx);
     let scores = prepared.prepared_scores();
     let rows = scores.common_rows().ok()??;
     let report = prepared.retarget(&scores, &request(&fx, &rows), &ctx).ok()?;
-    report.simultaneous_interval(REPORTED_LEVEL, band_seed, BAND_DRAWS, &ctx).ok()
+    let band = report.simultaneous_interval(REPORTED_LEVEL, band_seed, BAND_DRAWS, &ctx).ok()?;
+    Some((band, rows.len()))
 }
 
-fn construction() -> Construction {
+fn construction(band: &SimultaneousBand) -> Construction {
+    let owner = band.evidence_unit();
     Construction {
         query: "AverageEffect".into(),
         graph_class: "Dag".into(),
@@ -131,14 +133,14 @@ fn construction() -> Construction {
         modality: "tabular".into(),
         inference: "Frequentist".into(),
         estimator: "aipw".into(),
-        interval_method: INTERVAL.into(),
+        interval_method: band.interval_method().into(),
         se_kind: String::new(),
         dependence: "iid".into(),
         posterior: String::new(),
         functional: "all_observed.mean".into(),
         identification: "point".into(),
-        reported_level: REPORTED_LEVEL,
-        unit: None,
+        reported_level: band.level,
+        unit: Some(format!("{}\t{}", owner.kind(), owner.record_id())),
     }
 }
 
@@ -147,7 +149,12 @@ fn construction() -> Construction {
 /// independent four-claim critical value.
 #[test]
 fn the_unpublished_band_has_the_declared_members_and_a_max_t_critical_value() {
-    let band = replicate(2_000, 90_001, 5).expect("a complete covariance-bearing family");
+    let (band, rows) = replicate(2_000, 90_001, 5).expect("a complete covariance-bearing family");
+    let scored = construction(&band);
+    assert_eq!(scored.unit.as_deref(), Some("capability\testimate.batch_retarget_covariance"));
+    assert_eq!(scored.interval_method, INTERVAL);
+    assert_eq!(scored.reported_level.to_bits(), REPORTED_LEVEL.to_bits());
+    assert_eq!(rows, 2_000);
     assert_eq!(band.members.len(), TRUTHS.len());
     for (i, (member, truth)) in band.members.iter().zip(TRUTHS).enumerate() {
         assert_eq!(member.name, format!("c{i}"));
@@ -191,20 +198,24 @@ fn batch_retarget_max_t_simultaneous_band() {
     let bands =
         map_replicates(n_sim(), |rep| replicate(n, grid_seed(41_000 + rep), grid_seed(rep)));
     for band in bands {
-        let Some(band) = band else {
+        let Some((band, rows)) = band else {
             tally.skip();
             continue;
         };
         tally.bind_validation(
-            &construction(),
+            &construction(&band),
             ScopeFacts {
-                row_count: n as u64,
+                row_count: u64::try_from(rows).expect("fixture row count fits u64"),
                 replicates_ok: None,
                 posterior_draws: None,
                 unidentified_mass: 0.0,
             },
             "not_applicable",
         );
+        assert_eq!(band.members.len(), TRUTHS.len());
+        for (index, member) in band.members.iter().enumerate() {
+            assert_eq!(member.name, format!("c{index}"));
+        }
         let covered =
             band.members.iter().zip(TRUTHS).all(|(m, truth)| m.lower <= truth && truth <= m.upper);
         tally.record(Some((0.0, 1.0)), if covered { 0.5 } else { 2.0 });

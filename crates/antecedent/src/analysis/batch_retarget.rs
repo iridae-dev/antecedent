@@ -50,9 +50,13 @@ use antecedent_estimate::{
 use antecedent_io::PayloadDigestWire;
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, begin_publication};
+use crate::support::{UnitId, UnitRef};
 
 use super::batch::BatchQuery;
 use super::prepared::PreparedStudy;
+
+pub(super) const RETARGET_UNIT: UnitId = UnitId::new("estimate.batch_retarget_covariance");
 
 /// What a batch retarget is and is not, carried on every report.
 pub const BATCH_RETARGET_SCOPE_NOTE: &str = "Points and plug-in score covariance of retargeted claims over one row snapshot, under iid rows or declared independent cluster units, caller-declared fixed weights, positivity and nuisance convergence; selection or weight-estimation uncertainty is excluded. The family-level simultaneous interval is a nominal max-t band on that plug-in covariance (Student-t reference for cluster units), available for a complete family only.";
@@ -1217,6 +1221,41 @@ pub struct SimultaneousBand {
     pub members: Vec<BandMember>,
 }
 
+impl SimultaneousBand {
+    /// The exact evidence unit that publishes the complete family band.
+    #[must_use]
+    pub const fn evidence_unit(&self) -> UnitRef {
+        UnitRef::Capability(RETARGET_UNIT)
+    }
+
+    /// The interval construction reported by this band.
+    #[must_use]
+    pub const fn interval_method(&self) -> &'static str {
+        "simultaneous_band"
+    }
+
+    #[cfg(feature = "evidence-trace")]
+    fn output_profile(&self, reference_df: Option<f64>) -> Vec<u8> {
+        let mut profile = CanonicalWriter::new("antecedent.batch_retarget.simultaneous_band.v1");
+        profile
+            .real(self.level)
+            .word(self.seed)
+            .word(u64::from(self.draws))
+            .real(self.critical_value)
+            .opt_real(reference_df)
+            .word(self.members.len() as u64);
+        for member in &self.members {
+            profile
+                .text(&member.name)
+                .real(member.value)
+                .real(member.std_error)
+                .real(member.lower)
+                .real(member.upper);
+        }
+        profile.finish().to_vec()
+    }
+}
+
 impl BatchRetargetReport {
     /// The max-t band `point_j ± c · se_j` of a complete family from its plug-in score
     /// covariance. For iid rows, `c` is the `level` quantile of `max_j |Z_j|` for
@@ -1243,6 +1282,17 @@ impl BatchRetargetReport {
         ctx: &ExecutionContext,
     ) -> Result<SimultaneousBand, BatchRetargetError> {
         let family = self.complete_family()?;
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(RETARGET_UNIT),
+            "antecedent.PreparedBatch.simultaneous_interval",
+        )
+        .map_err(|refusal| BatchRetargetError {
+            code: refusal.code(),
+            detail: refusal.detail,
+            message: refusal.message().to_owned(),
+            subject: None,
+        })?;
         let reference_df = family
             .names
             .iter()
@@ -1299,7 +1349,11 @@ impl BatchRetargetReport {
                 })
             })
             .collect::<Result<Vec<_>, BatchRetargetError>>()?;
-        Ok(SimultaneousBand { level, seed, draws, critical_value, members })
+        let band = SimultaneousBand { level, seed, draws, critical_value, members };
+        publication.returned_interval(band.interval_method());
+        #[cfg(feature = "evidence-trace")]
+        crate::support::trace_output(|| Some(band.output_profile(reference_df)));
+        Ok(band)
     }
 }
 
@@ -1309,6 +1363,31 @@ mod tests {
 
     fn near(a: f64, b: f64) {
         assert!((a - b).abs() < 1e-12, "{a} vs {b}");
+    }
+
+    #[cfg(feature = "evidence-trace")]
+    #[test]
+    fn a_band_output_profile_binds_its_member_bounds_and_reference() {
+        let band = SimultaneousBand {
+            level: 0.95,
+            seed: 3,
+            draws: 100,
+            critical_value: 2.0,
+            members: vec![BandMember {
+                name: "difference".into(),
+                value: 2.0,
+                std_error: 0.25,
+                lower: 1.5,
+                upper: 2.5,
+            }],
+        };
+        let profile = band.output_profile(None);
+        assert_ne!(profile, band.output_profile(Some(12.0)));
+        let mut altered = band.clone();
+        altered.members[0].lower = 1.25;
+        assert_ne!(profile, altered.output_profile(None));
+        altered.members.clear();
+        assert_ne!(profile, altered.output_profile(None));
     }
 
     /// Hand calculation. Unweighted, n = 4: φ1 = (1, 2, 3, 6) has θ1 = 3 and deviations
