@@ -153,7 +153,8 @@ def score(
             "invalid frozen Python performance grid or measurement criterion"
         )
     rounded = round(nominal * 100)
-    rid = f"cov.direct_python.no_graph.frequentist.none.l{rounded}.{name}.v2_validation_not_applicable"
+    assay = digest(canonical([unit, selector]))
+    rid = f"cov.direct_python.no_graph.frequentist.none.l{rounded}.{name}.v2_validation_not_applicable.{assay}"
     grid = []
     hit_counts = []
     for index, (point, n) in enumerate(zip(observations, sizes, strict=True)):

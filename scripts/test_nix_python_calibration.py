@@ -72,6 +72,9 @@ class DirectPerformanceTests(unittest.TestCase):
     def test_smoke_scores_the_returned_object(self):
         result = self.invoke("_observed.get().append(result)")
         measured = score(SELECTOR, UNIT, "a" * 40, result, engineering=True)
+        for selector, unit in (("tests/other.py::test_exact", UNIT), (SELECTOR, "direct.fixture.other")):
+            sibling = score(selector, unit, "a" * 40, result, engineering=True)
+            self.assertNotEqual(sibling["id"], measured["id"])
         self.assertEqual(measured["direct_performance"]["hits"], [2, 2, 2])
         self.assertEqual(measured["interval_method"], "none")
         with self.assertRaisesRegex(ValueError, "invalid frozen"):
