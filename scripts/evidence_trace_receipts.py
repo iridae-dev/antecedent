@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import evidence_fingerprint as ef
@@ -22,10 +23,26 @@ def digest(value: object) -> str:
 class TraceInputs(ef.Fingerprinter):
     """Hash the bytes the trace build sees, including the embedded support decisions."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, replacements: dict[Path, str] | None = None):
         super().__init__(root, platform=False, scientific_build=True)
+        self.replacements = replacements or {}
         self.libraries: dict[str, str] = {}
         self.file_states: dict[Path, tuple | None] = {}
+        self.watched_trees: set[Path] = set()
+
+    def watch_tree(self, path: Path) -> None:
+        if path in self.watched_trees:
+            return
+        self.watched_trees.add(path)
+        self.file_states.setdefault(path, self.file_state(path))
+        for directory, _, _ in os.walk(path):
+            member = Path(directory)
+            self.file_states.setdefault(member, self.file_state(member))
+
+    def _use(self, usage: ef.Usage) -> None:
+        for directory in usage.directories:
+            self.watch_tree(directory)
+        super()._use(usage)
 
     @staticmethod
     def file_state(path: Path) -> tuple | None:
@@ -41,6 +58,8 @@ class TraceInputs(ef.Fingerprinter):
                 raise ValueError(f"{path}: trace inputs changed since the build started")
 
     def _digest(self, path: Path) -> str:
+        if path in self.replacements:
+            return self.replacements[path]
         if path not in self._fd:
             self.file_states[path] = self.file_state(path)
             if path.is_file():
@@ -52,6 +71,9 @@ class TraceInputs(ef.Fingerprinter):
 
     def library_inputs(self, crate: str) -> str:
         if crate not in self.libraries:
+            self.watch_tree(self.crate_dir(crate) / "src")
+            build_script = self.crate_dir(crate) / "build.rs"
+            self.file_states.setdefault(build_script, self.file_state(build_script))
             scan = self.crate_scan(crate)
             declared, _ = self.declared(scan.dynamic)
             self.libraries[crate] = digest([self.crate_digest(crate), declared])
@@ -63,7 +85,7 @@ class TraceInputs(ef.Fingerprinter):
         declared, _ = self.declared(scan.dynamic)
         config = [self.root / p for p in (
             "Cargo.toml", "Cargo.lock", "rust-toolchain", "rust-toolchain.toml",
-            ".cargo/config", ".cargo/config.toml", "scripts/evidence_links.py",
+            ".cargo/config", ".cargo/config.toml", "tools/evidence-analyzer/pin.toml", "scripts/evidence_links.py",
             "scripts/evidence_trace_receipts.py", "scripts/evidence_fingerprint.py",
         )]
         return digest({
@@ -80,6 +102,7 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
     tests = {name: {} for name in sorted(passed)}
     routes: dict[str, set[str]] = {}
     intervals: dict[str, set[str]] = {}
+    unowned: set[str] = set()
     if path.is_file():
         with path.open(encoding="utf-8") as source:
             for line in source:
@@ -102,9 +125,12 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                     units.update("\t".join(args[i:i + 2]) for i in range(1, len(args), 2))
                 elif op == "route" and len(args) >= 3 and len(args) % 2 == 1:
                     units = ["\t".join(args[i:i + 2]) for i in range(1, len(args), 2)]
-                    routes.setdefault(args[0], set()).update(u for u in units if u != "-\t-")
+                    owners = routes.setdefault(args[0], set())
                     if units[0] != "-\t-":
+                        owners.add(units[0])
                         test.setdefault("returned", set()).add(units[0])
+                    else:
+                        unowned.add(args[0])
                 else:
                     raise ValueError(f"{path.name}: malformed {op} event for {name}")
     for test in tests.values():
@@ -113,5 +139,5 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                 test[key] = {rid: sorted(units) for rid, units in test[key].items()}
             else:
                 test[key] = sorted(test[key])
-    return {"tests": tests, "routes": {k: sorted(v) for k, v in routes.items()},
+    return {"tests": tests, "unowned_routes": sorted(unowned), "routes": {k: sorted(v) for k, v in routes.items()},
             "intervals": {k: sorted(v) for k, v in intervals.items()}}

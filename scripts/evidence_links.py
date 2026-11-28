@@ -40,6 +40,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import functools
+import hashlib
 import fcntl
 import json
 import os
@@ -63,7 +64,7 @@ TRACES = ROOT / "target" / "evidence-trace"
 FACADE = "antecedent"
 MANIFEST = ROOT / "crates" / FACADE / "Cargo.toml"
 TRACE_FEATURE = "evidence-trace"
-# Per-binary ceiling; a binary that exceeds it links what it traced and is reported incomplete.
+# A target that exceeds its time budget cannot provide a successful receipt.
 TIMEOUT_SECONDS = 1800
 # Optimized, with the test profile's assertions: a test reaches its support decisions in a
 # fraction of the debug time. Defined on the command line, not in Cargo.toml, whose profile
@@ -80,8 +81,7 @@ PROFILE = [
 # A link needs one replicate that reaches the unit; smoke tallies never gate.
 RUN_ENV = {"ANTECEDENT_CALIBRATION_NSIM": "2", "ANTECEDENT_CALIBRATION_SMOKE": "1"}
 NO_UNIT = "-\t-"
-FAILED_TEST = re.compile(r"^test (\S+) \.\.\. FAILED$", re.M)
-KINDS = ("matrix", "construction", "graphless", "capability")
+KINDS = ("matrix", "construction", "graphless", "capability", "direct")
 
 
 def facade_targets() -> dict[str, str]:
@@ -116,7 +116,7 @@ def target_features(target: str) -> tuple[str, ...]:
 
     crate = crate_of(target)
     name = binary_of(target)
-    args = ["--lib"] if name == "lib" else ["--test", name]
+    args = ["--lib"] if target.rpartition("/")[2] == "lib" else ["--test", name]
     found = scientific_target_feature_args(ROOT / "crates" / crate / "Cargo.toml", args)
     features = set(found[1].split(",")) if found else set()
     if crate != FACADE:
@@ -197,10 +197,13 @@ def build(group: tuple[str, tuple[str, ...]], members: list[str]) -> dict[str, s
     if members:
         names = {t.rpartition("/")[2]: t for t in members}
         selection = [arg for n in names for arg in (["--lib"] if n == "lib" else ["--test", n])]
-        command = ["cargo", "test", "--no-run", "--no-fail-fast", "--message-format=json-render-diagnostics",
+        command = ["cargo", "test", "--locked", "--no-run", "--no-fail-fast", "--message-format=json-render-diagnostics",
                    *PROFILE, "-p", crate, *(["--features", ",".join(features)] if features else []), *selection]
         print(f"evidence links: building {len(members)} {crate} target(s) with {','.join(features)}", flush=True)
-        done = subprocess.run(command, cwd=ROOT, env=clean_env(), capture_output=True, text=True, check=False)
+        done = subprocess.run(command, cwd=ROOT, env={**clean_env(),
+                              "RUSTFLAGS": "--cfg antecedent_trace_attribution",
+                              "ANTECEDENT_ATTRIBUTION_SNAPSHOT_ROOT": str(TRACES / "snapshots")},
+                              capture_output=True, text=True, check=False)
         if done.returncode != 0:
             errors = [line for line in done.stderr.splitlines() if line.startswith("error")]
             print("\n".join(errors[:40]) or done.stderr[-4000:], file=sys.stderr)
@@ -234,8 +237,13 @@ def trace_stem(target: str) -> str:
 def selectors_by_target() -> dict[str, set[str]]:
     """Tests whose ignored flag must be overridden, scoped to their Cargo target."""
     out: dict[str, set[str]] = defaultdict(set)
-    for row in registry("scientific_records"):
-        crate, binary, path = selector_parts(row["test"])
+    from evidence_audit import all_scientific_rows
+    from evidence_fingerprint import locate
+
+    selectors = {row["test"] for row in registry("scientific_records")}
+    selectors.update(locate(ROOT, row)["selector"] for row in all_scientific_rows(ROOT))
+    for selector in selectors:
+        crate, binary, path = selector_parts(selector)
         if crate == FACADE:
             out[binary].add(path.rsplit("::", 1)[-1])
     for row in registry("coverage_records"):
@@ -256,13 +264,47 @@ def clean_env() -> dict[str, str]:
     return {**env, **RUN_ENV}
 
 
+SNAPSHOT_PATHS = (
+    "crates/antecedent/data/support_matrix.json",
+    "crates/antecedent-io-core/data/unit_support_status.json",
+    "crates/antecedent-io-core/data/coverage_records.json",
+)
+
+
+def attribution_snapshots(directory: Path) -> dict[Path, str]:
+    """Materialize precisely the structural tables the smoke binaries compile against."""
+    from generate_support_matrix_docs import write_attribution_snapshots
+
+    write_attribution_snapshots(directory)
+    coverage = load_json(ROOT / SNAPSHOT_PATHS[-1])
+    coverage["attesting_record_ids"] = []
+    target = directory / "coverage_records.json"
+    encoded = render(coverage)
+    if not target.is_file() or target.read_text() != encoded:
+        target.write_text(encoded)
+    return {ROOT / rel: hashlib.sha256((directory / Path(rel).name).read_bytes()).hexdigest()
+            for rel in SNAPSHOT_PATHS}
+
+
+@functools.cache
+def verification_snapshots() -> dict[Path, str]:
+    # Release verification also runs on a clean checkout with no compiled test binaries.
+    with tempfile.TemporaryDirectory() as tmp:
+        return attribution_snapshots(Path(tmp))
+
+
 def source_key(target: str, inputs: TraceInputs) -> str:
     crate = crate_of(target)
     path = ROOT / crate_targets(crate)[target]
     if path.is_dir():
         path = path / "lib.rs"
-    return inputs.target_key(crate, path, target_features(target),
-                             sorted(selectors_by_target().get(target, ())), PROFILE, RUN_ENV)
+    key = inputs.target_key(crate, path, target_features(target),
+                            sorted(selectors_by_target().get(target, ())), PROFILE, RUN_ENV)
+    from evidence_fingerprint import closure
+    packages = set(closure(inputs.graph, crate))
+    snapshots = {p.name: h for p, h in inputs.replacements.items()
+                 if p.relative_to(ROOT).parts[1] in packages}
+    return digest([key, snapshots])
 
 
 def run_one(target: str, executable: str, timeout: int = TIMEOUT_SECONDS) -> dict:
@@ -272,11 +314,13 @@ def run_one(target: str, executable: str, timeout: int = TIMEOUT_SECONDS) -> dic
                             capture_output=True, text=True, check=False)
     listed_names = [line.rsplit(": ", 1)[0] for line in listed.stdout.splitlines() if line.endswith(": test")]
     (TRACES / f"{trace_stem(target)}.tests").write_text("".join(name + "\n" for name in listed_names))
-    if not listed_names:
+    if listed.returncode or not listed_names:
         # A binary whose tests a feature gate compiled out would otherwise pass and link nothing.
         return {"status": "no_tests", "seconds": 0.0, "failed_tests": []}
     ignored = subprocess.run([executable, "--list", "--format", "terse", "--ignored"],
                              capture_output=True, text=True, check=False)
+    if ignored.returncode:
+        return {"status": "discovery_failed"}
     # An ignored test no record names (a regeneration helper, a manual measurement) links
     # nothing and may need setup a trace run does not give it.
     skips = [arg for line in ignored.stdout.splitlines() if line.endswith(": test")
@@ -285,43 +329,20 @@ def run_one(target: str, executable: str, timeout: int = TIMEOUT_SECONDS) -> dic
     listed_names = [name for name in listed_names if name not in skips]
     env = {**clean_env(), "ANTECEDENT_EVIDENCE_TRACE": str(trace)}
     started = time.monotonic()
-    # A binary that outlives the timeout continues with the tests it did not finish, by exact
-    # name, appending to the same trace; it stops once a round finishes none of them.
-    filters: list[str] = []
-    passed: set[str] = set()
-    failed_set: set[str] = set()
-    while True:
-        try:
-            done = subprocess.run([executable, "--include-ignored", "--exact", *filters, *skips],
-                                  cwd=ROOT / "crates" / crate_of(target), env=env,
-                                  capture_output=True, text=True, timeout=timeout, check=False)
-            passed.update(re.findall(r"^test (\S+) \.\.\. ok$", done.stdout, re.M))
-            status = "ok" if done.returncode == 0 and passed == set(listed_names) else "failed"
-            failed_set |= set(FAILED_TEST.findall(done.stdout))
-            if status == "failed":
-                trace.with_suffix(".failures.txt").write_text(
-                    done.stdout.partition("\nfailures:\n")[2] or done.stdout[-8000:] + done.stderr[-8000:])
-            if failed_set:
-                status = "failed"
-            break
-        except OSError:
-            # A link that ran out of disk leaves an artifact that is not executable.
-            return {"status": "build_failed", "seconds": 0, "failed_tests": []}
-        except subprocess.TimeoutExpired as expired:
-            out = expired.stdout.decode(errors="replace") if isinstance(expired.stdout, bytes) else expired.stdout or ""
-            finished = set(re.findall(r"^test (\S+) \.\.\. ok$", out, re.M))
-            failed_set |= set(re.findall(r"^test (\S+) \.\.\. FAILED$", out, re.M))
-            remaining = set(listed_names) - passed - finished - failed_set
-            if not finished or not remaining:
-                status = "timeout"
-                failed_set |= remaining
-                break
-            passed |= finished
-            filters = sorted(remaining)
-            print(f"  {target}: timeout, continuing with {len(filters)} test(s)", flush=True)
-    if status == "ok":
-        return {"status": status, **observations(trace, binary_of(target), passed)}
-    return {"status": status, "seconds": round(time.monotonic() - started, 1), "failed_tests": sorted(failed_set)}
+    try:
+        done = subprocess.run([executable, "--include-ignored", "--exact", *skips],
+                              cwd=ROOT / "crates" / crate_of(target), env=env,
+                              capture_output=True, text=True, timeout=timeout, check=False)
+    except subprocess.TimeoutExpired:
+        # A killed test may have emitted a tally before it reached its assertions.
+        return {"status": "timeout", "seconds": round(time.monotonic() - started, 1)}
+    except OSError:
+        return {"status": "build_failed"}
+    passed = set(re.findall(r"^test (\S+) \.\.\. ok$", done.stdout, re.M))
+    if done.returncode or not passed or passed != set(listed_names):
+        trace.with_suffix(".failures.txt").write_text(done.stdout[-8000:] + done.stderr[-8000:])
+        return {"status": "failed", "failed_tests": sorted(set(listed_names) - passed)}
+    return {"status": "ok", **observations(trace, binary_of(target), passed)}
 
 
 def atomic_json(path: Path, value: dict) -> None:
@@ -351,12 +372,40 @@ def cmd_run(args: argparse.Namespace) -> int:
         return capture(args)
 
 
+@functools.cache
+def compiler_pin() -> dict:
+    return tomllib.loads((ROOT / "tools/evidence-analyzer/pin.toml").read_text())
+
+
+def pinned_tools(tools: dict) -> bool:
+    pin = compiler_pin()
+    return (tools.get("release") == pin["release"] and tools.get("commit-hash") == pin["commit"]
+            and isinstance(tools.get("host"), str) and bool(tools["host"])
+            and str(tools.get("cargo", "")).startswith("cargo " + pin["release"] + " "))
+
+
+def capture_tools() -> dict:
+    env = clean_env()
+    version = subprocess.check_output(["rustc", "-vV"], cwd=ROOT, env=env, text=True)
+    fields = dict(line.split(": ", 1) for line in version.splitlines() if ": " in line)
+    tools = {key: fields.get(key) for key in ("release", "commit-hash", "host")}
+    tools["cargo"] = subprocess.check_output(["cargo", "-V"], cwd=ROOT, env=env, text=True).strip()
+    if not pinned_tools(tools):
+        raise ValueError("trace capture requires the repository's pinned Rust toolchain")
+    return tools
+
+
 def capture(args: argparse.Namespace) -> int:
     targets = sorted(set(args.only or wanted_targets()))
     known = set(wanted_targets())
     if unknown := set(targets) - known:
         raise ValueError(f"unknown evidence targets: {sorted(unknown)}")
-    inputs = TraceInputs(ROOT)
+    tools = capture_tools()
+    snapshot_dir = TRACES / "snapshots"
+    inputs = TraceInputs(ROOT, attribution_snapshots(snapshot_dir))
+    for path in inputs.replacements:
+        snapshot = snapshot_dir / path.name
+        inputs.file_states[snapshot] = inputs.file_state(snapshot)
     keys = {t: source_key(t, inputs) for t in targets}
     if not args.again:
         committed = load_json(OUT).get("receipts", {})
@@ -374,7 +423,7 @@ def capture(args: argparse.Namespace) -> int:
                 Path(executables[target]).unlink(missing_ok=True)
             inputs.check_unchanged()
             for target, result in results.items():
-                receipt = {"inputs": keys[target], **result}
+                receipt = {"inputs": keys[target], "toolchain": tools, **result}
                 receipt["digest"] = digest(receipt)
                 atomic_json(receipt_path(target), receipt)
                 failures += result["status"] != "ok"
@@ -384,7 +433,10 @@ def capture(args: argparse.Namespace) -> int:
 
 def current_receipt(receipt: dict, source: str) -> bool:
     return (receipt.get("status") == "ok" and receipt.get("inputs") == source
+            and isinstance(receipt.get("toolchain"), dict) and pinned_tools(receipt["toolchain"])
             and isinstance(receipt.get("tests"), dict) and bool(receipt["tests"])
+            and isinstance(receipt.get("routes"), dict) and isinstance(receipt.get("intervals"), dict)
+            and isinstance(receipt.get("unowned_routes"), list)
             and receipt.get("digest") == digest({k: v for k, v in receipt.items() if k != "digest"}))
 
 
@@ -478,7 +530,7 @@ def linked(facts: dict) -> dict[str, set[str]]:
         "executed": executed & chosen if chosen else executed,
         "refused": refused & chosen if chosen else refused,
         "declared": chosen & executed,
-        "returned": set(facts.get("returned", ())) & (executed | refused),
+        "returned": set(facts.get("returned", ())) & (chosen or (executed | refused)),
     }
 
 
@@ -508,12 +560,44 @@ def record_link(facts: dict, rid: str, claimable: set[str]) -> tuple[dict, bool]
     return entry, not executed and not entry.get("declared") and not facts.get("declared")
 
 
+def direct_returned_units(records: list[dict], claims: dict) -> dict[str, set[str]]:
+    """Read exact direct-Python publications from their protected execution receipt."""
+    from evidence_earning import binding
+    from evidence_manifests import Checker
+    from evidence_fingerprint import locate
+
+    wanted = defaultdict(set)
+    for (kind, ident), row in claims.items():
+        if kind == "direct" and row.get("evidence_test") and row.get("evidence_assertion"):
+            wanted[locate(ROOT, row)["selector"]].add(ident)
+    verified = {}
+    checker = None
+    for row in records:
+        selector = row["test"]
+        if selector not in wanted or row.get("passed") is not True:
+            continue
+        checker = checker or Checker(ROOT)
+        try:
+            manifest = checker.prior_receipt(binding("scientific", selector, row.get("fingerprint")),
+                                             row.get("dependency_manifest"))
+            receipt = manifest["direct_python"]
+            if (receipt.get("schema") == "python-direct-v1" and receipt.get("execution") == "exact-assertion"
+                    and receipt.get("selector") == selector):
+                verified[selector] = {"direct\t" + unit for unit in wanted[selector].intersection(receipt["units"])}
+        except (ValueError, OSError, KeyError, TypeError):
+            continue
+    return verified
+
+
 def project(receipts: dict) -> tuple[dict, list[str]]:
     """Deterministically join verified target observations to the current ledger selectors."""
     import evidence_fingerprint as ef
     tests = TestIndex(receipts)
     problems = []
-    science = {row["test"] for row in registry("scientific_records") if row.get("passed") is True}
+    import direct_producers
+    scientific_records = registry("scientific_records")
+    science = {row["test"] for row in scientific_records if row.get("passed") is True}
+    direct = direct_returned_units(scientific_records, direct_producers.claims(ROOT))
     cited: dict[str, set[str]] = defaultdict(set)
     for check, units in cited_units().items():
         path, _, name = check.partition("::")
@@ -536,7 +620,9 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
                 entry = linked(matches[0])
             except ValueError as exc:
                 problems.append(f"{selector}: {exc}")
-        if (crate != FACADE or len(matches) == 1) and not any(entry.values()) and selector in cited:
+        if selector in direct and direct[selector]:
+            entry["returned"] = direct[selector]
+        if crate and crate != FACADE and not any(entry.values()) and selector in cited:
             entry["cited"] = cited[selector]
         passes[selector] = entry
 
@@ -577,7 +663,7 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
         "passes": pack(passes), "records": pack(records),
         "unadmitted_records": sorted(unadmitted),
         "routes": {k: sorted(v) for k, v in routes.items()},
-        "unowned_routes": sorted(k for k, v in routes.items() if not v),
+        "unowned_routes": sorted({route for report in receipts.values() for route in report["unowned_routes"]}),
         "intervals": {k: sorted(v) for k, v in intervals.items()},
     }, problems
 
@@ -602,7 +688,7 @@ def load(root: Path = ROOT) -> dict:
 def verified(receipts: dict) -> tuple[dict, list[str]]:
     current, problems = {}, []
     targets = set(wanted_targets())
-    inputs = TraceInputs(ROOT) if receipts else None
+    inputs = TraceInputs(ROOT, verification_snapshots()) if receipts else None
     for target in sorted(targets):
         receipt = receipts.get(target, {})
         if receipt and current_receipt(receipt, source_key(target, inputs)):
@@ -618,9 +704,8 @@ def verified_projection(links: dict) -> tuple[dict, list[str]]:
     return unpack(projection), debt + problems
 
 
-def current_link_ids(links: dict) -> tuple[set[str], set[str]]:
+def current_link_ids(links: dict, projection: dict) -> tuple[set[str], set[str]]:
     """Only attach evidence whose committed links equal the current verified projection."""
-    projection, _ = verified_projection(links)
     return tuple({k for k, entry in projection[table].items() if entry and links[table].get(k) == entry}
                  for table in ("passes", "records"))
 
@@ -632,10 +717,76 @@ def provenance_problems(links: dict) -> list[str]:
     return problems
 
 
+def publish_subset(stored: dict, selected: dict) -> dict:
+    """Replace attachments for observed targets while retaining everyone else's history.
+
+    The full closure check independently projects all receipts and still reports outstanding
+    targets. Retaining a historical attachment cannot make it current.
+    """
+    combined = {**stored.get("receipts", {}), **selected}
+    projected, problems = project(selected)
+    if problems:
+        raise ValueError("\n".join(problems))
+    rows = unpack(stored)
+    fresh = unpack(projected)
+    for name, entry in fresh["passes"].items():
+        crate, target, _ = selector_parts(name)
+        if (crate == FACADE and target in selected) or (not crate and entry.get("returned")):
+            rows["passes"][name] = entry
+    for record in registry("coverage_records"):
+        target, _ = coverage_test(record["test"])
+        if target in selected:
+            rows["records"][record["id"]] = fresh["records"][record["id"]]
+    # Global observations must be rebuilt from portable receipts; an earlier site's address
+    # cannot identify which target supplied an interval or an unowned return.
+    rows["receipts"] = combined
+    rows.update(about=projected["about"], schema=2)
+    rows.pop("runs", None)
+    rows.pop("traced_at", None)
+    for field in ("routes", "intervals"):
+        merged = defaultdict(set)
+        for receipt in combined.values():
+            for name, values in receipt[field].items():
+                merged[name].update(values)
+        rows[field] = {name: sorted(values) for name, values in merged.items()}
+    rows["unowned_routes"] = sorted({route for r in combined.values() for route in r["unowned_routes"]})
+    held = set(rows.get("unadmitted_records", []))
+    for record in registry("coverage_records"):
+        if coverage_test(record["test"])[0] in selected:
+            held.discard(record["id"])
+    rows["unadmitted_records"] = sorted(held | set(fresh["unadmitted_records"]))
+    units = sorted({u for table in ("passes", "records") for entry in rows[table].values()
+                    for values in entry.values() for u in values})
+    positions = {u: i for i, u in enumerate(units)}
+    rows["units"] = ["\t".join(u) for u in units]
+    for table in ("passes", "records"):
+        rows[table] = {key: {field: sorted(positions[u] for u in values)
+                             for field, values in entry.items() if values}
+                       for key, entry in rows[table].items()}
+    return rows
+
+
 def cmd_link(args: argparse.Namespace) -> int:
     with trace_lock():
         stored = load_json(OUT)
         receipts = dict(stored.get("receipts", {}))
+        if args.only:
+            wanted = set(wanted_targets())
+            if unknown := set(args.only) - wanted:
+                raise ValueError(f"unknown evidence targets: {sorted(unknown)}")
+            inputs = TraceInputs(ROOT, verification_snapshots())
+            selected = {}
+            for target in sorted(set(args.only)):
+                receipt = load_json(receipt_path(target)) or receipts.get(target, {})
+                if not current_receipt(receipt, source_key(target, inputs)):
+                    raise ValueError(f"{target}: no successful current trace")
+                selected[target] = receipt
+            data = publish_subset(stored, selected)
+            if args.check:
+                return int(data != stored)
+            atomic_json(OUT, data)
+            print(f"evidence links: updated {len(selected)} target receipt(s)")
+            return 0
         for target in wanted_targets():
             if local := load_json(receipt_path(target)):
                 receipts[target] = local
@@ -674,12 +825,13 @@ def main() -> int:
     run.add_argument("--jobs", type=int, default=max(1, (os.cpu_count() or 2) // 2))
     run.add_argument("--batch", type=int, default=24, help="test executables built and held on disk at once")
     run.add_argument("--timeout", type=int, default=TIMEOUT_SECONDS, metavar="SECONDS",
-                     help="per round of one test executable; a round that times out continues with the "
-                          "tests it did not finish")
+                     help="wall-clock limit for a complete target run")
     run.add_argument("--again", action="store_true", help="rerun targets that already ran ok")
     run.set_defaults(func=cmd_run)
     link = sub.add_parser("link")
     link.add_argument("--check", action="store_true")
+    link.add_argument("--only", action="append", metavar="TARGET",
+                      help="refresh verified target attachments while retaining unrelated historical links")
     link.set_defaults(func=cmd_link)
     residue = sub.add_parser("residue")
     residue.add_argument("--json", action="store_true")

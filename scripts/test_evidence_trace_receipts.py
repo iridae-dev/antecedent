@@ -1,4 +1,5 @@
 """Regression checks for portable trace attribution, source currency and missing runs."""
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -10,6 +11,16 @@ from test_scientific_records import Fixture
 
 
 class SourceTests(Fixture):
+    def test_inflight_addition_to_nested_dependency_source_invalidates_build(self):
+        self.write("crates/leaf/src/nested/first.rs", "fn first() {}")
+        with patch("evidence_fingerprint.load_metadata", return_value=self.metadata):
+            inputs = TraceInputs(self.root)
+        inputs.target_key("top", self.root / "crates/top/tests/t.rs", (), [], [], {})
+        inputs.check_unchanged()
+        self.write("crates/leaf/src/nested/second.rs", "fn second() {}")
+        with self.assertRaisesRegex(ValueError, "trace inputs changed"):
+            inputs.check_unchanged()
+
     def test_key_binds_dependencies_but_reuses_unrelated_targets(self):
         src = self.root / "crates/top/tests/t.rs"
         def key():
@@ -41,7 +52,10 @@ class ReceiptTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "no successful test"):
                 observations(path, "suite", {"b"})
             facts = observations(path, "suite", {"a"})
-            receipt = {"status": "ok", "inputs": "first", **facts}
+            pin = links.compiler_pin()
+            toolchain = {"release": pin["release"], "commit-hash": pin["commit"],
+                         "host": "fixture", "cargo": "cargo " + pin["release"] + " (fixture)"}
+            receipt = {"status": "ok", "inputs": "first", "toolchain": toolchain, **facts}
             receipt["digest"] = digest(receipt)
             self.assertTrue(links.current_receipt(receipt, "first"))
             self.assertFalse(links.current_receipt(receipt, "edited"))
@@ -50,6 +64,47 @@ class ReceiptTests(unittest.TestCase):
             receipt["status"] = "timeout"
             receipt["digest"] = digest({k: v for k, v in receipt.items() if k != "digest"})
             self.assertFalse(links.current_receipt(receipt, "first"))
+
+    def test_a_timed_out_execution_cannot_supply_partial_events(self):
+        listed = subprocess.CompletedProcess([], 0, "fixture: test\n", "")
+        ignored = subprocess.CompletedProcess([], 0, "", "")
+        timeout = subprocess.TimeoutExpired([], 1, output=b"test fixture ... ok\n")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(links, "TRACES", Path(tmp)), \
+                patch.object(links, "clean_env", return_value={}), \
+                patch.object(links.subprocess, "run", side_effect=[listed, ignored, timeout]):
+            receipt = links.run_one("suite", "binary", timeout=1)
+        self.assertEqual(receipt["status"], "timeout")
+        self.assertNotIn("tests", receipt)
+
+    def test_a_declared_owed_assertion_does_not_credit_a_sibling(self):
+        facts = {"refused": ["matrix\tx", "matrix\ty"], "declared": ["matrix\tx"],
+                 "returned": ["matrix\tx", "matrix\ty"]}
+        self.assertEqual(links.linked(facts)["returned"], {"matrix\tx"})
+
+    def test_an_incidental_decision_cannot_own_a_returned_result(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "trace.tsv"
+            path.write_text("route\tsuite\ttest\tR\t-\t-\tmatrix\tother\n"
+                            "route\tsuite\ttest\tR\tcapability\tx\n")
+            observed = observations(path, "suite", {"test"})
+        self.assertEqual(observed["unowned_routes"], ["R"])
+        self.assertEqual(observed["routes"]["R"], ["capability\tx"])
+        self.assertEqual(observed["tests"]["test"]["returned"], ["capability\tx"])
+
+    def test_refreshing_one_target_preserves_unrelated_attachments_as_history(self):
+        a, b = "antecedent::a::check", "antecedent::b::check"
+        stored = {"units": ["matrix\told"], "passes": {a: {"executed": [0]}, b: {"executed": [0]}},
+                  "records": {}, "intervals": {}, "routes": {}}
+        receipt = {"routes": {}, "intervals": {}, "unowned_routes": []}
+        projection = {"schema": 2, "units": ["matrix\tnew"], "about": "test",
+                      "passes": {a: {"returned": [0]}, b: {}}, "records": {}, "unadmitted_records": []}
+        with patch.object(links, "project", return_value=(projection, [])), \
+                patch.object(links, "registry", return_value=[]):
+            merged = links.publish_subset(stored, {"a": receipt})
+        published = links.unpack(merged)
+        self.assertEqual(published["passes"][a], {"returned": [("matrix", "new")]})
+        self.assertEqual(published["passes"][b], {"executed": [("matrix", "old")]})
+        self.assertEqual(links.current_link_ids(published, links.unpack(projection)), ({a}, set()))
 
     def test_tallies_and_test_names_are_scoped_to_package_and_target(self):
         receipts = {"suite_01": {"tests": {"x::case": {"records": {"r": []}}}},

@@ -5,10 +5,10 @@
 
 Fails when:
   * `parity/unit_index.json` or `parity/evidence_links.json` is stale or malformed;
-  * a unit that derives as supported has no scientific pass;
+  * a compiler unit or a recorded scientific pass has no current evidence link;
   * a compiled route produced a result no unit decided, or a route whose unit is decided as it
     executes (a route cell outside parity/compiled_units.toml) ran under no traced test;
-  * a coverage record is referenced by no unit and no retirement;
+  * a publisher owes synthetic performance evidence, or a coverage record has no unit;
   * a unit's stated calibration reason contradicts its records: it says it measured
     nothing or reports no interval while a record measures it, or it names a boundary
     record and none measures it;
@@ -16,8 +16,7 @@ Fails when:
     resolution is stale;
   * against `parity/evidence_baseline.json`, a pass linked to a unit is missing from its index
     record, or a unit that had coverage records has none and no resolution settles them;
-  * a unit states no_interval_reported while a coverage record measured on its exact
-    coordinates and estimator shows its publisher returned an interval;
+  * an interval publisher has no calibration record or reason, or states no_interval_reported;
   * crate source that can read `antecedent_io_core::unit_calibration` states a calibration
     as a literal (`calibration: "not_measured"`, a `&str` constant of it, or a comparison
     with it) instead of reading its unit's state.
@@ -46,26 +45,39 @@ def problems() -> list[str]:
 
     out: list[str] = []
     links = el.load()
+    verified, receipt_problems = el.verified_projection(links)
+    out.extend(receipt_problems)
+    if links != verified:
+        out.append("parity/evidence_links.json differs from its verified trace receipts")
     for table in ("passes", "records"):
         for ident, entry in links[table].items():
             for field in ("executed", "refused", "cited", "returned", "declared"):
                 for unit in entry.get(field, []):
                     if len(unit) != 2:
                         out.append(f"evidence links: {table} {ident} has a malformed {field} unit")
-    fresh = ui.render(ui.build())
+    data = ui.build(links=links, verified_links=verified)
+    fresh = ui.render(data)
     if not ui.OUT.is_file() or ui.OUT.read_text(encoding="utf-8") != fresh:
         out.append("parity/unit_index.json is stale: run python3 scripts/unit_index.py")
-    data = json.loads(fresh)
-    index = {(u["kind"], u["id"]): u for u in data["units"]}
+    index = ui.resolve(data)
+    coverage = tomllib.loads((ROOT / "parity/coverage_records.toml").read_text(encoding="utf-8"))
+    interval_records = {r["id"] for r in coverage.get("record", [])
+                        if r.get("interval_method") not in (None, "", "none")}
     sources = er.claim_sources()
+    statuses = ui.candidate_states()
+    eligible = {key for key, status in statuses.items() if status in SUPPORTED}
+    eligible.update(key for key in sources if key[0] == "direct")
+    eligible.update(key for key in ui.construction_units(sources)
+                    if ("matrix", key[1].partition("#")[0]) in eligible)
+    out.extend(scientific_problems(index, ui.recorded_scientific_passes(), eligible))
+    out.extend(performance_problems(index))
 
     for (kind, ident), unit in sorted(index.items()):
-        if unit["state"]["support"] in SUPPORTED and not unit["scientific"]:
-            out.append(f"{kind}:{ident}: supported with no scientific pass")
         row = sources.get((kind, ident)) or {}
         reason = row.get("calibration_reason")
-        if reason in UNMEASURED and unit["calibration"]:
-            out.append(f"{kind}:{ident}: states {reason} while {len(unit['calibration'])} "
+        intervals = set(unit["calibration"]) & interval_records
+        if reason in UNMEASURED and intervals:
+            out.append(f"{kind}:{ident}: states {reason} while {len(intervals)} "
                        "coverage record(s) measure it")
         if reason == "boundary_record" and not unit["calibration"]:
             out.append(f"{kind}:{ident}: states boundary_record and no coverage record measures it")
@@ -73,7 +85,6 @@ def problems() -> list[str]:
     referenced = set(data["records"]) | set(data.get("unadmitted", {}))
     retired = {e.removeprefix("record:") for r in er.load_resolutions()
                if r.get("kind") in ("retired", "narrowed") for e in er.evidence_of(r) if e.startswith("record:")}
-    coverage = tomllib.loads((ROOT / "parity/coverage_records.toml").read_text(encoding="utf-8"))
     orphans = sorted(str(r["id"]) for r in coverage.get("record", [])
                      if str(r["id"]) not in referenced and str(r["id"]) not in retired)
     for ident in orphans[:20]:
@@ -81,7 +92,7 @@ def problems() -> list[str]:
     if len(orphans) > 20:
         out.append(f"... and {len(orphans) - 20} more coverage records referenced by no unit")
 
-    out.extend(route_problems(links))
+    out.extend(route_problems(verified))
 
     rows, resolution_problems = er.residue()
     out.extend(f"evidence resolutions: {p}" for p in resolution_problems)
@@ -90,7 +101,7 @@ def problems() -> list[str]:
                    "(python3 scripts/evidence_links.py residue)")
 
     out.extend(monotonicity_problems(
-        {(i["kind"], i["id"]): i for i in eb.load()["items"]}, ui.resolve(data),
+        {(i["kind"], i["id"]): i for i in eb.load()["items"]}, index,
         er.settled_evidence(er.load_resolutions()),
         {(r["item"], r["evidence"]) for r in rows}, set(sources)))
 
@@ -101,8 +112,47 @@ def problems() -> list[str]:
         if returned:
             published.setdefault(tuple(unit.split("\t", 1)), set()).update(returned)
     out.extend(interval_problems(
-        {key: row.get("calibration_reason") for key, row in sources.items()}, published))
+        {key: unit.get("calibration_reason") for key, unit in index.items()}, published,
+        {key for key, unit in index.items() if set(unit["calibration"]) & interval_records}))
     out.extend(calibration_literal_problems())
+    return out
+
+
+def scientific_problems(index: dict[tuple[str, str], dict], recorded: set[str],
+                        eligible: set[tuple[str, str]]) -> list[str]:
+    """Every pass is real and credited to a unit. Eligible units require current evidence."""
+    problems = []
+    held = set()
+    for (kind, ident), unit in sorted(index.items()):
+        label = f"{kind}:{ident}"
+        refs = set(unit["scientific"])
+        current = set(unit["scientific_current"])
+        held.update(refs)
+        for selector in sorted(refs - recorded):
+            problems.append(f"{label}: {selector} has no passing scientific record")
+        for selector in sorted(current - refs):
+            problems.append(f"{label}: {selector} is marked current without a scientific attachment")
+        if unit["state"]["support"] in SUPPORTED and not current:
+            problems.append(f"{label}: supported with no current scientific pass")
+    missing = [key for key in sorted(eligible)
+               if index.get(key, {}).get("state", {}).get("scientific") != "current"]
+    problems.extend(f"{kind}:{ident}: current scientific evidence owed" for kind, ident in missing[:20])
+    if len(missing) > 20:
+        problems.append(f"... and {len(missing) - 20} more units owe current scientific evidence")
+    orphaned = sorted(recorded - held)
+    problems.extend(f"scientific pass {selector}: referenced by no unit" for selector in orphaned[:20])
+    if len(orphaned) > 20:
+        problems.append(f"... and {len(orphaned) - 20} more unreferenced scientific passes")
+    return problems
+
+
+def performance_problems(index: dict[tuple[str, str], dict]) -> list[str]:
+    owed = [(kind, ident, unit["state"]["calibration_evidence"])
+            for (kind, ident), unit in sorted(index.items())
+            if unit["publishes_product"] and unit["state"]["calibration_evidence"] != "current"]
+    out = [f"{kind}:{ident}: output performance evidence {state}" for kind, ident, state in owed[:20]]
+    if len(owed) > 20:
+        out.append(f"... and {len(owed) - 20} more publishers need a current synthetic performance measurement")
     return out
 
 
@@ -218,52 +268,65 @@ def published_intervals(cells: list[dict], records: list[dict]) -> dict[tuple[st
 
 
 def interval_problems(reasons: dict[tuple[str, str], str | None],
-                      published: dict[tuple[str, str], set[str]]) -> list[str]:
-    return [f"{kind}:{ident}: states no_interval_reported while its publisher returned "
-            f"{', '.join(sorted(published[(kind, ident)]))} intervals"
-            for (kind, ident), reason in sorted(reasons.items())
-            if reason == "no_interval_reported" and published.get((kind, ident))]
+                      published: dict[tuple[str, str], set[str]],
+                      measured: set[tuple[str, str]] | None = None) -> list[str]:
+    out = []
+    for (kind, ident), methods in sorted(published.items()):
+        key = (kind, ident)
+        reason = reasons.get(key)
+        if reason == "no_interval_reported":
+            out.append(f"{kind}:{ident}: states no_interval_reported while its publisher returned "
+                       f"{', '.join(sorted(methods))} intervals")
+        elif measured is not None and key in reasons and not reason and key not in measured:
+            out.append(f"{kind}:{ident}: publishes an interval and owes a calibration record or reason")
+    return out
 
 
-def compiled_routes() -> tuple[set[str], set[str]]:
-    """(every name `LoweredProgram::route` can return, read from the route registry; the routes
-    whose unit is decided as they execute). The others are bound to one unit in
-    parity/compiled_units.toml, which scripts/gate_support.py closes against the registry."""
+def compiled_routes() -> tuple[set[str], dict[str, str]]:
+    """All returnable compiler routes and their statically bound units, where specified."""
     import gate_support as gs
 
     registry = (ROOT / gs.PLAN_ROUTE_SOURCE).read_text(encoding="utf-8")
     families = (ROOT / gs.PROGRAM_FAMILIES_SOURCE).read_text(encoding="utf-8")
     posterior = set(re.findall(r'=> "(GraphPosterior[A-Za-z]+)",', registry))
     routes = gs.plan_route_variants(registry, families) | posterior
-    bound = {row["lowering"] for row in tomllib.loads((ROOT / gs.COMPILED_UNITS).read_text(encoding="utf-8")).get("route", [])}
-    return routes, routes - bound
+    bound = {row["lowering"]: f"{row['unit_kind']}\t{row['unit']}"
+             for row in tomllib.loads((ROOT / gs.COMPILED_UNITS).read_text(encoding="utf-8")).get("route", [])}
+    return routes, bound
 
 
-def route_problems(links: dict, routes: tuple[set[str], set[str]] | None = None) -> list[str]:
-    """Every compiled route that ran was decided by some unit, and every route whose unit is
-    decided as it executes ran under a traced test. A single result may carry no unit: it
-    reports no support standing, and a supported status without a unit reads as refused."""
-    every, decided = compiled_routes() if routes is None else routes
-    if not decided:
-        return ["the route registry names no route whose unit is decided as it executes"]
+def route_problems(links: dict, routes: tuple[set[str], dict[str, str]] | None = None) -> list[str]:
+    """A successful return must name its owner, including routes with a static binding."""
+    every, bound = compiled_routes() if routes is None else routes
+    if not every:
+        return ["the compiler route registry is empty"]
     ran = links.get("routes") or {}
-    out = [f"route {route}: ran, but no unit decided any of its results"
-           for route in links.get("unowned_routes") or []]
-    out.extend(f"route {route}: no traced test executes it" for route in sorted(decided - set(ran)))
+    out = [f"route {route}: returned a result without a producing unit"
+           for route in sorted(set(links.get("unowned_routes", [])) | {r for r, units in ran.items() if not units})]
+    out.extend(f"route {route}: no traced test executes it" for route in sorted(every - set(ran)))
     out.extend(f"route {route}: traced but not a compiled route" for route in sorted(set(ran) - every))
+    for route in sorted(bound.keys() & ran.keys()):
+        if set(ran[route]) != {bound[route]}:
+            out.append(f"route {route}: result owner differs from its compiler binding {bound[route]}")
     return out
 
 
 def self_test() -> None:
-    routes = ({"Bound", "Decided", "Other"}, {"Decided", "Other"})
-    ran = {"Decided": ["matrix\tx"], "Other": ["capability\ty"]}
-    assert route_problems({"routes": ran, "unowned_routes": []}, routes) == []
+    import unit_index as ui
+
+    routes = ({"Bound", "Decided", "Other"}, {"Bound": "capability\tb"})
+    ran = {"Decided": ["matrix\tx"], "Other": ["capability\ty"], "Bound": ["capability\tb"]}
+    assert route_problems({"routes": ran}, routes) == []
     assert route_problems({"routes": ran, "unowned_routes": ["Other"]}, routes) == [
-        "route Other: ran, but no unit decided any of its results"]
-    assert route_problems({"routes": {"Decided": []}}, routes) == ["route Other: no traced test executes it"]
-    assert route_problems({"routes": {**ran, "Gone": []}}, routes) == [
+        "route Other: returned a result without a producing unit"]
+    assert route_problems({"routes": {"Decided": []}}, routes) == [
+        "route Decided: returned a result without a producing unit", "route Bound: no traced test executes it",
+        "route Other: no traced test executes it"]
+    assert route_problems({"routes": {**ran, "Gone": ["matrix\tx"]}}, routes) == [
         "route Gone: traced but not a compiled route"]
-    assert route_problems({"routes": ran}, (set(), set())) != []
+    assert "differs from its compiler binding" in route_problems(
+        {"routes": {**ran, "Bound": ["capability\ty"]}}, routes)[0]
+    assert route_problems({"routes": ran}, (set(), {})) != []
 
     cell = ("matrix", "Q/Dag/explicit/Frequentist/none")
     item = {"evidence": {"v3.0.0": {"scientific": {"t.rs::a": ["p1", "p2"]}, "calibration": ["r1"]},
@@ -292,6 +355,53 @@ def self_test() -> None:
     assert interval_problems(reasons, published) == [
         f"{label}: states no_interval_reported while its publisher returned analytic_se, bootstrap_se intervals"]
     assert interval_problems(reasons, {}) == []
+    assert interval_problems({cell: None}, published, set()) == [
+        f"{label}: publishes an interval and owes a calibration record or reason"
+    ]
+    assert interval_problems({cell: None}, published, {cell}) == []
+    assert interval_problems({cell: "support_not_admitted"}, published, set()) == []
+
+    check = "crate::target::independent_check"
+    probe = {"scientific": [], "scientific_current": [],
+             "state": {"support": "not_supported", "scientific": "owed"}}
+    assert scientific_problems({cell: probe}, {check}, {cell}) == [
+        f"{label}: current scientific evidence owed",
+        f"scientific pass {check}: referenced by no unit",
+    ]
+    assert ui.scientific_state({check}, set(), set()) == ("owed", {check})
+    current = dict(probe, scientific=[check], scientific_current=[check],
+                   state={"support": "supported", "scientific": "current"})
+    assert scientific_problems({cell: current}, {check}, {cell}) == []
+    assert ui.scientific_state({check}, {check}, {check}) == ("current", set())
+    assert ui.scientific_state({check}, {check}, set()) == ("flagged", {check})
+    stale = dict(current, scientific_current=[],
+                 state={"support": "not_supported", "scientific": "flagged"})
+    assert scientific_problems({cell: stale}, {check}, {cell}) == [
+        f"{label}: current scientific evidence owed",
+    ]
+    assert f"{label}: {check} has no passing scientific record" in scientific_problems(
+        {cell: current}, set(), {cell})
+
+    weighted_cell = "InterventionResponse/Dag/explicit/Frequentist/none"
+    construction_base = dict(zip(ui.CELL_AXES, weighted_cell.split("/"), strict=True))
+    construction = ("construction", f"{weighted_cell}#weighted_or_dependent_cell_aipw_interval")
+    construction_source = ("matrix", weighted_cell)
+    assert construction in ui.construction_units(
+        {construction_source: {**construction_base, "estimators": ["cell.aipw"]}})
+    assert construction not in ui.construction_units(
+        {construction_source: {**construction_base, "estimators": ["response.intervention_gcomp"]}})
+    point = ("capability", "point_fixture")
+    assert ui.publishes_product("capability", {
+        "status": "supported", "inference_claim": "point_only",
+        "calibration_reason": "no_interval_reported",
+    })
+    assert not ui.publishes_product("capability", {"status": "closed"})
+    assert not ui.publishes_product("matrix", None)
+    point_unit = {"publishes_product": True, "state": {"calibration_evidence": "owed"}}
+    refusal_unit = {"publishes_product": False, "state": {"calibration_evidence": "not_applicable"}}
+    assert performance_problems({point: point_unit, cell: refusal_unit}) == [
+        "capability:point_fixture: output performance evidence owed",
+    ]
     row = {"query": "Q", "graph_class": "Dag", "structure": "explicit", "inference": "Frequentist",
            "validation": "none", "estimators": ["e"]}
     record = {"query": "Q", "graph_class": "Dag", "structure": "fixed", "inference": "Frequentist",
