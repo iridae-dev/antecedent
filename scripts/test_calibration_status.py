@@ -312,6 +312,24 @@ def route_row(record_id, route, state, slots=()):
 
 
 class OwedItemTests(unittest.TestCase):
+    def test_group_record_status_uses_exact_module_and_cargo_target(self):
+        from calibration_groups import Group
+        from calibration_runner import GroupSpec
+
+        config = GroupSpec(1, "live: assay", "antecedent", "suite_01", (),
+                           ("live::assay",), True, False)
+        scheduled = Group(1, config.label, config.ignored, config.grid, spec=config)
+        records = [{"test": "crates/antecedent/tests/live.rs::assay"}]
+        with patch("calibration_groups.gate_groups", return_value=[scheduled]), patch(
+            "calibration_groups.calibration_selector"
+        ) as select:
+            select.return_value = ("antecedent", "suite_01", "sibling::assay")
+            self.assertEqual(status.recorded_groups(records), set())
+            select.return_value = ("antecedent", "suite_02", "live::assay")
+            self.assertEqual(status.recorded_groups(records), set())
+            select.return_value = ("antecedent", "suite_01", "live::assay")
+            self.assertEqual(status.recorded_groups(records), {config.label})
+
     def owed(self, records, rows=(), routes=(), fingerprints=None):
         fingerprints = fingerprints or {str(r["id"]): "manifest:" + NOW for r in records}
         return status.owed_items(records, with_digests(records, list(rows)), fingerprints, list(routes))

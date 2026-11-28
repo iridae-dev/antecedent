@@ -6,6 +6,7 @@ for a release. Planning does not grant evidence or write either ledger.
 """
 from __future__ import annotations
 
+import argparse
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -125,6 +126,22 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
     return {"work": work, "builds": builds}
 
 
-if __name__ == "__main__":
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check-definitions", action="store_true",
+                        help="fail when an owed unit or product lacks an exact runnable definition")
+    args = parser.parse_args()
     index = json.loads(OUT.read_bytes())
-    print(json.dumps(plan(index, science_selectors(ROOT), assay_selectors(ROOT, load_records())), sort_keys=True))
+    document = plan(index, science_selectors(ROOT), assay_selectors(ROOT, load_records()))
+    if not args.check_definitions:
+        print(json.dumps(document, sort_keys=True))
+        return 0
+    missing = [row for row in document["work"] if row["status"] == "missing_definition"]
+    for row in missing[:20]:
+        print(f"{row['lane']} {row['unit']}: missing exact definition for {row['record'] or row['product'] or 'unit'}")
+    print(f"Earning definitions: {len(missing)} unresolved, {len(document['builds'])} runnable build groups")
+    return int(bool(missing))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -298,15 +298,31 @@ def split_group(spec: str) -> tuple[str, str]:
     return head, test_filter
 
 
-def group_records(groups: list[tuple[str, str]], records: list[dict]) -> list[dict]:
-    """The coverage records the named gate groups measure."""
-    import calibration_groups
+def recorded_groups(records: list[dict]) -> set[str]:
+    """Match live records to their actual Cargo targets and exact test selection."""
+    from collections import defaultdict
 
-    return [
-        rec
-        for rec in records
-        if any(calibration_groups.measures(head, test_filter, rec) for head, test_filter in groups)
-    ]
+    import calibration_groups as runner
+
+    exact = defaultdict(list)
+    whole = defaultdict(list)
+    for group in runner.gate_groups():
+        if (spec := group.spec) is None:
+            continue
+        if spec.tests is None:
+            whole[spec.package, spec.target].append(group)
+        else:
+            for test in spec.tests:
+                exact[spec.package, spec.target, test].append(group)
+    measured = set()
+    for record in records:
+        selector = runner.calibration_selector(record["test"])
+        if selector is None:
+            continue
+        for group in (*exact[selector], *whole[selector[:2]]):
+            if group.label not in measured and runner.measures_current_protocol(group, record):
+                measured.add(group.label)
+    return measured
 
 
 def interval_routes(
@@ -521,10 +537,9 @@ def ledger_items(rows: list[dict], records: list[dict]) -> list[dict]:
     already owed through those records. A row that names no group is owed and `unwired`: nothing
     can measure it."""
     items = []
+    measured = recorded_groups(records)
     for row in rows:
-        unmeasured = [
-            spec for spec in row["groups"] if not group_records([split_group(spec)], records)
-        ]
+        unmeasured = [spec for spec in row["groups"] if spec not in measured]
         if unmeasured or not row["groups"]:
             items.append(
                 {

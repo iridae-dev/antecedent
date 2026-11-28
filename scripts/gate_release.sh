@@ -101,6 +101,7 @@ check_records() {
     step python3 scripts/gate_support.py --check-scientific
   fi
   step python3 scripts/calibration_status.py --check --check-support-docs
+  step python3 scripts/earning_plan.py --check-definitions
 }
 
 # ---------------------------------------------------------------------------------------
