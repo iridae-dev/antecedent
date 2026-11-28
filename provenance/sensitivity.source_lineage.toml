@@ -12,7 +12,7 @@ test_sources = ["crates/antecedent/tests/source_evidence.rs", "crates/antecedent
 [non_algorithm_review]
 status = "justified_non_algorithm"
 kind = "contract"
-rationale = "Source lineage of an independently consumed and re-executed joint sensitivity artifact: the full checked baseline, proof and laws are recomputed by the original engine before lineage is published."
+rationale = "Source lineage of an independently consumed and re-executed joint sensitivity artifact: the full checked baseline, proof and laws are recomputed by the original engine before lineage is published. The memory-cap replay assertion checks the caller's consumer limit and the retained premises digest, including accepted declarations above the former blanket 512 MiB ceiling."
 no_independent_algorithm = "sensitivity_source.rs routes the artifact through the original joint sensitivity consumer and records lineage; it has no floating-point arithmetic and the surface values are the original engine's."
 record_sha256 = "62e93b070a71ad344da3c66389ea4cb753a517c0c750e4cbd28438a02a8a9306"
 
@@ -26,7 +26,7 @@ sha256 = "284d3caf63ba53274ae3f38b67aff72ff1d97198e377cc4a89208e10954d060a"
 role = "assertion"
 path = "crates/antecedent/tests/joint_sensitivity_lifecycle.rs"
 items = ["const W", "const X", "const Y", "const Z", "fn a_mutated_joint_artifact_fails_consumption_for_the_right_reason", "fn a_resealed_declared_memory_cap_is_bound_by_the_premises_digest_not_by_replay", "fn a_z_transport_artifact_is_refused_by_the_mz_consumer", "fn artifact", "fn baseline_bytes", "fn builder", "fn catalog", "fn consume", "fn data", "fn diagram", "fn empirical_counts", "fn prepare", "fn prepared_z_stage_evaluates_joint_sensitivity_without_reidentifying", "fn probabilities", "fn query", "fn refused", "fn reseal", "fn resealed_semantic_mutations_fail_replay_for_the_right_reason", "fn source_backed_sensitivity_replays_full_original_source_and_rejects_changed_surface", "fn spec", "fn stored_limits_above_the_consumer_maxima_refuse_before_any_work", "fn the_declared_composition_names_the_endpoint_bootstrap", "fn the_endpoint_bootstrap_interval_replays", "fn the_exported_joint_artifact_is_replayed_by_an_independent_consumer", "fn the_one_factor_sensitivity_artifact_is_unchanged_and_refuses_the_joint_format", "fn the_producer_binds_premises_and_data_and_refuses_a_cancelled_frontier", "fn the_range_artifact_refuses_a_forged_sampling_interval", "fn unknown_wire_fields_are_refused", "struct Builder", "struct CancelAfterFirstLine"]
-sha256 = "1f62380124c4dac19e3047705ab05b877fcaee068b0263b5d05d0aad383190bb"
+sha256 = "c980b68b3dd5fcae07007fd1db0f3ea3748e654197468d11eb2a9605c0c983d1"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

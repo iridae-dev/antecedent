@@ -40,6 +40,7 @@ findings_resolved = [
   "The conditional completion yields an affine contrast. An independent enumerated full-data reference checks all eight vertices, and setting either mechanism to zero recovers its corresponding single-mechanism minimum. Two distinct complete-data laws yield the same observed trajectory distribution but contrasts on opposite sides of the declared action threshold.",
   "A shared whole-subject bootstrap estimates every mechanism exactly once per resample. The maximum absolute error over the box is the maximum over its vertices, and one radius covers both extrema jointly.",
   "The standalone consumer, generic Python carrier and standard composition verifier replay from the same retained plan, seed and raw trajectories. Published sampling bounds and their current calibration reading are computed live.",
+  "The compiled route credits a returned artifact after its canonical assembly succeeds. The retained-input admission lease is released before the independent replay, and the checked draw indexing uses the same in-range remainder and seeded resamples.",
 ]
 record_sha256 = "24cd1c6390307bbf778b1bf607134797ae674b1cb1a7427799082f82d1f0a99f"
 
@@ -47,13 +48,13 @@ record_sha256 = "24cd1c6390307bbf778b1bf607134797ae674b1cb1a7427799082f82d1f0a99
 role = "implementation"
 path = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs"
 items = ["impl LongitudinalSensitivitySpec", "fn compile_longitudinal_joint_sensitivity", "impl CompiledLongitudinalJointSensitivity", "impl LongitudinalSensitivityArtifact", "fn consume_artifact"]
-sha256 = "a3ad06db877e3e631199734d59136f613af94c386f5ec3bedaddfe0036e6e279"
+sha256 = "ec039f9110dae0fa8d31efb8693c14e09eb47c322bb8fd8d5509037bc6a4395b"
 
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity/kernel.rs"
 items = ["impl Fit", "fn check_mean", "fn execute", "fn coordinates"]
-sha256 = "24a5f028e23abdb7ace00c3e7b351fdf06f2afe5a3409ad888280d86461ac71c"
+sha256 = "a43cee498fbf9282c3f3fd99d9361fdc52b9cc633e091f9cd51f853f3aaf9662"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -65,10 +66,10 @@ sha256 = "d3c0c17af31997b988b7a82800684e27d4704ed6ddcce3c7dbf920bc87b0f2cb"
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_joint_sensitivity.rs"
 items = ["fn complete_world", "fn two_complete_mechanisms_agree_observationally_and_exact_corners_change_the_decision", "fn repeated_studies_cover_the_entire_surface_and_both_decision_extrema_jointly"]
-sha256 = "9e2e0ee02f52db7a89d36cabd0c348d1f9069dda72b7f6bff201f914b9c707f8"
+sha256 = "f0b0927fb67987e094e4a342800895132827823c5feeab5d9febd58ca13a683d"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_joint_sensitivity_calibration.rs"
 items = ["fn measure", "fn bind", "fn longitudinal_two_decision_joint_box_and_extrema_l95"]
-sha256 = "a3dc083691fe81fe2754c678a82b418014475f7592ae7ebd49e830e2465e71db"
+sha256 = "444c1e19d78205d4cd9ec4f02e698ceb07714f526a1c6a9540c3075d31246706"
