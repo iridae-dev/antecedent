@@ -281,6 +281,42 @@ class EvidenceOnlyMode(unittest.TestCase):
 
 
 class ExecutableLinkCurrency(unittest.TestCase):
+    def test_construction_migration_binds_the_actual_reference_definition(self):
+        import evidence_residue as residue
+
+        parent = ("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none")
+        child_key = "panel_temporal_effect_dag"
+        child = ("construction", f"{parent[1]}#{child_key}")
+        sources = {parent: dict(zip(unit_index.CELL_AXES, parent[1].split("/"), strict=True))}
+        baseline = {"kind": "matrix", "id": "previous_panel", "evidence": {
+            "old": {"scientific": {}, "calibration": ["cov.previous"]},
+        }}
+        items = {("matrix", "previous_panel"): baseline}
+        target = ":".join(child)
+        digest = residue.unit_digest(sources, child)
+        self.assertIsNotNone(digest)
+        migration = {
+            "kind": "same",
+            "item": "matrix:previous_panel",
+            "baseline_digest": residue.item_digest(baseline),
+            "evidence": "record:cov.previous",
+            "units": [target],
+            "unit_digests": {target: digest},
+            "reason": "The historical measurement was reviewed against this exact claim.",
+            "author": "fixture",
+        }
+        self.assertEqual(residue.resolution_problems([migration], items, sources), [])
+        check, scope, estimator = unit_index.construction_checks()[child_key]
+        revised = {
+            **unit_index.construction_checks(),
+            child_key: (check.replace("panel_stacked_estimate", "other_panel_estimate"), scope, estimator),
+        }
+        with patch.object(unit_index, "construction_checks", return_value=revised):
+            self.assertTrue(any("claim source changed" in problem
+                                for problem in residue.resolution_problems([migration], items, sources)))
+        unsupported = ("construction", f"{parent[1]}#made_up_scope")
+        self.assertIsNone(residue.unit_digest(sources, unsupported))
+
     def test_series_evidence_cannot_admit_panel_or_multi_environment_effects(self):
         parent = ("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none")
         cell = dict(zip(gate_support.CELL_AXES, parent[1].split("/"), strict=True))

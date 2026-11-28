@@ -84,24 +84,44 @@ def construction_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ..
     return checks
 
 
+def construction_axes_match(cell: dict, axes: tuple[str, ...]) -> bool:
+    return all(values == "*" or cell.get(axis) in values.split("|")
+               for values, axis in zip(axes, CELL_AXES, strict=True))
+
+
+@cache
+def temporal_modality_references(root: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
+    return {key: (route, reference)
+            for route, (key, _, _, reference) in temporal_modality_checks(root).items()}
+
+
+def construction_binding(cell: dict, key: str, *, root: Path = ROOT) -> dict | None:
+    """A construction definition applicable to this exact cell."""
+    entry = construction_checks(root).get(key)
+    if entry is None:
+        return None
+    check, axes, method = entry
+    if ((method != "*" and method not in cell.get("estimators", []))
+            or not construction_axes_match(cell, axes)):
+        return None
+    route, reference = temporal_modality_references(root).get(key, (None, axes))
+    return {"route": route, "scope": axes, "estimator": method,
+            "scientific_check_scope": reference, "scientific_assertion": check,
+            "exact_check": check if construction_axes_match(cell, reference) else None}
+
+
 def construction_units(sources: dict[tuple[str, str], dict], *,
                        root: Path = ROOT) -> dict[tuple[str, str], str | None]:
     """Enumerate the constructions applicable to a claimed cell, including owed constructions."""
-    def matches(cell: dict, axes: tuple[str, ...]) -> bool:
-        return all(values == "*" or cell[axis] in values.split("|")
-                   for values, axis in zip(axes, CELL_AXES, strict=True))
-
-    reference_axes = {key: reference for key, _, _, reference in temporal_modality_checks(root).values()}
     result = {}
-    for key, (check, axes, method) in construction_checks(root).items():
-        for (kind, ident), cell in sources.items():
-            if kind != "matrix" or (method != "*" and method not in cell.get("estimators", [])):
-                continue
-            if matches(cell, axes):
-                reference = reference_axes.get(key)
-                result[("construction", f"{ident}#{key}")] = (
-                    check if reference is None or matches(cell, reference) else None
-                )
+    keys = construction_checks(root)
+    for (kind, ident), cell in sources.items():
+        if kind != "matrix":
+            continue
+        for key in keys:
+            claim = construction_binding(cell, key, root=root)
+            if claim is not None:
+                result[("construction", f"{ident}#{key}")] = claim["exact_check"]
     return result
 
 

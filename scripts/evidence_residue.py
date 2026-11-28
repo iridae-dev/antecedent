@@ -84,9 +84,16 @@ def claim(row: dict) -> dict:
 
 def unit_digest(sources: dict[tuple[str, str], dict], unit: tuple[str, str]) -> str | None:
     if unit[0] == "construction":
-        cell = unit[1].split("#", 1)[0]
+        from unit_index import construction_binding
+
+        cell, _, key = unit[1].partition("#")
         row = sources.get(("matrix", cell))
-        return digest({"construction": unit[1], "cell": claim(row)}) if row is not None else None
+        if row is None or not key:
+            return None
+        binding = construction_binding(row, key)
+        if binding is None:
+            return None
+        return digest({"construction": unit[1], "cell": claim(row), "definition": binding})
     row = sources.get(unit)
     return digest(claim(row)) if row is not None else None
 
