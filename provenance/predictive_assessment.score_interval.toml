@@ -34,7 +34,7 @@ record_sha256 = "d9f3b5d35e3272a9c046f45b1d9efd8cc3b9d92e6b737aaf0a966060119a856
 role = "implementation"
 path = "crates/antecedent-validate/src/predictive_assessment/interval.rs"
 items = ["const SCORE_INTERVAL_ASSUMPTIONS", "const SCORE_INTERVAL_MAX_LEVEL", "const SCORE_INTERVAL_MIN_LEVEL", "const SCORE_INTERVAL_QUERY", "fn construct_expected_score_interval", "fn expected_score_interval", "fn interval_law_family", "fn interval_overlap_label", "fn interval_request_invalid", "fn score_interval_basis", "fn score_interval_construction", "struct ConstructedInterval", "struct IntervalFacts", "struct ScoreInterval", "struct ScoreIntervalQuery"]
-sha256 = "0c1d9ae33af0312e80f9621450a8cfb47d10d37a5e4b1f799222b1178f03e6d0"
+sha256 = "08f4eef4876ce7de3eb1bb89eb128a96285fbd5755f2c62eb876bf1bed828e93"
 
 [[method_review.artifacts]]
 role = "implementation"

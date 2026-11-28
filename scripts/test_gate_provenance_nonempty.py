@@ -10,6 +10,16 @@ GATE = Path(__file__).with_name("gate_provenance_schema.py").resolve()
 
 
 class ProvenanceNonempty(unittest.TestCase):
+    def test_array_returning_generic_generator_binds_its_own_body(self):
+        from review_items import items_digest
+
+        with tempfile.TemporaryDirectory() as tmp:
+            source = Path(tmp) / "generator.rs"
+            source.write_text("fn make<T>(x: T) -> [T; 1] { [x] }")
+            first, error = items_digest(source, ["fn make"])
+            self.assertIsNone(error)
+            self.assertIsNotNone(first)
+
     def test_runtime_citation_reports_only_current_mapping_reviews(self):
         import generate_method_provenance as generator
         from provenance_links import non_algorithm_digest

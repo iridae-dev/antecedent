@@ -79,7 +79,7 @@ sha256 = "2d87f7304735af7c790d90a4af9f94f752db707182f5389559ecc3499ea39823"
 role = "implementation"
 path = "crates/antecedent-io-core/src/bridge_trial_interval.rs"
 items = ["enum TrialBridgeReleaseDesign", "impl TrialBridgeReleaseDesign", "impl TrialBridgeConfidenceInterval", "impl TrialBridgeExperiment"]
-sha256 = "fc7ae86960d8a18671c012a92b3744009d8864de4329f7e4d87084b8481b0c5d"
+sha256 = "d45b1b0838e10af0aea79a51313a7aa393ba227b4ac702f4b76217e4e00678d4"
 
 [[method_review.artifacts]]
 role = "implementation"

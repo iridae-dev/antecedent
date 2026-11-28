@@ -94,7 +94,7 @@ class RustItem:
     attrs: list[str] = field(default_factory=list)
 
 
-_FN = re.compile(r"\bfn\s+([A-Za-z_]\w*)\s*(?:<)?")
+_FN = re.compile(r"\bfn\s+([A-Za-z_]\w*)")
 _CONST = re.compile(r"\b(?:const|static)\s+([A-Z_][A-Z0-9_]*)\s*:")
 _MACRO = re.compile(r"\bmacro_rules!\s*([A-Za-z_]\w*)\s*[{(\[]")
 _MOD_BLOCK = re.compile(r"\bmod\s+([A-Za-z_]\w*)\s*\{")
@@ -184,7 +184,7 @@ def rust_items(path: Path) -> tuple[Masked, tuple[RustItem, ...]]:
             ch = skel[j]
             if ch in "(<[":
                 depth += 1
-            elif ch in ")>]":
+            elif ch in ")]" or (ch == ">" and skel[j - 1] != "-"):
                 depth -= 1
             elif ch == "{" and depth <= 0:
                 break

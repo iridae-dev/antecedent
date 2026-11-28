@@ -68,7 +68,7 @@ sha256 = "48ba6480b3d6d1673edde537373a5e8f8e6d2a3b4d0c30aec570e7bf87f7ee1d"
 role = "implementation"
 path = "crates/antecedent-io-core/src/contract_section/verify.rs"
 items = ["module"]
-sha256 = "03453c1e359ff28d630e7139808915581fb9a597967681043e175c2b28d336e7"
+sha256 = "48976a116ebedd323182cc3e43f11b129ab838587b54b86377980865951a0a57"
 
 [[method_review.artifacts]]
 role = "implementation"
@@ -81,3 +81,9 @@ role = "assertion"
 path = "crates/antecedent/tests/bayesian_randomized_routes.rs"
 items = ["const ASSIGNMENT", "const DOSE", "const IPW_MISSING", "const IPW_OUTCOME", "const OUTCOME", "const ROUTE", "const TRIAL", "fn a_declared_first_order_carryover_adds_the_carryover_and_sustained_effects", "fn a_first_stage_that_reaches_zero_is_refused_not_published_as_a_ratio", "fn a_tampered_bayesian_dose_grid_artifact_is_refused_with_its_exact_typed_error", "fn assert_bound_only_to_the_retained_claim", "fn bayes", "fn close", "fn column", "fn consume", "fn encouragement", "fn four_arm_data", "fn gaussian_arms", "fn inverse_probability", "fn ipw_trial", "fn live", "fn many_arms_report_every_arm_against_the_reference", "fn request", "fn run", "fn run_weighted", "fn supported_ipow_posterior_recovers_the_causal_target_and_declared_prior_update", "fn supported_ipow_posterior_replays_after_the_builder_is_dropped", "fn switchback", "fn switchback_model", "fn the_bayesian_dose_grid_route_replays_to_the_conjugate_reference_through_a_fresh_consumer", "fn the_boundaries_are_refused_with_their_next_attempt", "fn the_complier_posterior_recovers_the_known_effect_and_is_unsupported", "fn the_complier_posterior_refuses_an_arm_contrast_estimator", "fn the_default_bayesian_route_is_the_finite_population_posterior_of_the_design_based_target", "fn the_factorial_main_effects_and_interaction_match_the_exact_moments", "fn the_retained_artifact_carries_the_posterior_and_an_independent_loader_recomputes_it", "fn the_superpopulation_estimator_answers_the_other_estimand", "fn the_switchback_posterior_matches_the_whitened_least_squares_reference", "fn the_weighted_posterior_is_not_the_responder_only_posterior", "fn trial", "fn uniform_arms", "fn units", "fn unrestricted_carryover_and_an_unspecified_dependence_are_typed_refusals", "fn unsupported_multi_arm_and_factorial_ipow_are_typed_refusals", "fn weighted_bayesian_boundaries_are_typed_refusals", "fn weighted_conjugate_update_matches_the_closed_form_pseudo_outcome_posterior"]
 sha256 = "78d88865157a31e5e2ad7ac1a503d86690aa17507729a916c46c4b27c08c8585"
+
+[[method_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent-io-core/src/calibration.rs"
+items = ["fn historical_slot_matches"]
+sha256 = "d39636a0054aef43248758f310de53957b8db373ce2be707e34bc42c06780fb7"

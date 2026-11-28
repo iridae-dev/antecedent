@@ -28208,7 +28208,21 @@ gates = ["inventory", "named"]
 
 [[test]]
 id = "antecedent-py-src-direct-publication"
-crate = "antecedent-py"
+crate = "python"
 cargo_target = "lib"
 path = "python/src/direct_publication.rs"
 gates = ["inventory", "named"]
+
+[[test]]
+id = "antecedent-support-matrix"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/support/matrix.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "python-test-performance-evidence"
+crate = "python"
+cargo_target = "script"
+path = "python/tests/test_performance_evidence.py"
+gates = ["inventory"]

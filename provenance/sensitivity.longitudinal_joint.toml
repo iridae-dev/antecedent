@@ -48,7 +48,7 @@ record_sha256 = "24cd1c6390307bbf778b1bf607134797ae674b1cb1a7427799082f82d1f0a99
 role = "implementation"
 path = "crates/antecedent/src/analysis/longitudinal_joint_sensitivity.rs"
 items = ["impl LongitudinalSensitivitySpec", "fn compile_longitudinal_joint_sensitivity", "impl CompiledLongitudinalJointSensitivity", "impl LongitudinalSensitivityArtifact", "fn consume_artifact"]
-sha256 = "ec039f9110dae0fa8d31efb8693c14e09eb47c322bb8fd8d5509037bc6a4395b"
+sha256 = "f795aec06fb210dbd36c8bf660eac8f7aa1bc257bd02b86a1809484fdc461821"
 
 [[method_review.artifacts]]
 role = "implementation"

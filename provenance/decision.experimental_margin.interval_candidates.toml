@@ -51,7 +51,7 @@ sha256 = "85c91714a26b53adda28701a0611ede87b3b4f59b029f4b4e3d8f58e2107e407"
 role = "implementation"
 path = "crates/antecedent-design/src/decision_evidence/derive/decision.rs"
 items = ["fn decision_interval_calibration_slot"]
-sha256 = "7aa0dcc3449bafa0ded6cf3a93cfd160835c7230cc92e30dcd761993fbb2d4fd"
+sha256 = "545962479d2b60689d5b88b42f6d3e819cb9b864ce37d4adb40a91a3e6aea327"
 
 [[method_review.artifacts]]
 role = "assertion"
