@@ -9529,3 +9529,31 @@ status = "not_supported"
 routes = [
   { route = "antecedent.BatchStudy.joint_family", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "interval" },
 ]
+
+[[record]]
+id = "choice_inference.pooled_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.ChoiceInferenceSession.pooled_posterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "choice_inference.pooled_stopping"
+status = "not_supported"
+routes = [
+  { route = "antecedent.ChoiceInferenceSession.pooled_stopping", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "choice_inference.hierarchical_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.ChoiceInferenceSession.hierarchical_posterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "choice_inference.hierarchical_stopping"
+status = "not_supported"
+routes = [
+  { route = "antecedent.ChoiceInferenceSession.hierarchical_stopping", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]

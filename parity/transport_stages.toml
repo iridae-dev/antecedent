@@ -10851,6 +10851,38 @@ guarantee = "joint_family_release_withholds_unearned_statistics"
 limits = "A checked member claim does not attest joint covariance, simultaneous intervals, adjusted p-values or posterior families."
 
 [[routes]]
+route = "antecedent.ChoiceInferenceSession.pooled_posterior"
+graph = "not_applicable"
+evidence = "independent_pooled_choice_posterior_checks_owed"
+functional = "pooled_dirichlet_posterior_and_prior_diagnostics"
+guarantee = "qualified_pooled_choice_model"
+limits = "One categorical response per respondent. No hierarchical posterior or stopping-rule measurement transfers to this request."
+
+[[routes]]
+route = "antecedent.ChoiceInferenceSession.pooled_stopping"
+graph = "not_applicable"
+evidence = "independent_pooled_choice_stopping_checks_owed"
+functional = "pooled_posterior_expected_loss_and_stop_decision"
+guarantee = "declared_pooled_loss_rule"
+limits = "A posterior assay cannot establish the error or operating characteristics of the stop decision."
+
+[[routes]]
+route = "antecedent.ChoiceInferenceSession.hierarchical_posterior"
+graph = "not_applicable"
+evidence = "independent_hierarchical_choice_posterior_checks_owed"
+functional = "population_choice_shares_and_respondent_heterogeneity"
+guarantee = "declared_hierarchical_choice_model"
+limits = "This scope uses repeat responses grouped by respondent. A pooled posterior check exercises a different model."
+
+[[routes]]
+route = "antecedent.ChoiceInferenceSession.hierarchical_stopping"
+graph = "not_applicable"
+evidence = "independent_hierarchical_choice_stopping_checks_owed"
+functional = "hierarchical_posterior_expected_loss_and_stop_decision"
+guarantee = "declared_hierarchical_loss_rule"
+limits = "Its exact decision assay must repeat the hierarchical route and assess the declared stopping rule."
+
+[[routes]]
 route = "antecedent.PreparedStudy.retarget.frozen_scores"
 graph = "retained_prepared_score_identification"
 evidence = "independent_scoped_science_and_performance_owed"
