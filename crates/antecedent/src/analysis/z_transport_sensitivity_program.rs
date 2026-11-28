@@ -70,14 +70,9 @@ pub fn compile_z_transport_mechanism_sensitivity(
     ctx: &ExecutionContext,
 ) -> Result<CompiledZTransportMechanismSensitivity, CausalError> {
     admit_compile(ctx)?;
-    // Both wires are encoded before the question is written: an input that does not encode
-    // refuses the compile, so no error text ever enters the identity.
-    let diagram_wire = antecedent_io_core::transport_identity(Some(&diagram), None)?;
-    let arena_wire = expr_arena_to_wire(functional.arena())?;
-    let question = Declaration::new("antecedent.z_transport_mechanism_sensitivity.v2")
-        .field("diagram", &DiagramField { diagram: &diagram, wire: &diagram_wire })
-        .field("functional", &FunctionalField { functional: &functional, arena: &arena_wire })
-        .field("data", &DataField(&data))
+    let mut declaration = Declaration::new("antecedent.z_transport_mechanism_sensitivity.v2");
+    bind_retained_source(&mut declaration, &diagram, &functional, &data)?;
+    let question = declaration
         .field("max_fraction", &max_fraction)
         .field("decision_threshold", &decision_threshold)
         .finish();
@@ -142,6 +137,22 @@ impl CompiledZTransportMechanismSensitivity {
             .map_err(TerminalError::Kernel),
         )
     }
+}
+
+/// Bind the same retained prerequisites for one-factor and joint sensitivity.
+pub(super) fn bind_retained_source(
+    declaration: &mut Declaration,
+    diagram: &SelectionDiagram,
+    functional: &BoundZTransportFunctional,
+    data: &ExactTransportData,
+) -> Result<(), antecedent_io::IoError> {
+    let diagram_wire = antecedent_io_core::transport_identity(Some(diagram), None)?;
+    let arena_wire = expr_arena_to_wire(functional.arena())?;
+    declaration
+        .field("diagram", &DiagramField { diagram, wire: &diagram_wire })
+        .field("functional", &FunctionalField { functional, arena: &arena_wire })
+        .field("data", &DataField(data));
+    Ok(())
 }
 
 // --- canonical identity of the declared inputs -----------------------------------------------

@@ -800,14 +800,121 @@ fn measured_wire(
 
 /// Seal a query that runs on a declared model (no composed premises).
 ///
-/// Used by the posterior-update and evidence-requirement routes, which share
-/// this module's claim, refusal and artifact types.
+/// Used by posterior-update and evidence-requirement routes without a composed model.
 pub(crate) fn seal_declared_query(
     query: ObservationQueryWire,
     basis: InferenceBasis,
     ctx: &ExecutionContext,
 ) -> Result<ObservationClaim, ObservationQueryRefusal> {
-    seal(None, query, basis, ctx)
+    seal_compiled(None, query, basis, ctx)
+}
+
+struct DeclaredObservationProgram<'a> {
+    spec: Option<&'a antecedent_model::compose::ComposedModelSpec>,
+    query: ObservationQueryWire,
+    basis: InferenceBasis,
+    lowered: Arc<LoweredProgram>,
+}
+
+impl CompiledProgramHandle for DeclaredObservationProgram<'_> {
+    fn program(&self) -> &Arc<LoweredProgram> {
+        &self.lowered
+    }
+}
+
+fn seal_compiled(
+    spec: Option<&antecedent_model::compose::ComposedModelSpec>,
+    query: ObservationQueryWire,
+    basis: InferenceBasis,
+    ctx: &ExecutionContext,
+) -> Result<ObservationClaim, ObservationQueryRefusal> {
+    use super::supplied_terminal::{Reading, TerminalSpec, admit_compile, lower};
+    use ObservationQueryWire as Query;
+
+    check_cancelled(ctx)?;
+    let invalid = |message| {
+        ObservationQueryRefusal::of(
+            antecedent_core::reason_code!("invalid_argument"),
+            "observe",
+            antecedent_core::reason_details::observation_query::INVALID_DECLARATION,
+            message,
+        )
+    };
+    admit_compile(ctx).map_err(|error| invalid(error.to_string()))?;
+    let (cell, plan_id, functional, graph_class, reading) = match (spec, &query) {
+        (Some(_), Query::ParameterRedraw { .. }) => (
+            ProgramCell::DeclaredObservation,
+            "observation.parameter_redraw.v1",
+            FunctionalKind::ConditionalObservation,
+            "composed_model",
+            Reading::Posterior,
+        ),
+        (
+            Some(_),
+            Query::ConditionalOutcome { .. }
+            | Query::InterventionalOutcome { .. }
+            | Query::ConditioningVersusIntervention { .. }
+            | Query::ThresholdCrossing { .. }
+            | Query::GaussianOutcome { .. }
+            | Query::ConditionalInterventionalOutcome { .. },
+        ) => (
+            ProgramCell::DeclaredObservation,
+            "observation.model_query.v1",
+            FunctionalKind::ConditionalObservation,
+            "composed_model",
+            Reading::Exact,
+        ),
+        (None, Query::FinitePosterior { .. } | Query::ConjugatePosterior { .. }) => (
+            ProgramCell::ObservationPosteriorUpdate,
+            "observation.posterior_update.v1",
+            FunctionalKind::PropagatedChain,
+            "none",
+            Reading::Exact,
+        ),
+        (
+            None,
+            Query::RequiredBayesFactor { .. }
+            | Query::RequiredObservationsBinarySignal { .. }
+            | Query::RequiredObservationsConjugate { .. },
+        ) => (
+            ProgramCell::ObservationEvidenceRequirement,
+            "observation.evidence_requirement.v1",
+            FunctionalKind::PropagatedChain,
+            "none",
+            Reading::Exact,
+        ),
+        _ => return Err(invalid("query differs from its declared observation family".into())),
+    };
+    let query = query.canonical();
+    let premises = spec.map(MechanismCompositionPremisesWire::from_spec);
+    let declaration = antecedent_io::to_cbor(&(premises, &query, basis.as_str()))
+        .map_err(|error| invalid(error.to_string()))?;
+    let lowered = lower(TerminalSpec {
+        cell,
+        plan_id,
+        functional,
+        graph_class,
+        question: CanonicalWriter::digest_bytes(
+            "antecedent.declared_observation.question.v1",
+            &declaration,
+        ),
+        evaluator: query.operation(),
+        reading,
+        role: EvidenceRole::Observations,
+        composition: Composition::Single,
+        decision: None,
+        claim: Some(if reading == Reading::Posterior {
+            ClaimKind::Mixture
+        } else {
+            ClaimKind::Point
+        }),
+    })
+    .map_err(|error| invalid(error.to_string()))?;
+    let program = DeclaredObservationProgram { spec, query, basis, lowered };
+    let scoped = ctx.enter_lowered_dispatch(program.lowered.identity());
+    let publication =
+        gate_program(&scoped, &program).map_err(|refusal| unsupported_refusal(&refusal))?;
+    publication.finish(seal(program.spec, program.query, program.basis, &scoped))
 }
 
 fn seal(
@@ -1354,7 +1461,7 @@ impl PreparedMechanismComposition {
     ) -> Result<ObservationClaim, ObservationQueryRefusal> {
         check_cancelled(ctx)?;
         let query = self.query_of(request)?;
-        seal(Some(self.spec()), query, InferenceBasis::DeclaredModel, ctx)
+        seal_compiled(Some(self.spec()), query, InferenceBasis::DeclaredModel, ctx)
     }
 
     /// The wire query a request states, after the slot checks of its family.
@@ -1499,7 +1606,7 @@ impl PreparedMechanismComposition {
                 ));
             }
         };
-        seal(
+        seal_compiled(
             Some(self.spec()),
             ObservationQueryWire::ParameterRedraw {
                 target,
@@ -1620,7 +1727,7 @@ impl PreparedMechanismComposition {
             interventions: &[],
         })
         .map_err(ObservationQueryRefusal::one)?;
-        seal(
+        seal_compiled(
             Some(self.spec()),
             ObservationQueryWire::ConditioningVersusIntervention {
                 outcome: outcome.to_owned(),
@@ -1673,7 +1780,7 @@ impl PreparedMechanismComposition {
             }
             fixed.push((slot.variable_id.clone(), slot.level.clone()));
         }
-        seal(
+        seal_compiled(
             Some(self.spec()),
             ObservationQueryWire::ThresholdCrossing {
                 outcome: outcome.to_owned(),

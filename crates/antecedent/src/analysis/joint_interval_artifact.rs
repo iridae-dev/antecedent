@@ -1,5 +1,8 @@
 //! Separately versioned replay of the existing endpoint bootstrap. The embedded
 //! version-3 artifact continues to describe an assumption range, never an interval.
+use super::joint_sensitivity::{
+    JointSensitivityOperation, JointSensitivitySource, enter_joint_sensitivity,
+};
 use super::{JointSensitivityArtifactWire, JointSensitivityConsumeLimits};
 use antecedent_core::execution::{AdmissionLease, RngFactory};
 use antecedent_core::{CanonicalWriter, ExecutionContext, reason_code};
@@ -153,16 +156,17 @@ impl JointSensitivityIntervalArtifact {
                 ),
             });
         }
-        let range = JointSensitivityArtifactWire::checked(baseline, spec, ctx)?;
-        let mut seeded = ctx.clone();
-        seeded.rng = RngFactory::from_seed(seed);
-        let interval = compute_interval(
-            &range,
-            replicates,
-            level,
-            JointSensitivityConsumeLimits::default(),
-            &seeded,
+        let limits = JointSensitivityConsumeLimits::default();
+        let (mut scoped, publication) = enter_joint_sensitivity(
+            JointSensitivitySource::Artifact(&baseline, limits.baseline),
+            spec,
+            JointSensitivityOperation::Interval { seed, replicates, level },
+            ctx,
         )?;
+        let range =
+            JointSensitivityArtifactWire::build_range(baseline, spec, limits.baseline, &scoped)?;
+        scoped.rng = RngFactory::from_seed(seed);
+        let interval = compute_interval(&range, replicates, level, limits, &scoped)?;
         let mut artifact = Self {
             version: JOINT_INTERVAL_ARTIFACT_VERSION,
             range,
@@ -179,7 +183,7 @@ impl JointSensitivityIntervalArtifact {
             digest: String::new(),
         };
         artifact.digest = artifact.computed_digest()?;
-        Ok(artifact)
+        publication.finish(Ok(artifact))
     }
     /// Content identity of the complete scientific request and numerical result.
     /// # Errors
