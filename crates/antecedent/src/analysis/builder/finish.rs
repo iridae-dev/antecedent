@@ -9,6 +9,7 @@ use antecedent_data::TableView;
 use antecedent_discovery::GraphPosterior;
 
 use crate::accepted::{AcceptedGraph, GraphClass, GraphRef};
+use crate::analysis::lowering::RouteCell;
 use crate::error::CausalError;
 use crate::estimator_spec::EstimatorSpec;
 use crate::inference::InferenceMode;
@@ -1641,6 +1642,8 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
         let spine = &settled.0.classified.spine;
         let carry = &spine.carry;
         let query = &spine.query;
+        let temporal_modality =
+            temporal_modality_route(&carry.data, query, settled.0.classified.graph_class);
         if !carry.inspect_only {
             crate::support::refuse_undeclared_off_axis(query)?;
         }
@@ -1709,18 +1712,13 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                         crate::support::supported_route_estimator(cell).or(carry.declared.estimator)
                     };
                     if let Some(est) = estimator {
-                        let mut status = crate::support::classify_estimator(cell, est);
-                        // A targeted structure posterior runs the requested estimator on
-                        // every atom: its support composes the posterior mixture (this cell)
-                        // with that estimator's support on one fixed DAG.
-                        if status == CellStatus::NotSupported
-                            && structure == StructureSource::GraphPosterior
-                            && matches!(
-                                query,
-                                CausalQuery::AverageEffect(q)
-                                    if matches!(q.target_population, antecedent_core::TargetPopulation::CustomDistribution(_))
-                            )
-                            && let Some(fixed) = crate::support::support_cell_named_for_data(
+                        let targeted_mixture = structure == StructureSource::GraphPosterior
+                            && matches!(query, CausalQuery::AverageEffect(q)
+                                if matches!(q.target_population, antecedent_core::TargetPopulation::CustomDistribution(_)));
+                        let status = if targeted_mixture {
+                            // Fixed-DAG evidence covers an atom. The weighted mixture also
+                            // needs its own numerical check and the posterior cell above.
+                            let atom = crate::support::support_cell_named_for_data(
                                 query,
                                 matrix_class,
                                 StructureSource::Explicit,
@@ -1728,10 +1726,22 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                                 carry.settings.refute,
                                 false,
                             )
-                        {
-                            status = crate::support::classify_estimator(fixed, est);
-                            support_unit = Some(crate::support::UnitRef::Matrix(fixed));
-                        }
+                            .map(|fixed| crate::support::classify_estimator(fixed, est));
+                            let owner = crate::analysis::weighted_target::WEIGHTED_TARGET_UNIT;
+                            let mixture = crate::support::unit::decide(
+                                &crate::support::unit::SupportKey::Unit(owner),
+                            );
+                            support_unit =
+                                carry.declared.weighted_target.is_some().then_some(mixture.unit);
+                            targeted_mixture_status(
+                                carry.declared.weighted_target.is_some(),
+                                est,
+                                atom,
+                                mixture.status,
+                            )
+                        } else {
+                            crate::support::classify_estimator(cell, est)
+                        };
                         if status == CellStatus::NotSupported {
                             missing_evidence.push(format!("estimator_evidence:{}", est.as_str()));
                         }
@@ -1753,7 +1763,35 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
         // The untempered posterior of a declared white-innovation premise is a different
         // construction from the supported tempered posterior of the same cell: it is unsupported
         // and its calibration is not_measured, so the cell's support does not carry to it.
-        if carry.settings.retain_joint_horizons
+        if let Some(route) = temporal_modality {
+            let overlaps = (carry.settings.retain_joint_horizons
+                && matches!(carry.settings.inference, InferenceMode::Bayesian(_)))
+                || matches!(&carry.settings.inference, InferenceMode::Bayesian(cfg) if cfg.white_innovation.is_some());
+            if overlaps {
+                support_status = Some(CellStatus::NotSupported);
+                support_unit = None;
+                missing_evidence.push(format!(
+                    "construction_evidence:{}_and_inference_modifier",
+                    route.as_str()
+                ));
+            } else if let Some((_, key, _, _, _)) =
+                TEMPORAL_MODALITY_CHECKS.iter().find(|(candidate, ..)| *candidate == route)
+            {
+                carry_construction(
+                    key,
+                    None,
+                    &mut support_status,
+                    &mut support_unit,
+                    &mut missing_evidence,
+                );
+            } else {
+                support_status = Some(CellStatus::NotSupported);
+                support_unit = None;
+                missing_evidence.push(format!("construction_evidence:{}", route.as_str()));
+            }
+        }
+        if temporal_modality.is_none()
+            && carry.settings.retain_joint_horizons
             && matches!(carry.settings.inference, InferenceMode::Bayesian(_))
         {
             // The block-weight posterior over the surface replaces the supported conjugate fits.
@@ -1765,7 +1803,8 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                 &mut missing_evidence,
             );
         }
-        if matches!(&carry.settings.inference, InferenceMode::Bayesian(cfg) if cfg.white_innovation.is_some())
+        if temporal_modality.is_none()
+            && matches!(&carry.settings.inference, InferenceMode::Bayesian(cfg) if cfg.white_innovation.is_some())
         {
             carry_construction(
                 "untempered_white_innovation_posterior",
@@ -1832,6 +1871,23 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
     Ok(ClassifiedSupport { settled, support_status, support_unit })
 }
 
+/// The targeted posterior's independent references cover AIPW and Bayesian g-computation.
+fn targeted_mixture_status(
+    declared_target: bool,
+    estimator: EstimatorId,
+    atom: Option<CellStatus>,
+    mixture: CellStatus,
+) -> CellStatus {
+    if declared_target
+        && matches!(estimator, EstimatorId::Aipw | EstimatorId::BayesianGcomp)
+        && atom == Some(CellStatus::Supported)
+    {
+        mixture
+    } else {
+        CellStatus::NotSupported
+    }
+}
+
 /// Move a supported cell's decision onto its construction `key`, which carries the cell's support
 /// only through an executed construction check: with one, the unit becomes the construction;
 /// without, the status is not supported and the missing check is listed.
@@ -1846,11 +1902,14 @@ fn carry_construction(
         if matches!(status, None | Some(CellStatus::NotApplicable { .. })) {
             return;
         }
-        let applies = CONSTRUCTION_CHECKS.iter().any(|(id, _, axes, method)| {
-            *id == key && construction_applies(&cell, axes, method, estimator)
-        });
+        let modality = TEMPORAL_MODALITY_CHECKS.iter().find(|(_, id, ..)| *id == key);
+        let applies = modality
+            .is_some_and(|(_, _, _, axes, _)| construction_applies(&cell, axes, "*", None))
+            || CONSTRUCTION_CHECKS.iter().any(|(id, _, axes, method)| {
+                *id == key && construction_applies(&cell, axes, method, estimator)
+            });
         let parent_supported = *status == Some(CellStatus::Supported);
-        if !applies && !parent_supported {
+        if modality.is_none() && !applies && !parent_supported {
             return;
         }
         let construction = crate::support::UnitRef::Construction { cell, key };
@@ -1899,6 +1958,76 @@ const CONSTRUCTION_CHECKS: &[(&str, &str, &str, &str)] = &[
         "crates/antecedent/tests/joint_horizon_block_weight_construction.rs::the_block_weight_draws_are_the_exp1_block_weighted_refits_up_to_one_dispersion_factor_per_cell",
         "ResponseCurve|InterventionResponse/TemporalDag/*/Bayesian/*",
         "*",
+    ),
+];
+
+/// Use the same route cells that distinguish the compiler's panel and multi-environment inputs.
+fn temporal_modality_route(
+    data: &DataInput,
+    query: &CausalQuery,
+    graph: GraphClass,
+) -> Option<RouteCell> {
+    use super::super::execute::{AnalysisRoute, classify_analysis_route};
+
+    match (classify_analysis_route(data, query)?, graph) {
+        (AnalysisRoute::MultiEnvTemporalEffect, GraphClass::TemporalDag) => {
+            Some(RouteCell::MultiEnvTemporalEffect)
+        }
+        (AnalysisRoute::PanelTemporalEffect, GraphClass::TemporalDag) => {
+            Some(RouteCell::PanelTemporalEffectDag)
+        }
+        (AnalysisRoute::PanelTemporalEffect, GraphClass::TemporalCpdag | GraphClass::TemporalPag) =>
+        {
+            Some(RouteCell::PanelTemporalEffectClass)
+        }
+        (AnalysisRoute::PanelTemporalResponse, GraphClass::TemporalDag) => {
+            Some(RouteCell::PanelTemporalResponseDag)
+        }
+        (AnalysisRoute::PanelTemporalResponse, GraphClass::TemporalCpdag | GraphClass::TemporalPag) =>
+        {
+            Some(RouteCell::PanelTemporalResponseClass)
+        }
+        _ => None,
+    }
+}
+
+/// Each typed lowering owns its own dataset modality on every applicable matrix coordinate.
+/// The final field delimits where the cited assertion actually publishes its reference result.
+const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
+    (
+        RouteCell::MultiEnvTemporalEffect,
+        "multi_environment_temporal_effect",
+        "crates/antecedent/tests/data_modalities.rs::multi_env_pulse_pools_every_environment",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
+        "PulseEffect/TemporalDag/explicit/Frequentist/none",
+    ),
+    (
+        RouteCell::PanelTemporalEffectDag,
+        "panel_temporal_effect_dag",
+        "crates/antecedent/tests/data_modalities.rs::panel_stacked_estimate_with_cluster_se",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
+        "PulseEffect/TemporalDag/explicit/Frequentist/none",
+    ),
+    (
+        RouteCell::PanelTemporalEffectClass,
+        "panel_temporal_effect_class",
+        "crates/antecedent/tests/data_modalities.rs::panel_class_pulse_uses_completion_masses",
+        "PulseEffect|SustainedEffect/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
+        "PulseEffect/TemporalCpdag/explicit/Frequentist/none",
+    ),
+    (
+        RouteCell::PanelTemporalResponseDag,
+        "panel_temporal_response_dag",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::response_curve_validation_panel_known_truth",
+        "ResponseCurve|InterventionResponse/TemporalDag/accepted|explicit/*/*",
+        "ResponseCurve/TemporalDag/accepted|explicit/Bayesian|Frequentist/cheap|full",
+    ),
+    (
+        RouteCell::PanelTemporalResponseClass,
+        "panel_temporal_response_class",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::response_curve_validation_panel_class_known_truth",
+        "ResponseCurve|InterventionResponse/TemporalCpdag|TemporalPag/accepted|explicit/*/*",
+        "ResponseCurve/TemporalCpdag|TemporalPag/accepted|explicit/Bayesian|Frequentist/cheap|full",
     ),
 ];
 
@@ -2151,6 +2280,23 @@ mod design_check_tests {
 
     use crate::inference::InferenceMode;
     use crate::strategy_table::{EstimatorId, estimator_targets};
+
+    #[test]
+    fn a_weighted_posterior_requires_its_own_evidence_and_the_exact_atom_estimator() {
+        use crate::support::CellStatus::{NotSupported, Supported};
+        let classify = super::targeted_mixture_status;
+        assert_eq!(classify(true, EstimatorId::Aipw, Some(Supported), NotSupported), NotSupported);
+        assert_eq!(classify(true, EstimatorId::Aipw, None, Supported), NotSupported);
+        assert_eq!(classify(true, EstimatorId::Aipw, Some(NotSupported), Supported), NotSupported);
+        assert_eq!(classify(false, EstimatorId::Aipw, Some(Supported), Supported), NotSupported);
+        assert_eq!(
+            classify(true, EstimatorId::CausalForest, Some(Supported), Supported),
+            NotSupported
+        );
+        for tested in [EstimatorId::Aipw, EstimatorId::BayesianGcomp] {
+            assert_eq!(classify(true, tested, Some(Supported), Supported), Supported);
+        }
+    }
 
     fn average_effect() -> CausalQuery {
         CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
