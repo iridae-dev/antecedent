@@ -991,6 +991,7 @@ def replay(
     contract: AdmissibleContract,
     claims: Sequence[Claim],
     kind: ClaimKind = "finite_scenarios",
+    retained_identity: str | None = None,
 ) -> RobustDecision:
     """Recompute a stored robust decision from its inputs and require an exact match.
 
@@ -1002,6 +1003,10 @@ def replay(
     :attr:`RobustDecision.external_atoms` lists the structures.
     """
     data = container_bytes(data)
+    _retained.admit(
+        data, retained_identity, "replay", "replay",
+        bound=True,
+    )
     payload, sources = _claims_payload(claims, kind)
     result, refusal = _replay_robust(data, contract._declaration(), kind, payload, sources)
     raise_refusal(refusal, DecisionRefusal)

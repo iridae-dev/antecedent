@@ -45,6 +45,57 @@ pub use antecedent_io::graph_networkx::{
 pub use antecedent_io::{
     RetainedArtifactIdentity, artifact_identity, bind_retained_artifact, load_expecting,
 };
+/// A refusal from opening a retained artifact through [load_retained_artifact].
+#[derive(Debug, thiserror::Error)]
+pub enum RetainedLoadError<E> {
+    /// The original bytes failed to match the retained identity.
+    #[error("retained artifact admission failed: {0}")]
+    Identity(antecedent_io::IoError),
+    /// The loader refused the admitted bytes.
+    #[error("retained artifact loader failed: {0}")]
+    Decode(E),
+}
+
+/// Bind an artifact before calling a facade loader that has its own refusal type.
+///
+/// Use the identity from the producer or the consumer's store. The loader receives the
+/// same immutable bytes that passed the identity check. It still checks its own semantic
+/// expectations and resource limits.
+///
+/// # Errors
+/// Returns [RetainedLoadError::Identity] on a binding refusal or
+/// [RetainedLoadError::Decode] on a refusal from the selected loader.
+pub fn load_retained_artifact<T, E>(
+    bytes: &[u8],
+    retained: &RetainedArtifactIdentity,
+    load: impl FnOnce(&[u8]) -> Result<T, E>,
+) -> Result<T, RetainedLoadError<E>> {
+    load_expecting(bytes, retained, |bound| Ok(load(bound)))
+        .map_err(RetainedLoadError::Identity)?
+        .map_err(RetainedLoadError::Decode)
+}
+
+#[cfg(test)]
+mod retained_facade_tests {
+    use super::*;
+
+    #[test]
+    fn shared_facade_loader_preserves_binding_and_decoder_refusals() {
+        let retained = RetainedArtifactIdentity::of_bytes(b"producer bytes");
+        let refused =
+            load_retained_artifact(b"malformed data", &retained, |_| -> Result<(), &str> {
+                panic!("decoder ran before binding")
+            });
+        assert!(matches!(refused, Err(RetainedLoadError::Identity(_))));
+
+        let refused = load_retained_artifact(b"producer bytes", &retained, |bound| {
+            assert_eq!(bound, b"producer bytes");
+            Err::<(), _>("semantic expectation differs")
+        });
+        assert!(matches!(refused, Err(RetainedLoadError::Decode("semantic expectation differs"))));
+    }
+}
+
 /// Format 0.6 compiled study and portable estimator replay.
 pub mod compiled_study {
     pub use crate::analysis::compiled_study::*;

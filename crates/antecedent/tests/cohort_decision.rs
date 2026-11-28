@@ -372,8 +372,15 @@ fn changed_rows_weights_cohort_and_parent_are_refused() {
         wrong.detail,
         antecedent_core::reason_details::cohort_decision::WRONG_PARENT_IDENTITY
     );
+    let retained_parent = antecedent::io::RetainedArtifactIdentity::of_bytes(&other_bytes);
     assert_eq!(
-        FittedEffectModel::load_expecting(&other_bytes, model.parent_claim()).unwrap_err().detail,
+        FittedEffectModel::load_retained(
+            &other_bytes,
+            Some(model.parent_claim()),
+            &retained_parent
+        )
+        .unwrap_err()
+        .detail,
         antecedent_core::reason_details::cohort_decision::WRONG_PARENT_IDENTITY
     );
 

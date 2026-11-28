@@ -271,8 +271,11 @@ impl SourceDeclaration {
         match &self.observations {
             ObservationBasis::Declared(rows) => {
                 writer.word(1);
-                writer.word(rows.len() as u64);
-                for row in rows {
+                let mut canonical = rows.to_vec();
+                canonical.sort_unstable();
+                canonical.dedup();
+                writer.word(canonical.len() as u64);
+                for row in &canonical {
                     digest_word(&mut writer, row.digest());
                 }
             }

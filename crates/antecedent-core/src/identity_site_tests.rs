@@ -83,16 +83,14 @@ fn site_encode_set_framing() {
     );
 }
 
-/// Levels are a set: sorted with `total_cmp` and deduplicated. Reals are bitwise in every
-/// canonical encoding, so `-0.0` is its own level spelling (a false distinction against `0.0`,
-/// never a collision): `[0.0, -0.0]` canonicalizes to `[-0.0]` in either listed order.
+/// Callback validation compares levels numerically, so both zero spellings share an identity.
 #[test]
 fn site_callback_output_levels() {
     set_law(&[0.0, 1.0, 2.5], |items| Some(digest(&CallbackOutput::levels(items.iter().copied()))));
-    assert_eq!(
-        digest(&CallbackOutput::levels([0.0, -0.0])),
-        digest(&CallbackOutput::levels([-0.0, 0.0]))
-    );
+    let zero = digest(&CallbackOutput::levels([0.0]));
+    assert_eq!(digest(&CallbackOutput::levels([0.0, -0.0])), zero);
+    assert_eq!(digest(&CallbackOutput::Levels([-0.0, 0.0, 0.0].into())), zero);
+    assert_ne!(digest(&CallbackOutput::ReleasedLevels([-0.0].into())), zero);
 }
 
 /// A dynamic schedule's active offsets are a set (sorted and deduplicated by the
@@ -103,6 +101,11 @@ fn site_temporal_policy_dynamic() {
         let policy = TemporalPolicy::dynamic(DynamicRuleId::from_raw(1), items.to_vec());
         Some(digest(&policy))
     });
+    let rule = DynamicRuleId::from_raw(1);
+    let direct = TemporalPolicy::Dynamic { rule, active_at: [5, 0, 2, 5].into() };
+    let canonical = TemporalPolicy::dynamic(rule, [0, 2, 5]);
+    assert!(direct.validate().is_err());
+    assert_eq!(digest(&direct), digest(&canonical));
 }
 
 /// Values are bit-exact and variant-tagged: two values share bytes only when they are equal
@@ -135,4 +138,10 @@ fn site_policy_reads() {
     set_law(&[(v(5), 1_u32), (v(5), 2), (v(6), 1)], |items| {
         Some(digest(&PolicyReads::new([], items.iter().copied())))
     });
+    let direct = PolicyReads {
+        current: [v(6), v(5), v(6)].into(),
+        history: [(v(6), 1), (v(5), 2), (v(6), 1)].into(),
+    };
+    let canonical = PolicyReads::new([v(5), v(6)], [(v(5), 2), (v(6), 1)]);
+    assert_eq!(digest(&direct), digest(&canonical));
 }

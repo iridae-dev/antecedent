@@ -210,6 +210,22 @@ LOADERS: tuple[tuple[str, bool], ...] = (
     ("antecedent.priors.PriorSourceMeta.from_cbor", True),
     ("antecedent.prepared.reexecute_retarget", True),
     ("antecedent.estimation._PreparedEngine.reexecute_retarget", True),
+    ("antecedent.decision_robust.replay", False),
+    ("antecedent.descriptive.replay_descriptive_comparison", True),
+    ("antecedent.longitudinal_joint_sensitivity.consume_longitudinal_joint_sensitivity", False),
+    ("antecedent.matched.replay_matched_case_control", True),
+    ("antecedent.rpcmci_portable.consume_learned_rpcmci", False),
+    ("antecedent.transport._impl.exact._consume_exact", True),
+    ("antecedent.transport._impl.grid._consume_response_grid", True),
+    ("antecedent.transport._impl.identify.replay_z_transport_proposal", True),
+    ("antecedent.transport._impl.statistical._consume_statistical", True),
+    ("antecedent.transport._study_planning.replay_study_plan", True),
+    ("antecedent.transport.discovered.verify_discovered_transport_estimate", True),
+    ("antecedent.transport.trial_compatible.verify_trial_compatible_transport_estimate", True),
+    (
+        "antecedent.transport.trial_compatible.verify_trial_compatible_transport_confidence_set_against",
+        True,
+    ),
 )
 
 

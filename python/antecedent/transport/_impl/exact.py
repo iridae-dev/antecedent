@@ -399,12 +399,16 @@ def _consume_exact(
     max_support_rows: int = 1_000_000,
     memory_bytes: int | None = None,
     cancel: Any = None,
+    retained_identity: str | None = None,
 ) -> _PreparedEngine[ExactTransportDistribution]:
     """Verify portable proof, bindings, exact claims and all four reasoning slots.
 
     Uses embedded immutable laws; never fits models or fetches providers.
     """
     artifact = container_bytes(artifact)
+    _retained.admit(
+        artifact, retained_identity, "_consume_exact", "_consume_exact"
+    )
     from ... import _native
     from ...estimation import _Controls, _PreparedEngine
 
@@ -448,6 +452,7 @@ def consume_exact(
     def consume() -> Any:
         return _consume_exact(
             artifact,
+            retained_identity=_retained.ADMITTED,
             max_operations=limits.max_operations,
             max_depth=limits.max_depth,
             max_support_rows=limits.max_support_rows,

@@ -130,8 +130,16 @@ echo "== parity schema, inventories and provenance =="
 step bash scripts/gate_parity_schema.sh
 step python3 scripts/check_parity_inventories.py
 step bash scripts/gate_provenance_schema.sh
-step python3 scripts/assurance.py check
+if [[ -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
+  step python3 scripts/assurance.py check
+  step python3 scripts/adversarial.py check --receipt
+else
+  step python3 scripts/assurance.py check --legacy
+fi
 step python3 scripts/assurance.py --self-test
+step python3 -m unittest discover -s scripts -p test_formal_receipts.py
+step python3 scripts/identity_sites.py --self-test
+step python3 scripts/standing_sites.py --self-test
 step python3 scripts/operation_records.py check
 step python3 scripts/adversarial.py check
 step python3 scripts/check_retained_artifact_loaders.py

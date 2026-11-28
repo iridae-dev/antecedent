@@ -17,19 +17,19 @@
 
 [runners.rust]
 directory = "formal/adversarial"
-command = ["cargo", "test", "--no-fail-fast"]
+command = ["cargo", "test", "--locked", "--no-fail-fast"]
 
 # Facade (antecedent crate) tests: its lib unit tests and the standing integration tests, one
 # case per invocation, filtered by test name.
 [runners.facade]
 directory = "."
-command = ["cargo", "test", "-p", "antecedent", "--lib", "--test", "standing_demand", "--test", "standing_support_transport", "--no-fail-fast"]
+command = ["cargo", "test", "--locked", "-p", "antecedent", "--lib", "--test", "standing_demand", "--test", "standing_support_transport", "--no-fail-fast"]
 case_args = ["--", "{test}"]
 timeout = 3600
 
 [runners.python]
 directory = "python"
-command = ["uv", "run", "--project", ".", "--python", "3.12.13", "python", "-m", "pytest", "-rA", "-p", "no:cacheprovider", "tests/test_adversarial_ledger_identity.py"]
+command = ["uv", "run", "--no-sync", "python", "-m", "pytest", "-rA", "-p", "no:cacheprovider", "tests/test_adversarial_ledger_identity.py"]
 
 # One harness per invocation (case_args), each bounded by the timeout in seconds.
 [runners.kani]
@@ -40,12 +40,16 @@ timeout = 900
 
 [runners.lean]
 directory = "formal"
-command = ["lake", "build"]
+command = ["lake", "env", "lean"]
+case_args = ["{module}"]
+timeout = 900
 
 # Retranslates the production kernels (needs AENEAS_DIR) and rebuilds the proofs about them.
 [runners.aeneas]
-directory = "."
-command = ["bash", "-c", "bash formal/rust/extract.sh && cd formal/rust && lake build"]
+directory = "formal/rust"
+command = ["lake", "env", "lean"]
+case_args = ["{module}"]
+timeout = 900
 
 [[cases]]
 id = "identity.permutation_keeps_digest"

@@ -8,6 +8,9 @@ import Plausible
 import Antecedent.Standing
 import Antecedent.Identity
 import Antecedent.Acceptance
+import Antecedent.Framing
+import Antecedent.Contract
+import Antecedent.Revalidation
 
 open Plausible
 
@@ -55,5 +58,26 @@ def relayTable : Domain → Domain → Bool
 #eval Testable.check (∀ (xs ys : List Nat) (x : Nat),
   Antecedent.Identity.encodeTwo natOrder (xs ++ [x]) ys ≠
     Antecedent.Identity.encodeTwo natOrder xs (x :: ys))
+
+-- An artifact with a correct self-description still needs an independent expectation.
+#eval Testable.check (∀ payload : Nat,
+  let facets : Antecedent.Acceptance.Facets Nat := ⟨payload, 0, 0, 0, .absent⟩
+  let presented : Antecedent.Acceptance.Presented Nat := ⟨.claim, facets, some payload⟩
+  Antecedent.Acceptance.bind (fun _ f => f.payload) .claim presented none = .notRequired)
+
+-- A set frame has the same bytes with a repeated member and after reversal.
+#eval Testable.check (∀ (x : Nat) (xs : List Nat),
+  Antecedent.Framing.set natOrder List.singleton List.singleton (x :: x :: xs) =
+    Antecedent.Framing.set natOrder List.singleton List.singleton (xs.reverse ++ [x]))
+
+-- Replacing an obligation may only discard a matching obligation that is resolved.
+#eval Testable.check (∀ sameId unresolved : Bool,
+  Antecedent.Contract.keptOnReplace sameId unresolved = false ↔
+    sameId = true ∧ unresolved = false)
+
+-- A withdrawal takes precedence over a numerical reason to recompute.
+#eval Testable.check (∀ numerical : Bool,
+  (Antecedent.Revalidation.revalidationClass true numerical).rank =
+    Antecedent.Revalidation.Revalidation.withdrawn.rank)
 
 end Antecedent.Generated

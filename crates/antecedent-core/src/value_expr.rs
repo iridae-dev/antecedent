@@ -17,7 +17,7 @@
 use std::fmt;
 use std::sync::Arc;
 
-use crate::callback::{CallbackCall, CallbackOutput, Portability};
+use crate::callback::{CallbackCall, Portability};
 use crate::canonical_encode::{CanonicalEncode, count, encode_variables};
 use crate::identity::CanonicalWriter;
 use crate::ids::VariableId;
@@ -356,9 +356,13 @@ pub struct PolicyReads {
 
 impl CanonicalEncode for PolicyReads {
     fn encode(&self, writer: &mut CanonicalWriter) {
-        encode_variables(writer, &self.current);
-        writer.word(count(self.history.len()));
-        for &(variable, lag) in self.history.as_ref() {
+        let canonical = (!self.current.windows(2).all(|pair| pair[0] < pair[1])
+            || !self.history.windows(2).all(|pair| pair[0] < pair[1]))
+        .then(|| Self::new(self.current.iter().copied(), self.history.iter().copied()));
+        let reads = canonical.as_ref().unwrap_or(self);
+        encode_variables(writer, &reads.current);
+        writer.word(count(reads.history.len()));
+        for &(variable, lag) in reads.history.as_ref() {
             variable.encode(writer);
             writer.word(u64::from(lag));
         }
@@ -874,10 +878,11 @@ impl ValueExpr {
             Self::If { then_branch, else_branch, .. } => {
                 then_branch.is_binary_valued() && else_branch.is_binary_valued()
             }
-            Self::Callback(call) => matches!(
-                &call.spec().output,
-                CallbackOutput::Levels(levels) if levels.iter().all(|l| *l == 0.0 || *l == 1.0)
-            ),
+            Self::Callback(call) => call
+                .spec()
+                .output
+                .level_values()
+                .is_some_and(|levels| levels.iter().all(|l| *l == 0.0 || *l == 1.0)),
             _ => false,
         }
     }
@@ -887,10 +892,7 @@ impl ValueExpr {
     #[must_use]
     pub fn callback_levels(&self) -> Option<&[f64]> {
         match self {
-            Self::Callback(call) => match &call.spec().output {
-                CallbackOutput::Levels(levels) => Some(levels),
-                _ => None,
-            },
+            Self::Callback(call) => call.spec().output.level_values(),
             _ => None,
         }
     }

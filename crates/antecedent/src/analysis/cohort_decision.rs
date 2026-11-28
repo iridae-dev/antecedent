@@ -73,6 +73,21 @@ impl FittedEffectModel {
             .map(|retained| Self { retained })
     }
 
+    /// Load a retained effect model after binding the original bytes to a saved identity.
+    ///
+    /// An expected claim, when supplied, is checked after the artifact has been bound.
+    ///
+    /// # Errors
+    /// Returns a refusal for a mismatched artifact, an unexpected claim, or invalid model data.
+    pub fn load_retained(
+        artifact: &[u8],
+        expected_claim: Option<&str>,
+        retained: &antecedent_io::RetainedArtifactIdentity,
+    ) -> Result<Self, CohortRefusal> {
+        RetainedEffectModel::from_analysis_result_expecting(artifact, expected_claim, retained)
+            .map(|retained| Self { retained })
+    }
+
     /// Retain a caller-built compact linear model whose response declares a conditional
     /// treatment contrast. The model is a declaration, so its sources are never native, and
     /// it is the one route that carries a coefficient covariance.
@@ -215,4 +230,24 @@ pub(crate) fn measure_cohort_interval(
 ) -> Result<MeasuredInference, antecedent_io::IoError> {
     let bytes = CohortIntervalArtifactWire::encode(native, source, level)?;
     CohortIntervalArtifactWire::measure(&bytes, ctx)
+}
+
+#[cfg(test)]
+mod retained_model_tests {
+    use super::*;
+
+    #[test]
+    fn cohort_load_retained_binds_before_decode() {
+        let bytes = b"malformed artifact";
+        let expected = antecedent_io::RetainedArtifactIdentity::of_bytes(b"independently saved");
+        let refused = FittedEffectModel::load_retained(bytes, Some("other claim"), &expected)
+            .expect_err("the original bytes must bind first");
+        assert!(refused.to_string().contains("retained artifact identity"), "{refused}");
+
+        let matching = antecedent_io::RetainedArtifactIdentity::of_bytes(bytes);
+        assert_eq!(
+            FittedEffectModel::load_retained(bytes, None, &matching),
+            FittedEffectModel::load(bytes),
+        );
+    }
 }

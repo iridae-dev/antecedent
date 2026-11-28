@@ -15,7 +15,10 @@ catalog or claim, resolving bodies, or replaying an estimator. Readers that hash
 input as a bounded stream bind the computed digest with `bind_retained_digest` before returning
 the decoded result.
 
-The entries in EXEMPT are not artifact loaders; each names why.
+The entries in EXEMPT name inspection or codec helpers. The facade compatibility
+inventory freezes released direct byte loaders. Their supported strict path is
+io::load_retained_artifact with the same decoder. New loaders need a named bound
+form. Python artifact-consumer registrations must expose retained_identity.
 
 Usage:
   check_retained_artifact_loaders.py              check the repository
@@ -25,9 +28,15 @@ Usage:
 
 from __future__ import annotations
 
+import ast
+import json
 import re
 import sys
 from pathlib import Path
+
+from collections import Counter
+
+import _rust_source
 
 ROOT = Path(__file__).resolve().parents[1]
 CRATES = [
@@ -35,11 +44,14 @@ CRATES = [
     "crates/antecedent-io/src",
     "crates/antecedent-design/src",
 ]
-FACADE_FILES = [
-    "crates/antecedent/src/analysis/surface/io.rs",
-    # The compiled study binds the invariant bytes before opening the catalog or replaying.
-    "crates/antecedent/src/analysis/compiled_study.rs",
-]
+FACADE_ROOT = "crates/antecedent/src"
+FACADE_LEGACY = Path("formal/retained_loader_compatibility.json")
+# These names bind both the container bytes and the semantic expectation.
+FACADE_ALTERNATIVES = {
+    ("crates/antecedent/src/analysis/compiled_study.rs", "open"): "open_retained",
+    ("crates/antecedent/src/analysis/cohort_decision.rs", "load"): "load_retained",
+    ("crates/antecedent/src/analysis/cohort_decision.rs", "load_expecting"): "load_retained",
+}
 
 # Public functions that take artifact bytes but do not admit an artifact, by name.
 EXEMPT = {
@@ -81,6 +93,8 @@ EXEMPT = {
     "zstd_decompress_chunked": "stream decompressor",
     "read_to": "chunked stream reader that never holds the stream whole",
     "source_content_digest": "rebuilds a source-witness content digest; admits nothing",
+    "load_retained_artifact": "the common facade binding wrapper for specialized refusal types",
+    "read_bounded_artifact_input": "copies raw bytes under a limit; decodes no content",
     "accept_source_body": "checks a catalog content digest the study opener already required",
     "decode_identification_product": "checks canonical identification-product bytes; the digest is identification_product_digest_wire, not an artifact admission",
 }
@@ -138,7 +152,7 @@ BYTES_OR_PATH = re.compile(
     r":\s*&\[u8\]|:\s*Arc<\[u8\]>|:\s*Vec<u8>|:\s*Arc<Mmap>|&(?:std::path::)?Path\b|"
     r"AsRef<(?:std::path::)?Path>|:\s*(?:&mut )?R\b|impl (?:std::io::)?Read\b"
 )
-BINDS = ("load_expecting(", "bind_retained_artifact(", "bind_retained_digest(")
+BIND_CALL = re.compile(r"\b(?:bind_retained_artifact|bind_retained_digest)\s*\(")
 
 
 def _split_args(args: str) -> list[str]:
@@ -188,6 +202,7 @@ def _strip_tests(src: str) -> str:
 
 def loaders(rel: str, src: str) -> list[str]:
     found = []
+    src = _rust_source.lex(src).skeleton
     for m in FN.finditer(src):
         attrs, name, _generics, args, ret = m.groups()
         if any(tag in attrs for tag in ("doc(hidden)", "deprecated", "cfg(test)")):
@@ -213,6 +228,7 @@ def loaders(rel: str, src: str) -> list[str]:
 def bound_forms(src: str) -> dict[str, list[str]]:
     """Every bound form in `src`: name -> bodies (one per impl that defines it)."""
     forms: dict[str, list[str]] = {}
+    src = _rust_source.lex(src).skeleton
     for m in FN.finditer(src):
         _attrs, name, _generics, args, _ret = m.groups()
         if "RetainedArtifactIdentity" in args:
@@ -220,23 +236,87 @@ def bound_forms(src: str) -> dict[str, list[str]]:
     return forms
 
 
-def form_problem(loader: str, bodies: list[str], forms: dict[str, list[str]]) -> str | None:
+# These published entry points bind a section or a streaming result. Their signatures
+# are retained for compatibility while full-byte admission moves to separate APIs.
+LEGACY_ADMISSION = {
+    ("crates/antecedent-io-core/src/compiled_study.rs", "open"),
+}
+RAW_READERS = {"read_bounded_artifact_input", "open_raw_file", "default", "read_bounded_hashed_input", "read_bounded_hashed_file", "stream_position",
+               "saturating_add", "take", "read_to_end", "read", "as_ref", "len", "new",
+               "map_err", "let", "if", "is_some", "Some", "Ok", "Err"}
+
+
+DIRECT_WRAPPER = re.compile(
+    r"\s*(?:(?:antecedent_io(?:_core)?|crate::retained_artifact)::)?load_expecting\("
+)
+# Delegations with preparation beyond a simple forwarding call. These prefixes
+# acquire raw inputs only. The destination still has to pass the binding check.
+READER_PREPARATION = {
+    ("crates/antecedent-io-core/src/reader.rs", "open_path_mapped_with_limits"):
+        "let file = File::open(path.as_ref()).map_err(IoError::from)?; "
+        "let mmap = Arc::new(unsafe { map_file_readonly(&file)? }); ",
+    ("crates/antecedent-io-core/src/posterior.rs", "decode_posterior_meta_from_path"):
+        "let file = std::fs::File::open(path).map_err(IoError::from)?; ",
+}
+FORWARD = re.compile(
+    r"(?:unsafe \{ )?(?:Self::)?(\w+)\("
+    r"(?:(?:\w+|ContainerLimits::default\(\)), )+retained\)(?: \})?"
+)
+COHORT_LOWER = "crates/antecedent-io-core/src/cohort_decision/retained_model.rs"
+COHORT_FACADE = "crates/antecedent/src/analysis/cohort_decision.rs"
+
+
+def form_problem(
+    loader: str, bodies: list[str], forms: dict[str, list[str]], rel: str = "",
+    *, cohort_forms: dict[str, list[str]] | None = None, visiting: frozenset[str] = frozenset(),
+) -> str | None:
+    if loader in visiting:
+        return "contains a cycle of delegated bindings"
     for body in bodies:
-        if body.lstrip().startswith(("antecedent_io_core::load_expecting(", "crate::retained_artifact::load_expecting(", "load_expecting(")) or re.match(
-            r"\s*(?:[\w:]+::)?load_expecting\(", body
-        ):
+        if DIRECT_WRAPPER.match(body):
             continue
-        bind_at = min((body.find(b) for b in BINDS if b in body), default=-1)
-        if bind_at >= 0:
+        bind = BIND_CALL.search(body)
+        if bind:
+            prefix = body[:bind.start()]
+            if prefix.count("{") != prefix.count("}"):
+                return "binding can be bypassed in a nested block"
+            end = body.find(";", bind.end())
+            if end < 0 or "?" not in body[bind.end():end]:
+                return "does not propagate a failed binding"
+            # Only permit the repository's bounded streaming preparation before binding.
+            prefix = re.sub(r"\b(?:read_bounded_hashed_input|read_bounded_hashed_file)"
+                            r"\([^;]*?\)\s*\?\s*;", "", prefix)
+            prefix = re.sub(r"\b(?:std::fs::)?File::open\s*\(", "open_raw_file(", prefix)
+            prefixes = re.findall(r"\b([A-Za-z_]\w*)\s*\(", prefix)
+            disallowed = set(prefixes) - RAW_READERS
+            if disallowed and (rel, loader) not in LEGACY_ADMISSION:
+                return "calls code before binding the retained identity"
+        if bind:
             call = re.search(rf"\b{re.escape(loader)}\s*\(", body)
-            if call and call.start() < bind_at:
+            if call and call.start() < bind.start():
                 return "reads the bytes before binding them"
             continue
-        if any(re.search(rf"\b{re.escape(other)}\s*\(", body) for other in forms if other != loader):
-            continue
-        # Delegates to a bound form elsewhere, handing it the retained identity.
-        if re.search(r"\w+_(?:expecting|retained)\s*\([^;]*\bretained\b", body, re.S):
-            continue
+        expression = " ".join(body.split())
+        preparation = READER_PREPARATION.get((rel, loader), "")
+        if preparation and expression.startswith(preparation):
+            expression = expression.removeprefix(preparation)
+        forwarding = FORWARD.fullmatch(expression)
+        if forwarding:
+            destination = forwarding[1]
+            if destination in forms:
+                issue = form_problem(destination.removesuffix("_expecting"), forms[destination],
+                                     forms, rel, visiting=visiting | {loader})
+                if issue is None:
+                    continue
+                return f"{destination} {issue}"
+        if (rel == COHORT_FACADE and cohort_forms and expression ==
+                "RetainedEffectModel::from_analysis_result_expecting(artifact, expected_claim, retained) "
+                ".map(|retained| Self { retained })"):
+            destination = "from_analysis_result_expecting"
+            issue = form_problem("from_analysis_result", cohort_forms.get(destination, []),
+                                 cohort_forms, COHORT_LOWER)
+            if cohort_forms.get(destination) and issue is None:
+                continue
         return "does not bind the bytes to the retained identity"
     return None
 
@@ -245,7 +325,12 @@ def problems(root: Path = ROOT) -> tuple[list[str], list[tuple[str, str, str]]]:
     errors: list[str] = []
     listed: list[tuple[str, str, str]] = []
     files = [p for d in CRATES for p in sorted((root / d).rglob("*.rs"))]
-    files += [root / f for f in FACADE_FILES]
+    files += sorted((root / FACADE_ROOT).rglob("*.rs"))
+    inventory = root / FACADE_LEGACY
+    legacy = Counter(tuple(entry) for entry in json.loads(inventory.read_text())) if inventory.is_file() else Counter()
+    seen_legacy = Counter()
+    cohort = root / COHORT_LOWER
+    cohort_forms = bound_forms(cohort.read_text()) if cohort.is_file() else {}
     for path in files:
         rel = path.relative_to(root).as_posix()
         if "/tests/" in rel or rel.endswith("tests.rs") or "test_support" in rel:
@@ -253,15 +338,40 @@ def problems(root: Path = ROOT) -> tuple[list[str], list[tuple[str, str, str]]]:
         src = _strip_tests(path.read_text(encoding="utf-8"))
         forms = bound_forms(src)
         for loader in loaders(rel, src):
-            want = bound_name(loader)
+            want = FACADE_ALTERNATIVES.get((rel, loader), bound_name(loader))
             if want not in forms:
+                key = (rel, loader)
+                if seen_legacy[key] < legacy[key]:
+                    seen_legacy[key] += 1
+                    continue
                 errors.append(f"{rel}: {loader} has no bound form {want}(…, retained: &RetainedArtifactIdentity)")
                 continue
-            problem = form_problem(loader, forms[want], forms)
+            problem = form_problem(loader, forms[want], forms, rel, cohort_forms=cohort_forms)
             if problem:
                 errors.append(f"{rel}: {want} {problem}")
             listed.append((rel, loader, want))
+    for (rel, loader) in (legacy - seen_legacy):
+        errors.append(f"{rel}: remove obsolete compatibility entry for {loader}")
+    errors.extend(python_problems(root))
     return errors, listed
+
+
+def python_problems(root: Path) -> list[str]:
+    """Check the public semantic consumers registered with the Python artifact protocol."""
+    errors = []
+    for path in sorted((root / "python/antecedent").rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                continue
+            if not any(isinstance(decorator, ast.Call)
+                       and isinstance(decorator.func, ast.Name)
+                       and decorator.func.id == "artifact_consumer"
+                       for decorator in node.decorator_list):
+                continue
+            signatures = (*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs)
+            if not any(parameter.arg == "retained_identity" for parameter in signatures):
+                errors.append(f"{path.relative_to(root)}:{node.lineno}: {node.name} needs retained_identity")
+    return errors
 
 
 def self_test() -> int:
@@ -297,6 +407,15 @@ def self_test() -> int:
     cases = [
         (good, True), (missing, False), (late, False), (unbound, False), (hidden, True),
         (nested, False), (streamed, True),
+        (unbound.replace("    consume(bytes)", "    // bind_retained_artifact(bytes, retained)?;\n"
+                         "    consume(bytes)"), False),
+        (late.replace("let out = consume(bytes);", "let out = another_decoder(bytes);"), False),
+        (unbound.replace("    consume(bytes)", "    if false { bind_retained_artifact(bytes, retained)?; }\n"
+                         "    consume(bytes)"), False),
+        (unbound.replace("    consume(bytes)", "    let _ = bind_retained_artifact(bytes, retained);\n"
+                         "    consume(bytes)"), False),
+        (unbound.replace("    consume(bytes)", "    unverified_expecting(bytes, retained)"), False),
+        (unbound.replace("    consume(bytes)", "    Unverified::load_expecting(bytes, retained, consume)"), False),
     ]
     failed = 0
     for src, ok in cases:
@@ -320,6 +439,8 @@ def main(argv: list[str]) -> int:
         return self_test()
     errors, listed = problems()
     if "--list" in argv:
+        for rel, loader in json.loads((ROOT / FACADE_LEGACY).read_text()):
+            print(f"{rel}: {loader} -> compatibility API; use io::load_retained_artifact")
         for rel, loader, want in listed:
             print(f"{rel}: {loader} -> {want}")
     for error in errors:

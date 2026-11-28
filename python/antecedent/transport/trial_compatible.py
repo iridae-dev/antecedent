@@ -34,7 +34,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .. import _deprecation, _native
+from .. import _deprecation, _native, _retained
 from .._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -421,7 +421,10 @@ def estimate_trial_compatible_discovered_transport(
     identity=(),
 )
 def verify_trial_compatible_transport_estimate(
-    artifact: bytes, *, execution: Execution | None = None
+    artifact: bytes,
+    *,
+    execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> VerifiedTrialEstimate:
     """Replay an exported estimate: the test, every graph decision and every retained grid.
 
@@ -438,6 +441,9 @@ def verify_trial_compatible_transport_estimate(
         CausalTypeError: ``artifact`` is not bytes or an ``ExportedArtifact``.
     """
     artifact = container_bytes(artifact)
+    _retained.admit(
+        artifact, retained_identity, "verify_trial_compatible_transport_estimate", "verify_trial_compatible_transport_estimate"
+    )
     if not isinstance(artifact, (bytes, bytearray)):
         raise CausalTypeError("artifact must be bytes")
     wire = json.loads(
@@ -598,6 +604,7 @@ def verify_trial_compatible_transport_confidence_set_against(
     bootstrap_replicates: int = 200,
     discovery: Mapping[str, Any] | None = None,
     execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> TrialConfidenceSet:
     """Replay a set receipt against the original contract, columns, support, level and seed.
 
@@ -618,12 +625,15 @@ def verify_trial_compatible_transport_confidence_set_against(
     arguments and returns the identical recomputed set through the compiled
     ``DiscoveredClassTransport`` program.
     """
+    receipt = container_bytes(receipt)
+    _retained.admit(
+        receipt, retained_identity, "verify_trial_compatible_transport_confidence_set_against", "verify_trial_compatible_transport_confidence_set_against"
+    )
     _deprecation.direct_path_deprecated(
         "antecedent.transport.trial_compatible."
         "verify_trial_compatible_transport_confidence_set_against",
         "antecedent.transport.trial_compatible.replay_trial_compatible_transport_confidence_set(...)",
     )
-    receipt = container_bytes(receipt)
     if not isinstance(receipt, (bytes, bytearray)):
         raise CausalTypeError("receipt must be bytes")
     lower, upper = _check_support(support_lower, support_upper)

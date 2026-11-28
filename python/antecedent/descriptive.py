@@ -51,6 +51,7 @@ from typing import TYPE_CHECKING, Any, Literal, NoReturn
 
 from antecedent import _reason_details
 
+from . import _retained
 from ._artifact_protocol import (
     ExportedArtifact,
     artifact_consumer,
@@ -472,7 +473,11 @@ def _arm_stats(name: str, value: object) -> ArmSummary:
     replayable=True,
 )
 def replay_descriptive_comparison(
-    artifact: bytes | str, *, expected_identity: str | None = None
+    artifact: bytes | str,
+    *,
+    expected_identity: str | None = None,
+
+    retained_identity: str | None = None,
 ) -> DescriptiveComparison:
     """Re-derive an exported comparison from its stored arm sufficient statistics.
 
@@ -485,6 +490,10 @@ def replay_descriptive_comparison(
         container_bytes(artifact)
         if isinstance(artifact, (bytes, bytearray, memoryview, ExportedArtifact))
         else artifact
+    )
+    _retained.admit(
+        artifact, retained_identity, "replay_descriptive_comparison", "replay_descriptive_comparison",
+        bound=expected_identity is not None,
     )
     try:
         body = json.loads(artifact)

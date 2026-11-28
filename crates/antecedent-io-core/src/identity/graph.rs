@@ -101,17 +101,28 @@ impl GraphIdentityWire {
     /// the position-derived [`PosteriorAtomIdentityWire::execution_key`] is
     /// cleared, so reordering atoms or renumbering cache keys preserves
     /// identity while any graph or weight change moves it.
+    ///
+    /// # Panics
+    /// If an atom cannot be serialized. Fallible callers can use [Self::try_premises].
     #[must_use]
     pub fn premises(&self) -> Self {
-        match self {
+        self.try_premises().expect("graph posterior atom serialization failed")
+    }
+
+    /// Canonical scientific premises, with serialization failures reported to the caller.
+    ///
+    /// # Errors
+    /// Returns the CBOR encoding error if an atom cannot be serialized.
+    pub fn try_premises(&self) -> Result<Self, IoError> {
+        Ok(match self {
             Self::GraphPosterior { graph_class, n_atoms, atoms } => {
                 let mut keyed: Vec<(Vec<u8>, PosteriorAtomIdentityWire)> = atoms
                     .iter()
                     .map(|atom| {
                         let atom = PosteriorAtomIdentityWire { execution_key: 0, ..atom.clone() };
-                        (to_cbor(&atom).unwrap_or_default(), atom)
+                        Ok((to_cbor(&atom)?, atom))
                     })
-                    .collect();
+                    .collect::<Result<_, IoError>>()?;
                 keyed.sort_by(|left, right| left.0.cmp(&right.0));
                 Self::GraphPosterior {
                     graph_class: graph_class.clone(),
@@ -120,7 +131,7 @@ impl GraphIdentityWire {
                 }
             }
             other => other.clone(),
-        }
+        })
     }
 }
 

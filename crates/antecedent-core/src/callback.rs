@@ -40,6 +40,9 @@ pub enum CallbackOutput {
     },
     /// Exactly these levels (sorted, unique, finite); a categorical or binary result.
     Levels(Arc<[f64]>),
+    /// The level spelling carried by a released recovery record.
+    #[doc(hidden)]
+    ReleasedLevels(Arc<[f64]>),
 }
 
 impl CanonicalEncode for CallbackOutput {
@@ -52,21 +55,48 @@ impl CanonicalEncode for CallbackOutput {
                 writer.word(2).real(*lower).real(*upper);
             }
             Self::Levels(levels) => {
-                writer.word(3);
-                writer.reals(levels);
+                let levels = canonical_levels(levels);
+                // Level sets containing zero use the numeric equality encoding.
+                writer.word(if levels.contains(&0.0) { 4 } else { 3 }).reals(&levels);
+            }
+            Self::ReleasedLevels(levels) => {
+                writer.word(3).reals(levels);
             }
         }
     }
+}
+
+fn canonical_levels(levels: &[f64]) -> std::borrow::Cow<'_, [f64]> {
+    if levels.windows(2).all(|pair| pair[0] < pair[1])
+        && !levels.iter().any(|value| value.to_bits() == (-0.0_f64).to_bits())
+    {
+        return std::borrow::Cow::Borrowed(levels);
+    }
+    let mut canonical: Vec<_> =
+        levels.iter().map(|&value| if value == 0.0 { 0.0 } else { value }).collect();
+    canonical.sort_by(f64::total_cmp);
+    canonical.dedup();
+    std::borrow::Cow::Owned(canonical)
 }
 
 impl CallbackOutput {
     /// Levels, sorted and de-duplicated.
     #[must_use]
     pub fn levels(levels: impl IntoIterator<Item = f64>) -> Self {
-        let mut levels: Vec<f64> = levels.into_iter().collect();
-        levels.sort_by(f64::total_cmp);
-        levels.dedup();
-        Self::Levels(levels.into())
+        let levels: Vec<f64> = levels.into_iter().collect();
+        match canonical_levels(&levels) {
+            std::borrow::Cow::Borrowed(_) => Self::Levels(levels.into()),
+            std::borrow::Cow::Owned(canonical) => Self::Levels(canonical.into()),
+        }
+    }
+
+    /// The declared levels, when the output is categorical.
+    #[must_use]
+    pub fn level_values(&self) -> Option<&[f64]> {
+        match self {
+            Self::Levels(levels) | Self::ReleasedLevels(levels) => Some(levels),
+            _ => None,
+        }
     }
 
     /// Whether the declaration itself is well formed.
@@ -77,7 +107,9 @@ impl CallbackOutput {
             Self::Range { lower, upper } => {
                 lower.is_finite() && upper.is_finite() && lower <= upper
             }
-            Self::Levels(levels) => !levels.is_empty() && levels.iter().all(|l| l.is_finite()),
+            Self::Levels(levels) | Self::ReleasedLevels(levels) => {
+                !levels.is_empty() && levels.iter().all(|l| l.is_finite())
+            }
         }
     }
 
@@ -94,7 +126,9 @@ impl CallbackOutput {
         let outside = match self {
             Self::Real => None,
             Self::Range { lower, upper } => output.iter().position(|v| v < lower || v > upper),
-            Self::Levels(levels) => output.iter().position(|v| !levels.contains(v)),
+            Self::Levels(levels) | Self::ReleasedLevels(levels) => {
+                output.iter().position(|v| !levels.contains(v))
+            }
         };
         match outside {
             Some(row) => Err(CallbackError::OutsideSupport {
@@ -112,7 +146,7 @@ impl fmt::Display for CallbackOutput {
         match self {
             Self::Real => f.write_str("real"),
             Self::Range { lower, upper } => write!(f, "range [{lower}, {upper}]"),
-            Self::Levels(levels) => write!(f, "levels {levels:?}"),
+            Self::Levels(levels) | Self::ReleasedLevels(levels) => write!(f, "levels {levels:?}"),
         }
     }
 }
@@ -287,7 +321,13 @@ impl RecoveryRecord {
         if found.inputs != self.inputs {
             return Err(mismatch("inputs"));
         }
-        if found.output != self.output {
+        let same_output = match (found.output.level_values(), self.output.level_values()) {
+            (Some(supplied), Some(retained)) => {
+                canonical_levels(supplied) == canonical_levels(retained)
+            }
+            _ => found.output == self.output,
+        };
+        if !same_output {
             return Err(mismatch("output"));
         }
         if found.dependencies != self.dependencies {

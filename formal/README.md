@@ -25,18 +25,35 @@ cd formal/kani && cargo kani                 # Kani 0.68.0
 cd formal/adversarial && cargo test
 ```
 
-After changing a covered Rust item, a proof or a pin, rerun the record's checks and
-rebind it. `AENEAS_DIR` is an unpacked Aeneas release at the pinned version:
+After committing a covered Rust, proof or tool change, earn a fresh pass from a clean checkout. `AENEAS_DIR` is an unpacked Aeneas release at the pinned version:
 
 ```bash
 AENEAS_DIR=/path/to/aeneas python3 scripts/assurance.py run
 python3 scripts/assurance.py check
 ```
 
-The full adversarial campaign, including every deliberate defect:
+The verifier compares the committed pass against the shared evidence store. Proof
+passes bind the record's scope and assumptions, the Lean source and lockfiles, and
+conservative Rust source trees for implementation checks. The earning run checks
+the elaborated axioms of each named theorem and compares regenerated translations
+with the committed files. An owed pass means a fresh earning run is required.
+
+Each assurance record describes the scope of its claims. For example:
+
+| Operation | Evidence and assumptions |
+| --- | --- |
+| Claim standing transition kernels | Production Rust translated by Charon and Aeneas, with equality theorems against the Lean specification. |
+| Framing sorts | Charon treats the two Rust sorts as opaque. Hand-written Lean models assume that Rust sorts by the declared byte and integer orders. |
+| Declaration-order encoders | Lean proves the model. The correspondence with `write_ids` and `TransportIdentity::encode` is hand-reviewed and exercised by the generated production cases. |
+| Graph identity helpers | Kani checks the production helpers on three distinct static variable labels below four, with native exhaustive tests for wire assembly. |
+
+The full adversarial campaign, including every deliberate defect, earns a separate
+pass. It builds the extension using the interpreter in `formal/python-version`
+and executes mutations inside a disposable checkout.
 
 ```bash
 AENEAS_DIR=/path/to/aeneas python3 scripts/adversarial.py run --mutations
+python3 scripts/adversarial.py check --receipt
 ```
 
 ## Operation records
@@ -71,3 +88,15 @@ log). A standard-library call with no Aeneas model goes in its own function, tra
 opaque (`--opaque`) and modelled by hand in `Extracted/<Kernel>/FunsExternal.lean`, which
 `extract.sh` keeps across retranslation; the model is a trusted item of the record.
 `EXTRACT_ONLY=<Kernel>` retranslates one kernel.
+
+## Retained artifact admission
+
+Rust callers can use `antecedent::io::load_retained_artifact` with a facade decoder and
+the independently saved identity of the original bytes. The binding refusal and the
+decoder's refusal have separate variants. The loader's semantic expectations still
+apply. The facade compatibility inventory lists older direct entry points that accept
+bytes without this binding. The scanner checks additions against that inventory.
+
+The Python semantic consumers take `retained_identity=` for the original container.
+A claim, program, or result expectation continues to be checked separately. Retain the
+container identity when the artifact is produced or first stored.

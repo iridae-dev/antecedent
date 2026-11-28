@@ -26,8 +26,7 @@ change to any of them makes the record stale until its checks run again.
 `check` reads files only. `run` needs `lake` (formal/lean-toolchain), `cargo kani` at the
 version in `formal/toolchain.toml`, and, for a `verified_implementation`, `AENEAS_DIR`
 pointing to the pinned Aeneas release: it retranslates the Rust and fails if the committed
-translation differs. CI rebuilds every proof and reruns every harness (the `proofs` and
-`kani` jobs) and runs `check` in the static gate.
+translation differs. The legacy CI proof jobs stay in place until the proof receipts have been earned.
 """
 
 from __future__ import annotations
@@ -41,6 +40,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import formal_receipts
 import identity_sites
 import rust_items
 import standing_sites
@@ -75,7 +75,7 @@ RECORD_KEYS = {"id", "proposition", "scope", "trusted", "limitations", "operatio
 RESULT_KEYS = {"inputs_digest", "checked_commit"}
 # Statements that end a proof without proving it, or assume what should be proved.
 UNPROVED = re.compile(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s", re.MULTILINE)
-LEAN_COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.DOTALL)
+LEAN_LEXEME = re.compile(r'/\-|\-/|--|"|\\.|\n')
 
 
 class Problem(Exception):
@@ -98,7 +98,35 @@ def _read(root: Path, rel: str) -> str:
 
 
 def _lean_code(text: str) -> str:
-    return LEAN_COMMENT.sub(" ", text)
+    # Preserve offsets and lines for diagnostics. Block comments nest in Lean.
+    output = []
+    depth = 0
+    in_string = False
+    line_comment = False
+    start = 0
+    for match in LEAN_LEXEME.finditer(text):
+        hidden = depth or in_string or line_comment
+        segment = text[start:match.start()]
+        output.append(" " * len(segment) if hidden else segment)
+        token = match.group()
+        if line_comment:
+            line_comment = token != "\n"
+        elif in_string:
+            in_string = token != '"'
+        elif depth:
+            depth += (token == "/-") - (token == "-/")
+        elif token == '"':
+            in_string = True
+        elif token == "--":
+            line_comment = True
+        elif token == "/-":
+            depth = 1
+        output.append(" " * len(token) if token != "\n"
+                      and (hidden or depth or in_string or line_comment) else token)
+        start = match.end()
+    rest = text[start:]
+    output.append(" " * len(rest) if depth or in_string or line_comment else rest)
+    return "".join(output)
 
 
 def check_files(check: dict) -> list[str]:
@@ -145,7 +173,7 @@ def _theorem_declared(text: str, name: str) -> bool:
     return any((f"{ns}.{d}" if ns else d) == name for ns in namespaces for d in declared)
 
 
-def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
+def validate(root: Path, data: dict, toolchain: dict, *, legacy: bool = True) -> list[str]:
     errors: list[str] = []
     seen: set[str] = set()
     records = data.get("records", [])
@@ -202,6 +230,13 @@ def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
                         errors.append(f"{rid}: theorem {name} is not declared in {check.get('files')}")
                 if not check.get("theorems"):
                     errors.append(f"{rid}: a {kind} names its theorems")
+        if not legacy:
+            if kinds_known:
+                try:
+                    inputs_digest(root, record)
+                except Problem as problem:
+                    errors.append(f"{rid}: {problem}")
+            continue
         result = record["result"]
         if set(result) != RESULT_KEYS:
             errors.append(f"{rid}: result fields must be exactly {sorted(RESULT_KEYS)}")
@@ -239,8 +274,11 @@ def validate(root: Path, data: dict, toolchain: dict) -> list[str]:
     return errors
 
 
-def check(root: Path = REPO_ROOT) -> int:
-    errors = validate(root, load_toml(root / RECORDS), load_toml(root / TOOLCHAIN))
+def check(root: Path = REPO_ROOT, *, legacy: bool = False) -> int:
+    data = load_toml(root / RECORDS)
+    errors = validate(root, data, load_toml(root / TOOLCHAIN), legacy=legacy)
+    if not errors and not legacy:
+        errors += formal_receipts.check(root, data["records"])
     # The identity-site inventory the identity records cite must resolve against the code.
     errors += [f"identity sites: {e}" for e in identity_sites.validate(root, *identity_sites._load(root))]
     # So must the standing-site inventory the standing records cite.
@@ -252,118 +290,162 @@ def check(root: Path = REPO_ROOT) -> int:
     return 1 if errors else 0
 
 
-def _run(cmd: list[str], cwd: Path, env: dict | None = None) -> None:
-    print("+", " ".join(cmd), f"(in {cwd.relative_to(REPO_ROOT) if cwd != REPO_ROOT else '.'})", flush=True)
-    subprocess.run(cmd, cwd=cwd, check=True, env=env)
+def _invoke(command: list[str], cwd: Path) -> str:
+    print("+", " ".join(command), flush=True)
+    result = subprocess.run(command, cwd=cwd, env=formal_receipts.clean_environment(),
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if result.returncode:
+        print(result.stdout, file=sys.stderr)
+        result.check_returncode()
+    return result.stdout
+
+
+def _translation(directory: Path) -> dict[str, bytes]:
+    return {p.relative_to(directory).as_posix(): p.read_bytes()
+            for p in directory.rglob("*") if p.is_file()}
+
+
+def _audit_axioms(package: Path, module: str, theorems: set[str]) -> None:
+    from tempfile import NamedTemporaryFile
+
+    allowed = {"propext", "Classical.choice", "Quot.sound"}
+    with NamedTemporaryFile(mode="w", dir=package, suffix=".lean", encoding="utf-8") as audit:
+        audit.write(f"import {module}\nset_option warningAsError true\n")
+        for theorem in sorted(theorems):
+            if not re.fullmatch(r"[A-Za-z_][A-Za-z_0-9.']*", theorem):
+                raise ValueError(f"unsupported theorem name {theorem!r}")
+            audit.write(f"#print axioms {theorem}\n")
+        audit.flush()
+        output = _invoke(["lake", "env", "lean", Path(audit.name).name], package)
+    reports = re.finditer(
+        r"^\s*'([^'\n]+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",
+        output, re.MULTILINE,
+    )
+    results = {theorem: {name.strip() for name in axioms.split(",")} if axioms else set()
+               for theorem, axioms in (report.groups() for report in reports)}
+    for theorem in sorted(theorems):
+        if theorem not in results:
+            raise ValueError(f"no elaborated axiom report for {theorem}")
+        extra = results[theorem] - allowed
+        if extra:
+            raise ValueError(f"{theorem}: unapproved axioms {sorted(extra)}")
+
+
+def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
+    import hashlib
+    import shutil
+
+    checks = [check for record in records for check in record["checks"]]
+    execution = {}
+    for kind, relative, module in (
+        ("machine_checked_proof", "formal", "Antecedent"),
+        ("verified_implementation", "formal/rust", "AntecedentRust"),
+    ):
+        selected = [check for check in checks if check["kind"] == kind]
+        if not selected:
+            continue
+        package = source / relative
+        version = _invoke(["lake", "env", "lean", "--version"], package).strip()
+        if f"version {toolchain['lean'].split(':v')[-1]}," not in version:
+            raise ValueError(f"unexpected Lean toolchain: {version}")
+        if kind == "verified_implementation":
+            aeneas = os.environ.get("AENEAS_DIR")
+            if not aeneas or not Path(aeneas).is_absolute():
+                raise ValueError("set AENEAS_DIR to the absolute path of the pinned Aeneas release")
+            directory = package / "AntecedentRust/Extracted"
+            expected = _translation(directory)
+            release = _invoke([str(Path(aeneas) / "aeneas"), "-version"], source).strip()
+            if release != f"aeneas {toolchain['aeneas']}":
+                raise ValueError(f"unexpected Aeneas toolchain: {release}")
+            shutil.rmtree(directory)
+            relative_model = "Framing/FunsExternal.lean"
+            model = directory / relative_model
+            model.parent.mkdir(parents=True, exist_ok=True)
+            model.write_bytes(expected[relative_model])
+            _invoke(["bash", "formal/rust/extract.sh"], source)
+            actual = _translation(directory)
+            differences = sorted(path for path in expected.keys() | actual.keys()
+                                 if expected.get(path) != actual.get(path))
+            if differences:
+                raise ValueError(f"translation differs from committed output: {differences}")
+            binaries = ("aeneas", "charon", "charon-driver")
+            version += " " + " ".join(
+                f"{name}:{hashlib.sha256((Path(aeneas) / name).read_bytes()).hexdigest()}"
+                for name in binaries)
+            _invoke(["lake", "exe", "cache", "get"], package)
+        _invoke(["lake", "build"], package)
+        _audit_axioms(package, module, {name for check in selected for name in check["theorems"]})
+        execution[formal_receipts.TOOLS[kind]] = version
+    harnesses = sorted({harness["name"] for check in checks
+                        for harness in check.get("harnesses", [])})
+    if harnesses:
+        package = source / "formal/kani"
+        version = _invoke(["cargo", "kani", "--version"], package).strip()
+        if f"Kani Rust Verifier {toolchain['kani']}" not in version:
+            raise ValueError(f"unexpected Kani toolchain: {version}")
+        for harness in harnesses:
+            _invoke(["cargo", "kani", "--harness", harness], package)
+        execution["kani"] = version
+    return execution
 
 
 def run(ids: list[str], root: Path = REPO_ROOT) -> int:
-    data = load_toml(root / RECORDS)
-    toolchain = load_toml(root / TOOLCHAIN)
-    chosen = [r for r in data["records"] if not ids or r["id"] in ids]
-    unknown = set(ids) - {r["id"] for r in chosen}
-    if unknown:
-        print(f"assurance: unknown record(s) {sorted(unknown)}", file=sys.stderr)
-        return 2
-    version = subprocess.run(["cargo", "kani", "--version"], capture_output=True, text=True).stdout
-    if any(c["kind"] == "bounded_model_check" for r in chosen for c in r["checks"]) and \
-            f"Kani Rust Verifier {toolchain['kani']}" not in version:
-        print(f"assurance: cargo kani is not {toolchain['kani']}: {version.strip()}", file=sys.stderr)
-        return 2
-    built: set[str] = set()
-    for record in chosen:
-        for check in record["checks"]:
-            kind = check["kind"]
-            if kind == "verified_implementation" and "extract" not in built:
-                if not os.environ.get("AENEAS_DIR"):
-                    print("assurance: set AENEAS_DIR to the pinned Aeneas release", file=sys.stderr)
-                    return 2
-                _run(["bash", "formal/rust/extract.sh"], root)
-                _run(["git", "diff", "--exit-code", "--", "formal/rust/AntecedentRust/Extracted"], root)
-                built.add("extract")
-            package = {"machine_checked_proof": "formal", "verified_implementation": "formal/rust"}.get(kind)
-            if package and package not in built:
-                _run(["lake", "build"], root / package)
-                built.add(package)
-            if kind == "bounded_model_check":
-                for harness in check["harnesses"]:
-                    _run(["cargo", "kani", "--harness", harness["name"]], root / "formal/kani")
-    head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True,
-                          check=True).stdout.strip()
-    text = (root / RECORDS).read_text(encoding="utf-8")
-    for record in chosen:
-        digest = inputs_digest(root, record)
-        block = re.compile(
-            rf'(id = "{re.escape(record["id"])}".*?\[records\.result\]\s*'
-            r'inputs_digest = ")[0-9a-f]*("\s*checked_commit = ")[0-9a-f]*(")',
-            re.S,
-        )
-        text, count = block.subn(rf"\g<1>{digest}\g<2>{head}\g<3>", text, count=1)
-        if count != 1:
-            print(f"assurance: could not rebind {record['id']}", file=sys.stderr)
-            return 1
-    (root / RECORDS).write_text(text, encoding="utf-8")
-    print(f"assurance: {len(chosen)} record(s) checked at {head[:12]} and rebound")
+    try:
+        with formal_receipts.committed_source(root) as (source, head):
+            data = load_toml(source / RECORDS)
+            toolchain = load_toml(source / TOOLCHAIN)
+            chosen = [record for record in data["records"] if not ids or record["id"] in ids]
+            unknown = set(ids) - {record["id"] for record in chosen}
+            if unknown:
+                raise ValueError(f"unknown assurance records {sorted(unknown)}")
+            if errors := validate(source, data, toolchain, legacy=False):
+                raise ValueError("\n".join(errors))
+            checker = formal_receipts.evidence.Checker(source)
+            receipts = [formal_receipts.manifest(record, head, {}, checker) for record in chosen]
+            execution = _earn(source, chosen, toolchain)
+            for record, receipt in zip(chosen, receipts, strict=True):
+                receipt["formal_execution"] = {
+                    formal_receipts.TOOLS[check["kind"]]: execution[formal_receipts.TOOLS[check["kind"]]]
+                    for check in record["checks"]
+                }
+        formal_receipts.publish(root, receipts)
+    except (OSError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"assurance: {error}", file=sys.stderr)
+        return 1
+    print(f"assurance: {len(receipts)} evidence pass(es) earned at {head[:12]}")
     return 0
 
 
 def self_test(root: Path = REPO_ROOT) -> int:
-    """Deliberately broken inputs must each be rejected."""
+    """Deliberately broken declarations must each be rejected."""
     data = load_toml(root / RECORDS)
     toolchain = load_toml(root / TOOLCHAIN)
-    if validate(root, data, toolchain):
-        print("assurance self-test: the committed records do not pass", file=sys.stderr)
+    if errors := validate(root, data, toolchain, legacy=False):
+        print("\n".join(errors), file=sys.stderr)
         return 1
-    first = data["records"][0]
 
-    def broken(fn) -> dict:
-        d = copy.deepcopy(data)
-        fn(d["records"][0])
-        return d
-
-    rust_check = next(c for r in data["records"] for c in r["checks"] if c.get("rust_items"))
-    rust_file = rust_check["rust_items"][0]["file"]
-    rust_item = rust_check["rust_items"][0]["items"][0]
-    original = (root / rust_file).read_text(encoding="utf-8")
-    cases: list[tuple[str, object]] = [
-        ("unknown check kind", broken(lambda r: r["checks"][0].update(kind="verified"))),
-        ("theorem not declared", broken(lambda r: r["checks"][0]["theorems"].append("Antecedent.Missing.no_such"))),
-        ("no operations", broken(lambda r: r.update(operations=[]))),
-        ("nothing trusted", broken(lambda r: r.update(trusted=[]))),
-        ("stale digest", broken(lambda r: r["result"].update(inputs_digest="0" * 64))),
-    ]
-    failures = 0
-    for name, d in cases:
-        if not validate(root, d, toolchain):
+    mutations = {
+        "unknown check kind": lambda r: r["checks"][0].update(kind="verified"),
+        "theorem not declared": lambda r: r["checks"][0]["theorems"].append(
+            "Antecedent.Missing.no_such"),
+        "no operations": lambda r: r.update(operations=[]),
+        "nothing trusted": lambda r: r.update(trusted=[]),
+    }
+    for name, mutate in mutations.items():
+        broken = copy.deepcopy(data)
+        mutate(broken["records"][0])
+        if not validate(root, broken, toolchain, legacy=False):
             print(f"assurance self-test: {name} was accepted", file=sys.stderr)
-            failures += 1
-    # A token change to a covered Rust item stales every record that binds it.
-    item_kind, name = rust_item.rsplit("/", 1)[-1].split("#", 1)[0].split(":", 1)
-    mutated = re.sub(rf"\b{item_kind} {re.escape(name)}\b", f"{item_kind} {name}Changed", original, count=1)
-    try:
-        (root / rust_file).write_text(mutated, encoding="utf-8")
-        if mutated == original or not validate(root, data, toolchain):
-            print("assurance self-test: a changed covered Rust item kept its record current", file=sys.stderr)
-            failures += 1
-    finally:
-        (root / rust_file).write_text(original, encoding="utf-8")
-    # A sorry in a proof source is rejected.
-    lean = root / first["checks"][0]["files"][0]
-    lean_text = lean.read_text(encoding="utf-8")
-    try:
-        lean.write_text(lean_text + "\ntheorem selftest_unproved : False := by sorry\n", encoding="utf-8")
-        if not validate(root, data, toolchain):
-            print("assurance self-test: sorry was accepted", file=sys.stderr)
-            failures += 1
-    finally:
-        lean.write_text(lean_text, encoding="utf-8")
-    print(f"assurance self-test: {len(cases) + 2 - failures}/{len(cases) + 2} broken inputs rejected")
-    return 1 if failures else 0
+            return 1
+    print(f"assurance self-test: {len(mutations)} broken declarations rejected")
+    return 0
 
 
 def main(argv: list[str]) -> int:
-    if argv[:1] == ["check"]:
+    if argv == ["check"]:
         return check()
+    if argv == ["check", "--legacy"]:
+        return check(legacy=True)
     if argv[:1] == ["run"]:
         return run(argv[1:])
     if argv[:1] == ["--self-test"]:

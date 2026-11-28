@@ -79,7 +79,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
-from .. import _deprecation, _native
+from .. import _deprecation, _native, _retained
 from .._artifact_protocol import ExportedArtifact, artifact_consumer, container_bytes
 from .._refusal import raise_refusal
 from .._scientific import ScientificResult
@@ -853,7 +853,10 @@ def _estimate_of(
     identity=(),
 )
 def verify_discovered_transport_estimate(
-    artifact: bytes, *, execution: Execution | None = None
+    artifact: bytes,
+    *,
+    execution: Execution | None = None,
+    retained_identity: str | None = None,
 ) -> VerifiedEstimate:
     """Replay an exported estimate and return the answer it recomputes.
 
@@ -870,6 +873,9 @@ def verify_discovered_transport_estimate(
         CausalTypeError: ``artifact`` is not bytes or an ``ExportedArtifact``.
     """
     artifact = container_bytes(artifact)
+    _retained.admit(
+        artifact, retained_identity, "verify_discovered_transport_estimate", "verify_discovered_transport_estimate"
+    )
     if not isinstance(artifact, (bytes, bytearray)):
         raise CausalTypeError("artifact must be bytes")
     wire = json.loads(
