@@ -20,6 +20,7 @@
       "role": "assertion_source",
       "path": "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs",
       "items": [
+        "fn assert_curve_owner",
         "fn assert_curve_reports",
         "fn bayesian",
         "fn chain_mask",
@@ -30,6 +31,7 @@
         "fn dag_posterior",
         "fn dbn_posterior",
         "fn fixture",
+        "fn fixed_structure",
         "fn lag_bit",
         "fn lag_graph",
         "fn lag_panel",
@@ -57,7 +59,7 @@
         "impl Stream",
         "struct Stream"
       ],
-      "sha256": "e202ed88c7b0fc68ad38ec93aeaab98d03e076a11a5b7f4b59a32ca48bfdff99"
+      "sha256": "a725ec5b84d6bea6bdab2d226583509775d0e95d5cca82e196ed4f1da0123f95"
     }
   ],
   "fixture_payload_sha256": "396984a203f68c599b6cc3c3056fcc582d06ac80ffb3a5813053f2e99081f4b3"
