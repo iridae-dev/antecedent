@@ -1082,6 +1082,10 @@ impl StandaloneCompositionLoweredParts {
             ProgramCell::SampledTemporalPathTransport | ProgramCell::ContinuousChainTransport => {
                 ProgramCell::TemporalPathTransport
             }
+            ProgramCell::AssessedBridgeRobustDecision
+            | ProgramCell::AssessedBridgePosteriorDecision => {
+                ProgramCell::AssessedBridgeTransportDecision
+            }
             _ => cell,
         };
         let identity = encode_invariant(

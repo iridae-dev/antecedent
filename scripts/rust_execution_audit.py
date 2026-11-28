@@ -314,6 +314,9 @@ def _forward(body: str) -> str | None:
 
 
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
+    from rust_execution_bridge_children import classify_bridge_children
+    from rust_execution_bridge_transport import classify_bridge_transport
+    from rust_execution_choice_lifecycle import classify_choice_lifecycle
     from rust_execution_composition import classify_composition
     from rust_execution_consumers import classify_consumer
     from rust_execution_cyclic import classify_cyclic
@@ -361,6 +364,15 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if prepared := classify_prepared_families(root, fn, definition, body):
             found[key] = prepared
+            continue
+        if bridge := classify_bridge_transport(root, fn, definition, body):
+            found[key] = bridge
+            continue
+        if bridge_children := classify_bridge_children(root, fn, definition, body):
+            found[key] = bridge_children
+            continue
+        if choice := classify_choice_lifecycle(root, fn, definition, body):
+            found[key] = choice
             continue
         if transport := classify_temporal_transport(root, fn, definition, body):
             found[key] = transport

@@ -1246,6 +1246,15 @@
   "transport.bridge_decision": [
    "transport.bridge_decision"
   ],
+  "transport.bridge_decision.assessed": [
+   "transport.bridge_decision.assessed"
+  ],
+  "transport.bridge_decision.posterior": [
+   "transport.bridge_decision.posterior"
+  ],
+  "transport.bridge_decision.robust": [
+   "transport.bridge_decision.robust"
+  ],
   "transport.bridge_premise_assessment": [
    "transport.bridge_premise_assessment"
   ],
@@ -14507,15 +14516,47 @@
   },
   {
    "deviations": [
-    "The decision is conditional on the declared transport premise: the premise is stated, bound to the program identity and reported, never estimated or discharged by this route, and no population outcome risk or decision reliability is measured (calibration is reported as not_measured).",
-    "The transported law is the source draws with the bridged column replaced row for row by the declared mapping; a trial-level line adds the Student-t coefficient draws of its least-squares fit and an affine map adds only the spread it declares, so the spread of the result is an uncalibrated spread, never an interval.",
-    "The assessed variant requires the premise assessment to match the bridge's own trial mapping and premise exactly; a failed equivalence screen stays visible and does not change the premise the decision uses.",
-    "The robust variant shifts every mapped row across the simultaneous discrepancy envelope of the assessment and scores a maximin decision on the enclosed rows; the envelope is an unmeasured Gaussian Wald band, so the bounds carry no coverage claim.",
-    "The target-posterior variant draws an independent normal target-line posterior under a declared reference-variance prior from the independent target trials, and transfers the source innovation; its cross-trial independence and positivity premises are declared inputs, and reliability of the action choice is not measured.",
-    "A predictive terminal bridge only: mean, posterior and identified-set values are refused here, and the support of the mapping is the validated surrogate range of the trial-level fit."
+    "The decision is conditional on the declared transport premise, which is bound to the program identity and reported. Calibration is reported as not_measured.",
+    "The transported law replaces the bridged source column row for row using the declared mapping. A fitted trial-level line incorporates its Student-t coefficient draws. The result reports uncalibrated spread.",
+    "The decision requires a predictive terminal bridge. A fitted trial-level mapping is restricted to its validated surrogate range."
    ],
-   "digest": "409fbbe9dcf6078dc3595de3ded2834cdc396a9f2841ce5493e813abf35c802c",
+   "digest": "61a53ebb86354ed4aaea89df7ddd7a6855c62b095a657af1ffe5830d82b0e739",
    "id": "transport.bridge_decision",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The compiler requires the assessment to match the decision's bridge mapping and declared premise. It reports the equivalence screen alongside the decision under the original premise, including when the screen fails.",
+    "Action utilities use the transported source law. The matched assessment supplies the target-minus-source discrepancy diagnostic.",
+    "Calibration of the decision is reported as not_measured."
+   ],
+   "digest": "06087d9cdd641ee4c6f01d44ab77a9091182b08d5959a5e9edbff67e8f5c4bc0",
+   "id": "transport.bridge_decision.assessed",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The prior is proportional to inverse residual variance. Target coefficients and variance are drawn from the normal linear model posterior fitted to the independent target trial sample.",
+    "The target line is combined with the transferred source innovation under the declared independence premise. The scoring law uses the predictive rows with positive mass and retains their relative order.",
+    "The action verdict uses expected regret under the declared model. Decision calibration is reported as not_measured."
+   ],
+   "digest": "505c7b2dd530a12c50525de954801b42eb15abfbc2cc5de3b7279fcdf6787d7a",
+   "id": "transport.bridge_decision.posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The lowest lower and highest upper discrepancy bounds from the declared assessment grid define the shifts of the transported draws. The robust decision scores the declared utility across the evaluated shift scenarios and chooses the action with the largest minimum utility.",
+    "The Gaussian Wald discrepancy envelope is model-conditional. Calibration of the utility bounds is reported as not_measured."
+   ],
+   "digest": "7b2a4f3fdb3686bb3f1ddb84cbe5bb13567f400765032ee8f185e9b895900a53",
+   "id": "transport.bridge_decision.robust",
    "review": "none",
    "scope_limits": [],
    "sources": []

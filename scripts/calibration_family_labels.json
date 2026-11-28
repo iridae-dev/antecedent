@@ -591,6 +591,24 @@
       "review": "Caller-declared functional labels from fixed nominal/boundary test configurations."
     },
     {
+      "path": "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs",
+      "sha256": "0a1a885947f750ac9d22118fa894291c3eef57d9c80e405a95dcfa07148095fc",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 351,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: ASSAY, dgp: \"independent_fixed_grid_gaussian_trials\", interval: \"none\" },\n        0.95,"
+        },
+        {
+          "line": 437,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: AFFINE_ASSAY,\n            dgp: \"symmetric_source_law_affine_target\",\n            interval: \"none\",\n        },\n        0.99,"
+        }
+      ],
+      "review": "Two fixed decision performance studies, with one declared non-interval product and one rate target each. The posterior study alternates two planted target intercepts and independently samples Gaussian trial observations on a fixed grid. It compares the published expected-regret choice to the analytic optimum under the planted target line and transferred source innovation. The affine study alternates two separated intercept ranges and scores the native transported utility and selected action against the exact moments of the fixed source law. Each study uses its own fixed seed domains, source declaration and typed owner."
+    },
+    {
       "path": "crates/antecedent/tests/batch_retarget_calibration.rs",
       "sha256": "63b476ad6ae0039443526597f6b0842741fb81fa0235e75586b1521ea57bd904",
       "labelled_calls": [],

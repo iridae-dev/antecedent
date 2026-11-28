@@ -182,6 +182,12 @@ pub(crate) const TRANSPORT_ASSUMPTION_RANGE: UnitId = UnitId::new("transport.ass
 pub(crate) const TRANSPORT_AUGMENTED_RESPONSE_GRID: UnitId =
     UnitId::new("transport.augmented_response_grid");
 pub(crate) const TRANSPORT_BRIDGE_DECISION: UnitId = UnitId::new("transport.bridge_decision");
+pub(crate) const TRANSPORT_BRIDGE_DECISION_ASSESSED: UnitId =
+    UnitId::new("transport.bridge_decision.assessed");
+pub(crate) const TRANSPORT_BRIDGE_DECISION_POSTERIOR: UnitId =
+    UnitId::new("transport.bridge_decision.posterior");
+pub(crate) const TRANSPORT_BRIDGE_DECISION_ROBUST: UnitId =
+    UnitId::new("transport.bridge_decision.robust");
 pub(crate) const TRANSPORT_BRIDGE_PREMISE_ASSESSMENT: UnitId =
     UnitId::new("transport.bridge_premise_assessment");
 pub(crate) const TRANSPORT_CLASSICAL_IDENTIFICATION: UnitId =
@@ -410,9 +416,10 @@ pub(crate) fn unit_of(route: &str) -> Option<UnitId> {
         "AdmgConditionalTransportIdentification" => Some(TRANSPORT_ADMG_CONDITIONAL),
         "TransportAssumptionRange" => Some(TRANSPORT_ASSUMPTION_RANGE),
         "TransportResponseGrid" => Some(TRANSPORT_AUGMENTED_RESPONSE_GRID),
-        "AssessedBridgeTransportDecision" | "BridgeTransportDecision" => {
-            Some(TRANSPORT_BRIDGE_DECISION)
-        }
+        "BridgeTransportDecision" => Some(TRANSPORT_BRIDGE_DECISION),
+        "AssessedBridgeTransportDecision" => Some(TRANSPORT_BRIDGE_DECISION_ASSESSED),
+        "AssessedBridgePosteriorDecision" => Some(TRANSPORT_BRIDGE_DECISION_POSTERIOR),
+        "AssessedBridgeRobustDecision" => Some(TRANSPORT_BRIDGE_DECISION_ROBUST),
         "BridgeTransportPremiseAssessment" => Some(TRANSPORT_BRIDGE_PREMISE_ASSESSMENT),
         "ClassicalTransportIdentification" => Some(TRANSPORT_CLASSICAL_IDENTIFICATION),
         "TransportedCohortEffect" => Some(TRANSPORT_COVARIATE_SHIFT_COHORT_EFFECT),

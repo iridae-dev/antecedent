@@ -33796,7 +33796,9 @@ pub variant antecedent::planner::PlanRoute::AdaptivePolicySearch
 pub variant antecedent::planner::PlanRoute::AdaptiveResultInterval
 pub variant antecedent::planner::PlanRoute::AdaptiveTrialTransport
 pub variant antecedent::planner::PlanRoute::AdmgConditionalTransportIdentification
+pub variant antecedent::planner::PlanRoute::AssessedBridgePosteriorDecision
 pub variant antecedent::planner::PlanRoute::AssessedBridgePosteriorNodeDecisionBundleRecomputation
+pub variant antecedent::planner::PlanRoute::AssessedBridgeRobustDecision
 pub variant antecedent::planner::PlanRoute::AssessedBridgeTransportDecision
 pub variant antecedent::planner::PlanRoute::AssociationStatic
 pub variant antecedent::planner::PlanRoute::AssociationTemporal

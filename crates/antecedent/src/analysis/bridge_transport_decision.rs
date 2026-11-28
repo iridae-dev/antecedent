@@ -39,11 +39,12 @@ use super::bridge_transport_premise_assessment::{
 use super::program_handle::{CompiledProgramHandle, gate_program};
 use super::propagation_chain::PropagationChain;
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult,
+    compile_chain_decision_within_program, consume_chain_decision_within_program,
 };
 use super::propagation_chain_robust_decision::{
-    ChainRobustDecisionPlan, ChainRobustDecisionResult, compile_chain_robust_decision,
-    consume_chain_robust_decision,
+    ChainRobustDecisionPlan, ChainRobustDecisionResult,
+    compile_chain_robust_decision_within_program, consume_chain_robust_decision_within_program,
 };
 use super::scientific_bridge::{
     PreparedScientificBridgeDistribution, ScientificBridgeDistributionResult,
@@ -64,6 +65,21 @@ use crate::planner::statistical::{
 const FEATURE: &str = "bridge_transport_decision_v1";
 const MAX_ARTIFACT_BYTES: usize = 80 * 1024 * 1024;
 const ASSESSED_FEATURE: &str = "assessed_bridge_transport_decision_v1";
+
+#[derive(Clone, Copy)]
+enum BridgeReadout {
+    Live,
+    Replay,
+}
+
+impl BridgeReadout {
+    fn calibration(self, plan: &impl CompiledProgramHandle) -> &'static str {
+        match self {
+            Self::Live => plan.unit_calibration(),
+            Self::Replay => crate::support::NOT_MEASURED,
+        }
+    }
+}
 
 /// Refusal of a bridge, coordinate, decision or independent artifact replay.
 #[derive(Debug, thiserror::Error)]
@@ -315,14 +331,31 @@ impl CompiledBridgeTransportDecision {
     ) -> Result<BridgeTransportDecisionResult, BridgeTransportDecisionError> {
         let publication = gate_program(ctx, self)
             .map_err(|refusal| BridgeTransportDecisionError::Invalid(refusal.message()))?;
-        let bridge = self.bridge.derive(&self.source, None, self.seed)?;
+        publication.finish(self.evaluate(ctx, BridgeReadout::Live).map(|(result, _)| result))
+    }
+
+    fn evaluate(
+        &self,
+        ctx: &ExecutionContext,
+        readout: BridgeReadout,
+    ) -> Result<(BridgeTransportDecisionResult, ChainDecisionPlan), BridgeTransportDecisionError>
+    {
+        let bridge =
+            self.bridge.derive_cancellable(&self.source, None, self.seed, &ctx.cancellation)?;
         let draft = Self::chain_draft(&bridge)?;
-        let decision = compile_chain_decision(draft, self.decision.clone(), ctx)?.execute(ctx)?;
-        publication.finish(Ok(BridgeTransportDecisionResult {
-            bridge,
-            decision,
-            lowered_program_identity: self.lowered.identity(),
-        }))
+        let chain = compile_chain_decision_within_program(draft, self.decision.clone(), ctx)?;
+        let decision = match readout {
+            BridgeReadout::Live => chain.execute_for_composition(ctx)?,
+            BridgeReadout::Replay => chain.execute_within_program(ctx)?,
+        };
+        Ok((
+            BridgeTransportDecisionResult {
+                bridge,
+                decision,
+                lowered_program_identity: self.lowered.identity(),
+            },
+            chain,
+        ))
     }
 
     /// Export the independently replayable bridge and chain decision after a
@@ -336,18 +369,28 @@ impl CompiledBridgeTransportDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, BridgeTransportDecisionError> {
-        let replay = self.execute(ctx)?;
-        if result.lowered_program_identity != self.lowered.identity()
-            || result.bridge.inspect() != replay.bridge.inspect()
-            || result.decision.decision != replay.decision.decision
-            || result.decision.chain.identity() != replay.decision.chain.identity()
-        {
+        let _admission = gate_program(ctx, self)
+            .map_err(|refusal| BridgeTransportDecisionError::Invalid(refusal.message()))?;
+        self.export_inside_program(result, artifact_id, ctx)
+    }
+
+    fn export_inside_program(
+        &self,
+        result: &BridgeTransportDecisionResult,
+        artifact_id: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<u8>, BridgeTransportDecisionError> {
+        if result.lowered_program_identity != self.lowered.identity() {
+            return Err(BridgeTransportDecisionError::Invalid(
+                "bridge decision belongs to another program",
+            ));
+        }
+        let (replay, chain) = self.evaluate(ctx, BridgeReadout::Replay)?;
+        if !bridge_decisions_match(result, &replay) {
             return Err(BridgeTransportDecisionError::Invalid("bridge decision differs on replay"));
         }
-        let bridge = result.bridge.export(artifact_id)?;
+        let bridge = replay.bridge.export(artifact_id)?;
         let contract = DecisionContractArtifact::new(self.decision.clone())?;
-        let chain =
-            compile_chain_decision(Self::chain_draft(&replay.bridge)?, self.decision.clone(), ctx)?;
         let wire = BridgeTransportDecisionWire {
             version: 1,
             required_feature: FEATURE.into(),
@@ -356,7 +399,7 @@ impl CompiledBridgeTransportDecision {
             bridge_artifact: bridge.bytes,
             decision_identity: contract.identity().into(),
             decision_artifact: contract.to_bytes(artifact_id)?,
-            chain_artifact: chain.export(&result.decision, artifact_id)?,
+            chain_artifact: chain.export(&replay.decision, artifact_id)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
         if bytes.len() > MAX_ARTIFACT_BYTES {
@@ -366,6 +409,17 @@ impl CompiledBridgeTransportDecision {
         }
         Ok(bytes)
     }
+}
+
+fn bridge_decisions_match(
+    left: &BridgeTransportDecisionResult,
+    right: &BridgeTransportDecisionResult,
+) -> bool {
+    left.lowered_program_identity == right.lowered_program_identity
+        && left.bridge.inspect() == right.bridge.inspect()
+        && left.decision.lowered_program_identity == right.decision.lowered_program_identity
+        && left.decision.chain.identity() == right.decision.chain.identity()
+        && left.decision.decision == right.decision.decision
 }
 
 /// Independently replay the bridge mapping, transport premise and utility
@@ -414,14 +468,15 @@ fn recompile_bridge_transport_decision(
     if plan.lowered.identity() != expected_program {
         return Err(BridgeTransportDecisionError::Invalid("recompiled bridge decision differs"));
     }
-    let live = plan.execute(ctx)?;
+    let scoped = ctx.enter_lowered_dispatch(expected_program);
+    let (live, _) = plan.evaluate(&scoped, BridgeReadout::Replay)?;
     if live.bridge.inspect().claim_id != bridge.bridged.claim().claim.claim_id.to_hex() {
         return Err(BridgeTransportDecisionError::Invalid("mapped bridge law changed on replay"));
     }
-    let inner = consume_chain_decision(
+    let inner = consume_chain_decision_within_program(
         &wire.chain_artifact,
-        Some(live.decision.lowered_program_identity),
-        ctx,
+        live.decision.lowered_program_identity,
+        &scoped,
     )?;
     if inner.chain.identity() != live.decision.chain.identity()
         || inner.decision != live.decision.decision
@@ -639,13 +694,51 @@ impl CompiledAssessedBridgeTransportDecision {
     ) -> Result<AssessedBridgeTransportDecisionResult, AssessedBridgeTransportDecisionError> {
         let publication = gate_program(ctx, self)
             .map_err(|refusal| AssessedBridgeTransportDecisionError::Invalid(refusal.message()))?;
-        let assessment = self.assessment.execute(ctx)?;
-        let bridge = self.bridge.execute(ctx)?;
-        publication.finish(Ok(AssessedBridgeTransportDecisionResult {
+        self.admit_inputs(ctx)?;
+        publication.finish(self.evaluate(ctx, BridgeReadout::Live))
+    }
+
+    fn admit_inputs(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(), AssessedBridgeTransportDecisionError> {
+        let _assessment = gate_program(ctx, &self.assessment)
+            .map_err(|refusal| AssessedBridgeTransportDecisionError::Invalid(refusal.message()))?;
+        let _bridge = gate_program(ctx, &self.bridge)
+            .map_err(|refusal| AssessedBridgeTransportDecisionError::Invalid(refusal.message()))?;
+        Ok(())
+    }
+
+    fn admit_as_input(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(), AssessedBridgeTransportDecisionError> {
+        let _admission = gate_program(ctx, self)
+            .map_err(|refusal| AssessedBridgeTransportDecisionError::Invalid(refusal.message()))?;
+        self.admit_inputs(ctx)
+    }
+
+    fn evaluate(
+        &self,
+        ctx: &ExecutionContext,
+        readout: BridgeReadout,
+    ) -> Result<AssessedBridgeTransportDecisionResult, AssessedBridgeTransportDecisionError> {
+        let mut assessment = self.assessment.evaluate_within_program(ctx)?;
+        assessment.calibration = readout.calibration(&self.assessment);
+        let (bridge, _) = self.bridge.evaluate(ctx, readout)?;
+        Ok(self.assemble(assessment, bridge))
+    }
+
+    fn assemble(
+        &self,
+        assessment: BridgeTransportPremiseAssessmentResult,
+        bridge: BridgeTransportDecisionResult,
+    ) -> AssessedBridgeTransportDecisionResult {
+        AssessedBridgeTransportDecisionResult {
             assessment,
             bridge,
             lowered_program_identity: self.lowered.identity(),
-        }))
+        }
     }
 
     /// Export both independently replayable child receipts after a fresh match.
@@ -658,15 +751,21 @@ impl CompiledAssessedBridgeTransportDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, AssessedBridgeTransportDecisionError> {
-        let live = self.execute(ctx)?;
-        if result.lowered_program_identity != self.lowered.identity()
-            || result.assessment != live.assessment
-            || result.bridge.bridge.inspect() != live.bridge.bridge.inspect()
-            || result.bridge.decision.decision != live.bridge.decision.decision
-            || result.bridge.decision.chain.identity() != live.bridge.decision.chain.identity()
-        {
+        let _admission = gate_program(ctx, self)
+            .map_err(|refusal| AssessedBridgeTransportDecisionError::Invalid(refusal.message()))?;
+        self.admit_inputs(ctx)?;
+        self.export_inside_program(result, artifact_id, ctx)
+    }
+
+    fn export_inside_program(
+        &self,
+        result: &AssessedBridgeTransportDecisionResult,
+        artifact_id: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<u8>, AssessedBridgeTransportDecisionError> {
+        if result.lowered_program_identity != self.lowered.identity() {
             return Err(AssessedBridgeTransportDecisionError::Invalid(
-                "combined result differs on replay",
+                "combined result belongs to another program",
             ));
         }
         let wire = AssessedBridgeDecisionWire {
@@ -674,9 +773,9 @@ impl CompiledAssessedBridgeTransportDecision {
             required_feature: ASSESSED_FEATURE.into(),
             program_identity: *self.lowered.identity().as_bytes(),
             assessment_identity: *self.assessment.lowered().identity().as_bytes(),
-            assessment_artifact: self.assessment.export(&result.assessment, ctx)?,
+            assessment_artifact: self.assessment.export_within_program(&result.assessment, ctx)?,
             bridge_identity: *self.bridge.lowered().identity().as_bytes(),
-            bridge_artifact: self.bridge.export(&result.bridge, artifact_id, ctx)?,
+            bridge_artifact: self.bridge.export_inside_program(&result.bridge, artifact_id, ctx)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
         if bytes.len() > MAX_ARTIFACT_BYTES {
@@ -698,6 +797,17 @@ pub fn consume_assessed_bridge_transport_decision(
     expected_program: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<AssessedBridgeTransportDecisionResult, AssessedBridgeTransportDecisionError> {
+    Ok(recompile_assessed_bridge_transport_decision(bytes, expected_program, ctx)?.1)
+}
+
+fn recompile_assessed_bridge_transport_decision(
+    bytes: &[u8],
+    expected_program: SemanticDigest,
+    ctx: &ExecutionContext,
+) -> Result<
+    (CompiledAssessedBridgeTransportDecision, AssessedBridgeTransportDecisionResult),
+    AssessedBridgeTransportDecisionError,
+> {
     if bytes.len() > MAX_ARTIFACT_BYTES {
         return Err(AssessedBridgeTransportDecisionError::Invalid(
             "combined artifact exceeds its byte bound",
@@ -728,17 +838,17 @@ pub fn consume_assessed_bridge_transport_decision(
             "recompiled combined program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if live.assessment != assessed
-        || live.bridge.bridge.inspect() != bridged.bridge.inspect()
-        || live.bridge.decision.decision != bridged.decision.decision
-        || live.bridge.decision.chain.identity() != bridged.decision.chain.identity()
-    {
-        return Err(AssessedBridgeTransportDecisionError::Invalid(
-            "combined child result changed on replay",
-        ));
-    }
-    Ok(live)
+    let result = plan.assemble(assessed, bridged);
+    Ok((plan, result))
+}
+
+fn assessed_decisions_match(
+    left: &AssessedBridgeTransportDecisionResult,
+    right: &AssessedBridgeTransportDecisionResult,
+) -> bool {
+    left.lowered_program_identity == right.lowered_program_identity
+        && left.assessment == right.assessment
+        && bridge_decisions_match(&left.bridge, &right.bridge)
 }
 
 const ASSESSED_ROBUST_FEATURE: &str = "assessed_bridge_discrepancy_robust_decision_v1";
@@ -903,7 +1013,7 @@ pub fn compile_assessed_bridge_robust_decision(
     };
     let lowered = Arc::new(
         StandaloneCompositionLoweredParts {
-            cell: ProgramCell::AssessedBridgeTransportDecision,
+            cell: ProgramCell::AssessedBridgeRobustDecision,
             scientific,
             identification: IdentificationLayer::NonGraphical(Arc::new(
                 NonGraphicalIdentification::SharedEvidenceContract { contract: query },
@@ -1002,7 +1112,7 @@ fn discrepancy_robust_plan(
         )],
     )
     .with_output_quantity(ScientificQuantityWire::from(target));
-    Ok(compile_chain_robust_decision(draft, contract.clone(), ctx)?)
+    Ok(compile_chain_robust_decision_within_program(draft, contract.clone(), ctx)?)
 }
 
 impl CompiledProgramHandle for CompiledAssessedBridgeRobustDecision {
@@ -1035,16 +1145,35 @@ impl CompiledAssessedBridgeRobustDecision {
     ) -> Result<AssessedBridgeRobustDecisionResult, AssessedBridgeRobustDecisionError> {
         let publication = gate_program(ctx, self)
             .map_err(|refusal| AssessedBridgeRobustDecisionError::Invalid(refusal.message()))?;
-        // The children compile their data-dependent chains, which a lowered dispatch refuses as
-        // reentry, so they run under the caller's context.
-        let assessed = self.assessed.execute(ctx)?;
-        let robust = discrepancy_robust_plan(&assessed, &self.contract, ctx)?.execute(ctx)?;
-        publication.finish(Ok(AssessedBridgeRobustDecisionResult {
-            assessed,
-            robust,
-            lowered_program_identity: self.lowered.identity(),
-            calibration: self.unit_calibration(),
-        }))
+        self.assessed.admit_as_input(ctx)?;
+        let assessed = self.assessed.evaluate(ctx, BridgeReadout::Live)?;
+        publication
+            .finish(self.evaluate(assessed, ctx, BridgeReadout::Live).map(|(result, _)| result))
+    }
+
+    fn evaluate(
+        &self,
+        assessed: AssessedBridgeTransportDecisionResult,
+        ctx: &ExecutionContext,
+        readout: BridgeReadout,
+    ) -> Result<
+        (AssessedBridgeRobustDecisionResult, ChainRobustDecisionPlan),
+        AssessedBridgeRobustDecisionError,
+    > {
+        let chain = discrepancy_robust_plan(&assessed, &self.contract, ctx)?;
+        let robust = match readout {
+            BridgeReadout::Live => chain.execute_for_composition(ctx)?,
+            BridgeReadout::Replay => chain.execute_within_program(ctx)?,
+        };
+        Ok((
+            AssessedBridgeRobustDecisionResult {
+                assessed,
+                robust,
+                lowered_program_identity: self.lowered.identity(),
+                calibration: readout.calibration(self),
+            },
+            chain,
+        ))
     }
 
     /// Seal the child evidence and the independently replayable robust chain.
@@ -1057,10 +1186,19 @@ impl CompiledAssessedBridgeRobustDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, AssessedBridgeRobustDecisionError> {
-        let live = self.execute(ctx)?;
-        if result.lowered_program_identity != live.lowered_program_identity
+        let _admission = gate_program(ctx, self)
+            .map_err(|refusal| AssessedBridgeRobustDecisionError::Invalid(refusal.message()))?;
+        self.assessed.admit_as_input(ctx)?;
+        if result.lowered_program_identity != self.lowered.identity()
             || result.calibration != self.unit_calibration()
-            || result.assessed.assessment != live.assessed.assessment
+        {
+            return Err(AssessedBridgeRobustDecisionError::Invalid(
+                "assessed robust decision belongs to another program or standing",
+            ));
+        }
+        let assessed = self.assessed.evaluate(ctx, BridgeReadout::Live)?;
+        let (live, robust_plan) = self.evaluate(assessed, ctx, BridgeReadout::Live)?;
+        if !assessed_decisions_match(&result.assessed, &live.assessed)
             || result.robust != live.robust
         {
             return Err(AssessedBridgeRobustDecisionError::Invalid(
@@ -1068,7 +1206,6 @@ impl CompiledAssessedBridgeRobustDecision {
             ));
         }
         let contract = DecisionContractArtifact::new(self.contract.clone())?;
-        let robust_plan = discrepancy_robust_plan(&live.assessed, &self.contract, ctx)?;
         let wire = AssessedBridgeRobustWire {
             version: 1,
             required_feature: ASSESSED_ROBUST_FEATURE.into(),
@@ -1077,13 +1214,13 @@ impl CompiledAssessedBridgeRobustDecision {
             assessment_artifact: self
                 .assessed
                 .assessment
-                .export(&live.assessed.assessment, ctx)
+                .export_within_program(&live.assessed.assessment, ctx)
                 .map_err(AssessedBridgeTransportDecisionError::from)?,
             bridge_identity: *self.assessed.bridge.lowered().identity().as_bytes(),
             bridge_artifact: self
                 .assessed
                 .bridge
-                .export(&live.assessed.bridge, artifact_id, ctx)
+                .export_inside_program(&live.assessed.bridge, artifact_id, ctx)
                 .map_err(AssessedBridgeTransportDecisionError::from)?,
             robust_contract_identity: contract.identity().into(),
             robust_contract_artifact: contract.to_bytes(artifact_id)?,
@@ -1141,23 +1278,22 @@ pub fn consume_assessed_bridge_robust_decision(
         &wire.robust_contract_identity,
     )?;
     let child = compile_assessed_bridge_transport_decision(assessment, bridge)?;
+    let assessed = child.assemble(assessed, bridged);
     let plan = compile_assessed_bridge_robust_decision(child, contract.contract().clone())?;
     if plan.lowered().identity() != expected_program {
         return Err(AssessedBridgeRobustDecisionError::Invalid("assessed robust compiler changed"));
     }
-    let live = plan.execute(ctx)?;
-    if live.assessed.assessment != assessed
-        || live.assessed.bridge.bridge.inspect() != bridged.bridge.inspect()
-        || live.robust.lowered_program_identity != SemanticDigest::from_bytes(wire.robust_identity)
-    {
+    let scoped = ctx.enter_lowered_dispatch(expected_program);
+    let (live, _) = plan.evaluate(assessed, &scoped, BridgeReadout::Replay)?;
+    if live.robust.lowered_program_identity != SemanticDigest::from_bytes(wire.robust_identity) {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
             "assessed robust child result changed",
         ));
     }
-    let replay = consume_chain_robust_decision(
+    let replay = consume_chain_robust_decision_within_program(
         &wire.robust_artifact,
-        Some(live.robust.lowered_program_identity),
-        ctx,
+        live.robust.lowered_program_identity,
+        &scoped,
     )?;
     if replay != live.robust {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
@@ -1310,7 +1446,7 @@ pub fn compile_assessed_bridge_posterior_decision(
     });
     let lowered = Arc::new(
         StandaloneCompositionLoweredParts {
-            cell: ProgramCell::AssessedBridgeTransportDecision,
+            cell: ProgramCell::AssessedBridgePosteriorDecision,
             scientific,
             identification,
             statistical,
@@ -1474,7 +1610,11 @@ impl CompiledAssessedBridgePosteriorDecision {
         if source_weights.is_some() {
             draft.changes.push(ChainChangeWire::reweight("source", &log_weights));
         }
-        Ok(compile_chain_decision(draft, self.assessed.bridge.decision.clone(), ctx)?)
+        Ok(compile_chain_decision_within_program(
+            draft,
+            self.assessed.bridge.decision.clone(),
+            ctx,
+        )?)
     }
 
     /// Fit target posterior and evaluate nonlinear utility on aligned predictive rows.
@@ -1487,19 +1627,49 @@ impl CompiledAssessedBridgePosteriorDecision {
     ) -> Result<AssessedBridgePosteriorDecisionResult, AssessedBridgeRobustDecisionError> {
         let publication = gate_program(ctx, self)
             .map_err(|refusal| AssessedBridgeRobustDecisionError::Invalid(refusal.message()))?;
+        publication.finish(self.evaluate_live(ctx).map(|(result, _)| result))
+    }
+
+    fn evaluate_live(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<
+        (AssessedBridgePosteriorDecisionResult, ChainDecisionPlan),
+        AssessedBridgeRobustDecisionError,
+    > {
         if ctx.rng.master_seed() != self.seed {
             return Err(AssessedBridgeRobustDecisionError::Invalid(
                 "target posterior seed changed",
             ));
         }
-        let assessed = self.assessed.execute(ctx)?;
-        let decision = self.posterior_plan(&assessed, ctx)?.execute(ctx)?;
-        publication.finish(Ok(AssessedBridgePosteriorDecisionResult {
-            assessed,
-            decision,
-            lowered_program_identity: self.lowered.identity(),
-            calibration: self.unit_calibration(),
-        }))
+        self.assessed.admit_as_input(ctx)?;
+        let assessed = self.assessed.evaluate(ctx, BridgeReadout::Live)?;
+        self.evaluate(assessed, ctx, BridgeReadout::Live)
+    }
+
+    fn evaluate(
+        &self,
+        assessed: AssessedBridgeTransportDecisionResult,
+        ctx: &ExecutionContext,
+        readout: BridgeReadout,
+    ) -> Result<
+        (AssessedBridgePosteriorDecisionResult, ChainDecisionPlan),
+        AssessedBridgeRobustDecisionError,
+    > {
+        let chain = self.posterior_plan(&assessed, ctx)?;
+        let decision = match readout {
+            BridgeReadout::Live => chain.execute_for_composition(ctx)?,
+            BridgeReadout::Replay => chain.execute_within_program(ctx)?,
+        };
+        Ok((
+            AssessedBridgePosteriorDecisionResult {
+                assessed,
+                decision,
+                lowered_program_identity: self.lowered.identity(),
+                calibration: readout.calibration(self),
+            },
+            chain,
+        ))
     }
 
     /// Seal source-bound child artifacts and the posterior predictive decision.
@@ -1512,10 +1682,18 @@ impl CompiledAssessedBridgePosteriorDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, AssessedBridgeRobustDecisionError> {
-        let live = self.execute(ctx)?;
+        let _admission = gate_program(ctx, self)
+            .map_err(|refusal| AssessedBridgeRobustDecisionError::Invalid(refusal.message()))?;
         if result.lowered_program_identity != self.lowered.identity()
             || result.calibration != self.unit_calibration()
-            || result.assessed.assessment != live.assessed.assessment
+        {
+            return Err(AssessedBridgeRobustDecisionError::Invalid(
+                "target posterior decision belongs to another program or standing",
+            ));
+        }
+        let (live, chain) = self.evaluate_live(ctx)?;
+        if !assessed_decisions_match(&result.assessed, &live.assessed)
+            || result.decision.lowered_program_identity != live.decision.lowered_program_identity
             || result.decision.chain.identity() != live.decision.chain.identity()
             || result.decision.decision != live.decision.decision
         {
@@ -1523,7 +1701,6 @@ impl CompiledAssessedBridgePosteriorDecision {
                 "target posterior decision differs on replay",
             ));
         }
-        let chain = self.posterior_plan(&live.assessed, ctx)?;
         let bytes = antecedent_io::to_cbor(&AssessedBridgePosteriorWire {
             version: 1,
             feature: "assessed_bridge_target_posterior_decision_v1".into(),
@@ -1531,7 +1708,11 @@ impl CompiledAssessedBridgePosteriorDecision {
             program_identity: *self.lowered.identity().as_bytes(),
             premises: self.premises.clone(),
             assessed_identity: *self.assessed.lowered.identity().as_bytes(),
-            assessed_artifact: self.assessed.export(&live.assessed, artifact_id, ctx)?,
+            assessed_artifact: self.assessed.export_inside_program(
+                &live.assessed,
+                artifact_id,
+                ctx,
+            )?,
             chain_identity: *chain.lowered().identity().as_bytes(),
             chain_artifact: chain.export(&live.decision, artifact_id)?,
         })?;
@@ -1569,47 +1750,26 @@ pub fn consume_assessed_bridge_posterior_decision(
             "target posterior feature, seed or identity differs",
         ));
     }
-    let original = consume_assessed_bridge_transport_decision(
+    let (assessed, original) = recompile_assessed_bridge_transport_decision(
         &wire.assessed_artifact,
         SemanticDigest::from_bytes(wire.assessed_identity),
         ctx,
     )?;
-    let child: AssessedBridgeDecisionWire = antecedent_io::from_cbor(&wire.assessed_artifact)?;
-    let (assessment, _) = recompile_bridge_transport_premise_assessment(
-        &child.assessment_artifact,
-        SemanticDigest::from_bytes(child.assessment_identity),
-        ctx,
-    )
-    .map_err(AssessedBridgeTransportDecisionError::from)?;
-    let (bridge, _) = recompile_bridge_transport_decision(
-        &child.bridge_artifact,
-        SemanticDigest::from_bytes(child.bridge_identity),
-        ctx,
-    )
-    .map_err(AssessedBridgeTransportDecisionError::from)?;
-    let assessed = compile_assessed_bridge_transport_decision(assessment, bridge)?;
     let plan = compile_assessed_bridge_posterior_decision(assessed, wire.premises, ctx)?;
     if plan.lowered.identity() != expected {
         return Err(AssessedBridgeRobustDecisionError::Invalid(
             "target posterior compiler differs",
         ));
     }
-    let live = plan.execute(ctx)?;
-    if live.assessed.lowered_program_identity != original.lowered_program_identity
-        || live.assessed.assessment != original.assessment
-        || live.assessed.bridge.lowered_program_identity != original.bridge.lowered_program_identity
-        || live.assessed.bridge.bridge.inspect() != original.bridge.bridge.inspect()
-        || live.assessed.bridge.decision.chain.identity()
-            != original.bridge.decision.chain.identity()
-        || live.assessed.bridge.decision.decision != original.bridge.decision.decision
-        || live.decision.lowered_program_identity != SemanticDigest::from_bytes(wire.chain_identity)
-    {
+    let scoped = ctx.enter_lowered_dispatch(expected);
+    let (live, _) = plan.evaluate(original, &scoped, BridgeReadout::Replay)?;
+    if live.decision.lowered_program_identity != SemanticDigest::from_bytes(wire.chain_identity) {
         return Err(AssessedBridgeRobustDecisionError::Invalid("target posterior children differ"));
     }
-    let replay = consume_chain_decision(
+    let replay = consume_chain_decision_within_program(
         &wire.chain_artifact,
-        Some(live.decision.lowered_program_identity),
-        ctx,
+        live.decision.lowered_program_identity,
+        &scoped,
     )?;
     if replay.chain.identity() != live.decision.chain.identity()
         || replay.decision != live.decision.decision
@@ -1637,7 +1797,9 @@ impl CompiledAssessedBridgePosteriorDecision {
         ctx: &ExecutionContext,
     ) -> Result<AssessedBridgePosteriorCalibrationCandidate, AssessedBridgeRobustDecisionError>
     {
-        let result = self.execute(ctx)?;
+        let publication = gate_program(ctx, self)
+            .map_err(|refusal| AssessedBridgeRobustDecisionError::Invalid(refusal.message()))?;
+        let (result, _) = self.evaluate_live(ctx)?;
         let active_draws =
             self.lowered.statistical().posterior.as_ref().map_or(0, PosteriorPlan::draws);
         // The assessed program identity also binds the trials, so the key takes
@@ -1679,7 +1841,7 @@ impl CompiledAssessedBridgePosteriorDecision {
             0.0,
         )
         .with_validation("none");
-        Ok(AssessedBridgePosteriorCalibrationCandidate { result, basis })
+        publication.finish(Ok(AssessedBridgePosteriorCalibrationCandidate { result, basis }))
     }
 }
 
@@ -1710,6 +1872,31 @@ mod reference_tests {
     };
 
     const ROWS: usize = 64;
+
+    #[cfg(feature = "evidence-trace")]
+    fn successful_publications() -> Option<Vec<String>> {
+        let path = std::env::var_os(crate::support::TRACE_ENV)?;
+        let thread = std::thread::current();
+        let test = thread.name().expect("named Rust test");
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| {
+                    let mut fields = line.split('\t');
+                    let kind = fields.next()?;
+                    if fields.nth(1)? != test {
+                        return None;
+                    }
+                    match kind {
+                        "route" => fields.next().map(str::to_owned),
+                        "unit-return" => fields.nth(1).map(str::to_owned),
+                        _ => None,
+                    }
+                })
+                .collect(),
+        )
+    }
 
     fn quantity(variable: &str, units: &str) -> ScientificQuantity {
         ScientificQuantity {
@@ -1933,7 +2120,15 @@ mod reference_tests {
             choice(DecisionCriterion::PosteriorExpectedUtility),
         )
         .unwrap();
+        #[cfg(feature = "evidence-trace")]
+        let before = successful_publications();
         let result = plan.execute(&ctx).unwrap();
+        #[cfg(feature = "evidence-trace")]
+        let after = successful_publications();
+        #[cfg(feature = "evidence-trace")]
+        if let (Some(before), Some(after)) = (&before, &after) {
+            assert_eq!(&after[before.len()..], &["BridgeTransportDecision"]);
+        }
         let actions = &result.decision.decision.actions;
         let utility = |id: &str| actions.iter().find(|a| a.id == id).unwrap().expected_utility;
         // A linear utility scores the mean of the mapped draws, a squared utility their second
@@ -1953,6 +2148,21 @@ mod reference_tests {
         let replay =
             consume_bridge_transport_decision(&bytes, plan.lowered().identity(), &ctx).unwrap();
         assert_eq!(replay.decision.decision, result.decision.decision);
+        let mut tampered: BridgeTransportDecisionWire = antecedent_io::from_cbor(&bytes).unwrap();
+        tampered.chain_artifact.truncate(1);
+        assert!(
+            consume_bridge_transport_decision(
+                &antecedent_io::to_cbor(&tampered).unwrap(),
+                plan.lowered().identity(),
+                &ctx,
+            )
+            .is_err()
+        );
+        let mut altered = result;
+        altered.decision.lowered_program_identity = SemanticDigest::from_bytes([1; 32]);
+        assert!(plan.export(&altered, "foreign-decision", &ctx).is_err());
+        #[cfg(feature = "evidence-trace")]
+        assert_eq!(successful_publications(), after);
     }
 
     #[test]
@@ -2048,8 +2258,20 @@ mod reference_tests {
         )
         .unwrap();
         let ctx = ExecutionContext::for_tests(43);
+        assert_eq!(
+            robust.plan_view().unit_support().unwrap().unit(),
+            "transport.bridge_decision.robust",
+        );
+        #[cfg(feature = "evidence-trace")]
+        let before = successful_publications();
         let bounds = robust.execute(&ctx).unwrap();
-        assert_eq!(bounds.calibration, "not_measured");
+        #[cfg(feature = "evidence-trace")]
+        let after = successful_publications();
+        #[cfg(feature = "evidence-trace")]
+        if let (Some(before), Some(after)) = (&before, &after) {
+            assert_eq!(&after[before.len()..], &["AssessedBridgeRobustDecision"]);
+        }
+        assert_eq!(bounds.calibration, robust.unit_calibration());
 
         // The trial-level bridge maps each draw through the fitted line, with coefficient
         // draws that average out over the rows: the bridged mean is the line at the draws.
@@ -2070,6 +2292,10 @@ mod reference_tests {
             consume_assessed_bridge_robust_decision(&portable, robust.lowered().identity(), &ctx)
                 .unwrap();
         assert_eq!(replayed.robust, bounds.robust);
+        assert_eq!(replayed.calibration, crate::support::NOT_MEASURED);
+        assert_eq!(replayed.assessed.assessment.calibration, crate::support::NOT_MEASURED);
+        #[cfg(feature = "evidence-trace")]
+        assert_eq!(successful_publications(), after);
     }
 
     #[test]
