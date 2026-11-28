@@ -26,7 +26,7 @@ mod retained;
 
 use retained::run_retained;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, EstimatorId, IdentifierId, InferenceMode,
@@ -215,6 +215,55 @@ fn assert_curve_reports(label: &str, result: &StudyResult, suite: RefuteSuite) {
     );
 }
 
+fn fixed_structure(accepted: bool) -> &'static str {
+    if accepted { "accepted" } else { "explicit" }
+}
+
+fn assert_curve_owner(
+    label: &str,
+    result: &StudyResult,
+    (graph, structure, bayes, suite): (&str, &str, bool, RefuteSuite),
+    construction: Option<&'static str>,
+) {
+    use antecedent::support::UnitRef;
+
+    let inference = if bayes { "Bayesian" } else { "Frequentist" };
+    let validation = match suite {
+        RefuteSuite::Cheap => "cheap",
+        RefuteSuite::Full => "full",
+        other => panic!("{label}: unexpected validation suite {other:?}"),
+    };
+    let coordinate = format!("ResponseCurve:{graph}:{structure}:{inference}:{validation}");
+    let cell = antecedent::support_cell_from_coordinate(&coordinate).expect("known response cell");
+    let mut standing = antecedent::classify(cell);
+    let owner = if let Some(key) = construction {
+        let owner = UnitRef::Construction { cell, key };
+        static SNAPSHOT: OnceLock<Value> = OnceLock::new();
+        let snapshot = SNAPSHOT.get_or_init(|| {
+            serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS)
+                .expect("valid unit support snapshot")
+        });
+        let id = owner.record_id();
+        let row = snapshot["constructions"]
+            .as_array()
+            .expect("construction rows")
+            .iter()
+            .find(|row| row["id"].as_str() == Some(id.as_str()))
+            .unwrap_or_else(|| panic!("{label}: missing exact construction {id}"));
+        if !antecedent_io_core::graphless_support::admits_snapshot_row(
+            row["status"].as_str().unwrap(),
+            row["candidate"].as_bool(),
+        ) {
+            standing = CellStatus::NotSupported;
+        }
+        owner
+    } else {
+        UnitRef::Matrix(cell)
+    };
+    assert_eq!(result.unit(), Some(&owner), "{label}: returned owner");
+    assert_eq!(result.support_status(), Some(standing), "{label}: observed admission");
+}
+
 #[test]
 fn response_curve_validation_temporal_dag_known_truth() {
     let pin = fixture();
@@ -237,7 +286,12 @@ fn response_curve_validation_temporal_dag_known_truth() {
                     .bootstrap_replicates(0);
                 let builder = if bayes { builder.inference(bayesian()) } else { builder };
                 let result = run_retained(builder, &label, &ExecutionContext::for_tests(931));
-                assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                assert_curve_owner(
+                    &label,
+                    &result,
+                    ("TemporalDag", fixed_structure(accepted), bayes, suite),
+                    None,
+                );
                 for (value, x) in published(&result).iter().zip(&grid) {
                     assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
                 }
@@ -312,7 +366,17 @@ fn response_curve_validation_temporal_class_known_truth() {
                         .bootstrap_replicates(0);
                     let builder = if bayes { builder.inference(bayesian()) } else { builder };
                     let result = run_retained(builder, &label, &ExecutionContext::for_tests(933));
-                    assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                    assert_curve_owner(
+                        &label,
+                        &result,
+                        (
+                            if pag { "TemporalPag" } else { "TemporalCpdag" },
+                            fixed_structure(accepted),
+                            bayes,
+                            suite,
+                        ),
+                        None,
+                    );
                     for (value, x) in published(&result).iter().zip(&grid) {
                         let truth = 1.4 * x + 0.6 * mean_z;
                         assert!((value - truth).abs() <= band, "{label}: {value} vs {truth}");
@@ -416,7 +480,12 @@ fn response_curve_validation_temporal_posterior_known_truth() {
                 "{label}"
             );
             let result = run_retained(builder, &label, &ExecutionContext::for_tests(934));
-            assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+            assert_curve_owner(
+                &label,
+                &result,
+                ("TemporalDag", "graph_posterior", bayes, suite),
+                None,
+            );
             for (value, x) in published(&result).iter().zip(&lag_grid) {
                 assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
             }
@@ -440,7 +509,7 @@ fn response_curve_validation_temporal_posterior_known_truth() {
                     "{label}"
                 );
                 let result = run_retained(builder, &label, &ExecutionContext::for_tests(935));
-                assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                assert_curve_owner(&label, &result, (class, "graph_posterior", bayes, suite), None);
                 for (value, x) in published(&result).iter().zip(&class_grid) {
                     assert!((value - (1.4 * x + 0.6 * mean_z)).abs() <= band, "{label}: {value}");
                 }
@@ -517,7 +586,7 @@ fn response_curve_validation_dag_posterior_known_truth() {
                     .bootstrap_replicates(0);
                 let builder = if bayes { builder.inference(bayesian()) } else { builder };
                 let result = run_retained(builder, &label, &ExecutionContext::for_tests(936));
-                assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                assert_curve_owner(&label, &result, ("Dag", "graph_posterior", bayes, suite), None);
                 for (value, x) in published(&result).iter().zip(&grid) {
                     assert!((value - (1.0 + 2.0 * x)).abs() <= band, "{label}: {value} at {x}");
                 }
@@ -572,7 +641,12 @@ fn response_curve_validation_panel_known_truth() {
                     .bootstrap_replicates(0);
                 let builder = if bayes { builder.inference(bayesian()) } else { builder };
                 let result = run_retained(builder, &label, &ExecutionContext::for_tests(937));
-                assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                assert_curve_owner(
+                    &label,
+                    &result,
+                    ("TemporalDag", fixed_structure(accepted), bayes, suite),
+                    Some("panel_temporal_response_dag"),
+                );
                 for (value, x) in published(&result).iter().zip(&grid) {
                     assert!((value - (1.2 + 1.8 * x)).abs() <= band, "{label}: {value} at {x}");
                 }
@@ -688,7 +762,12 @@ fn response_curve_validation_temporal_admg_known_truth() {
                     builder
                 };
                 let result = run_retained(builder, &label, &ExecutionContext::for_tests(938));
-                assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                assert_curve_owner(
+                    &label,
+                    &result,
+                    ("TemporalAdmg", fixed_structure(accepted), bayes, suite),
+                    None,
+                );
                 assert_frontdoor_contrast(&label, &pin, &result, bayes);
                 for name in ["curve.support", "curve.placebo_treatment"] {
                     let found = report(&result, name)
@@ -731,7 +810,7 @@ fn response_curve_validation_adjustable_temporal_admg_known_truth() {
             &label,
             &ExecutionContext::for_tests(939),
         );
-        assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+        assert_curve_owner(&label, &result, ("TemporalAdmg", "explicit", false, suite), None);
         for (value, x) in published(&result).iter().zip(&grid) {
             assert!((value - (1.0 + 2.0 * x)).abs() <= band, "{label}: {value} at {x}");
         }
@@ -800,7 +879,17 @@ fn response_curve_validation_panel_class_known_truth() {
                         .bootstrap_replicates(0);
                     let builder = if bayes { builder.inference(bayesian()) } else { builder };
                     let result = run_retained(builder, &label, &ExecutionContext::for_tests(940));
-                    assert_eq!(result.support_status(), Some(CellStatus::Supported), "{label}");
+                    assert_curve_owner(
+                        &label,
+                        &result,
+                        (
+                            if pag { "TemporalPag" } else { "TemporalCpdag" },
+                            fixed_structure(accepted),
+                            bayes,
+                            suite,
+                        ),
+                        Some("panel_temporal_response_class"),
+                    );
                     for (value, x) in published(&result).iter().zip(&grid) {
                         let truth = 1.4 * x + 0.6 * mean_z;
                         assert!((value - truth).abs() <= band, "{label}: {value} vs {truth}");
