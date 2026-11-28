@@ -6,7 +6,7 @@
 //! often the verdict is a rejection; that false-rejection rate must be at most the stated
 //! tolerance `alpha = 0.05`. It is scored the way the family-wise error of an adjusted p-value
 //! is scored elsewhere: a replicate "covers" when the refuter does not reject, at level
-//! `1 - alpha`, and the record is held to the one-sided floor (`assert_one_sided`), so a
+//! `1 - alpha`, and the record is held to the one-sided performance floor (`assert_performance`), so a
 //! rejection rate below `alpha` passes and one above it does not. A replicate whose refuter
 //! publishes no verdict (the run refused or failed) is a skip, which counts as a miss.
 //!
@@ -56,7 +56,7 @@
 //! fixed, and the violations are stated in absolute units and in posterior standard deviations.
 //! Records are keyed on the design axes (structure `design`, validation `not_applicable`); the
 //! refuters publish no runtime calibration key, so the construction is declared here from what
-//! the verdict states (the refuter id is its interval-method field).
+//! the verdict states. Each record labels the refuter and scores its Boolean decision.
 //!
 //! Ignored tests run via `scripts/measure_calibration.sh`.
 //!
@@ -87,8 +87,8 @@ use antecedent_validate::target_native::{
     TargetSuite, posterior_predictive_target_check, run_target_plan,
 };
 use common::calibration::{
-    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
-    grid_seed, map_replicates, n_sim,
+    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
+    map_replicates, n_sim,
 };
 
 /// Tolerance every refuter below is run at: it passes when its reference tail is at least this.
@@ -717,11 +717,15 @@ impl Scenario {
             inference: if self.bayesian { "Bayesian" } else { "Frequentist" }.into(),
             estimator: if self.bayesian { "gaussian_conjugate" } else { "linear_adjustment" }
                 .into(),
-            interval_method: kind.as_str().into(),
+            interval_method: "none".into(),
             se_kind: String::new(),
             dependence: if self.temporal { "block" } else { "iid" }.into(),
             posterior: if self.bayesian { "gaussian_known_error_law" } else { "" }.into(),
-            functional: if self.temporal { "temporal_effect" } else { "joint_contrast" }.into(),
+            functional: format!(
+                "{}+refuter={}",
+                if self.temporal { "temporal_effect" } else { "joint_contrast" },
+                kind.as_str()
+            ),
             identification: "point".into(),
             reported_level: REPORTED_LEVEL,
             unit: None,
@@ -746,7 +750,7 @@ impl Scenario {
             .iter()
             .map(|kind| {
                 CoverageTally::for_record(
-                    RecordKey { test: self.test, dgp: self.dgp, interval: kind.as_str() },
+                    RecordKey { test: self.test, dgp: self.dgp, interval: "none" },
                     REPORTED_LEVEL,
                 )
                 .labelled(kind.as_str())
@@ -762,8 +766,7 @@ impl Scenario {
                             self.scope(rows),
                             "not_applicable",
                         );
-                        tally.absorb(&passed);
-                        tally.record(Some(if passed { (-1.0, 1.0) } else { (1.0, 2.0) }), 0.0);
+                        tally.record_performance(&passed, passed);
                     }
                 }
             }
@@ -772,7 +775,7 @@ impl Scenario {
             .iter()
             .filter_map(|tally| {
                 std::panic::catch_unwind(|| {
-                    tally.assert_one_sided(CoverageSide::Upper, NULL_TARGET);
+                    tally.assert_performance(NULL_TARGET);
                 })
                 .err()
                 .map(|error| {
@@ -798,7 +801,7 @@ impl Scenario {
                 match run.as_ref().and_then(|verdicts| verdicts[i]) {
                     None => tally.skip(),
                     Some(passed) => {
-                        tally.record(Some(if passed { (1.0, 2.0) } else { (-1.0, 1.0) }), 0.0);
+                        tally.record_performance(&passed, !passed);
                     }
                 }
             }
@@ -892,6 +895,22 @@ const PREDICTIVE_KINDS: &[K] = &[K::PosteriorPredictive];
 
 const STATIC_ROWS: usize = 200;
 const SERIES_ROWS: usize = 240;
+
+#[test]
+fn refuter_decision_rates_bind_the_refuter_without_an_interval() {
+    let scenario = static_scenario("decision_rate_construction", STATIC_ALL_KINDS);
+    let placebo = scenario.construction(K::PlaceboTreatment);
+    let stability = scenario.construction(K::SubsetStability);
+    assert_eq!(placebo.interval_method, "none");
+    assert_ne!(placebo.functional, stability.functional);
+    let mut detection = CoverageTally::new("unasserted detection", REPORTED_LEVEL);
+    detection.record_performance(&false, true);
+    detection.record_performance(&true, false);
+    detection.skip();
+    assert_eq!((detection.covered(), detection.attempts()), (1, 3));
+    assert!(detection.mean_length().is_nan());
+    assert!(detection.record_id().is_none());
+}
 
 fn static_scenario(test: &'static str, kinds: &'static [K]) -> Scenario {
     Scenario {

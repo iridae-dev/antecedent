@@ -556,6 +556,13 @@ fn point_performance_scores_successes_without_fabricating_intervals() {
         unidentified_mass: 0.0,
     };
     let mut tally = CoverageTally::for_record(key, 0.90);
+    assert!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            tally.record(Some((-1.0, 1.0)), 0.0);
+        }))
+        .is_err()
+    );
+    assert_eq!(tally.attempts(), 0);
     tally.bind_validation(&construction, scope, "none");
     tally.record_performance(&1.0_f64, true);
     tally.bind_validation(&construction, scope, "none");

@@ -1693,6 +1693,11 @@ impl CoverageTally {
     /// A non-finite or inverted interval counts as a miss, never as a skip, so
     /// an estimator cannot improve its coverage by failing to report.
     pub fn record(&mut self, interval: Option<(f64, f64)>, truth: f64) {
+        assert!(
+            self.record.as_ref().is_none_or(|record| record.key.interval != "none"),
+            "{}: a non-interval performance record cannot score interval containment",
+            self.name,
+        );
         self.seed();
         self.scored += 1;
         let mut body = Vec::with_capacity(25);
@@ -1720,7 +1725,7 @@ impl CoverageTally {
     /// contributes a miss. The record's method is `none` and no interval length is computed.
     pub fn record_performance(&mut self, output: &(impl ReplicateDigest + ?Sized), success: bool) {
         assert!(
-            self.record.as_ref().is_some_and(|record| record.key.interval == "none"),
+            self.record.as_ref().is_none_or(|record| record.key.interval == "none"),
             "{}: a performance tally declares interval method 'none'",
             self.name,
         );
