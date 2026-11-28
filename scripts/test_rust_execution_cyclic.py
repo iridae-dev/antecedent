@@ -32,15 +32,24 @@ class CyclicExecutionAuditTests(unittest.TestCase):
             "antecedent::PreparedStudy<antecedent::analysis::cyclic::CyclicPreparedState>::estimate",
             "computed",
             ("gate_program(ctx, &self.state)", "gate_program(ctx, &other.state)"),
-            ("report.with_lowered_program_identity(identity)", "report.with_lowered_program_identity(wrong)"),
+            ("publication.finish(self.solve(ctx))", "self.solve(ctx)"),
         )
 
     def test_action_export_uses_one_retained_solve(self):
         self._entry(
             "antecedent::analysis::cyclic_action_world_decision::CompiledCyclicActionDecision::export",
-            "forwarded",
+            "consumer",
             ("source.export(artifact_id, ctx)", "self.source.export(artifact_id, ctx)"),
             ("&result.cyclic != source.report()", "&replay.cyclic != source.report()"),
+            ("self.execute_once(ctx)?", "self.execute(ctx)?"),
+        )
+
+    def test_action_replay_uses_nonpublishing_execution(self):
+        self._entry(
+            "antecedent::analysis::cyclic_action_world_decision::consume_cyclic_action_world_decision",
+            "consumer",
+            ("plan.execute_once(ctx)?", "plan.execute(ctx)?"),
+            ("Some(decision.lowered_program_identity)", "Some(plan.lowered.identity())"),
         )
 
     def test_component_replay_uses_parent_and_child_identities(self):

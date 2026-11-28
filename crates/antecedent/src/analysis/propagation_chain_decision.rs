@@ -499,7 +499,21 @@ impl ChainDecisionPlan {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ChainDecisionResult, ChainDecisionError> {
-        let chain = self.chain.execute(ctx)?;
+        self.score_chain(self.chain.execute(ctx)?, ctx)
+    }
+
+    pub(super) fn execute_for_composition(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ChainDecisionResult, ChainDecisionError> {
+        self.score_chain(self.chain.execute_for_composition(ctx)?, ctx)
+    }
+
+    fn score_chain(
+        &self,
+        chain: PropagationChain,
+        ctx: &ExecutionContext,
+    ) -> Result<ChainDecisionResult, ChainDecisionError> {
         let mut source = ChainLawDemand::new(&chain, self.coordinates.clone())?;
         let row_bytes = (self.coordinates.len() as u64).saturating_mul(8).max(8);
         let draws = source.draw_count() as u64;
@@ -632,7 +646,7 @@ pub fn consume_chain_decision(
             "chain decision program identity differs from the independently retained identity",
         ));
     }
-    let mut result = plan.execute(ctx)?;
+    let mut result = plan.execute_for_composition(ctx)?;
     if result.chain.identity() != wire.chain_identity
         || decision_result_fingerprint(&result.decision, result.chain.identity())?
             != wire.decision_fingerprint

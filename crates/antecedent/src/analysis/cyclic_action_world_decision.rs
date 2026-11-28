@@ -410,12 +410,14 @@ impl CompiledCyclicActionDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CyclicActionDecisionResult, CyclicActionDecisionError> {
+        let publication = gate_program(ctx, self)
+            .map_err(|refusal| CyclicActionDecisionError::Invalid(refusal.message()))?;
         let (source, _, decision) = self.execute_once(ctx)?;
-        Ok(CyclicActionDecisionResult {
+        publication.finish(Ok(CyclicActionDecisionResult {
             cyclic: source.into_report(),
             decision,
             lowered_program_identity: self.lowered.identity(),
-        })
+        }))
     }
 
     fn execute_once(
@@ -425,14 +427,12 @@ impl CompiledCyclicActionDecision {
         (ExecutedCyclicSystem, ChainDecisionPlan, ChainDecisionResult),
         CyclicActionDecisionError,
     > {
-        let publication = gate_program(ctx, self)
-            .map_err(|refusal| CyclicActionDecisionError::Invalid(refusal.message()))?;
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let source = self.source.execute_retained(&scoped)?;
+        let source = self.source.execute_retained_for_composition(&scoped)?;
         let draft = self.joint_chain(source.report())?;
         let chain = compile_action_world_chain_decision(draft, self.contract.clone(), ctx)?;
-        let decision = chain.execute(ctx)?;
-        publication.finish(Ok((source, chain, decision)))
+        let decision = chain.execute_for_composition(ctx)?;
+        Ok((source, chain, decision))
     }
 
     /// Export both executable sources only after checking the result against a
@@ -449,6 +449,8 @@ impl CompiledCyclicActionDecision {
         if result.lowered_program_identity != self.lowered.identity() {
             return Err(CyclicActionDecisionError::Invalid("outer program identity differs"));
         }
+        let _admission = gate_program(ctx, self)
+            .map_err(|refusal| CyclicActionDecisionError::Invalid(refusal.message()))?;
         let (source, chain, decision) = self.execute_once(ctx)?;
         if &result.cyclic != source.report()
             || result.decision.chain.identity() != decision.chain.identity()
@@ -523,21 +525,22 @@ pub fn consume_cyclic_action_world_decision(
     if plan.lowered.identity() != expected_program {
         return Err(CyclicActionDecisionError::Invalid("recompiled model and decision differ"));
     }
-    let result = plan.execute(ctx)?;
-    if result.cyclic != original_cyclic {
+    let _admission = gate_program(ctx, &plan)
+        .map_err(|refusal| CyclicActionDecisionError::Invalid(refusal.message()))?;
+    let (source, _, decision) = plan.execute_once(ctx)?;
+    if source.report() != &original_cyclic {
         return Err(CyclicActionDecisionError::Invalid("model-derived worlds changed on replay"));
     }
-    let inner = consume_chain_decision(
-        &wire.chain_artifact,
-        Some(result.decision.lowered_program_identity),
-        ctx,
-    )?;
-    if inner.chain.identity() != result.decision.chain.identity()
-        || inner.decision != result.decision.decision
-    {
+    let inner =
+        consume_chain_decision(&wire.chain_artifact, Some(decision.lowered_program_identity), ctx)?;
+    if inner.chain.identity() != decision.chain.identity() || inner.decision != decision.decision {
         return Err(CyclicActionDecisionError::Invalid("joint action decision changed on replay"));
     }
-    Ok(result)
+    Ok(CyclicActionDecisionResult {
+        cyclic: source.into_report(),
+        decision,
+        lowered_program_identity: plan.lowered.identity(),
+    })
 }
 
 #[cfg(test)]
@@ -687,14 +690,30 @@ mod tests {
         let ctx = ExecutionContext::for_tests(47);
         let plan = compile_cyclic_action_world_decision(request(), outputs(), contract(), &ctx)
             .expect("model and decision compiler");
+        #[cfg(feature = "evidence-trace")]
+        let before = successful_publications();
         let result = plan.execute(&ctx).expect("paired model-derived worlds");
+        #[cfg(feature = "evidence-trace")]
+        let after_execution = successful_publications();
+        #[cfg(feature = "evidence-trace")]
+        if let (Some(before), Some(after)) = (&before, &after_execution) {
+            assert_eq!(&after[before.len()..], &["CyclicActionWorldDecision"]);
+        }
         let before_export = crate::analysis::cyclic::cyclic_system_execution_count();
         let bytes = plan.export(&result, "cyclic-paired-worlds", &ctx).expect("combined artifact");
         assert_eq!(crate::analysis::cyclic::cyclic_system_execution_count(), before_export + 1);
+        let mut altered = result.clone();
+        altered.cyclic.worlds[0][0].values[0] += 1.0;
+        assert!(matches!(
+            plan.export(&altered, "changed-paired-worlds", &ctx),
+            Err(CyclicActionDecisionError::Invalid("model-derived decision differs on replay")),
+        ));
         let replay = consume_cyclic_action_world_decision(&bytes, plan.lowered().identity(), &ctx)
             .expect("independent model and decision replay");
         assert_eq!(replay.decision.decision, result.decision.decision);
         assert_eq!(replay.cyclic, result.cyclic);
+        #[cfg(feature = "evidence-trace")]
+        assert_eq!(successful_publications(), after_execution);
         // The identity is held outside the artifact: another program's identity is refused.
         let mut other = request();
         other.noise[0][0] = -0.3;
@@ -704,6 +723,32 @@ mod tests {
             consume_cyclic_action_world_decision(&bytes, other_plan.lowered().identity(), &ctx)
                 .is_err()
         );
+    }
+
+    #[cfg(feature = "evidence-trace")]
+    fn successful_publications() -> Option<Vec<String>> {
+        let path = std::env::var_os(crate::support::TRACE_ENV)?;
+        let thread = std::thread::current();
+        let test = thread.name().expect("named Rust test");
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| {
+                    let mut fields = line.split('\t');
+                    let kind = fields.next()?;
+                    let origin = fields.nth(1)?;
+                    if origin != test {
+                        return None;
+                    }
+                    match kind {
+                        "route" => fields.next().map(str::to_owned),
+                        "unit-return" => fields.nth(1).map(str::to_owned),
+                        _ => None,
+                    }
+                })
+                .collect(),
+        )
     }
 
     #[test]

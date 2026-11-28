@@ -352,6 +352,14 @@ impl PropagationChainPlan {
         publication.finish(self.execute_within_program(ctx))
     }
 
+    pub(super) fn execute_for_composition(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<PropagationChain, ChainRefusal> {
+        let _admission = gate_chain(ctx, self)?;
+        self.execute_within_program(ctx)
+    }
+
     /// Execute the retained program as a part of an enclosing program's execution. The
     /// enclosing program has passed its own support gate, so this one does not pass the chain's.
     ///

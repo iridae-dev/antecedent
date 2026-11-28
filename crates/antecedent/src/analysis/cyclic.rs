@@ -279,15 +279,17 @@ impl PreparedStudy<CyclicPreparedState> {
     ) -> Result<CyclicExecutionReport, CyclicArtifactError> {
         let publication =
             gate_program(ctx, &self.state).map_err(|refusal| unsupported(&refusal))?;
+        publication.finish(self.solve(ctx))
+    }
+
+    fn solve(&self, ctx: &ExecutionContext) -> Result<CyclicExecutionReport, CyclicArtifactError> {
         let identity = self.state.lowered.identity();
         #[cfg(test)]
         CYCLIC_SYSTEM_EXECUTIONS.with(|count| count.set(count.get() + 1));
-        publication.finish(
-            self.state
-                .product
-                .estimate(ctx)
-                .map(|report| report.with_lowered_program_identity(identity)),
-        )
+        self.state
+            .product
+            .estimate(ctx)
+            .map(|report| report.with_lowered_program_identity(identity))
     }
 
     /// Execute once and retain the exact native result without encoding an artifact.
@@ -298,8 +300,23 @@ impl PreparedStudy<CyclicPreparedState> {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ExecutedCyclicSystem, CyclicArtifactError> {
-        let report = Arc::new(self.estimate(ctx)?);
-        Ok(ExecutedCyclicSystem { prepared: self.clone(), report, family_bridge: Arc::default() })
+        Ok(self.retain_report(self.estimate(ctx)?))
+    }
+
+    pub(super) fn execute_retained_for_composition(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ExecutedCyclicSystem, CyclicArtifactError> {
+        let _admission = gate_program(ctx, &self.state).map_err(|refusal| unsupported(&refusal))?;
+        Ok(self.retain_report(self.solve(ctx)?))
+    }
+
+    fn retain_report(&self, report: CyclicExecutionReport) -> ExecutedCyclicSystem {
+        ExecutedCyclicSystem {
+            prepared: self.clone(),
+            report: Arc::new(report),
+            family_bridge: Arc::default(),
+        }
     }
 
     /// The lowered program this handle executes.

@@ -17,6 +17,8 @@ _POSTERIOR = _ANALYSIS + "cyclic_posterior_action_decision.rs"
 _COMPONENT = _ANALYSIS + "cyclic_component_composition.rs"
 _TARGET = _ANALYSIS + "cyclic_target_feedback_decision.rs"
 _LOCAL = _ANALYSIS + "compiled_local_cyclic.rs"
+_CHAIN = _ANALYSIS + "propagation_chain.rs"
+_CHAIN_DECISION = _ANALYSIS + "propagation_chain_decision.rs"
 
 
 def _normalize(body: str) -> str:
@@ -42,13 +44,14 @@ def _guard(body: str, condition: str) -> bool:
 
 
 def _estimate(body: str, family: bool) -> bool:
-    field, operation = ("program", "execute") if family else ("product", "estimate")
-    counter = "CYCLIC_FAMILY_EXECUTIONS" if family else "CYCLIC_SYSTEM_EXECUTIONS"
+    admission = "letpublication=gate_program(ctx,&self.state).map_err(|refusal|unsupported(&refusal))?;"
+    if not family:
+        return body == admission + "publication.finish(self.solve(ctx))"
     return body == (
-        "letpublication=gate_program(ctx,&self.state).map_err(|refusal|unsupported(&refusal))?;"
+        admission +
         "letidentity=self.state.lowered.identity();"
-        f"#[cfg(test)]{counter}.with(|count|count.set(count.get()+1));"
-        f"publication.finish(self.state.{field}.{operation}(ctx)"
+        "#[cfg(test)]CYCLIC_FAMILY_EXECUTIONS.with(|count|count.set(count.get()+1));"
+        "publication.finish(self.state.program.execute(ctx)"
         ".map(|report|report.with_lowered_program_identity(identity)))"
     )
 
@@ -61,7 +64,9 @@ def _state_publisher(root, index, family: bool) -> bool:
         rf"impl CompiledProgramHandle for {state}\s*\{{\s*"
         r"fn program\(&self\) -> &Arc<LoweredProgram>\s*\{\s*&self.lowered\s*\}",
         syntax,
-    )) and _estimate(_normalize(_definition_body(root, index, path, _CYCLIC)), family)
+    )) and _estimate(_normalize(_definition_body(root, index, path, _CYCLIC)), family) and (
+        family or _system_solve(root)
+    )
 
 
 def _prepared_study(root, index, fn, body: str) -> tuple[str, str] | None:
@@ -77,6 +82,10 @@ def _prepared_study(root, index, fn, body: str) -> tuple[str, str] | None:
     ) and _state_publisher(root, index, family):
         return "forwarded", "Observes the gated cyclic estimate as a single execution"
     if fn.name == "execute_retained":
+        if not family and body == "Ok(self.retain_report(self.estimate(ctx)?))" and (
+            _state_publisher(root, index, family) and _retains_system_report(root)
+        ):
+            return "forwarded", "Stores the admitted estimate with the preparation that produced it"
         retained = "ExecutedCyclicFamily" if family else "ExecutedCyclicSystem"
         cache = "" if family else ",family_bridge:Arc::default()"
         if body == f"letreport=Arc::new(self.estimate(ctx)?);Ok({retained}{{prepared:self.clone(),report{cache}}})":
@@ -248,6 +257,37 @@ def _module_body(root, source: str, key: str) -> str:
     return bodies[0] if len(bodies) == 1 else ""
 
 
+def _system_body(root, name: str) -> str:
+    from test_evidence import _match_bracket, rust_items
+
+    masked, items = rust_items(root / _CYCLIC)
+    syntax = masked.skeleton
+    impls = list(re.finditer(r"\bimpl\s+PreparedStudy<CyclicPreparedState>\s*(\{)", syntax))
+    if len(impls) != 1:
+        return ""
+    start = impls[0].start(1)
+    end = _match_bracket(syntax, start)
+    methods = [
+        _normalize(syntax[item.body[0] + 1:item.body[1] - 1])
+        for item in items if item.kind == "fn" and item.name == name and start < item.start < end
+    ]
+    return methods[0] if len(methods) == 1 else ""
+
+
+def _system_solve(root) -> bool:
+    return _system_body(root, "solve") == (
+        "letidentity=self.state.lowered.identity();"
+        "#[cfg(test)]CYCLIC_SYSTEM_EXECUTIONS.with(|count|count.set(count.get()+1));"
+        "self.state.product.estimate(ctx).map(|report|report.with_lowered_program_identity(identity))"
+    )
+
+
+def _retains_system_report(root) -> bool:
+    return _system_body(root, "retain_report") == (
+        "ExecutedCyclicSystem{prepared:self.clone(),report:Arc::new(report),family_bridge:Arc::default()}"
+    )
+
+
 def _evidence_artifact(fn, body: str) -> tuple[str, str] | None:
     if not (fn.impl_owner or "").endswith("::CyclicEvidence"):
         return None
@@ -377,13 +417,23 @@ def _decision_preparation(root, source: str, fn, body: str, raw: str) -> bool:
 
 
 def _action_execution(root) -> bool:
-    return _normalize(_module_body(root, _ACTION, "CompiledCyclicActionDecision::execute_once")) == (
-        "letpublication=gate_program(ctx,self).map_err(|refusal|CyclicActionDecisionError::Invalid(refusal.message()))?;"
-        "letscoped=ctx.enter_lowered_dispatch(self.lowered.identity());"
-        "letsource=self.source.execute_retained(&scoped)?;"
-        "letdraft=self.joint_chain(source.report())?;"
-        "letchain=compile_action_world_chain_decision(draft,self.contract.clone(),ctx)?;"
-        "letdecision=chain.execute(ctx)?;publication.finish(Ok((source,chain,decision)))"
+    return (
+        _normalize(_module_body(root, _ACTION, "CompiledCyclicActionDecision::execute_once")) == (
+            "letscoped=ctx.enter_lowered_dispatch(self.lowered.identity());"
+            "letsource=self.source.execute_retained_for_composition(&scoped)?;"
+            "letdraft=self.joint_chain(source.report())?;"
+            "letchain=compile_action_world_chain_decision(draft,self.contract.clone(),ctx)?;"
+            "letdecision=chain.execute_for_composition(ctx)?;Ok((source,chain,decision))"
+        )
+        and _system_body(root, "execute_retained_for_composition") == (
+            "let_admission=gate_program(ctx,&self.state).map_err(|refusal|unsupported(&refusal))?;"
+            "Ok(self.retain_report(self.solve(ctx)?))"
+        )
+        and _system_solve(root) and _retains_system_report(root)
+        and _normalize(_module_body(root, _CHAIN_DECISION, "ChainDecisionPlan::execute_for_composition"))
+        == "self.score_chain(self.chain.execute_for_composition(ctx)?,ctx)"
+        and _normalize(_module_body(root, _CHAIN, "PropagationChainPlan::execute_for_composition"))
+        == "let_admission=gate_chain(ctx,self)?;self.execute_within_program(ctx)"
     )
 
 
@@ -396,11 +446,14 @@ def _decision_archive(root, source: str, fn, body: str) -> bool:
         return False
     identity = "program_identity:*self.lowered.identity().as_bytes()"
     if source == _ACTION:
-        return _action_execution(root) and _guard(body, "result.lowered_program_identity!=self.lowered.identity()") and (
+        return _action_execution(root) and ".finish(" not in body and "self.execute(" not in body and (
+            _guard(body, "result.lowered_program_identity!=self.lowered.identity()")
+            and
             _guard(body, "&result.cyclic!=source.report()||result.decision.chain.identity()!=decision.chain.identity()"
                          "||result.decision.decision!=decision.decision")
             and _in_order(
                 body,
+                "let_admission=gate_program(ctx,self).map_err(|refusal|CyclicActionDecisionError::Invalid(refusal.message()))?;",
                 "let(source,chain,decision)=self.execute_once(ctx)?;",
                 "letcyclic_artifact=source.export(artifact_id,ctx)?;",
                 "letchain_artifact=chain.export(&result.decision,artifact_id)?;",
@@ -508,14 +561,17 @@ def _decision_replay(root, source: str, fn, body: str) -> bool:
     result_chain = "consume_chain_decision(&wire.chain_artifact,Some(result.decision.lowered_program_identity),ctx)?;"
     decision_guard = "inner.chain.identity()!=result.decision.chain.identity()||inner.decision!=result.decision.decision{returnErr("
     if source == _ACTION:
-        return body.endswith("Ok(result)") and _in_order(
+        return _action_execution(root) and ".finish(" not in body and "plan.execute(" not in body and _in_order(
             body,
             "consume_cyclic_artifact_with_request(&wire.cyclic_artifact,&wire.source_identity,ctx)?;",
             "plan=compile(QuestionEncoding::V1)?;",
             "ifplan.lowered.identity()!=expected_program{returnErr(",
-            "letresult=plan.execute(ctx)?;",
-            "ifresult.cyclic!=original_cyclic{returnErr(",
-            result_chain, "if" + decision_guard, "Ok(result)",
+            "let_admission=gate_program(ctx,&plan).map_err(|refusal|CyclicActionDecisionError::Invalid(refusal.message()))?;",
+            "let(source,_,decision)=plan.execute_once(ctx)?;",
+            "ifsource.report()!=&original_cyclic{returnErr(",
+            "consume_chain_decision(&wire.chain_artifact,Some(decision.lowered_program_identity),ctx)?;",
+            "ifinner.chain.identity()!=decision.chain.identity()||inner.decision!=decision.decision{returnErr(",
+            "Ok(CyclicActionDecisionResult{cyclic:source.into_report(),decision,lowered_program_identity:plan.lowered.identity()})",
         )
     return source == _POSTERIOR and body.endswith("Ok(result)") and _in_order(
         body,
@@ -574,14 +630,19 @@ def classify_cyclic(root, index, fn, definition, body: str) -> dict | None:
             matched = _evidence_artifact(fn, compact)
     elif source in {_ACTION, _COMPONENT, _POSTERIOR, _TARGET}:
         if source == _ACTION and fn.name == "execute" and _action_execution(root) and compact == (
-            "let(source,_,decision)=self.execute_once(ctx)?;Ok(CyclicActionDecisionResult{"
-            "cyclic:source.into_report(),decision,lowered_program_identity:self.lowered.identity()})"
+            "letpublication=gate_program(ctx,self).map_err(|refusal|CyclicActionDecisionError::Invalid(refusal.message()))?;"
+            "let(source,_,decision)=self.execute_once(ctx)?;publication.finish(Ok(CyclicActionDecisionResult{"
+            "cyclic:source.into_report(),decision,lowered_program_identity:self.lowered.identity()}))"
         ):
-            matched = "forwarded", "Returns the result of the shared gated cyclic decision execution"
+            matched = "computed", "Publishes the completed cyclic decision after its admitted components succeed"
         elif _decision_preparation(root, source, fn, compact, body):
             matched = "prepared", "Lowers the validated decision declaration and admits its own program"
         elif _decision_archive(root, source, fn, compact):
-            matched = "forwarded", "Archives the same gated or verified result with its bound program and child artifacts"
+            matched = (
+                ("consumer", "Verifies the bound cyclic decision and serializes it without publishing")
+                if source == _ACTION else
+                ("forwarded", "Archives the same gated or verified result with its bound program and child artifacts")
+            )
         elif _decision_replay(root, source, fn, compact):
             matched = "consumer", "Checks the required external program identity and verifies the replayed child result"
         elif _decision_candidate(source, fn, compact):
