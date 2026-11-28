@@ -257,6 +257,19 @@ def evidence_only(path: Path, data: bytes, drop: tuple[str, ...]) -> str | None:
     return json.dumps(parsed, sort_keys=True, ensure_ascii=False)
 
 
+UNIT_ADMISSION_SOURCE = "crates/antecedent-io-core/data/unit_admission.rs"
+_ADMISSION_ROW = re.compile(
+    r'^(    NamedUnit \{ id: "[^"\\]+", candidate: (?:true|false)),'
+    r' admitted: (?:true|false), missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
+    re.MULTILINE,
+)
+
+
+def normalized_admission(data: bytes) -> bytes:
+    """Ignore derived standing and debt while retaining the named structural candidates."""
+    return _ADMISSION_ROW.sub(r"\1 },", data.decode("utf-8")).encode("utf-8")
+
+
 def file_digest(path: Path, root: Path | None = None) -> str:
     """Content digest of one file under the right normalization; missing is a value.
 
@@ -266,7 +279,10 @@ def file_digest(path: Path, root: Path | None = None) -> str:
     data = path.read_bytes()
     if root is not None:
         try:
-            drop = DERIVED_STATUS_FIELDS.get(path.relative_to(root).as_posix())
+            relative = path.relative_to(root).as_posix()
+            if relative == UNIT_ADMISSION_SOURCE:
+                return _sha("named-structural-admission", normalized_admission(data))
+            drop = DERIVED_STATUS_FIELDS.get(relative)
         except ValueError:
             drop = None
         if drop:

@@ -546,6 +546,15 @@ class CycleGuardTests(_InputCase):
         self.write(self.SUPPORT, json.dumps(self.support, indent=2))
         self.write(self.UNIT, json.dumps(self.unit, indent=2))
 
+    def test_static_admission_fingerprints_candidates_and_omits_derived_standing(self):
+        from evidence_fingerprint import normalized_admission
+
+        row = b'    NamedUnit { id: "fixture", candidate: true, admitted: false, missing: &["check"] },'
+        derived = row.replace(b'admitted: false, missing: &["check"]', b'admitted: true, missing: &[]')
+        self.assertEqual(normalized_admission(row), normalized_admission(derived))
+        self.assertNotEqual(normalized_admission(row), normalized_admission(row.replace(b'candidate: true', b'candidate: false')))
+        self.assertNotEqual(normalized_admission(row), normalized_admission(row.replace(b'"fixture"', b'"other"')))
+
     def test_status_only_changes_leave_fingerprints_unchanged(self):
         before = self.closure_fp()
         self.coverage["attesting_record_ids"] = []
