@@ -4220,12 +4220,6 @@ status = "bound"
 python = "antecedent.observational_policy.consume_policy_subsampling"
 
 [[entry]]
-rust = "antecedent::analysis::observational_policy::observational_policy_calibration"
-kind = "fn"
-status = "internal"
-reason = "the observational policy route reports this calibration state in each result's calibration field; Python reads it there and has no separate call"
-
-[[entry]]
 rust = "antecedent::analysis::sampling_assumption_union::compile_cluster_sampling_assumption_union"
 kind = "fn"
 status = "bound"
@@ -6277,12 +6271,6 @@ rust = "antecedent::analysis::composition::CompiledCompactModelRefit"
 kind = "type"
 status = "bound"
 python = "antecedent.composition_bundle.CompiledCompactModelRefit"
-
-[[entry]]
-rust = "antecedent::analysis::observational_survival::observational_survival_calibration"
-kind = "fn"
-status = "internal"
-reason = "the observational survival route reports this calibration state in each result's calibration field; Python reads it there and has no separate call"
 
 [[entry]]
 rust = "antecedent::support::unit_performance_evidence"

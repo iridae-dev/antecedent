@@ -39,4 +39,4 @@ record_sha256 = "c92578dada35bfbb79d55d10984318b5138c764266a4a3adda16957d7d26fb0
 role = "implementation"
 path = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
 items = ["module"]
-sha256 = "5314ede28877ee1dcc8a697ff6b609777e1f24a97b34cedca2a5a75a4ac15501"
+sha256 = "64435f6cc225591c1b80f228fc74d8ed02358a731bc0b018aa13138eff6d856a"

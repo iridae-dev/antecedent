@@ -57,7 +57,7 @@ use crate::support::units_generated;
 
 /// Calibration standing of the reported standard errors: the state of the policy-value unit.
 #[must_use]
-pub fn observational_policy_calibration() -> &'static str {
+fn observational_policy_calibration() -> &'static str {
     crate::support::unit_calibration(&crate::support::UnitRef::Capability(POLICY_UNIT))
 }
 

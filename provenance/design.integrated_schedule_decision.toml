@@ -56,4 +56,4 @@ sha256 = "f4045efba4c6fdc1dc84fd9766a052f66e28888a33de859938ae4b781e92b8e1"
 role = "assertion"
 path = "crates/antecedent/tests/integrated_schedule_decision.rs"
 items = ["const OUTCOME", "const EARLY", "const LATE", "const RETAIN", "const TARGET_PREVALENCE", "fn true_optima", "fn point_oracle_replays_and_changed_parent_invalidates_terminal", "fn empirical_schedule_scope_requires_verified_binary_endpoints", "fn coverage", "fn sampled_decision"]
-sha256 = "85a74d3b190e8c0637243a83848079c4a52bbe3409ac5fee68d8c2f0dcdcd5bf"
+sha256 = "54311ef4ad5091233443c256cb2f4c7c7533edf302e420ff5a76e1b6960bb558"

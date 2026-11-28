@@ -30,7 +30,7 @@ use crate::error::CausalError;
 /// Calibration standing of the reported standard errors: the state of the observational
 /// survival unit.
 #[must_use]
-pub fn observational_survival_calibration() -> &'static str {
+fn observational_survival_calibration() -> &'static str {
     crate::support::capability_calibration("estimate.observational_survival_effect")
 }
 

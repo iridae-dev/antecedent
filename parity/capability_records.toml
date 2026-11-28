@@ -11838,6 +11838,7 @@ surface = ["python/antecedent/mechanism_composition.py"]
 surface_pyo3 = ["python/src/mechanism_composition_api.rs"]
 surface_values = ["FirstOrderInterval", "MechanismCompositionRefusal", "MechanismSource", "MechanismInput", "DependenceInput", "MechanismCompositionRequest", "MechanismRefit", "PreparedMechanismComposition", "MechanismCompositionExport", "ConsumedComposition", "CompositionQueryWire", "CompositionResultWire", "Admission", "CompositionExport", "CrossCovarianceBlock", "Dependence", "FiniteDistributionResult", "FiniteLaw", "FunctionalUncertainty", "GaussianFunctionalResult", "GaussianLawResult", "JointGaussianLaw", "LatentCause", "Mechanism", "MechanismDeclaration", "MechanismUncertainty", "MeanContrast", "ParameterId", "ParameterTerm", "Quantity", "PreparedCompositionHandle", "MechanismDisposition", "MechanismTransport", "MechanismTransportReceipt", "SelectionNode", "TransportedFunctionalUncertainty", "TransportedMechanismComposition", "TransportInvariance", "TransportedCompositionHandle"]
 refusals = [
+  { detail = "mechanism_composition.publication_not_supported", when = "The exact live Rust publisher lacks current scientific evidence." },
   { detail = "mechanism_composition.shape_invalid_table", remedy = "Supply each finite mechanism as a normalized conditional table (every row a distribution) over declared levels." },
   { detail = "mechanism_composition.units_mismatch", remedy = "Convert the units explicitly and refit one side; no unit conversion is inferred." },
   { detail = "mechanism_composition.population_undeclared_transport", remedy = "Declare a selection diagram with no arrow into this variable, or an explicit invariance assumption, or refit the mechanism in the target population." },
@@ -17265,6 +17266,7 @@ prerequisite_reason = "Executes only through the linear and aligned routes; take
 bounds = { cancellation = true }
 inference_inventory_disposition = "no_new_inference_outputs"
 refusals = [
+  { detail = "joint_law_propagation.publication_not_supported", when = "The exact live Rust publisher lacks current scientific evidence." },
   { detail = "joint_law_propagation.horizon_draws_not_joint", when = "The response retains no realizations coupled across horizons.", remedy = "Run a temporal response with joint replicates retained." },
   { detail = "joint_law_propagation.horizon_draws_mean_curve", when = "The response is not a temporal mean curve or intervention response, or lacks horizon identification.", remedy = "Compose the horizons of a temporal mean curve or intervention response." },
   { detail = "joint_law_propagation.horizon_draws_layout", when = "The retained layout, replicate cells or point surface do not match the horizons.", remedy = "Retain a response whose point surface and joint replicates match its horizon layout." },
@@ -24948,14 +24950,14 @@ id = "transport.single_source_z_transport"
 capability = "transport.single_source_z_transport"
 status = "supported"
 consumer_question = "Given a selection diagram, a source population's experiments on a set of controllable variables and the target's observational law, what is the target interventional outcome law P*(y | do(x)) when a checked single-source z-transport formula identifies it, evaluated exactly or as an empirical plug-in over counted tables?"
-theorem = "Bareinboim and Pearl (2013) call P*(y | do(x)) z-transportable from a source with experiments on Z when it is computable from the source's interventional laws P(v | do(z')) and the target's observational law, and give the sound procedure TRz. The bounded derivation of antecedent-identify returns a checked formula (the registered surrogate factorization sum_w P(y | w, x, do(z)) P(w | do(z)), a direct source joint, or a recursive TRz formula of cited source and target factors) bound to the catalog regimes it cites; this route evaluates the formula exactly over the cited finite laws, so the result is the target interventional law whenever the cited laws are those of the source and the target. Two separately derived formulas from two sources combine as a product only when their outcome and treatment sets lie in disconnected graph components, or when their outcomes m-separate given the union of their treatments, so that P*_x(y) factorizes. Sound and incomplete; a failure to derive is not a proof of non-transportability."
+theorem = "Bareinboim and Pearl (2013) call P*(y | do(x)) z-transportable from a source with experiments on Z when it is computable from the source's interventional laws P(v | do(z')) and the target's observational law, and give the sound procedure TRz. The bounded derivation of antecedent-identify returns a checked formula (the registered surrogate factorization sum_w P(y | w, x, do(z)) P(w | do(z)), a direct source joint, or a recursive TRz formula of cited source and target factors) bound to the catalog regimes it cites; this route evaluates the formula exactly over the cited finite laws, so the result is the target interventional law whenever the cited laws are those of the source and the target. Sound and incomplete; a failure to derive is not a proof of non-transportability."
 reference = "provenance/transport.single_source_z_transport.toml"
 guarantee = "exact_target_law_of_a_checked_sound_incomplete_z_transport_formula"
 graph_class = "Finite discrete selection ADMG shared by the source and the target, within the z-transport contract's bounds (at most 4 controllable variables, the search budget)."
 population_semantics = "The target population named by the query; the source population supplies experimental joints under the declared interventions on the controllable variables, and the target's observational joint where the formula cites it."
 evidence_family = "A catalog of joint-regime experimental laws per source and the target's observational joint, as exact finite laws or counted tables, bound to the regimes the formula cites; do(A, B) is never inferred from separate do(A) and do(B) entries."
 provider = "antecedent::StudyBuilder::z_transport and z_transport_empirical, PreparedZTransport over antecedent_estimate::prepare_exact_z_transport and the exact evaluator of antecedent-expr, compiled as the ZTransportEstimate family (antecedent::analysis::kernel_programs::z_transport)."
-estimand = "The target interventional outcome distribution P*(y | do(x)) at the requested treatment levels, and the product law of two combined components."
+estimand = "The target interventional outcome distribution P*(y | do(x)) at the requested treatment levels."
 inference_claim = "point_only"
 inference_notes = "Exact laws are point-only. A counted table attaches a nominal equal-tail percentile bootstrap or a finite-discrete posterior interval around the plug-in point whose reason is not measured; no coverage is claimed and no interval support is granted."
 owners = ["antecedent", "antecedent-identify", "antecedent-estimate", "antecedent-expr", "antecedent-io"]
@@ -24966,10 +24968,6 @@ search = false
 refusals = [
   { detail = "z_transport_estimate.empirical_counts_required" },
   { detail = "z_transport_estimate.physical_plan_program_mismatch" },
-  { detail = "z_transport_estimate.components_not_independent" },
-  { detail = "z_transport_estimate.cross_source_interval_not_supported" },
-  { detail = "z_transport_estimate.invalid_independent_component_law" },
-  { detail = "z_transport_estimate.combination_atom_limit" },
 ]
 
 [record.bounds]
@@ -25042,26 +25040,11 @@ evidence_test = "crates/antecedent/tests/z_transport_known_truth.rs"
 evidence_assertion = "an_empirical_table_at_the_law_returns_the_enumerated_point_with_a_nominal_interval"
 
 [[record.fixtures]]
-id = "transport.single_source_z_transport.disconnected_components.truth"
-role = "truth"
-intent = "Two single-source formulas in disconnected components of W -> Z, X -> Y combine into the product law of the structural model, and the joint 0 -> 1 contrast of E[Z + Y] is the model's 0.45 - 0.20 = 0.25."
-evidence_test = "crates/antecedent/src/analysis/z_transport.rs"
-evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect"
-
-
-[[record.fixtures]]
 id = "transport.single_source_z_transport.dual_environment_catalog.positive"
 role = "positive"
 intent = "A catalog in which the source and the target declare the same coordinates prepares, returns the surrogate point and exports a consumable artifact."
 evidence_test = "crates/antecedent/src/analysis/z_transport.rs"
 evidence_assertion = "both_populations_may_declare_the_same_coordinates"
-
-[[record.fixtures]]
-id = "transport.single_source_z_transport.omitted_ancestral_treatment.negative"
-role = "negative"
-intent = "A factor whose outcome has a treatment of the other factor among its causes is refused as not independent."
-evidence_test = "crates/antecedent/src/analysis/z_transport.rs"
-evidence_assertion = "factorized_components_refuse_a_factor_that_omits_an_ancestral_treatment"
 
 [[record.fixtures]]
 id = "transport.single_source_z_transport.missing_treatment_binding.negative"
@@ -27250,7 +27233,13 @@ wire_changes = ["Live joint results carry their publication unit."]
 compatibility = "The prepared compatibility method and compiled method share the same gate."
 search = false
 bounds = { cancellation = true }
-refusals = [{ detail = "z_transport_estimate.independent_components", when = "The exact joint product lacks current scientific evidence." }]
+refusals = [
+  { code = "not_supported", detail = "z_transport_estimate.independent_components", when = "The exact two-source composition has outstanding scientific evidence." },
+  { code = "transport_not_certified", detail = "z_transport_estimate.components_not_independent", when = "Two prepared formulas to combine do not share one graph and target, come from one source, or their outcomes neither lie in disconnected graph components nor factorize under the intervention, so their product is not certified as the target law." },
+  { code = "route_not_supported", detail = "z_transport_estimate.cross_source_interval_not_supported", when = "A component to combine carries an empirical interval; no joint resampling of two sources is implemented." },
+  { code = "invalid_argument", detail = "z_transport_estimate.invalid_independent_component_law", when = "The combination's atom limit is zero, the two component laws share an outcome, or a component law is malformed." },
+  { code = "transport_budget_cancel", detail = "z_transport_estimate.combination_atom_limit", when = "The product law of two combined component formulas has more atoms than the caller's atom limit." },
+]
 routes = [
   { name = "antecedent.PreparedZTransport.estimate_independent_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
   { name = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_independent_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
@@ -27259,6 +27248,7 @@ fixtures = [
   { id = "transport.z_transport.independent_components.truth", role = "truth", intent = "Compare the joint result with the independently enumerated target law.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect", shared_evidence = true },
   { id = "transport.z_transport.independent_components.positive", role = "positive", intent = "Evaluate the joint product for two compatible, checked sources.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect", shared_evidence = true },
   { id = "transport.z_transport.independent_components.negative", role = "negative", intent = "Refuse an invalid request before publishing a joint result.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "complementary_source_components_execute_the_exact_joint_target_effect", shared_evidence = true },
+  { id = "transport.z_transport.independent_components.artifact", role = "artifact", intent = "Owed. Verify an independent consumer of a retained joint distribution under the exact composition identity." },
 ]
 
 [[record]]
@@ -27282,7 +27272,13 @@ wire_changes = ["Live joint results carry their publication unit."]
 compatibility = "The prepared compatibility method and compiled method share the same gate."
 search = false
 bounds = { cancellation = true }
-refusals = [{ detail = "z_transport_estimate.intervention_factorized_components", when = "The exact joint product lacks current scientific evidence." }]
+refusals = [
+  { code = "not_supported", detail = "z_transport_estimate.intervention_factorized_components", when = "The exact two-source composition has outstanding scientific evidence." },
+  { code = "transport_not_certified", detail = "z_transport_estimate.components_not_independent", when = "Two prepared formulas to combine do not share one graph and target, come from one source, or their outcomes neither lie in disconnected graph components nor factorize under the intervention, so their product is not certified as the target law." },
+  { code = "route_not_supported", detail = "z_transport_estimate.cross_source_interval_not_supported", when = "A component to combine carries an empirical interval; no joint resampling of two sources is implemented." },
+  { code = "invalid_argument", detail = "z_transport_estimate.invalid_independent_component_law", when = "The combination's atom limit is zero, the two component laws share an outcome, or a component law is malformed." },
+  { code = "transport_budget_cancel", detail = "z_transport_estimate.combination_atom_limit", when = "The product law of two combined component formulas has more atoms than the caller's atom limit." },
+]
 routes = [
   { name = "antecedent.PreparedZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
   { name = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
@@ -27291,4 +27287,5 @@ fixtures = [
   { id = "transport.z_transport.intervention_factorized_components.truth", role = "truth", intent = "Compare the joint result with the independently enumerated target law.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "connected_complementary_sources_execute_the_enumerated_joint_target_effect", shared_evidence = true },
   { id = "transport.z_transport.intervention_factorized_components.positive", role = "positive", intent = "Evaluate the joint product for two compatible, checked sources.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "connected_complementary_sources_execute_the_enumerated_joint_target_effect", shared_evidence = true },
   { id = "transport.z_transport.intervention_factorized_components.negative", role = "negative", intent = "Refuse an invalid request before publishing a joint result.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "factorized_components_refuse_a_factor_that_omits_an_ancestral_treatment", shared_evidence = true },
+  { id = "transport.z_transport.intervention_factorized_components.artifact", role = "artifact", intent = "Owed. Verify an independent consumer of a retained joint distribution under the exact composition identity." },
 ]
