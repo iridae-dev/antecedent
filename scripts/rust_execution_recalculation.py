@@ -74,8 +74,8 @@ _REVIEWED = {
         "Publishes point predictions for validated coordinates from the retained DR model under its own support gate",
     ),
     ('recalc_dr.rs', '', 'execute_dr_with_receipt'): (
-        "4eb3d8d6a9a2fb4026c29ddf5bba700b422f142bda42896505b2640d20914bb7", "computed",
-        "Gates the DR unit and publishes the updated session after successful recomputation and receipt verification",
+        "5c6cf4dff420cf3fdd290594518c4311fdaac972659064b03f7840e1fd53cfef", "computed",
+        "Gates the DR unit, computes the law from retained scores, and publishes only the verified recomputation receipt",
     ),
     ('recalc_static.rs', 'MzRecalcSession', 'export_result'): (
         "e03a40036f0f35eaa6cd06deba7ef419803c5a0116163e09c9963103ff8237d1", "consumer",
@@ -149,6 +149,7 @@ _CHAIN_EXECUTE = (
 _CHAIN_PREPARE = (_CHAIN, "", "compile_chain", "dcb14d5fe37c3784124240a6993ec31eaec579949088204dda0c9e745bd7edc8")
 _CHAIN_CHANGE = (_CHAIN, "PropagationChain", "changed", "30b2e7ed9e10c1961ca23d7e9d8f2c38d9ec901a0abb4f8acd21ca7f0d9c2d5e")
 _RECALC_GATE = ("recalc_receipt.rs", "", "begin_recalc_publication", "0c789eb533450a16da7a226f63b823b9813fda1e9899b71ddfbe4d345bf7459e")
+_DR_RETARGET = ("prepared/retarget.rs", "PreparedStudy", "retarget_retained", "de2fff32f1a011bdfbeb961d5527082ff599bbddeb4dc8cf4a2973a45f604957")
 _TEMPORAL_EXECUTE = (_TEMPORAL, "", "execute_temporal", "bfe0baa9b0b6784b01c916c1d294f0c61265bb0286ae290ef22ec22e48a8b7ec")
 _TEMPORAL_CANDIDATE = (
     _TEMPORAL, "TemporalSession", "candidate_interval_replay", "39af24326f288ed703e58dc5d29ab2125b5457054dadc00f28fb302d50a78231",
@@ -171,7 +172,7 @@ _REQUIRES = {
     (_CHAIN, "execute"): (_CHAIN_GATE, _CHAIN_EXECUTE),
     ("recalc_dr.rs", "plan"): (_DR_PLAN,),
     ("recalc_dr.rs", "predict"): (_RECALC_GATE,),
-    ("recalc_dr.rs", "execute_dr_with_receipt"): (_RECALC_GATE,),
+    ("recalc_dr.rs", "execute_dr_with_receipt"): (_RECALC_GATE, _DR_RETARGET),
     ("recalc_static.rs", "execute_mz_with_receipt"): (_RECALC_GATE,),
     ("recalc_static.rs", "execute_static_response_with_receipt"): (_RECALC_GATE,),
     (_TEMPORAL, "execute_temporal_with_receipt"): (_RECALC_GATE, _TEMPORAL_EXECUTE),

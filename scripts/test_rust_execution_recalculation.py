@@ -68,6 +68,14 @@ class RecalculationExecutionTests(unittest.TestCase):
                     ROOT, source, name, owner=owner, edit=lambda text: text.replace(before, after),
                 ))
 
+    def test_dr_recalculation_uses_retained_scores_inside_its_own_publication(self):
+        source, name = "recalc_dr.rs", "execute_dr_with_receipt"
+        self.assertEqual(classify(ROOT, source, name)["disposition"], "computed")
+        self.assertIsNone(classify(
+            ROOT, source, name,
+            edit=lambda text: text.replace(".retarget_retained(", ".retarget("),
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()

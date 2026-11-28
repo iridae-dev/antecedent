@@ -572,7 +572,7 @@ pub fn execute_dr_with_receipt(
             ones = vec![1.; table.n_rows];
             (ones.as_slice(), &[][..])
         };
-        let retarget = prepared.retarget(weights, parents, ctx)?;
+        let retarget = prepared.retarget_retained(weights, parents, ctx)?;
         let effect = retarget
             .estimate
             .as_effect()
