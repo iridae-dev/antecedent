@@ -16220,7 +16220,7 @@ prerequisite_reason = "The route runs only for a validated contract whose proced
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
-  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
+  { detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.paradigm_not_supported_for_cell", when = "The Bayesian paradigm has no route for the procedure cell.", remedy = "Use a paradigm the cell is supported for." },
   { detail = "adaptive_inference.input_invalid", remedy = "Declare prior shapes of at least one and between two and 64 arms." },
   { detail = "adaptive_inference.numerical_failure", remedy = "No value is reported; reduce the counts or report the failure." },
@@ -16289,7 +16289,7 @@ prerequisite_reason = "The decision reads the exact posterior of the Bayesian ro
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
-  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
+  { detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.selection_not_ignorable", remedy = "Model selection jointly with the outcome, or randomize independently of unobserved quantities." },
   { detail = "adaptive_inference.arm_not_observed", remedy = "Observe a completed unit in both contrast arms; a prior alone does not identify the contrast." },
   { detail = "adaptive_inference.structure_incomplete", remedy = "Declare the within-unit variance and a valid correlation or hierarchy." },
@@ -16354,7 +16354,7 @@ prerequisite_reason = "Runs only for a validated contract whose cell is supporte
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
-  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
+  { detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.interval_names_no_quantity", remedy = "Request the interval of a named result with measured_interval, which reports it with its calibration status; the point values and uncalibrated diagnostics are the result." },
   { detail = "adaptive_inference.positivity_floor", remedy = "Declare a clipping policy as its own route or use a route that does not weight by assignment probability." },
   { detail = "adaptive_inference.paradigm_not_supported_for_cell", when = "Adaptive weighting has no route for the procedure cell.", remedy = "Use a paradigm the cell is supported for." },
@@ -16423,7 +16423,7 @@ prerequisite_reason = "Reduces to the subject-level weighted route; its guarante
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
-  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
+  { detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.cell_not_delivered", when = "A hierarchical clustered cell is requested.", remedy = "Wait for the owning work item or analyse subjects as the unit with assignment per subject." },
   { detail = "adaptive_inference.interval_names_no_quantity", remedy = "Request the interval of a named result with measured_interval, which reports it with its calibration status; the point values and uncalibrated diagnostics are the result." },
   { detail = "adaptive_inference.procedure_limit_exceeded", remedy = "Reduce the units, looks, cells or delay of the declared procedure, or use the simulation route." },
@@ -16489,7 +16489,7 @@ prerequisite_reason = "Runs only for a validated contract whose cell is supporte
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
-  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
+  { detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.selection_not_ignorable", remedy = "Model selection jointly with the outcome, or randomize independently of unobserved quantities." },
   { detail = "adaptive_inference.arm_not_observed", remedy = "Observe a completed unit in both contrast arms; a prior alone does not identify the contrast." },
   { detail = "adaptive_inference.structure_incomplete", remedy = "Declare the within-unit variance and a valid correlation or hierarchy." },
@@ -16560,7 +16560,7 @@ prerequisite_reason = "Runs only for a validated contract of the group-sequentia
 bounds = { cancellation = true }
 inference_inventory_disposition = "outputs_listed"
 refusals = [
-  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
+  { detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.no_stagewise_adjustment_procedure", remedy = "None available yet: the boundaries and the first crossing are the result; adjusted inference needs its own derivation and measurement." },
   { detail = "adaptive_inference.pairing_not_supported", when = "Group-sequential monitoring is paired with an adaptive assignment.", remedy = "The pairing needs its own whole-procedure design; independent increments fail under outcome-adaptive assignment." },
   { detail = "adaptive_inference.numerical_failure", when = "A boundary lies outside the search bracket.", remedy = "No boundary is reported." },
