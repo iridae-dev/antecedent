@@ -173,7 +173,8 @@ def is_long(label: str) -> bool:
 def gate_groups() -> list[Group]:
     """The gate's groups, in gate order, from `parity/calibration_groups.toml`."""
     from calibration_runner import load_groups
-    groups = [Group(spec.index, spec.label, is_long(spec.label), spec.grid, spec)
+    groups = [Group(spec.index, spec.label, is_long(spec.label), spec.grid, spec,
+                    required_records=tuple(assay for _, _, assay in spec.assays))
               for spec in load_groups(ROOT)]
     obligations = load_toml(ROOT / "parity/calibration_obligations.toml")
     by_label = {group.label: group for group in groups}
@@ -196,7 +197,7 @@ def gate_groups() -> list[Group]:
         group = by_label[label]
         if group.evidence != "coverage" or not record_ids:
             raise ValueError(f"invalid required coverage records for {label}")
-        group.required_records = tuple(record_ids)
+        group.required_records = tuple(dict.fromkeys((*group.required_records, *record_ids)))
     if not groups:
         raise SystemExit("parity/calibration_groups.toml lists no calibration group")
     return groups
@@ -494,17 +495,20 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
     records = {}
     if owed_ids:
         records = {rec["id"]: rec for rec in status.load_records() if rec["id"] in owed_ids}
+    owed_by_target = defaultdict(list)
+    for rid, record in sorted(records.items()):
+        if selector := calibration_selector(record["test"]):
+            owed_by_target[selector[:2]].append(rid)
     routed_items = [item for item in items if item["kind"] in GROUPED_KINDS]
     reasons: dict[int, str] = {}
     matched: set[str] = set()
     for group in groups:
         item = direct.get(group.label)
         why = [item["detail"]] if item else []
-        owing = [
-            rid
-            for rid in owed_ids
-            if rid in records and measures_current_protocol(group, records[rid])
-        ]
+        candidates = (owed_by_target[group.spec.package, group.spec.target] if group.spec
+                      else sorted(owed_ids))
+        owing = [rid for rid in candidates
+                 if rid in records and measures_current_protocol(group, records[rid])]
         if owing:
             matched.update(owing)
             why.append(f"{len(owing)} record(s) owed")

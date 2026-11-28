@@ -1,5 +1,6 @@
 """Source-declared groups feed both work planning and the frozen family."""
 
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -7,8 +8,9 @@ import unittest
 from unittest.mock import patch
 
 import calibration_family as family
-from calibration_runner import load_groups
+from calibration_runner import load_groups, source_assay_problem
 from calibration_source_groups import source_groups
+from earning_plan import assay_selectors, plan
 
 
 GATE = """
@@ -40,6 +42,7 @@ DECLARATION = """
 #[ignore = "measurement only"]
 fn exact_assay() {}
 """
+ASSAY = '#[doc = "antecedent-calibration-assay capability:fixture.unit first_interval cov.fixture.first"]'
 
 
 class CalibrationSourceGroups(unittest.TestCase):
@@ -83,6 +86,44 @@ class CalibrationSourceGroups(unittest.TestCase):
                    + DECLARATION + '\n"#;')
         self.assertEqual(source_groups(self.root), {})
 
+    def test_first_assay_is_runnable_before_any_record_and_checks_the_runtime_receipt(self):
+        self.write(self.source, ASSAY + DECLARATION)
+        group = load_groups(self.root)[-1]
+        self.assertEqual(group.assays, (("capability:fixture.unit", "first_interval", "cov.fixture.first"),))
+        self.assertEqual(group.source, self.source)
+        selectors = assay_selectors(self.root, [])
+        unit = {
+            "kind": "capability", "id": "fixture.unit", "claim": {}, "publishes_product": True,
+            "state": {"scientific": "current", "calibration_evidence": "owed"},
+        }
+        (work,) = plan({"units": [unit]}, {}, selectors)["work"]
+        self.assertEqual((work["unit"], work["record"], work["product"], work["state"], work["status"]),
+                         ("capability:fixture.unit", "cov.fixture.first", "first_interval", "owed", "runnable"))
+        self.assertEqual(work["selector"]["libtest"], "exact_assay")
+        payload = {
+            "id": work["record"], "test": f"{self.source}::exact_assay", "functional": work["product"],
+            "result_unit": ["capability", "fixture.unit"], "grid_point": 1,
+            "replicates": 12, "bound_replicates": 12,
+        }
+
+        def receipt(record):
+            return f"test exact_assay ... calibration-record {json.dumps(record)}\n"
+
+        self.assertIsNone(source_assay_problem(group, receipt(payload), 1))
+        for field, value in (
+            ("result_unit", ["capability", "fixture.some_other_unit"]),
+            ("functional", "some_other_product"),
+            ("grid_point", 0),
+            ("bound_replicates", 11),
+            ("test", self.source + "::different"),
+        ):
+            with self.subTest(field=field):
+                self.assertIsNotNone(source_assay_problem(group, receipt({**payload, field: value}), 1))
+        self.assertIsNotNone(source_assay_problem(group, receipt(payload) * 2, 1))
+        self.assertIsNotNone(source_assay_problem(group, "", 1))
+        with self.assertRaisesRegex(ValueError, "unknown publishing units"):
+            plan({"units": []}, {}, selectors)
+
     def test_invalid_or_overlapping_declarations_refuse(self):
         cases = [
             (DECLARATION.replace("3 grid", "2 grid"), "append contiguously"),
@@ -92,6 +133,8 @@ class CalibrationSourceGroups(unittest.TestCase):
             (DECLARATION.replace("#[test]", ""), "top-level"),
             ("mod nested {\n" + DECLARATION + "}", "top-level"),
             (DECLARATION.replace('feature = "test-feature"', "unix"), "unsupported cfg"),
+            (ASSAY + ASSAY + DECLARATION, "repeated calibration assay"),
+            (ASSAY.replace("capability:", "invented:") + DECLARATION, "typed calibration assay"),
         ]
         for text, expected in cases:
             with self.subTest(expected=expected), self.assertRaisesRegex(ValueError, expected):

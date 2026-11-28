@@ -47,7 +47,8 @@ def science_selectors(root: Path) -> dict:
 
 def assay_selectors(root: Path, records: list[dict]) -> dict:
     groups_by_target = defaultdict(list)
-    for group in load_groups(root):
+    groups = load_groups(root)
+    for group in groups:
         groups_by_target[group.package, group.target].append(group)
     result = {}
     for record in records:
@@ -55,10 +56,10 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
         if selector is None:
             continue
         package, target, full = selector
-        groups = groups_by_target[package, target]
-        exact = [g for g in groups if full in (g.tests or ())]
+        matching = groups_by_target[package, target]
+        exact = [g for g in matching if full in (g.tests or ())]
         if not exact:
-            exact = [g for g in groups if g.tests is None]
+            exact = [g for g in matching if g.tests is None]
         if len(exact) == 1:
             group = exact[0]
             result[record["id"]] = {
@@ -70,12 +71,35 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
                 "group": group.label,
                 "grid": group.grid,
             }
+    recorded = {row["id"]: row for row in records}
+    for group in groups:
+        if not group.assays:
+            continue
+        assert group.tests is not None and len(group.tests) == 1
+        test = group.tests[0]
+        for unit, product, assay in group.assays:
+            name = f"{group.source}::{test}"
+            if (old := recorded.get(assay)) is not None and (
+                old["test"] != name or old["functional"] != product
+                or old.get("result_unit") not in (None, unit.split(":", 1))
+            ):
+                raise ValueError(f"{assay}: source declaration differs from its recorded measurement")
+            result[assay] = {
+                "package": group.package, "target_args": ["--test", group.target],
+                "features": list(group.features), "libtest": test,
+                "ignored": group.ignored, "group": group.label, "grid": group.grid,
+                "declared_unit": unit, "declared_product": product,
+            }
     return result
 
 
 def plan(index: dict, assertions: dict, assays: dict) -> dict:
     work = []
     by_build = defaultdict(set)
+    declared = defaultdict(dict)
+    for assay, selector in assays.items():
+        if owner := selector.get("declared_unit"):
+            declared[owner][assay] = selector["declared_product"]
 
     def add(unit, lane, state, record=None, product=None):
         exact = (assertions if lane == "scientific" else assays).get(record)
@@ -102,22 +126,36 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
                 add(unit, "scientific", science, assertion)
         if not unit["publishes_product"]:
             continue
+        unbound = declared.pop(f"{unit['kind']}:{unit['id']}", {})
+        products = {
+            product: {"assays": list(state["assays"]), "state": state["state"]}
+            for product, state in unit.get("performance_products", {}).items()
+        }
+        owners = {assay: product for product, state in products.items() for assay in state["assays"]}
+        for assay, product in unbound.items():
+            if assay in owners and owners[assay] != product:
+                raise ValueError(f"{assay}: source declaration names a different performance product")
+            owned = products.setdefault(product, {"assays": [], "state": "owed"})["assays"]
+            if assay not in owned:
+                owned.append(assay)
         performance = unit["state"]["calibration_evidence"]
+        performance_assays = unit.get("performance_assays", {})
         assigned = set()
-        for product, obligation in unit.get("performance_products", {}).items():
+        for product, obligation in products.items():
             assigned.update(obligation["assays"])
             for assay in obligation["assays"]:
-                state = unit["performance_assays"].get(assay, "owed")
+                state = performance_assays.get(assay, "owed")
                 if state in {"owed", "flagged"}:
                     add(unit, "calibration", state, assay, product)
             if not obligation["assays"] and obligation["state"] in {"owed", "flagged"}:
                 add(unit, "calibration", obligation["state"], product=product)
-        for assay, state in unit.get("performance_assays", {}).items():
+        for assay, state in performance_assays.items():
             if assay not in assigned and state in {"owed", "flagged"}:
                 add(unit, "calibration", state, assay)
-        if (not unit.get("performance_products") and not unit.get("performance_assays")
-                and performance in {"owed", "flagged"}):
+        if not products and not performance_assays and performance in {"owed", "flagged"}:
             add(unit, "calibration", performance)
+    if declared:
+        raise ValueError(f"source assays name unknown publishing units: {sorted(declared)}")
     builds = [
         {"lane": lane, "package": package, "target_args": args, "features": features,
          "libtests": sorted(selectors)}

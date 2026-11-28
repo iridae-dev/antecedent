@@ -73,6 +73,8 @@ class GroupSpec:
     ignored: bool
     grid: bool
     whole: bool = False  # pools across replicates: never sharded or extended
+    source: str | None = None  # exact defining file for a source-declared group
+    assays: tuple[tuple[str, str, str], ...] = ()  # (typed owner, functional, coverage id)
 
     @property
     def build_target(self) -> tuple[str, str, str]:
@@ -93,7 +95,8 @@ def load_groups(root: Path) -> list[GroupSpec]:
                       features=tuple(r.get("features", ())),
                       tests=tuple(r["tests"]) if "tests" in r else None,
                       ignored=bool(r["ignored"]), grid=bool(r["grid"]),
-                      whole=bool(r.get("whole", False)))
+                      whole=bool(r.get("whole", False)), source=r.get("source"),
+                      assays=tuple(r.get("assays", ())))
             for i, r in slots if r is not None]
 
 
@@ -167,6 +170,38 @@ def log_lines(output: str) -> str:
     Under `--nocapture` libtest writes that prefix without a newline, so the first line a
     test prints joins it; a `calibration-` line must start its own line to be read."""
     return _PROGRESS.sub(r"\1\n", output)
+
+
+def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> str | None:
+    """Require the emitted owner and functional to match the predeclared exact test."""
+    if not group.assays:
+        return None
+    from collect_coverage_records import measurement_owner, study_record_lines
+
+    if group.source is None or not group.tests or len(group.tests) != 1:
+        return "source calibration assays require an exact Rust definition"
+    expected = {rid: (unit.replace(":", "\t", 1), product) for unit, product, rid in group.assays}
+    seen = set()
+    try:
+        for record in study_record_lines(log_lines(output)):
+            rid = record["id"]
+            if (rid in seen or rid not in expected or record["test"] != f"{group.source}::{group.tests[0]}"
+                    or (measurement_owner(record), record.get("functional")) != expected[rid]
+                    or type(record.get("grid_point")) is not int or record["grid_point"] != (point or 0)
+                    or type(record.get("replicates")) is not int or record["replicates"] <= 0
+                    or record.get("bound_replicates") != record["replicates"]):
+                return f"{rid}: measurement differs from its source-declared test, unit, product or grid"
+            seen.add(rid)
+    except (KeyError, TypeError, ValueError) as error:
+        return f"invalid source-declared measurement receipt: {error}"
+    if missing := expected.keys() - seen:
+        return f"source-declared calibration assays did not return: {sorted(missing)}"
+    return None
+
+
+def _without_assay_records(output: str) -> str:
+    return "".join(line for line in output.splitlines(keepends=True)
+                   if not line.startswith(("calibration-record ", "calibration-design-counts ")))
 
 
 def ran_tests(output: str) -> int:
@@ -247,6 +282,10 @@ def measure(spec: dict) -> dict:
         status = 1
     # Libtest can print its progress prefix on the first recheck request's line.
     output = log_lines(output)
+    if mismatch := source_assay_problem(group, output, spec["point"]):
+        problems.append(f"{group.label}: {mismatch}")
+        output = _without_assay_records(output)
+        status = 1
     stamp(log, output)
     coverage = [regions]
     rechecked = False
@@ -278,6 +317,10 @@ def measure(spec: dict) -> dict:
             status = 1
         if status == 0 and regions is None:
             problems.append(f"the coverage of {recheck_log} could not be read: {problem}")
+            status = 1
+        if mismatch := source_assay_problem(group, output, spec["point"]):
+            problems.append(f"{group.label}: {mismatch}")
+            output = _without_assay_records(log_lines(output))
             status = 1
         output += "".join(f"calibration-rechecked-test {t}\n" for t in tests)
         stamp(recheck_log, output)
