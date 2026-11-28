@@ -159,11 +159,8 @@ fn build(snapshot: &str) -> Matrix {
         let mut refused = HashMap::new();
         let mut candidates = HashSet::new();
         for row in &raw.supported {
-            let supported = row.status.as_deref() == Some("supported");
+            let supported = row.admitted();
             let candidate = row.candidate.unwrap_or(supported);
-            if supported && !candidate {
-                continue;
-            }
             let coordinate = [
                 leak_str(row.query.clone()),
                 leak_str(row.graph_class.clone()),
@@ -183,7 +180,7 @@ fn build(snapshot: &str) -> Matrix {
                 .into_iter()
                 // `status` is derived from the scientific-records ledger: a unit whose cited
                 // check has no current passing record is `not_supported` and is not admitted.
-                .filter(|row| row.status.as_deref() == Some("supported"))
+                .filter(RawSupported::admitted)
                 .map(SupportedCell::from_raw)
                 .collect(),
         );
@@ -258,6 +255,15 @@ impl NaRule {
     }
 }
 
+impl RawSupported {
+    fn admitted(&self) -> bool {
+        antecedent_io_core::graphless_support::admits_snapshot_row(
+            self.status.as_deref().unwrap_or("not_supported"),
+            self.candidate,
+        )
+    }
+}
+
 impl SupportedCell {
     fn from_raw(raw: RawSupported) -> Self {
         Self {
@@ -310,7 +316,8 @@ mod tests {
         let snapshot = format!(
             r#"{{"na_rules":[],"closed_rules":[],"supported":[{},{},{}]}}"#,
             cell("A", Some("not_supported")),
-            cell("B", Some("supported")),
+            cell("B", Some("supported"))
+                .replace(r#""status":"supported""#, r#""status":"supported","candidate":true"#),
             cell("C", None),
         );
         let matrix = build(&snapshot);
@@ -332,7 +339,9 @@ mod tests {
         let matrix = build(&snapshot);
         let key = ["A", "Dag", "explicit", "Frequentist", "none"];
         assert!(matrix.candidates.contains(&key));
-        assert!(!matrix.by_coordinate.contains_key(&key));
-        assert_eq!(matrix.refused[&key], ["flagged: x"]);
+        assert_eq!(matrix.by_coordinate.contains_key(&key), cfg!(antecedent_earning_candidate));
+        if !cfg!(antecedent_earning_candidate) {
+            assert_eq!(matrix.refused[&key], ["flagged: x"]);
+        }
     }
 }

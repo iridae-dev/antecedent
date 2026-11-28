@@ -100,6 +100,21 @@ class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):
 
 
 class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
+    def test_named_candidates_can_run_before_their_first_earned_pass(self):
+        owed = gate_support.Unit("capability", "method", ["flagged: exact assertion"])
+        result = {"graphless": [], "capabilities": [owed]}
+        with patch.object(generator, "load", return_value={"support": []}):
+            snapshot = generator.unit_status_snapshot(
+                result, {}, constructions=[], direct=[], candidates={("capability", "method"): "supported"},
+            )
+            foreign = generator.unit_status_snapshot(
+                result, {}, constructions=[], direct=[], candidates={("direct", "method"): "supported"},
+            )
+        self.assertEqual(snapshot["capabilities"], [{
+            "id": "method", "status": "not_supported", "missing_evidence": owed.problems, "candidate": True,
+        }])
+        self.assertFalse(foreign["capabilities"][0]["candidate"])
+
     def test_derived_status_is_pure_function_of_the_unit(self):
         prov = gate_support.Provenance()
         cell = first_cell()

@@ -62,6 +62,9 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
 - A trace receipt binds its target, build inputs and the tests that completed. Attribution
   smoke runs use a fixed structural routing profile. Only the scientific and calibration
   ledgers can establish current standing.
+- The pinned Rust earning build admits structural candidates so an exact numerical
+  assertion can run before the unit earns its first pass. Admission in that build
+  gives no evidence credit. Public builds read the earned standing from the snapshot.
 
 ### Closure
 

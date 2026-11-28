@@ -415,7 +415,7 @@ that class came from that discovery strategy.
     statuses = {u.ident: gate_support.derived_status(u) for u in public_result["matrix"]}
     write_snapshot(SUPPORT_SNAPSHOT, support_snapshot(
         na_rules, closed_rules, cells, statuses, candidates=candidates))
-    write_snapshot(UNIT_STATUS_SNAPSHOT, unit_status_snapshot(public_result, indexed))
+    write_snapshot(UNIT_STATUS_SNAPSHOT, unit_status_snapshot(public_result, indexed, candidates=candidates))
     if release:
         print(
             f"Wrote {SUPPORT_SNAPSHOT.relative_to(ROOT)} and {UNIT_STATUS_SNAPSHOT.relative_to(ROOT)} (release status)"
@@ -838,11 +838,11 @@ def support_snapshot(
 
 def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
                          constructions: list[dict] | None = None,
-                         direct: list[dict] | None = None) -> dict:
+                         direct: list[dict] | None = None, *, candidates: dict | None = None) -> dict:
     """Derived status of the graphless rows and the capabilities outside the matrix.
 
-    Every field except `status` and `missing_evidence` only names the unit; the status fields
-    are derived (`gate_support.DERIVED_STATUS_FIELDS`)."""
+    The candidate bit identifies structurally executable units. Earned status and
+    missing evidence are ledger projections excluded from dependency fingerprints."""
     rows = load("parity/support_graphless.toml").get("support") or []
     graphless = [
         {
@@ -872,11 +872,21 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
             for (kind, ident), unit in sorted(indexed.items()) if kind == "direct"
             for status in [unit["state"]["support"]]
         ]
+    constructions = (unit_index.construction_support_states(result, indexed)
+                     if constructions is None else constructions)
+    if candidates is not None:
+        for record, unit in zip(graphless, result["graphless"], strict=True):
+            record["candidate"] = candidates.get(("graphless", unit.ident)) == "supported"
+        for record in capabilities:
+            record["candidate"] = candidates.get(("capability", record["id"])) == "supported"
+        for record in constructions:
+            record["candidate"] = candidates.get(("construction", record["id"])) == "supported"
+        for record in direct:
+            record["candidate"] = candidates.get(("direct", record["id"])) == "supported"
     return {
         "graphless": graphless,
         "capabilities": capabilities,
-        "constructions": (unit_index.construction_support_states(result, indexed)
-                          if constructions is None else constructions),
+        "constructions": constructions,
         "direct": direct,
         "calibration": calibration,
     }

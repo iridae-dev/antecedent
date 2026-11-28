@@ -29,7 +29,8 @@ pkgs.stdenv.mkDerivation {
     # build directory. ANTECEDENT_SOURCE_ROOT is the unpacked source. The
     # linker records each object file's path in a linked test binary; Nix
     # numbers its build directory per build, so that prefix is stripped too.
-    exec "$out/bin/evidence-driver" "\$@" "--remap-path-prefix=\$ANTECEDENT_SOURCE_ROOT=/antecedent-source" "-Clink-arg=-Wl,-oso_prefix,\$TMPDIR/"
+    # Test derivations admit structurally eligible routes while checking their numerical assertions.
+    exec "$out/bin/evidence-driver" "\$@" --cfg antecedent_earning_candidate "--remap-path-prefix=\$ANTECEDENT_SOURCE_ROOT=/antecedent-source" "-Clink-arg=-Wl,-oso_prefix,\$TMPDIR/"
     EOF
     chmod 555 "$out/bin/workspace-rustc"
   '';

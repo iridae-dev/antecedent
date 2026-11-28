@@ -155,6 +155,7 @@ struct GraphlessUnitStatus {
     method: String,
     inference_claim: String,
     status: String,
+    candidate: Option<bool>,
     #[serde(default)]
     missing_evidence: Vec<String>,
 }
@@ -175,16 +176,21 @@ fn status_rows(status: &str) -> Vec<GraphlessStanding> {
         .graphless
         .into_iter()
         .map(|row| {
-            let evidence = Box::leak(
-                row.missing_evidence
-                    .into_iter()
-                    .map(|item| &*Box::leak(item.into_boxed_str()))
-                    .collect::<Vec<_>>()
-                    .into_boxed_slice(),
-            );
+            let supported = admits_snapshot_row(&row.status, row.candidate);
+            let evidence: &'static [&'static str] = if supported {
+                &[]
+            } else {
+                Box::leak(
+                    row.missing_evidence
+                        .into_iter()
+                        .map(|item| &*Box::leak(item.into_boxed_str()))
+                        .collect::<Vec<_>>()
+                        .into_boxed_slice(),
+                )
+            };
             GraphlessStanding {
                 key: (row.family, row.design, row.method, row.inference_claim),
-                supported: row.status == "supported",
+                supported,
                 missing: evidence,
             }
         })
@@ -194,6 +200,18 @@ fn status_rows(status: &str) -> Vec<GraphlessStanding> {
         return Vec::new();
     }
     rows
+}
+
+/// Select the admission profile compiled into this binary. Only the reviewed Rust earning
+/// recipe enables candidate admission to run an independent assertion before its first pass.
+#[doc(hidden)]
+#[must_use]
+pub fn admits_snapshot_row(status: &str, candidate: Option<bool>) -> bool {
+    if cfg!(antecedent_earning_candidate) {
+        candidate == Some(true) && matches!(status, "supported" | "not_supported")
+    } else {
+        status == "supported" && candidate != Some(false)
+    }
 }
 
 fn status_table() -> &'static [GraphlessStanding] {
@@ -783,6 +801,18 @@ mod survival_calibration_tests {
         SURVIVAL_BENCHMARK_CENSORING_GRID, SURVIVAL_BENCHMARK_EVENT_GRID,
         incidence_calibration_functional, survival_band_calibration_functional,
     };
+
+    #[test]
+    fn first_earning_requires_a_structural_candidate_and_publication_requires_a_pass() {
+        assert_eq!(
+            super::admits_snapshot_row("not_supported", Some(true)),
+            cfg!(antecedent_earning_candidate)
+        );
+        assert!(super::admits_snapshot_row("supported", Some(true)));
+        assert!(!super::admits_snapshot_row("supported", Some(false)));
+        assert!(!super::admits_snapshot_row("not_supported", None));
+        assert!(!super::admits_snapshot_row("invalid", Some(true)));
+    }
     use crate::query_wire::{StratifiedCensoringWire, SurvivalQueryWire};
 
     fn query() -> SurvivalQueryWire {
@@ -903,7 +933,8 @@ mod status_tests {
     fn a_not_supported_graphless_row_in_the_status_data_is_excluded() {
         let row = |method: &str, status: &str| {
             format!(
-                r#"{{"family":"f","design":"d","method":"{method}","inference_claim":"c","status":"{status}","missing_evidence":[]}}"#
+                r#"{{"family":"f","design":"d","method":"{method}","inference_claim":"c","status":"{status}","candidate":{},"missing_evidence":[]}}"#,
+                status == "supported"
             )
         };
         let named = row("named", "not_supported")
@@ -939,6 +970,7 @@ mod status_tests {
             "method": key.method,
             "inference_claim": key.inference_claim,
             "status": "supported",
+            "candidate": true,
         });
         let rowset = |rows| status_rows(&serde_json::json!({"graphless": rows}).to_string());
         let earned = rowset(vec![supported.clone()]);
