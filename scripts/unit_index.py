@@ -209,7 +209,9 @@ def publishes_product(kind: str, row: dict | None) -> bool:
         return False
     if kind in ("matrix", "graphless", "direct"):
         return True
-    return row.get("status") == "supported" and row.get("support_unit") is not False
+    from gate_support import capability_product, compiled_capability_publishers
+
+    return kind == "capability" and capability_product(row, compiled_capability_publishers())
 
 
 def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> list[str]:

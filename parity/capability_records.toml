@@ -20322,6 +20322,7 @@ inference_outputs = []
 id = "joint_law.composed_spread_aligned_functional"
 capability = "joint_law.composed_spread_aligned_functional"
 status = "supported"
+calibration_reason = "estimator_grid_not_measured"
 consumer_question = "What is the spread of a nonlinear composed functional (product, ratio, min, last stage of a chain) of aligned component draws?"
 theorem = "A nonlinear functional's expectation is not determined by a covariance: it is the expectation under an aligned joint law, so rows g(theta_i) are formed from draws of one alignment and the spread is the n - 1 divisor sample variance with a Monte Carlo standard error and an optional effective size. Draws without a shared alignment identity are never paired by index and a covariance is refused for a nonlinear operation. The result carries the label uncalibrated_spread; an interval candidate (normal, draw percentile of type 6 or 7, marginal) exists for later measurement and reports calibration not_measured."
 reference = "provenance/joint_law.composed_spread_and_exceedance.toml"
@@ -24346,6 +24347,7 @@ fixtures = [
 id = "forecast.event_count_interval"
 capability = "forecast.event_count_interval"
 status = "not_supported"
+calibration_reason = "estimator_grid_not_measured"
 consumer_question = "What inclusive count interval has measured model-conditional predictive coverage for the declared scope?"
 closed_question = "The coverage experiment is registered and awaits independent measurement."
 theorem = "The counts whose tie-randomized rank among the recursive refit predictive paths falls in the central 5% to 95% band form the declared candidate interval, one seeded draw settling the boundary counts so that an exchangeable future count is covered with probability 0.90 rather than at least 0.90; coverage is established separately."
@@ -24367,7 +24369,7 @@ bounds = { cancellation = true, operation_limit = "event forecast execution limi
 refusals = [{ code = "uncertainty_representation_insufficient", detail = "events.interval_unmeasured", when = "The request falls outside a current matching count-coverage record." }]
 fixtures = [
   { id = "forecast.event_count_interval.smoothed_rank.construction", role = "construction", intent = "The exact boundary-count shares and endpoints match independent rank-slot arithmetic.", evidence_test = "crates/antecedent/src/analysis/events/assessment.rs", evidence_assertion = "count_interval_matches_hand_ranked_discrete_tails" },
-  { id = "forecast.event_count_interval.coverage_candidate.positive", role = "positive", intent = "A recursive-refit forecast supplies the exact count interval construction for independent coverage." },
+  { id = "forecast.event_count_interval.coverage_candidate.positive", role = "truth", evidence_kind = "internal_known_truth", intent = "Independently ranked count draws from the seeded recursive-refit forecast reproduce both bounds of the candidate.", evidence_test = "crates/antecedent/tests/events.rs", evidence_assertion = "recursive_count_candidate_matches_forecast_rank_slots" },
   { id = "forecast.event_count_interval.unmeasured.negative", role = "negative", intent = "Unmeasured intervals are withheld by the runtime." },
   { id = "forecast.event_count_interval.calibration_slot.artifact", role = "artifact", intent = "The interval carries the forecast and matching calibration identities." },
 ]

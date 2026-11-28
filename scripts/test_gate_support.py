@@ -1,5 +1,7 @@
 """A unit is supported only while every scientific check it cites has a current passing record."""
 import tomllib
+from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
@@ -24,6 +26,85 @@ class FakeLedger(gate_support.Ledger):
 def first_cell():
     cells = tomllib.loads((gate_support.ROOT / gate_support.CELLS).read_text(encoding="utf-8"))["cell"]
     return cells[0]
+
+
+class CompilerOwnedCapabilities(unittest.TestCase):
+    def test_closed_metadata_cannot_hide_a_compiled_product(self):
+        import gate_unit_claims
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "crates/antecedent/src/interval.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                'const LIVE: UnitId = UnitId::new("interval.product");\n'
+                'const CLOSED: UnitId = UnitId::new("interval.refusal");\n'
+                'const UNUSED: UnitId = UnitId::new("interval.unused");\n'
+                'fn produce() {\n'
+                ' let public = begin_publication(None, &SupportKey::Unit(LIVE), "point")?;\n'
+                ' public.finish(Ok(42))\n'
+                '}\n'
+                'fn refuse() {\n'
+                ' let unused = begin_publication(None, &SupportKey::Unit(CLOSED), "point")?;\n'
+                ' Err(NoTheorem)\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            publishers = gate_support.standalone_capability_publishers(root)
+            for relative in (
+                "crates/antecedent/src/strategy_table/ids.rs",
+                gate_support.PROGRAM_FAMILIES_SOURCE,
+                gate_support.PLAN_ROUTE_SOURCE,
+            ):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.touch()
+            with (patch.object(gate_unit_claims, "load_toml", return_value={}),
+                  patch.object(gate_support, "parse_estimators", return_value={})):
+                self.assertEqual(gate_unit_claims.unit_claim_problems(root), [
+                    "standalone capability interval.product: claim is owed",
+                ])
+        self.assertEqual(publishers, {"interval.product"})
+        metadata = {"status": "not_supported", "support_unit": False}
+        self.assertTrue(gate_support.capability_product(
+            {**metadata, "id": "interval.product"}, publishers,
+        ))
+        self.assertFalse(gate_support.capability_product(
+            {**metadata, "id": "interval.refusal"}, publishers,
+        ))
+
+    def test_count_candidate_remains_product_despite_legacy_status(self):
+        import evidence_residue
+
+        row = evidence_residue.claim_sources()["capability", "forecast.event_count_interval"]
+        self.assertEqual(row["status"], "not_supported")
+        self.assertTrue(unit_index.publishes_product("capability", row))
+        self.assertIn(
+            ("crates/antecedent/tests/events.rs", "recursive_count_candidate_matches_forecast_rank_slots"),
+            {(ref["evidence_test"], ref["evidence_assertion"])
+             for ref in gate_support.capability_citations(row)[0]},
+        )
+
+    def test_ambiguous_unit_constant_is_explicit(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "crates/antecedent/src/interval.rs"
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                'mod first { const LIVE: UnitId = UnitId::new("interval.first"); }\n'
+                'mod second { const LIVE: UnitId = UnitId::new("interval.second"); }\n'
+                'fn produce() {\n'
+                ' let public = begin_publication(None, &SupportKey::Unit(LIVE), "point")?;\n'
+                ' public.finish(Ok(42))\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            problems = []
+            self.assertFalse(gate_support.standalone_capability_publishers(root, problems=problems))
+            self.assertEqual(problems, [
+                "crates/antecedent/src/interval.rs::produce: "
+                "ambiguous typed unit LIVE: interval.first, interval.second",
+            ])
 
 
 class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):

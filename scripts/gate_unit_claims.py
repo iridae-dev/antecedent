@@ -112,6 +112,9 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         return record is not None and _check(record) and declared("capability", unit, record)
 
     named: set[str] = set()
+    for ident in sorted(gate_support.standalone_capability_publishers(root, problems=problems)):
+        if not publisher(ident):
+            problems.append(f"standalone capability {ident}: {OWED}")
     for cell in cells:
         named.update(cell.get("estimators") or [])
         ident = gate_support.cell_ident(cell)

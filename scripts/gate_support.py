@@ -67,6 +67,7 @@ import sys
 import tomllib
 from collections import Counter
 from dataclasses import dataclass, field
+from functools import cache
 from itertools import product
 from pathlib import Path
 
@@ -490,8 +491,9 @@ def cited_checks(root: Path = ROOT) -> list[dict]:
             _, path, name = citation
             found.setdefault((path, name), {"evidence_test": path, "evidence_assertion": name,
                                             "id": f"{GRAPHLESS}::{graphless_ident(row)}", "fixtures": []})
+    compiled_publishers = compiled_capability_publishers(root)
     for record in _repo.load_toml(root / RECORDS).get("record") or []:
-        if record.get("support_unit") is False or record.get("status") != "supported" \
+        if not capability_product(record, compiled_publishers) \
                 or record.get("matrix_units") or record.get("graphless_units"):
             continue
         for fx in capability_citations(record)[0]:
@@ -558,6 +560,7 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
     rows = _load(GRAPHLESS).get("support") or []
     records = _load(RECORDS).get("record") or []
     manifest = _load(MANIFEST)
+    compiled_publishers = compiled_capability_publishers()
 
     fixture_cache = {}
     matrix = [check_cell(c, prov, None, fixture_cache) for c in cells]
@@ -569,13 +572,11 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
     closed = 0
     engineering: list[str] = []
     for rec in records:
-        if rec.get("support_unit") is False:
-            # Infrastructure that computes no scientific quantity: covered by
-            # software tests and never counted as a support unit.
-            engineering.append(rec["id"])
-            continue
-        if rec.get("status") != "supported":
-            closed += 1
+        if not capability_product(rec, compiled_publishers):
+            if rec.get("support_unit") is False:
+                engineering.append(rec["id"])
+            else:
+                closed += 1
             continue
         m_sel = rec.get("matrix_units") or []
         g_sel = rec.get("graphless_units") or []
@@ -847,6 +848,73 @@ PROGRAM_FAMILIES_SOURCE = "crates/antecedent/src/analysis/lowering/program_famil
 # The `PlanRoute::as_str` names of the variants that carry a string and so stay written out in
 # the registry.
 STRING_ROUTE_VARIANTS = {"CyclicFamily", "ExperimentPlanning", "PropagationChain"}
+
+
+def standalone_capability_publishers(root: Path, *, problems: list[str] | None = None) -> set[str]:
+    """Find static unit owners actually used at a standalone Rust publication boundary."""
+    files = []
+    constants: dict[str, set[str]] = {}
+    owner = r'(?:(?:\w+::)*UnitId::new\(\s*"([^"]+)"\s*,?\s*\)|([A-Z][A-Z0-9_]*))'
+    for path in (root / "crates/antecedent/src").rglob("*.rs"):
+        raw = path.read_text(encoding="utf-8")
+        if not ("UnitId" in raw or "begin_publication(" in raw):
+            continue
+        masked, items = test_evidence.rust_items(path)
+        for constant, literal in re.findall(
+            r'\bconst\s+([A-Z][A-Z0-9_]*)\s*:\s*(?:\w+::)*UnitId\s*=\s*'
+            r'(?:\w+::)*UnitId::new\(\s*"([^"]+)"\s*,?\s*\)',
+            masked.code,
+        ):
+            constants.setdefault(constant, set()).add(literal)
+        files.append((path, masked, items))
+    found = set()
+    for path, masked, items in files:
+        for item in items:
+            if item.kind != "fn" or any(attr.startswith("#[test") for attr in item.attrs):
+                continue
+            body = masked.code[slice(*item.body)]
+            for match in re.finditer(
+                r'\blet\s+(\w+)\s*=\s*(?:\w+::)*(?:begin_publication|when_supported)\s*\('
+                r'[^;]*?\bSupportKey::Unit\(\s*' + owner + r'\s*,?\s*\)',
+                body,
+            ):
+                token, literal, constant = match.groups()
+                if not re.search(
+                    r'\b' + re.escape(token) + r'\s*\.\s*(?:returned(?:_interval)?|finish(?:_with)?)\(',
+                    body[match.end():],
+                ):
+                    continue
+                if literal:
+                    found.add(literal)
+                else:
+                    choices = constants.get(constant, set())
+                    if len(choices) == 1:
+                        found.update(choices)
+                        continue
+                    detail = (f"ambiguous typed unit {constant}: {', '.join(sorted(choices))}"
+                              if choices else f"unresolved typed unit {constant}")
+                    problem = f"{path.relative_to(root)}::{item.name}: {detail}"
+                    if problems is None:
+                        raise ValueError(problem)
+                    problems.append(problem)
+    return found
+
+
+@cache
+def compiled_capability_publishers(root: Path = ROOT) -> set[str]:
+    """Take capability candidates from the same route table and boundaries the compiler uses."""
+    table = root / COMPILED_UNITS
+    routes = _repo.load_toml(table).get("route", []) if table.is_file() else []
+    return {
+        row["unit"] for row in routes if row.get("unit_kind") == "capability"
+    } | standalone_capability_publishers(root)
+
+
+def capability_product(record: dict, compiled_publishers: set[str]) -> bool:
+    """Compiler ownership implies evidence debt independently of historical claim metadata."""
+    return record.get("id") in compiled_publishers or (
+        record.get("status") == "supported" and record.get("support_unit") is not False
+    )
 
 
 def program_family_rows(families_text: str) -> dict[str, str]:
