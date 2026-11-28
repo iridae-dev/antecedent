@@ -190,7 +190,7 @@ pub fn admit_temporal_intervention_validation<'a>(
                         .and_then(|v| v.checked_mul(longest.max(1)))
                         .ok_or(TemporalMaterializationError::Limit { dimension: "work" })?;
                     self.add(comparisons, 0)?;
-                    if let crate::callback::CallbackOutput::Levels(levels) = &spec.output {
+                    if let Some(levels) = spec.output.level_values() {
                         self.add(levels.len() as u64, 0)?;
                     }
                     self.add(call.args().len() as u64, 0)?;

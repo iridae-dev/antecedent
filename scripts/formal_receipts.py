@@ -124,6 +124,7 @@ def check(root: Path, records: list[dict]) -> list[str]:
 
 def clean_environment() -> dict[str, str]:
     """Keep compiler and package resolution on the repository's recipes."""
-    excluded = ("CARGO_", "RUST", "CHARON_", "EXTRACT_", "LEAN_", "LAKE_")
+    excluded = ("CARGO_", "RUST", "CHARON_", "EXTRACT_", "LEAN_", "LAKE_",
+                "PYTHONPATH", "PYTHONHOME", "PYO3_", "VIRTUAL_ENV", "UV_PROJECT_ENVIRONMENT")
     return {key: value for key, value in os.environ.items()
             if not key.startswith(excluded) or key in {"CARGO_HOME", "RUSTUP_HOME"}}

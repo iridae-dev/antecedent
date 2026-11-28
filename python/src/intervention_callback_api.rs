@@ -109,7 +109,9 @@ fn output_of(kind: &str, params: &[f64]) -> PyResult<CallbackOutput> {
 fn output_parts(output: &CallbackOutput) -> (&'static str, Vec<f64>) {
     match output {
         CallbackOutput::Range { lower, upper } => ("range", vec![*lower, *upper]),
-        CallbackOutput::Levels(levels) => ("levels", levels.to_vec()),
+        CallbackOutput::Levels(levels) | CallbackOutput::ReleasedLevels(levels) => {
+            ("levels", levels.to_vec())
+        }
         _ => ("real", Vec::new()),
     }
 }

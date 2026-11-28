@@ -400,7 +400,7 @@ def run(ids: list[str], root: Path = REPO_ROOT) -> int:
                 raise ValueError(f"unknown assurance records {sorted(unknown)}")
             if errors := validate(source, data, toolchain, legacy=False):
                 raise ValueError("\n".join(errors))
-            checker = formal_receipts.evidence.Checker(root)
+            checker = formal_receipts.evidence.Checker(source)
             receipts = [formal_receipts.manifest(record, head, {}, checker) for record in chosen]
             execution = _earn(source, chosen, toolchain)
             for record, receipt in zip(chosen, receipts, strict=True):

@@ -165,6 +165,12 @@ pub enum CallbackOutputWire {
         #[serde(deserialize_with = "canonical_levels")]
         levels: Vec<f64>,
     },
+    /// A level set using numeric equality for zero.
+    LevelsV2 {
+        /// Sorted, unique, finite levels with zero spelled as positive zero.
+        #[serde(deserialize_with = "canonical_levels_v2")]
+        levels: Vec<f64>,
+    },
 }
 
 /// Levels exactly as the domain stores them: strictly ascending, so two orderings of one set are
@@ -178,6 +184,19 @@ fn canonical_levels<'de, D: serde::Deserializer<'de>>(
     } else {
         Err(serde::de::Error::custom("callback levels must be strictly ascending"))
     }
+}
+
+fn canonical_levels_v2<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Vec<f64>, D::Error> {
+    let levels = canonical_levels(deserializer)?;
+    if !levels.iter().all(|level| level.is_finite())
+        || !levels.iter().any(|level| level.to_bits() == 0)
+        || levels.iter().any(|level| level.to_bits() == (-0.0_f64).to_bits())
+    {
+        return Err(serde::de::Error::custom("v2 levels must contain canonical zero"));
+    }
+    Ok(levels)
 }
 
 /// Recovery record of a callback on the wire: the content digest of its source, its entry
@@ -208,6 +227,15 @@ impl CallbackRecordWire {
                 CallbackOutputWire::Range { lower: *lower, upper: *upper }
             }
             CallbackOutput::Levels(levels) => {
+                let output = CallbackOutput::levels(levels.iter().copied());
+                let levels = output.level_values().expect("level set").to_vec();
+                if levels.contains(&0.0) {
+                    CallbackOutputWire::LevelsV2 { levels }
+                } else {
+                    CallbackOutputWire::Levels { levels }
+                }
+            }
+            CallbackOutput::ReleasedLevels(levels) => {
                 CallbackOutputWire::Levels { levels: levels.to_vec() }
             }
             other => {
@@ -240,7 +268,12 @@ impl CallbackRecordWire {
                 CallbackOutputWire::Range { lower, upper } => {
                     CallbackOutput::Range { lower: *lower, upper: *upper }
                 }
-                CallbackOutputWire::Levels { levels } => CallbackOutput::levels(levels.clone()),
+                CallbackOutputWire::Levels { levels } if levels.contains(&0.0) => {
+                    CallbackOutput::ReleasedLevels(Arc::from(levels.as_slice()))
+                }
+                CallbackOutputWire::Levels { levels } | CallbackOutputWire::LevelsV2 { levels } => {
+                    CallbackOutput::levels(levels.iter().copied())
+                }
             },
             source_sha256: self.source_sha256.clone(),
             entry_point: self.entry_point.clone(),
@@ -278,6 +311,33 @@ impl antecedent_core::BatchCallback for UnresolvedCallback {
                 self.0.name
             ),
         })
+    }
+}
+
+#[derive(Debug)]
+struct ReleasedLevelCallback {
+    spec: antecedent_core::CallbackSpec,
+    inner: Arc<dyn antecedent_core::BatchCallback>,
+}
+
+impl antecedent_core::BatchCallback for ReleasedLevelCallback {
+    fn spec(&self) -> &antecedent_core::CallbackSpec {
+        &self.spec
+    }
+
+    fn call(
+        &self,
+        inputs: &[&[f64]],
+        output: &mut [f64],
+    ) -> Result<(), antecedent_core::CallbackError> {
+        self.inner.call(inputs, output)
+    }
+
+    fn value_and_derivatives(
+        &self,
+        inputs: &[f64],
+    ) -> Result<(f64, Vec<f64>), antecedent_core::CallbackError> {
+        self.inner.value_and_derivatives(inputs)
     }
 }
 
@@ -497,7 +557,15 @@ impl ValueExprWire {
                 else_branch: un(else_branch)?,
             },
             Self::Callback { record, args } => {
-                let callback = resolve(&record.to_record())?;
+                let record = record.to_record();
+                let mut callback = resolve(&record)?;
+                if matches!(record.output, antecedent_core::CallbackOutput::ReleasedLevels(_))
+                    && record.verify(callback.spec()).is_ok()
+                {
+                    let mut spec = callback.spec().clone();
+                    spec.output = record.output;
+                    callback = Arc::new(ReleasedLevelCallback { spec, inner: callback });
+                }
                 let mut decoded = Vec::with_capacity(args.len());
                 for arg in args {
                     decoded.push(arg.to_domain_with(&mut *resolve)?);
@@ -505,5 +573,61 @@ impl ValueExprWire {
                 ValueExpr::callback(callback, decoded)
             }
         })
+    }
+}
+
+#[cfg(test)]
+mod released_callback_levels_tests {
+    use super::*;
+    use antecedent_core::CallbackOutput;
+
+    #[test]
+    fn released_level_spellings_round_trip_while_new_levels_use_numeric_zero() {
+        for zero in [-0.0_f64, 0.0] {
+            let released = ValueExprWire::Callback {
+                record: CallbackRecordWire {
+                    name: "levels".into(),
+                    inputs: Vec::new(),
+                    output: CallbackOutputWire::Levels { levels: vec![zero, 1.0] },
+                    source_sha256: "a".repeat(64),
+                    entry_point: "run".into(),
+                    dependencies: Vec::new(),
+                },
+                args: Vec::new(),
+            };
+            let released_bytes = crate::to_cbor(&released).unwrap();
+            let decoded: ValueExprWire = crate::from_cbor(&released_bytes).unwrap();
+            let recovered = decoded
+                .to_domain_with(&mut |record| {
+                    let mut supplied = record.clone();
+                    supplied.output = CallbackOutput::levels([0.0, 1.0]);
+                    Ok::<_, std::convert::Infallible>(unresolved_callback(&supplied))
+                })
+                .unwrap();
+            let encoded = ValueExprWire::from_domain_recoverable(&recovered).unwrap();
+            assert_eq!(crate::to_cbor(&encoded).unwrap(), released_bytes);
+        }
+
+        let output = CallbackOutput::levels([1.0, -0.0, 0.0]);
+        let new = unresolved_callback(&antecedent_core::RecoveryRecord {
+            name: "levels".into(),
+            inputs: Vec::new().into(),
+            output,
+            source_sha256: "a".repeat(64),
+            entry_point: "run".into(),
+            dependencies: Vec::new().into(),
+        });
+        let expr = ValueExpr::callback(new, []);
+        let encoded = ValueExprWire::from_domain_recoverable(&expr).unwrap();
+        let ValueExprWire::Callback { record, .. } = encoded else {
+            panic!("expected a callback");
+        };
+        let CallbackOutputWire::LevelsV2 { levels } = record.output else {
+            panic!("expected versioned levels");
+        };
+        assert_eq!(
+            levels.iter().map(|level| level.to_bits()).collect::<Vec<_>>(),
+            vec![0, 1.0_f64.to_bits()]
+        );
     }
 }

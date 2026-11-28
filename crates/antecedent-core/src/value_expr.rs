@@ -17,7 +17,7 @@
 use std::fmt;
 use std::sync::Arc;
 
-use crate::callback::{CallbackCall, CallbackOutput, Portability};
+use crate::callback::{CallbackCall, Portability};
 use crate::canonical_encode::{CanonicalEncode, count, encode_variables};
 use crate::identity::CanonicalWriter;
 use crate::ids::VariableId;
@@ -878,10 +878,11 @@ impl ValueExpr {
             Self::If { then_branch, else_branch, .. } => {
                 then_branch.is_binary_valued() && else_branch.is_binary_valued()
             }
-            Self::Callback(call) => matches!(
-                &call.spec().output,
-                CallbackOutput::Levels(levels) if levels.iter().all(|l| *l == 0.0 || *l == 1.0)
-            ),
+            Self::Callback(call) => call
+                .spec()
+                .output
+                .level_values()
+                .is_some_and(|levels| levels.iter().all(|l| *l == 0.0 || *l == 1.0)),
             _ => false,
         }
     }
@@ -891,10 +892,7 @@ impl ValueExpr {
     #[must_use]
     pub fn callback_levels(&self) -> Option<&[f64]> {
         match self {
-            Self::Callback(call) => match &call.spec().output {
-                CallbackOutput::Levels(levels) => Some(levels),
-                _ => None,
-            },
+            Self::Callback(call) => call.spec().output.level_values(),
             _ => None,
         }
     }

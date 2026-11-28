@@ -226,7 +226,7 @@ def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | Non
     if mutations:
         try:
             with committed_source(root) as (snapshot, head):
-                checker = formal_receipts.evidence.Checker(root)
+                checker = formal_receipts.evidence.Checker(snapshot)
                 receipt = formal_receipts.manifest(formal_receipts.campaign_record(), head, {}, checker)
                 if _run(snapshot, True, runners, receipt["formal_execution"]):
                     return 1
