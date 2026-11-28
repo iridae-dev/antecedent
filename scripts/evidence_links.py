@@ -780,6 +780,12 @@ def publish_subset(stored: dict, selected: dict) -> dict:
     # cannot identify which target supplied an interval or an unowned return.
     rows["receipts"] = combined
     rows.update(about=projected["about"], schema=2)
+    if stored.get("schema", 1) == 1:
+        # The legacy aggregate has no per-target provenance. Keep it available for
+        # debt diagnostics until a complete verified publication replaces it.
+        rows["historical_observations"] = {
+            key: stored[key] for key in ("routes", "unowned_routes", "intervals") if stored.get(key)
+        }
     rows.pop("runs", None)
     rows.pop("traced_at", None)
     for field in ("routes", "intervals"):

@@ -69,6 +69,7 @@ def problems() -> list[str]:
     eligible.update(key for key in sources if key[0] == "direct")
     eligible.update(key for key in ui.construction_units(sources)
                     if ("matrix", key[1].partition("#")[0]) in eligible)
+    eligible.update(key for key in index if key[0] == "method")
     out.extend(scientific_problems(index, ui.recorded_scientific_passes(), eligible))
     out.extend(performance_problems(index))
 
@@ -105,7 +106,8 @@ def problems() -> list[str]:
         er.settled_evidence(er.load_resolutions()),
         {(r["item"], r["evidence"]) for r in rows}, set(sources)))
 
-    published = published_intervals(index, coverage.get("record", []), links, verified)
+    published = published_intervals(index, coverage.get("record", []),
+                                    links.get("historical_observations", {}), links, verified)
     out.extend(interval_problems(
         {key: unit.get("calibration_reason") for key, unit in index.items()}, published,
         {key for key, unit in index.items() if set(unit["calibration"]) & interval_records}))
