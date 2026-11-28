@@ -202,29 +202,13 @@ class JudgmentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exact measurement"):
             judgments.source_binding(self.checker, self.record, chain)
 
-    def test_exact_python_performance_has_a_written_chain_without_a_rust_probe(self):
-        self.record["direct_performance"] = {"unit": "direct.fixture.estimate"}
-        self.manifests[self.measurement_address] = {
-            "record": measurement_binding(self.record),
-            "direct_python": {"execution": "exact-performance"},
-        }
-        with patch("evidence_fingerprint.coverage_fingerprint", return_value=NOW):
-            chain = self.carry([self.probe])
-            self.assertNotIn("probe_receipt", chain)
-            judgments.write(self.root, {judgments.key(chain): chain})
-            self.assertEqual(self.currency([self.probe]), status.Status(status.CURRENT, "judgment", 1))
-        with self.assertRaisesRegex(ValueError, "Rust calibration probe"):
-            judgments.source_binding(self.checker, self.record, chain | {"probe_receipt": self.probe_address})
-
-    def test_a_direct_measurement_cannot_borrow_scientific_or_rust_execution(self):
-        self.record["direct_performance"] = {"unit": "direct.fixture.estimate"}
+    def test_python_measurement_cannot_gain_standing_by_receipt_probe_or_judgment(self):
         self.checker.check.return_value = {"current": True}
-        for other in ({"direct_python": {"execution": "exact-assertion"}},
-                      {"nix_build": {"execution": "exact-binary"}}):
-            self.manifests[self.measurement_address] = {"record": measurement_binding(self.record), **other}
-            with self.assertRaisesRegex(ValueError, "exact Python performance assay"):
-                judgments.new_chain(self.checker, self.record, [self.probe])
-            self.assertNotEqual(self.currency([self.probe]).status, status.CURRENT)
+        for change in ({"direct_performance": {}}, {"test": "tests/test_point.py::test_point"}):
+            with patch.dict(self.record, change):
+                with self.assertRaisesRegex(ValueError, "Rust assay"):
+                    judgments.new_chain(self.checker, self.record, [self.probe])
+                self.assertNotEqual(self.currency([self.probe]).status, status.CURRENT)
 
     def test_justify_extends_a_saved_chain_and_reports_its_length(self):
         output = io.StringIO()

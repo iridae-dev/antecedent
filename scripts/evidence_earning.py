@@ -51,7 +51,13 @@ def measurement_digest(record: dict) -> str:
     return digest(canonical({k: v for k, v in record.items() if k in persisted and v is not None}))
 
 
+def python_measurement(record: dict) -> bool:
+    return "direct_performance" in record or str(record.get("test", "")).partition("::")[0].endswith(".py")
+
+
 def measurement_binding(record: dict) -> dict:
+    if python_measurement(record):
+        raise ValueError("calibration requires a Rust assay")
     return {**binding('calibration', record.get('id'), record.get('fingerprint'), record.get('calibration_sha')),
             'measurement_digest': measurement_digest(record)}
 

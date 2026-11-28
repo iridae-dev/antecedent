@@ -85,6 +85,17 @@ class ManifestTests(unittest.TestCase):
     def check(self, manifest, binding=None):
         return em.Checker(self.root, {}).check(binding or self.binding, self.store(manifest))
 
+    def test_binding_receipts_cannot_be_written_or_replayed(self):
+        for kind in ("scientific", "calibration"):
+            with self.subTest(kind=kind):
+                manifest = self.manifest()
+                manifest["record"] = {**self.binding, "kind": kind}
+                manifest["direct_python"] = {"schema": "python-direct-v1"}
+                with self.assertRaisesRegex(em.InvalidManifest, "Rust producer"):
+                    self.store(manifest)
+                with self.assertRaisesRegex(em.InvalidManifest, "Rust producer"):
+                    em.validate(manifest, manifest["record"])
+
     def test_a_matching_manifest_is_current(self):
         result = self.check(self.manifest())
         self.assertTrue(result["current"])

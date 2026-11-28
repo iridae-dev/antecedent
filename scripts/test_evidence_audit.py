@@ -795,7 +795,7 @@ class Classification(unittest.TestCase):
                 [{**row, "evidence_activity": "calibration_acceptance"}]
             )
         # The scientific engine is Rust: a claim citing a Python test is refused.
-        with self.assertRaisesRegex(ValueError, "scientific assertions are Rust tests"):
+        with self.assertRaisesRegex(ValueError, "Rust test"):
             audit.scientific_rows([{**row, "evidence_test": "python/tests/test_x.py"}])
 
     def test_claim_reader_classifies_calibration_for_every_report_consumer(self):
@@ -935,7 +935,6 @@ class Classification(unittest.TestCase):
         with (
             tempfile.TemporaryDirectory() as tmp,
             patch("gate_support.cited_checks", return_value=[]),
-            patch("direct_producers.scientific_rows", return_value=[direct, direct]),
         ):
             root = self._registry_root(tmp, self.ROW.format(name="slow_truth"))
             rows = audit.all_scientific_rows(root)

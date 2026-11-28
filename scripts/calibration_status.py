@@ -130,7 +130,7 @@ def identity_fingerprints(records: list[dict], fp: Fingerprinter) -> dict[str, s
 
 def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str | None]:
     """Record id -> the measurement, probe or written carry that makes the record current."""
-    from evidence_earning import measurement_binding, measurement_digest, probe_binding
+    from evidence_earning import measurement_binding, measurement_digest, probe_binding, python_measurement
     from evidence_manifests import Checker
 
     checker = Checker(root)
@@ -141,17 +141,14 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
     out: dict[str, str | None] = {}
     for rec in records:
         now = None
-        direct = "direct_performance" in rec
+        if python_measurement(rec):
+            out[str(rec.get("id"))] = None
+            continue
         if reference := rec.get("dependency_manifest"):
             bound = measurement_binding(rec)
             if checker.check(bound, reference, first_failure=True)["current"]:
-                try:
-                    if direct:
-                        judgments.exact_receipt(checker, bound, reference, direct=True)
-                    now = "manifest:" + reference
-                except judgments.REVIEW_ERRORS:
-                    pass
-        if now is None and not direct:
+                now = "manifest:" + reference
+        if now is None:
             for row in attestations_by_id.get(rec.get("id"), []):
                 if (row.get("dependency_manifest") and probe.covers(rec, row) and _same_platform(root, rec, row)
                         and checker.check(probe_binding(row), row["dependency_manifest"], first_failure=True)["current"]):
@@ -778,8 +775,8 @@ def _resolves(root: Path, spec: str, collector) -> bool:
     if not path.is_file():
         return False
     text = path.read_text(errors="ignore", encoding="utf-8")
-    if path.suffix == ".py" and Path(rel).parts[:2] == ("python", "tests"):
-        return bool(re.search(rf"^def\s+{re.escape(fn)}\s*\(", text, re.M))
+    if path.suffix != ".rs":
+        return False
     if re.search(rf"fn\s+{re.escape(fn)}\s*[(<]", text):
         return True
     if re.search(r'dgp:\s*"' + re.escape(fn) + r'"', text):
@@ -818,6 +815,9 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
     problems: list[str] = []
     rid = str(rec.get("id", ""))
     label = f"coverage_records.toml {rid}"
+    from evidence_earning import python_measurement
+    if python_measurement(rec):
+        return [f"{label}: calibration requires a Rust assay"]
     if problem := collector.validation_record_problem(rec):
         problems.append(f"{label}: {problem}")
     missing = [key for key in collector.FIELDS if key not in rec]

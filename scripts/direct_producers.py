@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover producer-owned evidence units at the Python result boundary."""
+"""Check that each legacy Python result wrapper calls the native binding it declares."""
 
 from __future__ import annotations
 
@@ -177,16 +177,7 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                 }
                 native = args["native"]
                 reason = args["calibration_reason"]
-                truth = args.get("known_truth")
-                performance = args.get("performance")
-                fixtures = args.get("fixtures", ())
-                if declared[0].args or set(args) - {
-                    "native",
-                    "calibration_reason",
-                    "known_truth",
-                    "performance",
-                    "fixtures",
-                }:
+                if declared[0].args or set(args) - {"native", "calibration_reason"}:
                     raise ValueError("unexpected producer metadata")
                 if (
                     not isinstance(native, tuple)
@@ -200,28 +191,6 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                     raise ValueError("native binding must name an exact Rust function")
                 if reason not in CALIBRATION_REASONS:
                     raise ValueError("producer needs a calibration reason")
-                for purpose, cited in (
-                    ("known_truth", truth),
-                    ("performance", performance),
-                ):
-                    if (
-                        not isinstance(cited, tuple)
-                        or len(cited) != 2
-                        or not all(isinstance(value, str) and value for value in cited)
-                    ):
-                        raise ValueError(
-                            f"{purpose} must name a test file and exact function"
-                        )
-                    exact_python_assertion(root, *cited)
-                if not isinstance(fixtures, tuple) or not all(
-                    isinstance(path, str)
-                    and path
-                    and not Path(path).is_absolute()
-                    and ".." not in Path(path).parts
-                    and (root / path).exists()
-                    for path in fixtures
-                ):
-                    raise ValueError("fixtures must name repository paths")
             except (ValueError, TypeError, KeyError) as error:
                 problems.append(f"{where}: {error}")
                 continue
@@ -245,86 +214,15 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                 or ast.get_docstring(result_cls)
                 or result_cls.name,
             }
-            if truth:
-                row.update(
-                    evidence_test=truth[0],
-                    evidence_assertion=truth[1],
-                    fixtures=list(fixtures),
-                )
-            if performance:
-                row["performance"] = list(performance)
             found[key] = row
     return found, problems
 
 
-def exact_python_assertion(root: Path, path: str, name: str) -> None:
-    test = Path(path)
-    if (
-        test.is_absolute()
-        or ".." in test.parts
-        or test.suffix != ".py"
-        or test.parts[:2] != ("python", "tests")
-    ):
-        raise ValueError("direct known truth must name a test file in python/tests")
-    if (
-        not name.isidentifier()
-        or not name.startswith("test_")
-        or not (root / test).is_file()
-    ):
-        raise ValueError(
-            "direct known truth must name an existing top-level test function"
-        )
-    tests = [
-        node
-        for node in ast.parse((root / test).read_text()).body
-        if isinstance(node, ast.FunctionDef) and node.name == name
-    ]
-    if len(tests) != 1:
-        raise ValueError("direct known truth does not resolve to one function")
-    if tests[0].decorator_list:
-        raise ValueError("direct exact assertions cannot use test decorators")
-    args = tests[0].args
-    if args.posonlyargs or args.args or args.vararg or args.kwonlyargs or args.kwarg:
-        raise ValueError("direct exact assertions take no fixture arguments")
-
-
-@functools.cache
 def claims(root: Path = ROOT) -> dict[tuple[str, str], dict]:
     found, problems = read_claims(root)
     if problems:
         raise ValueError("\n".join(problems))
     return found
-
-
-def scientific_rows(root: Path) -> list[dict]:
-    grouped = {}
-    for (_, unit), row in claims(root).items():
-        if "evidence_test" not in row:
-            continue
-        test, assertion = row["evidence_test"], row["evidence_assertion"]
-        item = grouped.setdefault(
-            (test, assertion),
-            {
-                "id": f"direct::{test}::{assertion}",
-                "evidence_test": test,
-                "evidence_assertion": assertion,
-                "fixtures": set(),
-                "roles": ["scientific"],
-                "direct_units": [],
-            },
-        )
-        item["direct_units"].append(unit)
-        item["fixtures"].update(row.get("fixtures", []))
-        item["fixtures"].add(row["producer"].split("::", 1)[0])
-        item["fixtures"].update(entry.split("::", 1)[0] for entry in row["native"])
-    return [
-        {
-            **row,
-            "fixtures": sorted(row["fixtures"]),
-            "direct_units": sorted(row["direct_units"]),
-        }
-        for row in grouped.values()
-    ]
 
 
 if __name__ == "__main__":

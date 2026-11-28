@@ -26,6 +26,7 @@ import numpy as np
 
 from . import _deprecation, _direct_evidence, _direct_status
 from ._data import as_columns
+from ._native import categorical_did_groups as _categorical_did_groups
 from ._native import difference_in_differences as _difference_in_differences
 from ._native import group_time_att as _group_time_att
 from .errors import CausalUnsupportedError, CausalValueError
@@ -1229,9 +1230,6 @@ def estimate_did(
 @_direct_evidence.producer(
     native=("difference_in_differences",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_quasi_did.py",
-                 "test_native_2x2_did_recovers_known_treatment_effect_and_discloses_scope"),
-    performance=("python/tests/direct_quasi_performance_cases.py", "test_binary_did_performance"),
 )
 def _estimate_did_direct(
     data: Any,
@@ -1313,8 +1311,6 @@ def estimate_group_time_att(
 @_direct_evidence.producer(
     native=("group_time_att",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_quasi_did.py", "test_native_group_time_att_recovers_staggered_known_effects_and_reports_support"),
-    performance=("python/tests/direct_quasi_performance_cases.py", "test_staggered_att_performance"),
 )
 def _estimate_group_time_att_direct(
     data: Any, query: StaggeredAdoption, *, cluster: str | None = None
@@ -1556,11 +1552,8 @@ def _level_key(value: Any) -> Any:
 
 
 @_direct_evidence.producer(
-    native=(),
+    native=("categorical_did_groups",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_categorical_did_reference.py", "test_categorical_did_exact_reference_cases"),
-    performance=("python/tests/direct_quasi_performance_cases.py", "test_categorical_did_performance"),
-    fixtures=("python/tests/fixtures/categorical_did_reference.json",),
 )
 def estimate_categorical_did(
     data: Any,
@@ -1616,19 +1609,20 @@ def estimate_categorical_did(
     from . import analyze
     from .outcomes import require_success
 
-    group_keys = np.array([_level_key(value) for value in raw_group], dtype=object)
+    codes = {level: index for index, level in enumerate(levels)}
+    pairs = _categorical_did_groups([codes[_level_key(value)] for value in raw_group], len(levels), codes[reference])
     contrasts: list[CategoricalDidContrast] = []
     for level in levels:
         if level == reference:
             continue
-        mask = np.array([key in (level, reference) for key in group_keys])
-        subset = {name: column[mask] for name, column in table.items()}
-        subset[query.treated] = np.array([key == level for key in group_keys[mask]], dtype=bool)
+        rows, treated = pairs.pair(codes[level])
+        subset = {name: column[rows] for name, column in table.items()}
+        subset[query.treated] = np.asarray(treated, dtype=bool)
         standard_error: float | None = None
         if isinstance(query, DifferenceInDifferences):
             estimate = _estimate_did_direct(subset, query).estimate
-            level_units = int(np.sum(group_keys == level))
-            reference_units = int(np.sum(group_keys == reference))
+            level_units = sum(treated)
+            reference_units = len(rows) - level_units
         elif isinstance(query, PanelDifferenceInDifferences):
             fit = require_success(analyze(subset, query=query, execution=execution)).panel_did
             estimate, standard_error = fit.estimate, fit.standard_error

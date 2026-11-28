@@ -638,8 +638,6 @@ def estimate_survival_ipcw(
 @_direct_evidence.producer(
     native=("randomized_survival_ipcw",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_survival_ipcw.py", "test_ipcw_survival_known_truth_and_explicit_point_semantics"),
-    performance=("python/tests/direct_longitudinal_survival_performance.py", "test_ipcw_rmst_performance"),
 )
 def _estimate_survival_ipcw_direct(
     data: Any,
@@ -802,8 +800,6 @@ def estimate_cumulative_incidence_ipcw(
 @_direct_evidence.producer(
     native=("randomized_cumulative_incidence_ipcw",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_survival_ipcw.py", "test_ipcw_competing_risks_known_truth_and_diagnostics"),
-    performance=("python/tests/direct_longitudinal_survival_performance.py", "test_ipcw_incidence_performance"),
 )
 def _estimate_cumulative_incidence_ipcw_direct(
     data: Any,

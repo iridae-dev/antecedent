@@ -178,7 +178,6 @@ OPTIONAL_FIELDS = (
     "result_unit",
     "decision_protocol",
     "one_sided",
-    "direct_performance",
     "conservative_point",
     "confirmation",
     "confirmed_passing_range",
@@ -1274,6 +1273,9 @@ def registry_lock(path: Path):
 
 
 def write_registry(records: dict[str, dict], out: Path = OUT, *, prune_probes: bool = True) -> None:
+    from evidence_earning import python_measurement
+    if any(python_measurement(record) for record in records.values()):
+        raise ValueError("calibration requires a Rust assay")
     lines = [HEADER]
     for rid in sorted(records):
         rec = records[rid]
@@ -1772,10 +1774,6 @@ def publish_collection(args, records, sha, only_cells, collection_logs, incomple
     elif not args.keep_attested:
         existing = existing_records()
         removals = set(args.allow_removal)
-        direct = {rid: row for rid, row in existing.items() if row.get("direct_performance")}
-        if direct.keys() & records.keys():
-            raise SystemExit("Rust calibration logs cannot replace a direct Python assay")
-        records = {**{rid: row for rid, row in direct.items() if rid not in removals}, **records}
         dropped = sorted(existing.keys() - records.keys() - removals)
         if dropped:
             raise SystemExit(

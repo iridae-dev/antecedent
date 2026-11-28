@@ -4,8 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from direct_producers import read_claims, scientific_rows
-from scientific_records import classify
+from direct_producers import read_claims
 
 
 class DirectProducerTests(unittest.TestCase):
@@ -13,9 +12,7 @@ class DirectProducerTests(unittest.TestCase):
         self.root = Path(self.enterContext(tempfile.TemporaryDirectory()))
         self.exact = (
             "@_direct_evidence.producer(native=('exact_bridge',), "
-            "calibration_reason='no_interval_reported', "
-            "performance=('python/tests/test_case.py', 'test_performance'), "
-            "known_truth=('python/tests/test_case.py', 'test_exact'))\n"
+            "calibration_reason='no_interval_reported')\n"
         )
         native = self.root / "python/src/fixture.rs"
         native.parent.mkdir(parents=True)
@@ -50,26 +47,16 @@ class DirectProducerTests(unittest.TestCase):
             claims["direct", "direct.fixture.exact"]["native"],
             ["python/src/fixture.rs::exact_bridge"],
         )
-        self.assertEqual(
-            scientific_rows(self.root)[0]["direct_units"], ["direct.fixture.exact"]
-        )
-
     def test_detects_annotation_removal(self):
         _, issues = self.producer("")
         self.assertIn("needs one producer annotation", issues[0])
 
-    def test_point_only_outputs_still_require_a_performance_assay(self):
-        _, issues = self.producer(self.exact.replace("performance=('python/tests/test_case.py', 'test_performance'), ", ""))
-        self.assertIn("performance must name a test file and exact function", issues[0])
+    def test_wrapper_cannot_declare_its_own_assay(self):
+        _, issues = self.producer(self.exact.replace("native=", "performance=('a', 'b'), native="))
+        self.assertIn("unexpected producer metadata", issues[0])
 
     def test_detects_neighbor_bridge_credit(self):
         _, issues = self.producer(
             self.exact.replace("'exact_bridge'", "'other_bridge'")
         )
         self.assertIn("differs from the calls", issues[0])
-
-    def test_binding_assertions_cannot_establish_scientific_standing(self):
-        _, issues = self.producer(self.exact)
-        self.assertEqual(issues, [])
-        with self.assertRaisesRegex(ValueError, "Rust test"):
-            classify(self.root, scientific_rows(self.root))

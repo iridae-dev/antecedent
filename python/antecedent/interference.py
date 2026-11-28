@@ -511,8 +511,6 @@ def _edge_values(
 @_direct_evidence.producer(
     native=("estimate_network_interference",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_transport_interference_execution.py", "test_randomized_interference_matches_empty_network_difference"),
-    performance=("python/tests/direct_experiment_performance_cases.py", "test_randomized_interference_performance"),
 )
 def estimate(
     data: Any,
@@ -664,8 +662,6 @@ def estimate(
 @_direct_evidence.producer(
     native=("estimate_saturation_interference",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_saturation_interference.py", "test_two_stage_saturation_recovers_direct_spillover_and_total_effects"),
-    performance=("python/tests/direct_experiment_performance_cases.py", "test_saturation_interference_performance"),
 )
 def estimate_saturation_effects(
     data: Any,
@@ -777,8 +773,6 @@ def estimate_saturation_effects(
 @_direct_evidence.producer(
     native=("estimate_observational_network_exposure",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_observational_network_exposure.py", "test_observational_network_exposure_recovers_known_contrast_and_cluster_variance"),
-    performance=("python/tests/direct_experiment_performance_cases.py", "test_observational_network_performance"),
 )
 def estimate_observational_network_exposure(
     data: Any,

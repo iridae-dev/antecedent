@@ -282,9 +282,6 @@ class SwitchbackEffect:
     @_direct_evidence.producer(
         native=("estimate_switchback_effect",),
         calibration_reason="no_interval_reported",
-        known_truth=("python/tests/test_randomized_experiment.py",
-                     "test_switchback_itt_uses_sequence_clustered_native_variance"),
-        performance=("python/tests/direct_performance_cases.py", "test_switchback_effect_performance"),
     )
     def estimate(self, data: object) -> SwitchbackEstimate:
         """Estimate marginal period ITT with sequence-clustered uncertainty."""
@@ -1132,8 +1129,6 @@ class CUPEDEstimate:
 @_direct_evidence.producer(
     native=("estimate_cuped_effect",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_experiment_noncompliance.py", "test_cuped_adjustment_removes_preassignment_signal_and_reports_se"),
-    performance=("python/tests/direct_experiment_performance_cases.py", "test_cuped_performance"),
 )
 def estimate_cuped_effect(
     outcomes: Sequence[float],
@@ -1191,8 +1186,6 @@ class ANCOVAEstimate:
 @_direct_evidence.producer(
     native=("estimate_ancova_effect",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_randomized_experiment.py", "test_multi_covariate_ancova_recovers_known_treatment_and_adjustment_effects"),
-    performance=("python/tests/direct_experiment_performance_cases.py", "test_ancova_performance"),
 )
 def estimate_ancova_effect(
     data: object,
@@ -1292,8 +1285,6 @@ class RandomizationTest:
 @_direct_evidence.producer(
     native=("exact_randomization_test",),
     calibration_reason="no_interval_reported",
-    known_truth=("python/tests/test_randomized_experiment.py", "test_exact_randomization_test_enumerates_the_bernoulli_assignment_space"),
-    performance=("python/tests/direct_experiment_performance_cases.py", "test_exact_randomization_performance"),
 )
 def exact_randomization_test(
     outcomes: Sequence[float], assignment: Sequence[bool], propensity: float | Sequence[float]

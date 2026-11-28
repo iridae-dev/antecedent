@@ -133,12 +133,8 @@ def reviewed_fingerprint(checker, selector: str, record: dict, row: dict, fp: Fi
     from evidence_earning import declarations
 
     bound = prior_binding(selector, record)
-    if row.get("direct_units"):
-        receipt = checker.prior_receipt(bound, record.get("dependency_manifest"))
-        if receipt.get("direct_python", {}).get("units") != row["direct_units"]:
-            raise ValueError("prior assertion did not exercise these direct producers")
-        return checker.judgment_fingerprint(bound, record.get("dependency_manifest"),
-                                           context=[declarations(row), row["direct_units"]])
+    if not row["evidence_test"].endswith(".rs"):
+        raise ValueError("scientific standing requires a Rust test")
     return checker.judgment_fingerprint(bound, record.get("dependency_manifest"),
                                        context=[fp.fingerprint(row), declarations(row)])
 
@@ -228,9 +224,6 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
                 if manifest.get("declarations") != declarations(row):
                     status["current"] = False
                     status["reasons"].append("scientific_declarations_changed")
-                if "direct_python" in manifest:
-                    status["current"] = False
-                    status["reasons"].append("rust_evidence_required")
             item.update(fingerprint=rec.get("fingerprint"), manifest_reasons=status["reasons"])
             if status["current"]:
                 current.append(item)
@@ -276,6 +269,9 @@ def record_passes(root: Path, items: list[dict], *, source_state: tuple[str, boo
     `previous` holds verified carry candidates from before the run withdrew them."""
     if not items:
         return 0
+    if any(not item["evidence_test"].endswith(".rs") or item["selector"].partition("::")[0].endswith(".py")
+           for item in items):
+        raise ValueError("scientific standing requires a Rust test")
     commit, dirty = source_state if source_state is not None else git_state(root)
     now = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     records = load_records(root)  # reread: another gate may have written meanwhile
@@ -540,7 +536,7 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     print(f"scientific records: building {len(groups)} target(s) in one Nix derivation", flush=True)
     if scientific_targets is None:
         # The cached dependency build covers every scientific target, owed or not.
-        located = (locate(root, row) for row in all_scientific_rows(root) if not row.get("direct_units"))
+        located = (locate(root, row) for row in all_scientific_rows(root))
         scientific_targets = sorted({cargo_target(i["crate"], tuple(i["target"])) for i in located})
     builds = build_committed_targets(root, [cargo_target(c, t) for c, t in groups],
                                      deps_targets=scientific_targets, check_reproducible=check_reproducible,
@@ -651,8 +647,6 @@ def report_status(root: Path, owed: list[dict], current: list[dict], *, check: b
     # Every row must name exactly one test, so a run never builds for a name it cannot find.
     unresolved = []
     for row in rows:
-        if row.get("direct_units"):
-            continue
         try:
             exact_test_name(root, row, locate(root, row))
         except SelectorError as error:
@@ -741,7 +735,7 @@ def cmd_refine(root: Path, args: argparse.Namespace) -> int:
     from evidence_refine import refine_records
     from nix_evidence_source import _clean_head
     _clean_head(root)
-    rows = {locate(root, row)["selector"]: row for row in all_scientific_rows(root) if not row.get("direct_units")}
+    rows = {locate(root, row)["selector"]: row for row in all_scientific_rows(root)}
     records = load_records(root)
     checker = Checker(root)
     work = []
@@ -795,7 +789,7 @@ def matches_only(item: dict, patterns: list[str]) -> bool:
     """Does a row match any `--only` pattern (substring or glob) on its selector, test path or id?"""
     if not patterns:
         return True
-    fields = [str(item.get(k) or "") for k in ("selector", "evidence_test", "id")] + item.get("direct_units", [])
+    fields = [str(item.get(k) or "") for k in ("selector", "evidence_test", "id")]
     return any(
         pattern in field or fnmatch.fnmatchcase(field, pattern) for pattern in patterns for field in fields
     )

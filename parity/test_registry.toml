@@ -24427,20 +24427,6 @@ path = "scripts/test_nix_python_evidence_identity.py"
 gates = ["inventory"]
 
 [[test]]
-id = "scripts-test-nix-python-runtime-build"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_nix_python_runtime_build.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-nix-python-runtime-identity"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_nix_python_runtime_identity.py"
-gates = ["inventory"]
-
-[[test]]
 id = "scripts-test-nix-rust-earning"
 crate = "scripts"
 cargo_target = "script"
@@ -28193,20 +28179,6 @@ path = "scripts/test_gate_not_supported_sites.py"
 gates = ["inventory"]
 
 [[test]]
-id = "scripts-test-nix-python-calibration"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_nix_python_calibration.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-nix-python-scientific"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_nix_python_scientific.py"
-gates = ["inventory"]
-
-[[test]]
 id = "antecedent-src-support-gate"
 crate = "antecedent"
 cargo_target = "lib"
@@ -28226,3 +28198,17 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_method_assertions.py"
 gates = ["inventory"]
+
+[[test]]
+id = "antecedent-estimate-src-four-cell-did"
+crate = "antecedent-estimate"
+cargo_target = "lib"
+path = "crates/antecedent-estimate/src/four_cell_did.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "antecedent-py-src-direct-publication"
+crate = "antecedent-py"
+cargo_target = "lib"
+path = "python/src/direct_publication.rs"
+gates = ["inventory", "named"]

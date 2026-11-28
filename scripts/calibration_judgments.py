@@ -73,12 +73,8 @@ def references(root: Path) -> set[str]:
     return {row[field] for row in judgments.values() for field in RECEIPT_FIELDS if field in row}
 
 
-def exact_receipt(checker, binding: dict, reference: str, *, direct: bool = False) -> dict:
+def exact_receipt(checker, binding: dict, reference: str) -> dict:
     receipt = checker.prior_receipt(binding, reference)
-    if direct:
-        if (receipt.get("direct_python") or {}).get("execution") != "exact-performance":
-            raise ValueError("prior evidence does not attest the exact Python performance assay")
-        return receipt
     if (receipt.get("nix_build") or {}).get("execution") != "exact-binary":
         raise ValueError("prior evidence does not attest execution of the exact binary")
     return receipt
@@ -105,11 +101,8 @@ def source_binding(checker, record: dict, judgment: dict) -> tuple[dict, str]:
     if bound["measurement_digest"] != judgment["measurement_digest"]:
         raise ValueError("the judgment belongs to another measurement")
     reference = judgment["measurement_receipt"]
-    direct = "direct_performance" in record
-    measurement = exact_receipt(checker, bound, reference, direct=direct)
+    measurement = exact_receipt(checker, bound, reference)
     if probed := judgment.get("probe_receipt"):
-        if direct:
-            raise ValueError("a Rust calibration probe cannot carry Python performance")
         probe_record = checker.load(probed).get("record") or {}
         attestation = {
             "record_id": probe_record.get("key"),
@@ -132,7 +125,7 @@ def source_binding(checker, record: dict, judgment: dict) -> tuple[dict, str]:
 def review(checker, record: dict, judgment: dict, fp, attestations: list[dict]) -> tuple[str, str]:
     from evidence_fingerprint import coverage_fingerprint
 
-    if "direct_performance" not in record and failed_probe(record, attestations):
+    if failed_probe(record, attestations):
         raise ValueError("the recorded probe found a mismatch")
     bound, reference = source_binding(checker, record, judgment)
     start = bound["fingerprint"]
@@ -157,8 +150,6 @@ def new_chain(checker, record: dict, attestations: list[dict]) -> dict:
         "chain": [],
     }
     source_binding(checker, record, row)
-    if "direct_performance" in record:
-        return row
     for attestation in sorted(attestations, key=lambda item: str(item.get("sha")), reverse=True):
         if not attestation.get("dependency_manifest") or not probe.covers(record, attestation):
             continue

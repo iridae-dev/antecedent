@@ -278,8 +278,7 @@ case "$suite" in
   scientific)
     # One entry point: scientific_records.py builds every owed Rust target in one audited
     # Nix derivation (third-party dependencies come from a cached derivation), runs each
-    # exact assertion, and records each target's passes as it finishes. Scientific
-    # direct Python assertions run in their source-bound wheel. Current records are skipped, and with
+    # exact assertion, and records each target's passes as it finishes. Current records are skipped, and with
     # nothing owed nothing is built; --all (manual) reruns and re-records all.
     # A recorded pass is support evidence, never calibration. CI never runs this lane:
     # it checks `scientific_records.py status --check`.
