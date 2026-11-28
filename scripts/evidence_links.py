@@ -477,9 +477,10 @@ def cited_units() -> dict[str, set[str]]:
 def claimable_units() -> set[str]:
     """`<kind>\t<id>` of every unit a record may name: a claim source that is not an alias."""
     import evidence_residue as er
+    import unit_index as ui
 
-    return {f"{kind}\t{ident}" for (kind, ident), row in er.claim_sources().items()
-            if not er.is_alias((kind, ident), row)}
+    sources = {key: row for key, row in er.claim_sources().items() if not er.is_alias(key, row)}
+    return {f"{kind}\t{ident}" for kind, ident in sources.keys() | ui.construction_units(sources).keys()}
 
 
 @functools.cache
