@@ -33,6 +33,7 @@ use antecedent_estimate::dose_grid_posterior::{
     CompiledDoseGridPosterior, DoseGridPosteriorRequest,
 };
 use antecedent_estimate::survival_posterior::IntervalHazardPosterior;
+use antecedent_io_core::unit_calibration::is_v1_wire_status;
 use serde::{Deserialize, Serialize};
 
 use crate::IoError;
@@ -643,7 +644,7 @@ impl PosteriorRowArtifactWire {
             return Err(unsupported("the result is not of the requested estimator"));
         }
         if result.uncertainty != POSTERIOR_ROW_UNCERTAINTY
-            || result.calibration != posterior_row_calibration(&result.estimator)
+            || !is_v1_wire_status(&result.calibration)
             || result.supported
         {
             return Err(unsupported(
@@ -923,7 +924,8 @@ impl PosteriorRowArtifactWire {
             PosteriorRowArtifactError::DataMismatch
         })?;
         let program = CompiledPosteriorRow::compile(wire.request.clone(), ctx)?;
-        let fresh = program.execute(ctx)?;
+        let mut fresh = program.execute(ctx)?;
+        fresh.calibration.clone_from(&wire.result.calibration);
         let stored = crate::to_cbor(&wire.result).map_err(undecodable)?;
         let recomputed = crate::to_cbor(&fresh).map_err(undecodable)?;
         if stored != recomputed {

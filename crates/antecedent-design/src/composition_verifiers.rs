@@ -590,7 +590,7 @@ fn publish_schedule_family(
             publish(
                 &mut inspected.facts,
                 "optimum_set.calibration",
-                antecedent_io_core::unit_calibration::capability("composition.verifiers"),
+                antecedent_io_core::contract_section::CalibrationStatus::NotMeasured.as_str(),
             );
         }
         push_value(

@@ -336,7 +336,7 @@ fn artifact_unresealed_tampering_does_not_replay() {
         EffectConstancyArtifactError::IdentityMismatch { field: "null" }
     );
     let mut forged = meta.clone();
-    forged.calibration = "calibrated".into();
+    forged.calibration = "forged_calibration".into();
     let reencoded = encode_parts(&forged, &numbers, "forged").unwrap();
     assert_eq!(
         EffectConstancyArtifact::from_bytes(&reencoded, None).unwrap_err(),

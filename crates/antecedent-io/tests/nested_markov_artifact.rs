@@ -342,7 +342,7 @@ fn nested_fit_replay_refuses_an_unknown_version_foreign_feature_and_claim() {
         Err(IoError::Refused { code: "invalid_argument", message }) if message == "nested markov artifact: unsupported semantics: required features"
     ));
     let mut calibrated = wire.clone();
-    calibrated.calibration = "calibrated".into();
+    calibrated.calibration = "forged_calibration".into();
     assert!(matches!(
         NestedMarkovArtifactWire::decode(&calibrated.export().expect("export")),
         Err(IoError::Refused { code: "invalid_argument", message }) if message == "nested markov artifact: unsupported semantics: calibration is not_measured"

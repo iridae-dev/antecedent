@@ -25,6 +25,7 @@ use antecedent_estimate::temporal_penalized_score::{
     BayesianTemporalPropensity, FrequentistTemporalPropensity, TemporalPropensityDesignRef,
     TrajectoryDependence,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 use crate::IoError;
@@ -240,7 +241,7 @@ pub struct ArrayFitResultWire {
     pub uncertainty: String,
     /// Always `unsupported`.
     pub support: String,
-    /// The calibration state of the estimator's unit ([`array_fit_calibration`]).
+    /// Historical v1 annotation. See [`array_fit_calibration`] for live status.
     pub calibration: String,
     /// Named reals, in a fixed order.
     pub values: Vec<NamedValueWire>,
@@ -358,7 +359,7 @@ fn finish(
         target: meta.target.to_owned(),
         uncertainty: meta.uncertainty.to_owned(),
         support: ARRAY_FIT_SUPPORT.to_owned(),
-        calibration: array_fit_calibration(meta.id).to_owned(),
+        calibration: LEGACY_WIRE_STATUS.to_owned(),
         values,
         draws,
         assumptions,
@@ -614,8 +615,7 @@ impl ArrayFitArtifactWire {
         if self.required_features != [ARRAY_FIT_ARTIFACT_FEATURE] {
             return Err(unsupported("required features"));
         }
-        if self.result.support != ARRAY_FIT_SUPPORT
-            || self.result.calibration != array_fit_calibration(self.request.estimator_id())
+        if self.result.support != ARRAY_FIT_SUPPORT || !is_v1_wire_status(&self.result.calibration)
         {
             return Err(unsupported("this family is unsupported and its calibration not_measured"));
         }
@@ -792,7 +792,8 @@ impl ArrayFitArtifactWire {
         crate::require_digest(&wire.request_digest, wire.request.digest(), undecodable, || {
             ArrayFitError::RequestMismatch
         })?;
-        let fresh = wire.request.evaluate()?;
+        let mut fresh = wire.request.evaluate()?;
+        fresh.calibration.clone_from(&wire.result.calibration);
         let stored = crate::to_cbor(&wire.result).map_err(undecodable)?;
         let recomputed = crate::to_cbor(&fresh).map_err(undecodable)?;
         if stored != recomputed {

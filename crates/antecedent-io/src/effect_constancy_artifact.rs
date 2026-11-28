@@ -31,6 +31,7 @@ use antecedent_estimate::effect_constancy::{
     EffectEstimandIdentity, HeterogeneityStatistic, NON_REJECTION_CAVEAT, POWER_CAVEAT,
     PartitionDependence, PartitionEstimate, PartitionSupport, test_effect_constancy,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// The artifact major version this reader writes and accepts.
@@ -683,7 +684,7 @@ impl EffectConstancyArtifact {
             feature: EFFECT_CONSTANCY_ARTIFACT_FEATURE.to_owned(),
             null: EFFECT_CONSTANCY_NULL.to_owned(),
             inference_claim: EFFECT_CONSTANCY_INFERENCE_CLAIM.to_owned(),
-            calibration: effect_constancy_calibration().to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
             alpha: request.alpha,
             partitions: request
                 .partitions
@@ -736,7 +737,7 @@ impl EffectConstancyArtifact {
             feature: self.meta.feature.clone(),
             null: self.meta.null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: self.meta.calibration.clone(),
+            calibration: effect_constancy_calibration().to_owned(),
             alpha: self.meta.alpha,
             estimand: EffectEstimandWire::from_identity(&self.result.estimand),
             partitions: self
@@ -791,7 +792,7 @@ impl EffectConstancyArtifact {
         }
         crate::artifact_codec::require_markers::<EffectConstancyArtifactError>(&[
             (meta.inference_claim == EFFECT_CONSTANCY_INFERENCE_CLAIM, "inference claim"),
-            (meta.calibration == effect_constancy_calibration(), "calibration"),
+            (is_v1_wire_status(&meta.calibration), "calibration"),
             (meta.caveats == [NON_REJECTION_CAVEAT, POWER_CAVEAT], "caveats"),
         ])?;
         let request = request_of(&meta, &numbers)?;

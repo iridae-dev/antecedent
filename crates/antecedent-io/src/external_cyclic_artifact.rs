@@ -147,6 +147,7 @@ fn invalid(e: impl std::fmt::Display) -> ExternalCyclicArtifactError {
 // its original bytes and the strict version-1 schema remain unchanged.
 fn legacy_external_report(report: &ExternalCyclicReport) -> ExternalCyclicReport {
     let mut legacy = report.clone();
+    antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.clone_into(&mut legacy.calibration);
     for result in
         legacy.worlds.iter_mut().flatten().chain(legacy.counterfactuals.iter_mut().flatten())
     {

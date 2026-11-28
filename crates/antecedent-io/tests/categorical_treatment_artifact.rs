@@ -727,7 +727,7 @@ fn categorical_artifact_unresealed_tampering_does_not_replay() {
     );
 
     let mut forged = meta.clone();
-    forged.calibration = "calibrated".into();
+    forged.calibration = "forged_calibration".into();
     let reencoded = encode_parts(&forged, &numbers, "forged").unwrap();
     assert_eq!(
         CategoricalTreatmentArtifact::from_bytes(&reencoded, None).unwrap_err(),

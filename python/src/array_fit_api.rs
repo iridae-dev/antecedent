@@ -2,7 +2,9 @@
 
 use crate::bridge::{MAX_DECLARED_ARTIFACT_BYTES, check_declared_len};
 use crate::{detach_catch, py_err};
-use antecedent::analysis::array_fits::{ArrayFit, ArrayFitConsumeLimits, ArrayFitError};
+use antecedent::analysis::array_fits::{
+    ArrayFit, ArrayFitConsumeLimits, ArrayFitError, array_fit_calibration,
+};
 use pyo3::prelude::*;
 use pyo3::types::PyBytes;
 use std::sync::Arc;
@@ -86,7 +88,7 @@ impl PyArrayFit {
         serde_json::to_string(&serde_json::json!({
             "estimator_id": result.estimator_id, "target": result.target,
             "uncertainty": result.uncertainty, "support": result.support,
-            "calibration": result.calibration, "request_digest": self.inner.digest(),
+            "calibration": array_fit_calibration(&result.estimator_id), "request_digest": self.inner.digest(),
             "value_count": result.values.len(), "assumption_count": result.assumptions.len(),
             "diagnostic_count": result.diagnostics.len(), "consumed": self.consumed,
             "identity_bound": self.identity_bound,

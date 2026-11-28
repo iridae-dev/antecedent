@@ -47,7 +47,7 @@ fn posterior_receipt_replays_and_every_changed_output_refuses() {
             5 => changed.options.seed += 1,
             6 => changed.prior.alpha[4] = 2.0,
             7 => changed.point.regimes[0].cells[0] = 2.0,
-            8 => changed.calibration = "calibrated".into(),
+            8 => changed.calibration = "forged_calibration".into(),
             9 => changed.inference = "validated_interval".into(),
             10 => changed.point.graph.bidirected.clear(),
             11 => changed.coordinates.swap(0, 1),

@@ -511,7 +511,7 @@ pub fn consume_wire_with_limits(
     {
         return Err(DesignRankingArtifactError::ExpectedIdentityMismatch);
     }
-    if wire.calibration != design_ranking_calibration() {
+    if !antecedent_io_core::unit_calibration::is_v1_wire_status(&wire.calibration) {
         return Err(DesignRankingArtifactError::InvalidWire("calibration label"));
     }
     if !(wire.mc_error_tolerance.is_finite()

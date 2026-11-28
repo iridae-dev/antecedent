@@ -42,6 +42,7 @@
 use antecedent_core::ExecutionContext;
 use antecedent_io_core::byte_cursor::RealCursor;
 use antecedent_io_core::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use antecedent_validate::predictive_assessment::{
     AssessmentIdentity, DependenceDeclaration, EnsembleCrpsForm, FitDeclaration, ForecastLaw,
     Horizon, LawSource, MAX_CASES, MAX_JOINT_DIMENSION, MAX_LAW_ATOMS, MAX_PREDICTORS,
@@ -276,7 +277,7 @@ pub struct PredictiveAssessmentMeta {
     pub feature: String,
     /// Always `point_only`.
     pub inference_claim: String,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// Always `not_established`.
     pub causal_validity: String,
@@ -835,7 +836,7 @@ fn encode_parts(
         version: PREDICTIVE_ASSESSMENT_ARTIFACT_VERSION,
         feature: PREDICTIVE_ASSESSMENT_ARTIFACT_FEATURE.to_owned(),
         inference_claim: report.inference_claim.to_owned(),
-        calibration: predictive_assessment_calibration().to_owned(),
+        calibration: LEGACY_WIRE_STATUS.to_owned(),
         causal_validity: report.causal_validity.to_owned(),
         interval: PREDICTIVE_ASSESSMENT_INTERVAL.to_owned(),
         cases: spec.observations.ids.len() as u64,
@@ -1021,7 +1022,7 @@ fn check_claims(meta: &PredictiveAssessmentMeta) -> Result<(), Error> {
     if meta.inference_claim != "point_only" {
         return Err(Error::UnsupportedSemantics("inference claim"));
     }
-    if meta.calibration != predictive_assessment_calibration() {
+    if !is_v1_wire_status(&meta.calibration) {
         return Err(Error::UnsupportedSemantics("calibration"));
     }
     if meta.causal_validity != "not_established" {

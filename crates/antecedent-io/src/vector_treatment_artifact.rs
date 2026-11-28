@@ -49,6 +49,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use std::borrow::Cow;
 use std::collections::BTreeSet;
 
@@ -963,7 +964,7 @@ impl VectorTreatmentArtifact {
             feature: VECTOR_TREATMENT_ARTIFACT_FEATURE.to_owned(),
             null: VECTOR_TREATMENT_NULL.to_owned(),
             inference_claim: VECTOR_TREATMENT_INFERENCE_CLAIM.to_owned(),
-            calibration: vector_treatment_calibration().to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
             covariance: decl.covariance.clone(),
             replay: replay.tag().to_owned(),
             row_snapshot: decl.row_snapshot.clone(),
@@ -1005,7 +1006,7 @@ impl VectorTreatmentArtifact {
             feature: self.meta.feature.clone(),
             null: self.meta.null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: self.meta.calibration.clone(),
+            calibration: vector_treatment_calibration().to_owned(),
             covariance_kind: self.meta.covariance.clone(),
             replay: self.meta.replay.clone(),
             row_snapshot: self.meta.row_snapshot.clone(),
@@ -1119,7 +1120,7 @@ impl VectorTreatmentArtifact {
         }
         crate::artifact_codec::require_markers::<VectorTreatmentArtifactError>(&[
             (meta.inference_claim == VECTOR_TREATMENT_INFERENCE_CLAIM, "inference claim"),
-            (meta.calibration == vector_treatment_calibration(), "calibration"),
+            (is_v1_wire_status(&meta.calibration), "calibration"),
             (meta.caveats == standing_caveats(), "caveats"),
         ])?;
         let decl = Decl::from_meta(&meta)?;

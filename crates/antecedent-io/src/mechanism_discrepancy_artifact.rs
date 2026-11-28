@@ -38,6 +38,7 @@ use antecedent_estimate::mechanism_discrepancy::{
     MechanismMeasurement, MechanismSummary, ParentSpec, PopulationFit, SampleDependence,
     test_mechanism_discrepancy_from_summaries,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// The artifact major version this reader writes and accepts.
@@ -679,7 +680,7 @@ fn check_semantics(
     }
     crate::artifact_codec::require_markers::<E>(&[
         (meta.inference_claim == MECHANISM_DISCREPANCY_INFERENCE_CLAIM, "inference claim"),
-        (meta.calibration == mechanism_discrepancy_calibration(), "calibration"),
+        (is_v1_wire_status(&meta.calibration), "calibration"),
         (
             meta.caveats == [MECHANISM_DISCREPANCY_CAVEAT, MECHANISM_DISCREPANCY_POWER_CAVEAT],
             "caveats",
@@ -714,7 +715,7 @@ impl MechanismDiscrepancyArtifact {
             feature: MECHANISM_DISCREPANCY_ARTIFACT_FEATURE.to_owned(),
             null: MECHANISM_DISCREPANCY_NULL.to_owned(),
             inference_claim: MECHANISM_DISCREPANCY_INFERENCE_CLAIM.to_owned(),
-            calibration: mechanism_discrepancy_calibration().to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
             alpha: request.alpha,
             power: request.power,
             compare_intercept: request.compare_intercept,
@@ -773,7 +774,7 @@ impl MechanismDiscrepancyArtifact {
             feature: self.meta.feature.clone(),
             null: self.meta.null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: self.meta.calibration.clone(),
+            calibration: mechanism_discrepancy_calibration().to_owned(),
             alpha: self.meta.alpha,
             power: self.meta.power,
             compare_intercept: self.meta.compare_intercept,

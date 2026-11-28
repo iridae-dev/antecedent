@@ -419,7 +419,7 @@ impl ObservationRecoveryStage {
             })
             .map_err(|e| sampled_candidate_io_error(&e))?;
             let bytes = wire.export().map_err(|e| sampled_candidate_io_error(&e))?;
-            let summary = sampled_candidate_json(&wire);
+            let summary = sampled_candidate_json(&wire, result.interval.calibration);
             Ok((summary, bytes))
         })
     }
@@ -943,8 +943,13 @@ fn sampled_candidate_io_error(error: &IoError) -> PyErr {
 
 fn sampled_candidate_json(
     wire: &antecedent::io::sampled_recovery_artifact::SampledRecoveryArtifactWire,
+    calibration: &str,
 ) -> String {
-    serde_json::json!({"result":wire.result,"snapshot":wire.snapshot_id,"calibration":wire.calibration,"premises_digest":wire.premises_digest,"data_digest":wire.data_digest,"query":wire.query,"names":wire.variable_names,"receipt":wire.receipt}).to_string()
+    let mut result = serde_json::json!(wire.result);
+    let mut receipt = serde_json::json!(wire.receipt);
+    result["interval"]["calibration"] = calibration.into();
+    receipt["interval"]["calibration"] = calibration.into();
+    serde_json::json!({"result":result,"snapshot":wire.snapshot_id,"calibration":calibration,"premises_digest":wire.premises_digest,"data_digest":wire.data_digest,"query":wire.query,"names":wire.variable_names,"receipt":receipt}).to_string()
 }
 
 /// Candidate consumer reruns the original whole-row method under retained identities.
@@ -997,6 +1002,6 @@ fn consume_sampled_recovery_candidate(
             &ctx,
         )
         .map_err(|e| sampled_candidate_io_error(&e))?;
-        Ok(sampled_candidate_json(&consumed.wire))
+        Ok(sampled_candidate_json(&consumed.wire, consumed.result.interval.calibration))
     })
 }

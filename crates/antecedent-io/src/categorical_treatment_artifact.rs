@@ -64,6 +64,7 @@
 mod declaration;
 mod posterior;
 
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use posterior::posterior_section;
 pub use posterior::{
     CategoricalPosteriorDeclaration, CategoricalPosteriorWire, PosteriorContrastWire,
@@ -375,10 +376,10 @@ impl CategoricalResultWire {
                 statistic: m.statistic,
                 p_value: m.p_value,
                 conservative: m.conservative,
-                calibration: categorical_treatment_calibration().to_owned(),
+                calibration: LEGACY_WIRE_STATUS.to_owned(),
             }),
             covariance_kind: fit.covariance_kind.into(),
-            calibration: categorical_treatment_calibration().to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
         })
     }
 }
@@ -1293,7 +1294,7 @@ impl CategoricalTreatmentArtifact {
             null: CATEGORICAL_OMNIBUS_NULL.to_owned(),
             monotonicity_null: computed.result.monotonicity.as_ref().map(|m| m.null.clone()),
             inference_claim: CATEGORICAL_INFERENCE_CLAIM.to_owned(),
-            calibration: categorical_treatment_calibration().to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
             replay: replay.tag().to_owned(),
             row_snapshot: decl.row_snapshot.clone(),
             n_rows: lossless_u64(decl.n_rows),
@@ -1376,7 +1377,7 @@ impl CategoricalTreatmentArtifact {
             null: self.meta.null.clone(),
             monotonicity_null: self.meta.monotonicity_null.clone(),
             inference_claim: self.meta.inference_claim.clone(),
-            calibration: self.meta.calibration.clone(),
+            calibration: categorical_treatment_calibration().to_owned(),
             replay: self.meta.replay.clone(),
             row_snapshot: self.meta.row_snapshot.clone(),
             data_digest: self.meta.data_digest.clone(),
@@ -1543,7 +1544,7 @@ impl CategoricalTreatmentArtifact {
         }
         crate::artifact_codec::require_markers::<CategoricalTreatmentArtifactError>(&[
             (meta.inference_claim == CATEGORICAL_INFERENCE_CLAIM, "inference claim"),
-            (meta.calibration == categorical_treatment_calibration(), "calibration"),
+            (is_v1_wire_status(&meta.calibration), "calibration"),
             (meta.caveats == standing_caveats(), "caveats"),
         ])?;
         let decl = Decl::from_meta(&meta)?;

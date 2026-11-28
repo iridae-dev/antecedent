@@ -922,7 +922,7 @@ impl PosteriorRowWire {
             estimator: estimator.to_owned(),
             target,
             uncertainty: POSTERIOR_ROW_UNCERTAINTY.to_owned(),
-            calibration: posterior_row_calibration(estimator).to_owned(),
+            calibration: crate::unit_calibration::LEGACY_WIRE_STATUS.to_owned(),
             supported: false,
             randomized_ipow: None,
             coordinates,
@@ -971,7 +971,7 @@ impl PosteriorRowWire {
         let square =
             |values: &Option<Vec<f64>>| values.as_ref().is_none_or(|v| v.len() == width * width);
         if self.uncertainty != POSTERIOR_ROW_UNCERTAINTY
-            || self.calibration != posterior_row_calibration(&self.estimator)
+            || !crate::unit_calibration::is_v1_wire_status(&self.calibration)
             || self.supported != self.randomized_ipow.is_some()
             || self.randomized_ipow.as_ref().is_some_and(|source| {
                 self.estimator != crate::randomized_ipow_wire::ESTIMATOR

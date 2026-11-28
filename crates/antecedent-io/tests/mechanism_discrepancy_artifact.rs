@@ -272,7 +272,7 @@ fn discrepancy_artifact_unresealed_tampering_does_not_replay() {
         MechanismDiscrepancyArtifactError::IdentityMismatch { field: "null" }
     );
     let mut forged = meta.clone();
-    forged.calibration = "calibrated".into();
+    forged.calibration = "forged_calibration".into();
     assert_eq!(
         MechanismDiscrepancyArtifact::from_bytes(&reencode(&forged, &numbers), None).unwrap_err(),
         MechanismDiscrepancyArtifactError::UnsupportedSemantics("calibration")

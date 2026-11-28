@@ -45,6 +45,7 @@ use crate::transport_interference_wire::{
     TransportIdentificationWire, transport_identification_from_wire,
     transport_identification_to_wire,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_estimate::joint_bayesian_transport::{
@@ -289,7 +290,7 @@ pub struct LearnedDiagnosticsWire {
     pub max_abs_z: f64,
     /// Whether the disagreement is flagged.
     pub flagged: bool,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
 }
 
@@ -333,7 +334,7 @@ impl LearnedResultWire {
     fn from_fit(fit: &LearnedJointFit) -> Self {
         let d = &fit.diagnostics;
         let calibration = match d.calibration {
-            JointTransportCalibration::NotMeasured => learned_joint_calibration(),
+            JointTransportCalibration::NotMeasured => LEGACY_WIRE_STATUS,
         };
         let p = &fit.provider;
         Self {
@@ -415,7 +416,7 @@ pub struct LearnedJointArtifactWire {
     pub target: JointTargetWire,
     /// Posterior result.
     pub result: LearnedResultWire,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// Digest of the scientific premises.
     pub premises_digest: String,
@@ -471,7 +472,7 @@ impl LearnedJointArtifactWire {
                 covariates: target.covariates.clone(),
             },
             result: LearnedResultWire::from_fit(&fit),
-            calibration: learned_joint_calibration().into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
             premises_digest: String::new(),
             data_digest: String::new(),
         };
@@ -539,8 +540,8 @@ impl LearnedJointArtifactWire {
         if wire.required_features != [LEARNED_JOINT_ARTIFACT_FEATURE] {
             return Err(unsupported("required features").into());
         }
-        if wire.calibration != learned_joint_calibration()
-            || wire.result.diagnostics.calibration != learned_joint_calibration()
+        if !is_v1_wire_status(&wire.calibration)
+            || wire.result.diagnostics.calibration != wire.calibration
         {
             return Err(unsupported("calibration is not_measured").into());
         }
@@ -691,7 +692,8 @@ impl LearnedJointArtifactWire {
         let options = JointTransportOptions { draws: wire.options.draws, seed: wire.options.seed };
         let fit = fit_learned_joint_transport(&id, &model, &sources, Some(&target), &options, ctx)
             .map_err(|refusal| engine_refusal(&refusal))?;
-        let replayed = LearnedResultWire::from_fit(&fit);
+        let mut replayed = LearnedResultWire::from_fit(&fit);
+        replayed.diagnostics.calibration.clone_from(&wire.calibration);
         if crate::to_cbor(&replayed)? != crate::to_cbor(&wire.result)? {
             return Err(LearnedJointArtifactError::ResultMismatch.into());
         }

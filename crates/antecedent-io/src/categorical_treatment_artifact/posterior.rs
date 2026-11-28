@@ -116,10 +116,7 @@ pub(super) fn posterior_section(
         declaration: *declaration,
         likelihood: CATEGORICAL_POSTERIOR_LIKELIHOOD.to_owned(),
         estimand: CATEGORICAL_POSTERIOR_ESTIMAND.to_owned(),
-        calibration: antecedent_io_core::unit_calibration::capability(
-            "estimate.categorical_treatment.bayesian",
-        )
-        .to_owned(),
+        calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.to_owned(),
         supported: false,
         variance_shape: posterior.variance_shape_and_scale.0,
         variance_scale: posterior.variance_shape_and_scale.1,

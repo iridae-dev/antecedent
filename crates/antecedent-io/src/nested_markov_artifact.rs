@@ -37,6 +37,7 @@ use antecedent_estimate::nested_markov_binary::{
     MAX_ITERATIONS_CAP, MAX_OBSERVED, NestedMarkovInput, NestedMarkovRefusal, PilotReport, Regime,
     RegimeCounts, evaluate_nested_markov_pilot,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// The artifact format this reader writes and accepts.
@@ -459,7 +460,7 @@ pub struct NestedMarkovArtifactWire {
     pub options: NestedOptionsWire,
     /// The fit receipt.
     pub receipt: NestedReceiptWire,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// Digest of the scientific premises.
     pub premises_digest: String,
@@ -515,7 +516,7 @@ impl NestedMarkovArtifactWire {
             regimes: input.regimes.iter().map(NestedRegimeWire::from_counts).collect(),
             options: NestedOptionsWire::from_options(options),
             receipt: NestedReceiptWire::from_report(report),
-            calibration: nested_markov_calibration().into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
             premises_digest: String::new(),
             data_digest: String::new(),
         };
@@ -586,7 +587,7 @@ impl NestedMarkovArtifactWire {
         if wire.required_features != [NESTED_MARKOV_ARTIFACT_FEATURE] {
             return Err(unsupported("required features").into());
         }
-        if wire.calibration != nested_markov_calibration() {
+        if !is_v1_wire_status(&wire.calibration) {
             return Err(unsupported("calibration is not_measured").into());
         }
         if wire.receipt.status.inference != "interval_candidates_calibration_annotated" {
@@ -754,8 +755,7 @@ pub struct NestedFisherArtifact {
     pub method: String,
     /// Declared sampling assumption, not authenticated from the count table.
     pub sampling: String,
-    /// The calibration state of the nested-Markov Fisher unit, including inside a measured
-    /// envelope.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// Bound point-fit premises, data and likelihood receipt.
     pub point: NestedMarkovArtifactWire,
@@ -801,10 +801,7 @@ impl NestedFisherArtifact {
             version: 1,
             method: "binary_verma_expected_fisher_delta_internal_v1".into(),
             sampling: "iid_multinomial_integer_counts_correctly_specified_interior_model".into(),
-            calibration: antecedent_io_core::unit_calibration::capability(
-                "identify.binary_nested_markov_fisher",
-            )
-            .into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
             point: NestedMarkovArtifactWire::from_report(input, options, &candidate.pilot)?,
             nominal_level,
             parameter_covariance: candidate.parameter_covariance.clone(),
@@ -870,6 +867,11 @@ impl NestedFisherArtifact {
         if wire.version != 1 {
             return Err(IoError::UnsupportedVersion { version: wire.version });
         }
+        if !is_v1_wire_status(&wire.calibration) {
+            return Err(
+                NestedMarkovArtifactError::UnsupportedSemantics("calibration metadata").into()
+            );
+        }
         if wire.parameter_covariance.len() != 121 {
             return Err(NestedMarkovArtifactError::LimitsExceeded("covariance shape").into());
         }
@@ -884,12 +886,14 @@ impl NestedFisherArtifact {
                 .map(NestedRegimeWire::to_counts)
                 .collect::<Result<Vec<_>, _>>()?,
         };
-        let (replay, uncertainty) = Self::build_with_uncertainty(
+        let (mut replay, uncertainty) = Self::build_with_uncertainty(
             &input,
             &point.options.to_options(),
             wire.nominal_level,
             ctx,
         )?;
+        replay.calibration.clone_from(&wire.calibration);
+        replay.point.calibration.clone_from(&wire.point.calibration);
         if crate::to_cbor(&wire)? != crate::to_cbor(&replay)? {
             return Err(NestedMarkovArtifactError::ReceiptMismatch.into());
         }

@@ -52,6 +52,7 @@ use antecedent_estimate::dose_grid_functional::{
     estimate_dose_grid_bias_aware_declared, estimate_dose_grid_functional_declared,
     estimate_dose_grid_quadratic_mean_declared,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 use crate::IoError;
@@ -539,7 +540,7 @@ fn status_name(label: SupportStatus) -> String {
 
 fn calibration_name(calibration: IntervalCalibration) -> String {
     match calibration {
-        IntervalCalibration::NotMeasured => dose_grid_calibration().to_owned(),
+        IntervalCalibration::NotMeasured => LEGACY_WIRE_STATUS.to_owned(),
     }
 }
 
@@ -848,7 +849,7 @@ impl DoseGridRequestWire {
             support_status: status_name(row.support.status),
             fits: row.numerical.fits,
             max_abs_influence_sum: row.numerical.max_abs_influence_sum,
-            calibration: dose_grid_calibration().to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
             smoothing_bias_included: self.quadratic_mean,
             simultaneous_band: if row.simultaneous_band.is_none() {
                 DOSE_GRID_BAND_CLOSED.to_owned()
@@ -1076,7 +1077,7 @@ impl DoseGridArtifactWire {
         {
             return Err(unsupported("required features"));
         }
-        if self.result.calibration != dose_grid_calibration()
+        if !is_v1_wire_status(&self.result.calibration)
             || self.result.smoothing_bias_included != self.request.quadratic_mean
             || self.result.inference_claim != DOSE_GRID_INFERENCE_CLAIM
         {
@@ -1225,7 +1226,8 @@ impl DoseGridArtifactWire {
         crate::require_digest(&wire.data_digest, wire.request.data_digest(), undecodable, || {
             DoseGridArtifactError::DataMismatch
         })?;
-        let fresh = wire.request.evaluate(ctx)?;
+        let mut fresh = wire.request.evaluate(ctx)?;
+        fresh.calibration.clone_from(&wire.result.calibration);
         let stored = crate::to_cbor(&wire.result).map_err(undecodable)?;
         let recomputed = crate::to_cbor(&fresh).map_err(undecodable)?;
         if stored != recomputed {

@@ -23,7 +23,7 @@ use crate::graphless_support::{
 };
 use crate::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
 use crate::temporal_design_query_wire::{TemporalAssignmentWire, TemporalDesignQueryWire};
-use crate::unit_calibration::NOT_MEASURED;
+use crate::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use crate::{CausalQueryWire, IoError};
 
 /// Whether `result` carries a diagnostic with `code`.
@@ -103,104 +103,6 @@ pub(super) fn validate_stated_section_rows(result: &AnalysisResultWire) -> Resul
         return refuse("an augmented panel difference in differences");
     }
     Ok(())
-}
-
-/// The calibration state of the graphless row `key` (`family:design:method:inference_claim`).
-fn row_calibration(key: GraphlessSupportKey<'_>) -> &'static str {
-    crate::unit_calibration::unit(
-        "graphless",
-        &format!("{}:{}:{}:{}", key.family, key.design, key.method, key.inference_claim),
-    )
-}
-
-/// The calibration state of the row `result` states under `code` and its section meets (`row`),
-/// or [`NOT_MEASURED`] when it states none: the unit of a design section that keeps its own
-/// `supported` field `false`.
-fn stated_row_calibration<'a>(
-    result: &AnalysisResultWire,
-    code: &str,
-    row: impl FnOnce() -> Option<GraphlessSupportKey<'a>>,
-) -> &'static str {
-    section_row_stated(result, code).then(row).flatten().map_or(NOT_MEASURED, row_calibration)
-}
-
-/// The calibration state an association section carries.
-pub(super) fn association_calibration(result: &AnalysisResultWire) -> &'static str {
-    match (&result.query, &result.association) {
-        (CausalQueryWire::Association(query), Some(section)) => {
-            stated_row_calibration(result, ASSOCIATION_SLOPE_ROW_CODE, || {
-                association_slope_row(query, section)
-            })
-        }
-        _ => NOT_MEASURED,
-    }
-}
-
-/// The calibration state a sharp-bounds section carries.
-pub(super) fn iv_bounds_calibration(result: &AnalysisResultWire) -> &'static str {
-    match (&result.query, &result.iv_bounds) {
-        (CausalQueryWire::IvBounds(query), Some(section)) => {
-            stated_row_calibration(result, IV_BOUNDS_ROW_CODE, || {
-                bounds_endpoint_row(query, section)
-            })
-        }
-        _ => NOT_MEASURED,
-    }
-}
-
-/// The calibration state a sequential-contrast section carries: its stated posterior row's, else
-/// its Wald row's.
-pub(super) fn sequential_contrast_calibration(result: &AnalysisResultWire) -> &'static str {
-    let (CausalQueryWire::SequentialContrast(query), Some(fit)) =
-        (&result.query, &result.sequential_contrast)
-    else {
-        return NOT_MEASURED;
-    };
-    if let Some(key) = stated_design_posterior_row(result) {
-        return row_calibration(key);
-    }
-    stated_row_calibration(result, CROSSFIT_CONTRAST_ROW_CODE, || {
-        sequential_contrast_wald_row(result, query, fit)
-    })
-}
-
-/// The calibration state a history-match section carries.
-pub(super) fn history_match_calibration(result: &AnalysisResultWire) -> &'static str {
-    match (&result.query, &result.history_match) {
-        (CausalQueryWire::HistoryMatch(query), Some(fit)) => {
-            stated_row_calibration(result, PERIOD_HISTORY_ROW_CODE, || {
-                history_match_row(query, fit)
-            })
-        }
-        _ => NOT_MEASURED,
-    }
-}
-
-/// The calibration state a temporal-design section carries.
-pub(super) fn temporal_design_calibration(result: &AnalysisResultWire) -> &'static str {
-    match (&result.query, &result.temporal_design) {
-        (CausalQueryWire::TemporalDesign(query), Some(section)) => {
-            stated_row_calibration(result, TEMPORAL_DESIGN_ROW_CODE, || design_row(query, section))
-        }
-        _ => NOT_MEASURED,
-    }
-}
-
-/// The row the first design-posterior diagnostic of `result` states, read from its fields.
-fn stated_design_posterior_row(result: &AnalysisResultWire) -> Option<GraphlessSupportKey<'_>> {
-    let diagnostic = result
-        .diagnostics
-        .iter()
-        .find(|diagnostic| diagnostic.code == DESIGN_POSTERIOR_ROW_CODE)?;
-    let stated = |name: &str| {
-        diagnostic.fields.iter().find(|(field, _)| field == name).map(|(_, value)| value.as_str())
-    };
-    Some(GraphlessSupportKey {
-        family: stated("family")?,
-        design: stated("design")?,
-        method: stated("method")?,
-        inference_claim: stated("inference_claim")?,
-    })
 }
 
 /// Whether the section's slope interval, rows and resamples match a supported row of the
@@ -738,9 +640,9 @@ pub(super) fn validate_history_match_section(
     if fit.uncertainty != HISTORY_MATCH_FIXED_B_UNCERTAINTY {
         return earlier_check(result);
     }
-    if fit.calibration != history_match_calibration(result) {
+    if !is_v1_wire_status(&fit.calibration) {
         return Err(IoError::Convert(
-            "history match calibration is not the state of its stated row".into(),
+            "history match candidate carries the original artifact calibration marker".into(),
         ));
     }
     let mut earlier = result.clone();
@@ -749,7 +651,7 @@ pub(super) fn validate_history_match_section(
     };
     HISTORY_MATCH_NORMAL_UNCERTAINTY.clone_into(&mut restated.uncertainty);
     // The normal-interval construction meets no row.
-    NOT_MEASURED.clone_into(&mut restated.calibration);
+    LEGACY_WIRE_STATUS.clone_into(&mut restated.calibration);
     let stated = (fit.serial_standard_error, fit.interval_lower, fit.interval_upper);
     if let (Some(standard_error), Some(_), Some(_)) = stated {
         let normal = antecedent_stats::NORMAL_Q975 * standard_error;

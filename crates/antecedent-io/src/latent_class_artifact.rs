@@ -48,6 +48,7 @@ use antecedent_estimate::latent_class_effects::{
     LATENT_CLASS_CAVEAT, LATENT_CLASS_INFERENCE_CLAIM, LatentClassConfig, LatentClassData,
     LatentClassResult, PremiseStatus, fit_latent_class_effects,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 use crate::artifact_budget::{
@@ -599,7 +600,7 @@ fn build_meta(
         n_rows: lossless_u64(request.data.outcome.len()),
         covariate_names: request.data.covariate_names.clone(),
         data_binding: None,
-        calibration: latent_class_artifact_calibration().to_owned(),
+        calibration: LEGACY_WIRE_STATUS.to_owned(),
         inference_claim: LATENT_CLASS_INFERENCE_CLAIM.to_owned(),
         caveat: LATENT_CLASS_CAVEAT.to_owned(),
         identity: LatentClassIdentity { premises_id, config_id, data_id, result_id, digest: whole },
@@ -867,7 +868,7 @@ impl LatentClassArtifact {
         crate::artifact_codec::require_markers::<LatentClassArtifactError>(&[
             (meta.feature == LATENT_CLASS_ARTIFACT_FEATURE, "feature marker"),
             (meta.inference_claim == LATENT_CLASS_INFERENCE_CLAIM, "inference claim"),
-            (meta.calibration == latent_class_artifact_calibration(), "calibration"),
+            (is_v1_wire_status(&meta.calibration), "calibration"),
             (meta.caveat == LATENT_CLASS_CAVEAT, "caveat"),
         ])?;
         let request = match (meta.data_binding.as_deref(), data) {

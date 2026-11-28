@@ -20,6 +20,7 @@ use crate::{
 };
 use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_estimate::nested_markov_binary::{FitOptions, NestedMarkovInput};
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use antecedent_learn::nested_markov_bayesian::{self, BayesianRefusal, Options, Posterior, Prior};
 use serde::{Deserialize, Serialize};
 
@@ -244,7 +245,7 @@ impl Artifact {
             rng: nested_markov_bayesian::RNG.into(),
             coordinates: nested_markov_bayesian::COORDINATES.iter().map(|s| (*s).into()).collect(),
             sampling: SAMPLING.into(),
-            calibration: calibration().into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
             inference: "posterior_candidate_withheld_calibration_not_measured".into(),
             point,
             prior,
@@ -297,7 +298,7 @@ impl Artifact {
             || wire.rng != nested_markov_bayesian::RNG
             || wire.coordinates != nested_markov_bayesian::COORDINATES
             || wire.sampling != SAMPLING
-            || wire.calibration != calibration()
+            || !is_v1_wire_status(&wire.calibration)
             || wire.inference != "posterior_candidate_withheld_calibration_not_measured"
         {
             return Err(invalid("unsupported format or inferential standing"));

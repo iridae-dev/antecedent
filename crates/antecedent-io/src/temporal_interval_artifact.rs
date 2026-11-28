@@ -22,12 +22,13 @@ use antecedent_core::{ExecutionContext, IdentityDomain};
 use antecedent_estimate::temporal_dependent_interval::{
     DependentInterval, DependentIntervalConfig, INTERVAL_CLAIM, IntervalMethod,
     ObservedStateSequence, SequenceHistory, TemporalEstimator, TemporalUnitPanel, UnitHistories,
-    dependent_unit_interval, interval_calibration_status,
+    dependent_unit_interval,
 };
 use antecedent_estimate::temporal_initial_state::{
     FixedStateEffect, FixedStateQuery, InitialStateSpec, MarginalizedEffect, MarginalizedQuery,
 };
 use antecedent_estimate::temporal_refresh::RefreshReceipt;
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// The artifact format of a two-step panel.
@@ -351,7 +352,7 @@ pub struct IntervalResultWire {
     pub seed: u64,
     /// Always the engine's claim: dependence preserved, calibration `not_measured`.
     pub claim: String,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// Digest over every replicate id, selection digest and point (hex).
     pub replicate_digest: String,
@@ -390,7 +391,7 @@ impl IntervalResultWire {
             panel_digest: hex64(interval.panel_digest),
             seed: interval.seed,
             claim: interval.claim.into(),
-            calibration: interval.calibration.into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
             replicate_digest: hex64(interval.replicate_digest()),
         }
     }
@@ -545,9 +546,7 @@ impl TemporalIntervalArtifactWire {
             return Err(mismatch(PREFIX, "seal"));
         }
         self.check_limits(limits)?;
-        if self.result.calibration != interval_calibration_status()
-            || self.result.claim != INTERVAL_CLAIM
-        {
+        if !is_v1_wire_status(&self.result.calibration) || self.result.claim != INTERVAL_CLAIM {
             return Err(mismatch(PREFIX, "calibration"));
         }
         let panel = self.panel.to_panel()?;
@@ -567,9 +566,9 @@ impl TemporalIntervalArtifactWire {
             return Err(mismatch(PREFIX, "retired_method"));
         }
         let replayed = dependent_unit_interval(&panel, &*estimator, &config, ctx)?;
-        if crate::to_cbor(&IntervalResultWire::from_interval(&replayed))?
-            != crate::to_cbor(&self.result)?
-        {
+        let mut replayed_wire = IntervalResultWire::from_interval(&replayed);
+        replayed_wire.calibration.clone_from(&self.result.calibration);
+        if crate::to_cbor(&replayed_wire)? != crate::to_cbor(&self.result)? {
             return Err(mismatch(PREFIX, "interval_replay"));
         }
         Ok(replayed)

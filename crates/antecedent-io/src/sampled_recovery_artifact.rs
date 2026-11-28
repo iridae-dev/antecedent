@@ -55,6 +55,7 @@ use antecedent_identify::{
     RECOVERY_DEFAULT_LIMITS, RecoveredEffectQuery, RecoveryDerivation, RecoveryDerivationRecord,
     RecoveryError, RecoveryLimits, StoredRecovery, verify_observation_recovery,
 };
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// Supported `BCa` artifact version.
@@ -213,7 +214,7 @@ pub struct SampledIntervalWire {
     pub lower: f64,
     /// Upper endpoint.
     pub upper: f64,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
 }
 
@@ -223,12 +224,12 @@ impl SampledIntervalWire {
             level: interval.level,
             lower: interval.lower,
             upper: interval.upper,
-            calibration: interval.calibration.into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
         }
     }
 
     fn to_interval(&self) -> Result<SampledEffectInterval, SampledRecoveryArtifactError> {
-        if self.calibration != sampled_recovery_calibration() {
+        if !is_v1_wire_status(&self.calibration) {
             return Err(SampledRecoveryArtifactError::UnsupportedSemantics(
                 "interval calibration is not_measured",
             ));
@@ -541,7 +542,7 @@ pub struct SampledRecoveryArtifactWire {
     pub result: SampledResultWire,
     /// The replicate receipt (carries the request configuration and seed).
     pub receipt: SampledReceiptWire,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// Digest of the scientific premises.
     pub premises_digest: String,
@@ -653,7 +654,7 @@ impl SampledRecoveryArtifactWire {
                 .collect(),
             result: SampledResultWire::from_result(input.result),
             receipt: SampledReceiptWire::from_receipt(&input.result.receipt),
-            calibration: sampled_recovery_calibration().into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
             premises_digest: String::new(),
             data_digest: String::new(),
         };
@@ -744,9 +745,9 @@ impl SampledRecoveryArtifactWire {
                 ));
             }
         }
-        if self.calibration != sampled_recovery_calibration()
-            || self.result.interval.calibration != sampled_recovery_calibration()
-            || self.receipt.interval.calibration != sampled_recovery_calibration()
+        if !is_v1_wire_status(&self.calibration)
+            || self.result.interval.calibration != self.calibration
+            || self.receipt.interval.calibration != self.calibration
         {
             return Err(unsupported("interval calibration is not_measured"));
         }
@@ -943,8 +944,10 @@ impl SampledRecoveryArtifactWire {
         let receipt = wire.receipt.to_receipt()?;
         let result = replay_sampled_recovery(&derivation, &observations, &receipt, ctx)
             .map_err(|error| sampled_refusal(&error))?;
-        let replayed = SampledResultWire::from_result(&result);
-        let stored_receipt = SampledReceiptWire::from_receipt(&result.receipt);
+        let mut replayed = SampledResultWire::from_result(&result);
+        let mut stored_receipt = SampledReceiptWire::from_receipt(&result.receipt);
+        replayed.interval.calibration.clone_from(&wire.calibration);
+        stored_receipt.interval.calibration.clone_from(&wire.calibration);
         if crate::to_cbor(&replayed)? != crate::to_cbor(&wire.result)?
             || crate::to_cbor(&stored_receipt)? != crate::to_cbor(&wire.receipt)?
         {

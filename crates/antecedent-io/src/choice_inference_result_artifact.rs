@@ -39,6 +39,7 @@ use antecedent_io_core::adaptive_monitoring_contract_artifact::{
     AdaptiveMonitoringContractError, RuleWire, rule_from_wire, rule_to_wire,
 };
 use antecedent_io_core::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// The artifact major version this reader writes and accepts.
@@ -506,7 +507,7 @@ pub struct ChoiceResultMeta {
     pub value_bits: Vec<u64>,
     /// Claim class: always `point_only`.
     pub claim: String,
-    /// Calibration status: always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// The claim with no construction, when the result has one.
     pub unsupported_claim: Option<String>,
@@ -736,7 +737,7 @@ fn check(
         meta.feature == CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE,
         "feature marker",
     )?;
-    if meta.claim != "point_only" || meta.calibration != choice_inference_calibration() {
+    if meta.claim != "point_only" || !is_v1_wire_status(&meta.calibration) {
         return Err(Error::UnsupportedSemantics("claim or calibration status"));
     }
     let contract = contract_from(declaration_from_wire(&meta.declaration)?)?;
@@ -979,7 +980,7 @@ impl ChoiceInferenceResultArtifact {
             method: result.method.to_owned(),
             value_bits: bits(&result.values),
             claim: "point_only".to_owned(),
-            calibration: choice_inference_calibration().to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
             unsupported_claim: result.unsupported_claim.map(str::to_owned),
             identity: String::new(),
         };

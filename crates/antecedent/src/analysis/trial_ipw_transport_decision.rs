@@ -950,4 +950,37 @@ mod tests {
                 .expect("an artifact retained under the released question still verifies");
         assert_eq!(replay.effect_draws, result.effect_draws);
     }
+
+    #[test]
+    fn the_calibrated_v1_trial_ipw_annotation_replays_under_its_retained_identity() {
+        use antecedent_io_core::{RetainedArtifactIdentity, load_expecting};
+
+        let plan = compile_trial_ipw_transport_decision(ipw_request()).unwrap();
+        let ctx = ExecutionContext::for_tests(31);
+        let live = plan.calibration_candidate(&ctx).unwrap().result;
+        let bytes = plan.export(&live, "trial-ipw-decision", &ctx).unwrap();
+        let mut stored: Wire = antecedent_io::from_cbor(&bytes).unwrap();
+
+        // The reviewed ADR 0031 v1 writer recorded the capability's historical calibration
+        // annotation at this field. The semantic program identity does not cover the annotation.
+        "calibrated".clone_into(&mut stored.calibration);
+        let historical = antecedent_io::to_cbor(&stored).unwrap();
+        let retained = RetainedArtifactIdentity::of_bytes(&historical);
+        let consume = |input: &[u8]| {
+            load_expecting(input, &retained, |verified| {
+                consume_trial_ipw_transport_decision(verified, live.lowered_program_identity, &ctx)
+            })
+        };
+        let replayed = consume(&historical).unwrap();
+        assert_eq!(replayed.effect_draws, live.effect_draws);
+        assert_eq!(replayed.calibration, live.calibration);
+        "measured_below_nominal".clone_into(&mut stored.calibration);
+        let mutated = antecedent_io::to_cbor(&stored).unwrap();
+        let refused = consume(&mutated).err().expect("the retained bytes refuse changed metadata");
+        assert!(
+            refused
+                .to_string()
+                .contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL)
+        );
+    }
 }

@@ -40,6 +40,7 @@ use antecedent_io_core::adaptive_monitoring_contract_artifact::{
     AdaptiveMonitoringContractArtifact, AdaptiveMonitoringContractError, MonitoringContractMeta,
 };
 use antecedent_io_core::replay_tolerance::{ReplayNonFinite, ReplayScale, ReplayTolerance};
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// The artifact major version this reader writes and accepts.
@@ -603,7 +604,7 @@ pub struct AdaptiveResultMeta {
     pub value_bits: Vec<u64>,
     /// Claim class: always `point_only`.
     pub claim: String,
-    /// Calibration status: always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// The claim with no construction, when the result has one.
     pub unsupported_claim: Option<String>,
@@ -767,11 +768,11 @@ fn check(
         meta.feature == ADAPTIVE_INFERENCE_RESULT_ARTIFACT_FEATURE,
         "feature marker",
     )?;
-    let spec = spec_from_wire(&meta.spec)?;
-    if meta.claim != "point_only" || meta.calibration != adaptive_inference_calibration(&spec) {
+    if meta.claim != "point_only" || !is_v1_wire_status(&meta.calibration) {
         return Err(Error::UnsupportedSemantics("claim or calibration status"));
     }
     let contract_artifact = AdaptiveMonitoringContractArtifact::from_meta(&meta.contract, None)?;
+    let spec = spec_from_wire(&meta.spec)?;
     if contract_artifact.paradigm() != spec.paradigm() {
         return Err(Error::ResultMismatch("paradigm"));
     }
@@ -865,7 +866,7 @@ impl AdaptiveInferenceResultArtifact {
             method: result.method.to_owned(),
             value_bits: result.values.iter().map(|v| v.to_bits()).collect(),
             claim: "point_only".to_owned(),
-            calibration: adaptive_inference_calibration(spec).to_owned(),
+            calibration: LEGACY_WIRE_STATUS.to_owned(),
             unsupported_claim: result.unsupported_claim.map(str::to_owned),
             identity: String::new(),
         };
@@ -995,6 +996,41 @@ mod retained_tests {
                 &ctx,
                 &support::other(),
             ),
+        );
+    }
+
+    #[test]
+    fn the_historical_v1_annotation_replays_but_remains_bound_to_the_bytes() {
+        use antecedent_io_core::RetainedArtifactIdentity;
+
+        type Artifact = AdaptiveInferenceResultArtifact;
+        let ctx = ExecutionContext::for_tests(11);
+        let golden = include_bytes!("../tests/fixtures/adaptive_inference_result_v1.bin");
+        let old = Artifact::from_bytes(golden, None, &ctx).unwrap();
+        let live_calibration = adaptive_inference_calibration(old.spec());
+
+        // The reviewed ADR 0031 producer used the same v1 serializer and digest, and wrote
+        // exactly this label for the Bayesian posterior request in the golden fixture.
+        let mut meta = decode_meta(golden).unwrap();
+        "measured_below_nominal".clone_into(&mut meta.calibration);
+        Artifact::reseal_identity(&mut meta);
+        let historical = encode_meta(&meta, "golden-adaptive-inference-result").unwrap();
+        let retained = RetainedArtifactIdentity::of_bytes(&historical);
+        let replayed =
+            Artifact::from_bytes_expecting(&historical, Some(&meta.identity), &ctx, &retained)
+                .unwrap();
+        assert_eq!(replayed.result().values, old.result().values);
+        assert_eq!(adaptive_inference_calibration(replayed.spec()), live_calibration);
+        assert_eq!(decode_meta(&historical).unwrap().calibration, "measured_below_nominal");
+
+        "calibrated".clone_into(&mut meta.calibration);
+        Artifact::reseal_identity(&mut meta);
+        let mutated = encode_meta(&meta, "golden-adaptive-inference-result").unwrap();
+        let refused = Artifact::from_bytes_expecting(&mutated, None, &ctx, &retained).unwrap_err();
+        assert!(
+            refused
+                .to_string()
+                .contains(antecedent_io_core::retained_artifact::RETAINED_ARTIFACT_REFUSAL)
         );
     }
 }

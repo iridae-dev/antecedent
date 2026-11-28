@@ -103,11 +103,14 @@ impl FrozenPanelFit {
     /// Snapshot the actual invariant fit; numerical draw slots and diagnostics are unchanged.
     #[must_use]
     pub fn invariant(fit: &PanelFit) -> Self {
+        let mut diagnostics = fit.diagnostics.clone();
+        antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS
+            .clone_into(&mut diagnostics.calibration);
         Self {
             law: FrozenLaw::Invariant {
                 point: fit.point.clone(),
                 draws: fit.draws.clone(),
-                diagnostics: fit.diagnostics.clone(),
+                diagnostics,
                 source: *fit.source_identity.as_bytes(),
                 inference: fit.inference.clone(),
             },
@@ -127,7 +130,7 @@ impl FrozenPanelFit {
                 posterior_converged: fit.posterior_converged,
                 uncertainty: fit.uncertainty.clone(),
                 claim: fit.claim.clone(),
-                calibration: fit.calibration.clone(),
+                calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.to_owned(),
                 source: *fit.source_identity.as_bytes(),
             },
         }

@@ -134,8 +134,10 @@ fn dependent_interval_artifact_replays_the_whole_resampling() {
         TemporalIntervalArtifactWire::consume(&wire.export().unwrap(), &limits(), &ctx()).unwrap();
     assert_eq!(replayed, interval);
     assert_eq!(decoded.result.replicates.len(), 40);
-    assert_eq!(decoded.result.calibration, "not_measured");
-    assert_eq!(decoded.result.calibration, interval_calibration_status());
+    assert_eq!(
+        decoded.result.calibration,
+        antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS
+    );
     assert_eq!(decoded.result.claim, INTERVAL_CLAIM);
     assert_eq!(decoded.result.units, 24);
     assert_eq!(decoded.result.snapshot_id, SNAPSHOT);
@@ -158,7 +160,7 @@ fn dependent_interval_artifact_replays_the_marginalized_estimator() {
     let (_, replayed) =
         TemporalIntervalArtifactWire::consume(&wire.export().unwrap(), &limits(), &ctx()).unwrap();
     assert_eq!(replayed.estimand, "marginalized_initial_state");
-    assert_eq!(replayed.calibration, "not_measured");
+    assert_eq!(replayed.calibration, interval_calibration_status());
 }
 
 #[test]
@@ -257,7 +259,7 @@ fn dependent_interval_reseal_refuses_a_changed_design_estimator_or_stored_replic
     assert!(message.contains("temporal_interval_artifact.config"), "{message}");
 
     let mut calibration = artifact();
-    calibration.result.calibration = "calibrated".into();
+    calibration.result.calibration = "forged_calibration".into();
     let message = convert_detail(consume(&reseal(calibration)));
     assert!(message.contains("temporal_interval_artifact.calibration"), "{message}");
 

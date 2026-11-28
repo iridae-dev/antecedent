@@ -20,7 +20,6 @@
 use crate::bayesian_posterior_row_artifact::{
     POSTERIOR_ROW_ARTIFACT_VERSION, POSTERIOR_ROW_UNCERTAINTY, PosteriorRowArtifactError,
     PosteriorRowConsumeLimits, PosteriorRowResultWire, ResidualPriorWire, from_estimation,
-    posterior_row_calibration,
 };
 use crate::learned_continuous_artifact::CertificateRecord;
 use crate::smoothed_dose_artifact::SmoothedDoseQueryWire;
@@ -33,6 +32,7 @@ use antecedent_estimate::smoothed_dose_posterior::{
     SmoothedDosePosteriorModel, smoothed_dose_posterior,
 };
 use antecedent_identify::{TransportIdentification, TransportIdentifier};
+use antecedent_io_core::unit_calibration::is_v1_wire_status;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -371,7 +371,7 @@ impl SmoothedDosePosteriorArtifactWire {
         let width = result.coordinates.len();
         if result.estimator != SMOOTHED_DOSE_POSTERIOR_ESTIMATOR
             || result.uncertainty != POSTERIOR_ROW_UNCERTAINTY
-            || result.calibration != posterior_row_calibration(&result.estimator)
+            || !is_v1_wire_status(&result.calibration)
             || result.supported
         {
             return Err(unsupported("this row publishes an unsupported posterior"));
@@ -573,7 +573,8 @@ impl SmoothedDosePosteriorArtifactWire {
         crate::require_digest(&wire.data_digest, wire.expected_data_digest(), undecodable, || {
             Refusal::DataMismatch
         })?;
-        let (fresh, _) = wire.replay()?;
+        let (mut fresh, _) = wire.replay()?;
+        fresh.calibration.clone_from(&wire.result.calibration);
         let stored = crate::to_cbor(&wire.result).map_err(undecodable)?;
         let recomputed = crate::to_cbor(&fresh).map_err(undecodable)?;
         if stored != recomputed {

@@ -52,6 +52,7 @@ use antecedent_estimate::joint_bayesian_transport::{
     TargetData, fit_joint_bayesian_transport,
 };
 use antecedent_identify::TransportIdentification;
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 
 /// The artifact format this reader writes and accepts.
@@ -389,7 +390,7 @@ pub struct JointDiagnosticsWire {
     pub max_abs_z: f64,
     /// Whether the disagreement is flagged.
     pub flagged: bool,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
 }
 
@@ -431,7 +432,7 @@ impl JointResultWire {
     fn from_fit(fit: &JointTransportFit) -> Self {
         let d = &fit.diagnostics;
         let calibration = match d.calibration {
-            JointTransportCalibration::NotMeasured => joint_bayesian_calibration(),
+            JointTransportCalibration::NotMeasured => LEGACY_WIRE_STATUS,
         };
         Self {
             parameter_names: fit.parameter_names.clone(),
@@ -501,7 +502,7 @@ pub struct JointBayesianArtifactWire {
     pub target: JointTargetWire,
     /// Posterior result.
     pub result: JointResultWire,
-    /// Always `not_measured`.
+    /// Historical calibration annotation carried by the v1 artifact.
     pub calibration: String,
     /// Digest of the scientific premises.
     pub premises_digest: String,
@@ -623,7 +624,7 @@ impl JointBayesianArtifactWire {
                 covariates: target.covariates.clone(),
             },
             result: JointResultWire::from_fit(&fit),
-            calibration: joint_bayesian_calibration().into(),
+            calibration: LEGACY_WIRE_STATUS.into(),
             premises_digest: String::new(),
             data_digest: String::new(),
         };
@@ -691,8 +692,8 @@ impl JointBayesianArtifactWire {
         if wire.required_features != [JOINT_BAYESIAN_ARTIFACT_FEATURE] {
             return Err(unsupported("required features").into());
         }
-        if wire.calibration != joint_bayesian_calibration()
-            || wire.result.diagnostics.calibration != joint_bayesian_calibration()
+        if !is_v1_wire_status(&wire.calibration)
+            || wire.result.diagnostics.calibration != wire.calibration
         {
             return Err(unsupported("calibration is not_measured").into());
         }
@@ -846,7 +847,8 @@ impl JointBayesianArtifactWire {
         let options = JointTransportOptions { draws: wire.options.draws, seed: wire.options.seed };
         let fit = fit_joint_bayesian_transport(&id, &model, &sources, Some(&target), &options, ctx)
             .map_err(|refusal| engine_refusal(&refusal))?;
-        let replayed = JointResultWire::from_fit(&fit);
+        let mut replayed = JointResultWire::from_fit(&fit);
+        replayed.diagnostics.calibration.clone_from(&wire.calibration);
         if crate::to_cbor(&replayed)? != crate::to_cbor(&wire.result)? {
             return Err(JointBayesianArtifactError::ResultMismatch.into());
         }

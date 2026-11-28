@@ -100,7 +100,7 @@ pub(in crate::analysis_result_artifact) fn validate_temporal_design(
         return fail("the design does not belong to the query");
     }
     if section.supported
-        || section.calibration != super::stated_section_rows::temporal_design_calibration(result)
+        || !crate::unit_calibration::is_v1_wire_status(&section.calibration)
         || result.standard_error.is_some()
         || result.interval_lower.is_some()
         || result.interval_upper.is_some()

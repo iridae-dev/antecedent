@@ -117,7 +117,7 @@ pub(in crate::analysis_result_artifact) fn validate_iv_bounds(
         (true, Some(section)) => section,
     };
     if section.supported
-        || section.calibration != super::stated_section_rows::iv_bounds_calibration(result)
+        || !crate::unit_calibration::is_v1_wire_status(&section.calibration)
         || result.estimate.is_some()
         || result.standard_error.is_some()
         || result.interval_lower.is_some()

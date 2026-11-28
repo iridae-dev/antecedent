@@ -220,9 +220,8 @@ pub(in crate::analysis_result_artifact) fn validate_association(
         (false, Some(_)) => return fail("the section is attached to another query"),
         (true, Some(section)) => section,
     };
-    let calibration = super::stated_section_rows::association_calibration(result);
     if section.supported
-        || section.calibration != calibration
+        || !crate::unit_calibration::is_v1_wire_status(&section.calibration)
         || section.ranks_actions
         || section.is_intervention_effect
         || result.estimate.is_some()
@@ -270,7 +269,7 @@ pub(in crate::analysis_result_artifact) fn validate_association(
     if let Some(prediction) = &section.prediction
         && (prediction.folds < 2
             || prediction.cases == 0
-            || prediction.calibration != calibration
+            || prediction.calibration != section.calibration
             || !prediction.mean_score.is_finite()
             || !prediction.baseline_score.is_finite()
             || !prediction.mean_crps.is_none_or(f64::is_finite))

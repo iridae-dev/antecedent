@@ -310,12 +310,33 @@ fn encode_report(
     ctx: &ExecutionContext,
 ) -> Result<Vec<u8>, CyclicArtifactError> {
     #[derive(Serialize)]
+    struct BorrowedReport<'a> {
+        identity: &'a str,
+        fit: Option<&'a CyclicFit>,
+        worlds: &'a [Vec<EquilibriumResult>],
+        counterfactuals: Option<&'a [EquilibriumResult]>,
+        claim: &'a str,
+        calibration: &'static str,
+    }
+
+    #[derive(Serialize)]
     struct BorrowedRecord<'a> {
         version: u32,
         request: &'a CyclicExecutionRequest,
-        report: &'a CyclicExecutionReport,
+        report: BorrowedReport<'a>,
     }
-    let record = BorrowedRecord { version: 1, request, report };
+    let record = BorrowedRecord {
+        version: 1,
+        request,
+        report: BorrowedReport {
+            identity: &report.identity,
+            fit: report.fit.as_ref(),
+            worlds: &report.worlds,
+            counterfactuals: report.counterfactuals.as_deref(),
+            claim: &report.claim,
+            calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS,
+        },
+    };
     let logical = cyclic_serialized_size(&record, ctx)?;
     let bytes_quote = u64::try_from(logical)
         .map_err(invalid)?
@@ -690,16 +711,18 @@ pub fn consume_cyclic_artifact_with_request(
     let parts = crate::decode_container(KIND, MAX_CYCLIC_ARTIFACT_BYTES, &[SECTION], bytes)
         .map_err(|e| invalid(e.into_io("cyclic artifact layout")))?;
     let payload = parts.first().ok_or_else(|| invalid("missing section"))?;
-    let record: Record = serde_json::from_slice(payload).map_err(invalid)?;
+    let mut record: Record = serde_json::from_slice(payload).map_err(invalid)?;
     if record.version != 1 {
         return Err(invalid("unsupported family version"));
     }
     if record.request.identity()? != expected_identity
         || record.report.identity != expected_identity
+        || !antecedent_io_core::unit_calibration::is_v1_wire_status(&record.report.calibration)
     {
         return Err(CyclicArtifactError::Mismatch);
     }
     let report = record.request.execute(ctx)?;
+    record.report.calibration.clone_from(&report.calibration);
     if report != record.report {
         return Err(CyclicArtifactError::Mismatch);
     }
