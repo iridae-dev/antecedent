@@ -65,6 +65,7 @@
 #[doc(hidden)] pub fn antecedent_io_core::identity::schema_aligned(nodes: &[antecedent_io_core::identity::IdentityNodeWire]) -> bool
 #[doc(hidden)] pub fn antecedent_io_core::identity::sort_identity_pairs(pairs: &[(u32, u32)], scratch: &mut [(u32, u32)], sorted: &mut [(u32, u32)], counts: &mut [usize])
 #[doc(hidden)] pub fn antecedent_io_core::recalc_receipt_artifact::decode_parts(bytes: &[u8]) -> core::result::Result<antecedent_io_core::recalc_receipt_artifact::RecalcReceiptMeta, antecedent_io_core::recalc_receipt_artifact::RecalcReceiptArtifactError>
+#[doc(hidden)] pub mod antecedent_io_core::unit_support
 #[doc(hidden)] pub trait antecedent_io_core::artifact_codec::CanonicalSize
 #[non_exhaustive] pub enum antecedent_io_core::ArtifactCheckError
 #[non_exhaustive] pub enum antecedent_io_core::IoError
@@ -17553,8 +17554,14 @@ pub fn antecedent_io_core::transport_identification_from_wire(value: &antecedent
 pub fn antecedent_io_core::transport_identification_to_wire(value: &antecedent_identify::transport::TransportIdentification) -> antecedent_io_core::TransportIdentificationWire
 pub fn antecedent_io_core::unit_calibration::capability(id: &str) -> &'static str
 pub fn antecedent_io_core::unit_calibration::is_v1_wire_status(status: &str) -> bool
+pub fn antecedent_io_core::unit_calibration::performance_assay(kind: &str, id: &str, record: &str) -> antecedent_io_core::unit_calibration::PerformanceEvidence
+pub fn antecedent_io_core::unit_calibration::performance_assays(kind: &str, id: &str) -> core::option::Option<&'static alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_io_core::unit_calibration::PerformanceEvidence>>
 pub fn antecedent_io_core::unit_calibration::performance_evidence(kind: &str, id: &str) -> antecedent_io_core::unit_calibration::PerformanceEvidence
 pub fn antecedent_io_core::unit_calibration::unit(kind: &str, id: &str) -> &'static str
+pub fn antecedent_io_core::unit_calibration::unqualified_performance_evidence(kind: &str, id: &str) -> antecedent_io_core::unit_calibration::PerformanceEvidence
+pub fn antecedent_io_core::unit_support::capability_status(id: &str) -> core::option::Option<(bool, alloc::vec::Vec<&'static str>)>
+pub fn antecedent_io_core::unit_support::construction_status(id: &str) -> core::option::Option<(bool, alloc::vec::Vec<&'static str>)>
+pub fn antecedent_io_core::unit_support::require_capability(ctx: &antecedent_core::execution::context::ExecutionContext, capability: &'static str, detail: &'static str) -> core::result::Result<(), antecedent_core::support_gate::NotSupported>
 pub mod antecedent_io_core::adaptive_monitoring_contract_artifact
 pub mod antecedent_io_core::admitted_json
 pub mod antecedent_io_core::analysis_result_artifact
@@ -20646,6 +20653,7 @@ pub variant antecedent_io_core::transported_counterfactual_artifact::Transported
 pub variant antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError::ResultMismatch(&'static str)
 pub variant antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError::UnsupportedSemantics(&'static str)
 pub variant antecedent_io_core::transported_counterfactual_artifact::TransportedCounterfactualArtifactError::UnsupportedVersion { version: u16 }
+pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::AssaySpecific
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Current
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::Flagged
 pub variant antecedent_io_core::unit_calibration::PerformanceEvidence::NotApplicable

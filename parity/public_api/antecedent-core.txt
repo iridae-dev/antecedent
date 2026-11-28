@@ -139,6 +139,7 @@
 #[non_exhaustive] pub struct antecedent_core::AverageEffectQuery
 #[non_exhaustive] pub struct antecedent_core::CalibrationBasis
 #[non_exhaustive] pub struct antecedent_core::ContractIdentities
+#[non_exhaustive] pub struct antecedent_core::NotSupported
 #[non_exhaustive] pub struct antecedent_core::physical_choice::PhysicalChoiceRefusal
 impl !core::marker::Freeze for antecedent_core::ScratchLease [auto]
 impl !core::marker::Freeze for antecedent_core::device_reservation::DeviceReservationLease [auto]
@@ -7900,6 +7901,7 @@ pub const antecedent_core::reason_details::adaptive_inference::PROCEDURE_LIMIT_E
 pub const antecedent_core::reason_details::adaptive_inference::REPEATED_MEASURES_PARADIGM_NOT_DERIVED: &str
 pub const antecedent_core::reason_details::adaptive_inference::REPEATED_MEASURES_STOPPING_NOT_DERIVED: &str
 pub const antecedent_core::reason_details::adaptive_inference::REPORT_REPLAY_MISMATCH: &str
+pub const antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED: &str
 pub const antecedent_core::reason_details::adaptive_inference::RETAINED_RECORD_EXCEEDED: &str
 pub const antecedent_core::reason_details::adaptive_inference::RULE_MISMATCH: &str
 pub const antecedent_core::reason_details::adaptive_inference::SELECTION_NOT_IGNORABLE: &str
@@ -7966,6 +7968,7 @@ pub const antecedent_core::reason_details::aligned_joint_draws::LEGACY_SOURCE: &
 pub const antecedent_core::reason_details::aligned_joint_draws::MARGINALS_NOT_JOINT: &str
 pub const antecedent_core::reason_details::aligned_joint_draws::OUTCOME_COORDINATE: &str
 pub const antecedent_core::reason_details::attribute_refit::NOISE_BLOCKS_UNSUPPORTED: &str
+pub const antecedent_core::reason_details::batch_joint_family::EVIDENCE_OWED: &str
 pub const antecedent_core::reason_details::batch_retarget::CANCELLED: &str
 pub const antecedent_core::reason_details::batch_retarget::CONTRAST_MEMBER_FAILED: &str
 pub const antecedent_core::reason_details::batch_retarget::COVARIANCE_UNAVAILABLE: &str
@@ -8086,6 +8089,8 @@ pub const antecedent_core::reason_details::chain_recovery_posterior::EMPTY_LAW: 
 pub const antecedent_core::reason_details::chain_recovery_posterior::EXTERNAL_POWER_PRIOR: &str
 pub const antecedent_core::reason_details::chain_recovery_posterior::MAPPED_PRIOR: &str
 pub const antecedent_core::reason_details::chain_recovery_posterior::NON_POSITIVE_SCALE: &str
+pub const antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED: &str
+pub const antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH: &str
 pub const antecedent_core::reason_details::choice_record::ANALYSIS_DATE_BLANK: &str
 pub const antecedent_core::reason_details::choice_record::ANALYSIS_IDENTITY_BLANK: &str
 pub const antecedent_core::reason_details::choice_record::ATTRIBUTES_DIFFER: &str
@@ -8828,6 +8833,7 @@ pub const antecedent_core::reason_details::external_scientific_providers::DUPLIC
 pub const antecedent_core::reason_details::external_scientific_providers::INVALID_DECLARATION: &str
 pub const antecedent_core::reason_details::external_scientific_providers::INVALID_IDENTITY: &str
 pub const antecedent_core::reason_details::external_trust_receipt::RECEIPT_MISMATCH: &str
+pub const antecedent_core::reason_details::fallback::EVIDENCE_NEEDS_OWED: &str
 pub const antecedent_core::reason_details::finite_action_posterior::BAND_NOT_CONSTRUCTED: &str
 pub const antecedent_core::reason_details::finite_action_posterior::EMPTY_LAW: &str
 pub const antecedent_core::reason_details::finite_action_posterior::EXTERNAL_POWER_PRIOR: &str
@@ -8898,6 +8904,7 @@ pub const antecedent_core::reason_details::identification_repair::COST_UNITS_MIS
 pub const antecedent_core::reason_details::identification_repair::INVALID_REQUEST: &str
 pub const antecedent_core::reason_details::identification_repair::NOT_A_FAILURE: &str
 pub const antecedent_core::reason_details::identification_repair::WRONG_CONTRACT: &str
+pub const antecedent_core::reason_details::imputation_selection::EVIDENCE_OWED: &str
 pub const antecedent_core::reason_details::initial_state::INVALID_LAW: &str
 pub const antecedent_core::reason_details::initial_state::INVALID_PREMISES: &str
 pub const antecedent_core::reason_details::initial_state::SUPPORT_GAP: &str
@@ -9895,6 +9902,7 @@ pub const antecedent_core::reason_details::preference_set_learning::REGION_BUDGE
 pub const antecedent_core::reason_details::preference_set_learning::RELATION_ID_COLLISION: &str
 pub const antecedent_core::reason_details::preference_set_learning::TOLERANCE_NEGATIVE: &str
 pub const antecedent_core::reason_details::preference_set_learning::TOLERANCE_NON_FINITE: &str
+pub const antecedent_core::reason_details::prepared_score_retarget::EVIDENCE_OWED: &str
 pub const antecedent_core::reason_details::prior_composition::UNIT_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::prior_signal::ADAPTED_PRIOR_NOT_DRAWS: &str
 pub const antecedent_core::reason_details::prior_signal::ARTIFACT_NOT_IN_CATALOG: &str
@@ -12498,6 +12506,7 @@ pub fn <antecedent_core::NodeRef>::const fn is_static_graph_node(self) -> bool
 pub fn <antecedent_core::NodeRef>::const fn lag(self) -> core::option::Option<antecedent_core::Lag>
 pub fn <antecedent_core::NodeRef>::const fn variable(self) -> antecedent_core::VariableId
 pub fn <antecedent_core::NotSupported>::const fn code(&self) -> &'static str
+pub fn <antecedent_core::NotSupported>::fn from_code(code: &str) -> core::option::Option<&'static str>
 pub fn <antecedent_core::NotSupported>::fn message(&self) -> &'static str
 pub fn <antecedent_core::NumericalPolicy>::const fn declared_tolerance(self) -> core::option::Option<antecedent_core::PhysicalTolerance>
 pub fn <antecedent_core::NumericalPolicy>::const fn strict() -> Self
@@ -13629,6 +13638,7 @@ pub mod antecedent_core::reason_details::admg_conditional_posterior
 pub mod antecedent_core::reason_details::admg_transport
 pub mod antecedent_core::reason_details::aligned_joint_draws
 pub mod antecedent_core::reason_details::attribute_refit
+pub mod antecedent_core::reason_details::batch_joint_family
 pub mod antecedent_core::reason_details::batch_retarget
 pub mod antecedent_core::reason_details::batch_retarget_posterior
 pub mod antecedent_core::reason_details::bayesian_transport
@@ -13637,6 +13647,7 @@ pub mod antecedent_core::reason_details::callback_protocol
 pub mod antecedent_core::reason_details::categorical_posterior
 pub mod antecedent_core::reason_details::categorical_treatment
 pub mod antecedent_core::reason_details::chain_recovery_posterior
+pub mod antecedent_core::reason_details::choice_inference
 pub mod antecedent_core::reason_details::choice_record
 pub mod antecedent_core::reason_details::cluster_dml
 pub mod antecedent_core::reason_details::clustered_posterior
@@ -13696,6 +13707,7 @@ pub mod antecedent_core::reason_details::external_recalc
 pub mod antecedent_core::reason_details::external_response_binding
 pub mod antecedent_core::reason_details::external_scientific_providers
 pub mod antecedent_core::reason_details::external_trust_receipt
+pub mod antecedent_core::reason_details::fallback
 pub mod antecedent_core::reason_details::finite_action_posterior
 pub mod antecedent_core::reason_details::frozen_scores
 pub mod antecedent_core::reason_details::functional_inverse_posterior
@@ -13705,6 +13717,7 @@ pub mod antecedent_core::reason_details::graph_falsification
 pub mod antecedent_core::reason_details::graph_imputation
 pub mod antecedent_core::reason_details::graph_selection_imputation
 pub mod antecedent_core::reason_details::identification_repair
+pub mod antecedent_core::reason_details::imputation_selection
 pub mod antecedent_core::reason_details::initial_state
 pub mod antecedent_core::reason_details::initial_state_posterior
 pub mod antecedent_core::reason_details::integrated_schedule
@@ -13772,6 +13785,7 @@ pub mod antecedent_core::reason_details::preference_decision
 pub mod antecedent_core::reason_details::preference_evaluation
 pub mod antecedent_core::reason_details::preference_model
 pub mod antecedent_core::reason_details::preference_set_learning
+pub mod antecedent_core::reason_details::prepared_score_retarget
 pub mod antecedent_core::reason_details::prior_composition
 pub mod antecedent_core::reason_details::prior_signal
 pub mod antecedent_core::reason_details::program_binding
@@ -14053,7 +14067,6 @@ pub struct antecedent_core::NestedCounterfactualQuery has private fields
 pub struct antecedent_core::NestedCounterfactualTarget
 pub struct antecedent_core::NextAttempt
 pub struct antecedent_core::NextAttempt has private fields
-pub struct antecedent_core::NotSupported
 pub struct antecedent_core::ObservationUnit
 pub struct antecedent_core::ObservationUnit has private fields
 pub struct antecedent_core::Operator

@@ -20299,6 +20299,7 @@ pub field antecedent::strategy_table::TemporalAccept::plain: &'static [anteceden
 pub field antecedent::strategy_table::UnknownStrategy::expected: &'static [&'static str]
 pub field antecedent::strategy_table::UnknownStrategy::got: alloc::string::String
 pub field antecedent::strategy_table::UnknownStrategy::kind: &'static str
+pub field antecedent::support::RawNativeEvidence::assays: core::option::Option<&'static alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_io_core::unit_calibration::PerformanceEvidence>>
 pub field antecedent::support::RawNativeEvidence::id: &'static str
 pub field antecedent::support::RawNativeEvidence::interval: &'static str
 pub field antecedent::support::RawNativeEvidence::missing: alloc::vec::Vec<&'static str>
@@ -21602,6 +21603,7 @@ pub fn <antecedent::StudyResult>::fn mediation(&self) -> core::option::Option<&a
 pub fn <antecedent::StudyResult>::fn mediation_grid(&self) -> core::option::Option<&antecedent_estimate::temporal_mediation::TemporalMediationGrid>
 pub fn <antecedent::StudyResult>::fn method_provenance(&self) -> antecedent_io_core::method_provenance::MethodProvenanceWire
 pub fn <antecedent::StudyResult>::fn panel_did(&self) -> core::option::Option<&antecedent::PanelDidEstimate>
+pub fn <antecedent::StudyResult>::fn performance_assays(&self) -> core::option::Option<&'static alloc::collections::btree::map::BTreeMap<alloc::string::String, antecedent_io_core::unit_calibration::PerformanceEvidence>>
 pub fn <antecedent::StudyResult>::fn performance_evidence(&self) -> antecedent_io_core::unit_calibration::PerformanceEvidence
 pub fn <antecedent::StudyResult>::fn physical_plan(&self) -> &antecedent_contract::plan::PhysicalExecutionPlanRecord
 pub fn <antecedent::StudyResult>::fn policy_value(&self) -> core::option::Option<&antecedent::PolicyValueEstimate>
@@ -30676,6 +30678,7 @@ pub use antecedent::estimate::Assignment = antecedent_expr::Assignment
 pub use antecedent::estimate::Availability = antecedent_estimate::Availability
 pub use antecedent::estimate::BayesianTransportLawProvider = antecedent_estimate::BayesianTransportLawProvider
 pub use antecedent::estimate::CaliperScale = antecedent_estimate::CaliperScale
+pub use antecedent::estimate::CategoricalDidGroups = antecedent_estimate::four_cell_did::CategoricalDidGroups
 pub use antecedent::estimate::CausalExprArena = antecedent_expr::CausalExprArena
 pub use antecedent::estimate::CausalForest = antecedent_estimate::CausalForest
 pub use antecedent::estimate::CausalPosterior = antecedent_estimate::CausalPosterior
@@ -30714,6 +30717,7 @@ pub use antecedent::estimate::FactorSpec = antecedent_expr::FactorSpec
 pub use antecedent::estimate::FactorizedJointConfig = antecedent_estimate::FactorizedJointConfig
 pub use antecedent::estimate::FactorizedJointFit = antecedent_estimate::FactorizedJointFit
 pub use antecedent::estimate::FittedEffect = antecedent_estimate::FittedEffect
+pub use antecedent::estimate::FourCellDid = antecedent_estimate::four_cell_did::FourCellDid
 pub use antecedent::estimate::FrontDoorTwoStage = antecedent_estimate::FrontDoorTwoStage
 pub use antecedent::estimate::FunctionalProgram = antecedent_expr::FunctionalProgram
 pub use antecedent::estimate::GlmAdjustmentAte = antecedent_estimate::GlmAdjustmentAte
