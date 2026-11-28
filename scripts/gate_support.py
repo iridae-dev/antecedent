@@ -624,7 +624,7 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
     return result
 
 
-OWED = "flagged: a cited scientific check has no current passing record"
+OWED = "flagged: a current passing record or executable evidence link is owed"
 STALE = "independent check: a reviewed item or fixture changed since its review digest was bound"
 
 
@@ -688,12 +688,16 @@ def headline(summary: dict) -> str:
     candidates = summary.get("evidence_only", False)
     population = "Structurally eligible candidate units" if candidates else "Supported units"
     excluded = "structurally ineligible" if candidates else "not supported"
-    return (
+    headline = (
         f"{population}: {summary['total']} (matrix cells {summary['matrix']}, "
         f"graphless rows {summary['graphless']}, capabilities outside the matrix "
         f"{summary['capabilities']}, constructions {summary['constructions']}, "
-        f"direct producers {summary['direct']}); {excluded}: {summary['not_supported']} "
-        f"(owed records only {summary.get('not_supported_owed', 0)}, "
+        f"direct producers {summary['direct']}); {excluded}: {summary['not_supported']}"
+    )
+    if candidates:
+        return headline
+    return (
+        f"{headline} (scientific evidence owed only {summary.get('not_supported_owed', 0)}, "
         f"other {summary.get('not_supported_other', 0)})"
     )
 

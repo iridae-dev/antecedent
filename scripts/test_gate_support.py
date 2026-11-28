@@ -155,6 +155,8 @@ class ExecutableLinkCurrency(unittest.TestCase):
         candidates = {key: "supported"}
         empty = {"passes": {}, "records": {}, "unadmitted_records": []}
         credited = {**empty, "passes": {pass_id: {"returned": [list(key)]}}}
+        citation = {**empty, "passes": {pass_id: {"cited": [list(key)]}}}
+        gate_only = {**empty, "passes": {pass_id: {"executed": [list(key)], "declared": [list(key)]}}}
         with (
             patch("evidence_residue.claim_sources", return_value=sources),
             patch("evidence_residue.load_resolutions", return_value=[]),
@@ -165,11 +167,13 @@ class ExecutableLinkCurrency(unittest.TestCase):
         ):
             expected = [
                 (empty, empty, "owed", False),
+                (citation, citation, "flagged", False),
+                (gate_only, gate_only, "flagged", False),
                 (credited, credited, "current", True),
                 (credited, empty, "flagged", False),
             ]
             for stored, verified, science, supported in expected:
-                with self.subTest(science=science):
+                with self.subTest(stored=stored, verified=verified, science=science):
                     data = unit_index.build(
                         attesting_ids=[], candidates=candidates, links=stored,
                         verified_links=verified, ledger_current={pass_id},
@@ -179,9 +183,33 @@ class ExecutableLinkCurrency(unittest.TestCase):
                     result = {"graphless": [unit], "evidence_only": True}
                     unit_index.scientific_support(result, index)
                     self.assertEqual(index[key]["state"]["scientific"], science)
+                    self.assertEqual(index[key]["scientific_executed"], [pass_id] if supported else [])
+                    if verified["passes"]:
+                        self.assertEqual(index[key]["scientific_current"], [pass_id])
                     self.assertEqual(unit.supported, supported)
                     self.assertEqual(index[key]["state"]["calibration_evidence"], "owed")
                     self.assertFalse(result["evidence_only"])
+
+    def test_a_non_product_unit_can_use_an_explicit_execution_decision(self):
+        key = ("capability", "engineering")
+        pass_id = "test::known_truth"
+        sources = {key: {"support_unit": False}}
+        links = {"passes": {pass_id: {"declared": [list(key)], "executed": [list(key)]}},
+                 "records": {}, "unadmitted_records": []}
+        with (
+            patch("evidence_residue.claim_sources", return_value=sources),
+            patch("evidence_residue.load_resolutions", return_value=[]),
+            patch("evidence_baseline.load", return_value={"items": []}),
+            patch.object(unit_index, "read", return_value={}),
+            patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
+            patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+        ):
+            data = unit_index.build(attesting_ids=[], candidates={key: "supported"}, links=links,
+                                    verified_links=links, ledger_current={pass_id})
+        unit = unit_index.resolve(data)[key]
+        self.assertEqual(unit["scientific_executed"], [pass_id])
+        self.assertEqual(unit["state"]["scientific"], "current")
+        self.assertEqual(unit["state"]["calibration_evidence"], "not_applicable")
 
     def test_historical_resolution_cannot_transfer_current_performance(self):
         source = ("graphless", "design:kind:source")

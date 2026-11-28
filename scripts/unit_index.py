@@ -168,9 +168,10 @@ def current_scientific_passes(linked: set[str]) -> set[str]:
     return {row["selector"] for row in current}
 
 
-def scientific_state(required: set[str], recorded: set[str], current: set[str]) -> tuple[str, set[str]]:
+def scientific_state(required: set[str], recorded: set[str], current: set[str],
+                     executed: set[str]) -> tuple[str, set[str]]:
     missing = required - current
-    if current and not missing:
+    if executed & current and not missing:
         return "current", missing
     return ("flagged" if recorded else "owed"), missing
 
@@ -256,6 +257,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                           else current_pass_links & ledger_current)
     refused = refused_interval_units(links, units)
     traced_science: dict[tuple[str, str], set[str]] = {}
+    executed_science: dict[tuple[str, str], set[str]] = {}
     traced_measurements: dict[tuple[str, str], set[str]] = {}
     for table, half in (("passes", "scientific"), ("records", "calibration")):
         if half == "scientific" and not support:
@@ -263,12 +265,16 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         for ident, entry in links[table].items():
             if half == "scientific" and ident not in recorded_passes:
                 continue
+            returned = {tuple(u) for u in entry.get("returned", [])}
+            decided = {tuple(u) for field in ("declared", "executed") for u in entry.get(field, [])}
             for kind, unit in er.reached_units(entry):
                 key = (kind, unit)
                 if key in units and er.credits(entry, key):
                     units[key][half].add(ident)
                     if half == "scientific" and ident in current_pass_links:
                         traced_science.setdefault(key, set()).add(ident)
+                        if key in returned or key in decided and not publishes_product(kind, sources.get(key)):
+                            executed_science.setdefault(key, set()).add(ident)
                     elif half == "calibration" and ident in current_record_links:
                         traced_measurements.setdefault(key, set()).add(ident)
     coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
@@ -311,14 +317,17 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             reason = "estimator_grid_not_measured"
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & coverage.keys())
         current = traced_science.get(key, set()) & current_passes
-        evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current)
+        executed = executed_science.get(key, set()) & current
+        evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current, executed)
         parent = ("matrix", ident.partition("#")[0]) if kind == "construction" else key
         candidate = states.get(parent, "supported" if kind == "direct" else "not_supported")
         support_status = candidate if support and evidence == "current" else "not_supported"
         if kind == "construction" and support_status == "supported":
             parent_recorded = units[parent]["scientific"]
             parent_current = traced_science.get(parent, set()) & current_passes
-            parent_evidence, _ = scientific_state(required.get(parent, set()), parent_recorded, parent_current)
+            parent_evidence, _ = scientific_state(
+                required.get(parent, set()), parent_recorded, parent_current, executed_science.get(parent, set()),
+            )
             if parent_evidence != "current":
                 support_status = "not_supported"
         emits_product = publishes_product(kind, row)
@@ -338,6 +347,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "measurement_groups": measurement_groups(key, measurement_claims),
             "scientific": [pass_at[p] for p in sorted(unit["scientific"])],
             "scientific_current": [pass_at[p] for p in sorted(current)],
+            "scientific_executed": [pass_at[p] for p in sorted(executed)],
             "scientific_owed": sorted(owed),
             "calibration": [record_at[r] for r in calibration],
             "calibration_current": [record_at[r] for r in valid_measurements],
@@ -357,6 +367,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "publishes_product": False,
             "scientific": [],
             "scientific_current": [],
+            "scientific_executed": [],
             "scientific_owed": [],
             "calibration": [],
             "calibration_current": [],
@@ -453,6 +464,7 @@ def resolve(data: dict) -> dict[tuple[str, str], dict]:
             **unit,
             "scientific": [data["passes"][i] for i in unit["scientific"]],
             "scientific_current": [data["passes"][i] for i in unit.get("scientific_current", [])],
+            "scientific_executed": [data["passes"][i] for i in unit.get("scientific_executed", [])],
             "calibration": [data["records"][i] for i in unit["calibration"]],
             "calibration_current": [data["records"][i] for i in unit.get("calibration_current", [])],
         }
