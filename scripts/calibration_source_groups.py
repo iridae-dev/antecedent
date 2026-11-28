@@ -19,7 +19,7 @@ import subprocess
 import tomllib
 from pathlib import Path, PurePosixPath
 
-from test_evidence import _FN, _attrs_before, _match_bracket, mask_rust
+from test_evidence import _FEATURE_ONLY_CFG, _FN, _attrs_before, _cfg_features, mask_rust, rust_file_attrs
 
 MARKER = "antecedent-calibration-group"
 ASSAY_MARKER = "antecedent-calibration-assay"
@@ -34,7 +34,6 @@ _ASSAY = re.compile(
 _TEST = re.compile(r"#\[\s*test\s*\]")
 _IGNORE = re.compile(r"#\[\s*ignore\b")
 _CFG = re.compile(r"#\s*!?\[\s*cfg(?:_attr)?\b")
-_FEATURE = re.compile(r'#\s*!?\[\s*cfg\(\s*feature\s*=\s*"([\w-]+)"\s*\)\s*\]')
 _CFG_TEST = re.compile(r"#\s*!?\[\s*cfg\(\s*test\s*\)\s*\]")
 _DELIMITERS = re.compile(r"[{}\[\]()]")
 
@@ -64,8 +63,7 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
         return []
     remaining = list(marked)
     source = masked.skeleton
-    file_cfgs = [masked.code[m.start():_match_bracket(source, m.start() + 2) + 1]
-                 for m in re.finditer(r"#!\[\s*cfg(?:_attr)?\b", source)]
+    file_cfgs = rust_file_attrs(masked)
     cursor = depth = 0
     rows = []
     for function in _FN.finditer(source):
@@ -92,8 +90,8 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
                 assays.append(assay.groups())
         features = set()
         for attr in (*file_cfgs, *attrs):
-            if feature := _FEATURE.fullmatch(attr):
-                features.add(feature[1])
+            if _FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr)):
+                features.update(_cfg_features(attr))
             elif _CFG.match(attr) and not _CFG_TEST.fullmatch(attr):
                 raise ValueError(f"{definition}: calibration group has an unsupported cfg")
         rows.append((int(declaration[1]), name, declaration[2] == "grid", bool(declaration[3]),

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from _repo import REPO_ROOT as ROOT
 from _repo import cargo_target_feature_args
-from calibration_groups import calibration_selector
+from calibration_groups import calibration_test
 from calibration_runner import load_groups
 from calibration_status import load_records
 from scientific_records import all_scientific_rows, locate, rust_execution_info
@@ -52,11 +52,13 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
         groups_by_target[group.package, group.target].append(group)
     result = {}
     for record in records:
-        selector = calibration_selector(record["test"])
-        if selector is None:
+        definition = calibration_test(record["test"], root)
+        if definition is None:
             continue
-        package, target, full = selector
-        matching = groups_by_target[package, target]
+        package, target, full = definition.selector
+        matching = [group for group in groups_by_target[package, target]
+                    if group.ignored == definition.ignored
+                    and set(definition.features).issubset(group.features)]
         exact = [g for g in matching if full in (g.tests or ())]
         if not exact:
             exact = [g for g in matching if g.tests is None]
@@ -102,9 +104,14 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
             declared[owner][assay] = selector["declared_product"]
 
     def add(unit, lane, state, record=None, product=None):
+        unit_id = f"{unit['kind']}:{unit['id']}"
         exact = (assertions if lane == "scientific" else assays).get(record)
+        if exact is not None and lane == "calibration" and "declared_unit" in exact and (
+            exact["declared_unit"], exact["declared_product"]
+        ) != (unit_id, product):
+            exact = None
         item = {
-            "unit": f"{unit['kind']}:{unit['id']}",
+            "unit": unit_id,
             "lane": lane,
             "state": state,
             "record": record,

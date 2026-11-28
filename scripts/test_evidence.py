@@ -220,7 +220,7 @@ def rust_items(path: Path) -> tuple[Masked, tuple[RustItem, ...]]:
 
 
 _FEATURE_ONLY_CFG = re.compile(
-    r'#\[cfg\((?:feature="[^"]+"|all\(feature="[^"]+"(?:,feature="[^"]+")*\))\)\]'
+    r'#!?\[cfg\((?:feature="[^"]+"|all\(feature="[^"]+"(?:,feature="[^"]+")*,?\))\)\]'
 )
 
 
@@ -245,11 +245,22 @@ def _disabling_cfg(attrs: list[str], features: bool = False) -> str | None:
     return None
 
 
-def _file_cfg_disabled(masked: Masked) -> bool:
-    for m in re.finditer(r"#!\[cfg\(([^\]]*)\)\]", masked.code):
-        if re.sub(r"\s+", "", m.group(1)) != "test":
-            return True
-    return False
+def rust_file_attrs(masked: Masked) -> list[str]:
+    """Inner attributes at the start of the file, excluding nested modules."""
+    attrs = []
+    cursor = 0
+    prefix = re.compile(r"\s*#!\s*\[")
+    while match := prefix.match(masked.skeleton, cursor):
+        end = _match_bracket(masked.skeleton, match.end() - 1)
+        attrs.append(masked.code[match.start():end + 1].strip())
+        cursor = end + 1
+    return attrs
+
+
+def _file_cfg_disabled(masked: Masked, features: bool = False) -> bool:
+    # File attributes use the same predicates as attributes on the test itself.
+    attrs = [re.sub(r"^#!", "#", attr) for attr in rust_file_attrs(masked)]
+    return _disabling_cfg(attrs, features) is not None
 
 
 # --------------------------------------------------------------- compilation units
@@ -439,16 +450,15 @@ def rust_defining_file(path: Path, name: str) -> Path | None:
 
 @source_cache
 def rust_test_features(path: Path, name: str) -> list[str]:
-    """Cargo features a feature-gated test needs (on the fn or an enclosing module)."""
-    _, items = rust_items(path)
+    """Cargo features a test needs from its function, module and target."""
+    masked, items = rust_items(path)
     fns = [it for it in items if it.kind == "fn" and it.name == name]
     if not fns:
         return []
-    found = {f for a in fns[0].attrs for f in _cfg_features(a) if _FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", a))}
+    attrs = [*rust_file_attrs(masked), *fns[0].attrs]
     for block in (it for it in items if it.kind == "mod"):
         if block.body[0] < fns[0].start < block.body[1]:
-            found |= {f for a in block.attrs for f in _cfg_features(a)
-                      if _FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", a))}
+            attrs.extend(block.attrs)
     # Consolidated Cargo test targets include support files with `#[path] mod`.
     # A cfg on that declaration controls whether the cited test exists, even
     # though the test function itself lives in the included file. Carry that
@@ -456,6 +466,7 @@ def rust_test_features(path: Path, name: str) -> list[str]:
     target = target_root(path)
     if target and target[0].resolve() != path.resolve():
         root_file = target[0]
+        attrs.extend(rust_file_attrs(source_masked(root_file)))
         source = _rust.lex(_read(root_file)).kept
         declarations = re.finditer(
             r"(?P<prefix>(?:\s*#\[[^\]]+\]\s*)*)mod\s+[A-Za-z_]\w*\s*;",
@@ -469,15 +480,11 @@ def rust_test_features(path: Path, name: str) -> list[str]:
             included = (root_file.parent / path_attr.group(1)).resolve()
             if included != path.resolve():
                 continue
-            attrs = re.findall(r"#\[[^\]]+\]", prefix)
-            found |= {
-                feature
-                for attr in attrs
-                for feature in _cfg_features(attr)
-                if _FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr))
-            }
+            attrs.extend(re.findall(r"#\[[^\]]+\]", prefix))
             break
-    return sorted(found)
+    return sorted({feature for attr in attrs
+                   if _FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr))
+                   for feature in _cfg_features(attr)})
 
 
 @source_cache
@@ -506,7 +513,13 @@ def rust_test_declaration_problems(path: Path, name: str, features: bool = False
     for block in (it for it in items if it.kind == "mod"):
         if block.body[0] < item.start < block.body[1] and (cfg := _disabling_cfg(block.attrs, features)):
             problems.append(f"fn {name} sits in mod {block.name} under {cfg.strip()}")
-    if _file_cfg_disabled(masked):
+    target = target_root(path)
+    sources = [(path, masked)]
+    if target and target[0].resolve() != path.resolve():
+        sources.append((target[0], source_masked(target[0])))
+    for path, masked in sources:
+        if not _file_cfg_disabled(masked, features):
+            continue
         problems.append(f"{path} is compiled out by an inner #![cfg(...)]")
     return problems
 

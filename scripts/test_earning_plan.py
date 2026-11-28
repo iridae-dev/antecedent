@@ -1,10 +1,74 @@
 """No-build earning plans retain distinct Rust product obligations."""
+import tempfile
 import unittest
+from pathlib import Path
+from unittest.mock import patch
 
-from earning_plan import plan
+from calibration_groups import CalibrationTest, _macro_test
+from calibration_runner import GroupSpec
+from earning_plan import assay_selectors, plan
+from test_evidence import rust_test_declaration_problems, rust_test_features
 
 
 class EarningPlanTests(unittest.TestCase):
+    def test_recorded_assay_requires_the_same_features_and_ignore_mode(self):
+        definition = CalibrationTest(("fixture", "trial", "exact"), ("experimental",), True)
+        groups = [
+            GroupSpec(1, "no-feature", "fixture", "trial", (), ("exact",), True, True),
+            GroupSpec(2, "not-ignored", "fixture", "trial", ("experimental",), ("exact",), False, True),
+            GroupSpec(3, "exact", "fixture", "trial", ("experimental",), ("exact",), True, True),
+        ]
+        with patch("earning_plan.calibration_test", return_value=definition), patch(
+            "earning_plan.load_groups", return_value=groups,
+        ):
+            selected = assay_selectors(Path("."), [{"id": "cov.exact", "test": "source.rs::exact"}])
+        self.assertEqual(selected["cov.exact"]["group"], "exact")
+        self.assertEqual(selected["cov.exact"]["features"], ["experimental"])
+        self.assertTrue(selected["cov.exact"]["ignored"])
+
+    def test_inner_file_features_are_required_without_inheriting_nested_attributes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "trial.rs"
+            path.write_text('''//! The inner doc comment is allowed before a feature gate.
+#![cfg(all(feature = "one", feature = "two",))]
+mod unrelated {
+    #![cfg(unix)]
+}
+#[test]
+fn exact() {}
+''')
+            self.assertEqual(rust_test_declaration_problems(path, "exact", features=True), [])
+            self.assertEqual(rust_test_features(path, "exact"), ["one", "two"])
+            self.assertTrue(rust_test_declaration_problems(path, "exact"))
+
+    def test_macro_assays_require_a_unique_unconditional_top_level_test_template(self):
+        template = """
+macro_rules! wrapper {
+    ($name:ident, $arg:expr) => { generate!($name, $arg); };
+}
+macro_rules! generate {
+    ($name:ident, $arg:expr) => {
+        #[test]
+        #[ignore = "calibration"]
+        fn $name() { assert!($arg); }
+    };
+}
+"""
+        examples = [
+            (template + "wrapper!(exact, true);", True),
+            (template + 'const IGNORE: &str = "wrapper!(exact, true);";', None),
+            (template + "mod nested { wrapper!(exact, true); }", None),
+            (template + "#[cfg(unix)]\nwrapper!(exact, true);", None),
+            (template + "wrapper!(exact, true);\nwrapper!(exact, true);", None),
+            (template.replace("#[test]", "") + "wrapper!(exact, true);", None),
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            for index, (source, expected) in enumerate(examples):
+                with self.subTest(index=index):
+                    path = Path(directory) / f"trial{index}.rs"
+                    path.write_text(source)
+                    self.assertIs(_macro_test(path, "exact"), expected)
+
     def test_exact_work_is_grouped_without_borrowing_a_sibling_assay(self):
         unit = {
             "kind": "capability",

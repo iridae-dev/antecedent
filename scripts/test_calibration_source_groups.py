@@ -86,6 +86,14 @@ class CalibrationSourceGroups(unittest.TestCase):
                    + DECLARATION + '\n"#;')
         self.assertEqual(source_groups(self.root), {})
 
+    def test_inner_cargo_features_apply_only_at_file_scope(self):
+        self.write(self.source, '''#![cfg(all(feature = "target-feature", feature = "test-feature",))]
+mod unrelated {
+    #![cfg(unix)]
+}
+''' + DECLARATION.replace('#[cfg(feature = "test-feature")]\n', ""))
+        self.assertEqual(load_groups(self.root)[-1].features, ("target-feature", "test-feature"))
+
     def test_first_assay_is_runnable_before_any_record_and_checks_the_runtime_receipt(self):
         self.write(self.source, ASSAY + DECLARATION)
         group = load_groups(self.root)[-1]
@@ -100,6 +108,9 @@ class CalibrationSourceGroups(unittest.TestCase):
         self.assertEqual((work["unit"], work["record"], work["product"], work["state"], work["status"]),
                          ("capability:fixture.unit", "cov.fixture.first", "first_interval", "owed", "runnable"))
         self.assertEqual(work["selector"]["libtest"], "exact_assay")
+        sibling = {**unit, "id": "fixture.sibling", "performance_assays": {"cov.fixture.first": "owed"}}
+        sibling_work = plan({"units": [unit, sibling]}, {}, selectors)["work"][1]
+        self.assertEqual(sibling_work["status"], "missing_definition")
         payload = {
             "id": work["record"], "test": f"{self.source}::exact_assay", "functional": work["product"],
             "result_unit": ["capability", "fixture.unit"], "grid_point": 1,

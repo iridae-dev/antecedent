@@ -218,19 +218,91 @@ def measures(head: str, test_filter: str, rec: dict) -> bool:
     return same_file and test_filter in fn
 
 
+@dataclass(frozen=True)
+class CalibrationTest:
+    selector: tuple[str, str, str]
+    features: tuple[str, ...]
+    ignored: bool
+
+
 @cache
-def calibration_selector(test: str) -> tuple[str, str, str] | None:
-    """Resolve a record's Rust declaration to its exact Cargo and libtest selector."""
+def _macro_test(path: Path, function: str) -> bool | None:
+    """Recognize the single-arm, first-argument generators in calibration targets.
+
+    A supported expansion is one test item or a call forwarding the captured
+    identifier as the first argument to another generator. Nested calls,
+    conditional definitions and unmatched templates require an explicit test.
+    """
+    import test_evidence as evidence
+
+    masked, items = evidence.rust_items(path)
+    source = masked.skeleton
+    pattern = re.compile(rf"(?<![:\w])([A-Za-z_]\w*)!\s*\(\s*{re.escape(function)}\s*(?:,|\))")
+    tokens = re.compile(r"[{}\[\]()]")
+    cursor = depth = 0
+    calls = []
+    for match in pattern.finditer(source):
+        for token in tokens.finditer(source, cursor, match.start()):
+            depth += 1 if token[0] in "{[(" else -1
+        cursor = match.start()
+        if depth == 0:
+            calls.append(match)
+    if len(calls) != 1 or evidence._attrs_before(source, masked.code, calls[0].start()):
+        return None
+    call = calls[0]
+    macros = [item for item in items if item.kind == "macro" and item.start < call.start()]
+    visited = set()
+    name = call[1]
+    while name not in visited:
+        visited.add(name)
+        candidates = [item for item in macros if item.name == name]
+        if len(candidates) != 1:
+            return None
+        item = candidates[0]
+        depth = sum(1 if token[0] in "{[(" else -1 for token in tokens.finditer(source, 0, item.start))
+        if depth or evidence._attrs_before(source, masked.code, item.start):
+            return None
+        lo, hi = item.body
+        rule = re.match(r"macro_rules!\s*\w+\s*\{\s*\(\s*\$(\w+)\s*:\s*ident\b", source[lo:hi])
+        if not rule:
+            return None
+        end = evidence._match_bracket(source, source.index("(", lo, lo + rule.end()))
+        expansion = re.match(r"\s*=>\s*\{", source[end + 1:hi])
+        if not expansion:
+            return None
+        start = end + expansion.end()
+        stop = evidence._match_bracket(source, start)
+        if not re.fullmatch(r"\s*;?\s*\}", source[stop + 1:hi]):
+            return None
+        capture = re.escape(rule[1])
+        if forward := re.fullmatch(rf"\s*(\w+)!\s*\(\s*\${capture}\s*,.*\)\s*;\s*",
+                                    source[start + 1:stop], re.S):
+            name = forward[1]
+            continue
+        definition = re.search(rf"\bfn\s+\${capture}\s*\(\s*\)\s*\{{", source[start + 1:stop])
+        if not definition:
+            return None
+        offset = start + 1 + definition.start()
+        attrs = evidence._attrs_before(source, masked.code, offset)
+        body_end = evidence._match_bracket(source, start + definition.end())
+        if (source[body_end + 1:stop].strip()
+                or not re.fullmatch(r"(?:\s*#\[[^\]]+\])*\s*", source[start + 1:offset])
+                or "#[test]" not in attrs or evidence._disabling_cfg(attrs)):
+            return None
+        return any(attr.startswith("#[ignore") for attr in attrs)
+    return None
+
+
+@cache
+def calibration_test(test: str, root: Path = ROOT) -> CalibrationTest | None:
+    """Resolve an exact test declaration and the build that makes it runnable."""
     import test_evidence
 
     source, separator, function = test.rpartition("::")
     if not separator or not source.startswith("crates/") or not source.endswith(".rs"):
         return None
-    path = (ROOT / source).resolve()
-    if not path.is_relative_to(ROOT / "crates") or not path.is_file():
-        return None
-    problems = test_evidence.rust_test_declaration_problems(path, function, features=True)
-    if any(not problem.endswith("is #[ignore]d") for problem in problems):
+    path = (root / source).resolve()
+    if not path.is_relative_to((root / "crates").resolve()) or not path.is_file():
         return None
     target = test_evidence.target_root(path)
     if target is None:
@@ -238,11 +310,36 @@ def calibration_selector(test: str) -> tuple[str, str, str] | None:
     root_file, package, args = target
     if args[0] not in ("--lib", "--test"):
         return None
-    try:
-        full = test_evidence.libtest_name(path, function, root_file)
-    except ValueError:
-        return None
-    return package, ("lib" if args[0] == "--lib" else args[1]), full
+    features = set(args[args.index("--features") + 1].split(",")) if "--features" in args else set()
+    masked, items = test_evidence.rust_items(path)
+    if any(item.kind == "fn" and item.name == function for item in items):
+        problems = test_evidence.rust_test_declaration_problems(path, function, features=True)
+        ignored = f"fn {function} is #[ignore]d"
+        if any(problem != ignored for problem in problems):
+            return None
+        try:
+            full = test_evidence.libtest_name(path, function, root_file)
+        except ValueError:
+            return None
+        features.update(test_evidence.rust_test_features(path, function))
+        is_ignored = ignored in problems
+    else:
+        if (args[0] != "--test" or root_file.resolve() != path
+                or test_evidence._file_cfg_disabled(masked, features=True)
+                or (is_ignored := _macro_test(path, function)) is None):
+            return None
+        full = function
+        features.update(feature for attr in test_evidence.rust_file_attrs(masked)
+                        if test_evidence._FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr))
+                        for feature in test_evidence._cfg_features(attr))
+    return CalibrationTest((package, "lib" if args[0] == "--lib" else args[1], full),
+                           tuple(sorted(features)), is_ignored)
+
+
+def calibration_selector(test: str) -> tuple[str, str, str] | None:
+    """Resolve a record's Rust declaration to its exact Cargo and libtest selector."""
+    definition = calibration_test(test)
+    return definition.selector if definition else None
 
 
 def measures_current_protocol(group: Group, record: dict) -> bool:
