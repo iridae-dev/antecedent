@@ -531,6 +531,9 @@
   "estimate.observational_policy_value": [
    "estimate.observational_policy_value"
   ],
+  "estimate.observational_policy_value.subsampling": [
+   "estimate.observational_policy_value"
+  ],
   "estimate.observational_survival_effect": [
    "estimate.observational_survival_effect"
   ],
@@ -2461,7 +2464,7 @@
    ],
    "digest": "f42e37337c9913ba5f5598d184cc095daa23a3be493d36b2afe90cf4bdcff44c",
    "id": "cohort_decision.mean_contrast",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -2811,7 +2814,7 @@
    ],
    "digest": "99983b51e9332876f9e760038e0802883f068c2e7d03e733e0ccbca4ed2b5526",
    "id": "composition.verifiers",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -7590,6 +7593,7 @@
   },
   {
    "deviations": [
+    "Separate live Rust publication units: `estimate.observational_policy_value.subsampling`.",
     "Nuisances are a multinomial-logit propensity over the declared treatment support and a per-action OLS outcome regression on the declared covariates, not the flexible learners the analysis admits.",
     "The learned policy is the greedy rule over the per-action outcome models fitted on the learning rows; there is no policy-class optimization, no regret guarantee, and no claim that the rule is optimal. The held-out value is the value of that one rule; the cross-fitted value is the value of the learning procedure fed (K - 1) / K of the data.",
     "In cross-fitted learning the standard error treats the K fold policies as fixed and pools the scores of all folds; it does not account for the dependence between fold policies learned from overlapping training sets.",
@@ -7597,9 +7601,9 @@
     "The held-out split holds out a seeded fraction of the rows at every treatment level (rounded up), so every level is represented in both parts.",
     "The reported standard error is the iid standard deviation of the scores over the scored rows. It carries no calibrated coverage claim; interval claims stay closed until a coverage record exists."
    ],
-   "digest": "99961c6abedad366fb88a0b8ee7dd0ff29416a7d140e9c2514559a626816b9cd",
+   "digest": "7cda42e566a057d4c2972b63be89652dfbcc58e35147722eee970fa4d4f8d104",
    "id": "estimate.observational_policy_value",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -14677,6 +14681,7 @@
     "identify.generalized_adjustment"
    ],
    "deviations": [
+    "Separate live Rust publication units: `transport.discovered_trial_compatible_estimate`, `transport.discovered_trial_confidence_set`.",
     "Reviewed as a justified non-algorithm mapping for the structural envelope modules only. The estimation and bootstrap confidence-set parts described below live in other modules (crates/antecedent/src/analysis/discovered_transport_trial.rs and the estimate crate) and are not reviewed by this mapping; their coverage evidence is the separate collected record named below. The most-confounded reading of a PAG member rests on tests of hand-chosen cases, not on an independent executing oracle of visibility",
     "The additive bounded-outcome confidence-set endpoint uses externally declared potential-outcome support in both populations. Completed scientific nonidentification or a structural range yields the exact contrast support [a-b,b-a], labelled logical, while identified sampling intervals retain the old bootstrap endpoints. Support is not estimated from observed extrema. Original-input verification seals report, query, datasets, support, options and seed, checks proof and retained grids, then deterministically replays under caller limits. This is original engineering and a distinct method with its own collected complete-procedure record: cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set. At source 70f19b82ccb1d18cf94c1e288e0d802fc447e4c4, the original participant grids 2000/4000/8000 each used 2000 attempts; whole-procedure coverage cleared .93, identified reporting cleared .9 and median width over all confidence sets was at most 1.5 times the true effect magnitude. Operational errors count as misses. Current attestation and per-execution binding remain required; this does not support the raw conditional interval or arbitrary discovered graphs.",
     "The optional static binary completely randomized source-trial compatibility refinement records one predeclared two-sided Fisher exact independence test. It rejects only no-directed-treatment-to-outcome-path members when that common test rejects, keeps all other members, and still requires unanimous identification and estimability. Its proof includes exact rows, every original graph and every retention decision. This test does not certify graph recovery or complete-procedure interval coverage.",
@@ -14690,9 +14695,9 @@
     "Selection targets are declared by the caller and never inferred from per-population discovery differences.",
     "Enumeration is bounded (DEFAULT_ENVELOPE_MEMBER_BOUND); an unfinished search, conflicting orientation evidence, a selection target outside the structure, or a class too large is a typed refusal naming every unresolved pair."
    ],
-   "digest": "d319d68fea94f122a9c7e144b7f9468b8ec6f266f2b5602e0e86f0b1809983b2",
+   "digest": "9a4e9c1b0a6e432e837021c8eb11a4998cc09e1552be3efac32752e83be29e4a",
    "id": "transport.cpdag_class_envelope",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -14795,10 +14800,11 @@
   },
   {
    "deviations": [
+    "Separate live Rust publication units: `transport.learned_continuous_trial.analytic_interval`, `transport.learned_continuous_trial.bootstrap_interval`.",
     "The augmented inverse-odds estimator treats outcome and participation nuisances as known or fixed in the paper; here every nuisance is cross-fitted (each fold fitted on the other folds) with learners from the learner registry, so the paper's Section 5.4 inference for estimated nuisances is not implemented and the estimator is claimed only to be model doubly robust (outcome regression or participation model correct) with known randomization probabilities. No efficiency claim.",
     "The target is a conditional-mean functional over certified standardizers and the interval is not requested by default; the legacy bootstrap interval refuses. Coverage is not measured."
    ],
-   "digest": "a0dfcef12b87f0e1b49c2ee4bcafb7d705ffe315187e9f72d03c4bec1fd7b83b",
+   "digest": "9ceeb8f600903f0bd0f6eb902fa5b5895fdaf826a113cd4f329b9a07a911be58",
    "id": "transport.learned_continuous_trial",
    "review": "none",
    "scope_limits": [],
@@ -14869,12 +14875,13 @@
   },
   {
    "deviations": [
+    "Separate live publication units: `transport.mz_exact_point`, `transport.mz_empirical`.",
     "Dirichlet posterior means of the supplied finite laws, structural zeros held at zero, pushed through the multi-source identifier the frequentist record already runs. A tiny concentration stays at the target interventional truth. No TemporalAdmg. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "a80253b09cb8156896350f39350a18e7a7782ef349df73a7152c6a3c772836fa",
+   "digest": "7e696f9ae6d431a41f1db1cc1cfbff1d248f76ef7b449c16a8c0465ae9c28b0d",
    "id": "transport.multi_source_limited_experiment.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15194,11 +15201,12 @@
   },
   {
    "deviations": [
+    "Separate live Rust publication units: `transport.learned_trial_aipw.point`, `transport.learned_trial_aipw.bootstrap`.",
     "The source outcome regression and the source membership probability are fitted by caller factories the library does not verify; the estimate records them as unverified (external_nuisances_unverified) and keeps each fold model's provenance.",
     "Caller learners run without joint outer bootstrap replicates: the route is point-only, calibration is reported as not_measured, and the run carries the calibration label of the declared learners, so the learned_trial_aipw coverage records measured with the library learners never annotate it.",
     "The certificate, feature, row, randomization, sampling and fold refusals are those of the library-learner route and are decided before any learner is fitted."
    ],
-   "digest": "4c2e3d689216eb61ba6ec8718dd6bce8e5f6a0eb95b0a34ed37b2657a3aa5bab",
+   "digest": "d77b0ad91889416c391bd1e657b6c52b4bde0d999dd7f0052995373d1227a76d",
    "id": "transport.trial_aipw_caller_learners",
    "review": "none",
    "scope_limits": [],
@@ -15274,6 +15282,7 @@
   },
   {
    "deviations": [
+    "Separate live publication units: `transport.typed_mechanism_fit`, `transport.typed_mechanism_refit`, `transport.typed_mechanism_composition`, `transport.typed_mechanism_point`, `transport.typed_mechanism_uncertainty`, `transport.typed_mechanism_interval`.",
     "Bounded executed route, not a published algorithm: typed mechanisms are polynomial or expression conditional means under Gaussian, heteroscedastic Gaussian, log-normal, Bernoulli, Poisson or gamma response; finite tables are decided by the finite counterfactual transport derivation.",
     "A shifted mechanism (a selection node points into it) is used only from a target fit and is refused without one; a mechanism is never treated as invariant because target evidence is missing.",
     "A declared-invariant mechanism with a supplied target fit is tested by a Wald comparison of the full parameter vectors with the summed fit covariances (independent samples assumed); a rejection refuses the transport and a non-rejection is not evidence of invariance. Without target data the invariance is an untested premise recorded in the receipt.",
@@ -15281,9 +15290,9 @@
     "Parameter uncertainty of a contrast is first order, g' Sigma g, with a score-function gradient over every involved mechanism's parameters; the covariance is the source fit's for a carried mechanism and the target fit's for a refit one, joined by an explicitly declared dependence. The selection-diagram assumption adds no variance and the result says so; no interval is issued.",
     "The log-dispersion covariance of the Gaussian, log-normal and gamma families uses the asymptotic 1/(2 dof) and the moment form respectively; they enter a contrast only through the families whose mean depends on the scale (log-normal)."
    ],
-   "digest": "764f25d35b3b7a6042df11875c623a903ef8375a75e41eca77c7178cb2c88197",
+   "digest": "f1c16002b8b3a034dc262d47c43fb4cffdf6a155f93282c1225a9c64aec262df",
    "id": "transport.typed_mechanism_transport",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [
     "not covered by the method review: the Fisher-scoring fits of the Bernoulli, Poisson, gamma, log-normal and heteroscedastic families (compared with an external numpy/scipy fit by conformance/transport/typed_mechanism_shift, a fixture this review did not re-read), the expression-mean Gauss-Newton, the Monte Carlo interventional means or the first-order contrast variance"
    ],

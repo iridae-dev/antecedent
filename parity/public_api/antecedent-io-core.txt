@@ -16223,6 +16223,7 @@ pub fn <antecedent_io_core::EstimandFingerprint>::fn new(query_kind: impl core::
 pub fn <antecedent_io_core::EstimandFingerprint>::fn with_temporal(self, temporal: antecedent_io_core::TemporalCoordinates) -> Self
 pub fn <antecedent_io_core::GraphIdentityWire>::fn is_canonical(&self) -> bool
 pub fn <antecedent_io_core::GraphIdentityWire>::fn premises(&self) -> Self
+pub fn <antecedent_io_core::GraphIdentityWire>::fn try_premises(&self) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::GraphPosteriorProgramsWire>::fn compute_chain(mixing: &str, atoms: &[antecedent_io_core::GraphPosteriorAtomProgramWire]) -> core::result::Result<[u8; 32], antecedent_io_core::IoError>
 pub fn <antecedent_io_core::GraphPosteriorProgramsWire>::fn seal(atoms: alloc::vec::Vec<antecedent_io_core::GraphPosteriorAtomProgramWire>) -> core::result::Result<Self, antecedent_io_core::IoError>
 pub fn <antecedent_io_core::IdentificationIdentityWire>::fn is_canonical(&self) -> bool
@@ -20408,6 +20409,7 @@ pub variant antecedent_io_core::query_wire::AttributionComponentsWire::InputsAnd
 pub variant antecedent_io_core::query_wire::AttributionComponentsWire::Mechanisms
 pub variant antecedent_io_core::query_wire::AttributionComponentsWire::Structure
 pub variant antecedent_io_core::query_wire::CallbackOutputWire::Levels { levels: alloc::vec::Vec<f64> }
+pub variant antecedent_io_core::query_wire::CallbackOutputWire::LevelsV2 { levels: alloc::vec::Vec<f64> }
 pub variant antecedent_io_core::query_wire::CallbackOutputWire::Range { lower: f64, upper: f64 }
 pub variant antecedent_io_core::query_wire::CallbackOutputWire::Real
 pub variant antecedent_io_core::query_wire::CompareOpWire::Eq

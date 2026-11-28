@@ -15660,22 +15660,31 @@ impl<E: core::cmp::PartialEq> core::cmp::PartialEq for antecedent::analysis::tra
 impl<E: core::error::Error + 'static> core::error::Error for antecedent::analysis::claim_decision_programs::TerminalError<E>
 impl<E: core::fmt::Debug> core::fmt::Debug for antecedent::analysis::claim_decision_programs::TerminalError<E>
 impl<E: core::fmt::Debug> core::fmt::Debug for antecedent::analysis::transported_constructors::TransportedConstruction<E>
+impl<E: core::fmt::Debug> core::fmt::Debug for antecedent::io::RetainedLoadError<E>
 impl<E: core::fmt::Display> core::fmt::Display for antecedent::analysis::claim_decision_programs::TerminalError<E>
 impl<E> core::convert::From<antecedent::CausalError> for antecedent::analysis::claim_decision_programs::TerminalError<E>
 impl<E> core::convert::From<antecedent_core::execution::pipeline::MapExecutionError<E>> for antecedent::CausalError where Self: core::convert::From<E>
+impl<E> core::error::Error for antecedent::io::RetainedLoadError<E> where Self: core::fmt::Debug + core::fmt::Display
+impl<E> core::fmt::Display for antecedent::io::RetainedLoadError<E> where E: core::fmt::Display
 impl<E> core::marker::Freeze for antecedent::analysis::claim_decision_programs::TerminalError<E> where E: core::marker::Freeze [auto]
 impl<E> core::marker::Freeze for antecedent::analysis::transported_constructors::TransportedConstruction<E> where E: core::marker::Freeze [auto]
+impl<E> core::marker::Freeze for antecedent::io::RetainedLoadError<E> where E: core::marker::Freeze [auto]
 impl<E> core::marker::Send for antecedent::analysis::claim_decision_programs::TerminalError<E> where E: core::marker::Send [auto]
 impl<E> core::marker::Send for antecedent::analysis::transported_constructors::TransportedConstruction<E> where E: core::marker::Send [auto]
+impl<E> core::marker::Send for antecedent::io::RetainedLoadError<E> where E: core::marker::Send [auto]
 impl<E> core::marker::StructuralPartialEq for antecedent::analysis::transported_constructors::TransportedConstruction<E>
 impl<E> core::marker::Sync for antecedent::analysis::claim_decision_programs::TerminalError<E> where E: core::marker::Sync [auto]
 impl<E> core::marker::Sync for antecedent::analysis::transported_constructors::TransportedConstruction<E> where E: core::marker::Sync [auto]
+impl<E> core::marker::Sync for antecedent::io::RetainedLoadError<E> where E: core::marker::Sync [auto]
 impl<E> core::marker::Unpin for antecedent::analysis::claim_decision_programs::TerminalError<E> where E: core::marker::Unpin [auto]
 impl<E> core::marker::Unpin for antecedent::analysis::transported_constructors::TransportedConstruction<E> where E: core::marker::Unpin [auto]
+impl<E> core::marker::Unpin for antecedent::io::RetainedLoadError<E> where E: core::marker::Unpin [auto]
 impl<E> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::claim_decision_programs::TerminalError<E> where E: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<E> core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::transported_constructors::TransportedConstruction<E> where E: core::panic::unwind_safe::RefUnwindSafe [auto]
+impl<E> core::panic::unwind_safe::RefUnwindSafe for antecedent::io::RetainedLoadError<E> where E: core::panic::unwind_safe::RefUnwindSafe [auto]
 impl<E> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::claim_decision_programs::TerminalError<E> where E: core::panic::unwind_safe::UnwindSafe [auto]
 impl<E> core::panic::unwind_safe::UnwindSafe for antecedent::analysis::transported_constructors::TransportedConstruction<E> where E: core::panic::unwind_safe::UnwindSafe [auto]
+impl<E> core::panic::unwind_safe::UnwindSafe for antecedent::io::RetainedLoadError<E> where E: core::panic::unwind_safe::UnwindSafe [auto]
 impl<F> !core::marker::Send for antecedent::analysis::FnCallback<F> [auto]
 impl<F> !core::marker::Sync for antecedent::analysis::FnCallback<F> [auto]
 impl<F> !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::FnCallback<F> [auto]
@@ -16043,6 +16052,7 @@ pub enum antecedent::declared::MatchedEstimand
 pub enum antecedent::declared::SmoothedDoseTarget
 pub enum antecedent::execution::AdmissionRefusal
 pub enum antecedent::gcm::NestedOutcomeMechanism
+pub enum antecedent::io::RetainedLoadError<E>
 pub enum antecedent::period_refresh::PeriodRefreshOutcome
 pub enum antecedent::planner::PlanStage
 pub enum antecedent::planner::lowered::CarrierDemand
@@ -20705,6 +20715,7 @@ pub fn <antecedent::LearnedContinuousResult>::const fn estimate(&self) -> &antec
 pub fn <antecedent::LearnedContinuousResult>::const fn wire(&self) -> &antecedent_io::learned_continuous_artifact::LearnedContinuousArtifactWire
 pub fn <antecedent::LearnedContinuousResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent::LearnedContinuousResult>::fn identity(&self) -> &str
+pub fn <antecedent::LearnedContinuousResult>::fn publication_unit(&self) -> core::option::Option<&'static str>
 pub fn <antecedent::LearnedTrialResult>::fn consume(bytes: &[u8]) -> core::result::Result<Self, antecedent_io_core::error::IoError>
 pub fn <antecedent::LearnedTrialResult>::fn estimate(&self) -> &antecedent_estimate::learned_trial::TrialAipwEstimate
 pub fn <antecedent::LearnedTrialResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
@@ -20756,6 +20767,7 @@ pub fn <antecedent::MzTransportResult>::fn distribution(&self) -> &antecedent_ex
 pub fn <antecedent::MzTransportResult>::fn distributions(&self) -> &[antecedent_expr::exact_plan::ExactDistribution]
 pub fn <antecedent::MzTransportResult>::fn export(&self, prepared: &antecedent::PreparedMzTransport, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent::MzTransportResult>::fn export_named(&self, prepared: &antecedent::PreparedMzTransport, variable_names: &[alloc::string::String], ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
+pub fn <antecedent::MzTransportResult>::fn publication_unit(&self) -> core::option::Option<&'static str>
 pub fn <antecedent::NuisanceFitDiagnostics>::fn refusal_fields(&self, stage: &str, reason: &str) -> antecedent_estimate::error::RefusalFields
 pub fn <antecedent::ObservationRecoveryResult>::const fn recovered(&self) -> &antecedent_estimate::recovery::RecoveredLaw
 pub fn <antecedent::ObservationRecoveryResult>::fn effects(&self) -> &[antecedent_expr::exact_plan::ExactDistribution]
@@ -22072,6 +22084,7 @@ pub fn <antecedent::analysis::cohort_decision::FittedEffectModel>::fn features(&
 pub fn <antecedent::analysis::cohort_decision::FittedEffectModel>::fn from_compact_export(export: &antecedent_io_core::compact_export::CompactExport) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent::analysis::cohort_decision::FittedEffectModel>::fn load(artifact: &[u8]) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent::analysis::cohort_decision::FittedEffectModel>::fn load_expecting(artifact: &[u8], expected_claim: &str) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
+pub fn <antecedent::analysis::cohort_decision::FittedEffectModel>::fn load_retained(artifact: &[u8], expected_claim: core::option::Option<&str>, retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<Self, antecedent_io_core::cohort_decision::CohortRefusal>
 pub fn <antecedent::analysis::cohort_decision::FittedEffectModel>::fn parent_claim(&self) -> &str
 pub fn <antecedent::analysis::cohort_decision::FittedEffectModel>::fn retained(&self) -> &antecedent_io_core::cohort_decision::retained_model::RetainedEffectModel
 pub fn <antecedent::analysis::compiled_adaptive_interval::CompiledAdaptiveInterval<'_>>::const fn request(&self) -> &antecedent_io::adaptive_inference_result_artifact::AdaptiveResultSpec
@@ -22518,10 +22531,12 @@ pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTranspo
 pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportConfidenceSet>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportConfidenceSet>::fn export_within(&self, budget: antecedent::analysis::discovered_transport_trial::TrialArtifactBudget) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportConfidenceSet>::fn identity(&self) -> core::result::Result<[u8; 32], antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportConfidenceSet>::fn publication_unit(&self) -> core::option::Option<&'static str>
 pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportEstimate>::const fn answer(&self) -> &antecedent::analysis::discovered_transport_estimate::TransportAnswer
 pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportEstimate>::const fn compatibility(&self) -> &antecedent::analysis::discovered_transport_trial::TrialCompatibilityProof
 pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportEstimate>::const fn estimate(&self) -> &antecedent::analysis::discovered_transport_estimate::DiscoveredTransportEstimate
 pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportEstimate>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
+pub fn <antecedent::analysis::discovered_transport_trial::TrialCompatibleTransportEstimate>::fn publication_unit(&self) -> core::option::Option<&'static str>
 pub fn <antecedent::analysis::discovery_validation::DiscoveryCheck>::const fn id(&self) -> &'static str
 pub fn <antecedent::analysis::discovery_validation::DiscoveryValidation>::const fn check(&self) -> &antecedent::analysis::discovery_validation::DiscoveryCheck
 pub fn <antecedent::analysis::discovery_validation::DiscoveryValidation>::const fn report(&self) -> &antecedent::analysis::discovery_validation::DiscoveryCheckReport
@@ -23323,6 +23338,7 @@ pub fn <antecedent::analysis::observational_policy::CompiledPolicySubsampling>::
 pub fn <antecedent::analysis::observational_policy::CompiledPolicySubsampling>::fn export(&self, result: &antecedent::analysis::observational_policy::CrossFittedPolicyValueCandidate, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::CausalError>
 pub fn <antecedent::analysis::observational_policy::CompiledPolicySubsampling>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::observational_policy::CompiledPolicySubsampling>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::observational_policy::CrossFittedPolicyValueCandidate>::const fn publication_unit(&self) -> core::option::Option<antecedent::support::UnitId>
 pub fn <antecedent::analysis::observational_policy::ObservationalPolicyValue>::fn evaluate(request: &antecedent::analysis::observational_policy::ObservationalPolicyRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_policy::ObservationalPolicyReportWire, antecedent::CausalError>
 pub fn <antecedent::analysis::observational_policy::ObservationalPolicyValue>::fn evaluate_many(requests: &[antecedent::analysis::observational_policy::ObservationalPolicyRequest], ctx: &antecedent_core::execution::context::ExecutionContext, retention: antecedent_state::retention::RetentionMode) -> alloc::vec::Vec<core::result::Result<antecedent::analysis::observational_policy::ObservationalPolicyReportWire, antecedent::CausalError>>
 pub fn <antecedent::analysis::observational_survival::ObservationalSurvivalEffect>::fn evaluate(request: &antecedent::analysis::observational_survival::ObservationalSurvivalRequest, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::observational_survival::ObservationalSurvivalReportWire, antecedent::CausalError>
@@ -25121,8 +25137,10 @@ pub fn antecedent::inference::project_external_sources(ext: &antecedent::inferen
 pub fn antecedent::inference::resolve_bayesian_prior_with_conflict(cfg: &antecedent::BayesianConfig, prep: &antecedent_estimate::bayesian::gcomp::PreparedBayesianProblem, ctx: core::option::Option<&antecedent_core::execution::context::ExecutionContext>) -> core::result::Result<(core::option::Option<antecedent_prob::prior::PriorSet>, core::option::Option<antecedent_prob::diagnostics::ConflictSummary>), antecedent::CausalError>
 pub fn antecedent::io::compiled_study::open(bytes: &[u8], expected_identity: &str, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<antecedent_io_core::compiled_study::OpenedStudy, antecedent_io_core::error::IoError>
 pub fn antecedent::io::compiled_study::open_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<antecedent_io_core::compiled_study::OpenedStudy, antecedent_io_core::error::IoError>
+pub fn antecedent::io::compiled_study::open_retained(bytes: &[u8], container_identity: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, invariant_identity: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, resolve: &dyn core::ops::function::Fn(&str) -> core::option::Option<alloc::vec::Vec<u8>>, caller_supplied: bool) -> core::result::Result<antecedent_io_core::compiled_study::OpenedStudy, antecedent_io_core::error::IoError>
 pub fn antecedent::io::decode_model_bundle_bytes_expecting(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity) -> core::result::Result<antecedent_io::model_bundle::ModelBundle, antecedent::CausalError>
 pub fn antecedent::io::encode_model_bundle_bytes(input: &antecedent_io::model_bundle::ModelBundleEncode<'_>) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::CausalError>
+pub fn antecedent::io::load_retained_artifact<T, E>(bytes: &[u8], retained: &antecedent_io_core::retained_artifact::RetainedArtifactIdentity, load: impl core::ops::function::FnOnce(&[u8]) -> core::result::Result<T, E>) -> core::result::Result<T, antecedent::io::RetainedLoadError<E>>
 pub fn antecedent::period_refresh::window_factor_changes(old: &antecedent_estimate::temporal_refresh::TemporalWindowIdentity, new: &antecedent_estimate::temporal_refresh::TemporalWindowIdentity) -> alloc::collections::btree::set::BTreeSet<antecedent_state::invalidation::TemporalFactor>
 pub fn antecedent::planner::reject_dag_only_on_pag(structure: &antecedent::AcceptedGraph, identifier: antecedent::IdentifierId) -> core::result::Result<(), antecedent::CausalError>
 pub fn antecedent::refusal::column_attribution_unsupported() -> antecedent_estimate::error::EstimationError
@@ -26874,6 +26892,7 @@ pub struct antecedent::analysis::observational_policy::CompiledObservationalPoli
 pub struct antecedent::analysis::observational_policy::CompiledPolicySubsampling
 pub struct antecedent::analysis::observational_policy::CompiledPolicySubsampling has private fields
 pub struct antecedent::analysis::observational_policy::CrossFittedPolicyValueCandidate
+pub struct antecedent::analysis::observational_policy::CrossFittedPolicyValueCandidate has private fields
 pub struct antecedent::analysis::observational_policy::CrossFittedPolicyValueInterval
 pub struct antecedent::analysis::observational_policy::HeldOutPolicyValueCandidate
 pub struct antecedent::analysis::observational_policy::HeldOutPolicyValueInterval
@@ -33790,6 +33809,8 @@ pub variant antecedent::gcm::NestedOutcomeMechanism::NonSeparableBasis
 pub variant antecedent::host::HostStatus::Partial
 pub variant antecedent::host::HostStatus::Supported
 pub variant antecedent::host::HostStatus::Unsupported
+pub variant antecedent::io::RetainedLoadError::Decode(E)
+pub variant antecedent::io::RetainedLoadError::Identity(antecedent_io_core::error::IoError)
 pub variant antecedent::period_refresh::PeriodRefreshOutcome::Extended { contiguous: bool }
 pub variant antecedent::period_refresh::PeriodRefreshOutcome::Restarted { invalidated: alloc::vec::Vec<antecedent_estimate::temporal_refresh::WindowProduct> }
 pub variant antecedent::planner::PlanRoute::AdaptivePolicySearch

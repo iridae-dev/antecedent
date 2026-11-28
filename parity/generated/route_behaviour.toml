@@ -6619,10 +6619,8 @@ refusals = [
   { code = "uncertainty_representation_insufficient", detail = "typed_mechanism_transport.dependence_invalid" },
 ]
 routes = [
-  { route = "antecedent.typed_transported_mechanism.transport_typed_mechanisms", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.typed_transported_mechanism.verify_typed_transport", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.python.typed_mechanism_transport.transport_typed_mechanisms", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.typed_transported_mechanism.interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { route = "antecedent_model.typed_mechanism_transport.transport_typed", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
 
@@ -8518,23 +8516,51 @@ refusals = [
   { code = "bridge_mapping_not_supported", detail = "scientific_bridge.outside_validated_range" },
   { code = "distribution_meaning_mismatch", detail = "scientific_bridge.draws_meaning_mismatch" },
   { code = "sampling_dependence_unknown", detail = "scientific_bridge.source_dependence_missing" },
-  { code = "bridge_mapping_not_supported", detail = "scientific_bridge.validation_trials_too_few" },
 ]
 routes = [
   { route = "antecedent.analysis.bridge_transport_decision.compile_bridge_transport_decision", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.analysis.bridge_transport_decision.CompiledBridgeTransportDecision.execute", stage = "evaluate", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_transport_decision", stage = "prepare", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeTransportDecision.execute", stage = "evaluate", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_robust_decision", stage = "prepare", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeRobustDecision.execute", stage = "evaluate", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_posterior_decision", stage = "prepare", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgePosteriorDecision.execute", stage = "evaluate", status = "supported", claim = "none" },
   { route = "antecedent.analysis.bridge_transport_decision.consume_bridge_transport_decision", stage = "consume", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_transport_decision", stage = "consume", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_robust_decision", stage = "consume", status = "supported", claim = "none" },
-  { route = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_posterior_decision", stage = "consume", status = "supported", claim = "none" },
   { route = "antecedent.bridge_transport_decision.compile_bridge_transport_decision", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.bridge_transport_decision.consume_bridge_transport_decision", stage = "consume", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.bridge_decision.assessed"
+status = "supported"
+refusals = [
+  { code = "bridge_binding_mismatch", detail = "scientific_bridge.transport_premise_mismatch" },
+]
+routes = [
+  { route = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_transport_decision", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeTransportDecision.execute", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_transport_decision", stage = "consume", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.bridge_decision.robust"
+status = "supported"
+refusals = [
+  { code = "bridge_binding_mismatch", detail = "scientific_bridge.transport_premise_mismatch" },
+]
+routes = [
+  { route = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_robust_decision", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeRobustDecision.execute", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_robust_decision", stage = "consume", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.bridge_decision.posterior"
+status = "supported"
+refusals = [
+  { code = "sampling_dependence_unknown", detail = "scientific_bridge.source_dependence_missing" },
+  { code = "bridge_binding_mismatch", detail = "scientific_bridge.transport_premise_mismatch" },
+  { code = "bridge_mapping_not_supported", detail = "scientific_bridge.validation_trials_too_few" },
+]
+routes = [
+  { route = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_posterior_decision", stage = "prepare", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgePosteriorDecision.execute", stage = "evaluate", status = "supported", claim = "none" },
+  { route = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_posterior_decision", stage = "consume", status = "supported", claim = "none" },
 ]
 
 [[record]]
@@ -9622,4 +9648,109 @@ status = "not_supported"
 routes = [
   { route = "antecedent.PreparedZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
   { route = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.mz_exact_point"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedMzTransport.estimate.exact", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.mz_empirical"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedMzTransport.estimate.empirical", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.typed_mechanism_fit"
+status = "not_supported"
+routes = [
+  { route = "antecedent.typed_transported_mechanism.fit_typed_mechanism", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.typed_mechanism_refit"
+status = "not_supported"
+routes = [
+  { route = "antecedent.typed_transported_mechanism.refit_typed_mechanism_in_target", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.typed_mechanism_composition"
+status = "not_supported"
+routes = [
+  { route = "antecedent.typed_transported_mechanism.transport_typed_mechanisms", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.typed_mechanism_point"
+status = "not_supported"
+routes = [
+  { route = "antecedent.typed_transported_mechanism.mean_contrast", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.typed_mechanism_uncertainty"
+status = "not_supported"
+routes = [
+  { route = "antecedent.typed_transported_mechanism.mean_contrast_uncertainty", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.typed_mechanism_interval"
+status = "not_supported"
+routes = [
+  { route = "antecedent.typed_transported_mechanism.interval", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.learned_trial_aipw.point"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedLearnedTrial.estimate.point", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.learned_trial_aipw.bootstrap"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedLearnedTrial.estimate.bootstrap", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.learned_continuous_trial.analytic_interval"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedLearnedContinuous.interval.analytic", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.learned_continuous_trial.bootstrap_interval"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedLearnedContinuous.bootstrap_interval", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.discovered_trial_compatible_estimate"
+status = "not_supported"
+routes = [
+  { route = "antecedent.estimate_trial_compatible_discovered_transport", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.discovered_trial_confidence_set"
+status = "not_supported"
+routes = [
+  { route = "antecedent.estimate_trial_compatible_transport_confidence_set", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "estimate.observational_policy_value.subsampling"
+status = "not_supported"
+routes = [
+  { route = "antecedent.CompiledPolicySubsampling.execute", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
 ]
