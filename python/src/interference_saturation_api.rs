@@ -111,6 +111,11 @@ fn estimate_saturation_interference(
         }
         Ok((estimates[0], estimates[1], estimates[2]))
     })
+    .inspect(|_| {
+        crate::direct_publication::publish(
+            antecedent::support::RawNativeProduct::SaturationInterference,
+        )
+    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

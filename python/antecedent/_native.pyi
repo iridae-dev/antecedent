@@ -4787,6 +4787,11 @@ def uplift_by_score(
     propensity: NDArray[np.float64],
     bin_count: int,
 ) -> list[tuple[int, float, float, int]]: ...
+
+class _DidLevelPairs:
+    def pair(self, level: int) -> tuple[list[int], list[bool]]: ...
+
+def categorical_did_groups(groups: list[int], levels: int, reference: int) -> _DidLevelPairs: ...
 def difference_in_differences(
     outcome: NDArray[np.float64], treated: list[bool], post: list[bool]
 ) -> float: ...
@@ -5651,11 +5656,13 @@ def omitted_defaults() -> dict[str, Any]:
 def build_flavor() -> str:
     """`"release"` or `"development"` (a development build runs `not_supported` routes)."""
 
-def direct_producer_evidence(unit: str) -> tuple[str, str, list[str]] | None: ...
-def direct_producer_performance_evidence(
-    unit: str,
-) -> Literal["current", "flagged", "owed", "not_applicable"]: ...
-
+def capture_direct_publication(
+    factory: Any, args: tuple[Any, ...], kwargs: dict[str, Any] | None = None
+) -> tuple[
+    Any,
+    tuple[str, str, bool, str, Literal["current", "flagged", "owed", "not_applicable"], list[str]]
+    | None,
+]: ...
 def default_user_threads() -> int:
     """Default product `threads` (`available_parallelism`, capped)."""
 

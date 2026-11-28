@@ -44,6 +44,7 @@ mod cell;
 mod gate;
 mod matrix;
 mod matrix_data;
+mod raw_native;
 mod trace;
 #[allow(dead_code, reason = "each compiled route is bound to its unit as it adopts the decision")]
 pub(crate) mod unit;
@@ -56,6 +57,8 @@ pub use calibration::{
 };
 pub(crate) use gate::construction_status;
 pub(crate) use matrix::is_declared_candidate;
+#[doc(hidden)]
+pub use raw_native::{RawNativeEvidence, RawNativeProduct};
 pub(crate) use trace::executed as trace_executed;
 pub(crate) use trace::interval_reported as trace_interval;
 #[cfg(feature = "evidence-trace")]

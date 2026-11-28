@@ -100,6 +100,7 @@ mod design_api;
 mod design_model_api;
 mod design_ranking_api;
 mod digest;
+mod direct_publication;
 mod discovered_transport_api;
 mod discovered_transport_trial_api;
 mod discovery_api;
@@ -1940,88 +1941,6 @@ fn build_flavor() -> &'static str {
     antecedent::execution::BUILD_FLAVOR
 }
 
-fn direct_producer_statuses(snapshot: &str) -> Option<DirectProducerStatuses> {
-    #[derive(PartialEq, serde::Deserialize)]
-    #[serde(rename_all = "snake_case")]
-    enum Standing {
-        Supported,
-        NotSupported,
-    }
-    #[derive(serde::Deserialize)]
-    struct DirectRow {
-        id: String,
-        status: Standing,
-        #[serde(default)]
-        candidate: bool,
-        missing_evidence: Vec<String>,
-    }
-    #[derive(serde::Deserialize)]
-    struct Snapshot {
-        #[serde(default)]
-        direct: Vec<DirectRow>,
-    }
-
-    let mut statuses = DirectProducerStatuses::new();
-    for row in serde_json::from_str::<Snapshot>(snapshot).ok()?.direct {
-        let (status, missing) = if row.candidate && row.status == Standing::Supported {
-            ("supported", Vec::new())
-        } else {
-            let missing = if row.missing_evidence.is_empty() {
-                vec![row.id.clone()]
-            } else {
-                row.missing_evidence
-            };
-            ("not_supported", missing)
-        };
-        if statuses.insert(row.id, (status, missing)).is_some() {
-            return None;
-        }
-    }
-    Some(statuses)
-}
-
-type DirectProducerStatuses = std::collections::HashMap<String, (&'static str, Vec<String>)>;
-
-#[pyfunction]
-fn direct_producer_evidence(unit: &str) -> Option<(&'static str, &'static str, Vec<String>)> {
-    static STATUSES: std::sync::OnceLock<DirectProducerStatuses> = std::sync::OnceLock::new();
-    let statuses = STATUSES.get_or_init(|| {
-        direct_producer_statuses(include_str!(
-            "../../crates/antecedent-io-core/data/unit_support_status.json"
-        ))
-        .unwrap_or_default()
-    });
-    let (support, missing) = statuses.get(unit)?;
-    Some((*support, antecedent::support::direct_unit_calibration(unit), missing.clone()))
-}
-
-#[pyfunction]
-fn direct_producer_performance_evidence(unit: &str) -> &'static str {
-    antecedent::support::direct_unit_performance_evidence(unit).as_str()
-}
-
-#[cfg(test)]
-mod direct_producer_status_tests {
-    use super::direct_producer_statuses;
-
-    #[test]
-    fn a_direct_support_row_requires_both_explicit_candidate_and_supported() {
-        let raw = r#"{"direct":[
-            {"id":"approved","candidate":true,"status":"supported","missing_evidence":[]},
-            {"id":"missing","status":"supported","missing_evidence":[]},
-            {"id":"false","candidate":false,"status":"supported","missing_evidence":[]},
-            {"id":"owed","candidate":true,"status":"not_supported","missing_evidence":["receipt"]}
-        ]}"#;
-        let rows = direct_producer_statuses(raw).unwrap();
-        assert_eq!(rows["approved"], ("supported", vec![]));
-        assert_eq!(rows["missing"], ("not_supported", vec!["missing".into()]));
-        assert_eq!(rows["false"], ("not_supported", vec!["false".into()]));
-        assert_eq!(rows["owed"], ("not_supported", vec!["receipt".into()]));
-        assert!(direct_producer_statuses(&raw.replace("owed", "approved")).is_none());
-        assert!(direct_producer_statuses(&raw.replace("not_supported", "unvalidated")).is_none());
-    }
-}
-
 #[pyfunction]
 fn default_user_threads() -> u32 {
     antecedent::execution::default_user_threads()
@@ -2030,8 +1949,7 @@ fn default_user_threads() -> u32 {
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(build_flavor, m)?)?;
-    m.add_function(wrap_pyfunction!(direct_producer_evidence, m)?)?;
-    m.add_function(wrap_pyfunction!(direct_producer_performance_evidence, m)?)?;
+    direct_publication::register(m)?;
     data_diagnostics_api::register(m)?;
     data_snapshot::register(m)?;
     execution_api::register(m)?;

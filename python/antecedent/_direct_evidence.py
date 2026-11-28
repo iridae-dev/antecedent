@@ -2,27 +2,23 @@
 
 from __future__ import annotations
 
-import json
-import os
 from collections.abc import Callable
-from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
 from functools import wraps
-from pathlib import Path
 from typing import Any, Literal, ParamSpec, TypeVar, cast
 
 from . import _native
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
-_observed: ContextVar[list[object] | None] = ContextVar("direct_publications", default=None)
 
 
 @dataclass(frozen=True, slots=True)
 class DirectEvidence:
     """The exact direct producer and the standing of its result."""
 
-    unit_id: str
+    #: Concrete Rust product that returned, when the running wheel recorded one.
+    unit_id: str | None
     support_status: str
     calibration_state: str
     missing_evidence: tuple[str, ...]
@@ -37,46 +33,43 @@ def producer(
     *,
     native: tuple[str, ...],
     calibration_reason: str,
-    known_truth: tuple[str, str] | None = None,
-    fixtures: tuple[str, ...] = (),
-    performance: tuple[str, str] | None = None,
 ) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
-    """Bind one direct result factory to the unit derived from its own location."""
+    """Display the concrete Rust product returned by a deprecated utility."""
 
     def bind(factory: Callable[_P, _R]) -> Callable[_P, _R]:
-        module = factory.__module__.removeprefix("antecedent.")
-        path = ".".join(segment.lstrip("_").lower() for segment in factory.__qualname__.split("."))
-        unit = f"direct.{module}.{path}"
-        missing = ("::".join(known_truth),) if known_truth else ("independent_known_truth",)
-
         @wraps(factory)
         def execute(*args: _P.args, **kwargs: _P.kwargs) -> _R:
-            result = factory(*args, **kwargs)
-            # Wheels without a direct snapshot can still return the result with evidence owed.
-            lookup = getattr(_native, "direct_producer_evidence", None)
-            row = lookup(unit) if lookup is not None else None
-            status, calibration, owed = (
-                ("not_supported", calibration_reason, missing) if row is None else row
-            )
-            performance_lookup = getattr(_native, "direct_producer_performance_evidence", None)
-            performance_state = (
-                performance_lookup(unit)
-                if performance_lookup is not None
-                else ("owed" if performance is not None else "not_applicable")
-            )
-            evidence = DirectEvidence(
-                unit, status, calibration, tuple(owed), native, performance_state
-            )
+            capture = getattr(_native, "capture_direct_publication", None)
+            if capture is None:
+                result, receipt = factory(*args, **kwargs), None
+            else:
+                result, receipt = capture(factory, args, kwargs)
+            if receipt is not None and (receipt[0],) == native:
+                _, unit, supported, calibration, performance, missing = receipt
+                evidence = DirectEvidence(
+                    unit,
+                    "supported" if supported else "not_supported",
+                    calibration,
+                    tuple(missing),
+                    native,
+                    performance,
+                )
+            else:
+                evidence = DirectEvidence(
+                    None,
+                    "not_supported",
+                    calibration_reason,
+                    ("independent_known_truth",),
+                    native,
+                    "owed",
+                )
             fields: dict[str, object] = {"direct_evidence": evidence}
-            if status == "supported":
-                fields["support_status"] = status
-            published = cast(_R, replace(cast(Any, result), **fields))
-            if (observed := _observed.get()) is not None:
-                observed.append(published)
-            if trace := os.environ.get("ANTECEDENT_DIRECT_EVIDENCE_TRACE"):
-                with Path(trace).open("a", encoding="utf-8") as output:
-                    output.write(json.dumps({"unit": unit, "native": native}) + "\n")
-            return published
+            if (
+                evidence.support_status == "supported"
+                or getattr(result, "support_status", None) == "supported"
+            ):
+                fields["support_status"] = evidence.support_status
+            return cast(_R, replace(cast(Any, result), **fields))
 
         return execute
 

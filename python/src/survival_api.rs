@@ -352,6 +352,9 @@ fn randomized_survival_ipcw(
         summary.minimum_event_risk_set_by_arm[1],
         kernel_minimum_g,
     ))
+    .inspect(|_| {
+        crate::direct_publication::publish(antecedent::support::RawNativeProduct::SurvivalIpcw)
+    })
 }
 
 /// IPCW Aalen-Johansen cumulative incidence with caller-supplied censoring survival.
@@ -469,6 +472,11 @@ fn randomized_cumulative_incidence_ipcw(
         summary.minimum_event_risk_set_by_arm[1],
         kernel_minimum_g,
     ))
+    .inspect(|_| {
+        crate::direct_publication::publish(
+            antecedent::support::RawNativeProduct::CumulativeIncidenceIpcw,
+        )
+    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

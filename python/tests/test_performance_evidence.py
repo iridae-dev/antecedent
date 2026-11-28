@@ -49,29 +49,72 @@ def test_point_evidence_stays_separate_from_interval_and_support(monkeypatch) ->
     @producer(
         native=("example",),
         calibration_reason="no_interval_reported",
-        performance=("example", "fixture"),
     )
     def estimate() -> Point:
         return Point()
 
-    monkeypatch.setattr(
-        _native,
-        "direct_producer_evidence",
-        lambda unit: ("not_supported", "no_interval_reported", ["known_truth"]),
-        raising=False,
-    )
-    monkeypatch.setattr(
-        _native, "direct_producer_performance_evidence", lambda unit: "current", raising=False
-    )
+    def capture(factory, args, kwargs):
+        return factory(*args, **kwargs), (
+            "example",
+            "raw_native.example",
+            False,
+            "no_interval_reported",
+            "owed",
+            ["known_truth"],
+        )
+
+    monkeypatch.setattr(_native, "capture_direct_publication", capture, raising=False)
     result = estimate()
     assert result.direct_evidence is not None
+    assert result.direct_evidence.unit_id == "raw_native.example"
     assert result.direct_evidence.calibration_state == "no_interval_reported"
-    assert result.direct_evidence.performance_evidence == "current"
+    assert result.direct_evidence.performance_evidence == "owed"
     assert result.direct_evidence.missing_evidence == ("known_truth",)
     assert result.support_status == "unsupported_point_utility"
 
-    monkeypatch.delattr(_native, "direct_producer_performance_evidence")
+    def capture_attested(factory, args, kwargs):
+        return factory(*args, **kwargs), (
+            "example",
+            "raw_native.example",
+            True,
+            "no_interval_reported",
+            "current",
+            [],
+        )
+
+    monkeypatch.setattr(_native, "capture_direct_publication", capture_attested)
+    measured = estimate()
+    assert measured.direct_evidence is not None
+    assert measured.direct_evidence.performance_evidence == "current"
+    assert measured.direct_evidence.calibration_state == "no_interval_reported"
+    assert measured.support_status == "supported"
+
+    def capture_sibling(factory, args, kwargs):
+        return factory(*args, **kwargs), (
+            "sibling",
+            "raw_native.sibling",
+            True,
+            "calibrated",
+            "current",
+            [],
+        )
+
+    monkeypatch.setattr(_native, "capture_direct_publication", capture_sibling)
+    mismatch = estimate()
+    assert mismatch.direct_evidence is not None
+    assert mismatch.direct_evidence.unit_id is None
+    assert mismatch.direct_evidence.performance_evidence == "owed"
+    assert mismatch.support_status == "unsupported_point_utility"
+
+    monkeypatch.delattr(_native, "capture_direct_publication")
+    monkeypatch.setattr(
+        _native,
+        "direct_producer_evidence",
+        lambda _: ("supported", "calibrated", []),
+        raising=False,
+    )
     legacy = estimate()
     assert legacy.direct_evidence is not None
+    assert legacy.direct_evidence.unit_id is None
     assert legacy.direct_evidence.performance_evidence == "owed"
-    assert legacy == result
+    assert legacy == mismatch

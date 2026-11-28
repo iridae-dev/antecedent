@@ -145,6 +145,9 @@ fn evaluate_longitudinal_regime_value(
         summary.matched_observed_fraction,
         summary.maximum_weight,
     ))
+    .inspect(|_| {
+        crate::direct_publication::publish(antecedent::support::RawNativeProduct::RegimeValue)
+    })
 }
 
 /// Plug-in sequential g-formula value for caller-supplied conditional rewards.
@@ -220,6 +223,11 @@ fn evaluate_sequential_gformula(
         summary.minimum_action_probability,
         summary.minimum_censoring_probability,
     ))
+    .inspect(|_| {
+        crate::direct_publication::publish(
+            antecedent::support::RawNativeProduct::SequentialGFormula,
+        )
+    })
 }
 
 /// Sequentially augmented regime value from caller-supplied cross-fitted Q predictions.
@@ -327,6 +335,9 @@ fn evaluate_sequential_doubly_robust(
         summary.minimum_action_probability,
         summary.minimum_censoring_probability,
     ))
+    .inspect(|_| {
+        crate::direct_publication::publish(antecedent::support::RawNativeProduct::SequentialDr)
+    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

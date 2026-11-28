@@ -151,7 +151,9 @@ fn estimate_cuped_effect(
         )
         .map_err(crate::value_err)
     })?;
-    Ok((fit.effect, fit.beta, fit.standard_error))
+    Ok((fit.effect, fit.beta, fit.standard_error)).inspect(|_| {
+        crate::direct_publication::publish(antecedent::support::RawNativeProduct::Cuped)
+    })
 }
 
 /// Stratified complete-randomization effect with a conservative variance bound.
@@ -200,7 +202,11 @@ fn exact_randomization_test(
         )
         .map_err(crate::value_err)
     })?;
-    Ok((fit.observed, fit.p_value, fit.allocations))
+    Ok((fit.observed, fit.p_value, fit.allocations)).inspect(|_| {
+        crate::direct_publication::publish(
+            antecedent::support::RawNativeProduct::ExactBernoulliTest,
+        )
+    })
 }
 
 /// Horvitz--Thompson switchback ITT with independent-sequence sandwich variance.
@@ -234,7 +240,9 @@ fn estimate_switchback_effect(
     ))?;
     let minimum_probability =
         p.iter().copied().map(|pi| pi.min(1.0 - pi)).fold(f64::INFINITY, f64::min);
-    Ok((fit.effect, fit.variance.sqrt(), minimum_probability, fit.sequences))
+    Ok((fit.effect, fit.variance.sqrt(), minimum_probability, fit.sequences)).inspect(|_| {
+        crate::direct_publication::publish(antecedent::support::RawNativeProduct::Switchback)
+    })
 }
 
 /// OLS ANCOVA treatment coefficient with an HC0 independent-row sandwich SE.
@@ -261,6 +269,9 @@ fn estimate_ancova_effect(
             .map_err(crate::value_err)
     })?;
     Ok((fit.effect, fit.hc0_variance.sqrt(), fit.covariate_coefficients, fit.treated, fit.control))
+        .inspect(|_| {
+            crate::direct_publication::publish(antecedent::support::RawNativeProduct::Ancova)
+        })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

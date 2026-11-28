@@ -1518,6 +1518,11 @@ fn estimate_network_interference(
             minimum_exposure_probability: result.minimum_exposure_probability,
         })
     })
+    .inspect(|_| {
+        crate::direct_publication::publish(
+            antecedent::support::RawNativeProduct::NetworkInterference,
+        )
+    })
 }
 
 fn probability_method(method: antecedent::inference::ExposureProbabilityMethod) -> String {

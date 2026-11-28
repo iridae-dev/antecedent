@@ -384,6 +384,9 @@ fn evaluate_binary_policy_doubly_robust(
         propensity_min,
         propensity_max,
     ))
+    .inspect(|_| {
+        crate::direct_publication::publish(antecedent::support::RawNativeProduct::BinaryPolicyDr)
+    })
 }
 
 /// Held-out multi-action policy value under known randomized action probabilities.

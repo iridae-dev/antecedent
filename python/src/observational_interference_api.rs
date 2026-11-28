@@ -100,6 +100,11 @@ fn estimate_observational_network_exposure(
         result.maximum_exposure_probability,
         result.clusters,
     ))
+    .inspect(|_| {
+        crate::direct_publication::publish(
+            antecedent::support::RawNativeProduct::ObservationalExposure,
+        )
+    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

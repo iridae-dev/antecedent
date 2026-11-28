@@ -320,6 +320,30 @@ impl From<&antecedent::QuasiRolloutEstimate> for QuasiRolloutSection {
     }
 }
 
+/// Native row selection for the binary studies in a categorical DiD display.
+#[pyclass(name = "_DidLevelPairs", frozen)]
+struct DidLevelPairs(antecedent::estimate::four_cell_did::CategoricalDidGroups);
+
+#[pymethods]
+impl DidLevelPairs {
+    fn pair(&self, level: usize) -> PyResult<(Vec<usize>, Vec<bool>)> {
+        let pair =
+            self.0.pair(level).ok_or_else(|| crate::value_err("invalid DiD contrast level"))?;
+        Ok((pair.rows, pair.treated))
+    }
+}
+
+#[pyfunction]
+fn categorical_did_groups(
+    groups: Vec<usize>,
+    levels: usize,
+    reference: usize,
+) -> PyResult<DidLevelPairs> {
+    antecedent::estimate::four_cell_did::CategoricalDidGroups::new(&groups, levels, reference)
+        .map(DidLevelPairs)
+        .map_err(crate::value_err)
+}
+
 /// Repeated-cross-section 2x2 difference in differences, without interval claims.
 #[pyfunction]
 fn difference_in_differences(
@@ -336,7 +360,11 @@ fn difference_in_differences(
     for ((&value, treated), post) in values.iter().zip(treated).zip(post) {
         cells.observe(value, treated, post).map_err(crate::value_err)?;
     }
-    Ok(cells.finish().map_err(crate::value_err)?.effect)
+    Ok(cells.finish().map_err(crate::value_err)?.effect).inspect(|_| {
+        crate::direct_publication::publish(
+            antecedent::support::RawNativeProduct::DifferenceInDifferences,
+        )
+    })
 }
 
 /// Staggered-adoption group-time ATT against never-treated units. Requires a
@@ -375,6 +403,9 @@ fn group_time_att(
             )
         })
         .collect())
+    .inspect(|_| {
+        crate::direct_publication::publish(antecedent::support::RawNativeProduct::GroupTimeAtt)
+    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
@@ -385,6 +416,7 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<DesignEffectSection>()?;
     module.add_class::<QuasiRolloutSection>()?;
     module.add_function(wrap_pyfunction!(difference_in_differences, module)?)?;
+    module.add_function(wrap_pyfunction!(categorical_did_groups, module)?)?;
     module.add_function(wrap_pyfunction!(group_time_att, module)?)?;
     Ok(())
 }
