@@ -1,8 +1,9 @@
 """Regressions for exact Rust compiler publication boundaries in the census."""
 
+from pathlib import Path
 import unittest
 
-from rust_execution_audit import _forward, _gated_output
+from rust_execution_audit import _forward, _gated_output, _supplied_output
 
 
 class ForwardedValueTests(unittest.TestCase):
@@ -81,6 +82,17 @@ class GatePublicationTests(unittest.TestCase):
         ):
             with self.subTest(declaration=declaration):
                 self.assertIsNone(_gated_output(body, self.parent + " " + declaration, self.owner))
+
+    def test_supplied_terminal_publishes_the_same_success_through_its_generated_gate(self):
+        root = Path(__file__).resolve().parents[1]
+        source = "use crate::analysis::supplied_terminal::{TerminalSpec, compiled_terminal};"
+        body = "let (scoped, publication) = self.enter(ctx)?; publication.finish(compute(&scoped))"
+        actual = source + " compiled_terminal! { OutputMode { input: Input } }"
+        self.assertIsNotNone(_supplied_output(root, body, actual, self.owner))
+        self.assertIsNone(_supplied_output(root, body, source, self.owner))
+        self.assertIsNone(_supplied_output(root, body, actual + " macro_rules! compiled_terminal", self.owner))
+        self.assertIsNone(_supplied_output(root, body.replace("publication.finish(", "other.finish("),
+                                           actual, self.owner))
 
 
 if __name__ == "__main__":

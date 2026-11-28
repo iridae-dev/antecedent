@@ -1280,8 +1280,9 @@ impl<A, O> CompiledFiniteActionDecision<A, O> {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<DecisionEvaluation, TerminalError<DesignError>> {
-        let _scoped = crate::analysis::supplied_terminal::enter(ctx, self)?;
-        evaluate_decision(&self.problem, &self.outcomes).map_err(TerminalError::Kernel)
+        let (_scoped, publication) = crate::analysis::supplied_terminal::enter(ctx, self)?;
+        publication
+            .finish(evaluate_decision(&self.problem, &self.outcomes).map_err(TerminalError::Kernel))
     }
 }
 

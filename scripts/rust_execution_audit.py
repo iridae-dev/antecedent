@@ -95,13 +95,6 @@ def _gated_output(body: str, source: str, owner: str) -> str | None:
         return None
     binding = matches[0]
     preceding = body[:binding.start()]
-    replaced_context = re.search(r"\blet\b[^=;]*\bctx\b[^=;]*=|\bctx\s*=(?!=)", body)
-    successful_early_exit = re.search(r"\breturn\b(?!\s+Err\s*\()", body)
-    if (_top_level_semicolons(preceding) is None or
-            replaced_context or successful_early_exit):
-        return None
-    if re.search(r"\breturn\b", body) and re.search(r"\b(?:fn|let|as|static|const)\s+Err\b", source):
-        return None
     if field := binding["field"]:
         if not _handle_field(source, owner, field):
             return None
@@ -120,6 +113,17 @@ def _gated_output(body: str, source: str, owner: str) -> str | None:
             )
             if len(names) != 1 or not declared or _top_level_semicolons(preceding[:declared.start()]) is None:
                 return None
+    return _finish_gated_output(body, source, binding)
+
+
+def _finish_gated_output(body: str, source: str, binding: re.Match) -> str | None:
+    replaced_context = re.search(r"\blet\b[^=;]*\bctx\b[^=;]*=|\bctx\s*=(?!=)", body)
+    successful_early_exit = re.search(r"\breturn\b(?!\s+Err\s*\()", body)
+    if (_top_level_semicolons(body[:binding.start()]) is None or
+            replaced_context or successful_early_exit):
+        return None
+    if re.search(r"\breturn\b", body) and re.search(r"\b(?:fn|let|as|static|const)\s+Err\b", source):
+        return None
     semicolons = _top_level_semicolons(body)
     if semicolons is None:
         return None
@@ -140,6 +144,59 @@ def _gated_output(body: str, source: str, owner: str) -> str | None:
             or not _closed_call(re.sub(r"\s+", "", body[start:]), handle + ".finish")):
         return None
     return "The gated compiler handle publishes the returned result through finish"
+
+
+_SUPPLIED_TERMINAL = "crates/antecedent/src/analysis/supplied_terminal.rs"
+
+
+def _supplied_gate(root: Path) -> tuple[bool, bool]:
+    path = root / _SUPPLIED_TERMINAL
+    if not path.is_file():
+        return False, False
+    source = _rust_source.lex(path.read_text(encoding="utf-8")).kept_skeleton
+    # Confirm the shared helper enters the handle's own dispatch before passing
+    # its gate, and that the generated inherent method delegates directly to it.
+    gate_import = r"\buse\s+crate::analysis::program_handle::\{[^}]*\bgate_program\b"
+    direct = bool(re.search(gate_import, source)) and len(re.findall(r"\bfn\s+enter\s*<", source)) == 1 and bool(re.search(
+        r"\bfn\s+enter\s*<[^{}]+\{\s*"
+        r"let\s+scoped\s*=\s*ctx\.enter_lowered_dispatch\(handle\.lowered\(\)\.identity\(\)\);"
+        r"\s*let\s+publication\s*=\s*gate_program\(&scoped,\s*handle\)\.map_err\(CausalError::from\)\?;"
+        r"\s*Ok\(\(scoped,\s*publication\)\)\s*\}",
+        source,
+    ))
+    generated = direct and bool(re.search(
+        r"\bmacro_rules!\s+compiled_terminal\b[\s\S]+?"
+        r"\bimpl\s+crate::analysis::program_handle::CompiledProgramHandle\s+for\s+\$name\s*\{"
+        r"\s*fn\s+program\([^{}]+\{\s*&self\.lowered\s*\}\s*\}"
+        r"\s*impl\s+\$name\s*\{"
+        r"[\s\S]+?\bfn\s+enter\([^{}]+\{\s*crate::analysis::supplied_terminal::enter\(ctx,\s*self\)\s*\}",
+        source,
+    ))
+    return direct, generated
+
+
+def _supplied_output(root: Path, body: str, source: str, owner: str) -> str | None:
+    matches = list(re.finditer(
+        r"\blet\s+\(\s*\w+\s*,\s*(?P<handle>\w+)\s*,?\s*\)\s*=\s*(?:"
+        r"(?P<direct>crate::analysis::supplied_terminal::enter\s*\(\s*ctx\s*,\s*self\s*,?\s*\))"
+        r"|self\.enter\s*\(\s*ctx\s*,?\s*\))", body))
+    if len(matches) != 1:
+        return None
+    binding = matches[0]
+    if not (witness := _finish_gated_output(body, source, binding)):
+        return None
+    direct, generated = _supplied_gate(root)
+    if binding["direct"]:
+        return witness if direct else None
+    if not generated:
+        return None
+    leaf = re.escape(owner.partition("<")[0].rsplit("::", 1)[-1])
+    imports = r"\buse\s+crate::analysis::supplied_terminal::(?:\{[^}]*\bcompiled_terminal\b|compiled_terminal\b)"
+    invocation = rf"\bcompiled_terminal!\s*\{{\s*(?:#\[[^\]]*\]\s*)*{leaf}\s*\{{"
+    shadow = r"\bmacro_rules!\s+compiled_terminal\b"
+    if re.search(imports, source) and re.search(invocation, source) and not re.search(shadow, source):
+        return witness
+    return None
 
 
 def _forward(body: str) -> str | None:
@@ -165,6 +222,7 @@ def _forward(body: str) -> str | None:
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_consumers import classify_consumer
     from rust_execution_joint_panel import classify_joint_panel
+    from rust_execution_kernel_artifacts import classify_kernel_artifact
 
     if not functions:
         return {}
@@ -195,10 +253,15 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             if panel is not None:
                 found[key] = panel
                 continue
+        if kernel := classify_kernel_artifact(root, index, fn, definition, body):
+            found[key] = kernel
+            continue
         witness = classify_consumer(body, fn.params, fn.ret)
         disposition = "consumer"
         if not witness:
-            witness = _gated_output(body, source_text(definition.source), fn.impl_owner or "")
+            syntax = source_text(definition.source)
+            owner = fn.impl_owner or ""
+            witness = _gated_output(body, syntax, owner) or _supplied_output(root, body, syntax, owner)
             disposition = "computed"
         if witness:
             found[key] = dict(source=definition.source, witness=witness, disposition=disposition)

@@ -399,13 +399,6 @@ fn transport_refusal(refusal: &NotSupported) -> TransportError {
     TransportError::Refused { code: refusal.code(), message: unit_refusal_message(refusal) }
 }
 
-fn gate<I>(
-    program: &KernelProgram<I>,
-    ctx: &ExecutionContext,
-) -> Result<super::ProgramPublication, NotSupported> {
-    program.gate(ctx)
-}
-
 impl Study {
     /// Compile the composition of external Gaussian coefficient priors with a baseline (the
     /// inputs of `compose_external_priors`) under the `ExternalPriorComposition` route.
@@ -553,7 +546,7 @@ impl CompiledExternalPriorComposition {
     /// The support refusal (`not_supported`) in a release build when the
     /// unit is not supported, and the refusals of the composition.
     pub fn compose(&self, ctx: &ExecutionContext) -> Result<ComposedPrior, ProbError> {
-        let publication = gate(&self.program, ctx).map_err(|refusal| prob_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(compose_external_priors(&input.sources, &input.baseline))
     }
@@ -578,7 +571,7 @@ impl CompiledBetaPowerPriorComposition {
     ///
     /// As [`CompiledExternalPriorComposition::compose`].
     pub fn compose(&self, ctx: &ExecutionContext) -> Result<BetaHyperparameters, ProbError> {
-        let publication = gate(&self.program, ctx).map_err(|refusal| prob_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(compose_beta_power_priors(input.base, &input.sources))
     }
@@ -603,7 +596,7 @@ impl CompiledGammaPowerPriorComposition {
     ///
     /// As [`CompiledExternalPriorComposition::compose`].
     pub fn compose(&self, ctx: &ExecutionContext) -> Result<GammaHyperparameters, ProbError> {
-        let publication = gate(&self.program, ctx).map_err(|refusal| prob_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(compose_gamma_power_priors(input.base, &input.sources))
     }
@@ -636,8 +629,7 @@ impl CompiledPriorTagTransport {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<(Vec<ExternalPriorSource>, Vec<TransportOutcome>), TransportError> {
-        let publication =
-            gate(&self.program, ctx).map_err(|refusal| transport_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| transport_refusal(&refusal))?;
         let input = self.program.input();
         let populations = input.context.populations();
         publication.finish(apply_transport(&input.sources, &input.context.view(&populations)))
@@ -654,7 +646,7 @@ impl CompiledPriorTagTransport {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<(ComposedPrior, Vec<TransportOutcome>), ProbError> {
-        let publication = gate(&self.program, ctx).map_err(|refusal| prob_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
         let populations = input.context.populations();
         publication.finish(compose_with_transport(
@@ -695,7 +687,7 @@ impl CompiledPriorWeightedTargetTransport {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<(Vec<ExternalPriorSource>, TargetOverlap), ProbError> {
-        let publication = gate(&self.program, ctx).map_err(|refusal| prob_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(apply_weighted_target_transport(
             &input.sources,
@@ -715,7 +707,7 @@ impl CompiledPriorWeightedTargetTransport {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<(ComposedPrior, TargetOverlap), ProbError> {
-        let publication = gate(&self.program, ctx).map_err(|refusal| prob_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| prob_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(compose_with_weighted_target_transport(
             &input.sources,
@@ -753,8 +745,7 @@ impl CompiledKernelBandwidthSensitivity {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<Vec<BandwidthSensitivityRow>, TransportError> {
-        let publication =
-            gate(&self.program, ctx).map_err(|refusal| transport_refusal(&refusal))?;
+        let publication = self.program.gate(ctx).map_err(|refusal| transport_refusal(&refusal))?;
         let input = self.program.input();
         publication.finish(kernel_bandwidth_sensitivity(
             input.family,
