@@ -36,7 +36,8 @@ use super::propagation_chain_decision::{
     consume_chain_decision,
 };
 use super::{PreparedStudy, Study};
-use crate::analysis::cyclic::{CyclicPreparedState, gate_decision};
+use crate::analysis::cyclic::CyclicPreparedState;
+use crate::analysis::program_handle::gate_program;
 use crate::planner::PlanView;
 use crate::planner::lowered::{
     CarrierDemand, ClaimDemand, Composition, DecisionProgram, EvidenceRole, EvidenceSourceRef,
@@ -70,7 +71,7 @@ pub struct CyclicDecisionOutput {
 pub enum CyclicActionDecisionError {
     /// World, quantity or paired-row semantics are unsupported.
     ///
-    /// A support-gate refusal of the route's unit (`gate_decision`) carries
+    /// A support-gate refusal of the route's unit (`gate_program`) carries
     /// the gate's `reason=not_supported: …` message here and keeps that class: it displays
     /// and reports the `cyclic_decision.not_supported` detail and the `not_supported` code.
     #[error("{}: {}", crate::analysis::cyclic::decision_detail(.0), .0)]
@@ -316,7 +317,7 @@ fn compile_cyclic_action_world_decision_encoded(
         .finish(),
     );
     let plan = CompiledCyclicActionDecision { source, outputs, contract, lowered };
-    let _admission = gate_decision(ctx, &plan)
+    let _admission = gate_program(ctx, &plan)
         .map_err(|refusal| CyclicActionDecisionError::Invalid(refusal.message()))?;
     Ok(plan)
 }
@@ -409,7 +410,7 @@ impl CompiledCyclicActionDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CyclicActionDecisionResult, CyclicActionDecisionError> {
-        let publication = gate_decision(ctx, self)
+        let publication = gate_program(ctx, self)
             .map_err(|refusal| CyclicActionDecisionError::Invalid(refusal.message()))?;
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let cyclic = self.source.estimate(&scoped)?;
@@ -736,7 +737,7 @@ mod tests {
         use crate::analysis::cyclic_posterior_action_decision::CyclicPosteriorDecisionError;
         use crate::analysis::cyclic_target_feedback_decision::CyclicTargetFeedbackError;
         use antecedent_core::reason_details::{cyclic_component, cyclic_decision};
-        // The refusal `gate_decision` returns in a release build for an unsupported unit.
+        // The refusal `gate_program` returns in a release build for an unsupported unit.
         let refusal = antecedent_core::support_gate::require_supported_unscoped(
             "CyclicActionWorldDecision",
             &["unit_evidence"],

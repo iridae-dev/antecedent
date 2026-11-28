@@ -8,7 +8,7 @@ use std::sync::Arc;
 use crate::analysis::lowering::cyclic::{
     lower_cyclic_family_with_contract, lower_cyclic_system_with_contract,
 };
-use crate::analysis::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
+use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};
 use crate::analysis::{PreparedStudy, Study};
 use crate::planner::lowered::LoweredProgram;
 use antecedent_core::{ContractIdentities, ExecutionContext, NotSupported, SemanticDigest};
@@ -53,24 +53,8 @@ impl CompiledProgramHandle for CyclicFamilyPreparedState {
     }
 }
 
-/// The support gate of a compiled cyclic decision route.
-///
-/// # Errors
-///
-/// [`NotSupported`] in a release build when the route's unit is not
-/// supported or not bound.
-pub(crate) fn gate_decision<H>(
-    ctx: &ExecutionContext,
-    handle: &H,
-) -> Result<ProgramPublication, NotSupported>
-where
-    H: CompiledProgramHandle + ?Sized,
-{
-    gate_program(ctx, handle)
-}
-
 /// Whether the `Invalid` payload of a cyclic decision error is the wire message of a
-/// [`gate_decision`] refusal (`reason=not_supported: …`, [`NotSupported::message`]) rather than
+/// [`gate_program`] refusal (`reason=not_supported: …`, [`NotSupported::message`]) rather than
 /// an invalid declaration. The payload keeps the refusal's `not_supported` class: the error's
 /// `detail`, `reason_code` and display read it from here.
 fn is_gate_refusal(message: &str) -> bool {

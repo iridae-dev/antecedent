@@ -23,8 +23,9 @@ use antecedent_model::nonlinear_equilibrium::{
 };
 
 use super::{PreparedStudy, Study};
-use crate::analysis::cyclic::{CyclicPreparedState, gate_decision};
+use crate::analysis::cyclic::CyclicPreparedState;
 use crate::analysis::program_handle::CompiledProgramHandle as _;
+use crate::analysis::program_handle::gate_program;
 use crate::planner::PlanView;
 use crate::planner::lowered::{
     EvidenceRole, EvidenceSourceRef, FunctionalKind, IdentificationLayer, LoweredProgram,
@@ -882,7 +883,7 @@ pub enum JointComponentPosteriorError {
     Io(#[from] antecedent_io::IoError),
     /// An unsupported or inconsistent binding was supplied.
     ///
-    /// A support-gate refusal of the route's unit (`gate_decision`) carries
+    /// A support-gate refusal of the route's unit (`gate_program`) carries
     /// the gate's `reason=not_supported: …` message here and keeps that class: it displays
     /// and reports the `cyclic_component.not_supported` detail and the `not_supported` code.
     #[error("{}: {}", crate::analysis::cyclic::component_detail(.0), .0)]
@@ -1119,7 +1120,7 @@ fn compile_joint_component_posterior_decision_encoded(
         posterior,
         lowered,
     };
-    let _admission = gate_decision(ctx, &plan)
+    let _admission = gate_program(ctx, &plan)
         .map_err(|refusal| JointComponentPosteriorError::Invalid(refusal.message()))?;
     Ok(plan)
 }
@@ -1154,7 +1155,7 @@ impl CompiledJointComponentPosteriorDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
-        let publication = gate_decision(ctx, self)
+        let publication = gate_program(ctx, self)
             .map_err(|refusal| JointComponentPosteriorError::Invalid(refusal.message()))?;
         // The child compiles its fitted chain, which a lowered dispatch refuses as reentry, so
         // it runs under the caller's context.
@@ -1636,7 +1637,7 @@ fn compile_joint_vector_component_posterior_decision_encoded(
         posterior,
         lowered,
     };
-    let _admission = gate_decision(ctx, &plan)
+    let _admission = gate_program(ctx, &plan)
         .map_err(|refusal| JointComponentPosteriorError::Invalid(refusal.message()))?;
     Ok(plan)
 }
@@ -1671,7 +1672,7 @@ impl CompiledJointVectorComponentPosteriorDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<JointComponentPosteriorDecisionResult, JointComponentPosteriorError> {
-        let publication = gate_decision(ctx, self)
+        let publication = gate_program(ctx, self)
             .map_err(|refusal| JointComponentPosteriorError::Invalid(refusal.message()))?;
         let child = self.posterior.execute(ctx)?;
         publication.finish(Ok(JointComponentPosteriorDecisionResult {
@@ -2020,7 +2021,7 @@ impl CompiledBoundedComponentPosteriorDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<BoundedComponentPosteriorDecisionResult, JointComponentPosteriorError> {
-        let publication = gate_decision(ctx, self)
+        let publication = gate_program(ctx, self)
             .map_err(|refusal| JointComponentPosteriorError::Invalid(refusal.message()))?;
         let inner = self.inner.execute(ctx)?;
         let decision = self

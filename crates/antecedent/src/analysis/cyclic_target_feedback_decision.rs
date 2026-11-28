@@ -32,8 +32,7 @@ use super::cyclic_posterior_action_decision::{
 use super::propagation_chain_decision::{
     ChainDecisionResult, compile_action_world_chain_decision, consume_chain_decision,
 };
-use crate::analysis::cyclic::gate_decision;
-use crate::analysis::program_handle::CompiledProgramHandle;
+use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};
 use crate::planner::PlanView;
 use crate::planner::lowered::{
     ClaimDemand, Composition, DesignShape, EvidenceRole, EvidenceSourceRef, FunctionalKind,
@@ -82,7 +81,7 @@ pub struct CyclicTargetFeedbackRequest {
 pub enum CyclicTargetFeedbackError {
     /// The request, target frame or execution state is invalid.
     ///
-    /// A support-gate refusal of the route's unit (`gate_decision`) carries
+    /// A support-gate refusal of the route's unit (`gate_program`) carries
     /// the gate's `reason=not_supported: …` message here and keeps that class: it displays
     /// and reports the `cyclic_decision.not_supported` detail and the `not_supported` code.
     #[error("{}: {}", crate::analysis::cyclic::decision_detail(.0), .0)]
@@ -354,7 +353,7 @@ pub fn compile_cyclic_target_feedback_decision(
         seed: ctx.rng.master_seed(),
         lowered,
     };
-    let _admission = gate_decision(ctx, &plan)
+    let _admission = gate_program(ctx, &plan)
         .map_err(|refusal| CyclicTargetFeedbackError::Invalid(refusal.message()))?;
     Ok(plan)
 }
@@ -391,7 +390,7 @@ impl CompiledCyclicTargetFeedbackDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CyclicTargetFeedbackResult, CyclicTargetFeedbackError> {
-        let publication = gate_decision(ctx, self)
+        let publication = gate_program(ctx, self)
             .map_err(|refusal| CyclicTargetFeedbackError::Invalid(refusal.message()))?;
         if ctx.rng.master_seed() != self.seed {
             return Err(CyclicTargetFeedbackError::Invalid("execution seed changed"));

@@ -757,11 +757,10 @@ impl CompiledKernelBandwidthSensitivity {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, not(feature = "development")))]
 mod tests {
-    use super::{NotSupported, ProbError, TransportError, prob_refusal, transport_refusal};
+    use super::{ProbError, TransportError, prob_refusal, transport_refusal};
 
-    #[cfg(not(feature = "development"))]
     #[test]
     fn a_unit_refusal_keeps_its_not_supported_code_and_detail_on_both_error_types() {
         let refusal = antecedent_core::support_gate::require_supported_unscoped(

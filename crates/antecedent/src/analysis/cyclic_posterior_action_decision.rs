@@ -45,8 +45,7 @@ use super::propagation_chain_decision::{
     ChainDecisionError, ChainDecisionResult, compile_action_world_chain_decision,
     consume_chain_decision,
 };
-use crate::analysis::cyclic::gate_decision;
-use crate::analysis::program_handle::CompiledProgramHandle;
+use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};
 use crate::planner::PlanView;
 use crate::planner::lowered::{
     CarrierDemand, ClaimDemand, Composition, DecisionProgram, DesignShape, EvidenceDecisionProgram,
@@ -96,7 +95,7 @@ pub struct CyclicPosteriorDecisionRequest {
 pub enum CyclicPosteriorDecisionError {
     /// The declared schedule is outside this method's finite support.
     ///
-    /// A support-gate refusal of the route's unit (`gate_decision`) carries
+    /// A support-gate refusal of the route's unit (`gate_program`) carries
     /// the gate's `reason=not_supported: …` message here and keeps that class: it displays
     /// and reports the `cyclic_decision.not_supported` detail and the `not_supported` code.
     #[error("{}: {}", crate::analysis::cyclic::decision_detail(.0), .0)]
@@ -428,7 +427,7 @@ fn compile_cyclic_posterior_action_decision_checked(
         .finish(),
     );
     let plan = CompiledCyclicPosteriorDecision { request, outputs, contract, seed, lowered };
-    let _admission = gate_decision(ctx, &plan)
+    let _admission = gate_program(ctx, &plan)
         .map_err(|refusal| CyclicPosteriorDecisionError::Invalid(refusal.message()))?;
     Ok(plan)
 }
@@ -511,7 +510,7 @@ impl CompiledCyclicPosteriorDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CyclicPosteriorDecisionResult, CyclicPosteriorDecisionError> {
-        let publication = gate_decision(ctx, self)
+        let publication = gate_program(ctx, self)
             .map_err(|refusal| CyclicPosteriorDecisionError::Invalid(refusal.message()))?;
         if ctx.rng.master_seed() != self.seed {
             return Err(CyclicPosteriorDecisionError::Invalid("posterior execution seed changed"));
