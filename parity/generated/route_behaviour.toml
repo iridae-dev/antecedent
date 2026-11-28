@@ -7833,6 +7833,13 @@ routes = [
 ]
 
 [[record]]
+id = "design.fallback_evidence_needs"
+status = "not_supported"
+routes = [
+  { route = "antecedent.Study.analyze_with_fallback.evidence_needs", stage = "identify", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
 id = "design.evidence_plan"
 status = "supported"
 refusals = [
@@ -9514,4 +9521,11 @@ routes = [
   { route = "antecedent.rpcmci_portable.consume_learned_rpcmci", stage = "consume", status = "supported", claim = "none" },
   { route = "antecedent.rpcmci_portable.LearnedRpcmciArtifact.regime_scope", stage = "representation", status = "supported", claim = "none" },
   { route = "antecedent.rpcmci_portable.LearnedRpcmciArtifact.accept_regime", stage = "evaluate", status = "supported", claim = "none" },
+]
+
+[[record]]
+id = "estimate.batch_joint_family"
+status = "not_supported"
+routes = [
+  { route = "antecedent.BatchStudy.joint_family", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "interval" },
 ]
