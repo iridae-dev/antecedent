@@ -1,0 +1,49 @@
+{
+  "scope": "Effect-on-the-treated functionals of enumerated count tables, their posterior-weighted mixture and unidentified mass, the line completions mean and the Gaussian coefficient effect.",
+  "independence_basis": "The generator evaluates the front-door, adjustment and contrast functionals from the declared cell counts in exact rational arithmetic and weights them by hand; it imports no Antecedent code and no statistics package. The shared object is the count tables.",
+  "historical_exposure": "Written for this fixture; the count tables are copied from the cross-world class fixture and the Gaussian coefficient from the cross-world DAG validation fixture, whose own references derive their values independently.",
+  "redistribution": "Repository-authored MIT OR Apache-2.0 generator and deterministic inputs. Python standard library only, in an isolated locked script environment, outside the product and ordinary CI; no upstream source is stored.",
+  "limitations": "The atoms of one posterior are tied to one data table. A CPDAG case is a single noiseless-line atom, so it checks the identified-set mean and carries no lost mass. The Gaussian value is the population effect; the tolerances are declared estimation bands. No uncertainty or calibration.",
+  "sources": [],
+  "artifacts": [
+    {
+      "role": "generator",
+      "path": "conformance/estimate/cross_world_counterfactual_posterior/reference.py",
+      "sha256": "203263ea89ca8236425d3f038620109cf18db81b3d45285bee5c7a9e8014b37d"
+    },
+    {
+      "role": "environment_lock",
+      "path": "conformance/estimate/cross_world_counterfactual_posterior/reference.py.lock",
+      "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
+    },
+    {
+      "role": "assertion_source",
+      "path": "crates/antecedent/tests/cross_world_counterfactual_posterior_truth.rs",
+      "items": [
+        "fn a_validated_pag_counterfactual_posterior_is_refused_with_its_reason",
+        "fn admg",
+        "fn counterfactual",
+        "fn counterfactual_graph_posterior_executes_from_the_retained_plan_without_the_builder",
+        "fn counterfactual_graph_posterior_is_the_weighted_mean_of_the_atoms_closed_forms_under_every_suite",
+        "fn dag_mask",
+        "fn gaussian_table",
+        "fn gp",
+        "fn line_table",
+        "fn next",
+        "fn node",
+        "fn on_large_stack",
+        "fn pin",
+        "fn posteriors",
+        "fn run",
+        "fn sampling",
+        "fn table",
+        "fn uniform",
+        "fn v",
+        "struct Normals",
+        "struct Posterior"
+      ],
+      "sha256": "10d4af5b26311cf44335bb4bfc922f3fd99e7d89e508e41be9250df70898c5e6"
+    }
+  ],
+  "fixture_payload_sha256": "56a086db8f05edaf02cbafc8ac65a3ad5cf7317c9e52d4f9f17a420fd5c91797"
+}

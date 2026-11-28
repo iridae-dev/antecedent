@@ -13,72 +13,7 @@
       "bayesian.posterior_mean_tolerance and bayesian.linear_mean_tolerance (declared estimation bands)"
     ],
     "independence_basis": "The generator evaluates the edge g-formula, front-door, adjustment, unadjusted and covariate-adjusted mediation functionals from the declared cell counts in exact rational arithmetic, solves the Dag atoms' parent regressions by exact normal equations on a crossed design, and weights the atoms by hand; it imports no Antecedent code and no statistics package. The shared object is the count tables.",
-    "historical_exposure": "Written for this fixture; the count tables are copied from the single-graph path-specific, interventional-distribution and mediation fixtures, whose own references derive the observed law by enumerating structural noise cells.",
-    "reference_review": {
-      "scope": "Identified functionals of enumerated count tables, their posterior-weighted mixture, unidentified mass and identified-set hull for path-specific, interventional-distribution and mediation queries over atoms of five graph kinds.",
-      "independence_basis": "The generator evaluates the edge g-formula, front-door, adjustment, unadjusted and covariate-adjusted mediation functionals from the declared cell counts in exact rational arithmetic, solves the Dag atoms' parent regressions by exact normal equations on a crossed design, and weights the atoms by hand; it imports no Antecedent code and no statistics package. The shared object is the count tables.",
-      "historical_exposure": "Written for this fixture; the count tables are copied from the single-graph path-specific, interventional-distribution and mediation fixtures, whose own references derive the observed law by enumerating structural noise cells.",
-      "redistribution": "Repository-authored MIT OR Apache-2.0 generator and deterministic inputs. Python standard library only, in an isolated locked script environment, outside the product and ordinary CI; no upstream source is stored.",
-      "limitations": "The atoms of one posterior are tied to one data table, so atoms that are consistent with the data agree wherever their identifying formulas coincide and the posteriors choose graphs that differ in what they adjust. An ADMG atom cannot hold a bow. The Dag mediation table is a noise-free crossed design. No uncertainty or calibration.",
-      "sources": [],
-      "artifacts": [
-        {
-          "role": "generator",
-          "path": "conformance/estimate/functional_graph_posterior_mixtures/reference.py",
-          "sha256": "bb1155985076a96aa3eaac2871d714711c8224d9c701f5c40b4ef1df7c00e53a"
-        },
-        {
-          "role": "environment_lock",
-          "path": "conformance/estimate/functional_graph_posterior_mixtures/reference.py.lock",
-          "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
-        },
-        {
-          "role": "assertion_source",
-          "path": "crates/antecedent/tests/functional_graph_posterior_mixture_truth.rs",
-          "items": [
-            "const CLASSES",
-            "enum Family",
-            "fn a_bow_atom_cannot_enter_a_graph_posterior",
-            "fn a_posterior_every_atom_of_which_refuses_the_query_is_not_identified",
-            "fn a_refused_atom_is_unidentified_mass_and_is_not_redistributed",
-            "fn assert_mass_and_set",
-            "fn assert_mixed_verdicts",
-            "fn assert_values",
-            "fn atom_kind",
-            "fn builder",
-            "fn columns",
-            "fn component",
-            "fn edges",
-            "fn expand",
-            "fn expected_of",
-            "fn graph_posterior",
-            "fn index_of",
-            "fn inference",
-            "fn interventional_distribution_graph_posterior_executes_from_the_retained_plan_without_the_builder",
-            "fn interventional_distribution_graph_posterior_is_the_weighted_mean_of_the_atoms_identified_laws_under_every_suite",
-            "fn key",
-            "fn mask",
-            "fn mediation_graph_posterior_executes_from_the_retained_plan_without_the_builder",
-            "fn mediation_graph_posterior_is_the_weighted_mean_of_the_atoms_components_under_every_suite",
-            "fn on_large_stack",
-            "fn path_specific_graph_posterior_executes_from_the_retained_plan_without_the_builder",
-            "fn path_specific_graph_posterior_is_the_weighted_mean_of_the_atoms_identified_functionals_under_every_suite",
-            "fn pin",
-            "fn posterior",
-            "fn posteriors",
-            "fn query_for",
-            "fn run_family",
-            "fn run_retained",
-            "fn sampling",
-            "fn weight",
-            "struct Expected",
-            "struct Posterior"
-          ],
-          "sha256": "1668b0f0429c0d4a26919ab15c01aeaf4d1842e583af677d12f8123da0eb30b0"
-        }
-      ],
-      "fixture_payload_sha256": "b94a22ba146fb971c9d08d2375f95397f396c042567fc44049fd6dc673cdcaf8"
-    }
+    "historical_exposure": "Written for this fixture; the count tables are copied from the single-graph path-specific, interventional-distribution and mediation fixtures, whose own references derive the observed law by enumerating structural noise cells."
   },
   "schema_version": 1,
   "case": "functional_graph_posterior_mixtures",
