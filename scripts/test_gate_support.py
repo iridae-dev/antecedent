@@ -64,11 +64,13 @@ class CompilerOwnedCapabilities(unittest.TestCase):
             source = root / "crates/antecedent/src/interval.rs"
             source.parent.mkdir(parents=True)
             source.write_text(
-                'const LIVE: UnitId = UnitId::new("interval.product");\n'
                 'const CLOSED: UnitId = UnitId::new("interval.refusal");\n'
                 'const UNUSED: UnitId = UnitId::new("interval.unused");\n'
                 'fn produce() {\n'
-                ' let public = begin_publication(None, &SupportKey::Unit(LIVE), "point")?;\n'
+                ' let unit = UnitId::new("interval.product");\n'
+                ' let public = match begin_publication(None, &SupportKey::Unit(unit), "point") {\n'
+                '     Ok(public) => public, Err(error) => return Err(error),\n'
+                ' };\n'
                 ' public.finish(Ok(42))\n'
                 '}\n'
                 'fn refuse() {\n'

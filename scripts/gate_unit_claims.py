@@ -225,7 +225,7 @@ def main() -> int:
         for problem in found:
             print(f"FAIL: {problem}", file=sys.stderr)
         return 1
-    print("unit claims: every publisher names a check and a calibration declaration")
+    print("unit claims: compiler publishers declare ownership and evidence obligations")
     return 0
 
 

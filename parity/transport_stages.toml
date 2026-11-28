@@ -10835,6 +10835,22 @@ evidence_test = "python/tests/test_pooled_differential_transport.py"
 evidence_assertion = "test_heterogeneity_widens_and_a_target_sample_narrows_the_interval"
 
 [[routes]]
+route = "antecedent.Study.analyze_with_fallback.evidence_needs"
+graph = "retained_identification_refusal_under_the_declared_graph"
+evidence = "independent_fallback_obligation_and_performance_checks_owed"
+functional = "proof_linked_evidence_obligations_and_checked_candidate_templates"
+guarantee = "fallback_evidence_component_uses_its_own_support_unit"
+limits = "A causal refusal and separately estimated association do not establish the evidence-needs product or a candidate ranking."
+
+[[routes]]
+route = "antecedent.BatchStudy.joint_family"
+graph = "contributing_compiled_claims"
+evidence = "independent_joint_family_evidence_owed"
+functional = "joint_covariance_and_simultaneous_family_inference"
+guarantee = "joint_family_release_withholds_unearned_statistics"
+limits = "A checked member claim does not attest joint covariance, simultaneous intervals, adjusted p-values or posterior families."
+
+[[routes]]
 route = "antecedent.PreparedStudy.retarget.frozen_scores"
 graph = "retained_prepared_score_identification"
 evidence = "independent_scoped_science_and_performance_owed"

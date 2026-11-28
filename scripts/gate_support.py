@@ -919,7 +919,7 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
     """Find static unit owners actually used at a standalone Rust publication boundary."""
     files = []
     constants: dict[str, set[str]] = {}
-    owner = r'(?:(?:\w+::)*UnitId::new\(\s*"([^"]+)"\s*,?\s*\)|([A-Z][A-Z0-9_]*))'
+    owner = r'(?:(?:\w+::)*UnitId::new\(\s*"([^"]+)"\s*,?\s*\)|([A-Za-z_]\w*))'
     for path in (root / "crates/antecedent/src").rglob("*.rs"):
         raw = path.read_text(encoding="utf-8")
         if not ("UnitId" in raw or "begin_publication(" in raw):
@@ -941,7 +941,7 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
                 continue
             body = masked.code[slice(*item.body)]
             for match in re.finditer(
-                r'\blet\s+(\w+)\s*=\s*(?:\w+::)*(?:begin_publication|when_supported)\s*\('
+                r'\blet\s+(\w+)\s*=\s*(?:match\s+)?(?:\w+::)*(?:begin_publication|when_supported)\s*\('
                 r'[^;]*?\bSupportKey::Unit\(\s*' + owner + r'\s*,?\s*\)',
                 body,
             ):
@@ -954,7 +954,12 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
                 if literal:
                     found.add(literal)
                 else:
-                    choices = local.get(constant, constants.get(constant, set()))
+                    declarations = re.findall(
+                        r'\blet\s+' + re.escape(constant) + r'\s*=\s*(?:\w+::)*UnitId::new\(\s*'
+                        r'"([^"]+)"\s*,?\s*\)',
+                        body[:match.start()],
+                    )
+                    choices = set(declarations) or local.get(constant, constants.get(constant, set()))
                     if len(choices) == 1:
                         found.update(choices)
                         continue
@@ -1952,7 +1957,7 @@ def structure_problems() -> list[str]:
 
     claims = gate_unit_claims.unit_claim_problems()
     if not claims:
-        print("unit claims: every publisher names a check and a calibration declaration")
+        print("unit claims: compiler publishers declare ownership and evidence obligations")
     found += [f"unit claims: {p}" for p in claims]
     return found
 
