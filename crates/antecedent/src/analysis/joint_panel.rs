@@ -70,7 +70,7 @@ pub use streamed::{DEFAULT_TILE_DRAWS, JointPanelProjectedLaw};
 mod tests;
 
 use crate::analysis::program_handle::ProgramPublication;
-use crate::planner::lowered::{JointPanelRoute, LoweredProgram};
+use crate::planner::lowered::LoweredProgram;
 use crate::planner::{PlanStage, PlanView};
 use crate::{PreparedStudy, Study};
 use antecedent_core::physical_choice::PhysicalChoice;
@@ -498,34 +498,6 @@ impl PreparedStudy<JointPanelState> {
     pub fn program_identity(&self) -> SemanticDigest {
         self.state.lowered.identity()
     }
-    /// The compiler route of this handle's program: time-varying when the request declares a
-    /// time-varying mechanism, the invariant response otherwise.
-    pub(crate) fn route(&self) -> JointPanelRoute {
-        if self.state.request.temporal.is_some() {
-            JointPanelRoute::TimeVarying
-        } else {
-            JointPanelRoute::Response
-        }
-    }
-    /// Enter the dispatch of this handle's program through `entry`; a public entry then passes
-    /// the release support gate of the handle's route. The engines run with the returned
-    /// context.
-    ///
-    /// # Errors
-    /// `public_builder_reentry` when `ctx` does not admit `entry`, or the `not_supported`
-    /// refusal of a release build.
-    pub(crate) fn enter_dispatch(
-        &self,
-        entry: Entry,
-        ctx: &ExecutionContext,
-    ) -> Result<ExecutionContext, JointPanelError> {
-        let scoped = entry.enter(ctx, &self.state.lowered)?;
-        if entry == Entry::Public {
-            compiled::require_release_support(&scoped, self.route())?;
-        }
-        Ok(scoped)
-    }
-
     /// Enter a publishing execution under this retained route. Nested fits are
     /// owned by the enclosing program and cannot publish a separate witness.
     fn enter_publication(

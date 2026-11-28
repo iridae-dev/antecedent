@@ -1,5 +1,6 @@
 //! Reference decomposition from an authentic compiled joint scientific source.
 // SPDX-License-Identifier: MIT OR Apache-2.0
+use super::super::compiled::Entry;
 use super::{ChangeComponent, JointPanelError, PanelDecomposition};
 use antecedent_core::{
     ExecutionContext, Intervention, ScientificWorldId, SemanticDigest, SequencedIntervention,
@@ -386,10 +387,8 @@ impl super::JointPanelResult {
             projection,
         )
         .map_err(JointPanelError::compile)?;
-        let dispatched = self
-            .prepared()
-            .enter_dispatch(crate::analysis::joint_panel::compiled::Entry::Public, ctx)?;
-        decompose_scientific_reference(&source, bindings, scope, &dispatched)
+        let (scoped, publication) = self.prepared().enter_publication(Entry::Public, ctx)?;
+        publication.finish(decompose_scientific_reference(&source, bindings, scope, &scoped))
     }
 }
 
@@ -1177,6 +1176,17 @@ impl crate::analysis::joint_panel::designs::JointDesignResult {
     /// # Errors
     /// Unsupported scope, missing/bad hybrids, covariance failure, resources or cancellation.
     pub fn decompose_reference_components(
+        &self,
+        bindings: &ReferenceComponentBindings,
+        scope: ScientificConsumptionScope,
+        ctx: &ExecutionContext,
+    ) -> Result<ScientificReferenceDecomposition, JointPanelError> {
+        let (scoped, publication) =
+            Entry::Public.enter_publication(ctx, self.prepared().lowered())?;
+        publication.finish(self.decompose_reference_components_in(bindings, scope, &scoped))
+    }
+
+    fn decompose_reference_components_in(
         &self,
         bindings: &ReferenceComponentBindings,
         scope: ScientificConsumptionScope,

@@ -800,15 +800,6 @@ impl PreparedJointDesign {
             .and_then(|v| v.checked_mul(128))
             .ok_or_else(|| failure("joint-design admission size overflow"))?;
         let lease = native::admitted(ctx, bytes)?;
-        let point = execute_world_recipe(&proof.recipe, &JointDesignInference::Frequentist, ctx)?;
-        if point.estimate().worlds.iter().zip(&proof.worlds).any(|(key, b)| key != &b.key)
-            || point.estimate().worlds.len() != proof.worlds.len()
-        {
-            return Err(failure(
-                "assignment/history program keys do not match exact scientific world bindings",
-            ));
-        }
-        check_cancel(ctx)?;
         let identification = identify_joint_design(&target, &proof, worlds)?;
         let dependency = identity_as(&target, &proof, encoding)?;
         let released_dependency = identity_as(&target, &proof, DesignEncoding::Released)?;
@@ -821,6 +812,18 @@ impl PreparedJointDesign {
             dependency,
             bytes,
         )?);
+        // The initial point law stays private until execute publishes it.
+        let (scoped, _admission) = Entry::Public.enter_publication(ctx, &program)?;
+        let point =
+            execute_world_recipe(&proof.recipe, &JointDesignInference::Frequentist, &scoped)?;
+        if point.estimate().worlds.iter().zip(&proof.worlds).any(|(key, b)| key != &b.key)
+            || point.estimate().worlds.len() != proof.worlds.len()
+        {
+            return Err(failure(
+                "assignment/history program keys do not match exact scientific world bindings",
+            ));
+        }
+        check_cancel(&scoped)?;
         Ok(Self {
             target: Arc::new(target),
             proof: Arc::new(proof),
@@ -1205,7 +1208,7 @@ pub(crate) fn replay_joint_design_execution_as(
     let (wire, _lease) = decode_replay(bytes, ctx, limits)?;
     let target = wire.target.to_domain().map_err(failure)?;
     let prepared = PreparedJointDesign::compile_as(target, wire.proof, ctx, encoding)?;
-    let result = prepared.execute(wire.inference, ctx)?;
+    let result = prepared.execute_entry(Entry::Replay, wire.inference, ctx)?;
     if result.law.as_ref() != &wire.law {
         return Err(failure(
             "frozen joint-design evidence does not reproduce its retained native law",
@@ -1246,7 +1249,7 @@ impl PreparedJointDesign {
                 "joint-design artifact does not match caller-current data, target or design premises",
             ));
         }
-        let result = self.execute(wire.inference, ctx)?;
+        let result = self.execute_entry(Entry::Replay, wire.inference, ctx)?;
         if result.law.as_ref() != &wire.law {
             return Err(failure("joint-design artifact contains nonreproducible evidence"));
         }

@@ -249,7 +249,8 @@ impl PreparedNativeJointDesign {
             .ok()
             .and_then(|n| n.checked_mul(128))
             .ok_or_else(|| failure("native joint-design admission overflow"))?;
-        let native_width = summary(&recipe).targets.len();
+        let identification = summary(&recipe);
+        let native_width = identification.targets.len();
         let quote = quote
             .checked_add(
                 (native_width as u64)
@@ -259,16 +260,17 @@ impl PreparedNativeJointDesign {
             )
             .ok_or_else(|| failure("native joint admission overflow"))?;
         let lease = admitted(ctx, quote)?;
-        let point = recipe
-            .execute_native(&JointDesignInference::Frequentist, ctx)
-            .map_err(|error| super::execution_failure(ctx, error))?;
-        let identification = summary(&recipe);
         let dependency = native_dependency(&recipe)?;
         let program = Arc::new(design_lowering::lower(
             DesignInput::Native { identification: &identification, recipe: &recipe },
             dependency,
             quote,
         )?);
+        // The initial point law stays private until execute publishes it.
+        let (scoped, _admission) = Entry::Public.enter_publication(ctx, &program)?;
+        let point = recipe
+            .execute_native(&JointDesignInference::Frequentist, &scoped)
+            .map_err(|error| super::execution_failure(&scoped, error))?;
         Ok(Self {
             recipe: Arc::new(recipe),
             identification: Arc::new(identification),
@@ -974,7 +976,7 @@ pub fn replay_native_joint_design_execution(
     if prepared.identification.as_ref() != &wire.identification {
         return Err(failure("native joint-design artifact changed the scientific target or proof"));
     }
-    let result = prepared.execute(wire.inference, ctx)?;
+    let result = prepared.execute_entry(Entry::Replay, wire.inference, ctx)?;
     if result.law.as_ref() != &wire.law {
         return Err(failure("native joint-design artifact does not reproduce retained evidence"));
     }
@@ -1008,7 +1010,7 @@ impl PreparedNativeJointDesign {
                 "native joint-design artifact differs from caller-current source, target or identifying premises",
             ));
         }
-        let result = self.execute(wire.inference, ctx)?;
+        let result = self.execute_entry(Entry::Replay, wire.inference, ctx)?;
         if result.law.as_ref() != &wire.law {
             return Err(failure("native joint-design artifact contains nonreproducible evidence"));
         }

@@ -5,7 +5,10 @@ import unittest
 
 from rust_execution_joint_panel import (
     _PANEL,
+    _design_replay,
+    _experiment_scope,
     _panel_gate,
+    _panel_response_scope,
     _public_scope,
     _prepares,
     _stored_panel_output,
@@ -41,6 +44,46 @@ class JointPanelExecutionTest(unittest.TestCase):
         self.assertTrue(_wrapper(ROOT, source, owner, body))
         self.assertFalse(_wrapper(ROOT, source, "PreparedStudy<OtherState>", body))
         self.assertFalse(_wrapper(ROOT, source, owner, body.replace("Entry::Public", "Entry::Child")))
+
+    def test_streamed_output_publishes_the_retargeted_program_and_context(self):
+        source = _PANEL + "/streamed.rs"
+        owner, name = "JointPanelResult", "project_frozen_streamed"
+        body = _typed_item(ROOT, source, name, owner)
+        self.assertTrue(_panel_response_scope(ROOT, owner, name, body))
+        for planted in (
+            body.replace("prepared.enter_publication", "self.program.enter_publication"),
+            body.replace("Entry::Public", "Entry::Replay"),
+            body.replace("let result = scoped", "let result = ctx"),
+            body.replace("let result = scoped", "let scoped = ctx; let result = scoped"),
+        ):
+            self.assertFalse(_panel_response_scope(ROOT, owner, name, planted))
+
+    def test_experiment_ranking_finishes_the_ranked_values(self):
+        source = _PANEL + "/experiment/joint.rs"
+        owner, name = "PanelJointExperimentResult", "rank_next_samples"
+        body = _typed_item(ROOT, source, name, owner)
+        self.assertTrue(_experiment_scope(ROOT, source, owner, name, body))
+        self.assertFalse(_experiment_scope(
+            ROOT, source, owner, name, body.replace("self.conditioned(component)", "self.conditioned(0)"),
+        ))
+        self.assertFalse(_experiment_scope(
+            ROOT, source, owner, name, body.replace("publication.finish", "unrelated.finish"),
+        ))
+
+    def test_design_replay_checks_the_current_handle_and_historical_entry(self):
+        for source, owner in (
+            (_PANEL + "/designs.rs", "PreparedJointDesign"),
+            (_PANEL + "/designs/native.rs", "PreparedNativeJointDesign"),
+        ):
+            name = "consume_current_with_limits"
+            with self.subTest(owner=owner):
+                body = _typed_item(ROOT, source, name, owner)
+                self.assertIsNotNone(_design_replay(ROOT, source, owner, name, body))
+                for planted in (
+                    body.replace("Entry::Replay", "Entry::Public"),
+                    body.replace("!= &wire.law", "== &wire.law"),
+                ):
+                    self.assertIsNone(_design_replay(ROOT, source, owner, name, planted))
 
     def test_prepare_checks_lowering_and_never_fits(self):
         source = _PANEL + ".rs"

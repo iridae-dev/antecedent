@@ -34,8 +34,8 @@ impl JointPanelResult {
         periods: &MechanismPeriodMap,
         ctx: &ExecutionContext,
     ) -> Result<PanelDecomposition, JointPanelError> {
-        let scoped = self.prepared().enter_dispatch(Entry::Public, ctx)?;
-        self.decompose_reference_dispatched(request, periods, &scoped)
+        let (scoped, publication) = self.prepared().enter_publication(Entry::Public, ctx)?;
+        publication.finish(self.decompose_reference_dispatched(request, periods, &scoped))
     }
 
     /// [`Self::decompose_reference`] with `ctx` already inside the dispatch of the result's
@@ -76,11 +76,11 @@ impl JointPanelResult {
         periods: &MechanismPeriodMap,
         ctx: &ExecutionContext,
     ) -> Result<StreamedDecomposition, JointPanelError> {
-        let scoped = self.prepared().enter_dispatch(Entry::Public, ctx)?;
+        let (scoped, publication) = self.prepared().enter_publication(Entry::Public, ctx)?;
         let ctx = &scoped;
         source::check_cancelled(ctx)?;
         let data = self.prepared().model_data();
-        Ok(match &self.fit {
+        let result = match &self.fit {
             super::JointPanelFit::Invariant(fit) => {
                 engine::decomposition::decompose_invariant_law_streamed(
                     data, request, periods, &fit.point, &fit.draws, ctx,
@@ -91,7 +91,8 @@ impl JointPanelResult {
                     data, request, periods, &fit.point, &fit.draws, ctx,
                 )?
             }
-        })
+        };
+        publication.finish(Ok(result))
     }
 }
 
@@ -185,7 +186,7 @@ impl JointPanelResult {
         let (worlds, terms) = prefix_worlds(&selected, &request)?;
         let target = coarse_target(self, &selected, &worlds, &terms)?;
         let prepared = self.prepared().retarget(worlds, target, ctx)?;
-        let scoped = prepared.enter_dispatch(Entry::Public, ctx)?;
+        let (scoped, publication) = prepared.enter_publication(Entry::Public, ctx)?;
         // Reuse this result's immutable fitted law even if the caller disabled future caching.
         let compiled =
             prepared.evaluate_fit(self.fit.clone(), self.dependency_identity(), &scoped, ctx)?;
@@ -235,7 +236,7 @@ impl JointPanelResult {
             ScientificSourcePayload::Means(means),
         )
         .map_err(JointPanelError::compile)?;
-        Ok(JointPanelExplanationAttempt {
+        publication.finish(Ok(JointPanelExplanationAttempt {
             unique_refusal: engine::time_varying::require_coarser_contrast(request.explanation),
             request,
             parent_target: self.request().target.identity(),
@@ -245,7 +246,7 @@ impl JointPanelResult {
             compiled,
             parent_program: self.program_identity(),
             retention,
-        })
+        }))
     }
 }
 fn selected_worlds<'a>(
@@ -511,7 +512,7 @@ impl JointPanelResult {
         periods: &MechanismPeriodMap,
         ctx: &ExecutionContext,
     ) -> Result<CheckedReferenceDecomposition, JointPanelError> {
-        let scoped = self.prepared().enter_dispatch(Entry::Public, ctx)?;
+        let (scoped, publication) = self.prepared().enter_publication(Entry::Public, ctx)?;
         let ctx = &scoped;
         let decomposition = self.decompose_reference_dispatched(request, periods, ctx)?;
         let groups = self.prepared().model_data().groups.len();
@@ -591,12 +592,12 @@ impl JointPanelResult {
             }
             hybrids.push(HybridReferenceSupport { mask, source_world, unresolved, obligations });
         }
-        Ok(CheckedReferenceDecomposition {
+        publication.finish(Ok(CheckedReferenceDecomposition {
             decomposition,
             identification_identity: self.identification().identity(),
             program_identity: self.program_identity(),
             hybrids,
-        })
+        }))
     }
     /// Execute an identified reference decomposition, or the supplied next coarser target.
     /// Resource/cancellation/numerical errors propagate and are never called scientific refusal.

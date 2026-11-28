@@ -146,8 +146,8 @@ impl PreparedStudy<JointPanelState> {
         tile_draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<JointPanelProjectedLaw, JointPanelError> {
-        let scoped = self.enter_dispatch(Entry::Public, ctx)?;
-        scoped
+        let (scoped, publication) = self.enter_publication(Entry::Public, ctx)?;
+        let result = scoped
             .try_map_indexed(1, |_, worker| {
                 source::check_cancelled(worker)?;
                 self.state
@@ -162,7 +162,8 @@ impl PreparedStudy<JointPanelState> {
             .pop()
             .ok_or_else(|| {
                 JointPanelError::compile("admitted projected panel worker returned nothing")
-            })
+            });
+        publication.finish(result)
     }
 }
 
@@ -180,8 +181,8 @@ impl JointPanelResult {
         tile_draws: usize,
         ctx: &ExecutionContext,
     ) -> Result<JointPanelProjectedLaw, JointPanelError> {
-        let scoped = self.program.enter_dispatch(Entry::Public, ctx)?;
-        scoped
+        let (scoped, publication) = self.program.enter_publication(Entry::Public, ctx)?;
+        let result = scoped
             .try_map_indexed(1, |_, worker| {
                 project_fit(
                     &self.program,
@@ -196,7 +197,8 @@ impl JointPanelResult {
             .pop()
             .ok_or_else(|| {
                 JointPanelError::compile("admitted projected panel worker returned nothing")
-            })
+            });
+        publication.finish(result)
     }
 
     /// Evaluate other worlds on this frozen fit, reduced tile by tile.
@@ -218,8 +220,8 @@ impl JointPanelResult {
         ctx: &ExecutionContext,
     ) -> Result<JointPanelProjectedLaw, JointPanelError> {
         let prepared = self.program.retarget(worlds, target, ctx)?;
-        let scoped = prepared.enter_dispatch(Entry::Public, ctx)?;
-        scoped
+        let (scoped, publication) = prepared.enter_publication(Entry::Public, ctx)?;
+        let result = scoped
             .try_map_indexed(1, |_, worker| {
                 project_fit(
                     &prepared,
@@ -234,6 +236,7 @@ impl JointPanelResult {
             .pop()
             .ok_or_else(|| {
                 JointPanelError::compile("admitted projected panel worker returned nothing")
-            })
+            });
+        publication.finish(result)
     }
 }

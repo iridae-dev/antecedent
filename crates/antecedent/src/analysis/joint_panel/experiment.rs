@@ -13,6 +13,7 @@ use super::{
     JointPanelResult, JointPanelState, PreparedStudy, SemanticDigest, engine, source,
 };
 use crate::analysis::lowering::joint_panel::experiment::{ExperimentOperation, lower};
+use crate::analysis::program_handle::ProgramPublication;
 use crate::planner::lowered::{
     CarrierDemand, DecisionProgram, EvsiProgram, JointPanelRoute, LoweredProgram,
 };
@@ -305,7 +306,7 @@ impl ConditionedLaw {
         candidates: &[PanelFutureSample],
         regimes: &[SemanticDigest],
         replicates: usize,
-    ) -> Result<(SemanticDigest, ExecutionContext), JointPanelError> {
+    ) -> Result<(SemanticDigest, ExecutionContext, ProgramPublication), JointPanelError> {
         let mut catalog = CanonicalWriter::new("antecedent.joint_panel.next_study_catalog.v1");
         catalog.bytes(self.law.as_bytes()).word(candidates.len() as u64);
         for candidate in candidates {
@@ -337,8 +338,8 @@ impl ConditionedLaw {
             self.bytes,
             Some(decision),
         )?;
-        let scoped = enter_experiment(ctx, &program)?;
-        Ok((program.identity(), scoped))
+        let (scoped, publication) = Entry::Public.enter_publication(ctx, &program)?;
+        Ok((program.identity(), scoped, publication))
     }
 
     /// The value-of-information layer of a next-study ranking; see [`Self::enter_ranking`].
@@ -1304,12 +1305,12 @@ impl PanelExperimentResult {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<Vec<PanelFutureSampleValue>, JointPanelError> {
-        let (program, scoped) =
+        let (program, scoped, publication) =
             self.conditioned().enter_ranking(ctx, problem, candidates, &[], replicates)?;
         self.retention.observe_current();
         let scientific = self.law_source(ledger)?;
         let coefficients = contrast_weights(self.original.request())?;
-        rank_law_next_samples(
+        publication.finish(rank_law_next_samples(
             &ExperimentRankingReceipt::new(&scientific, program),
             &self.law,
             &self.update,
@@ -1318,7 +1319,7 @@ impl PanelExperimentResult {
             candidates,
             replicates,
             &scoped,
-        )
+        ))
     }
 }
 struct ExperimentRankingReceipt {
@@ -1716,14 +1717,17 @@ mod program_tests {
         let ctx = ExecutionContext::for_tests(5);
         let problem = DecisionProblem::new(vec![0_usize, 1], Arc::new(Flat), vec![]);
         let catalog = [sample("b", None), sample("a", None)];
-        let (program, scoped) = law().enter_ranking(&ctx, &problem, &catalog, &[], 9).unwrap();
+        let (program, scoped, _publication) =
+            law().enter_ranking(&ctx, &problem, &catalog, &[], 9).unwrap();
         assert_eq!(scoped.lowered_dispatch(), Some(program));
         let resized =
             [sample("b", None), PanelFutureSample { sample_size: 20, ..sample("a", None) }];
-        let (other, _) = law().enter_ranking(&ctx, &problem, &resized, &[], 9).unwrap();
+        let (other, _, _publication) =
+            law().enter_ranking(&ctx, &problem, &resized, &[], 9).unwrap();
         assert_ne!(program, other, "a candidate's sampling model is part of the program");
         let regime = [SemanticDigest::from_bytes([4; 32])];
-        let (with_regime, _) = law().enter_ranking(&ctx, &problem, &catalog, &regime, 9).unwrap();
+        let (with_regime, _, _publication) =
+            law().enter_ranking(&ctx, &problem, &catalog, &regime, 9).unwrap();
         assert_ne!(program, with_regime, "a declared regime is part of the program");
         assert!(
             law().enter_ranking(&scoped, &problem, &catalog, &[], 9).is_err(),

@@ -1,5 +1,6 @@
 //! Population-standardized reference worlds under an explicit selection diagram.
 // SPDX-License-Identifier: MIT OR Apache-2.0
+use super::super::super::compiled::Entry;
 use super::{
     ExecutionContext, Intervention, JointPanelError, PanelDecomposition,
     ReferenceComponentBindings, ScientificConsumptionScope, ScientificDecisionSource,
@@ -314,6 +315,19 @@ impl crate::analysis::joint_panel::designs::JointDesignResult {
     /// # Errors
     /// The same source, graph, support, covariance and resource refusals as the generic route.
     pub fn decompose_population_reference(
+        &self,
+        bindings: &PopulationReferenceBindings,
+        diagram: &SelectionDiagram,
+        scope: ScientificConsumptionScope,
+        ctx: &ExecutionContext,
+    ) -> Result<PopulationReferenceDecomposition, JointPanelError> {
+        let (scoped, publication) =
+            Entry::Public.enter_publication(ctx, self.prepared().lowered())?;
+        publication
+            .finish(self.decompose_population_reference_in(bindings, diagram, scope, &scoped))
+    }
+
+    pub(super) fn decompose_population_reference_in(
         &self,
         bindings: &PopulationReferenceBindings,
         diagram: &SelectionDiagram,

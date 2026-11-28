@@ -688,11 +688,11 @@ impl PanelJointExperimentResult {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<Vec<PanelFutureSampleValue>, JointPanelError> {
-        let (program, scoped) =
+        let (program, scoped, publication) =
             self.conditioned(component).enter_ranking(ctx, problem, candidates, &[], replicates)?;
         let scientific = self.law_source(component, ledger)?;
         let coefficients = contrast_weights(self.original.request())?;
-        rank_law_next_samples(
+        publication.finish(rank_law_next_samples(
             &ExperimentRankingReceipt::new(&scientific, program),
             &self.laws[component],
             &self.scalars[component],
@@ -701,7 +701,7 @@ impl PanelJointExperimentResult {
             candidates,
             replicates,
             &scoped,
-        )
+        ))
     }
     fn validate_current(&self, ledger: &EvidenceLedger) -> Result<(), JointPanelError> {
         self.retention.observe_current();

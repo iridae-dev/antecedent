@@ -255,7 +255,7 @@ impl crate::analysis::joint_panel::designs::JointDesignResult {
                 "reference artifact differs from the caller-current statistical execution, prior, draw law or seed",
             ));
         }
-        let result = current.decompose_reference_components(bindings, scope, ctx)?;
+        let result = current.decompose_reference_components_in(bindings, scope, ctx)?;
         if digest(&result, ctx)? != wire.digest {
             return Err(invalid("reference decomposition numeric replay mismatch"));
         }
@@ -309,7 +309,7 @@ pub fn replay_reference_decomposition_with_limits(
     } else {
         ScientificConsumptionScope::ModelConditional
     };
-    let result = original.decompose_reference_components(&bindings, scope, ctx)?;
+    let result = original.decompose_reference_components_in(&bindings, scope, ctx)?;
     if digest(&result, ctx)? != wire.digest {
         return Err(invalid("historical reference decomposition numeric replay mismatch"));
     }
@@ -518,7 +518,7 @@ impl crate::analysis::joint_panel::designs::JointDesignResult {
                 "reference artifact differs from the caller-current statistical execution, prior, draw law or seed",
             ));
         }
-        let result = current.decompose_population_reference(bindings, diagram, scope, ctx)?;
+        let result = current.decompose_population_reference_in(bindings, diagram, scope, ctx)?;
         if !population_digest_matches(&result, wire.digest, ctx)? {
             return Err(invalid("population-reference numeric replay mismatch"));
         }
@@ -565,7 +565,7 @@ pub fn replay_population_reference_with_limits(
     } else {
         ScientificConsumptionScope::ModelConditional
     };
-    let result = native.decompose_population_reference(
+    let result = native.decompose_population_reference_in(
         &wire.bindings.to_domain(),
         &wire.diagram.to_domain()?,
         scope,

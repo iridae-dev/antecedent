@@ -3,12 +3,13 @@
 use super::super::designs::{NativeJointDesignResult, NativeJointIdentification};
 use super::{
     Arc, CanonicalWriter, ConditionedLaw, DecisionProblem, DistributionArtifact,
-    DistributionCalibration, DistributionTrust, EvidenceLedger, ExecutedProgram, ExecutionContext,
-    ExperimentOperation, ExperimentRankingReceipt, JointLawExperimentRequest, JointPanelError,
-    LoweredProgram, PanelExperimentDecisionState, PanelExperimentEvidence, PanelExperimentMapping,
-    PanelExperimentUpdate, PanelFutureSample, PanelFutureSampleValue, PlanView, SemanticDigest,
-    SourceId, admit, enter_experiment, experiment_program, law_bytes, rank_law_next_samples,
-    source, validate_mapping_moments, validate_model_dependency, validate_update,
+    DistributionCalibration, DistributionTrust, Entry, EvidenceLedger, ExecutedProgram,
+    ExecutionContext, ExperimentOperation, ExperimentRankingReceipt, JointLawExperimentRequest,
+    JointPanelError, LoweredProgram, PanelExperimentDecisionState, PanelExperimentEvidence,
+    PanelExperimentMapping, PanelExperimentUpdate, PanelFutureSample, PanelFutureSampleValue,
+    PlanView, SemanticDigest, SourceId, admit, experiment_program, law_bytes,
+    rank_law_next_samples, source, validate_mapping_moments, validate_model_dependency,
+    validate_update,
 };
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_estimate::joint_design::compiled::{JointDesignLaw, JointNativeDesignLaw};
@@ -253,6 +254,17 @@ impl NativeJointDesignResult {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<NativeJointExperimentResult, JointPanelError> {
+        self.condition_native_entry(Entry::Public, binding, request, ledger, ctx)
+    }
+
+    fn condition_native_entry(
+        &self,
+        entry: Entry,
+        binding: NativeExperimentBinding,
+        request: JointLawExperimentRequest,
+        ledger: &EvidenceLedger,
+        ctx: &ExecutionContext,
+    ) -> Result<NativeJointExperimentResult, JointPanelError> {
         let update = request.into_update();
         let lowered = experiment_program(
             ExperimentOperation::NativeCondition,
@@ -261,9 +273,9 @@ impl NativeJointDesignResult {
             update.evidence_bytes(),
             None,
         )?;
-        let scoped = enter_experiment(ctx, &lowered)?;
+        let (scoped, publication) = entry.enter_publication(ctx, &lowered)?;
         let program = ExecutedProgram::new(lowered, ctx);
-        self.condition_native_in(binding, update, ledger, &scoped, program)
+        publication.finish(self.condition_native_in(binding, update, ledger, &scoped, program))
     }
 
     /// The update of [`Self::condition_native_experiment`] with the dispatch-scoped `ctx`; the
@@ -478,7 +490,7 @@ impl NativeJointExperimentResult {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<Vec<PanelFutureSampleValue>, JointPanelError> {
-        let (program, scoped) =
+        let (program, scoped, publication) =
             self.conditioned().enter_ranking(ctx, problem, candidates, &[], replicates)?;
         self.validate(ledger)?;
         let encoded = antecedent_io::convert::to_cbor(self.identification())
@@ -501,7 +513,7 @@ impl NativeJointExperimentResult {
             projection: None,
             program,
         };
-        rank_law_next_samples(
+        publication.finish(rank_law_next_samples(
             &receipt,
             &self.law,
             &self.update,
@@ -510,7 +522,7 @@ impl NativeJointExperimentResult {
             candidates,
             replicates,
             &scoped,
-        )
+        ))
     }
 }
 
@@ -671,8 +683,13 @@ impl NativeJointExperimentResult {
                     .collect::<Result<_, _>>()?,
             },
         };
-        let result =
-            original.condition_native_experiment(wire.binding, request, history.ledger(), ctx)?;
+        let result = original.condition_native_entry(
+            Entry::Replay,
+            wire.binding,
+            request,
+            history.ledger(),
+            ctx,
+        )?;
         if *result.dependency.as_bytes() != wire.dependency {
             return Err(JointPanelError::compile(
                 "native experiment artifact does not reproduce its declared complete dependency",

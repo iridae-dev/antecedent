@@ -9,7 +9,7 @@
 pub mod instrumented;
 use super::{JointPanelError, compiled};
 use crate::analysis::lowering::joint_panel::search::{self as lowering, SearchOperation};
-use crate::planner::lowered::{CarrierDemand, DecisionProgram, JointPanelRoute, LoweredProgram};
+use crate::planner::lowered::{CarrierDemand, DecisionProgram, LoweredProgram};
 use crate::planner::{PlanStage, PlanView};
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::program_search::{
@@ -128,18 +128,6 @@ fn compiler_refusal(error: JointPanelError) -> ProgramSearchError {
         }
         error => invalid(error),
     }
-}
-
-/// Enter the dispatch of a selection program from a public execution entry point and pass
-/// its release support gate. The engines run with the returned context.
-fn enter(
-    lowered: &LoweredProgram,
-    ctx: &ExecutionContext,
-) -> Result<ExecutionContext, ProgramSearchError> {
-    let scoped = compiled::enter(ctx, lowered).map_err(compiler_refusal)?;
-    compiled::require_release_support(&scoped, JointPanelRoute::ProgramSelection)
-        .map_err(compiler_refusal)?;
-    Ok(scoped)
 }
 
 /// Lower a held-out selection program over the samples whose identity is `source` and whose
@@ -336,7 +324,9 @@ impl PreparedRandomizedSelection {
         level: f64,
         ctx: &ExecutionContext,
     ) -> Result<SimultaneousProgramIntervals, ProgramSearchError> {
-        let scoped = enter(&self.lowered, ctx)?;
+        let (scoped, publication) = compiled::Entry::Public
+            .enter_publication(ctx, &self.lowered)
+            .map_err(compiler_refusal)?;
         let ctx = &scoped;
         if !matches!(self.recipe.policy.generation, RandomizedCandidateGeneration::All) {
             return Err(invalid(
@@ -398,7 +388,7 @@ impl PreparedRandomizedSelection {
                 .collect::<Vec<_>>();
             bootstrap.push(self.fit_view(&sample).ok().map(|fit| estimates(&fit)));
         }
-        simultaneous_program_intervals(&observed, &bootstrap, level, ctx)
+        publication.finish(simultaneous_program_intervals(&observed, &bootstrap, level, ctx))
     }
     fn fit_view(
         &self,

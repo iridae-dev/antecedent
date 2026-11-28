@@ -233,7 +233,7 @@ impl PanelExperimentResult {
                 study.regime.as_ref().map(|regime| regime.declaration_identity(&study.sample.id))
             })
             .collect::<Vec<_>>();
-        let (program, scoped) =
+        let (program, scoped, publication) =
             self.conditioned().enter_ranking(ctx, problem, &samples, &regimes, replicates)?;
         self.retention.observe_current();
         let scientific = self.law_source(ledger)?;
@@ -261,13 +261,13 @@ impl PanelExperimentResult {
             replicates,
             &scoped,
         )?;
-        Ok(values
+        publication.finish(Ok(values
             .into_iter()
             .map(|value| {
                 let regime_identity = identities.get(&value.id).copied().flatten();
                 PanelFutureStudyValue { value, regime_identity }
             })
-            .collect())
+            .collect()))
     }
 
     /// Execute the update a candidate study would cause if it observed `observed_mean`.

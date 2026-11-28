@@ -95,6 +95,8 @@ pub(crate) fn require_release_support(
 pub(crate) enum Entry {
     /// A public call; it is refused inside any lowered dispatch.
     Public,
+    /// Reproduces a serialized law under the release gate without publishing new evidence.
+    Replay,
     /// A child of the enclosing program with this identity; it is admitted only inside that
     /// program's dispatch.
     Child(SemanticDigest),
@@ -108,7 +110,7 @@ impl Entry {
     /// outside the dispatch of its enclosing program.
     pub(crate) fn admit(self, ctx: &ExecutionContext) -> Result<(), JointPanelError> {
         match self {
-            Self::Public => refuse_reentry(ctx)?,
+            Self::Public | Self::Replay => refuse_reentry(ctx)?,
             Self::Child(parent) => {
                 if ctx.lowered_dispatch() != Some(parent) {
                     return Err(crate::unsupported_reason!(
@@ -144,12 +146,14 @@ impl Entry {
         program: &LoweredProgram,
     ) -> Result<(ExecutionContext, ProgramPublication), JointPanelError> {
         let scoped = self.enter(ctx, program)?;
-        let publication = if self == Self::Public {
+        let admitted = if matches!(self, Self::Public | Self::Replay) {
             gate_named_program(&scoped, program.route())
                 .map_err(|refusal| JointPanelError::Compiler(CausalError::from(refusal)))?
         } else {
             ProgramPublication::nested()
         };
+        let publication =
+            if self == Self::Replay { ProgramPublication::nested() } else { admitted };
         Ok((scoped, publication))
     }
 }

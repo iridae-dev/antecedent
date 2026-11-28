@@ -2,13 +2,14 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{
     Arc, BridgeContract, ConditionedLaw, DecisionProblem, DistributionArtifact,
-    DistributionCalibration, DistributionTrust, EvidenceLedger, ExecutedProgram, ExecutionContext,
-    ExperimentOperation, ExperimentRankingReceipt, JointPanelError, JointPanelResponseFunctional,
-    LoweredProgram, PanelExperimentDecisionSource, PanelExperimentDecisionState,
-    PanelExperimentEvidence, PanelExperimentMapping, PanelExperimentModularPolicy,
-    PanelExperimentUpdate, PanelFutureSample, PanelFutureSampleValue, PlanView, SemanticDigest,
-    SourceId, admit, enter_experiment, experiment_program, law_bytes, rank_law_next_samples,
-    source, validate_mapping_moments, validate_model_dependency, validate_update,
+    DistributionCalibration, DistributionTrust, Entry, EvidenceLedger, ExecutedProgram,
+    ExecutionContext, ExperimentOperation, ExperimentRankingReceipt, JointPanelError,
+    JointPanelResponseFunctional, LoweredProgram, PanelExperimentDecisionSource,
+    PanelExperimentDecisionState, PanelExperimentEvidence, PanelExperimentMapping,
+    PanelExperimentModularPolicy, PanelExperimentUpdate, PanelFutureSample, PanelFutureSampleValue,
+    PlanView, SemanticDigest, SourceId, admit, experiment_program, law_bytes,
+    rank_law_next_samples, source, validate_mapping_moments, validate_model_dependency,
+    validate_update,
 };
 use antecedent_design::scientific_source::{ScientificDecisionSource, ScientificSourcePayload};
 
@@ -121,8 +122,14 @@ impl JointLawExperimentResult {
         let parent = original.dependency_identity();
         let update = request.into_update();
         let lowered = Self::condition_program(parent, &update)?;
-        let scoped = enter_experiment(ctx, &lowered)?;
-        Self::condition_in(original, update, ledger, &scoped, ExecutedProgram::new(lowered, ctx))
+        let (scoped, publication) = Entry::Public.enter_publication(ctx, &lowered)?;
+        publication.finish(Self::condition_in(
+            original,
+            update,
+            ledger,
+            &scoped,
+            ExecutedProgram::new(lowered, ctx),
+        ))
     }
 
     /// The law condition program of `update`, a child of the program `parent`.
@@ -315,10 +322,10 @@ impl JointLawExperimentResult {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<Vec<PanelFutureSampleValue>, JointPanelError> {
-        let (program, scoped) =
+        let (program, scoped, publication) =
             self.conditioned().enter_ranking(ctx, problem, candidates, &[], replicates)?;
         let scientific = self.law_source(ledger)?;
-        rank_law_next_samples(
+        publication.finish(rank_law_next_samples(
             &ExperimentRankingReceipt::new(&scientific, program),
             &self.law,
             &self.update,
@@ -327,7 +334,7 @@ impl JointLawExperimentResult {
             candidates,
             replicates,
             &scoped,
-        )
+        ))
     }
 
     /// Historical numerical component; current authority must still pass first.
@@ -860,7 +867,7 @@ impl super::super::designs::JointDesignResult {
         let update = request.into_update();
         let lowered =
             JointLawExperimentResult::condition_program(self.program_identity(), &update)?;
-        let scoped = enter_experiment(ctx, &lowered)?;
+        let (scoped, publication) = Entry::Public.enter_publication(ctx, &lowered)?;
         let program = ExecutedProgram::new(lowered, ctx);
         let mut result =
             JointLawExperimentResult::condition_in(original, update, ledger, &scoped, program)?;
@@ -872,7 +879,7 @@ impl super::super::designs::JointDesignResult {
         let retention = Arc::new(admit(&scoped, quote)?);
         result.native_design = Some(Arc::new(NativeDesignReplay { bytes, _retention: retention }));
         result.released_source = Some(self.released_dependency_identity());
-        Ok(result)
+        publication.finish(Ok(result))
     }
 }
 
