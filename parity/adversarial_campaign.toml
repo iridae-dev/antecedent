@@ -17,13 +17,13 @@
 
 [runners.rust]
 directory = "formal/adversarial"
-command = ["cargo", "test", "--no-fail-fast"]
+command = ["cargo", "test", "--locked", "--no-fail-fast"]
 
 # Facade (antecedent crate) tests: its lib unit tests and the standing integration tests, one
 # case per invocation, filtered by test name.
 [runners.facade]
 directory = "."
-command = ["cargo", "test", "-p", "antecedent", "--lib", "--test", "standing_demand", "--test", "standing_support_transport", "--no-fail-fast"]
+command = ["cargo", "test", "--locked", "-p", "antecedent", "--lib", "--test", "standing_demand", "--test", "standing_support_transport", "--no-fail-fast"]
 case_args = ["--", "{test}"]
 timeout = 3600
 
