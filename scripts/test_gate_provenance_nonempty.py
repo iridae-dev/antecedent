@@ -4,11 +4,37 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 GATE = Path(__file__).with_name("gate_provenance_schema.py").resolve()
 
 
 class ProvenanceNonempty(unittest.TestCase):
+    def test_runtime_citation_reports_only_current_mapping_reviews(self):
+        import generate_method_provenance as generator
+        from provenance_links import non_algorithm_digest
+        from review_items import items_digest
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "contract.rs"
+            source.write_text("fn decode() -> bool { true }\n")
+            items = ["fn decode"]
+            artifact = {"role": "implementation", "path": source.name, "items": items,
+                        "sha256": items_digest(source, items)[0]}
+            record = {"feature_id": "contract"}
+            record["non_algorithm_review"] = {
+                "status": "justified_non_algorithm", "kind": "contract", "rationale": "Read the tag.",
+                "no_independent_algorithm": "Decodes the declared representation.", "artifacts": [artifact],
+                "record_sha256": non_algorithm_digest(record),
+            }
+            with patch.object(generator, "ROOT", root):
+                entry = generator.record_entry("contract", record, {}, {"contract"})
+                self.assertEqual(entry["digest"], record["non_algorithm_review"]["record_sha256"])
+                self.assertEqual(entry["review"], "non_algorithm_review")
+                source.write_text("fn decode() -> bool { false }\n")
+                self.assertEqual(generator.record_entry("contract", record, {}, {"contract"})["review"], "none")
+
     def run_gate(self, factory):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

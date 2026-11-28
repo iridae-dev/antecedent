@@ -33,7 +33,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import _repo
 from _repo import REPO_ROOT as ROOT  # noqa: E402
-from provenance_links import ALIAS, FAMILY, method_review_digest  # noqa: E402
+from provenance_links import (  # noqa: E402
+    ALIAS, FAMILY, method_review_digest, method_review_problems,
+    non_algorithm_digest, non_algorithm_review_problems,
+)
 from verify_provenance_citations import verdict  # noqa: E402
 
 SNAPSHOT = ROOT / "crates/antecedent-io-core/data/method_provenance.json"
@@ -115,22 +118,20 @@ def sources(record: dict, cache: dict) -> list[dict]:
     return out
 
 
-def review_kind(record: dict, digest: str) -> str:
-    """Which bounded review still attests this record's text, if any."""
-    for key in ("method_review", "non_algorithm_review"):
-        review = record.get(key)
-        if isinstance(review, dict) and review.get("record_sha256") == digest:
-            return key
-    return "none"
-
-
-def record_entry(stem: str, record: dict, cache: dict) -> dict:
-    digest = method_review_digest(record)
+def record_entry(stem: str, record: dict, cache: dict, known: set[str]) -> dict:
+    """Report a bounded review only while the record and its reviewed sources match."""
     review = record.get("non_algorithm_review") or {}
+    digest = non_algorithm_digest(record) if review else method_review_digest(record)
+    kind = "none"
+    if review:
+        if not non_algorithm_review_problems(ROOT, record, known):
+            kind = "non_algorithm_review"
+    elif record.get("method_review") and not method_review_problems(ROOT, record):
+        kind = "method_review"
     entry: dict = {
         "id": stem,
         "digest": digest,
-        "review": review_kind(record, digest),
+        "review": kind,
         "sources": sources(record, cache),
         "deviations": [d.strip() for d in record.get("implementation_deviations") or []],
         "scope_limits": scope_limits(record),
@@ -229,7 +230,7 @@ def build() -> dict:
                 pending.append(covered)
     return {
         "format": 1,
-        "records": [record_entry(stem, records[stem], cache) for stem in sorted(cited)],
+        "records": [record_entry(stem, records[stem], cache, stems) for stem in sorted(cited)],
         **table,
         # Strategy-table ids whose provenance pointer resolves to no record: a result reports
         # them as unlinked rather than citing a guess.

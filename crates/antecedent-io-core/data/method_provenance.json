@@ -1657,9 +1657,9 @@
     "The contract cannot verify that recorded assignment probabilities are the ones the policy used; it checks that they are distributions, that the assigned arm had positive probability and that a fixed-randomization declaration has constant probabilities.",
     "Noncompliance and outcome-dependent delay are recorded and refused, not modelled."
    ],
-   "digest": "0b7d1a4d3ac8a30b541c1dd59a16cb371742755476e89c1c8fb40df28a65d452",
+   "digest": "d85c442309e39e96190665df5772826868c9402d4290c3a3aa1b3c5cf04fcccf",
    "id": "adaptive_inference.analysis_contract",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2077,9 +2077,9 @@
    "deviations": [
     "Exact under a hypothesized truth for the declared finite procedure; calibration is derived and not measured and nothing is claimed about an unknown truth."
    ],
-   "digest": "6c4bc10138401eb93e14963d4a00ea809218f297c81bb829192c8ccfeb090385",
+   "digest": "861c64b689dd877e0c78605bf35498235950125873c20385cf4d8f8bb8162ed5",
    "id": "adaptive_inference.procedure_decision_report",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2102,9 +2102,9 @@
    "deviations": [
     "Supported means a design contract, estimator and uncertainty method exist; every interval route is reported with a calibration annotation pending whole-procedure measurement, and a guarantee no construction yields is an unsupported claim."
    ],
-   "digest": "f3dfbd57271f6da2807f0f2ad44b1208b3087f39004c0b705ebe3a75503fc3f3",
+   "digest": "e366f260908492d8420d59dfe0e7a16aed4048824fdda68ba54ca456d67f7a8e",
    "id": "adaptive_inference.procedure_matrix",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2258,9 +2258,9 @@
    "deviations": [
     "Whole-procedure calibration designs (data-generating process, nominal level, support range, boundary probes) are frozen in crates/antecedent-estimate/tests/adaptive_inference_calibration.rs and are not measured; a reported interval carries that status as an annotation."
    ],
-   "digest": "508c594151080a8f139b388696782f10b6546ce8b0e10993975a51fde0174486",
+   "digest": "a1e21a0eb64c176329f1d03215c36f1fe6d7e8c8b1df12627f5e54ca4b851d7a",
    "id": "adaptive_inference.unsupported_guarantees",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2388,9 +2388,9 @@
     "Every route is point-only with calibration not_measured except the pooled-share interval (capability `choice_inference.interval_candidates`): the equal-tail credible interval from the explicit Beta marginal quantiles of the Dirichlet posterior, reported with its calibration status and never refused for the lack of a coverage record. The study value is the exact expected value of sample information over the Dirichlet-multinomial predictive (Monte Carlo with a standard error beyond 250 000 outcomes) under a linear per-option value, with no calibrated-uncertainty claim.",
     "Stated choices do not identify behavioural or causal outcomes."
    ],
-   "digest": "ecddd2f0a95df102d59ac9f1cff3f064c4bd1aed57eb9d42bd84ff92620b49b6",
+   "digest": "d5f65233f2dacca5741d5ae53441609e851d11296f2451f01a205e2380806b39",
    "id": "choice_inference.contract",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2399,9 +2399,9 @@
     "Original bounded route under a declared invariance premise; the premise is a declaration and is not tested. The cited literature is the statement of the covariate-shift identification, not an implemented algorithm.",
     "Only the support box is checked as a positivity necessary condition; no density ratio, overlap weight or transported variance is computed, and the result is labelled extrapolative and point-only."
    ],
-   "digest": "d4af9fe2f685b2471b35fa3aa505cd445bbb5d68fc834b0988249ef040439df3",
+   "digest": "447132ecc32e506e8c2ab8132055010dce687ec91261f9120bb2b4d47343876e",
    "id": "cohort_decision.declared_shift",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2422,9 +2422,9 @@
    "deviations": [
     "Intentionally implements nothing new: a mean supplies no law, so probability, quantile, nonlinear-utility and joint-law requests stay refused until a producer of aligned outcome draws exists."
    ],
-   "digest": "30a5ede618cb4fd05da50d9159d8be7e3f60392ae2227709fba9f3c72aec85a6",
+   "digest": "38ae4a5063f27d52614459631529bb3088cd0125d70ecaae23fe743a27a5b59a",
    "id": "cohort_decision.law_valued_request",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2435,9 +2435,9 @@
     "Claim policy: point-only. No standard error, interval or posterior is inherited from the fit; the cohort-mean contrast is issued as an affine expectation of one coordinate and nothing else.",
     "Trust policy: numbers are always recomputed from the retained model and cohort rows; a source built from a verified analysis result is native, one built from a caller-built compact export is a declared model and is never native."
    ],
-   "digest": "11c61053a11d4500748dfd08d06b5d76dcb6ffae31716c7f721f60a1f2fd3b6f",
+   "digest": "f42e37337c9913ba5f5598d184cc095daa23a3be493d36b2afe90cf4bdcff44c",
    "id": "cohort_decision.mean_contrast",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2456,9 +2456,9 @@
     "Statistical pooling, Bayesian borrowing, causal transport and evidence reuse are separate declared operations and none implies another; an undeclared operation refuses. Conflicting structural atoms are never averaged silently: a weighted combination needs a declared probability on every atom, probabilities must be finite, non-negative and sum to at most one, missing mass is retained and never renormalized, and completion counts are not probabilities.",
     "The Python bridge delegates every identity, trust rule and refusal to the Rust core and cannot assert a native or verified provider by passing a string."
    ],
-   "digest": "c632f3960c4eacf94502ec9b6bed5ba4b3c9d8fe42ac2897bf984c52fc191c85",
+   "digest": "d07574a5a30c9102f2926c8fb43d6a4cf7cc2ebe97505b3d29ab9eff97225020",
    "id": "composition.boundary",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2484,9 +2484,9 @@
     "The integrated schedule terminal accepts replayed source, target and declaration products under their compiled child identities. Reference declarations without numerical replay do not supply those products.",
     "The ledger node delegates to the evidence ledger reader. A separate pool selection verifies its result, operation, retained synthesis input and value digest, and active standing against the replayed ledger. The affine terminal reads that branch's dependency closure; a stale sibling does not block the valid branch. Its scientific quantity remains caller-declared."
    ],
-   "digest": "bcabc6fa6e8cdb80f54472bf2d6f283c4cfcee4e8502414051ebb38148853f51",
+   "digest": "d50135c8a885de2c16f37bf83f7071d6df68108883323f53239300b0cde276d6",
    "id": "composition.bundle",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2494,9 +2494,9 @@
    "deviations": [
     "Checks that the aligned joint law built on either surface is read on the other with identical values and identities and the same refusal details. It adds no numerics and grants no interval, calibration or causal claim."
    ],
-   "digest": "d1a20e01c294f153e9ed1f8949fa2b02da1344ffde84b530f81619cac863e2f2",
+   "digest": "e6401292ebec640de918c0b0452e99c32c510efe3b199425188f6ac72f2b4262",
    "id": "composition.language_parity",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2524,9 +2524,9 @@
     "The design ranking is bound to the joint law only by its source digest; the acceptance checks the digest binding and the hand-derived EVPI 1/8, EVSI 1/16 and net values 0.0425 and 0.0125, not any deeper link between the two artifacts.",
     "Independence is declared, not inferred: E1 and E2 are declared independent, N and E2 share data (registry 7), and unknown dependence is never read as independence."
    ],
-   "digest": "a170ccefa69281c6a80c4f51d4c0d9a5fbbe76648cb2a87dc9509b6d384a6e5b",
+   "digest": "19edc368b236f5ce20b3598e51b0cd5f9a8b954e7567451ce6bc2c757c68f4b1",
    "id": "composition.multi_source",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2534,9 +2534,9 @@
    "deviations": [
     "Native execution authority is minted only by a native producer; generic constructors and metadata-only artifacts are stored unverified and refuse native use."
    ],
-   "digest": "450153a89261093b084855099ff21a5055ef7f9619e695c2d59948e0ca8326b0",
+   "digest": "58f0a156718152af1e61c96ebe2d3ea3d42d95650987d09145ca1d02ada2dd78",
    "id": "composition.native_authority",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2552,9 +2552,9 @@
     "Only a point-identified static mean curve is accepted. An envelope, graph-dependent or unidentified response, a grid that is not the estimand's grid, a missing or unlabeled point support, a variable unknown to the schema and a unit that contradicts the program's outcome units each refuse. A calibration status comes only from the measured record (not_measured or point_only); the caller cannot assert a calibrated status here.",
     "Python NativeClaim requires retained opaque checked producer execution, validates full projection/provenance/scientific premise identity, and preserves original credible aligned rows when present. Mean-only responses cannot produce draws; a causal mean posterior remains distinct from an interventional outcome law. No caller JSON, snapshot/RNG label or reconstructed DTO creates native authority."
    ],
-   "digest": "4e8bf379981c91074a2db3da958db48875fc88b383e6ed02f60f36f2d52159c9",
+   "digest": "2851b103a0024e1005ec0441a21171e39b915f8f8e75d618a21850af5cfee45c",
    "id": "composition.native_response_claims",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2588,9 +2588,9 @@
     "A bound claim stays external: binding to the program adds the verified program identity and never promotes the result to native estimation or upgrades its trust. The contract itself must carry the program's graph and exact coordinates, so a contract that describes another request is refused before the underlying result binding runs.",
     "The Python facade derives its default contract identity from the program (contract and request) instead of a graph-only hash; an explicit contract_id still binds unchanged. The Python path delegates every identity, check and refusal to the Rust core."
    ],
-   "digest": "8e94506fc36b70241332d20cd9016740e44c4bab390762537dcddb328d3df1c9",
+   "digest": "8d94fa689d4b3db942f756825813552e1017851f90f3a95f9db1ed04bb6aba78",
    "id": "composition.program_binding",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2630,9 +2630,9 @@
     "No scientific algorithm: the chain records ordered predecessor digests from causal contract through snapshot, provider, artifact, transform and decision, and refuses a missing stage, unresolved parent or digest mismatch.",
     "The digest chain proves lineage integrity only. It grants no causal, identification or interval claim and does not verify any provider's numerical values."
    ],
-   "digest": "64e651b1ea091cdb4620342f03e51d8748db654b1b889810db633f035f200257",
+   "digest": "876629f1395332e248b8698d721e8640ea5f64055fda4f4af95181abed9d26a4",
    "id": "composition.provenance",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2641,9 +2641,9 @@
     "The fixture introduces no estimator. Every expected value is a closed form written in the test or the consumer from the declared inputs, so it evidences the composition and its refusals, not the statistical performance of any component.",
     "The scenario is point-only: the standard error of the corrected prevalence and the variance of a pooled estimate are uncalibrated point quantities, and no interval, posterior decision or ranking guarantee is produced or measured."
    ],
-   "digest": "fcf3802e3f468af9e3afea90453e7ba84ad1c62ea73ed933fa29a4d008a87ffb",
+   "digest": "0f4a1d5bd9059a2a7622274c050cc97aa13044de05871b498b47c2c1d7aebeaf",
    "id": "composition.release_boundary_fixture",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2656,9 +2656,9 @@
     "Semantic binding over the original distribution and study-ranking consumers, not a new inference method. A bounded unweighted aligned source explicitly interpreted as a parameter/causal-functional posterior state, or an interventional predictive scalar explicitly named state, projects to exactly the ordered finite prior used by the original terminal decision. Full terminal actions, utilities, admissibility and units and the original ranking identity are retained. Fresh consumption reads the original source and ranking artifacts and recomputes the scalar projection and full binding; no mean-only, weighted-law, marginal pairing or independent ordering can substitute. The rollout bundle node checks the complete source identity upstream and full terminal decision on its ranking edge. Structural identification, native execution and inferential calibration are never upgraded by binding.",
     "Original engineering of identity/scientific-state binding; numerical integration and its citations belong to the original study-ranking engine. No posterior/sampling, regret or ranking guarantee is inferred from exact conditional finite arithmetic."
    ],
-   "digest": "040a43e44a8b6160cc9e6ee8bba72fbe20dd004553e4a1ef0f120d8c3f79568f",
+   "digest": "7208cbf955fddf740ecbcdda04aea904befa74973eefffc9340ff6f1ace45bde",
    "id": "composition.rollout_state",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2726,9 +2726,9 @@
     "A native result is admitted only when its contract replayed with nothing unresolved, or with only declared dependencies.* gaps (operations and criteria the bytes alone cannot re-derive, which the retained source is later re-executed against); any other unresolved reference, such as a tampered identity, is refused as source-unverified.",
     "Original support diagnostics, original contracted-result decoder, original checked estimator and original inverse/decision numerical engines are reused. No new statistical method. Original bound external source consumers retain full request/provider/quantities/values/support/attestation; the original external claim format contains no numerical diagnostic arrays, which remain explicitly unavailable."
    ],
-   "digest": "bf288db1b61c58f09707d0d2b71f9eb19e1ec0c3411b951bedaaa8f024d2e506",
+   "digest": "60400d5ed35c7331b98f19282a33b8e548dfc5f99ba79e356f3c61fcc084969d",
    "id": "composition.source_evidence",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2737,9 +2737,9 @@
     "Original finite-law functional engine and complete original law artifact/request replay retain original numeric meanings. Actual native source diagnostics are cited by semantic coordinates/snapshot; native row origin requires full original source plus actual opaque native law comparison, never metadata.",
     "Original scoped diagnostics and actual action contributor identities survive projection; imported original unresolved status and source trust/calibration remain explicit."
    ],
-   "digest": "32961ba9e63d5406565f6dce2ca2a7678d1f3f800e69d02f6a9a2e21897bc0b7",
+   "digest": "e0b8080cbab4c17a92ef65b27f6677b5606cfa0ae260a41278d0de61d4d6351b",
    "id": "composition.source_lineage",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2752,9 +2752,9 @@
     "Original artifact consumers reconstruct each projection from retained full original bytes. Affine utilities use the original contract engine at exact semantic quantities. A selected AffineFunctional retains the full original contract and evaluates only its named action; unrelated unsupported coordinates do not become supported. Native bundle resolution requires an opaque receipt from actual original checked estimation; standalone decoding cannot import execution authority.",
     "Reuses original source artifact decoders and original contract evaluation; no new statistical method, nonlinear transform or native authority import."
    ],
-   "digest": "457cc307704da3c2ca192ba781fd637e3b68aa2c3c64075743e9fbd95a7ce1e2",
+   "digest": "67918c28b3efc71c6ad7aa618c654ca1bec710a50cba84fd7c98f2e4fea0eade",
    "id": "composition.source_projection",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2762,9 +2762,9 @@
    "deviations": [
     "Validates that a refusal names a registered runtime reason code, a stage and a detail of the shape <namespace>.<snake_case>; it makes no scientific claim and adds no refusal beyond the three envelope details. Each family's own details stay in its own record."
    ],
-   "digest": "64b75a22d7ea6e5e08c8cbec39b21d1a5a3f8bbad54f407a2ee3fc81da1093f6",
+   "digest": "5192fb0e35aca3e25fbd1fdb9e150e96c090b25bafb48fadb35d8ac6ff1fab47",
    "id": "composition.structured_refusals",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2785,9 +2785,9 @@
     "Embedded kinds with no verifier (a causal contract, an attestation, quantity coordinates, a transformation) fail as unknown_node_kind and must travel as reference nodes; they are never verified by default. A recalculation receipt exposes historical snapshot and score bindings as unverified facts. This inspection does not rerun its historical operations.",
     "Ordinary reference nodes pass by matching a supplied source. A registered ledger verifier can replay a catalog ledger from matched bytes before a dependent pool consumes its checked values."
    ],
-   "digest": "0bc7774e8147189b09ac9f0264061e3094d8e7d3c7ef4d8292693c60e9d9d2b4",
+   "digest": "99983b51e9332876f9e760038e0802883f068c2e7d03e733e0ccbca4ed2b5526",
    "id": "composition.verifiers",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2797,9 +2797,9 @@
     "Stage reuse never proves a claim supported. The graph layers support, provider trust and calibration standing on the planner's reuse decision and withdraws support even when every number is reusable.",
     "No interval, posterior or calibration record is produced or measured: a calibration declaration names a record identity and a coordinate, and the classification only checks that the record held at the claim's own coordinate is the one the claim states. A held record that differs from the earlier snapshot, including one that appears where none was held (point-only or required before), forces recomputation of its owner as a calibration change, so calibration never rises across reused numbers; lowering a held record to point-only or required raises no calibration change: the numbers stand and the interval is simply no longer held."
    ],
-   "digest": "d7cdb2e9a1dbfab32ec908dcc360f97125e275a58a01a734da4f4fb0bdd1bb88",
+   "digest": "e0d79e61b01f67f16e5deadee9915dbb0d789fc904387b4e71c59a9ddfb6b3cd",
    "id": "composition_verification.claim_revalidation",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -2807,9 +2807,9 @@
    "deviations": [
     "Intentionally implements no interval, posterior or coverage statement for a revalidated or composed claim, and no inheritance of a calibration record by a claim about another target. A calibration record that no longer holds at the claim's coordinate is carried as a calibration withdrawal on the claim (its interval is annotated, the point value stands); it is never refused and never silently kept. A held record that replaces another or appears where none was held is not attached to reused numbers either: its owner is recomputed."
    ],
-   "digest": "9fdec25054d7b453ec8a281b3591951baf6b6f9bd735ce53203963ca92b80bd2",
+   "digest": "e408dcca2b469e4f7693ac309177bd56d04d72fe5b4805d351cd96f1d3dd1c05",
    "id": "composition_verification.revalidated_interval",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3020,9 +3020,9 @@
     "No estimator exists: the joint cross-world transport theorem for the composed quantity is not derived and the route is carried forward closed (not_supported / transported_counterfactual.route_frozen, offending input = the first missing gate). transported_counterfactual.factor_missing is returned only when every gate passes and a required source or target regime factor is absent; both lists are retained either way.",
     "The prerequisite gates are caller-declared flags, not checked supports of the transport and fixed-population cross-world routes; nothing is composed, so no theorem is inherited from either prerequisite record."
    ],
-   "digest": "129bac231ba89c9acc3ac798976a27e78469c22c80ba83f8987c3ecef41a265c",
+   "digest": "3105ee6ca76400ece586729b401f6d9e6780b50e3131c6efd8f7ebc286ca229a",
    "id": "counterfactual.transported_path_specific",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3033,9 +3033,9 @@
     "Sampling is either fixed units (no sampling variance) or an independent sample from a population (s^2 / n); an undeclared choice is refused. The two spreads are for different estimands and are never added.",
     "Spreads carry the label uncalibrated_spread; no interval or posterior is produced. The derivation re-abduces and re-predicts every unit and requires bit-for-bit agreement with the executed result."
    ],
-   "digest": "aaaadf95628aba65e59326ee8b4b5d1ba64b3e60e2397e7343de1216704dfa15",
+   "digest": "914e7ef96a3be0171d5411a50eaf89d3fe3ad50da11f58aa5744e24c7b5de236",
    "id": "counterfactual.whole_path_uncertainty",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3077,9 +3077,9 @@
     "No sampling, interval or posterior route exists for the finite cross-world executor: a request for a sampled exogenous posterior is refused before any work (not_supported, cross_world_execution.sampled_abduction_not_supported) and an interval or posterior reading is refused by the joint-law propagation rule (not_supported, interval_route_closed or posterior_route_closed). The only open reading is the exact point value.",
     "A Spread reading passes the propagation rule for an exactly enumerated row and is answered with the point value labelled point_only, with no spread attached; the facade and Python surfaces never request it (they expose point, interval and posterior only), so this is reachable only through the Rust request type."
    ],
-   "digest": "9f474b6d28f317536d418907afc29812220d8f26a14eb7629b3bcc813b1b95a9",
+   "digest": "78a5f63910ced17b42eaa531f10fbb41402bdb56a822101fb918bb8ffaf16578",
    "id": "cross_world_execution.sampled_and_interval_readings",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3091,9 +3091,9 @@
     "The staged executors (TemporalExecutor for the two-slice route, GeneralTemporalExecutor for any horizon) call the one-shot evaluators' own abduction and replay functions and differ only in retaining each factual set's abduction under a digest of the snapshot, graph, fit and factual histories; a changed action history reuses it, a changed snapshot, coefficient or factual value is a different key. The retention key and the stage receipts are engineering additions with no counterpart in the cited work.",
     "The staged result is required to be bit-identical to the one-shot result; the arithmetic itself (residual abduction, forward replay, sample means) is reviewed under counterfactual.temporal_fixed_population, which also covers the general-horizon route."
    ],
-   "digest": "fa3ebe99a968fa53033137f1d15498714af6b81efc80c5b231b0d0214ece4338",
+   "digest": "4bc2e0416297508d01e6ec530d9294efb2fa91d05eb584dff4db9328108f6501",
    "id": "cross_world_execution.temporal_selective",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3102,9 +3102,9 @@
     "The transported cross-world row is closed, not executed: no joint theorem composes transport support with factual abduction in a target population, so a transported request refuses with not_supported (cross_world_execution.transported_row_closed) and names the unmet prerequisites (the transport support, the target-population abduction receipt and the cross-population invariance of the exogenous law). The fixed-population cross-world support is treated as met, so it is not listed.",
     "The one transported cell that opens is the static additive linear path-specific contrast, which keeps its own theorem-scoped route and refusals (counterfactual.transported_additive); it does not abduce a target-population unit."
    ],
-   "digest": "69df536102206590da66f0ed746caed5ade655ef9b678434006de576f85dfd45",
+   "digest": "704ee066af295db9a273bb2fa90d47530c112a3619f5c5041daa25a76e4229b5",
    "id": "cross_world_execution.transported_row",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3122,9 +3122,9 @@
     "The target-frame route standardizes the paired worlds over the declared baseline rows and refuses rows outside the training support; it is not a transport of the effect to another population.",
     "No coverage or frequentist reliability is claimed: every result labels its calibration not_measured, and the prospective selection grid test keeps ties, wrong choices and refusals as observations."
    ],
-   "digest": "3461759e2c3808eded17475c7e53fc4509963bca5720edc0b414bb4a0cda158f",
+   "digest": "75ccbf53c9ddda7b293345d3a1f46c8a2443af2d4dbab4fb7cf01db4ce8964da",
    "id": "cyclic.action_world_decisions",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3139,11 +3139,11 @@
     "A cycle among components is accepted only when the coupling coefficients are declared and the lowered system satisfies the global contraction condition; interface_contract.cyclic_composition keeps refusing every other component cycle.",
     "Component interfaces are checked port by port before lowering, but a checked interface does not make the lowered fit identified: the fitted couplings are conditional on the declared equations and fixed disturbance covariance.",
     "The bounded route applies the logistic transform to each real-valued fitted predictive draw after fitting; it does not change the structural ports or the Gaussian disturbances, which stay real-valued, and it is not a bounded-outcome model.",
-    "Reliability is not measured: results label calibration not_measured, and the reliability scope depends on the design but not on the training replicate."
+    "The result reports the unit's current reliability evidence. Its measurement scope depends on the design and is shared across training replicates."
    ],
-   "digest": "b3ca559f02a186037169aed683e72005dcb6455919467aef98d80ddde59475a0",
+   "digest": "c92578dada35bfbb79d55d10984318b5138c764266a4a3adda16957d7d26fb0d",
    "id": "cyclic.component_posterior_decisions",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3364,9 +3364,9 @@
     "An uncertainty requirement is met only by a supplied claim of exactly its own kind (none accepts any); the kind is a label supplied by the caller and is not verified against how the claim was produced.",
     "The contract identity is a canonical digest that ignores the order of rules and exclusions; a contract without rules keeps the earlier decision_contract_v1 bytes, so the wrapper adds no wire change for existing contracts."
    ],
-   "digest": "a269de4a609aab62efc9100a3163f8640771442fe6bddf6852b4e66baabdaa9b",
+   "digest": "4bfb952fa6488dc835381370c22f6c5ab363532e5dc27975109c0f7820727da6",
    "id": "decision.admissibility",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3387,9 +3387,9 @@
     "Expected utility is the weighted mean of a declared utility expression over aligned joint rows of the supplied distribution; a hard constraint excludes an action from the admissible set and never adds a penalty, and an empty admissible set is reported explicitly.",
     "The contract grants no causal identification, interval or calibration claim; supplied distribution sources remain unverified inputs. Decision functionals and structural policies are separately scoped records."
    ],
-   "digest": "31393ebb761632a34d107e58755e243c7c923dd7af35640e77acdfb9e1bbf00d",
+   "digest": "8a9c2591191278a99e7ca9192a0829297a22afdcd79d9979c645f62b659a263c",
    "id": "decision.contract",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3423,9 +3423,9 @@
    "deviations": [
     "Point-only: classification compares the forward response's published point with the threshold within a declared tolerance; an interval adds only a robustly-feasible flag and never a probability or quantile claim."
    ],
-   "digest": "99ed35d38993b0ebe91f0429f03a317fb6c010e6b2d93ab6be4327c28e85b9df",
+   "digest": "4591f593fcae6be62cc6d1dc4d85798b4000ab9caac2dfaaa6488f5d04947e73",
    "id": "decision.finite_action_inverse",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3434,9 +3434,9 @@
     "The finite-action inverse uses the Dirichlet posterior mean of the law it already reads. No new action. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "ebf2e7b8ab000c844d7830e64ee2aee62e49617f5846bb7a193461cf65685982",
+   "digest": "ca4f79299e50fe76e5049c7a19605c3106cab6c72508281272220023a5c0b8b6",
    "id": "decision.finite_action_inverse.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3448,9 +3448,9 @@
     "Feasibility fields are kept distinct and none is derived from another; scenario posterior feasibility requires genuine probabilities and unevaluated or unidentified atoms keep their mass and block a scenario claim rather than being renormalized away. No coverage or calibration claim is made.",
     "The artifact stores premises and data under separate digests and replays the status table through the engine; it embeds laws and mean grids and refuses a probability attached to a mean grid."
    ],
-   "digest": "3f4aad22d36246f1da5fa64af6dae552a8e15db85aa0633491c37a8b1a2a7a6c",
+   "digest": "41d6a52b4e1f5dc5b9b94c8c9cced6e8c0451f328af2bf03ae6441fc98e398df",
    "id": "decision.functional_inverse",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3459,9 +3459,9 @@
     "The inverse reads the Dirichlet posterior mean of the finite law the functional already evaluates. No new functional. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "a4522106b0c1e53956e380c39141694c04c51466626a81f35d91b7bb1daf609a",
+   "digest": "c2095326d358e4aa04a18cd5ae3e93c705d01efb5d2c53dbf59d2ea9418a81d3",
    "id": "decision.functional_inverse.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3470,9 +3470,9 @@
     "Computes expectation, population variance, threshold probability, the left-inverse quantile and a fractional-boundary tail mean on the draws of a supplied law. The variance is that of the finite law, not an unbiased sample variance, and the tail mean splits the boundary atom; both conventions are stated in the rustdoc.",
     "An exact finite law has no sampling error. Sampled sources report finite-law point values only; they carry no certified draw-dependence contract and therefore report no Monte Carlo standard error or ranking guarantee."
    ],
-   "digest": "d57504794b7873e546e4e0ccba24dfc9427c58d3e2d036b93117ccd1b6554bdd",
+   "digest": "8f9856feea6034e7cf6ae1b1443aa7b045f7ffb65c670e8b575aed50f5062692",
    "id": "decision.functionals",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3481,9 +3481,9 @@
     "A Dirichlet posterior on the finite law the decision functional already reads. The published number is the functional of the posterior mean. A wide concentration stays at the finite-law expectation 1.5. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "1068a616b1bc3d97136459e170aab9d0b5d7fa68058e2b53ef315879d31e369c",
+   "digest": "e1d29e838461af3b70155e7649178a58e1bd4da45e2da9d45bf5f631a438b47c",
    "id": "decision.functionals.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3491,9 +3491,9 @@
    "deviations": [
     "Verdicts range over supplied or checked structural members only; no completeness over graphs outside the supplied members is claimed."
    ],
-   "digest": "ddb0c322c78b3f27273e576211fd830ef52a625e3a0c1f41f2207f33e513f582",
+   "digest": "6cb82817f8d9ce8e7ed5cbc545377465e0400a32e2cfaaa7bf9586034f5dac09",
    "id": "decision.robust_verdicts",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3506,9 +3506,9 @@
     "Python delegates the conversion, identity and every refusal to the Rust core; the adapters introduce no calibrated, interval-coverage or probability claim. All standard errors and diagnostics, where a downstream report carries them, remain not measured.",
     "Supplied uncertainty endpoint propagation requires the same scientific quantity across all actions: separate marginal intervals have no joint coverage contract and refuse. Duplicate interval coordinates also refuse. Estimated identified bounds remain descriptive interval arithmetic over multiple inputs; independent affine-endpoint fixtures verify both readings without collecting coverage."
    ],
-   "digest": "ffba7d50dffd0ae3e7fe696585e821dd8c1c260b2e353ec8e33d80f3bc00f550",
+   "digest": "d061d8376d7dfbbcd58cd14255daf071ea79553fb60cb878a0e44d505052913d",
    "id": "decision.scenario_claims",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3525,9 +3525,9 @@
     "The one-row law of the surface quantities at a grid point states its support on every coordinate from the surface's own label at that point: a point the producer evaluated and supports reads as supported, any other point as unsupported on every coordinate. The law is exact for the declared scenario, an assumption rather than a measurement, and its provider stays unverified; the absent-mask convention never applies to it.",
     "Unsupported coordinates inside the evaluated range refuse, a sub-range that avoids them is the only supported way forward, and an unevaluated grid point leaves the decision unresolved. Declaration order does not change identity or decision."
    ],
-   "digest": "7b34e8a8f003ce9177aa33e9e0899f8d6f2d56b7bf97b9d6547980123916d928",
+   "digest": "7e6762ff0fdc2bb61e503cad3641a2187eb5bed2895deb0028dcc7d0c61ec2ba",
    "id": "decision.sensitivity_composition",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3537,9 +3537,9 @@
     "Bayes choice is withheld if any positive probability has unresolved payoffs, including an omitted remainder below total mass one. Zero-probability atoms cannot exclude an action. Quantiles and maximum regrets cannot be aggregated by a probability-weighted mean of per-structure values and are refused for this policy.",
     "Minimax over an identified set reads the contract's utilities as losses and chooses the smallest worst-case expected loss; this is a stated convention, not a cited theorem."
    ],
-   "digest": "3e9245dd7083d7d4b6027e247b2ae1e8882bceabbbbb3563657eb3dd5a1d25be",
+   "digest": "04edb1863fad491e275bb0bf4027e4c4562116382bcf86d994547c0dda51d63d",
    "id": "decision.structural_policy",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3553,9 +3553,9 @@
     "An external-callback value keeps a receipt (provider, snapshot, request fingerprint, attested value, trust limit) through export and replay and is never labelled native: the trust limit has no native variant. The receipt is retained, not verified by this route.",
     "Replay recomputes the verdict from the contract, atoms and profile under the consumer's retained identity; bytes are invariant to action order. Artifact refusals use per-slot decision_artifact labels."
    ],
-   "digest": "346c63af140598fed5109ea34aa425f449b685a476b684e0172f9b30d6b1bf5b",
+   "digest": "23aee093bc70aa8cbe971ec12937dfbebff09dc5f3fc5d0f68a8418edcf29a04",
    "id": "decision.structural_robustness",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3566,9 +3566,9 @@
    "deviations": [
     "Point-only export: the consumer re-evaluates the decision and compares identity and action values; a law is not exportable."
    ],
-   "digest": "aad6464d151058dc78e90ff00bef10c0954a674094907300ab7664e4361fc67f",
+   "digest": "c86a5d6ce2a1129df29e669f783f74142c67f8d16d6b47ff51eddbc25cc91ae6",
    "id": "decision.transported_decision_artifact",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3583,9 +3583,9 @@
     "Labelled at best extrapolative; the default support policy admits only supported coordinates, so a consumer must name the weaker status. No interval is supported from the transport step.",
     "The source model's standard error is retained as an uncalibrated diagnostic and never becomes a decision, interval or feasibility statement. The inverse origin is a declaration; replay re-checks that the embedded numbers match it, not that the producing route re-executes."
    ],
-   "digest": "2bf1d166164006212808da09456119d725c01a989ea029b782b03395bd3bc34f",
+   "digest": "e5e5580e026b8574ee7cafb6e4b52b7c45734badb2b519bae7644b1d563be231",
    "id": "decision.transported_source",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3633,9 +3633,9 @@
    "deviations": [
     "Intentionally implements nothing: source spread, Monte Carlo error and selection-induced uncertainty are never summed into one number."
    ],
-   "digest": "a40f8b56b325182e45cc0f96b89b67b13899afc9ed3935788e33676c856db3c1",
+   "digest": "768a89c3ba68611de53c9f5f238c21033b67b4b464da9d07131bbf5d6ffdd0b5",
    "id": "decision_reliability.combined_uncertainty",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3644,9 +3644,9 @@
     "Derived and not measured: normal Monte Carlo error at the effective sample size; never summed with source-evidence spread.",
     "Wald intervals are derived only at n_eff >= 30."
    ],
-   "digest": "33ec06b9f464df0f9d74d3370b835d43b50e86f8bbbf53af99c470dfb5bd1f5c",
+   "digest": "8558bab4b681a8c9a4c2eee06283dddc5eb641f9304758bbb7c775efdc636c48",
    "id": "decision_reliability.derived_numerical_interval",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3709,9 +3709,9 @@
     "Marginal Bonferroni critical values replace Hsu's exact multiple-comparisons-with-the-best constants; the set is conservative, derived and not measured.",
     "Paired construction is used for at most 64 candidates, the dependence-free marginal construction otherwise."
    ],
-   "digest": "169e456f0c6e59bc3d636bca09b8dc646a5d1e99a25d40a6ac8f08d5e8ffaa06",
+   "digest": "1a9be0a58782ddda68b8f8bdbfee8056f074622d9eb7756656dfc5894cfaefd0",
    "id": "decision_reliability.optimality_confidence_set",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3723,9 +3723,9 @@
    "deviations": [
     "Per-draw utilities must come from one declared shared law; a cohort mean is refused joint_law_required and off-policy contributions carry only the expected utility."
    ],
-   "digest": "9720b0977db8ebd2e86b1e2fbaa99e58b10caaf9d8323da13ea475d650625346",
+   "digest": "6690a439a1622c5be2d578eabaad5fdcdd6d2aa487d3d1f8cecd49128cb0c8cd",
    "id": "decision_reliability.producer_carrier",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3896,9 +3896,9 @@
     "Bonferroni over the considered candidates is conservative; the winner's-curse bound is a derived bound, not a measured one.",
     "Derived and not measured."
    ],
-   "digest": "bd4cd55a75539a3d44497cf5dd715ee4c1bf288f2c0b44908ce9982dfb90c646",
+   "digest": "60dd82d8533e4c1f85b555b272950e1204d2492d8adaf24716aad078145a0207",
    "id": "decision_reliability.selection_corrected_interval",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -3961,9 +3961,9 @@
     "Reuses original rank_structural over unchanged explicit sufficiency/cost/budget declarations. Actual unique source decision selects the table; no new causal proof or joint uncertainty.",
     "Independent projection consumption requires actual opaque scientific replay, full original outputs/request/order/conditional rule and validated historical receipt."
    ],
-   "digest": "848deb46be5b794351893a5f0a6e51da04d4c4ea9356f4348cb4a4db62b6f2ef",
+   "digest": "5387bd81a7010c1667baa4ce16de7a35ef89e0d10a8d175fba0730121ba86529",
    "id": "design.conditional_study_ranking",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4040,9 +4040,9 @@
     "Repair obligation wire records preserve the full shared ScientificQuantityWire descriptors, refuse duplicate variables and reject descriptor tampering against the stored obligation ID.",
     "No causal, interval or calibration claim is made."
    ],
-   "digest": "6de659e861d1dd6c05cb0ad37860ed8cc90f9f4afe9ca065fb2ba710d9a9c424",
+   "digest": "7b686d334411cfc6638a9532a9e8348a26c5f4a86ce5694d209edc2f08d61b32",
    "id": "design.evidence_obligations",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4060,9 +4060,9 @@
     "The ordering is a point ordering conditional on the declared decision, prior, signals and cost map; its calibration is not measured and no rank confidence or realized-study guarantee is claimed. A budget stop is reported as a budget, never as an impossibility.",
     "No causal, interval or calibration claim is made."
    ],
-   "digest": "7a05b3b2dad78e82cce7d30b43eb5d03fef522676acb4a19415ee332b4b1cda6",
+   "digest": "69d750df8408177ae9dd9cc20cf7278bb65c5e771c23e9c64dfcbf9c3c20ec2d",
    "id": "design.evidence_plan",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4136,9 +4136,9 @@
     "The request's sample size is authoritative: native signals are wrapped so a candidate design's own sample size cannot override it. Conditional independence of the observations given the state is a declared identity that is carried and fingerprinted, not tested.",
     "ExternalPosterior and ExternalDecisionValues computations happen outside Antecedent: the receipt retains the exact request fingerprint, the provider object identity, the attestor and a digest of the supplied table, but Antecedent cannot replay the external computation."
    ],
-   "digest": "d3521d91193199577b1f5876c821129aafe6d9135920925b973c4554d2ba9f76",
+   "digest": "d210bff0d8364c4d46f2f3bc46061f8db5c5dfb69bba36c2ef7737196a0f681b",
    "id": "design.external_signal",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4157,9 +4157,9 @@
     "The repair_search_receipt_v1 artifact replays each stored verdict by re-running the family's checker on the stored hypothetical delta; it requires graphs over dense static variables 0..n, and its digests are content fingerprints, not cryptographic guarantees against a producer that fabricates a consistent contract.",
     "No causal, interval or calibration claim is made."
    ],
-   "digest": "356521d8d352f72ec5badedd17b17e217ba1fd47feb2d480085ed318cc6b84f6",
+   "digest": "f4c036a5dd879274dc93721a1a64ad58c231a825b9aa57e98157cbe6fb460297",
    "id": "design.identification_repair",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4201,9 +4201,9 @@
     "The result is a prior of at most 1,000,000 equally weighted draws, not the source posteriors themselves; the integration error of the later EVSI is reported there, and nothing here is a coverage or interval claim. Observation reuse is detected only by the declared observation identities: undeclared reuse cannot be seen, and a source with no observation identities is refused.",
     "A transport policy is a declared identity that permits a source population different from the target; the adapter does not check the policy's scientific validity or identify any transport."
    ],
-   "digest": "e0716b50b9a5c6e684882b7d2f66ba2f7f5f2fd1d0b4a698d6147760408d727c",
+   "digest": "49d70b200e4ec5048b46c427709ddf490417cacd9798b90095e21934799cfee7",
    "id": "design.prior_signal_planning",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4216,9 +4216,9 @@
     "Original engineering of actual study-arrival execution over existing independently checked repair/ranking consumers, catalog SID and frozen z-transport verifiers/binders, exact finite expression compiler and provider evaluator. Every algorithm and its scientific scope retain the original implementation/provenance; this adapter is not a parallel estimator. The raw cell counts, declared Available physical binding, original planned sample total and complete checked program are reexecuted by fresh consumption.",
     "Scope is one independent unweighted jointly observed delivered regime with explicitly disjoint count tables per concrete intervention world. Count-law arithmetic is an empirical point estimate; finite structural and arithmetic verification do not validate interval calibration, authenticate raw physical observations or grant live provider authority. Existing descriptor-only arrival remains a structural receipt check."
    ],
-   "digest": "d36494e9ce705794e3a112bce8b818b1ce6ee3b58baac9d917b6a6be9382dd10",
+   "digest": "387e1a17428a4d15ecaec25548af3ec5e1911b6059c3faf35d5e5d8ef37850c8",
    "id": "design.proposal_arrival",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4234,9 +4234,9 @@
     "The record claims nothing about whether a proposed study will in fact deliver the hypothetical evidence, nor about the EVSI or net value it binds: those values are retained as computed by their own routes and are point-only. No interval, coverage or probability claim is made.",
     "Re-identification supports the backdoor and transport repair families only; an arrival that differs in sample or shape from the proposal, or lacks the joint law the family needs, is refused or reported insufficient with a typed reason. Cancellation observed while re-identifying is reported, never read as a verdict."
    ],
-   "digest": "972a7dcc3839ff56cab39a68399f8a8da4966226e75e13b3926e14d0d49b5621",
+   "digest": "e67a8dfd4fed99753481896d0696a1cbe6cdb4589dee3a9d567c7ed536e81c3c",
    "id": "design.proposal_receipt",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4245,11 +4245,11 @@
     "Replay is graded and only the first grade is called native: a native Gaussian-mean (under the normal belief) or binomial (under the finite prior) signal has its law rebuilt from the family parameters and its EVSI, EVPI and net value recomputed (NativeExactRecomputed); an external likelihood or posterior has only the arithmetic recomputed from the retained attested table, never the provider (AttestedLawArithmetic); external decision values are checked for coherence against the prior and combined (AttestedValuesCombined); a Monte Carlo value is bound and bounds-checked but not re-simulated (MonteCarloNotReplayed). External values are retained as attested and never marked native, and a trust or update-mode relabel that the law contradicts refuses even when resealed.",
     "Replay does not protect against a producer that honestly states a different prior or decision table and reseals: the artifact is then the correct ranking of those stated inputs. A consumer binds the contract identity, signal identities, source digests and cost mapping it retained independently through ConsumeExpectation; without a retained expectation a resealed artifact is checked only for internal consistency.",
     "The Gaussian closed-form replay reuses the same expected-maximum-of-affine-functions routine as the evaluator, so the native Gaussian replay is a consistency check on the stored numbers and the stated inputs, not an independent derivation; the independent check is the closed-form constant asserted in the tests.",
-    "Calibration is 'not_measured': Monte Carlo error coverage and the rank guarantee are not measured, an exact-integration EVSI is a point value, and a truncated catalog (bounded by max_candidates) is recorded in the search receipt and changes the identity but is not a SearchBudget search.",
+    "The v1 annotation is historical metadata. Current calibration comes from the ranking unit's evidence. Exact-integration EVSI is a point value. A truncated catalog (bounded by max_candidates) is recorded in the search receipt and changes the identity without becoming a SearchBudget search.",
     "Independent consumers retain the validated provenance chain, including parent digests, rather than dropping it after arithmetic checks. Rank ordering uses a precomputed semantic-id lookup instead of repeatedly scanning the candidate table inside the comparator.",
     "Decode is bounded before any work (8 MiB, 1,024 candidates, 65,536 states, 4 Mi table cells); stored bounds above the consumer's own maxima refuse. Corruption and truncation are serialization failures, not refusals."
    ],
-   "digest": "62c3c59df55cff437b7401ce151c8640d4f55c4929c0123a99d0ed390fbc4767",
+   "digest": "dbedd7e48bf839d7345be60e534a905c435d8581ba04d8aaa58111797fe2d231",
    "id": "design.ranking_artifact",
    "review": "method_review",
    "scope_limits": [
@@ -4261,9 +4261,9 @@
    "deviations": [
     "A replayed receipt is a structural recomputation by the family checker from the stored hypothetical delta; it carries no numeric or causal claim."
    ],
-   "digest": "6894f598faf206352fe16a2cd5214f242286253fe54cadbb231fc8f3ef0f0d0a",
+   "digest": "7ccad89348990ff6e8230c10f756497ccadf9f5879d95ab59967525ea0e86680",
    "id": "design.repair_search_receipt",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4275,9 +4275,9 @@
     "Cost units are labels; they are never assumed to equal outcome utility, and ranking compares only equal labels.",
     "The older planner-specific StudyCandidate of study_planner is unchanged. No causal, interval or calibration claim is made."
    ],
-   "digest": "8920212a0e54ae16fe158f38d0d87f8bb1f888e4c8db2284d5230484ae208605",
+   "digest": "0487d098e2ddaaf03046103bf4ef89da3cdce4f2fef2d5a6117499d42b445f59",
    "id": "design.study_candidate",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4289,9 +4289,9 @@
     "Sufficiency inherits the soundness of the cited multi-source or mixed-source route only; the planner is sound and incomplete and reports no sufficient subset as none-certified, never as impossible.",
     "No probability of success or numeric claim is made."
    ],
-   "digest": "a6f88f3a1de53c43b9047702c8dfad5349ae34cac487e35091ce51a5c9151f0b",
+   "digest": "ae96b76611ad5e5ff324a35c7e9cb7a98614ad404b4cc974ab21750d597202ab",
    "id": "design.study_planning",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -4834,9 +4834,9 @@
     "Pooled-data confusion: two populations with content-identical searched columns, row counts, mask, weights and types are refused (selective_discovery.pooled_population_data); partial overlap is not visible from content identities, so the caller declares disjoint populations.",
     "Per-population error control is whatever the single-population route records; no whole-method calibration is stated for agreement between populations."
    ],
-   "digest": "ed2743dcb6062d0cc57477603ba40d25726ff22e54891e845b0ef21df0327607",
+   "digest": "97caca60cd7b6c1e4a47ba87a4b41c6469330548242ac5f68b47de4d041ca2d0",
    "id": "discovery.per_population",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5004,9 +5004,9 @@
     "Algorithmic match with a full run is asserted; recovery of the true graph and error control are not, and no calibration of the discovery-plus-analysis method has been measured.",
     "Score-based search, resumable skeleton state and multi-population discovery are not delivered."
    ],
-   "digest": "f56a6194f851248e74329854a375e13075818254e910245c731eac8e6d82d939",
+   "digest": "5c421bb3547b4525e09b37fc5a15de29db9a6df722fac9cf3e5e026ccf1e3fff",
    "id": "discovery.selective_reuse",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5014,9 +5014,9 @@
    "deviations": [
     "Intentionally publishes nothing: per-dataset recovery and error-control claims stay closed with not_supported because faithfulness and causal sufficiency are untestable; an interval on the rows discovery used stays closed because that construction has no measured coverage. Recovery over a declared family is published only as a measured table in the documentation. A discovered structure supplies no selection diagram, and no envelope across an equivalence class is offered."
    ],
-   "digest": "85e90337df47b1f9cee4c6cc109dd94b010dbe0e291a7c37c03af61d2872cf75",
+   "digest": "dedc263cab743c0c92c3c8f5d0977d4eff0140bc72593aad1e783af12739d9ba",
    "id": "discovery.selective_reuse_unsupported_guarantees",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5084,9 +5084,9 @@
     "A Bayesian structure posterior is a pseudo-posterior under the Gaussian BIC score and a declared graph prior; it is exact for the exact engines up to six variables (and for the bounded-lag template up to its enumeration budget), a Markov chain approximation above, and a routed fallback is labelled with the algorithm that produced it (order_mcmc_via_structure_mcmc, structure_mcmc, ci_screened_posterior, dbn_posterior).",
     "The credible-set statement holds only for the exact DAG posterior collapsed onto equivalence classes and the bounded-lag template posterior within their measured conditions; no recovery or error-rate statement is made about one discovered graph, and no statement is made for the other posterior searches (order and structure MCMC, the CI-screened posterior, the PAG posteriors, exact edge marginals)."
    ],
-   "digest": "21adc820605d62836e34278eb48680efdfa207fa46848dfb4381bcc1e59a8cf1",
+   "digest": "8ceb2041d04c83a9a81af17326b294d47d94674be1924e438484de06e3183b59",
    "id": "discovery.structure_posterior",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5094,9 +5094,9 @@
    "deviations": [
     "The joint artifact preserves supplied finite draws and performs descriptive finite-draw operations. It does not make a calibrated posterior or sampling claim by itself."
    ],
-   "digest": "12900d458536558a1807af99038d3ca2e92f27cf95efeec9210ac68c69e1d5ff",
+   "digest": "7c285efa7533655d57fcbccb527d3bb294b203df9c9f7f6a8c2ac9fb1d66c208",
    "id": "distribution.aligned_joint_draws",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5106,9 +5106,9 @@
     "Quantity comparison checks declared semantic coordinates exactly; it does not prove identification, convert units, or infer observational/interventional equivalence.",
     "Distribution meanings are descriptive tags; numerical methods and calibration require separate capability cells."
    ],
-   "digest": "f164ef8ca6538f656a8f417071762dfcc29bba5265f9018d3fb3e347eb631300",
+   "digest": "c613fc3be80fa4b648ca4455685671a2678698d7b70c9fac1c4e4b325887b8eb",
    "id": "distribution.joint_alignment",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5129,9 +5129,9 @@
    "deviations": [
     "The enum distinguishes what randomness represents. It grants no causal identification, provider reliability or interval calibration."
    ],
-   "digest": "d99e13d7debd32b7091f97e0aa8e593bd938fccea84ae7c6b6e559158601978b",
+   "digest": "09a8f7f9140d1d16e16f4aae6c520ac6d2e4b30a8345829a5a4ed34dd5f87727",
    "id": "distribution.meanings",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -5241,9 +5241,9 @@
     "Independent normal prior on the mean of the cross-fitted score contrast the retarget reads, with the plug-in score variance. A wide scale stays at that score mean. The frequentist covariance interval is not reused. No coverage is claimed.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "e8d308e0d60f25d17bffd2a38d41dffe260f9924a7896750eabf01d163a9e63c",
+   "digest": "027fd4c3f463c979255873fa9cbcaeb4e3eee39c494d035b3a7135eee015b18c",
    "id": "estimate.batch_retarget_covariance.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -6042,9 +6042,9 @@
     "The published number is the posterior mean of the dummy-coded level coefficients under independent normal priors, with the ordinary-least-squares residual variance plugged in. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "b5369ca0d7f74d2bd10373f74eedea7f2ccaa3003711b078f3bc98a4d29b9b7f",
+   "digest": "875cb2cbeabb74b482686b8d024f416a00f0f17cbbd7b48dae0f90d248ad33b9",
    "id": "estimate.categorical_treatment.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -6155,9 +6155,9 @@
     "Independent normal prior on the mean of the cross-fitted score contrast from the cluster-DML table, with the plug-in score variance. A wide scale stays at the score mean. The frequentist interval is not reused. No coverage is claimed.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "59d8df49ac361762e81c7d3d8a751585c44000fb2d57730ce1a8900f02a37440",
+   "digest": "0d2086bc2507bf14332bdbec0ac8600a006528ff383392e098d0bb278e57fe36",
    "id": "estimate.clustered_dml_aipw.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -7232,9 +7232,9 @@
     "The published numbers are the posterior means of the class treatment coefficients under independent normal priors, with the class residual variance plugged in. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "49e8e55fee8b159e4422c93f43990742bbae5a90a8e38546a63b8033adfb37da",
+   "digest": "f25a26c04e53a715495b6127dda38648ecaad15f7405eb5775857d05f14454c7",
    "id": "estimate.latent_class_effects.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -7557,9 +7557,9 @@
     "The published numbers are the posterior means of the mediator and outcome coefficients under independent normal priors on every non-intercept column, with the ordinary-least-squares residual variance plugged in. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "c2cc273259ec824aaea7a4bb6f9b25d51efcd3b14363102d1b40066112def1ac",
+   "digest": "1522c2a856674d423a541539766fec1f15ef96f6a2e2db2b05a2f8569ba34823",
    "id": "estimate.nonlinear_mediation.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -7792,9 +7792,9 @@
     "Independent normal prior on the mean of the cross-fitted score contrast, with the plug-in score variance. A wide scale stays at the score mean, which is the AIPW point. The frequentist interval is not reused. No coverage is claimed.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "a17f73a6083a9e8f35c4fcece1c4d50b91fd7fe88690105ce0ed23fd84af9d4a",
+   "digest": "e37d0fb8838fb69c462edc628bb9f262a0b1e298f870c34fbbb617157a5653d5",
    "id": "estimate.penalized_propensity_aipw.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9607,9 +9607,9 @@
     "Each allocated record retains its original DGP, seed protocol, sample-size grid, scored counts, role and decision semantics. No unweighted record is borrowed by a weighted population and no normal record is borrowed by a Student or population-linear Gaussian construction.",
     "Point-route records retain ownership of input validation, declared target populations and their typed refusals. Cancellation is observed by those upstream executions; the endpoint selector itself is constant-work arithmetic on an existing estimate."
    ],
-   "digest": "2780a9050209c43a8c39b3b86c4f7a15ee7de2a39410a06ed67541764d3b4bc3",
+   "digest": "b560d1962941a50ff8fa5bb9a23ea8bf0195916b7131be2857584b4f91544680",
    "id": "estimate.uncertainty",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9659,9 +9659,9 @@
     "The published number is the posterior mean of the joint treatment coefficients under independent normal priors on every non-intercept column, with the ordinary-least-squares residual variance plugged in. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a credible band refuse (route_not_supported)."
    ],
-   "digest": "4011451d92a9e01860cf9f9ec3e326190b75598619cf840e784dc27574264ead",
+   "digest": "7eb8b5c39435dc00b2990c3bd5767b125cae1f22f17496f01ba080c912a0d454",
    "id": "estimate.vector_treatment.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9751,9 +9751,9 @@
    "deviations": [
     "Reuse reports the cited result's mass; it does not re-derive the cited result's numerical value."
    ],
-   "digest": "cfd32e13c74d45f5eeca4ecd33611693d3686310f883618ad59d695f71363a94",
+   "digest": "65bc937346a0807d7dadeea790d365f3aa9dea3059da384bf91d1587518d16f3",
    "id": "evidence_ledger.evidence_reuse",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9801,9 +9801,9 @@
     "Overlap is computed over producer-declared row identities; the ledger cannot verify that two distinct identities are not the same physical observation, and undeclared observations are unknown, never independent.",
     "Statistical dependence between disjoint observations (clusters, shared units under a different identity) is not represented; a producer who knows of it declares a covariance or an assumption range."
    ],
-   "digest": "407e915b8699766624664cfe9ace132a7ad442351c59808dc3ce6de247889d20",
+   "digest": "6711c044681a87edb66325df44f01dde565ac4716a7fee4fae536cb53f0e9a89",
    "id": "evidence_ledger.overlap_accounting",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9892,9 +9892,9 @@
    "deviations": [
     "The ledger takes the producer's declaration that observations are used again; it does not detect adaptive reuse on its own."
    ],
-   "digest": "99484cd4d66db8ec3c924662a60121a9dc1b0f2f024c56021f7a416a62d0b2c4",
+   "digest": "de50b29a8c471f68f522ab986f612e85da7b8ee711805eb46533825d75a6c31c",
    "id": "evidence_ledger.repeated_observation_use",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9903,9 +9903,9 @@
     "Dependence is the declared lineage and result structure; a dependent claim that did not declare its inputs cannot be classified.",
     "Classification rules (pools need two members, borrowing needs a likelihood, transport needs a transported claim) are the ledger's own policy, not a theorem."
    ],
-   "digest": "f8cae808a23681dbdb98e14b81c27535efa53836bf33cc13f92109579d00970e",
+   "digest": "bd58e298fb8ba36c582bfaacf10a4c82a2751ed81f4631f9f21757305ccc638c",
    "id": "evidence_ledger.revision",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9956,9 +9956,9 @@
    "deviations": [
     "Records and checks transport identity only; it does not identify, estimate or validate a transported effect, and the selection diagram is carried as a digest, not interpreted."
    ],
-   "digest": "4bbf34d7bae581e0a6853288908d8fcfeca12eada37b8e470c904eed46211354",
+   "digest": "90b2f7a39a04dfd3f03d97478835a92d2a7b32f801526aad5efc83efd4faf83a",
    "id": "evidence_ledger.transport_provenance",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9966,9 +9966,9 @@
    "deviations": [
     "A missing operation is never inferred from another operation or a provider label. A sampling approximation of a CDF or quantile needs its own supported method and error/replicate receipt, which this route does not grant."
    ],
-   "digest": "03ec4a3bac2cb8958c5eef6d5b19b59c78386c5df46edc0f8aaadb54511df31d",
+   "digest": "1de20d556a39d04f92986cd6f15ed0700fba68f9ced788cfa92182728988d368",
    "id": "external.capability_negotiation",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9977,9 +9977,9 @@
     "Verification covers only the complete contract it was run against (identity, meaning, capabilities and coordinates); it is not general provider trust and does not make the provider native.",
     "The probe values are supplied by the caller, who must compute them independently of the provider under test."
    ],
-   "digest": "012a18e52de6c4500bd9d2782a611ef324b2151ac8aa00a3398a67401ca2153f",
+   "digest": "c1909932985cf40f959fda1924cfcf739b856f91b411a630499c8fd94b412ff0",
    "id": "external.object_verification",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9989,9 +9989,9 @@
     "Provider-declared uncertainty stays a declaration. The artifact grants no interval, calibration or native-estimation claim, and an exact-request verification covers only the contract it names.",
     "An observational law is read as interventional only under a separately checked equivalence of an explicit scope (regime-only, or a conditioned treatment with a per-value regime map)."
    ],
-   "digest": "2a93868b0fcb1a33f21074fc68b808cc0ccfb90505f2902fdab31b00fde007f4",
+   "digest": "8d14cd018a199714229ba84454a1369ff98efa07ee5f68ce1576b5280b77784a",
    "id": "external.response_binding",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -9999,9 +9999,9 @@
    "deviations": [
     "Declares what a foreign provider object supplies (law, posterior, signal, evidence, utility) with stable identity and exact-request fingerprint; it verifies no numerical truth and grants no causal or interval claim."
    ],
-   "digest": "6d54dfbdd13db53d566de2efec1b83465cba2e45a428b98ee87c1bc28cc8729d",
+   "digest": "763d0da638186a3b4b2613930099cfd6f09afdcccd47f240918e5db60cc88972",
    "id": "external.scientific_providers",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -10009,9 +10009,9 @@
    "deviations": [
     "A bound claim carries externally attested or verified extension trust and never native supported; loading never upgrades the tier, and a receipt is rejected once the quantity, provider version, snapshot or capability set changes."
    ],
-   "digest": "844922700d2b524c92f49443e3cedc7d28a1fda3e48c838955f2fa516874742b",
+   "digest": "3c31b0a0c150e792fc3a9a6c90288aaa6c4bdc93ac9c6e230a3dbe586f8ba758",
    "id": "external.trust_receipt",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -10435,9 +10435,9 @@
     "identify.iv"
    ],
    "deviations": [],
-   "digest": "09a6d399eddbc5b9dd5d253858da2a21a6f6cf3e3019e6683ba9fe8d3cb50efc",
+   "digest": "37b9a666d6c1c0a4bb958c616ff66e17611f6d0d59dcf568ed193b4d4f96de91",
    "id": "identify.auto",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -10715,9 +10715,9 @@
     "Observational interference (unknown assignment, network-confounded exposure) is outside scope.",
     "Does not implement the paper's joint-exposure-probability variance estimator; estimation is stats.randomized_interference (Horvitz–Thompson / Hájek)."
    ],
-   "digest": "e12a33662b207e7cbcc178de1dd754425a43c04ae18977ab9dec147d6396a675",
+   "digest": "68b60db158caae58a47c4f0da3504cc12c2b012b98b227f8a14a5c0d463cb54f",
    "id": "identify.interference.design",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -10894,9 +10894,9 @@
     "A requested Fisher exact test records the sharp null as an estimation assumption. It is not the identifying claim for the interval estimators. For a Bernoulli design the recorded statistic is the absolute Horvitz-Thompson contrast over every Bernoulli assignment weighted by its known probability; fixed-count designs record the absolute difference in means (exhaustive or Monte Carlo).",
     "A fixed CUPED coefficient records a pre-assignment covariate fixed independently of the outcomes as an identification assumption. An estimated-slope CUPED adjustment records its pre-assignment covariate as an estimation assumption that states the slope is estimated from these outcomes and that the independent-row score variance does not propagate that estimation."
    ],
-   "digest": "9117be37f4d1117233401e29364a862aa452294e52d7bfa4ffaf9702883a861c",
+   "digest": "2d184a771857689290840a1c2fc353b8b870ac4898472229c5e6c16e85ef0bc6",
    "id": "identify.randomized.design",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11069,9 +11069,9 @@
     "Readable caller basis/report metadata and serialized calibrated flags cannot mint native authority. No implicit joint distribution, simultaneous guarantee or Contract.evaluate source is created.",
     "The categorical and MNAR candidate dispatches invoke their source-replaying adapters; independent scientific-capability gates remain closed and these dispatches grant no new interval support."
    ],
-   "digest": "f2f50a8e69a7e21c221ec4ce46ed225afb1421106c2d51e25c2ac9e35ecd317b",
+   "digest": "3caab8b25598316a35710475db7e5efc7d9742bc15d8ef67ed21560bcc40dc5b",
    "id": "inference.measured_scalar",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11080,9 +11080,9 @@
     "A calibration label is a declaration naming a record; the contract layer does not verify that the record exists or covers at the consumer's coordinate.",
     "No calibration design is executed; the whole-method design for any composed interval is a recorded decision only and is never measured by this record."
    ],
-   "digest": "b92c7338071439d7d34a24f53e5155f7805bb1b94e7cb376ca377a10df119ed1",
+   "digest": "7ffb503c0c0b890ba8a4d863f946dbdb13225e11c7fb6fa64d20eff9f7b83ef3",
    "id": "interface_contract.calibration_inheritance",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11091,9 +11091,9 @@
     "No fact is inferred: support, semantic identity, uncertainty meaning and measurement models come from an explicit interface basis supplied by the caller.",
     "Component-specific support (admission of another context, bridge support, measurement operation support) stays with each component; the shared check never admits a population change."
    ],
-   "digest": "5d4728e2f85e8a20ecc6122d47ababf3bfab67e3a30663ae7a8deea56482cdec",
+   "digest": "026e6354f67da8c4f7f31d33ce14aeb29d853f0d9d62bebea6ff92c445568809",
    "id": "interface_contract.component_adapters",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11127,9 +11127,9 @@
     "Undeclared observations are unknown, never disjoint; a ledger-free check reports the requirement unchecked rather than skipping it.",
     "No statistic is computed and no calibration is declared."
    ],
-   "digest": "00f884e38c3bae05325e864d69836e1b597db397a93d131cc3d31a6c63c58f9e",
+   "digest": "616d842e8e17fd7fa3597e5bbf28c824f589c7d295e4a0ba9ab7ab982b28962f",
    "id": "interface_contract.ledger_overlap",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11168,9 +11168,9 @@
     "No unit conversion, bridge or transport is inferred: a difference in units, population or regime is a refusal, and the remedy names the declared route that would support it.",
     "No interval, posterior or calibration record is produced or measured; a connection carries the producer's label unchanged."
    ],
-   "digest": "a78fc2c4d6e83990d2e3575c7287f0c96b3ea2fe84ee7c7bb653c878fc09e3f8",
+   "digest": "8d67af81ff462a0592004f6776262a5855a91a56717c1a2d5d454d40f75e0532",
    "id": "interface_contract.scientific_interface",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11203,9 +11203,9 @@
     "No interval: a sampled law gives a Monte Carlo ratio with no calibrated error and exact finite arithmetic supplies no coverage; the Kish effective number of event draws is reported.",
     "An interventional law, independent marginals, or an event with no mass is refused with a typed reason."
    ],
-   "digest": "64d881c0beb10403cd7d800053274ecc777f5f373ab0e6996311e70699660800",
+   "digest": "3f888148cd86e7f3afa2e26d0c6aae6475bc1f33844980ac11cbc3ff63c9379a",
    "id": "inverse.observational_scenarios",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11239,9 +11239,9 @@
    "deviations": [
     "Uncalibrated posterior reading is closed; the verdict is a Monte Carlo band, not a coverage statement."
    ],
-   "digest": "4000814d1245193a34bf07cd3848a40df1175111f381ee5644bdc9de7fc00e4c",
+   "digest": "cd2c087885e28271ed5146e3bb4d772165b23ab9a7c38abf481f658c5f96b58f",
    "id": "joint_law.composed_exceedance",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11265,9 +11265,9 @@
    "deviations": [
     "Uncalibrated spread with a Monte Carlo standard error; interval candidates carry no coverage claim."
    ],
-   "digest": "ed5c837e6c2d72faa789cb0b48b63cf40c99f3a12f5fd9fe31110b8c679c6272",
+   "digest": "c854b75181cf2b001d9b02a1ccaeb2bbea3955be549fc3f03ec3a252cf72252a",
    "id": "joint_law.composed_spread_aligned_functional",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11275,9 +11275,9 @@
    "deviations": [
     "Uncalibrated spread; the delta method is exact for a linear map and no interval is produced."
    ],
-   "digest": "3608feb8b928684756443916a5c7264060dde1a06c95bbdb591915e26127e952",
+   "digest": "a6450c232e6919ee604de417c71793eb41e3865e2fa6982b248aae1702565390",
    "id": "joint_law.composed_spread_linear",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11289,9 +11289,9 @@
    "deviations": [
     "First-order spread only; all three pieces (source sampling, target sampling, transport functional) and a supported dependence are required, otherwise the request is refused."
    ],
-   "digest": "456edaa67092d73ce693369aa8b65218803e579874aef8b3583db78d4ac56dec",
+   "digest": "9ed4f8d44b88896cbd62dda2c19ff3938039670b2a5d1eadaccda75a84010e40",
    "id": "joint_law.composed_spread_transported",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11354,9 +11354,9 @@
    "deviations": [
     "Independence is accepted only when the evidence ledger establishes disjoint rows; row pairing needs a real alignment identity, never index position."
    ],
-   "digest": "294952a6f7206251779021c58b2f6d778e2290e23a41c11a000dd45137670f93",
+   "digest": "3b5ae2558efdf524ef13e615dcac91755547286047b7ef840a97b7e3834032aa",
    "id": "joint_law.ledger_overlap_and_row_pairing",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -11650,9 +11650,9 @@
     "No estimator: the contract states which request may use a model and inherits no theorem.",
     "Measurement-error structure (non-differential error) is taken from Carroll et al. (2006) ch. 1-2 as a declaration, not verified from data."
    ],
-   "digest": "340bbb411d2f3495b4939da071c4d7781a553f9157ee71604b04568c1d38de0f",
+   "digest": "dc8fdb7aa39b734cad8c2c0963bcbceace1bcf33ea4313115dc1945a8b4a8c82",
    "id": "measurement.model_contract",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12220,9 +12220,9 @@
    "deviations": [
     "Intentionally implements nothing: a score is never read as causal validity or as the probability of a claim."
    ],
-   "digest": "390435926b46bd2156bb402d20fec4855f32ac20a844dc131b690e1ecb84f1b2",
+   "digest": "b276e7a30d9829b557353294c17aa0090adc7740b7fb1cf9cad70dd7232e1370",
    "id": "predictive_assessment.causal_validity",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12243,9 +12243,9 @@
    "deviations": [
     "Intentionally implements nothing: callback laws are refused by name; a provider law is accepted only as materialized finite, sample or evaluated values."
    ],
-   "digest": "f72b2bfe91cb6528a62e698761e2fcce6a863842e9a77ab4888262e76ea6a9c7",
+   "digest": "e9bfcfbe2fe7d6f5e105b2032534f5d939f94f842c9ebe2e89fffef3907fda21",
    "id": "predictive_assessment.law_callback",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -12254,9 +12254,9 @@
     "Overlap is computed over producer-declared row identities; two distinct identities are never merged, and undeclared observations are unknown, never independent.",
     "Statistical dependence between disjoint observations is not represented here; it is the declared dependence's job."
    ],
-   "digest": "6a0113d313530fce4904754cf5a8a1b8a3c08c1bec0fbeeb142406312909ae0a",
+   "digest": "9a0dc9cb1108d69df6ce81de5931d7b3159a2c885b0d67f6233a68008d6cdf4c",
    "id": "predictive_assessment.overlap_check",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13103,9 +13103,9 @@
     "The wall-clock bound is enforced after an in-process call returns, so a late result is discarded but the call is not preempted.",
     "No interval, posterior guarantee, joint law, identification evidence or native trust is produced; the interface projection is point-only or not measured."
    ],
-   "digest": "e581492e33f0362971ea631d0b2a87f41656cf102108f134d9ff27201b3493cd",
+   "digest": "4aa1035edf78c408832aef9718f0b5d5a27439633688de1a6c9d126cbdad20e5",
    "id": "provider_callback.consumers",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13116,9 +13116,9 @@
     "The wall-clock bound is enforced after an in-process call returns, so a late result is discarded but the call is not preempted.",
     "No interval, posterior guarantee, joint law, identification evidence or native trust is produced; the interface projection is point-only or not measured."
    ],
-   "digest": "10bc49535a2fb449ecdcd8268730257b0892f779df44e7fea0b21bb79467c30e",
+   "digest": "7564cc24b27eb9707e92f568ba51efe213cbc1f0c954de628b70cc9f45390e0b",
    "id": "provider_callback.law_posterior_protocol",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13129,9 +13129,9 @@
     "The wall-clock bound is enforced after an in-process call returns, so a late result is discarded but the call is not preempted.",
     "No interval, posterior guarantee, joint law, identification evidence or native trust is produced; the interface projection is point-only or not measured."
    ],
-   "digest": "1230120f8e9bcbcfffec871b02e7cc51bd3aca2764caa36f2a9a10e202fee440",
+   "digest": "d36e6cba02a4e528f06fb5f61c7cc3a18689506fae875c2037e46ac184bf4d25",
    "id": "provider_callback.portable_result",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13142,9 +13142,9 @@
     "The wall-clock bound is enforced after an in-process call returns, so a late result is discarded but the call is not preempted.",
     "No interval, posterior guarantee, joint law, identification evidence or native trust is produced; the interface projection is point-only or not measured."
    ],
-   "digest": "676e6238c6595ce50ab87d5f5971dfc50a6317326c8d2b3aa4bc7fadb3bd2fd5",
+   "digest": "06a4e3c4c15fa7469a808c3267961f5fdfebd89d779921933fb6e77a5813efe5",
    "id": "provider_callback.replay_policy",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13155,9 +13155,9 @@
     "The wall-clock bound is enforced after an in-process call returns, so a late result is discarded but the call is not preempted.",
     "No interval, posterior guarantee, joint law, identification evidence or native trust is produced; the interface projection is point-only or not measured."
    ],
-   "digest": "1e4dc2453299b77001661bd0834c41473877a939a1df80296283ba487f601120",
+   "digest": "57ed8f0dd9e75ba61a9409d6829ef6462d797adaf86d1262448ef1e9acb49a07",
    "id": "provider_callback.unsupported_claims",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13254,9 +13254,9 @@
     "The original checked finite native engine supplies real producing state and its original execution context. Two real foreign mean callbacks execute under their original external program and policy contracts. All three inputs enter the original supported composition boundary as ordered scientific alternatives, preserving native versus externally attested standing. One shared original RecalcPlan/receipt accounts for actual native factors/integrations, branch-specific provider entries and terminal decision work. Utility-only changes do no provider/native work; one foreign request mutation invokes only that provider plus the original decision; native data changes refresh original native factors while compatible providers remain retained. Failed scientific transactions leave prior native/provider/decision state usable while attempted side effects remain recorded. Fresh-process scientific replay explicitly reexecutes supplied raw native requests and compatible supplied callbacks, and independently consumes the original receipt. This finite mean workflow does not create a joint law, arbitrary callback runtime or calibrated ranking guarantee.",
     "Original integration engineering; existing ordinary ID, native finite evaluation, external contract binder, supported decision and canonical original receipt own their numerical/scientific methods. No new inferential guarantee."
    ],
-   "digest": "4eba491bb808cd37e33ac16a8381df7f0d0fae945acb359157de80def239179f",
+   "digest": "8ac59f7c496846985f009bad2aca46bd5d3813d478e2b8812be4b8783b68537b",
    "id": "recalculation.composite",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13272,9 +13272,9 @@
     "Weak-IV decision refusal follows the actual Anderson-Rubin confidence-set boundary, with inspectable point and diagnostics. No arbitrary first-stage F threshold or invented Wald standard error.",
     "Independent supplied-data consumption verifies exact artifact contracts and scientific bodies using fresh checked execution, including the sharp-RD checked operation. Historical dependency-only readers are unchanged; missing raw data cannot invent a verified fit."
    ],
-   "digest": "f2877e30f2ee87d4a4b37fd6140e5c97ce0af144faf5160232a2c161894f91af",
+   "digest": "832039b4bf94fc7f807249a343d882dc36299809108528d3c7c34c6ed4e8837b",
    "id": "recalculation.design_specific",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13292,9 +13292,9 @@
     "Execution measures actual nuisance and final-stage learner work and successful score-table builds (two on initial preparation/estimation); bounded physical-input reuse avoids duplicate nuisance fits and includes fold-unit kind/seed. Canonical graph/target/utility identities permit independent score consumption; reported analytic diagnostics and point predictions retain not-measured calibration, with no interval or coverage claim.",
     "Historical receipts contain no executable state. Fresh processes require independently verified scores or predictors for their separately supported operations, or supplied raw data for refitting."
    ],
-   "digest": "3d2cf29a463aeb990eb2799a68c343e2c77d8acb570ed2b40c1c415a3a58a5a7",
+   "digest": "71f7f3145af76a84452b55f059c565fd2a9b416e00cb62edf279adbdbff499c1",
    "id": "recalculation.doubly_robust",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13303,9 +13303,9 @@
     "Original external contract binding validates actual callback output against the declared scientific program. The shared dependency planner tracks bounded raw inputs, model parameters, provider implementation/environment and RNG policy. Actual provider entry is counted separately from input preparation and native estimation. Deterministic and seeded providers may retain compatible output; stateful providers execute again, unknown policies refuse, and side-effect attempts are retained separately from transactional scientific state to prevent implicit retries without an explicit supported idempotency key. Portable output contains the original attested claim, request and provider identities; fresh authority requires actual compatible provider reinvocation and comparison. No serialized callable, native identification, independent distribution or calibrated inference authority is created.",
     "Original executor and bounded replay engineering, not a new scientific estimator theorem; foreign attestation remains foreign attestation and measured calibration remains a separate gate."
    ],
-   "digest": "7f39507e372625f6d068c5c15b1653e49d5e8ba0f0e59ba328194d174e0d5fca",
+   "digest": "0a8558654d0337d14d98ee0ab5c852882c9f7a50a0904ed9a51d60be60fd486d",
    "id": "recalculation.external_callback",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13323,9 +13323,9 @@
     "Identification is recomputed in a fresh process (the planner never reuses a derived stage there): the declared-adjustment descendant screen runs over the requested graph and is counted once. The retarget support, the declared adjustment set and the declared inputs are caller declarations, recorded and never verified here.",
     "The frozen_scores_v1 artifact carries scores, stage digests and identities and no data and no model; a consumer recomputes the fit identity from the stored stage digests, requires the stored snapshot digest to be the declared one and recomputes the artifact identity. A consumer holding no retained identity checks only internal consistency, so a consistently resealed artifact of another run passes under its own identity."
    ],
-   "digest": "0e61df59c4b580197c35b91c959c776af6436bfacab8110d20f2f1f5b26ef470",
+   "digest": "a792e1170d2631ccc969a23a8d95dcea1aed243cf2c7f8162b0e178d9d9002b2",
    "id": "recalculation.frozen_scores",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13334,9 +13334,9 @@
     "Actual original source RAII lifecycle guards and propagated joined-worker counters, including original Python interrupt dispatch and resolved learner workers; no parallel numerical engine or scientific authority.",
     "Distinct primitive/model operation levels are not summed as fits; original errors and successful receipt wire remain unchanged."
    ],
-   "digest": "c0f202f6bc270dd44421f7c993df68294b2a93c730cbaab8d12e07ad7efefbe3",
+   "digest": "5f8bc44cd41b9ed071ad68127c21164bb3dd6721a39ff6b6fdfd1b66941ead4a",
    "id": "recalculation.native_execution_attempts",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13373,9 +13373,9 @@
     "The consumer recomputes the plan under the planner rule the receipt was sealed with, named by its version word: version 1 replays under the first-change rule, version 2 under the removal-first rule, which names a removed input anywhere among a stage's own change and its dependencies. The two rules agree unless a removed input sits beside an earlier change, so a receipt is written as version 1, byte for byte as before, whenever they agree, and as version 2 only when the removal-first rule changes the table; receipts recorded earlier keep their identity and still replay.",
     "Decode is bounded (container bytes, stage declarations and entries, route-label bytes) and refused before decoding when oversized; an unsupported major version or feature marker is refused before the payload is interpreted."
    ],
-   "digest": "9d3907f165e4b82ba84124bee5c430c0ed9fb635c5190c31467521656828bbb9",
+   "digest": "5699aaece5d3e0c604bbed1e797daad662c500255b0bb0c56c9a89805299cc39",
    "id": "recalculation.receipt",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13390,9 +13390,9 @@
     "Provider requests and priors depend on the full causal request (graph, query, regime, evidence, populations and treatment grid) and the individual external-study input. An unsupported treatment grid blocks their computation. Both executors share the same decision rule and reject non-finite utilities or net-benefit overflow before publishing a decision.",
     "Stage identities are BLAKE3 (derive-key mode, length-prefixed parts) over the caller's declared own-input bytes. The caller is responsible for the declared bytes representing the input; the planner cannot detect a change a caller did not declare."
    ],
-   "digest": "12b04071d2b93b63aa5d6e131c7d684cb42785ac8fa2394a99ed821fc02bf70a",
+   "digest": "3c24fbd17d87c61914ab155dd827de35b64b8c04418b08d0e1ac41f050b53640",
    "id": "recalculation.selective",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13408,9 +13408,9 @@
     "Transport factors bind complete source law, population, regime, snapshot and checked proof leaves. Rebinding reuses compatible compiled programs; source mutations invalidate their factors.",
     "Successful executing component observers count identification, compilation, factor builds, provider binding, factor evaluation, integration and calls. Utility-only changes preserve numerical state. Results are exact finite-grid points, with no statistical uncertainty support."
    ],
-   "digest": "91c5927f3dfae46819a90a5ab25b4741a6ac906f40da1b9964d0b2b168d1ffe6",
+   "digest": "0f642e624c0e9cc1d99afc59d4fb241bd7ed5478fc12c6a8075bfc5afa89afe0",
    "id": "recalculation.static_response",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13420,9 +13420,9 @@
     "Retention is original engineering over existing identified/numerical engines; no imported estimator theorem or coverage guarantee is asserted. Whole-method measurement and public inference activation remain separate gates.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; final changed-surface evidence and installed normal-wheel acceptance remain release prerequisites. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "8be1a65125a862042a68619102e2032bcce8f4ee51b96a9ea19146bb235c4d81",
+   "digest": "d158d7001641207b9c0853d200cb7f9c3e7b653b05069a61c41bc5100f85d41b",
    "id": "recalculation.temporal",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13431,9 +13431,9 @@
     "The exact recovery formula applied to the Dirichlet posterior mean of the observed pattern table, with structural zeros held at zero. A tiny concentration stays at the frequentist recovery. A sampled provider that is not this update still refuses. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "013c775c77b80e9fe5cb864a724e792e7911bc07360d17d4c24b419cc8b6869f",
+   "digest": "473e1f67fcedab98243c1874598dd98fc308d8762d035f87d9a2046eeb34fc17",
    "id": "recovery.binary_observation.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13467,9 +13467,9 @@
     "The chain recovery formula applied to the Dirichlet posterior mean of the observed pattern table. A tiny concentration stays at the frequentist recovery. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "4a25fc1ced543790f3cda1caad716b00617c4cf85cbcb38406721a722e1df33b",
+   "digest": "60333d969c7178e3a4a07ab2e44a7ab31847ce9d0b038e283c8facdedff3e6e0",
    "id": "recovery.chain_observation.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13550,9 +13550,9 @@
     "Covariate-dependent randomized per-time joint assignment and a latent-confounded, off-diagonal-unsupported design are separate fixtures; production identification and refusal are separately exercised by the retained public workflow tests, not granted by this generator.",
     "Additive and interaction variants share all random draws; the zero-interaction reference isolates the declared main effects."
    ],
-   "digest": "33d76903eac990efc554f8c7f5bade365d5eb61000e3c8a751fd24f38da46a27",
+   "digest": "c8729dd743a2155b7361b2cb917247e8195d1339af672404b1a08e7000bc3486",
    "id": "response.joint_panel_reference",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13683,9 +13683,9 @@
     "No estimator and no transformation: the record refuses a request for one kind of object when only another is held, and names the route that would supply it.",
     "The rule is the decision contract's own: a mean is not a predictive law, a posterior over a mean is not an outcome law, an identified set is not a point, and marginal laws do not determine a joint law. No bridge relaxes it."
    ],
-   "digest": "a992713b7c19c2f11ae42f79cdb450317c9f686e18c8244e4b2e2a487a375ca8",
+   "digest": "19f3a40029594e48118333f0a7fd137a0079984abeda314ff105b81d3a011d1d",
    "id": "scientific_bridge.law_substitution",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13876,9 +13876,9 @@
     "The published number is the identified average treatment effect of a Dirichlet posterior mean of the finite stratum laws, evaluated by the existing marginal structural model at Lambda 1. Structural zeros stay zero. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "c8d82c0715dbbf0555962777ccd1ccaf8ffbc7ee0adfe67594e79a447a4c7753",
+   "digest": "588b306ca059231ab43a1b547ccac705c162453cfcb31520dda6ff527670abac",
    "id": "sensitivity.marginal_structural_model.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -13951,9 +13951,9 @@
     "The published numbers are the posterior means of the mechanism coefficients, intercept included, under independent normal priors on the parent slopes. This is not a posterior of the Wald statistic. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "6b811e5cde7c6874c7fd6565ee9365f5ebf6e7d152c8275bb88f778c0a4aebf1",
+   "digest": "261f2be2907588780cf99bd81bbf42170f6bf7989de6e7753c9ce3ccf3b93ab6",
    "id": "sensitivity.mechanism_discrepancy.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14003,9 +14003,9 @@
     "Original joint sensitivity v3 and its full checked baseline/proof/laws are independently consumed and reexecuted by the original joint sensitivity engine. Original sensitivity surface adapter recomputes and checks the complete surface before source lineage is published.",
     "Original stored uncertainty and declared provider assumptions remain unchanged; no new statistical method, native execution authority or calibration support."
    ],
-   "digest": "97984059dd47e58cd764bc63b6bdfd754c84b7ae25b789eba36102f774313969",
+   "digest": "62e93b070a71ad344da3c66389ea4cb753a517c0c750e4cbd28438a02a8a9306",
    "id": "sensitivity.source_lineage",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14214,9 +14214,9 @@
     "Labels each requested coordinate (supported, weak overlap, extrapolative, outside empirical support, missing evidence) and checks that a static grid's summary is the worst label; it makes no overlap or positivity theorem claim and grants no interval or causal support.",
     "A temporal surface keeps its three-way summary; this record covers the static-grid worst-label contract and the missing-evidence distinction only."
    ],
-   "digest": "55042e2b5e5f761bcda8a8546135f01b906ce2532ba2668972cd3cbfa527b15c",
+   "digest": "1e76f3c9cad8ba4427d438510958b24c8c3ac303d316486e71d354e863954ebc",
    "id": "support.coordinate",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14231,22 +14231,22 @@
     "Standalone response_result encoding preserves existing optional scientific descriptors rather than losing them in domain conversion. Analysis-result repacking may retain an explicit original contract; the encoder reuses independent contract verification and refuses changed coordinates under that contract before publishing a replacement artifact.",
     "The multi-treatment intervention_response value is one scalar answering the whole joint regime, so it has exactly one coordinate whose regime id names every intervention in query order. Per-point point_status labels on the frequentist intervention_response and the cell-AIPW multi-treatment routes follow the existing worst-label summary contract of provenance/support.coordinate.toml; a missing evidence factor stays its own weakest label."
    ],
-   "digest": "1749f6a06ef9635702da827b536ab25a3f5a3284697a19b0bfc14c6b1eefa9fa",
+   "digest": "3dcc5ac204620cda2723ba6dd07a93f82b6f76f25826bf365db620dc032b8708",
    "id": "support.native_response_coordinates",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
   {
    "deviations": [
     "Not an implementation of a published estimator with an inherited guarantee: studentized response intervals over a seeded set of unit-resampled replicates (20 to 2000 replicates, units drawn with replacement from the observed units), each replicate re-running the whole history-conditioned estimator. The equal-tailed bootstrap-t construction uses exact balanced complete-history unit contributions and finite positive original/per-resample unit-mean SE through a closed BalancedTemporalEstimator; The checked native adapter and independently replayed artifact enforce this balanced certificate. The public Rust trait hook can be overridden by advanced implementations; that hook remains not measured and does not independently certify arbitrary callbacks. B500 on original frozen unit50/100/200 and checked64/128/256 grids;20..4096 units for the studentized path. No bias correction or second-level bootstrap.",
-    "No consistency or coverage theorem is derived or inherited for this functional. Retired percentile/basic response measurements at 623f16dd failed at 64 checked units and 200 balanced units (rechecks1873/2000,1867/2000,1861/2000,1857/2000;zero skips). Passing paired-effect methods are retained separately. Historical studentized source candidate artifacts remain not measured: the engine reports claim dependence_preserving_calibration_not_measured and calibration not_measured, while the separate normal measured envelope authorizes only the exact guarded method after current evidence resolution. The corrected construction passed its own complete5c76724f grid measurement; final changed-surface attestation remains required.",
+    "No consistency or coverage theorem is derived or inherited for this functional. Retired percentile/basic response measurements at 623f16dd failed at 64 checked units and 200 balanced units (rechecks1873/2000,1867/2000,1861/2000,1857/2000;zero skips). Passing paired-effect methods are retained separately. The engine retains the legacy dependence_preserving_calibration_not_measured claim tag. The current unit calibration lookup supplies its evidence annotation, and the measured envelope independently checks the exact guarded construction before publication. Historical candidate artifacts supply no current measurement. The corrected construction passed its own complete5c76724f grid measurement; final changed-surface attestation remains required.",
     "Failed replicates (an estimator unsupported on the resample) are counted and dropped up to a bounded fraction, then the interval refuses; fewer than the minimum number of repeated units (default 20, never below 2) refuses as too_few_clusters.",
     "The internal replay artifact embeds the full unit panel and every replicate (whole-unit replicate id, unit-selection digest, re-estimated point), so a consumer re-runs the whole resampling and rejects a changed unit, time id, value or snapshot even when resealed. Studentized replay also binds original unit-score variance, aligned replicate standard errors and pivots; valid checked paired-effect percentile/basic records omit that optional field; retired response methods have no runtime path. Digests are non-cryptographic fingerprints.",
     "The new calibration-internal retained-family adapter executes actual raw-source preparation and its original numerical engine. Actual successful solve/draw or source factor/program/whole-unit work is observed. Independent source replay binds complete raw evidence and graph/program; compatible summaries retain state without new fitting. These acceptance fixtures do not measure coverage or activate the public inference route.",
     "Normal measured envelope is distinct from the original not-measured source candidate. Original method execution is independently replayed, every named scalar uses its actual native basis and current attesting record, and exact method/prior/design guards refuse adjacent protocols. Whole-method candidate measurements completed at5c76724f; final changed-surface evidence and installed normal-wheel acceptance remain release prerequisites. No general-model or simultaneous interval guarantee is inherited."
    ],
-   "digest": "9b835dd192e70ff6ee040633f514422a34944d87b6276cd1969599261bbbe893",
+   "digest": "78b4b4fbaf42b27092cacc29f9aabf9e5dbedbe698d7026a1f7cdc79bc1e74b0",
    "id": "temporal.dependent_interval",
    "review": "method_review",
    "scope_limits": [
@@ -14306,9 +14306,9 @@
     "Normal posterior mean of the constancy contrast, using the contrast variance the frequentist test already forms. A wide scale stays at the contrast. This is not a reuse of recalculation.bayesian. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "fc6a5ea86a5d344b0d04f3cf6e150a3565c6b51ca00a1f5eedd1e3e82a03747a",
+   "digest": "0467492df6c81590f7df3ef38a94da7e4ce39ad9337d292df41336b3e962f07e",
    "id": "temporal.effect_constancy.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14320,9 +14320,9 @@
     "Original effect-constancy artifact consumption verifies complete retained evidence identity and recomputes its heterogeneity and covariance-aware multiplicity-adjusted contrasts. The transport consumer returns only an original selected oriented contrast in its original family, requiring separate transport identification. The prior consumer calls the original PriorCatalog compatibility filter and rank, scoring declared source partitions by negative absolute effect distance to a declared target partition; this is explicitly data-dependent advisory preference, never automatic pooling or posterior transfer. The policy consumer supplies each original fully supported partition effect to the original affine mean decision engine using an exact declared common scientific effect coordinate, then intersects all exactly tied admissible leaders. Empty intersection is retained and no optimality/generalization guarantee is issued. Original calibration, point status, evidence identity and caveats are preserved.",
     "Original downstream exposure engineering over existing effect-constancy covariance/heterogeneity and bank/decision engines, whose citations belong to their original owners. No new transport, posterior transfer, sampling or generalization theorem is asserted."
    ],
-   "digest": "d265452ba50d1765d2e13ae007b2c6132c3653e8f1c5f3f7c9795c028bae932e",
+   "digest": "1d1661c3e7fe185ae6661f0c114b95185232e6952d9c5ced2e473974d110d476",
    "id": "temporal.effect_constancy_consumers",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14333,9 +14333,9 @@
     "The artifact re-evaluates from a tally summary of each panel (not the full panel), so a coherently resealed forgery of summaries, law, receipt and values replays. Digests are non-cryptographic FNV-style fingerprints that detect unresealed change, not an adversary.",
     "Horizon 2 only: an appended third slice invalidates and needs its own cell. Point-only."
    ],
-   "digest": "7b00c1744ee13de96707345b8031bc43c2c58072e26a178c195906c448ae20de",
+   "digest": "1193e1c49a2f63de4e4219c7d2372de8d6988bbd86d81b0894897e32f9cd36e2",
    "id": "temporal.new_period_refresh",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14344,9 +14344,9 @@
     "Normal posterior mean of the refreshed period's outcomes, plug-in variance. A wide scale stays at the refreshed response 6. This is not a reuse of recalculation.bayesian. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "3a847930f32896fd6f8cf0ee1a275cfe3708e489e01de7c25f4252b22005dac5",
+   "digest": "2996816ab6568bcab624a314d8379a27605a28d3cd552e8c5e7961ad5e37f91e",
    "id": "temporal.new_period_refresh.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14357,9 +14357,9 @@
     "The artifact re-evaluates both sums from the embedded law and a tally summary of the panel (counts and outcome sums per initial state and step-2 covariate cell), not from the full panel, so a coherently resealed forgery of summary, law and stored values replays; only the dependent-interval artifact embeds the full panel. Digests are non-cryptographic fingerprints.",
     "Point-only: no sampling interval and no uncertainty in the transition model is claimed."
    ],
-   "digest": "d734234d82c001207ff3b6d7f26ecd9410358f149f063916de4ca2ef0f572051",
+   "digest": "9651c4c5e2e25c7fb45400a1ae1c09bc766f550bec40b173d5acf140b5775257",
    "id": "temporal.uncertain_initial_state",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14368,9 +14368,9 @@
     "Dirichlet posterior mean of the supplied target initial-state law, then the same finite sum the frequentist record evaluates. A tiny concentration stays at 0.421. This is not a reuse of recalculation.bayesian. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "ac930c336d79ed2ac300d2e702922a189f0e48dd7d3aaeff7d5efd3857a583ad",
+   "digest": "35b60b5b15a30466c3c2b8ea56aeb220bb4c64b498416f50fcc0475009d3cc85",
    "id": "temporal.uncertain_initial_state.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14424,9 +14424,9 @@
     "Scope, not a withheld interval: the conditional question is answered on supplied exact laws, so the point has no sampling uncertainty to report. Counted laws on the conditional route are refused (not_supported, admg_transport.counted_laws_unsupported) because no conditional-formula sampling construction (delta or bootstrap of the checked conditional formula over counted tables) is implemented; an interval there would need that construction and its own independent check, so the route reports exact-law points only.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "ca506c1f3b51fed67c188a87434db909258fbca57784deec1861f79465bf6c04",
+   "digest": "2fe1ef52c2db79b8474d54177e4fbc7daf59734809d203529fe7aa7d6450b704",
    "id": "transport.admg_conditional.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14436,9 +14436,9 @@
     "No sampling interval is composed into the range; exact finite-law arithmetic supplies no calibration.",
     "Structural premises (a discovered graph) have no scalar family and are refused with a remedy instead of an invented range."
    ],
-   "digest": "99d1a061ef3932f73d23034a52f260dab1320a510e09623c6e616fd98e2441db",
+   "digest": "a45a2320dd2eabdc78f0260ff1a96465c952aea17f151892003e9a0201e3b16b",
    "id": "transport.assumption_range",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14632,9 +14632,9 @@
     "Selection targets are declared by the caller and never inferred from per-population discovery differences.",
     "Enumeration is bounded (DEFAULT_ENVELOPE_MEMBER_BOUND); an unfinished search, conflicting orientation evidence, a selection target outside the structure, or a class too large is a typed refusal naming every unresolved pair."
    ],
-   "digest": "b00abe751c2127df861467870b0645ada3746b31976992ccd33fa15e64255438",
+   "digest": "d319d68fea94f122a9c7e144b7f9468b8ec6f266f2b5602e0e86f0b1809983b2",
    "id": "transport.cpdag_class_envelope",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14685,9 +14685,9 @@
     "A mechanism that loads on a shared latent cause is carried only with the analyst's explicit population-invariance declaration, as the composition checker requires; the diagram alone does not cover a latent.",
     "The parameter covariance of a carried mechanism is the covariance of its source fit. The selection-diagram assumption adds no variance and the result says so; no calibrated claim about the target is made."
    ],
-   "digest": "2f8c3dc749673da0ce2a2b255925991730469c6d4089e9a5f511514c7ca751ec",
+   "digest": "3d36e214f11a4979314edc7862c00682ba1079f23523c2d542ca21a334d92c73",
    "id": "transport.fitted_linear_gaussian_mechanism",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14696,9 +14696,9 @@
     "A declaration, not proof: it does not establish that the populations are those of the data, that the selection diagram holds, or that the consumer will use the claim as declared. It never presents the claim as native target data and carries no interval, posterior or calibration of its own.",
     "A consumer trusts no stored identity: it rebuilds the offer and consumer contract, re-derives the port, re-runs the connection decision and recomputes identities. A stored native_target_only policy is refused."
    ],
-   "digest": "f47569de60f12ead0f6494f622db7ff7f88f6813bfb34daecd216d2e5c62ea9a",
+   "digest": "6997e288c9dca8424c4a0aa9258c61f520bedebeae00e0e67e2f05bddd3b31ee",
    "id": "transport.handoff_artifact",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14765,9 +14765,9 @@
     "The published number is the posterior mean of the per-row AIPW score table the learned-continuous fit already computed. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "4308ca9dd33e622b22bf8995f9e2b1c54496a2e928bd12bb3a02d3287c75b995",
+   "digest": "3cc6fa4fe97b2671c9dae8649c810f73a3f613b16a519fc61f91ef1dcb4e2b41",
    "id": "transport.learned_continuous_trial.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14803,9 +14803,9 @@
     "Differential error is a distinct declared case that carries nothing: only a model established for the target itself is used, and a missing target model refuses rather than pooling another population's rates.",
     "Replicated-measurement routes re-estimate error from the target's own replicates and an external latent posterior is bound to its source snapshot, so both are refused as having nothing to carry."
    ],
-   "digest": "9f3eccc9b0953e8cb1a9b47f00a6d761490db4857ce6710830e9fdc46bb689ab",
+   "digest": "6a12326d24d543c0bfdb7ef2edb60792c1fc02199a478b37773f89bb917cf955",
    "id": "transport.measurement_model",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14814,9 +14814,9 @@
     "Dirichlet posterior means of the supplied finite laws, structural zeros held at zero, pushed through the multi-source identifier the frequentist record already runs. A tiny concentration stays at the target interventional truth. No TemporalAdmg. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "60d7ba17d3210b2373a9b3b89e5b9c98573673b498f3c29c99a1dff133d84af6",
+   "digest": "a80253b09cb8156896350f39350a18e7a7782ef349df73a7152c6a3c772836fa",
    "id": "transport.multi_source_limited_experiment.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14895,9 +14895,9 @@
     "An admitted source is an external claim in the evidence ledger and never native target data; a handoff stays a transported external claim and its calibration label is never raised. No interval, posterior or calibration is supported.",
     "A consumer that accepts only native target data refuses the claim; the portable record (transport_handoff_v1) is re-derived by a consumer, not trusted."
    ],
-   "digest": "ee94c3ca64920b03a151ab9d31f6178904e434f6354d9d5293ea04c2b875ac32",
+   "digest": "4120df271e5b65a2f53a65a8be04c3426e0971dbcc8e46822ceddbf26f33f043",
    "id": "transport.provider_source_admission",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14906,9 +14906,9 @@
     "No statistic is computed and no calibration is declared. A record held at one target is never read as holding at another: such a claim is withdrawn for calibration while its point value is left as it was.",
     "The classification rules of the shared revalidation graph are unchanged; only the mapping of transport objects to nodes, edges and coordinates is new."
    ],
-   "digest": "17d9d3454fe8086780626e673d6f59cd4c1d8b2bd4300a6903bc77e3c77cc073",
+   "digest": "fdd0b7e0d142bb0e70cec342074db98640dc3aca6aa5485c320046daac70ecc0",
    "id": "transport.revalidation",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14924,9 +14924,9 @@
     "Scope is the classical catalog scenarios (static fully observed nodes with directed and bidirected edges and selection targets); a non-static node refuses as scenario_invariance.non_static_node, and no completeness claim beyond the existing route is made.",
     "The report is derived and has no artifact of its own; its inv.v1.<blake3> identity over a canonical text is a recomputation check, not a security seal."
    ],
-   "digest": "e7a198605b61cc5ec4402633efb3fc0253cbf3839c6476fea5154e1828f2d7a0",
+   "digest": "99d18953a86691f5eb5d3e9add91461f4a39395856961000100b4c13fa9e4238",
    "id": "transport.scenario_invariance",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -14958,9 +14958,9 @@
     "Independent normal priors at zero on the shared scenario covariance entries. The plug-in variance of each entry is the sampling variance of the covariance estimator: correction squared times the weighted second moment of the centered replicate products, divided by the number of rows. A wide scale stays at the enumerated covariance. A tight scale shrinks each entry toward 0 by the normal-normal weight. A constant matrix uses that sampling variance and is not refused for zero cross-entry spread. The scenario envelope stays a structural envelope. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "d4b4e8907c7673b3a97b82d9a2940df2059a9af7cd879b80d1da0279d66c1ec2",
+   "digest": "b57c10847e91053ccf3788bd76041d024646ba4262bff6a937413c045fd0b054",
    "id": "transport.shared_scenario_covariance.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -15026,9 +15026,9 @@
     "The published numbers are the posterior means of the per-row score tables the smoothed-dose fit already computed, one table per grid dose. No interval is produced.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "b02ed46c7a8ae04da4d1cc7423185b68526c61ab2bd3b1214d2b30a7ab6e714d",
+   "digest": "f53ace616e436263b516eb627c372a057134f340726233e69934586e03e0f2e1",
    "id": "transport.smoothed_dose_response.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -15039,9 +15039,9 @@
     "The bridge itself remains the contract's route: point-only, a mean, one trial-level linear mapping inside the validated surrogate range; no interval and no substitution for an identified causal effect.",
     "A selection node into the surrogate does not contradict the premise because the surrogate's effect in the target is the claim being bridged and is measured there."
    ],
-   "digest": "8d1c05683955a1d41e473ceedecdf8e6a5b2c1db71bfce325058d399257c608d",
+   "digest": "c966aaef4b8ebb0e8a1057a4c418e821279e79ba9c90461129b674fdd89562c9",
    "id": "transport.surrogate_bridge_premise",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
@@ -15208,9 +15208,9 @@
     "Dirichlet posterior means of the supplied finite laws on the existing two-slice selection diagram, pushed through the temporal sequence identifier. A tiny concentration stays at the target truth. This is not TemporalAdmg support. No interval.",
     "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse."
    ],
-   "digest": "f09c52cd60bf33456d7481f3ae44898f61e549c3ab8e219794beb54413683be5",
+   "digest": "537e2b4aa98416f73d4d423f6c9a562bdb11520b8c31e2dc32cd573c7a8b7135",
    "id": "transport.two_step_temporal.bayesian",
-   "review": "none",
+   "review": "non_algorithm_review",
    "scope_limits": [],
    "sources": []
   },
