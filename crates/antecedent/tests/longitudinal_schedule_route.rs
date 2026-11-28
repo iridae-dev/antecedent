@@ -7,8 +7,9 @@ use std::sync::Arc;
 use antecedent::Study;
 use antecedent::analysis::composition::{BundleBuilder, SuppliedSources, consume, export_bundle};
 use antecedent_core::{
-    CausalQuery, ExecutionContext, LongitudinalRegimeMethod, LongitudinalRegimeQuery,
-    LongitudinalScheduleFamily, LongitudinalScheduleTarget, StreamDomain, VariableId,
+    CausalQuery, ExecutionContext, LongitudinalCalibrationDesign, LongitudinalRegimeMethod,
+    LongitudinalRegimeQuery, LongitudinalScheduleFamily, LongitudinalScheduleTarget, StreamDomain,
+    VariableId,
 };
 use antecedent_data::TabularData;
 
@@ -80,16 +81,17 @@ fn compiled(
 
 #[test]
 fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contrast_family() {
-    let target = LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1010 };
+    let target = LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1110 };
     let (table, mut q, outcomes) = fixture([1.0, 2.0, 3.0, 10.0], target);
+    q.calibration_design = Some(LongitudinalCalibrationDesign::FixedScheduleFamily);
     let ctx = ExecutionContext::for_tests(408);
     let first = compiled(&table, q.clone(), &ctx);
     let result = first.estimate(&table, &ctx).unwrap();
-    assert!(
-        result.calibration_bases(&first.contract_for_result(&result).unwrap()).unwrap().is_empty()
-    );
+    let bases = result.calibration_bases(&first.contract_for_result(&result).unwrap()).unwrap();
+    assert_eq!(bases.len(), 1);
+    assert_eq!(bases[0].key.functional, "fixed_h2_four_schedules_vs_never_treat_gaussian_v1");
     let family = result.longitudinal_regime().unwrap().schedule_family.as_ref().unwrap();
-    let contrasts: [Vec<f64>; 2] = [1, 3].map(|candidate| {
+    let contrasts: [Vec<f64>; 3] = [1, 2, 3].map(|candidate| {
         outcomes
             .iter()
             .enumerate()
@@ -97,15 +99,15 @@ fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contr
             .collect()
     });
     let means = contrasts.each_ref().map(|rows| rows.iter().sum::<f64>() / SUBJECTS as f64);
-    let norms =
-        [0, 1].map(|i| contrasts[i].iter().map(|row| (row - means[i]).powi(2)).sum::<f64>().sqrt());
+    let norms = [0, 1, 2]
+        .map(|i| contrasts[i].iter().map(|row| (row - means[i]).powi(2)).sum::<f64>().sqrt());
     let mut maxima: Vec<_> = (0..DRAWS)
         .map(|draw| {
             let mut rng =
                 ctx.rng.stream_for(StreamDomain::Resample, 0x5319_0000_0000_0000 | u64::from(draw));
             let noise: Vec<_> =
                 (0..SUBJECTS).map(|_| antecedent_kernels::standard_normal(&mut rng)).collect();
-            let stats = [0, 1].map(|candidate| {
+            let stats = [0, 1, 2].map(|candidate| {
                 let centered: f64 = contrasts[candidate]
                     .iter()
                     .zip(&noise)
@@ -113,7 +115,7 @@ fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contr
                     .sum();
                 (centered / norms[candidate]).abs()
             });
-            stats[0].max(stats[1])
+            stats.into_iter().fold(0.0_f64, f64::max)
         })
         .collect();
     maxima.sort_by(f64::total_cmp);
@@ -125,9 +127,10 @@ fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contr
         assert!((contrast.interval[0] - (means[i] - critical * se)).abs() < 1e-12);
         assert!((contrast.interval[1] - (means[i] + critical * se)).abs() < 1e-12);
     }
+    q.calibration_design = None;
     q.method = LongitudinalRegimeMethod::ScheduleFamily(LongitudinalScheduleFamily {
         schedules: 0b1011,
-        target,
+        target: LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1010 },
         draws: DRAWS,
     });
     let revised = compiled(&table, q, &ctx);
@@ -143,7 +146,7 @@ fn simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contr
     assert!(replayed.all_verified());
     assert_eq!(
         replayed.value("comparison", "schedule.3.versus.0.upper_95"),
-        Some(family.contrasts[1].interval[1])
+        Some(family.contrasts[2].interval[1])
     );
 }
 
@@ -154,14 +157,28 @@ fn learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajector
     for (means, want, set) in
         [([1.0, 2.0, 3.0, 10.0], 3, vec![3]), ([1.0, 2.0, 10.0, 10.0], 2, vec![2, 3])]
     {
-        let (table, query, outcomes) = fixture(means, target);
+        let (table, mut query, outcomes) = fixture(means, target);
+        let (design, suffix) = if set.len() == 1 {
+            (LongitudinalCalibrationDesign::LearnedScheduleUniqueOptimum, "unique")
+        } else {
+            (LongitudinalCalibrationDesign::LearnedScheduleTiedOptima, "tied")
+        };
+        query.calibration_design = Some(design);
         let training = query.fold_ids.clone();
         let realized = query.treatment_history.clone();
         let prepared = compiled(&table, query, &ctx);
         let result = prepared.estimate(&table, &ctx).unwrap();
         let scopes =
             result.calibration_bases(&prepared.contract_for_result(&result).unwrap()).unwrap();
-        assert!(scopes.is_empty(), "the deterministic oracle has no measured-law declaration");
+        assert_eq!(scopes.len(), 2);
+        assert_eq!(
+            scopes[0].key.functional,
+            format!("learned_h2_four_schedules_selected_value_{suffix}_gaussian_v1")
+        );
+        assert_eq!(
+            scopes[1].key.functional,
+            format!("learned_h2_four_schedules_all_true_optima_{suffix}_gaussian_v1")
+        );
 
         let fit = result.longitudinal_regime().unwrap();
         let learned = fit.schedule_family.as_ref().unwrap().learning.as_ref().unwrap();

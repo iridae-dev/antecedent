@@ -364,7 +364,9 @@ pub(crate) use checked_interference::CheckedInterferenceOperation;
 pub(crate) use checked_local_polynomial_ratio::{
     CheckedLocalPolynomialRatioOperation, local_polynomial_ratio_identification,
 };
-pub(crate) use checked_longitudinal_regime::CheckedLongitudinalRegimeOperation;
+pub(crate) use checked_longitudinal_regime::{
+    CheckedLongitudinalRegimeOperation, fitted_q_graphless_key, schedule_graphless_key,
+};
 mod checked_sequential_contrast;
 pub(crate) use checked_sequential_contrast::CheckedSequentialContrastOperation;
 mod checked_family_routes;

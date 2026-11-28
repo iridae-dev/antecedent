@@ -173,19 +173,19 @@ prospective = [
 "longitudinal_regime / known_sequential_randomized_four_period / subject_excluded_q_sequential_dr_scores" = [
   "longitudinal_regime_calibration: four_period_sequential_dr_coverage",
 ]
-"longitudinal_regime / fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1" = [
+"longitudinal_regime / fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1 / fold_owned_subject_refit_percentile / fixed_regime_value_pointwise_95_percentile_interval" = [
   "longitudinal_regime_calibration: two_period_fitted_q_internal_crossfit_coverage",
 ]
-"longitudinal_regime / fitted_q_binary_baseline_h2_external_split_gaussian_v1" = [
+"longitudinal_regime / fitted_q_binary_baseline_h2_external_split_gaussian_v1 / fold_owned_subject_refit_percentile / fixed_regime_value_pointwise_95_percentile_interval" = [
   "longitudinal_regime_calibration: two_period_fitted_q_external_split_coverage",
 ]
-"longitudinal_regime / fixed_h2_four_schedules_vs_never_treat_gaussian_v1" = [
+"longitudinal_regime / fixed_h2_four_schedules_vs_never_treat_gaussian_v1 / paired_schedule_score_max_t / simultaneous_95_fixed_schedule_contrasts" = [
   "longitudinal_schedule_calibration: fixed_longitudinal_schedule_family_joint_coverage",
 ]
-"longitudinal_regime / learned_h2_four_schedules_unique_gaussian_v1" = [
+"longitudinal_regime / learned_h2_four_schedules_unique_gaussian_v1 / held_out_schedule_value_and_paired_score_max_t / pointwise_95_selected_value_and_simultaneous_95_optimum_set" = [
   "longitudinal_schedule_calibration: learned_longitudinal_schedule_unique_optimum_coverage",
 ]
-"longitudinal_regime / learned_h2_four_schedules_tied_gaussian_v1" = [
+"longitudinal_regime / learned_h2_four_schedules_tied_gaussian_v1 / held_out_schedule_value_and_paired_score_max_t / pointwise_95_selected_value_and_simultaneous_95_optimum_set" = [
   "longitudinal_schedule_calibration: learned_longitudinal_schedule_tied_optima_coverage",
 ]
 "scientific_bridge.distribution_bridges / shared_uniform_gaussian_v1 / trial_pairs_percentile_type7" = [

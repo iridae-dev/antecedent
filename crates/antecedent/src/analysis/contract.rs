@@ -282,15 +282,22 @@ fn graphless_coordinate(
                 "fixed_known_q_g_formula_scores",
                 "conditional_q_pointwise_95_normal_interval",
             ),
+            Method::FittedGFormula(_) => {
+                let key =
+                    crate::analysis::execute::fitted_q_graphless_key(query).ok_or(MISMATCH)?;
+                (key.design, key.method, key.inference_claim)
+            }
             Method::MarginalStructuralModel => (
                 "known_sequential_randomized_additive_msm",
                 "stabilized_ipw_cr1_scores",
                 "intercept_and_period_effects_pointwise_95_normal_intervals",
             ),
-            // Only calibrated graphless rows carry support.
-            Method::Ipw | Method::FittedGFormula(_) | Method::ScheduleFamily(_) => {
-                return Err(MISMATCH);
+            Method::ScheduleFamily(_) => {
+                let key =
+                    crate::analysis::execute::schedule_graphless_key(query).ok_or(MISMATCH)?;
+                (key.design, key.method, key.inference_claim)
             }
+            Method::Ipw => return Err(MISMATCH),
         };
         coordinate = Some(format!("graphless:longitudinal_regime/{design}/{method}/{claim}"));
     }

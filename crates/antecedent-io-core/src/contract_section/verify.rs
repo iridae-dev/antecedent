@@ -1486,6 +1486,32 @@ pub(in crate::contract_section) fn note_published_claim(
             }
         }
         if let CausalQueryWire::LongitudinalRegime(query) = &body.query
+            && let Some(slot) = support
+            && let Some(key) = query
+                .fitted_q_calibration_design()
+                .and_then(crate::graphless_support::fitted_q_key)
+                .or_else(|| {
+                    query.schedule_calibration_coordinates()?;
+                    crate::graphless_support::longitudinal_schedule_key(
+                        query.calibration_design.as_deref()?,
+                    )
+                })
+        {
+            let coordinate = format!(
+                "graphless:{}/{}/{}/{}",
+                key.family, key.design, key.method, key.inference_claim
+            );
+            let carried = body
+                .longitudinal_regime
+                .as_ref()
+                .is_some_and(|fit| fit.graphless_support_status.as_deref() == Some("supported"));
+            if carried != (slot.matrix_status == "supported")
+                || carried != (slot.matrix_coordinate.as_deref() == Some(coordinate.as_str()))
+            {
+                unresolved.push(ContractReason::ReasoningSupport);
+            }
+        }
+        if let CausalQueryWire::LongitudinalRegime(query) = &body.query
             && query.periods == 4
             && query.method == "sequential_dr"
         {

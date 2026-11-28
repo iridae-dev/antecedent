@@ -68,7 +68,7 @@ sha256 = "cc7871ecefa506b301c850b959322f00bd841eacc41f5bab3b30f0a549f59655"
 role = "assertion"
 path = "crates/antecedent/tests/longitudinal_regime_route.rs"
 items = ["fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"]
-sha256 = "499736638135a18795be6afd9237676dafe90a7d6bbea2017dbc750832015539"
+sha256 = "ac917fb5e6924256e91a65ac5274801a594489a31b12cae054390ceb4eee32ef"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -151,7 +151,7 @@ impl CheckedLongitudinalRegimeOperation {
         let estimation = self.estimate_regime_value(outcome, data, ctx)?;
         let intervals = self.regime_intervals(&estimation);
         let (diagnostic, description) = published_diagnostic(&estimation, &intervals);
-        let graphless_unit = self.graphless_supported(&estimation.summary, &intervals);
+        let graphless_unit = self.graphless_supported(&estimation, &intervals);
         let graphless_supported = graphless_unit.is_some();
         let mut result = finish_identified_execute_with_context(
             &self.result_context,
@@ -570,9 +570,46 @@ impl CheckedLongitudinalRegimeOperation {
     /// Decides the graphless support from the published interval plus the exact retained matrix row.
     fn graphless_supported(
         &self,
-        summary: &RegimeValueSummary,
+        estimation: &RegimeEstimation,
         intervals: &RegimeIntervals,
     ) -> Option<crate::support::UnitRef> {
+        let summary = &estimation.summary;
+        if let Some(fitted) = estimation.fitted_q {
+            let key = fitted_q_graphless_key(&self.query)?;
+            if fitted.replicates_ok != 199 {
+                return None;
+            }
+            return crate::support::graphless_supported_unit(
+                key,
+                crate::support::GraphlessAssignmentSupport {
+                    assignment_unit: "unit",
+                    rows: self.rows,
+                    interval_95_published: true,
+                    reported_intervals: 1,
+                    min_probability: summary.minimum_action_probability,
+                    ..Default::default()
+                },
+            );
+        }
+        if let Some(family) = &estimation.schedule_family {
+            let key = schedule_graphless_key(&self.query)?;
+            let learned = family.learning.is_some();
+            if learned && estimation.schedule_interval.is_none() {
+                return None;
+            }
+            return crate::support::graphless_supported_unit(
+                key,
+                crate::support::GraphlessAssignmentSupport {
+                    assignment_unit: "unit",
+                    rows: family.evaluation_subjects,
+                    interval_95_published: true,
+                    reported_intervals: family.contrasts.len() + usize::from(learned),
+                    all_reported_intervals: true,
+                    min_probability: summary.minimum_action_probability,
+                    ..Default::default()
+                },
+            );
+        }
         // The sequential-DR interval only publishes after its narrowed,
         // calibrated subject support holds, so the graphless support is a
         // function of that published interval plus the exact horizon row.
@@ -741,6 +778,58 @@ impl CheckedLongitudinalRegimeOperation {
             observed_subjects: estimation.msm.as_ref().map(|fit| fit.observed_subjects),
         }
     }
+}
+
+/// Coordinates of the exact fitted-Q design whose live interval can carry a graphless unit.
+pub(crate) fn fitted_q_graphless_key(
+    query: &antecedent_core::LongitudinalRegimeQuery,
+) -> Option<antecedent_io::graphless_support::GraphlessSupportKey<'static>> {
+    use antecedent_core::LongitudinalCalibrationDesign as Design;
+
+    let LongitudinalRegimeMethod::FittedGFormula(fit) = query.method else { return None };
+    if query.periods != 2
+        || fit.bootstrap_replicates != 199
+        || query.regime_actions.iter().any(|&action| !action)
+        || query.fold_ids.iter().enumerate().any(|(i, &fold)| i % 2 != fold as usize)
+    {
+        return None;
+    }
+    let design = match (query.calibration_design, fit.external_training_fold) {
+        (Some(Design::FittedQInternalCrossfit), None) => {
+            "fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1"
+        }
+        (Some(Design::FittedQExternalSplit), Some(0)) => {
+            "fitted_q_binary_baseline_h2_external_split_gaussian_v1"
+        }
+        _ => return None,
+    };
+    antecedent_io::graphless_support::fitted_q_key(design)
+}
+
+/// Coordinates of the declared full four-schedule family and its exact publication.
+pub(crate) fn schedule_graphless_key(
+    query: &antecedent_core::LongitudinalRegimeQuery,
+) -> Option<antecedent_io::graphless_support::GraphlessSupportKey<'static>> {
+    use antecedent_core::LongitudinalCalibrationDesign as Design;
+
+    let LongitudinalRegimeMethod::ScheduleFamily(family) = query.method else { return None };
+    if query.periods != 2 || family.schedules != 0b1111 || family.draws != 199 {
+        return None;
+    }
+    let design = query.calibration_design?;
+    match (design, family.target) {
+        (
+            Design::FixedScheduleFamily,
+            LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1110 },
+        ) => {}
+        (
+            Design::LearnedScheduleUniqueOptimum | Design::LearnedScheduleTiedOptima,
+            LongitudinalScheduleTarget::Learn { training_fold: 0 },
+        ) if query.subject_ids.len().is_multiple_of(2)
+            && query.fold_ids.iter().enumerate().all(|(i, &fold)| i % 2 == fold as usize) => {}
+        _ => return None,
+    }
+    antecedent_io::graphless_support::longitudinal_schedule_key(design.as_str())
 }
 
 impl Study {

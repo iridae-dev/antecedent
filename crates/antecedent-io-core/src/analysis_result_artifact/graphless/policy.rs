@@ -280,6 +280,35 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
             "conditional_q_pointwise_95_normal_interval",
             regime_support,
         );
+    let graphless_fitted_q_supported = eligible_fitted_q
+        && regime.fitted_q_bootstrap_replicates_ok == Some(199)
+        && regime.value_interval_95.is_some()
+        && query
+            .fitted_q_calibration_design()
+            .and_then(crate::graphless_support::fitted_q_key)
+            .is_some_and(|key| graphless_admits(key, regime_support));
+    let graphless_schedule_supported = eligible_schedule
+        && regime.schedule_family.as_ref().is_some_and(|family| {
+            let learned = family.learning.is_some();
+            (!learned || regime.value_interval_95.is_some())
+                && query.schedule_calibration_coordinates().is_some()
+                && query
+                    .calibration_design
+                    .as_deref()
+                    .and_then(crate::graphless_support::longitudinal_schedule_key)
+                    .is_some_and(|key| {
+                        graphless_admits(
+                            key,
+                            GraphlessAssignmentSupport {
+                                rows: family.evaluation_subjects,
+                                interval_95_published: true,
+                                reported_intervals: family.contrasts.len() + usize::from(learned),
+                                all_reported_intervals: true,
+                                ..regime_support
+                            },
+                        )
+                    })
+        });
     // Additive MSM: io establishes support through `eligible_msm` and the
     // published intercept and per-period coefficient intervals, matched to
     // the additive-MSM row for the intercept-and-period-effects claim.
@@ -298,8 +327,11 @@ pub(in crate::analysis_result_artifact) fn validate_longitudinal_graphless(
                 ..regime_support
             },
         );
-    let graphless_supported =
-        graphless_dr_supported || graphless_g_formula_supported || graphless_msm_supported;
+    let graphless_supported = graphless_dr_supported
+        || graphless_g_formula_supported
+        || graphless_fitted_q_supported
+        || graphless_schedule_supported
+        || graphless_msm_supported;
     if !graphless_status_ok(
         regime.graphless_support_status.as_deref(),
         graphless_supported,

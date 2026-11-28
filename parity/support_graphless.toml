@@ -2297,3 +2297,96 @@ known_truth_test = "crates/antecedent/tests/longitudinal_regime_route.rs::four_p
 independent_check = "crates/antecedent/tests/longitudinal_regime_route.rs::four_period_sequential_dr_interval_matches_the_forward_score_and_replays"
 retained_route_test = "crates/antecedent/tests/longitudinal_regime_route.rs::four_period_sequential_dr_interval_matches_the_forward_score_and_replays"
 limitations = "Known sequential randomization and conditional censoring survival over four decisions with independent subjects, the same prespecified action schedule for each subject, and caller-declared subject-excluded Q predictions on disjoint folds. Publication requires at least 2400 subjects, 1800 observed terminal outcomes, and 75 terminal-observed subjects whose actions match the entire schedule, with per-decision regime-action probabilities of at least 0.45 and conditional censoring survival of at least 0.95. The single pointwise 95% normal interval uses independent-subject score variance, conditional on the declared Q law. The registered coverage study uses an additive Gaussian terminal outcome, an always-treat regime, fair coins, 0.95 conditional survival, and frozen external Q predictions at each of five fold indices. Publication and conditional-on-publication coverage are also examined at the support thresholds. Q fitting and uncertainty from policy selection are outside this claim."
+
+[[support]]
+family = "longitudinal_regime"
+route = "LongitudinalRegime"
+design = "fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1"
+method = "fold_owned_subject_refit_percentile"
+inference_claim = "fixed_regime_value_pointwise_95_percentile_interval"
+calibration_reason = "estimator_grid_not_measured"
+estimators = ["longitudinal.g_formula_regime"]
+assignment_unit = "unit"
+min_rows = 800
+min_probability = 0.5
+min_reported_intervals = 1
+min_interval_resamples = 199
+known_truth_test = "crates/antecedent/tests/longitudinal_regime_route.rs::fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"
+independent_check = "crates/antecedent/tests/longitudinal_regime_route.rs::fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"
+retained_route_test = "crates/antecedent/tests/longitudinal_regime_route.rs::fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"
+limitations = "Caller-declared binary-baseline additive Gaussian terminal law under two independent fair-coin decisions with no censoring. The target is the always-treated regime. Both alternating folds train on the other fold and standardize on their held-out subjects. The result must publish a 95% percentile interval from all 199 whole-subject refits. The repeated-sampling assay for this exact split is owed."
+
+[[support]]
+family = "longitudinal_regime"
+route = "LongitudinalRegime"
+design = "fitted_q_binary_baseline_h2_external_split_gaussian_v1"
+method = "fold_owned_subject_refit_percentile"
+inference_claim = "fixed_regime_value_pointwise_95_percentile_interval"
+calibration_reason = "estimator_grid_not_measured"
+estimators = ["longitudinal.g_formula_regime"]
+assignment_unit = "unit"
+min_rows = 800
+min_probability = 0.5
+min_reported_intervals = 1
+min_interval_resamples = 199
+known_truth_test = "crates/antecedent/tests/longitudinal_regime_route.rs::fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"
+independent_check = "crates/antecedent/tests/longitudinal_regime_route.rs::fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"
+retained_route_test = "crates/antecedent/tests/longitudinal_regime_route.rs::fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstraps"
+limitations = "Caller-declared binary-baseline additive Gaussian terminal law under two independent fair-coin decisions with no censoring. The target is the always-treated regime. Fold zero alone trains, and fold one alone contributes to standardization. The result must publish a 95% percentile interval from all 199 whole-subject refits. The repeated-sampling assay for this exact split is owed."
+
+[[support]]
+family = "longitudinal_regime"
+route = "LongitudinalRegime"
+design = "fixed_h2_four_schedules_vs_never_treat_gaussian_v1"
+method = "paired_schedule_score_max_t"
+inference_claim = "simultaneous_95_fixed_schedule_contrasts"
+calibration_reason = "estimator_grid_not_measured"
+estimators = ["longitudinal.ipw_regime"]
+assignment_unit = "unit"
+min_rows = 800
+min_probability = 0.5
+min_reported_intervals = 3
+min_interval_resamples = 199
+all_reported_intervals = true
+known_truth_test = "crates/antecedent/tests/longitudinal_schedule_route.rs::simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contrast_family"
+independent_check = "crates/antecedent/tests/longitudinal_schedule_route.rs::simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contrast_family"
+retained_route_test = "crates/antecedent/tests/longitudinal_schedule_route.rs::simultaneous_schedule_intervals_use_paired_subject_scores_and_bound_the_contrast_family"
+limitations = "Caller-declared four-schedule Gaussian terminal reward design under two fair-coin decisions without censoring. Three paired comparisons against never treat use one common max-t critical value. The publisher retains the full interval family formed with 199 draws. Its repeated-sampling assay is owed."
+
+[[support]]
+family = "longitudinal_regime"
+route = "LongitudinalRegime"
+design = "learned_h2_four_schedules_unique_gaussian_v1"
+method = "held_out_schedule_value_and_paired_score_max_t"
+inference_claim = "pointwise_95_selected_value_and_simultaneous_95_optimum_set"
+calibration_reason = "estimator_grid_not_measured"
+estimators = ["longitudinal.ipw_regime"]
+assignment_unit = "unit"
+min_rows = 400
+min_probability = 0.5
+min_reported_intervals = 7
+min_interval_resamples = 199
+all_reported_intervals = true
+known_truth_test = "crates/antecedent/tests/longitudinal_schedule_route.rs::learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support"
+independent_check = "crates/antecedent/tests/longitudinal_schedule_route.rs::learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support"
+retained_route_test = "crates/antecedent/tests/longitudinal_schedule_route.rs::learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support"
+limitations = "Caller-declared four-schedule Gaussian terminal reward design under two fair-coin decisions without censoring. The declared repeated-study law has one unique best schedule. Alternating subjects separate training and held-out evaluation. The value interval concerns the trained schedule on held-out subjects. The optimum set uses the common max-t law of all six paired contrasts. The publisher retains the full interval family formed with 199 draws. Its repeated-sampling assay is owed."
+
+[[support]]
+family = "longitudinal_regime"
+route = "LongitudinalRegime"
+design = "learned_h2_four_schedules_tied_gaussian_v1"
+method = "held_out_schedule_value_and_paired_score_max_t"
+inference_claim = "pointwise_95_selected_value_and_simultaneous_95_optimum_set"
+calibration_reason = "estimator_grid_not_measured"
+estimators = ["longitudinal.ipw_regime"]
+assignment_unit = "unit"
+min_rows = 400
+min_probability = 0.5
+min_reported_intervals = 7
+min_interval_resamples = 199
+all_reported_intervals = true
+known_truth_test = "crates/antecedent/tests/longitudinal_schedule_route.rs::learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support"
+independent_check = "crates/antecedent/tests/longitudinal_schedule_route.rs::learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support"
+retained_route_test = "crates/antecedent/tests/longitudinal_schedule_route.rs::learned_schedule_replays_unique_and_tied_optima_and_refuses_missing_trajectory_support"
+limitations = "Caller-declared four-schedule Gaussian terminal reward design under two fair-coin decisions without censoring. The declared repeated-study law has tied best schedules. Alternating subjects separate training and held-out evaluation. The value interval concerns the trained schedule on held-out subjects. The optimum set uses the common max-t law of all six paired contrasts. The publisher retains the full interval family formed with 199 draws. Its repeated-sampling assay is owed."

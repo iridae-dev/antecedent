@@ -44,6 +44,50 @@ pub const fn sequential_dr_key(periods: usize) -> Option<GraphlessSupportKey<'st
     })
 }
 
+/// Graphless owner of a declared two-decision fitted-Q calibration law.
+#[must_use]
+pub fn fitted_q_key(design: &str) -> Option<GraphlessSupportKey<'static>> {
+    let design = match design {
+        "fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1" => {
+            "fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1"
+        }
+        "fitted_q_binary_baseline_h2_external_split_gaussian_v1" => {
+            "fitted_q_binary_baseline_h2_external_split_gaussian_v1"
+        }
+        _ => return None,
+    };
+    Some(GraphlessSupportKey {
+        family: "longitudinal_regime",
+        design,
+        method: "fold_owned_subject_refit_percentile",
+        inference_claim: "fixed_regime_value_pointwise_95_percentile_interval",
+    })
+}
+
+/// Graphless owner of the declared fixed or learned four-schedule study.
+#[must_use]
+pub fn longitudinal_schedule_key(design: &str) -> Option<GraphlessSupportKey<'static>> {
+    let (design, method, inference_claim) = match design {
+        "fixed_schedule_family" => (
+            "fixed_h2_four_schedules_vs_never_treat_gaussian_v1",
+            "paired_schedule_score_max_t",
+            "simultaneous_95_fixed_schedule_contrasts",
+        ),
+        "learned_schedule_unique_optimum" => (
+            "learned_h2_four_schedules_unique_gaussian_v1",
+            "held_out_schedule_value_and_paired_score_max_t",
+            "pointwise_95_selected_value_and_simultaneous_95_optimum_set",
+        ),
+        "learned_schedule_tied_optima" => (
+            "learned_h2_four_schedules_tied_gaussian_v1",
+            "held_out_schedule_value_and_paired_score_max_t",
+            "pointwise_95_selected_value_and_simultaneous_95_optimum_set",
+        ),
+        _ => return None,
+    };
+    Some(GraphlessSupportKey { family: "longitudinal_regime", design, method, inference_claim })
+}
+
 /// Observed design and inference support for an exact graphless support.
 #[allow(
     clippy::struct_excessive_bools,

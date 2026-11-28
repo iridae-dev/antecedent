@@ -1221,7 +1221,9 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
     use antecedent::analysis::composition::{
         BundleBuilder, SuppliedSources, consume, export_bundle,
     };
-    use antecedent_core::{FittedRegimeQ, LongitudinalRegimeMethod, StreamDomain};
+    use antecedent_core::{
+        FittedRegimeQ, LongitudinalCalibrationDesign, LongitudinalRegimeMethod, StreamDomain,
+    };
 
     let n = 800;
     let replicates = 199;
@@ -1280,6 +1282,18 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
     };
     let mut fit_widths = Vec::new();
     for external in [false, true] {
+        let (design, functional) = if external {
+            (
+                LongitudinalCalibrationDesign::FittedQExternalSplit,
+                "fitted_q_binary_baseline_h2_external_split_gaussian_v1",
+            )
+        } else {
+            (
+                LongitudinalCalibrationDesign::FittedQInternalCrossfit,
+                "fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1",
+            )
+        };
+        q.calibration_design = Some(design);
         q.method = LongitudinalRegimeMethod::FittedGFormula(FittedRegimeQ {
             baseline: VariableId::from_raw(1),
             external_training_fold: external.then_some(0),
@@ -1294,7 +1308,9 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
         let result = prepared.estimate(&data, &ctx).unwrap();
         let bases =
             result.calibration_bases(&prepared.contract_for_result(&result).unwrap()).unwrap();
-        assert!(bases.is_empty(), "the refit oracle has no measured-law declaration");
+        assert_eq!(bases.len(), 1);
+        assert_eq!(bases[0].key.functional, functional);
+        assert_eq!(bases[0].scope.replicates_ok, Some(replicates));
         let fit = result.longitudinal_regime().unwrap();
         assert_close(fit.value, reference(&members, external), 1e-12, "full-refit point");
         assert_eq!(fit.fitted_q_bootstrap_replicates_ok, Some(replicates as usize));
@@ -1333,6 +1349,7 @@ fn fitted_two_period_q_repeats_training_and_evaluation_in_both_subject_bootstrap
         assert_eq!(replayed.value("fit", "upper_95"), Some(interval[1]));
     }
 
+    q.calibration_design = None;
     q.method = LongitudinalRegimeMethod::GFormula;
     q.known_fixed_outcome_predictions = true;
     q.period_outcome_predictions =
