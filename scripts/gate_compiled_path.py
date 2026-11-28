@@ -38,11 +38,14 @@ An unclassified candidate owes a claim. A stale row (a row no candidate matches)
 Usage:
   gate_compiled_path.py            check the repository
   gate_compiled_path.py --list     print the candidates by disposition
+  gate_compiled_path.py --audit-rust [--json]
+                                   census public Rust signatures and ownership debt
 """
 
 from __future__ import annotations
 
 import ast
+import json
 import re
 import sys
 from collections import Counter, defaultdict
@@ -54,6 +57,8 @@ from _rust_source import lex
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "parity/compiled_path.toml"
+CAPABILITY_RECORDS = "parity/capability_records.toml"
+COMPILED_UNITS = "parity/compiled_units.toml"
 SNAPSHOTS = "parity/public_api"
 FACADE = "antecedent"
 REGISTRY_FILES = (
@@ -798,6 +803,15 @@ def compiled_path_problems(root: Path = ROOT) -> list[str]:
     results = result_types(manifest.get("result_types", {}).get("seed", []), snaps)
     candidates = rust_candidates(snaps, results)
     registry = registry_text(root)
+    routes = route_names(registry)
+    capability_file = root / CAPABILITY_RECORDS
+    capabilities = {
+        row["id"] for row in load_toml(capability_file).get("record", [])
+    } if capability_file.is_file() else set()
+    bindings_file = root / COMPILED_UNITS
+    bindings = {
+        row["lowering"]: row["unit"] for row in load_toml(bindings_file).get("route", [])
+    } if bindings_file.is_file() else {}
 
     by_path: dict[str, dict] = {}
     for row in rows:
@@ -806,6 +820,15 @@ def compiled_path_problems(root: Path = ROOT) -> list[str]:
             problems.append(f"{MANIFEST}: duplicate row {path!r}")
         by_path[path] = row
     owner_paths = {p for p, r in by_path.items() if r.get("disposition") == "owner"}
+    for path in sorted(owner_paths):
+        row = by_path[path]
+        unit = row.get("unit")
+        route = row.get("route")
+        if unit not in routes and unit not in capabilities:
+            problems.append(f"{path}: owner {unit!r} names no compiler route or capability")
+        if route and (unit in routes and unit != route
+                      or route in bindings and unit not in (route, bindings[route])):
+            problems.append(f"{path}: owner {unit!r} disagrees with compiler route {route!r}")
 
     for path, fn in sorted(candidates.items()):
         row = by_path.get(path)
@@ -879,7 +902,91 @@ def candidate_counts(root: Path = ROOT) -> Counter:
     return counts
 
 
+def rust_publication_audit(root: Path = ROOT) -> dict:
+    """An exhaustive signature census; unknowns are review debt, never waivers."""
+    manifest = load_toml(root / MANIFEST)
+    snapshots = Snapshots(root)
+    classified = {row["path"]: row for row in manifest.get("row", [])}
+    seeds = set(manifest.get("result_types", {}).get("seed", []))
+    # These known output envelopes fall outside the legacy compiler-path seed.
+    # An accessor returning an envelope still needs an explicit disposition.
+    seeds.update((
+        "StudyResult", "Identification", "IdentificationResult", "PlannedExperiment",
+        "PublishedCountInterval", "CountCoverageCandidate", "ForecastAssessment",
+        "BatchRetargetReport", "SimultaneousBand", "HorizonCompositionInterval",
+    ))
+    result_envelopes = result_types(list(seeds), snapshots)
+    exposed = rust_candidates(snapshots, result_envelopes)
+    rows = []
+    for fn in sorted(snapshots.fns, key=lambda f: (f.crate, f.key, f.params, f.ret)):
+        row = classified.get(fn.key, {})
+        if row:
+            state = "classified"
+        elif fn.key in exposed and _returns_result(fn, result_envelopes):
+            state = "result_classification_owed"
+        elif fn.crate == FACADE and _executing(fn, result_envelopes):
+            state = "execution_classification_owed"
+        else:
+            state = "outside_proven_classification"
+        rows.append({
+            "crate": fn.crate,
+            "signature": fn.key,
+            "parameters": fn.params,
+            "returns": fn.ret,
+            "hidden": fn.hidden,
+            "deprecated": fn.deprecated,
+            "classification": state,
+            "disposition": row.get("disposition"),
+            "declared_owner": row.get("unit"),
+            "compiler_route": row.get("route"),
+        })
+    route_owners: dict[str, set[str]] = defaultdict(set)
+
+    def read(rel: str, section: str) -> list[dict]:
+        path = root / rel
+        return load_toml(path).get(section, []) if path.is_file() else []
+
+    for row in read(COMPILED_UNITS, "route"):
+        route_owners[row["lowering"]].add(f"{row['unit_kind']}:{row['unit']}")
+    for row in read(CAPABILITY_RECORDS, "record"):
+        for route in row.get("plan_routes", []):
+            route_owners[route].add(f"capability:{row['id']}")
+    for row in read("parity/supported_routes.toml", "route"):
+        if route := row.get("lowering"):
+            route_owners[route].add("matrix")
+    for row in read("parity/support_graphless.toml", "support"):
+        if route := row.get("route"):
+            route_owners[route].add("graphless")
+    from unit_index import FINISH, temporal_modality_checks
+    if (root / FINISH.relative_to(ROOT)).is_file():
+        for route, (key, _, _, _) in temporal_modality_checks(root).items():
+            route_owners[route].add(f"construction:#{key}")
+    routes = [{"lowering": route, "owners": sorted(route_owners[route])}
+              for route in sorted(route_names(registry_text(root)))]
+    return {
+        "summary": dict(Counter(r["classification"] for r in rows)),
+        "signatures": rows,
+        "compiler_routes": routes,
+    }
+
+
 def main(argv: list[str]) -> int:
+    if "--audit-rust" in argv:
+        audit = rust_publication_audit()
+        if "--json" in argv:
+            print(json.dumps(audit, sort_keys=True))
+        else:
+            for state, count in sorted(audit["summary"].items()):
+                print(f"{state:35} {count}")
+            print(f"{'compiler route names':35} {len(audit['compiler_routes'])}")
+            for route in audit["compiler_routes"]:
+                if not route["owners"]:
+                    print(f"OWED compiler route {route['lowering']}")
+            for row in audit["signatures"]:
+                if row["classification"] == "result_classification_owed":
+                    print(f"OWED {row['signature']} -> {row['returns']}")
+        return int(bool(audit["summary"].get("result_classification_owed"))
+                   or any(not route["owners"] for route in audit["compiler_routes"]))
     if "--list" in argv:
         for (section, disposition), count in sorted(candidate_counts().items(), key=str):
             print(f"{section:8} {disposition:15} {count}")

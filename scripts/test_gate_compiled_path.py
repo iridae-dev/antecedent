@@ -18,11 +18,14 @@ from pathlib import Path
 from _repo import load_toml
 from gate_compiled_path import (
     BOUND_REPLACEMENT_PREFIX,
+    CAPABILITY_RECORDS,
+    COMPILED_UNITS,
     MANIFEST,
     REGISTRY_FILES,
     ROOT,
     bound_form_files,
     compiled_path_problems,
+    rust_publication_audit,
 )
 
 CTX = "&antecedent_core::execution::context::ExecutionContext"
@@ -35,6 +38,8 @@ def overlay(destination: Path) -> None:
     shutil.copytree(ROOT / "parity" / "public_api", destination / "parity" / "public_api")
     (destination / "parity").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / MANIFEST, destination / MANIFEST)
+    for rel in (CAPABILITY_RECORDS, COMPILED_UNITS):
+        shutil.copyfile(ROOT / rel, destination / rel)
     for rel in REGISTRY_FILES:
         if (ROOT / rel).is_file():
             target = destination / rel
@@ -302,6 +307,21 @@ def case_owner_without_unit(root: Path) -> str:
         manifest_row("antecedent::planted::planted_facade_fit", "owner"),
     )
     return "disposition owner requires a non-empty 'unit'"
+
+
+def case_owner_names_unknown_unit(root: Path) -> str:
+    key = "antecedent::planted::wrong_unit"
+    append(root, "parity/public_api/antecedent.txt", f"pub fn {key}(ctx: {CTX}) -> {RESULT}\n")
+    append(root, MANIFEST, manifest_row(key, "owner", unit="estimate.unregistered"))
+    return f"{key}: owner 'estimate.unregistered' names no compiler route or capability"
+
+
+def case_owner_names_another_compiled_unit(root: Path) -> str:
+    key = "antecedent::planted::wrong_route"
+    route = compiled_route()
+    append(root, "parity/public_api/antecedent.txt", f"pub fn {key}(ctx: {CTX}) -> {RESULT}\n")
+    append(root, MANIFEST, manifest_row(key, "owner", unit="forecast.event_count_interval", route=route))
+    return f"{key}: owner 'forecast.event_count_interval' disagrees with compiler route {route!r}"
 
 
 def case_kernel_on_facade_item(root: Path) -> str:
@@ -574,6 +594,8 @@ CASES: list[tuple[str, Callable[[Path], str]]] = [
     ("a deprecated row whose replacement is not compiled", case_deprecated_replacement_not_compiled),
     ("a kernel forwarder without a unit", case_kernel_without_reason),
     ("an owner without a unit", case_owner_without_unit),
+    ("an owner without an actual capability", case_owner_names_unknown_unit),
+    ("an owner borrows a different compiler route", case_owner_names_another_compiled_unit),
     ("a non-direct forwarder on a facade item", case_kernel_on_facade_item),
     ("a deprecated entry that is not a direct forwarder", case_deprecated_not_direct),
     ("a consumer that takes a data value", case_consumer_takes_data),
@@ -604,6 +626,17 @@ def main() -> None:
         clean = compiled_path_problems(base)
         if clean:
             raise SystemExit(f"FAIL: the unmodified copy is not clean: {clean[:3]}")
+        census = Path(scratch) / "census"
+        shutil.copytree(base, census)
+        unknown = "antecedent::planted::direct_runtime_result"
+        append(
+            census, "parity/public_api/antecedent.txt",
+            f"pub fn {unknown}() -> core::result::Result<antecedent::StudyResult, antecedent::CausalError>\n",
+        )
+        signature = next(row for row in rust_publication_audit(census)["signatures"]
+                         if row["signature"] == unknown)
+        if signature["classification"] != "result_classification_owed":
+            failures.append(f"the rust audit omitted a StudyResult publisher: {signature}")
         # The positive control: a correct deprecated wrapper is accepted.
         control = Path(scratch) / "control"
         shutil.copytree(base, control)
