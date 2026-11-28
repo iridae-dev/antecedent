@@ -325,6 +325,26 @@ class AppendAttestedRecordsTest(unittest.TestCase):
         ):
             collector.main()
 
+    def test_rust_full_collection_preserves_direct_performance(self) -> None:
+        from types import SimpleNamespace
+
+        direct = {"id": "direct", "direct_performance": {"unit": "direct.fixture.estimate"}}
+        rust = {"id": "rust"}
+        options = SimpleNamespace(log_dir=None, owed_completions_from=None, append_attested=False,
+                                  keep_existing=False, keep_attested=False, allow_removal=[],
+                                  no_cells=True, defer_generated=True)
+        with (
+            patch.object(collector, "existing_records", return_value={"direct": direct}),
+            patch.object(collector, "stamp_fingerprints"),
+            patch.object(collector, "write_registry") as write,
+            patch.object(collector, "write_gate_ledger"),
+            patch.object(collector, "gate_ledger"),
+        ):
+            self.assertEqual(collector.publish_collection(options, {"rust": rust}, "sha", [], [], False), 0)
+            write.assert_called_once_with({"direct": direct, "rust": rust})
+            with self.assertRaisesRegex(SystemExit, "cannot replace a direct Python assay"):
+                collector.publish_collection(options, {"direct": {"id": "direct"}}, "sha", [], [], False)
+
 class SupportedCellSyncTest(unittest.TestCase):
     @staticmethod
     def source(inference: str = "Bayesian", bound: bool = True) -> str:

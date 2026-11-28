@@ -35,7 +35,8 @@ Lanes: (none)|all|engineering|scientific|calibration, and the focused lanes
                  calibration --only PATTERN  owed work whose group label, record id or
                                              test, or route contains PATTERN or matches
                                              it as a glob (repeatable)
-                 calibration --all           every group (manual)
+                 calibration --all           every Rust group (manual)
+                 calibration --direct      owed direct Python synthetic assays
   CI and releases run neither scientific nor calibration. They check that every
   record is current: `python3 scripts/scientific_records.py status --check` and
   `python3 scripts/calibration_status.py --check`.
@@ -74,6 +75,7 @@ Examples:
   bash scripts/test.sh engineering
   bash scripts/test.sh scientific --only 'graph_posterior*'
   bash scripts/test.sh calibration --only thompson_posterior
+  bash scripts/test.sh calibration --only 'direct.*' --dry-run
   bash scripts/test.sh dev -p antecedent --test response_facade
   bash scripts/test.sh rust -p antecedent-identify --test transport_exact_scm
   bash scripts/test.sh rust -p antecedent --test response_facade -E 'test(response)'
@@ -100,10 +102,19 @@ scientific_args=()
 calibration_args=()
 if [[ "$suite" == scientific || "$suite" == calibration ]]; then
   lane_all=0
+  lane_direct=0
+  lane_dry_run=0
   lane_only=()
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --all) lane_all=1 ;;
+      --direct|--dry-run)
+        if [[ "$suite" != calibration ]]; then
+          echo "$suite accepts --all and --only PATTERN, not '$1'" >&2
+          exit 2
+        fi
+        if [[ "$1" == --direct ]]; then lane_direct=1; else lane_dry_run=1; fi
+        ;;
       --only)
         [[ $# -ge 2 ]] || { echo "--only needs a pattern" >&2; exit 2; }
         lane_only+=("$2"); shift ;;
@@ -121,6 +132,8 @@ if [[ "$suite" == scientific || "$suite" == calibration ]]; then
       exit 2
     fi
     if [[ $lane_all == 1 ]]; then calibration_args+=(--all); else calibration_args+=(--owed); fi
+    if [[ $lane_direct == 1 ]]; then calibration_args+=(--direct); fi
+    if [[ $lane_dry_run == 1 ]]; then calibration_args+=(--dry-run); fi
     for pattern in ${lane_only[@]+"${lane_only[@]}"}; do calibration_args+=(--only "$pattern"); done
   fi
 fi

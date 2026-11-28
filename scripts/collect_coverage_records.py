@@ -1252,7 +1252,7 @@ def registry_lock(path: Path):
         os.close(handle)
 
 
-def write_registry(records: dict[str, dict], out: Path = OUT) -> None:
+def write_registry(records: dict[str, dict], out: Path = OUT, *, prune_probes: bool = True) -> None:
     lines = [HEADER]
     for rid in sorted(records):
         rec = records[rid]
@@ -1281,7 +1281,7 @@ def write_registry(records: dict[str, dict], out: Path = OUT) -> None:
         os.replace(temporary, out)
     finally:
         temporary.unlink(missing_ok=True)
-    if out == OUT:
+    if out == OUT and prune_probes:
         # Probe rows describe a measurement; a record measured again or removed
         # leaves its old rows describing nothing.
         dropped = calibration_probe.prune_attestations(list(records.values()))
@@ -1749,9 +1749,13 @@ def publish_collection(args, records, sha, only_cells, collection_logs, incomple
             f"preserved {len(existing) - len(set(replacements))} existing records; replaced {len(set(replacements))} explicitly named records with fresh evidence"
         )
     elif not args.keep_attested:
-        dropped = sorted(
-            set(existing_records()) - set(records) - set(args.allow_removal)
-        )
+        existing = existing_records()
+        removals = set(args.allow_removal)
+        direct = {rid: row for rid, row in existing.items() if row.get("direct_performance")}
+        if direct.keys() & records.keys():
+            raise SystemExit("Rust calibration logs cannot replace a direct Python assay")
+        records = {**{rid: row for rid, row in direct.items() if rid not in removals}, **records}
+        dropped = sorted(existing.keys() - records.keys() - removals)
         if dropped:
             raise SystemExit(
                 f"the logs do not re-measure {len(dropped)} record(s) the registry holds, so this "

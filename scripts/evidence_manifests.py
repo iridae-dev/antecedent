@@ -1021,16 +1021,23 @@ def prune_evidence(root: Path) -> list[str]:
     """Delete stored evidence no record reaches: passes from the index, objects from the
     store. History keeps every superseded object."""
     from claim_passes import PASS_INDEX, write_index
-    removed = unreachable_evidence(root)
-    passes = {rel.split("#", 1)[1] for rel in removed if rel.startswith(f"{PASS_INDEX}#")}
-    if passes:
-        write_index(root, lambda index: [index.pop(ref, None) for ref in passes])
-    prefix = f"{OBJECTS}/"
-    dropped = {rel[len(prefix):] for rel in removed if rel.startswith(prefix)}
-    if dropped:
-        store = Store(root)
-        store.compact(store.addresses() - dropped)
-    return removed
+    from collect_coverage_records import registry_lock
+
+    registry = root / "parity/coverage_records.toml"
+    if not registry.parent.is_dir():
+        return []
+    # A collector can be staging objects that become reachable at its registry swap.
+    with registry_lock(registry):
+        removed = unreachable_evidence(root)
+        passes = {rel.split("#", 1)[1] for rel in removed if rel.startswith(f"{PASS_INDEX}#")}
+        if passes:
+            write_index(root, lambda index: [index.pop(ref, None) for ref in passes])
+        prefix = f"{OBJECTS}/"
+        dropped = {rel[len(prefix):] for rel in removed if rel.startswith(prefix)}
+        if dropped:
+            store = Store(root)
+            store.compact(store.addresses() - dropped)
+        return removed
 
 
 def report(root: Path = ROOT, kind: str = "all") -> dict:

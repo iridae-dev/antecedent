@@ -30,11 +30,13 @@
 #   bash scripts/measure_calibration.sh --owed --only PATTERN
 #                                                      # iterate: only owed work whose group label, record id/test
 #                                                      # or route contains PATTERN (or matches it as a glob)
-#   bash scripts/measure_calibration.sh --all          # every group (manual)
+#   bash scripts/measure_calibration.sh --all          # every Rust group (manual)
 #   bash scripts/measure_calibration.sh --missing-only # only missing records/gate evidence; preserve prior evidence
 #   bash scripts/measure_calibration.sh --missing-only --group 'weighted_interval_calibration:*'
 #   bash scripts/measure_calibration.sh --jobs 6       # default: one job per core, one worker thread each
 #   bash scripts/measure_calibration.sh --dry-run      # list the groups, rough duration
+#   bash scripts/measure_calibration.sh --owed --only 'direct.*' # owed direct Python assays
+#   bash scripts/measure_calibration.sh --direct --all # all direct Python assays
 #   bash scripts/measure_calibration.sh --estimates target/calibration-estimates.tsv --shards
 #                                                      # no timings yet: order longest first by the estimates, and split
 #                                                      # tasks longer than total work / jobs into parallel replicate shards
@@ -44,7 +46,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 usage() {
-  sed -n '2,37p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '2,43p' "$0" | sed 's/^# \{0,1\}//'
 }
 
 ALL=""
@@ -59,12 +61,14 @@ REPLICATES=()
 SCHEDULE=()
 DRY_RUN=0
 PILOT=0
+DIRECT=0
 JOBS=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --all) ALL="--all" ;;
     --owed) OWED=1 ;;
     --missing-only) MISSING_ONLY=1 ;;
+    --direct) DIRECT=1 ;;
     --only)
       [[ $# -ge 2 ]] || { echo "--only needs a pattern" >&2; exit 2; }
       ONLY+=(--only "$2")
@@ -127,6 +131,32 @@ MODE=()
 if [[ "$MISSING_ONLY" == "1" ]]; then MODE+=(--missing-only); fi
 if [[ -n "$ALL" ]]; then MODE+=(--all); fi
 if [[ "$OWED" == "1" ]]; then MODE+=(--owed); fi
+
+# An explicit direct mode also permits patterns on assay names and source paths.
+direct_patterns=0
+other_patterns=0
+for ((index=1; index<${#ONLY[@]}; index+=2)); do
+  case "${ONLY[$index]}" in
+    direct.*|cov.direct_python.*|python/tests/direct_*) direct_patterns=1 ;;
+    *) other_patterns=1 ;;
+  esac
+done
+if [[ "$DIRECT" == "1" || "$direct_patterns" == "1" ]]; then
+  if [[ "$DIRECT" != "1" && "$other_patterns" == "1" ]]; then
+    echo "direct Python and Rust selectors use separate source-bound runs" >&2
+    exit 2
+  fi
+  if [[ "$MISSING_ONLY" == "1" || "$HAVE_FILTERS" == "1" || "$HAVE_REPLACEMENTS" == "1" ||
+        ${#REPLICATES[@]} -gt 0 || ${#SCHEDULE[@]} -gt 0 || "$PILOT" == "1" ]]; then
+    echo "direct Python assays use the exact source-declared design and accept --owed, --all, --only and --dry-run" >&2
+    exit 2
+  fi
+  direct_args=(--owed)
+  if [[ -n "$ALL" ]]; then direct_args=(--all --replace); fi
+  if [[ "$DRY_RUN" == "1" ]]; then direct_args+=(--dry-run); fi
+  exec python3 scripts/nix_python_calibration.py "${direct_args[@]}" ${ONLY[@]+"${ONLY[@]}"}
+fi
+
 if [[ -z "$JOBS" ]]; then
   # One job per core: scripts/calibration_groups.py gives each job
   # floor(cores / jobs), at least one, simulation workers, so the
