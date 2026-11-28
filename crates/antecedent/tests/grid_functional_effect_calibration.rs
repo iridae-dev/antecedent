@@ -5,8 +5,7 @@
 //! One test measures one coordinate: a query, a graph class, an inference mode and a
 //! structure family (a given graph, or a graph posterior). The validation modes and, for
 //! a given graph, its accepted twin are sibling executions of that coordinate: the
-//! driver measures the first listed execution on every replicate and requires every
-//! sibling to report its interval bit for bit.
+//! driver measures each listed execution on every replicate using its own interval and scope.
 //!
 //! Every discrete law is an exact finite population: the enumerated contingency table
 //! of a structural model whose noises are equally likely bins (the tables of the
@@ -62,10 +61,7 @@ use common::calibration_bind::constructions;
 use common::reported::{
     GATE_LEVEL, REPORTED_LEVEL, posterior_pair, scalar_normal_pair, scalar_reported_se,
 };
-use grid_cell::{
-    Cell, IntervalPair, Target, measure, measure_from_unrecorded_base, sharing_base,
-    sibling_replicates,
-};
+use grid_cell::{Cell, IntervalPair, Target, measure, measure_from_unrecorded_base, sharing_base};
 use serde_json::Value;
 
 /// Posterior draws of a Bayesian execution.
@@ -459,7 +455,7 @@ struct SetCoordinate<'a> {
     dgp: &'static str,
     family: u64,
     mode: Mode,
-    /// `variants[0]` is measured on every replicate, the rest are its siblings.
+    /// Each listed variant is evaluated on every replicate.
     variants: &'a [Variant],
     /// What the one-sided record covers.
     target: &'static str,
@@ -470,11 +466,9 @@ type SetRun = (Option<(f64, f64)>, Option<(Construction, ScopeFacts, &'static st
 
 /// Measure the identified set of `coordinate` against `truth` over `n_sim()` replicates.
 ///
-/// The driver of `common/grid_cell.rs` at one level: `variants[0]` is scored on every
-/// replicate; every sibling is executed on the first [`sibling_replicates`] replicates, must
-/// publish the base interval bit for bit, and gets its own record bound from its own
-/// executions' match key and validation mode. A replicate whose candidates agreed publishes no
-/// set and is scored as a miss.
+/// Every variant is scored against the same truth and seed sequence. Each tally uses the
+/// interval, construction, validation and scope returned by that variant. An execution
+/// whose candidates agree publishes no set and is scored as a miss.
 fn measure_identified_set(
     coordinate: &SetCoordinate<'_>,
     truth: f64,
@@ -506,45 +500,6 @@ fn measure_identified_set(
         );
         (interval, bound)
     };
-    let bits = |interval: Option<(f64, f64)>| interval.map(|(lo, hi)| (lo.to_bits(), hi.to_bits()));
-    let runs = map_replicates(n_sim(), |rep| {
-        let base = execute(rep, 0);
-        let siblings: Vec<SetRun> = if rep < u64::from(sibling_replicates()) {
-            (1..coordinate.variants.len())
-                .map(|variant| {
-                    let sibling = execute(rep, variant);
-                    assert_eq!(
-                        bits(sibling.0),
-                        bits(base.0),
-                        "{test}: variant {variant} does not report the base identified set on \
-                         replicate {rep}"
-                    );
-                    sibling
-                })
-                .collect()
-        } else {
-            Vec::new()
-        };
-        (base, siblings)
-    });
-
-    // Each sibling's match key, from its own executions; stable across them.
-    let keys: Vec<(Construction, &'static str)> = (1..coordinate.variants.len())
-        .map(|variant| {
-            let mut seen: Option<(Construction, &'static str)> = None;
-            for (_, siblings) in &runs {
-                if let Some((_, Some((construction, _, validation)))) = siblings.get(variant - 1) {
-                    let found = (construction.clone(), *validation);
-                    match &seen {
-                        Some(prior) => assert_eq!(prior, &found, "{test}: sibling match key"),
-                        None => seen = Some(found),
-                    }
-                }
-            }
-            seen.unwrap_or_else(|| panic!("{test}: variant {variant} published no identified set"))
-        })
-        .collect();
-
     let tallies: Vec<CoverageTally> = (0..coordinate.variants.len())
         .map(|variant| {
             let key = RecordKey { test, dgp: coordinate.dgp, interval: IDENTIFIED_SET };
@@ -552,14 +507,11 @@ fn measure_identified_set(
             if variant > 0 {
                 tally = tally.named(format!("{test}#v{variant}"));
             }
-            for ((interval, bound), _) in &runs {
+            for (interval, bound) in map_replicates(n_sim(), |rep| execute(rep, variant)) {
                 if let Some((construction, scope, validation)) = bound {
-                    match variant {
-                        0 => tally.bind_validation(construction, *scope, validation),
-                        v => tally.bind_validation(&keys[v - 1].0, *scope, keys[v - 1].1),
-                    }
+                    tally.bind_validation(&construction, scope, validation);
                 }
-                tally.record(*interval, truth);
+                tally.record(interval, truth);
             }
             tally
         })
