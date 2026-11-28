@@ -1013,6 +1013,7 @@ def _prediction_ownership(
     native=("evaluate_binary_policy_doubly_robust",),
     calibration_reason="no_interval_reported",
     known_truth=("python/tests/test_doubly_robust_policy.py", "test_doubly_robust_policy_value_recovers_known_truth_and_score_se"),
+    performance=("python/tests/direct_experiment_performance_cases.py", "test_doubly_robust_policy_performance"),
 )
 def _evaluate_policy_doubly_robust_direct(
     evaluation_data: Any,
