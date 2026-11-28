@@ -27124,7 +27124,7 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.pooled_posterior.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live Posterior publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.pooled_posterior.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_posterior_equals_the_beta_closed_form" },
   { id = "choice_inference.pooled_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Posterior." },
   { id = "choice_inference.pooled_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Posterior result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27153,7 +27153,7 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.pooled_stopping.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live Stopping publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.pooled_stopping.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_pooled_stopping_compares_analytic_loss_to_the_rule" },
   { id = "choice_inference.pooled_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Stopping." },
   { id = "choice_inference.pooled_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Stopping result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27182,7 +27182,7 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.hierarchical_posterior.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live Hierarchical publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.hierarchical_posterior.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_posterior_respects_exact_option_symmetry" },
   { id = "choice_inference.hierarchical_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Hierarchical." },
   { id = "choice_inference.hierarchical_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Hierarchical result with an independently replayed artifact, including the request and contract identity." },
 ]
@@ -27211,7 +27211,7 @@ bounds = { cancellation = true }
 refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
 routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
-  { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live HierarchicalStopping publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", evidence_test = "crates/antecedent/tests/compiled_twins_interval_families.rs", evidence_assertion = "live_hierarchical_stopping_respects_the_symmetric_loss_bound" },
   { id = "choice_inference.hierarchical_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for HierarchicalStopping." },
   { id = "choice_inference.hierarchical_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact HierarchicalStopping result with an independently replayed artifact, including the request and contract identity." },
 ]

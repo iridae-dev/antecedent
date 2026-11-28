@@ -579,6 +579,126 @@ mod choice {
         ChoiceInferenceSession::prepare(study()).expect("complete study")
     }
 
+    fn binary_study(repeated: bool, loss_threshold: f64) -> ChoiceInferenceSession {
+        let mut declaration = study();
+        declaration.option_labels.truncate(2);
+        declaration.initial_prior.truncate(2);
+        declaration.cell.monitoring = MonitoringStrategy::FixedInterimLooks;
+        declaration.cell.stopping = StoppingRuleKind::DecisionTheoretic;
+        let counts = if repeated {
+            declaration.cell.outcome = OutcomeStructure::RepeatedChoice;
+            vec![[2, 0], [0, 2], [1, 1], [1, 1]]
+        } else {
+            vec![[1, 0], [1, 0], [1, 0], [1, 0], [0, 1]]
+        };
+        declaration.looks = Some(vec![
+            ChoiceLook { respondents: 2 },
+            ChoiceLook { respondents: counts.len() as _ },
+        ]);
+        declaration.respondents = counts
+            .into_iter()
+            .enumerate()
+            .map(|(i, counts)| ChoiceRespondent { id: format!("r{i}"), counts: counts.to_vec() })
+            .collect();
+        declaration.stopping_rule = Some(StoppingRuleDeclaration {
+            kind: StoppingRuleKind::DecisionTheoretic,
+            spec: StoppingSpec::PosteriorExpectedLoss { loss_threshold },
+            ended_by_rule: false,
+        });
+        ChoiceInferenceSession::prepare(declaration).expect("complete binary study")
+    }
+
+    fn close(actual: f64, expected: f64) {
+        assert!((actual - expected).abs() < 1e-8, "expected {expected}, got {actual}");
+    }
+
+    #[test]
+    fn live_pooled_posterior_equals_the_beta_closed_form() {
+        let published = binary_study(false, 0.05)
+            .analyse(&ChoiceRequest::Posterior { look: 1 }, &ctx())
+            .expect("published pooled posterior");
+        let values = published.result.values;
+        assert_eq!(values.len(), 11);
+        // Beta(5, 2) density is 30 x^4 (1 - x). Integrating below 1/2
+        // gives P(b is best) = 7/64 and E[max(1 - 2x, 0)] = 9/448.
+        for (actual, expected) in values[..8].iter().zip([
+            5.0,
+            5.0 / 7.0,
+            57.0 / 64.0,
+            9.0 / 448.0,
+            2.0,
+            2.0 / 7.0,
+            7.0 / 64.0,
+            9.0 / 448.0 + 3.0 / 7.0,
+        ]) {
+            close(*actual, expected);
+        }
+        assert_eq!(&values[8..10], &[0.0, 0.0]);
+    }
+
+    #[test]
+    fn live_pooled_stopping_compares_analytic_loss_to_the_rule() {
+        for (threshold, stop) in [(0.01, 0.0), (0.05, 1.0)] {
+            let published = binary_study(false, threshold)
+                .analyse(&ChoiceRequest::Stopping { look: 1 }, &ctx())
+                .expect("published pooled stopping decision");
+            let values = published.result.values;
+            assert_eq!(values.len(), 4);
+            assert_eq!(values[0], 0.0);
+            close(values[1], 57.0 / 64.0);
+            close(values[2], 9.0 / 448.0);
+            assert_eq!(values[3], stop);
+        }
+    }
+
+    #[test]
+    fn live_hierarchical_posterior_respects_exact_option_symmetry() {
+        let published = binary_study(true, 0.75)
+            .analyse(
+                &ChoiceRequest::Hierarchical {
+                    look: 1,
+                    shapes: vec![1.0; 2],
+                    log_concentration_mean: 5.0_f64.ln(),
+                    log_concentration_sd: 1.0,
+                },
+                &ctx(),
+            )
+            .expect("published hierarchical posterior");
+        let values = published.result.values;
+        assert_eq!(values.len(), 10);
+        // The prior and count-vector multiset are invariant to swapping
+        // options, so the posterior means and best-option masses are 1/2.
+        for index in [0, 1, 3, 4] {
+            close(values[index], 0.5);
+        }
+        close(values[2], values[5]);
+        assert!((0.0..0.5).contains(&values[2]));
+        assert!(values[6..].iter().all(|value| value.is_finite()));
+    }
+
+    #[test]
+    fn live_hierarchical_stopping_respects_the_symmetric_loss_bound() {
+        let published = binary_study(true, 0.75)
+            .analyse(
+                &ChoiceRequest::HierarchicalStopping {
+                    look: 1,
+                    shapes: vec![1.0; 2],
+                    log_concentration_mean: 5.0_f64.ln(),
+                    log_concentration_sd: 1.0,
+                },
+                &ctx(),
+            )
+            .expect("published hierarchical stopping decision");
+        let values = published.result.values;
+        assert_eq!(values.len(), 4);
+        assert!(values[0] == 0.0 || values[0] == 1.0);
+        close(values[1], 0.5);
+        // E[(1 - 2x)+] is at most E[1 - x] = 1/2. Either tied option
+        // has loss below 3/4, so the declared rule must stop.
+        assert!((0.0..0.5).contains(&values[2]));
+        assert_eq!(values[3], 1.0);
+    }
+
     #[cfg(not(feature = "development"))]
     #[test]
     fn exact_live_choice_owner_controls_analysis_and_export() {
