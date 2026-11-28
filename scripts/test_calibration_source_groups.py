@@ -121,6 +121,10 @@ mod unrelated {
             return f"test exact_assay ... calibration-record {json.dumps(record)}\n"
 
         self.assertIsNone(source_assay_problem(group, receipt(payload), 1))
+        self.assertIsNone(source_assay_problem(group, receipt(payload), None))
+        self.assertIsNone(source_assay_problem(group, receipt({**payload, "grid_point": 0}), 0))
+        self.assertIsNotNone(source_assay_problem(group, receipt(payload), 0))
+        self.assertIsNotNone(source_assay_problem(group, receipt({**payload, "grid_point": 0}), None))
         for field, value in (
             ("result_unit", ["capability", "fixture.some_other_unit"]),
             ("functional", "some_other_product"),
