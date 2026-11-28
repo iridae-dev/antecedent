@@ -646,12 +646,10 @@ pub fn consume_propagation_chain(
     expected_identity: Option<&str>,
     ctx: &ExecutionContext,
 ) -> Result<ConsumedPropagationChain, ChainRefusal> {
-    let publication = gate_chain_consume(ctx)?;
-    publication.finish(
-        PropagationChainRecordWire::decode(bytes)
-            .and_then(|record| record.consume(expected_identity, ctx))
-            .map_err(|error| refusal(&error)),
-    )
+    let _admission = gate_chain_consume(ctx)?;
+    PropagationChainRecordWire::decode(bytes)
+        .and_then(|record| record.consume(expected_identity, ctx))
+        .map_err(|error| refusal(&error))
 }
 
 /// The independent product of separately drawn columns as one aligned table:
@@ -879,16 +877,21 @@ impl ChainAuthority {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<PropagationChain, ChainRefusal> {
-        let mut current = chain.clone();
+        let mut next = chain.clone();
+        let changes = &mut next.record.changes;
+        let previous = changes.len();
         for (source, _reason) in self.retired(ledger) {
-            let already = current.record().changes.iter().any(
+            let already = changes.iter().any(
                 |change| matches!(change, ChainChangeWire::Withdraw { source: named } if *named == source),
             );
             if !already {
-                current = current.withdraw(&source, ctx)?;
+                changes.push(ChainChangeWire::withdraw(&source));
             }
         }
-        Ok(current)
+        if changes.len() == previous {
+            return Ok(next);
+        }
+        PropagationChain::seal(next.record, ctx)
     }
 }
 

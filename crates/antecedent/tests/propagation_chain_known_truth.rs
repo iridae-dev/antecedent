@@ -37,6 +37,32 @@ fn rel(value: f64, truth: f64, tolerance: f64) -> bool {
     (value - truth).abs() <= tolerance * truth.abs().max(1e-12)
 }
 
+#[cfg(feature = "evidence-trace")]
+fn chain_publications() -> Option<usize> {
+    let path = std::env::var_os(antecedent::support::TRACE_ENV)?;
+    let current = std::thread::current();
+    let name = current.name().unwrap();
+    Some(
+        std::fs::read_to_string(path)
+            .unwrap_or_default()
+            .lines()
+            .filter(|line| {
+                let fields = line.split('\t').collect::<Vec<_>>();
+                fields.first() == Some(&"route")
+                    && fields.get(2..6)
+                        == Some(
+                            &[
+                                name,
+                                "PropagationChain",
+                                "capability",
+                                "composition.propagation_chain",
+                            ][..],
+                        )
+            })
+            .count(),
+    )
+}
+
 #[test]
 fn affine_stages_and_aligned_differences_match_the_normal_moments() {
     // x ~ N(0.5, 0.36); y = 2x + 1 is the same draw row by row.
@@ -261,11 +287,73 @@ fn withdrawing_a_source_invalidates_exactly_its_dependents_and_replay_is_exact()
     assert_eq!(withdrawn.stage("scaled").unwrap().status, STATUS_CURRENT);
     assert_eq!(withdrawn.stage("total").unwrap().status, STATUS_INVALIDATED);
     let bytes = chain.export().expect("exports");
+    #[cfg(feature = "evidence-trace")]
+    let before = chain_publications();
     let consumed =
         consume_propagation_chain(&bytes, Some(chain.identity()), &ctx()).expect("consumes");
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(chain_publications(), before);
     assert_eq!(consumed.results, chain.results());
     // total = 2x + z: mean 1.0, variance 4 * 0.36 + 1 on independent-looking aligned draws is
     // not asserted; only the linear mean is a truth independent of the pairing.
     let total = chain.stage("total").unwrap().value("mean").unwrap();
     assert!((total - 1.0).abs() < 1e-9);
+}
+
+#[test]
+fn refused_authority_reconciliation_publishes_no_partial_withdrawal() {
+    use antecedent::analysis::propagation_chain::{FamilyDependence, FamilyEstimate, family_table};
+    use antecedent_contract::evidence_ledger::{
+        EvidenceLedger, ObservationId, SourceDeclaration, SourceKind,
+    };
+
+    let mut ledger = EvidenceLedger::new();
+    let mut source =
+        |name: &str| {
+            ledger
+                .add_source(SourceDeclaration::new(name, SourceKind::Experiment).with_observations(
+                    [ObservationId::from_key("authority-replay", name.as_bytes())],
+                ))
+                .unwrap()
+        };
+    let x = source("x");
+    let absent = source("absent");
+    let mut family = family_table(
+        "authority",
+        &[
+            FamilyEstimate::new("x", 1.0, 0.5, LawMeaning::Posterior).with_authority(x),
+            FamilyEstimate::new("absent", 2.0, 0.5, LawMeaning::Posterior).with_authority(absent),
+        ],
+        &FamilyDependence::LedgerOverlap,
+        Some(&ledger),
+        64,
+        5,
+    )
+    .unwrap();
+    family.sources.retain(|source| source.id == "x");
+    let chain = PropagationChain::seal(
+        family.draft(
+            ChainReading::Spread,
+            "output",
+            vec![ChainStageWire::new(
+                "output",
+                StageKind::Transport,
+                &["x"],
+                ChainOpWire::affine(
+                    ChainCoefficientWire::fixed(1.0),
+                    ChainCoefficientWire::fixed(0.0),
+                ),
+            )],
+        ),
+        &ctx(),
+    )
+    .unwrap();
+    ledger.withdraw_source(x, "withdrawn").unwrap();
+    ledger.withdraw_source(absent, "withdrawn").unwrap();
+    #[cfg(feature = "evidence-trace")]
+    let before = chain_publications();
+    assert!(family.authority.apply(&chain, &ledger, &ctx()).is_err());
+    assert_eq!(chain.stage("output").unwrap().status, STATUS_CURRENT);
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(chain_publications(), before);
 }

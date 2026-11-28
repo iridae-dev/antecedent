@@ -223,8 +223,28 @@ fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() 
     let fitted = session.fitted_effect().unwrap();
     let bytes = serde_json::to_vec(fitted).unwrap();
     let portable: antecedent_estimate::FittedEffect = serde_json::from_slice(&bytes).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    let publications = || {
+        let path = std::env::var_os(antecedent::support::TRACE_ENV)?;
+        let current = std::thread::current();
+        let name = current.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let fields = line.split('\t').collect::<Vec<_>>();
+                    matches!(fields.as_slice(), ["unit-return", _, test, "capability", "recalculation.doubly_robust"] if *test == name)
+                })
+                .count(),
+        )
+    };
+    #[cfg(feature = "evidence-trace")]
+    let before = publications();
     let predicted =
         session.predict(&[VariableId::from_raw(2)], &[&[-1.0, 1.0]], 2, &ctx()).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications(), before.map(|count| count + 1));
     let independent =
         portable.predict(&[VariableId::from_raw(2)], &[&[-1.0, 1.0]], 2, &ctx()).unwrap();
     close(predicted[0], 1.5);
@@ -300,6 +320,8 @@ fn dr_cate_predictions_reuse_portable_final_model_and_validate_feature_schema() 
             antecedent::analysis::recalc_receipt::RecalcRequestCode::DrPredictionOutOfSupport
         ))
     ));
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(publications(), before.map(|count| count + 1));
     assert_eq!(run(&mut session, &request(true)).receipt.totals().total(), 0);
     let mut dml = DrSession::new();
     run(&mut dml, &request(false));

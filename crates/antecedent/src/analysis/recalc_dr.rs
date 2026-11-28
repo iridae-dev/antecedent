@@ -332,9 +332,15 @@ impl DrSession {
                 return Err(RecalcRunError::Request(RecalcRequestCode::DrPredictionOutOfSupport));
             }
         }
-        model.predict(features, columns, nrows, ctx).map_err(|e| {
+        let publication = super::recalc_receipt::begin_recalc_publication(
+            Some(ctx),
+            "recalculation.doubly_robust",
+            "antecedent.recalc_dr.DrSession.predict",
+        )?;
+        let predicted = model.predict(features, columns, nrows, ctx).map_err(|e| {
             RecalcRunError::Execution(antecedent_estimate::EstimationError::from(e).into())
-        })
+        });
+        publication.finish(predicted)
     }
     /// Export frozen marginal scores for the existing independent score resume consumer.
     /// # Errors
