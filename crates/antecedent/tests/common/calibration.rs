@@ -716,9 +716,8 @@ pub fn map_replicates_from<T: Send>(start: u32, end: u32, f: impl Fn(u64) -> T +
 /// compiled into crates below the facade, which cannot name it.
 pub const TRACE_ENV: &str = "ANTECEDENT_EVIDENCE_TRACE";
 
-/// Append the trace line of the record `id` and the units its bound executions reported to
-/// [`TRACE_ENV`], when set: `record <binary> <test> <id> [<kind> <unit>]...`.
-fn trace_record(id: &str, units: &std::collections::BTreeSet<String>) {
+/// Distinguish an output's observed owner from any historical manual declarations.
+fn trace_record(id: &str, declared: &std::collections::BTreeSet<String>, owner: Option<&str>) {
     let Ok(path) = std::env::var(TRACE_ENV) else {
         return;
     };
@@ -734,11 +733,16 @@ fn trace_record(id: &str, units: &std::collections::BTreeSet<String>) {
         _ => stem.clone(),
     };
     let test = std::thread::current().name().unwrap_or("").to_owned();
-    let mut line = format!("record\t{binary}\t{test}\t{id}");
-    for unit in units {
-        line.push('\t');
-        line.push_str(unit);
-    }
+    let mut line = if let Some(owner) = owner {
+        format!("record-owner\t{binary}\t{test}\t{id}\t{owner}")
+    } else {
+        let mut line = format!("record\t{binary}\t{test}\t{id}");
+        for unit in declared {
+            line.push('\t');
+            line.push_str(unit);
+        }
+        line
+    };
     line.push('\n');
     if let Ok(mut file) = std::fs::OpenOptions::new().create(true).append(true).open(&path) {
         let _ = std::io::Write::write_all(&mut file, line.as_bytes());
@@ -915,8 +919,19 @@ struct BoundRecord {
     bound: u32,
     /// Emits without asserting (a second level scored on the same replicates).
     unasserted: bool,
-    /// Record ids of the evidence units the bound executions reported.
+    /// Manual declarations retained for historical description.
     units: std::collections::BTreeSet<String>,
+    pending_owner: PendingOwner,
+    owned_attempts: u32,
+    observed_units: std::collections::BTreeSet<String>,
+}
+
+#[derive(Debug, Clone, Default)]
+enum PendingOwner {
+    #[default]
+    Unbound,
+    Bound(String),
+    Unowned,
 }
 
 /// Running coverage count for one calibration target.
@@ -1002,6 +1017,14 @@ struct RecordState {
     bound: u32,
     #[serde(default)]
     units: std::collections::BTreeSet<String>,
+    #[serde(default, skip_serializing_if = "is_zero")]
+    owned_attempts: u32,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    observed_units: std::collections::BTreeSet<String>,
+}
+
+fn is_zero(value: &u32) -> bool {
+    *value == 0
 }
 
 /// The first run's tally states ([`PRIOR_TALLIES_ENV`]), by key.
@@ -1060,6 +1083,13 @@ impl CoverageTally {
     /// Close the current replicate: its fingerprint covers the pending bytes,
     /// the event tag and the event's own canonical bytes.
     fn push_event(&mut self, tag: u8, body: &[u8]) {
+        if let Some(record) = self.record.as_mut()
+            && let PendingOwner::Bound(owner) = std::mem::take(&mut record.pending_owner)
+            && tag != b'S'
+        {
+            record.owned_attempts += 1;
+            record.observed_units.insert(owner);
+        }
         let pending = std::mem::take(&mut self.pending);
         if self.events.len() < MAX_DIGEST_PREFIX {
             self.events.push(fingerprint(&[pending.as_slice(), &[tag][..], body]));
@@ -1156,6 +1186,8 @@ impl CoverageTally {
                 record.unidentified_mass_max = prior.unidentified_mass_max;
                 record.bound = prior.bound;
                 record.units.extend(prior.units.iter().cloned());
+                record.owned_attempts = prior.owned_attempts;
+                record.observed_units.clone_from(&prior.observed_units);
             }
             (None, None) => {}
             (mine, prior) => panic!(
@@ -1192,6 +1224,8 @@ impl CoverageTally {
                 unidentified_mass_max: record.unidentified_mass_max,
                 bound: record.bound,
                 units: record.units.clone(),
+                owned_attempts: record.owned_attempts,
+                observed_units: record.observed_units.clone(),
             }),
         }
     }
@@ -1266,6 +1300,9 @@ impl CoverageTally {
             bound: 0,
             unasserted: false,
             units: std::collections::BTreeSet::new(),
+            pending_owner: PendingOwner::Unbound,
+            owned_attempts: 0,
+            observed_units: std::collections::BTreeSet::new(),
         });
         tally
     }
@@ -1368,9 +1405,10 @@ impl CoverageTally {
                 self.level
             );
         }
-        if let Some(unit) = &construction.unit {
-            record.units.insert(unit.clone());
-        }
+        record.pending_owner = match (&record.pending_owner, &construction.unit) {
+            (PendingOwner::Unbound, Some(unit)) => PendingOwner::Bound(unit.clone()),
+            _ => PendingOwner::Unowned,
+        };
         // The unit is what one replicate's execution decided, not part of the construction:
         // a data-dependent row admits some replicates and not others.
         let keyed = Construction { unit: None, ..construction.clone() };
@@ -1604,6 +1642,22 @@ impl CoverageTally {
         self.emit_record_as(boundary, role, None);
     }
 
+    /// The unique publisher bound to every recorded attempt, including the current extension.
+    pub fn observed_owner(&self) -> Option<&str> {
+        let record = self.record.as_ref()?;
+        record
+            .observed_units
+            .first()
+            .filter(|owner| {
+                record.owned_attempts == self.attempts()
+                    && matches!(record.pending_owner, PendingOwner::Unbound)
+                    && record.observed_units.len() == 1
+                    && (record.units.is_empty()
+                        || record.units.len() == 1 && record.units.contains(*owner))
+            })
+            .map(String::as_str)
+    }
+
     /// [`Self::emit_record`] with the `one_sided` side and target of a
     /// `one_sided` record ([`Self::assert_one_sided`]); `None` for every other role.
     fn emit_record_as(&self, boundary: bool, role: &str, one_sided: Option<(CoverageSide, &str)>) {
@@ -1621,9 +1675,10 @@ impl CoverageTally {
             format!("{file}::{}", record.key.dgp)
         };
         let id = self.record_id().expect("bound record identity");
-        trace_record(&id, &record.units);
         let rate = self.rate();
         let attempts = self.attempts();
+        let owner = self.observed_owner();
+        trace_record(&id, &record.units, owner);
         let mut payload = serde_json::json!({
                 "id": id,
                 "validation_schema": 2,
@@ -1658,6 +1713,9 @@ impl CoverageTally {
                 "dgp": dgp,
                 "test": format!("{file}::{}", record.key.test),
         });
+        if let Some((kind, unit)) = owner.and_then(|owner| owner.split_once('\t')) {
+            payload["result_unit"] = serde_json::json!([kind, unit]);
+        }
         if let Some((side, target)) = one_sided {
             payload["one_sided"] = serde_json::json!({ "side": side.as_str(), "target": target });
         }

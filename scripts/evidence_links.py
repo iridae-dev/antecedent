@@ -15,7 +15,8 @@ binary writes `target/evidence-trace/<binary>.tsv`, and its test list
 decisions could be attributed to none:
 
     unit    <binary> <test> <kind> <record id> <status>    a support decision
-    record  <binary> <test> <record id> [<kind> <unit>]... a coverage record and its units
+    record  <binary> <test> <record id> [<kind> <unit>]... a historical or unbound tally
+    record-owner <binary> <test> <record id> <kind> <unit> an exact publisher for all scored attempts
     declare <binary> <test> <kind> <record id>             evidence_unit!(kind, id)
     interval <binary> <test> <kind> <record id> <method>  the interval a result of the unit
                                                            reported (`none` for no interval)
@@ -25,14 +26,11 @@ decisions could be attributed to none:
                                                            the units decided since the last route
 
 `link` joins the traces to `parity/scientific_records.toml` and
-`parity/coverage_records.toml`. A test that declares a unit links only to what it
-declares, and a declaration of a unit the test did not execute is an error. A pass whose
-test lies below the facade never reaches a support decision; it links to the units whose
-claim source cites it, marked `cited`, the one link that is not observed. A coverage record
-whose test reaches no support decision (below the facade, or a kernel called directly)
-links to the units its tally declares (`CoverageTally::measures`), each of which must name a
-unit that is not an alias. A test that declares a unit records it under `declared`, so the
-declaration settles which of several executed units it asserts about.
+`parity/coverage_records.toml`. Scientific links are scoped by declaration and the units whose
+claim cites the assertion. A pass whose test lies below the facade can carry a historical
+`cited` link. A coverage record links to its exact returned publisher when the protected
+measurement and traced tally identify the same owner. `CoverageTally::measures` preserves
+manual declarations for historical lower-crate records.
 """
 
 from __future__ import annotations
@@ -451,6 +449,8 @@ def test_matches(selector_path: str, test: str) -> bool:
 def cited_units() -> dict[str, set[str]]:
     """Check `path::name` -> the units whose current claim source cites it."""
     import evidence_baseline as eb
+    import evidence_residue as er
+    import unit_index as ui
 
     cells = tomllib.loads((ROOT / eb.CELLS).read_text(encoding="utf-8"))
     rows = tomllib.loads((ROOT / eb.GRAPHLESS).read_text(encoding="utf-8"))
@@ -468,6 +468,9 @@ def cited_units() -> dict[str, set[str]]:
     for record in caps.get("record", []):
         for check in eb.capability_checks(record):
             cited.setdefault(check, set()).add(f"capability\t{record['id']}")
+    for (kind, ident), check in ui.construction_units(er.claim_sources()).items():
+        if check is not None:
+            cited.setdefault(check, set()).add(f"{kind}\t{ident}")
     return cited
 
 
@@ -534,88 +537,49 @@ def linked(facts: dict) -> dict[str, set[str]]:
     }
 
 
-def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = True) -> tuple[dict, bool]:
+def scientific_link(facts: dict, cited: set[str]) -> dict[str, set[str]]:
+    """Restrict one assertion to its declared and source-cited publication scope."""
+    entry = linked(facts)
+    if cited:
+        return {field: units & cited for field, units in entry.items()}
+    if not facts.get("declared") and len(entry["returned"]) > 1:
+        # Several returns say which code ran but do not identify what the assertion tests.
+        return {"refused": entry["refused"]}
+    return entry
+
+
+def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = True,
+                measured_owner: str | None = None) -> tuple[dict, bool]:
     """Credit only the returned unit bound by the emitted tally for this record."""
     emissions = facts.get("records", {})
-    if rid not in emissions:
+    owner = facts.get("record_owners", {}).get(rid)
+    if rid not in emissions and owner is None:
         return {}, False
-    entry = linked(facts)
-    measured = set(emissions[rid])
     executed, refused = set(facts.get("executed", ())), set(facts.get("refused", ()))
-    if not measured:
-        # An unbound emission can describe what the tally scored. What else the
-        # test happened to return gives no provenance for those scores.
-        entry["executed"].clear()
-        entry["declared"].clear()
-        entry["returned"].clear()
-    elif executed or refused:
-        returned = entry["returned"] & executed
-        if missing := (measured & executed) - returned:
-            raise ValueError(f"tally names units whose output never returned: {sorted(missing)}")
-        if missing := measured - (executed | refused):
-            raise ValueError(f"tally names units its test did not execute: {sorted(missing)}")
-        chosen = set(facts.get("declared", ()))
-        if chosen and not measured <= chosen:
-            raise ValueError("the tally's measured unit conflicts with its assertion")
-        entry = {"executed": measured & executed, "declared": measured & executed,
-                 "returned": measured & returned, "refused": measured - executed}
-    elif not facade:
-        if unknown := measured - claimable:
-            raise ValueError(f"tally names unknown evidence units: {sorted(unknown)}")
-        entry = {"declared": measured}
-    else:
-        raise ValueError(f"{rid}: facade tally declares a unit without executing it")
-    return entry, bool(entry.get("refused")) and not executed and not facts.get("declared")
-
-
-def direct_returned_units(records: list[dict], claims: dict) -> dict[str, set[str]]:
-    """Read exact direct-Python publications from their protected execution receipt."""
-    from evidence_earning import binding
-    from evidence_manifests import Checker
-    from evidence_fingerprint import locate
-
-    wanted = defaultdict(set)
-    for (kind, ident), row in claims.items():
-        if kind == "direct" and row.get("evidence_test") and row.get("evidence_assertion"):
-            wanted[locate(ROOT, row)["selector"]].add(ident)
-    verified = {}
-    checker = None
-    for row in records:
-        selector = row["test"]
-        if selector not in wanted or row.get("passed") is not True:
-            continue
-        checker = checker or Checker(ROOT)
-        try:
-            manifest = checker.prior_receipt(binding("scientific", selector, row.get("fingerprint")),
-                                             row.get("dependency_manifest"))
-            receipt = manifest["direct_python"]
-            if (receipt.get("schema") == "python-direct-v1" and receipt.get("execution") == "exact-assertion"
-                    and receipt.get("selector") == selector and set(receipt["units"]) == wanted[selector]):
-                verified[selector] = {"direct\t" + unit for unit in wanted[selector]}
-        except (ValueError, OSError, KeyError, TypeError):
-            continue
-    return verified
-
-
-def direct_measurement_link(record: dict, claims: dict, checker) -> dict:
-    """A direct measurement credits only the observed public Python producer."""
-    from evidence_earning import measurement_binding
-    reference = record.get("dependency_manifest")
-    if not reference:
-        return {}
-    try:
-        receipt = checker.prior_receipt(measurement_binding(record), reference)["direct_python"]
-        units = receipt["units"]
-        if (receipt.get("schema") == "python-direct-v1" and receipt.get("execution") == "exact-performance"
-                and receipt.get("record_id") == record["id"]
-                and receipt.get("selector") == record["test"].removeprefix("python/")
-                and isinstance(units, list) and len(units) == 1):
-            claim = claims.get(("direct", units[0]), {})
-            if claim.get("performance") == record["test"].split("::"):
-                return {"returned": {"direct\t" + units[0]}}
-    except (ValueError, OSError, KeyError, TypeError):
-        pass
-    return {}
+    if owner is None:
+        declared = set(emissions[rid])
+        if not facade and declared and not (executed or refused):
+            if unknown := declared - claimable:
+                raise ValueError(f"tally names unknown evidence units: {sorted(unknown)}")
+            return {"declared": declared}, False
+        # A legacy or unbound tally can describe observations without establishing ownership.
+        return {"refused": refused - executed}, bool(refused) and not executed
+    if rid in emissions:
+        raise ValueError(f"{rid}: mixed owned and unowned tally emissions")
+    if owner not in executed:
+        if owner not in refused:
+            raise ValueError(f"tally names a unit without executing it: {owner}")
+        return {"refused": {owner}}, not executed
+    if owner not in facts.get("returned", ()):
+        raise ValueError(f"tally names a unit whose output never returned: {owner}")
+    if owner not in claimable:
+        raise ValueError(f"tally names an unknown evidence unit: {owner}")
+    # A structural smoke trace cannot attach scores from a full assay that did not bind an owner.
+    if measured_owner is None:
+        return {}, False
+    if measured_owner != owner:
+        raise ValueError(f"{rid}: measured owner {measured_owner} differs from returned owner {owner}")
+    return {"executed": {owner}, "returned": {owner}}, False
 
 
 def project(receipts: dict) -> tuple[dict, list[str]]:
@@ -623,11 +587,8 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
     import evidence_fingerprint as ef
     tests = TestIndex(receipts)
     problems = []
-    import direct_producers
     scientific_records = registry("scientific_records")
     science = {row["test"] for row in scientific_records if row.get("passed") is True}
-    direct_claims = direct_producers.claims(ROOT)
-    direct = direct_returned_units(scientific_records, direct_claims)
     cited: dict[str, set[str]] = defaultdict(set)
     for check, units in cited_units().items():
         path, _, name = check.partition("::")
@@ -647,24 +608,21 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
             problems.append(f"{selector}: ambiguous libtest selector")
         elif matches:
             try:
-                entry = linked(matches[0])
+                entry = scientific_link(matches[0], cited.get(selector, set()))
             except ValueError as exc:
                 problems.append(f"{selector}: {exc}")
-        if selector in direct and direct[selector]:
-            entry["returned"] = direct[selector]
         if crate and crate != FACADE and not any(entry.values()) and selector in cited:
             entry["cited"] = cited[selector]
         passes[selector] = entry
 
     claimable = claimable_units()
     unadmitted = []
-    python_checker = None
+    from collect_coverage_records import measurement_owner
     for row in registry("coverage_records"):
         rid = row["id"]
         if row["test"].partition("::")[0].endswith(".py"):
-            from evidence_manifests import Checker
-            python_checker = python_checker or Checker(ROOT)
-            records[rid] = direct_measurement_link(row, direct_claims, python_checker)
+            # Historical binding receipts cannot attest a Rust computation.
+            records[rid] = {}
             continue
         target, path = coverage_test(row["test"])
         matches = tests.match(target, path)
@@ -673,7 +631,9 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
             problems.append(f"{rid}: ambiguous libtest selector {path}")
         elif matches:
             try:
-                entry, witnessed = record_link(matches[0], rid, claimable, facade=crate_of(target) == FACADE)
+                entry, witnessed = record_link(matches[0], rid, claimable,
+                                               facade=crate_of(target) == FACADE,
+                                               measured_owner=measurement_owner(row))
                 if witnessed:
                     unadmitted.append(rid)
             except ValueError as exc:
@@ -770,12 +730,11 @@ def publish_subset(stored: dict, selected: dict) -> dict:
     fresh = unpack(projected)
     for name, entry in fresh["passes"].items():
         crate, target, _ = selector_parts(name)
-        if (crate == FACADE and target in selected) or (not crate and entry.get("returned")):
+        if crate == FACADE and target in selected:
             rows["passes"][name] = entry
     for record in registry("coverage_records"):
         target, _ = coverage_test(record["test"])
-        if target in selected or (record["test"].partition("::")[0].endswith(".py")
-                                  and fresh["records"][record["id"]].get("returned")):
+        if target in selected:
             rows["records"][record["id"]] = fresh["records"][record["id"]]
     # Global observations must be rebuilt from portable receipts; an earlier site's address
     # cannot identify which target supplied an interval or an unowned return.

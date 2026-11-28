@@ -103,6 +103,7 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
     routes: dict[str, set[str]] = {}
     intervals: dict[str, set[str]] = {}
     unowned: set[str] = set()
+    record_events: dict[tuple[str, str], tuple[str, tuple[str, ...]]] = {}
     if path.is_file():
         with path.open(encoding="utf-8") as source:
             for line in source:
@@ -122,9 +123,16 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                     test.setdefault("returned", set()).add("\t".join(args))
                 elif op == "interval" and len(args) == 3:
                     intervals.setdefault("\t".join(args[:2]), set()).add(args[2])
-                elif op == "record" and len(args) % 2 == 1:
-                    units = test.setdefault("records", {}).setdefault(args[0], set())
-                    units.update("\t".join(args[i:i + 2]) for i in range(1, len(args), 2))
+                elif (op == "record" and len(args) % 2 == 1) or (op == "record-owner" and len(args) == 3):
+                    rid = args[0]
+                    units = tuple(sorted({"\t".join(args[i:i + 2]) for i in range(1, len(args), 2)}))
+                    event = (op, units)
+                    if record_events.setdefault((name, rid), event) != event:
+                        raise ValueError(f"{path.name}: conflicting emissions of record {rid} in {name}")
+                    if op == "record-owner":
+                        test.setdefault("record_owners", {})[rid] = units[0]
+                    else:
+                        test.setdefault("records", {})[rid] = units
                 elif op in ("route", "route-diagnostic") and len(args) >= 3 and len(args) % 2 == 1:
                     units = ["\t".join(args[i:i + 2]) for i in range(1, len(args), 2)]
                     owners = routes.setdefault(args[0], set())
@@ -146,6 +154,8 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
         for key in test:
             if key == "records":
                 test[key] = {rid: sorted(units) for rid, units in test[key].items()}
+            elif key == "record_owners":
+                continue
             else:
                 test[key] = sorted(test[key])
     return {"tests": tests, "unowned_routes": sorted(unowned), "routes": {k: sorted(v) for k, v in routes.items()},

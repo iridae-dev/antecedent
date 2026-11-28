@@ -96,7 +96,7 @@ def _merge_record(key: str, acc: dict | None, new: dict | None) -> dict | None:
         a, b = acc.get(field), new.get(field)
         if a is not None and b is not None and a != b:
             raise ShardError(f"{key}: replicates were keyed under different {field}s")
-    return {
+    merged = {
         "construction": acc.get("construction") if acc.get("construction") is not None else new.get("construction"),
         "validation": acc.get("validation") if acc.get("validation") is not None else new.get("validation"),
         "n_min": min(acc["n_min"], new["n_min"]),
@@ -106,6 +106,12 @@ def _merge_record(key: str, acc: dict | None, new: dict | None) -> dict | None:
         "unidentified_mass_max": max(acc["unidentified_mass_max"], new["unidentified_mass_max"]),
         "bound": acc["bound"] + new["bound"],
     }
+    for field in ("units", "observed_units"):
+        if units := set(acc.get(field, ())) | set(new.get(field, ())):
+            merged[field] = sorted(units)
+    if owned_attempts := acc.get("owned_attempts", 0) + new.get("owned_attempts", 0):
+        merged["owned_attempts"] = owned_attempts
+    return merged
 
 
 def merge(prior: dict[str, dict] | None, shards: list[tuple[int, int, dict[str, dict]]]) -> dict[str, dict]:

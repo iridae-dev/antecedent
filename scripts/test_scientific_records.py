@@ -316,7 +316,7 @@ class CarryForwardTests(Fixture):
     TRACE = ("route\tsuite\tm::name\tSomeRoute\tcapability\tsome.unit\n"
              f"output-v2\tsuite\tm::name\t{'b' * 64}\n"
              "unit\tsuite\tm::name\tx\n"
-             "route\tsuite\tm::name\tSomeRoute\t-\t-\tcapability\trefused.unit\n"
+             "route\tsuite\tm::name\tSomeRoute\tcapability\tsecond.unit\tcapability\trefused.unit\n"
              f"output-v2\tsuite\tm::name\t{'a' * 64}\n")
 
     def test_the_output_digest_preserves_only_the_current_tests_results_in_order(self):
@@ -337,7 +337,7 @@ class CarryForwardTests(Fixture):
         self.assertIsNone(sr.trace_digest(self.TRACE + "unit-return\tsuite\tm::name\tcapability\texact\n", "m::name"))
         self.assertIsNone(sr.trace_digest(self.TRACE.rsplit("output-v2", 1)[0], "m::name"))
         self.assertIsNone(sr.trace_digest(self.TRACE + "route\tsuite\t\tSomeRoute\t-\t-\n", "m::name"))
-        self.assertIsNone(sr.trace_digest(self.TRACE.replace("\tcapability\trefused.unit", ""), "m::name"))
+        self.assertIsNone(sr.trace_digest(self.TRACE.replace("\tcapability\tsecond.unit", "\t-\t-"), "m::name"))
         first_route = self.TRACE.splitlines()[0]
         self.assertIsNone(sr.trace_digest(first_route + "\n" + self.TRACE, "m::name"))
 

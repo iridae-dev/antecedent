@@ -175,6 +175,7 @@ FIELDS = (
 OPTIONAL_FIELDS = (
     "validation_schema",
     "validation",
+    "result_unit",
     "decision_protocol",
     "one_sided",
     "direct_performance",
@@ -281,6 +282,7 @@ POINT_FIELDS = (
     "mcse",
     "replicates",
     "bound_replicates",
+    "result_unit",
     "boundary",
     "role",
     "grid_point",
@@ -336,6 +338,18 @@ def study_record_lines(text: str) -> list[dict]:
     if counts:
         raise ValueError(f"design counts have no matching measurement: {list(counts)}")
     return records
+
+
+def measurement_owner(record: dict) -> str | None:
+    """Read the exact owner of all attempts, if the current assay recorded one."""
+    if "result_unit" not in record:
+        return None
+    owner = record["result_unit"]
+    if (not isinstance(owner, list) or len(owner) != 2
+            or owner[0] not in ("matrix", "construction", "graphless", "capability")
+            or not isinstance(owner[1], str) or not re.fullmatch(r"[^\s]+", owner[1])):
+        raise ValueError(f"invalid result_unit {owner!r}")
+    return "\t".join(owner)
 
 
 def calibration_log_group(log: Path) -> str:
@@ -394,6 +408,10 @@ def record_lines(
                     continue  # the whole group was re-run
         for payload in study_record_lines(read_text(log, errors="ignore")):
             rid = str(payload["id"])
+            if (measurement_owner(payload) is not None
+                    and (type(payload.get("replicates")) is not int or payload["replicates"] <= 0
+                         or payload.get("bound_replicates") != payload["replicates"])):
+                raise ValueError(f"{log.name}: record {rid} requires a bound owner on every attempt")
             if problem := validation_record_problem(payload):
                 raise SystemExit(f"{log.name}: record {rid}: {problem}")
             if superseded and str(payload["test"]).rpartition("::")[2] in superseded:
@@ -737,6 +755,9 @@ def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False) -> dic
     failing = [p for p in ordered if p["boundary"]]
     governing = min(failing or ordered, key=lambda p: (float(p["observed"]), int(p["grid_point"])))
     record = {key: value for key, value in first.items() if key not in POINT_FIELDS}
+    owners = [measurement_owner(p) for p in ordered]
+    if owners[0] is not None and len(set(owners)) == 1:
+        record["result_unit"] = first["result_unit"]
     record.update(
         n_min=min(int(p["n_min"]) for p in ordered),
         n_max=max(int(p["n_max"]) for p in ordered),

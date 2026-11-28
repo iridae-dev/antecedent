@@ -66,35 +66,18 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(report["tests"]["target"]["refused"], ["matrix\tbase"])
         self.assertFalse(links.linked(report["tests"]["target"])["executed"])
 
-    def test_point_measurement_requires_matching_producer_and_prescribed_assay(self):
-        test = "python/tests/cases.py::measure"
-        record = {"test": test, "id": "cov.example", "dependency_manifest": "stored"}
-        claims = {("direct", "first"): {"performance": test.split("::")}}
-        receipt = {"schema": "python-direct-v1", "execution": "exact-performance",
-                   "record_id": record["id"], "selector": test.removeprefix("python/"), "units": ["first"]}
-        from unittest.mock import Mock
-        checker = Mock()
-        checker.prior_receipt.return_value = {"direct_python": receipt}
-        self.assertEqual(links.direct_measurement_link(record, claims, checker), {"returned": {"direct\tfirst"}})
-        for field, value in (("units", ["other"]), ("record_id", "another"), ("execution", "exact-assertion")):
-            with patch.dict(receipt, {field: value}):
-                self.assertEqual(links.direct_measurement_link(record, claims, checker), {})
-        self.assertEqual(links.direct_measurement_link(record, {("direct", "first"): {}}, checker), {})
-
-    def test_direct_receipt_must_witness_the_exact_current_binding(self):
-        selector = "python/tests/test_fixture.py::test_exact"
-        claim = {"evidence_test": selector.split("::")[0], "evidence_assertion": "test_exact"}
-        rows = [{"test": selector, "passed": True, "fingerprint": "a" * 64}]
-        claims = {("direct", "first"): claim, ("direct", "second"): claim}
-        receipt = {"schema": "python-direct-v1", "execution": "exact-assertion",
-                   "selector": selector, "units": ["first"]}
-        with patch("evidence_fingerprint.locate", return_value={"selector": selector}), \
-                patch("evidence_manifests.Checker") as mock:
-            mock.return_value.prior_receipt.return_value = {"direct_python": receipt}
-            self.assertEqual(links.direct_returned_units(rows, claims), {})
-            receipt["units"].append("second")
-            self.assertEqual(links.direct_returned_units(rows, claims),
-                             {selector: {"direct\tfirst", "direct\tsecond"}})
+    def test_binding_receipts_cannot_credit_a_rust_product(self):
+        selector = "tests/test_binding.py::test_result"
+        ledgers = {"scientific_records": [{"test": selector, "passed": True}],
+                   "coverage_records": [{"test": "python/" + selector, "id": "cov.binding"}]}
+        with patch.object(links, "registry", side_effect=ledgers.__getitem__), \
+                patch.object(links, "cited_units", return_value={}), \
+                patch.object(links, "claimable_units", return_value=set()):
+            projected, problems = links.project({})
+        self.assertEqual(problems, [])
+        decoded = links.unpack(projected)
+        self.assertFalse(decoded["passes"].get(selector))
+        self.assertFalse(decoded["records"].get("cov.binding"))
 
     def test_missing_evidence_is_not_an_observed_refusal(self):
         self.assertEqual(links.record_link({}, "r", set()), ({}, False))
@@ -179,27 +162,25 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(index.match("suite_01", "different::case"), [])
 
     def test_a_measured_refusal_cannot_calibrate_the_declared_unit(self):
-        facts = {"refused": ["capability\tz"], "records": {"r": ["capability\tz"]}}
+        facts = {"refused": ["capability\tz"], "record_owners": {"r": "capability\tz"}}
         entry, unadmitted = links.record_link(facts, "r", {"capability\tz"})
         self.assertEqual(entry["refused"], {"capability\tz"})
-        self.assertFalse(entry["declared"])
-        self.assertFalse(entry["executed"])
+        self.assertNotIn("returned", entry)
         self.assertTrue(unadmitted)
 
     def test_an_owed_unit_can_be_witnessed_scientifically_on_successful_return(self):
         facts = {"refused": ["matrix\tx"], "returned": ["matrix\tx"], "records": {"r": []}}
         self.assertEqual(links.linked(facts)["returned"], {"matrix\tx"})
         measured, _ = links.record_link(facts, "r", set())
-        self.assertFalse(measured["returned"])
+        self.assertNotIn("returned", measured)
 
     def test_facade_tally_needs_the_returned_output_it_scored(self):
         x, y = "capability\tx", "capability\ty"
-        facts = {"executed": [x, y], "returned": [y], "records": {"r": [x]}}
+        facts = {"executed": [x, y], "returned": [y], "record_owners": {"r": x}}
         with self.assertRaisesRegex(ValueError, "never returned"):
             links.record_link(facts, "r", {x, y})
         kernel = {"records": {"r": [x]}}
-        with self.assertRaisesRegex(ValueError, "without executing"):
-            links.record_link(kernel, "r", {x})
+        self.assertFalse(any(links.record_link(kernel, "r", {x})[0].values()))
         self.assertEqual(links.record_link(kernel, "r", {x}, facade=False)[0], {"declared": {x}})
 
     def test_an_unbound_tally_cannot_inherit_the_test_outputs(self):
@@ -217,18 +198,48 @@ class ReceiptTests(unittest.TestCase):
 
     def test_a_kernel_labels_historical_evidence_but_only_its_observed_output_can_attest(self):
         x, y = "capability\tx", "capability\ty"
-        def project(facts):
-            entry, _ = links.record_link(facts, "r", {x, y}, facade=False)
+        def project(facts, owner=None):
+            entry, _ = links.record_link(facts, "r", {x, y}, facade=False, measured_owner=owner)
             data = {"passes": {}, "records": {"r": entry}}
             return entry, links.current_link_ids(data, data)[1]
         entry, current = project({"records": {"r": [x]}})
         self.assertEqual(entry, {"declared": {x}})
         self.assertEqual(current, set())
         with self.assertRaisesRegex(ValueError, "never returned"):
-            project({"executed": [x, y], "returned": [y], "records": {"r": [x]}})
-        entry, current = project({"executed": [x, y], "returned": [x, y], "records": {"r": [x]}})
+            project({"executed": [x, y], "returned": [y], "record_owners": {"r": x}}, x)
+        receipt = {"executed": [x, y], "returned": [x, y], "record_owners": {"r": x}}
+        self.assertEqual(project(receipt), ({}, set()))
+        with self.assertRaisesRegex(ValueError, "differs from returned owner"):
+            project(receipt, y)
+        entry, current = project(receipt, x)
         self.assertEqual(entry["returned"], {x})
         self.assertEqual(current, {"r"})
+
+    def test_sibling_science_and_calibration_scopes_stay_on_their_own_outputs(self):
+        x, y = "capability\tx", "capability\ty"
+        facts = {"executed": [x, y], "returned": [x, y], "record_owners": {"r": y}}
+        self.assertNotIn("returned", links.scientific_link(facts, set()))
+        self.assertEqual(links.scientific_link(facts, {x})["returned"], {x})
+        facts["declared"] = [x]
+        self.assertEqual(links.scientific_link(facts, set())["returned"], {x})
+        self.assertEqual(links.record_link(facts, "r", {x, y}, measured_owner=y)[0]["returned"], {y})
+        facts["record_owners"] = {}
+        facts["records"] = {"r": [y]}
+        self.assertNotIn("returned", links.record_link(facts, "r", {x, y}, measured_owner=y)[0])
+
+    def test_repeated_identical_returns_or_tallies_cannot_hide_a_different_tally(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "trace.tsv"
+            event = "record-owner\tsuite\tcase\tr\tcapability\tx\n"
+            returned = "unit-return\tsuite\tcase\tcapability\tx\n"
+            path.write_text(returned * 2 + event * 2)
+            report = observations(path, "suite", {"case"})["tests"]["case"]
+            self.assertEqual(report["returned"], ["capability\tx"])
+            self.assertEqual(report["record_owners"], {"r": "capability\tx"})
+            for conflict in (event.replace("\tx\n", "\ty\n"), "record\tsuite\tcase\tr\n"):
+                path.write_text(event + conflict)
+                with self.assertRaisesRegex(ValueError, "conflicting emissions"):
+                    observations(path, "suite", {"case"})
 
 
 if __name__ == "__main__":

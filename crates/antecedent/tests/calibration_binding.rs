@@ -420,6 +420,53 @@ fn published_linear_adjustment_analytic_interval_coverage() {
     tally.assert();
 }
 
+#[test]
+fn interval_tally_requires_one_exact_owner_for_each_scored_attempt() {
+    let a = format!("matrix\t{LINEAR_CELL_ID}");
+    let b = "matrix\tAverageEffect/Dag/accepted/Frequentist/none";
+    let base = case_for("linear_adjustment_analytic_ci_coverage").construction();
+    let key = RecordKey {
+        test: "interval_tally_requires_one_exact_owner_for_each_scored_attempt",
+        dgp: "fixed_tally_arithmetic",
+        interval: "analytic_se",
+    };
+    let scope = ScopeFacts {
+        row_count: 300,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    let bind = |tally: &mut CoverageTally, owner: Option<&str>| {
+        tally.bind_validation(
+            &Construction { unit: owner.map(str::to_owned), ..base.clone() },
+            scope,
+            "none",
+        );
+    };
+    let score = |tally: &mut CoverageTally| tally.record(Some((1.0, 3.0)), 2.0);
+    let mut owned = CoverageTally::for_record(key, REPORTED_LEVEL);
+    bind(&mut owned, Some(&a));
+    score(&mut owned);
+    bind(&mut owned, Some(&a));
+    score(&mut owned);
+    assert_eq!(owned.observed_owner(), Some(a.as_str()));
+    for extra in [None, Some(b)] {
+        let mut mixed = owned.clone();
+        bind(&mut mixed, extra);
+        score(&mut mixed);
+        assert_eq!(mixed.observed_owner(), None);
+    }
+    let mut unbound = owned.clone();
+    score(&mut unbound);
+    assert_eq!(unbound.observed_owner(), None);
+    let mut doubled = owned.clone();
+    bind(&mut doubled, Some(&a));
+    bind(&mut doubled, Some(&a));
+    score(&mut doubled);
+    assert_eq!(doubled.observed_owner(), None);
+    assert_eq!(owned.measures("matrix", b.split_once('\t').unwrap().1).observed_owner(), None);
+}
+
 /// Closed-form front-door effect of the 0 -> 1 contrast for binary `t`, `m` (columns 0, 2) and
 /// outcome `y` (column 1), by plug-in counting:
 /// `sum_m P(m | t = a) sum_t' P(t') E[y | t', m]`, then the difference of the two arms.

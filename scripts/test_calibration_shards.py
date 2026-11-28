@@ -103,6 +103,17 @@ def comparable(s: dict) -> dict:
 
 
 class ShardMergeTest(unittest.TestCase):
+    def test_exact_owner_counts_survive_shards_without_erasing_mixed_or_legacy_attempts(self):
+        a, b = "matrix\ta", "matrix\tb"
+        first, second, old = shard_run(0, 10), shard_run(10, 20), shard_run(20, 30)
+        first[KEY]["record"].update(owned_attempts=10, observed_units=[a], units=[b])
+        second[KEY]["record"].update(owned_attempts=10, observed_units=[b])
+        result = shards.merge(None, [(0, 10, first), (10, 20, second), (20, 30, old)])[KEY]
+        self.assertEqual(result["record"]["owned_attempts"], 20)
+        self.assertEqual(result["record"]["observed_units"], [a, b])
+        self.assertEqual(result["record"]["units"], [b])
+        self.assertEqual(result["scored"] + result["skipped"], 30)
+
     def test_merged_shards_and_tail_equal_one_run(self):
         for n, count in ((400, 8), (400, 3), (97, 5), (2000, 10)):
             ranges, (tail, end) = shards.plan_ranges(0, n, count)

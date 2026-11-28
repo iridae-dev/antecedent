@@ -1106,6 +1106,31 @@ class FamilyDecisionRecordTest(unittest.TestCase):
         )
         return _point(k, covered / planned, "gated", replicates=planned, decision_protocol=value)
 
+    def test_grid_persists_only_a_unanimous_exact_measured_owner(self):
+        from evidence_earning import measurement_digest
+
+        owner = ["capability", "a"]
+        points = {k: {**self.point(k), "result_unit": owner} for k in range(3)}
+        owned = collector.merge_grid("id", points)
+        self.assertEqual(owned["result_unit"], owner)
+        points[1]["result_unit"] = ["capability", "b"]
+        mixed = collector.merge_grid("id", points)
+        self.assertNotIn("result_unit", mixed)
+        self.assertNotEqual(measurement_digest(owned), measurement_digest(mixed))
+        del points[1]["result_unit"]
+        self.assertNotIn("result_unit", collector.merge_grid("id", points))
+        with self.assertRaisesRegex(ValueError, "invalid result_unit"):
+            collector.measurement_owner({"result_unit": ["matrix", "a\tb"]})
+
+    def test_exact_owner_requires_a_bound_attempt_for_every_score(self):
+        payload = {**self.point(), "id": "id", "result_unit": ["capability", "a"],
+                   "bound_replicates": 1999}
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "run.p0.log"
+            path.write_text("calibration-record " + json.dumps(payload) + "\n")
+            with self.assertRaisesRegex(ValueError, "bound owner on every attempt"):
+                collector.record_lines([path])
+
     def test_near_nominal_monte_carlo_miss_retains_exact_metadata_each_grid(self):
         points = {k: self.point(k, 1879 + k) for k in range(3)}
         record = collector.merge_grid("id", points)
