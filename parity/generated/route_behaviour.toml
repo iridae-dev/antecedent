@@ -8638,13 +8638,31 @@ routes = [
   { route = "antecedent.analysis.temporal_path_transport.compile_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.CompiledTemporalPathTransport.execute", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.consume_temporal_path_transport", stage = "consume", status = "supported", claim = "point_only" },
+  { route = "antecedent.transport.temporal_paths.compile_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "transport.temporal_path_sampled"
+status = "supported"
+refusals = [
+  { code = "invalid_argument", detail = "counterfactual_transport.invalid_query" },
+]
+routes = [
   { route = "antecedent.analysis.temporal_path_transport.compile_sampled_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.CompiledSampledTemporalPathTransport.execute", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.temporal_path_transport.consume_sampled_temporal_path_transport", stage = "consume", status = "supported", claim = "point_only" },
+]
+
+[[record]]
+id = "transport.temporal_path_continuous"
+status = "supported"
+refusals = [
+  { code = "invalid_argument", detail = "counterfactual_transport.invalid_query" },
+]
+routes = [
   { route = "antecedent.analysis.temporal_path_transport.compile_continuous_chain_transport", stage = "prepare", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.temporal_path_transport.CompiledContinuousChainTransport.execute", stage = "evaluate", status = "supported", claim = "point_only" },
+  { route = "antecedent.analysis.temporal_path_transport.CompiledContinuousChainTransport.execute", stage = "evaluate", status = "supported", claim = "interval" },
   { route = "antecedent.analysis.temporal_path_transport.consume_continuous_chain_transport", stage = "consume", status = "supported", claim = "point_only" },
-  { route = "antecedent.transport.temporal_paths.compile_temporal_path_transport", stage = "prepare", status = "supported", claim = "point_only" },
 ]
 
 [[record]]

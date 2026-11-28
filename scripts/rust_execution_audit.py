@@ -329,6 +329,7 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_sampling import classify_sampling
     from rust_execution_temporal_transport import classify_temporal_transport
     from rust_execution_tradeoff import classify_tradeoff
+    from rust_execution_transport_preparations import classify_transport_preparation
 
     if not functions:
         return {}
@@ -361,6 +362,9 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             found[key] = prepared
             continue
         if transport := classify_temporal_transport(root, fn, definition, body):
+            found[key] = transport
+            continue
+        if transport := classify_transport_preparation(root, index, fn, definition, body):
             found[key] = transport
             continue
         if kernel := classify_kernel_artifact(root, index, fn, definition, body):
