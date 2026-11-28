@@ -22,6 +22,7 @@ from pathlib import Path
 import gate_support
 import unit_index
 from _repo import load_toml
+from calibration_source_groups import source_groups
 
 ROOT = Path(__file__).resolve().parents[1]
 NO_INTERVAL = "no_interval_reported"
@@ -101,8 +102,17 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         record["id"]: record
         for record in load_toml(root / "parity/capability_records.toml").get("record", [])
     }
+    source_declared = {
+        owner
+        for group in source_groups(root).values()
+        for owner, _, _ in group.get("assays", ())
+    }
+
     def declared(kind: str, ident: str, row: dict) -> bool:
-        return _declaration(row, claim_measured(root, kind, ident))
+        return (
+            f"{kind}:{ident}" in source_declared
+            or _declaration(row, claim_measured(root, kind, ident))
+        )
 
     def publisher(unit: str) -> bool:
         record = records.get(unit)

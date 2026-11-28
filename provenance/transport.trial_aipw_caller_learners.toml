@@ -18,6 +18,7 @@ papers = [
 ]
 
 implementation_deviations = [
+  "Separate live Rust publication units: `transport.learned_trial_aipw.point`, `transport.learned_trial_aipw.bootstrap`.",
   "The source outcome regression and the source membership probability are fitted by caller factories the library does not verify; the estimate records them as unverified (external_nuisances_unverified) and keeps each fold model's provenance.",
   "Caller learners run without joint outer bootstrap replicates: the route is point-only, calibration is reported as not_measured, and the run carries the calibration label of the declared learners, so the learned_trial_aipw coverage records measured with the library learners never annotate it.",
   "The certificate, feature, row, randomization, sampling and fold refusals are those of the library-learner route and are decided before any learner is fitted.",

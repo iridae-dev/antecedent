@@ -319,15 +319,19 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_choice_lifecycle import classify_choice_lifecycle
     from rust_execution_composition import classify_composition
     from rust_execution_consumers import classify_consumer
+    from rust_execution_counterfactual_transport import classify_counterfactual_transport
     from rust_execution_cyclic import classify_cyclic
     from rust_execution_declared_queries import classify_declared_query
+    from rust_execution_discovered_trial import classify_discovered_trial
     from rust_execution_events import classify_event
     from rust_execution_exact import classify_exact
     from rust_execution_handle_gates import classify_handle_gate
     from rust_execution_joint_panel import classify_joint_panel
     from rust_execution_kernel_artifacts import classify_kernel_artifact
     from rust_execution_kernel_preparation import classify_kernel_preparation
+    from rust_execution_learned_transport import classify_learned_transport
     from rust_execution_mz_transport import classify_mz_transport
+    from rust_execution_observational_policy import classify_observational_policy
     from rust_execution_prepared_families import classify_prepared_families
     from rust_execution_recalculation import classify_recalculation
     from rust_execution_sampling import classify_sampling
@@ -391,6 +395,18 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if mz := classify_mz_transport(root, fn, definition, body):
             found[key] = mz
+            continue
+        if counterfactual := classify_counterfactual_transport(root, fn, definition, body):
+            found[key] = counterfactual
+            continue
+        if discovered := classify_discovered_trial(root, fn, definition, body):
+            found[key] = discovered
+            continue
+        if learned := classify_learned_transport(root, fn, definition, body):
+            found[key] = learned
+            continue
+        if policy := classify_observational_policy(root, fn, definition, body):
+            found[key] = policy
             continue
         if preparation := classify_kernel_preparation(root, index, fn, definition, body):
             found[key] = preparation

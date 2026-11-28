@@ -5683,22 +5683,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "learned_continuous_calibration: learned_trial_aipw_nested_cohort_continuous_mean_contrast"
-package = "antecedent"
-target = "learned_continuous_calibration"
-tests = ["learned_trial_aipw_nested_cohort_continuous_mean_contrast"]
-ignored = true
-grid = true
-
-[[group]]
-label = "learned_continuous_calibration: learned_trial_aipw_independent_samples_continuous_mean_contrast"
-package = "antecedent"
-target = "learned_continuous_calibration"
-tests = ["learned_trial_aipw_independent_samples_continuous_mean_contrast"]
-ignored = true
-grid = true
-
-[[group]]
 label = "learned_continuous_calibration: learned_trial_aipw_weak_overlap_boundary"
 package = "antecedent"
 target = "learned_continuous_calibration"
@@ -15309,20 +15293,6 @@ label = "graph_imputation_predictive_cluster_calibration: graph_imputation_gauss
 package = "antecedent"
 target = "graph_imputation_predictive_cluster_calibration"
 tests = ["graph_imputation_gaussian_predictive_cluster_active_l95"]
-ignored = true
-grid = true
-whole = true
-
-# The graph-checked three-fold learner of graph_narrow_cross_fitted_policy_calibration on a near-tie
-# outcome law, where fold policies differ between folds. The 500/1000/2000-row grid reruns all folds
-# with 100 half-sample subsamples and scores the route's own basic subsampling 95% interval against
-# the population value of each realized fold policy, weighted by the fold's share of the scored rows,
-# after an independent replay.
-[[group]]
-label = "graph_narrow_cross_fitted_subsampling_policy_calibration: graph_narrow_cross_fitted_subsampling_policy_l95"
-package = "antecedent"
-target = "graph_narrow_cross_fitted_subsampling_policy_calibration"
-tests = ["graph_narrow_cross_fitted_subsampling_policy_l95"]
 ignored = true
 grid = true
 whole = true

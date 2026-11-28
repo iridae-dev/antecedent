@@ -1615,7 +1615,7 @@ fixtures = [
   { id = "estimate.penalized_propensity_aipw.cancel_mid_penalty.budget", role = "budget", intent = "A context cancelled before the fit, or tripped after 1, 2 or 5 penalty polls (5 outer folds x 2 penalties), stops penalty selection with cancelled_no_claim and no estimate; the same call completes when live.", evidence_test = "crates/antecedent-estimate/tests/cancellation_expansion_cells.rs", evidence_assertion = "penalized_aipw_stops_at_a_penalty_without_a_partial_estimate" },
   { id = "estimate.penalized_propensity_aipw.cost_counts.truth", role = "truth", intent = "estimate_cost of a ridge grid of 3 penalties and 4 inner folds over 5 folds counts 5 x 3 x (4 + 1) = 75 propensity and 10 outcome fits, the counted folds equal the folds the run records (one selected penalty each), and the count grows with the grid and the inner folds.", evidence_test = "crates/antecedent/tests/cost_expansion_cells.rs", evidence_assertion = "penalized_aipw_cost_is_the_grid_times_inner_folds_per_outer_fold" },
   { id = "estimate.penalized_propensity_aipw.penalty_polls.truth", role = "truth", intent = "The cancellation polls an executed ridge or lasso fit makes equal its outer folds times the declared grid.", evidence_test = "crates/antecedent-estimate/tests/cancellation_expansion_cells.rs", evidence_assertion = "penalized_selection_polls_equal_the_planned_penalty_candidates" },
-  { id = "estimate.penalized_propensity_aipw.coverage_guard.truth", role = "truth", intent = "Repeated sampling on known truth (fixed seeds, 100 data sets, both nuisances correctly specified): the 95% influence-function interval of the ridge and of the lasso route covers the effect 2 within a stated Monte Carlo band. A guard, not a coverage record.", evidence_test = "crates/antecedent-estimate/tests/penalized_aipw.rs", evidence_assertion = "the_influence_interval_covers_the_known_effect_in_repeated_sampling" },
+  { id = "estimate.penalized_propensity_aipw.coverage_guard.calibration", role = "calibration", intent = "Repeated sampling on known truth (fixed seeds, 100 data sets, both nuisances correctly specified): the 95% influence-function interval of the ridge and of the lasso route covers the effect 2 within a stated Monte Carlo band. A guard, not a coverage record.", evidence_test = "crates/antecedent-estimate/tests/penalized_aipw.rs", evidence_assertion = "the_influence_interval_covers_the_known_effect_in_repeated_sampling" },
   { id = "estimate.penalized_propensity_aipw.calibration_wired.calibration", role = "calibration", intent = "Coverage of the cross-fitted influence-function SE and of the refit bootstrap (penalty and support selection repeated per replicate), ridge and lasso, on a design with both nuisances correctly specified, across the sample-size grid n/2, n, 2n. Four ignored tests in calibration_coverage.rs were measured by the calibration gate and are bound to the facade calibration key (calibration_binding.rs); their exact measured interval coordinates are supported .", evidence_test = "crates/antecedent/tests/calibration_binding.rs", evidence_assertion = "estimator_level_records_key_the_facade_construction" },
 ]
 
@@ -1680,7 +1680,7 @@ fixtures = [
   { id = "estimate.clustered_dml_aipw.row_order.invariance", role = "invariance", intent = "A cluster's fold does not change when rows are permuted or duplicated (exact at the plan), and permuting data rows with their labels leaves the estimate unchanged to rounding.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_aipw.rs", evidence_assertion = "the_fold_plan_and_the_estimate_are_row_order_invariant" },
   { id = "estimate.clustered_dml_aipw.cluster_sum_oracle.truth", role = "truth", intent = "The receipt's cluster-sandwich standard error equals sqrt(G/(G-1) sum_g S_g^2)/n with cluster sums computed in the test from the table's stored scores, exceeds the iid standard error under cluster effect heterogeneity, and its unit digest does not depend on row order.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_aipw.rs", evidence_assertion = "the_cluster_sandwich_equals_hand_computed_cluster_sums" },
   { id = "estimate.clustered_dml_aipw.closed_form_variance.truth", role = "truth", intent = "Deterministic scores psi = +-1 by cluster (12 clusters of 5) have cluster variance 1/11 and, with every row its own cluster, the iid value sqrt((n/(n-1)) n)/n; no Monte Carlo.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_aipw.rs", evidence_assertion = "the_cluster_variance_has_its_closed_form_on_deterministic_scores" },
-  { id = "estimate.clustered_dml_aipw.point_without_interval.positive", role = "positive", intent = "A cluster-DML fit publishes a finite point equal to the score-contrast mean, the fold count and seed, the cluster-sandwich standard error (cluster kind, Student-t reference degrees of freedom), and no iid covariance, score inference or influence.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_aipw.rs", evidence_assertion = "a_cluster_dml_fit_publishes_the_cluster_sandwich_se_but_no_iid_covariance" },
+  { id = "estimate.clustered_dml_aipw.point_without_interval.truth", role = "truth", intent = "A cluster-DML fit publishes a finite point equal to the score-contrast mean, the fold count and seed, the cluster-sandwich standard error (cluster kind, Student-t reference degrees of freedom), and no iid covariance, score inference or influence.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_aipw.rs", evidence_assertion = "a_cluster_dml_fit_publishes_the_cluster_sandwich_se_but_no_iid_covariance" },
   { id = "estimate.clustered_dml_aipw.python_point_only.positive", role = "positive", intent = "Python surface: analyze with Aipw(bootstrap=0, cluster_dml=ClusterDml(...)) recovers the effect, replays, reports the cluster-sandwich standard error with the score table kept and no iid covariance.", evidence_test = "python/tests/test_cluster_dml.py", evidence_assertion = "test_a_cluster_dml_aipw_reports_the_cluster_sandwich_se_and_the_scores" },
   { id = "estimate.clustered_dml_aipw.python_batch_reference.positive", role = "positive", intent = "Python batch retarget over one clustered claim publishes a max-t band using the finite-cluster Student-t reference, wider than the iid normal critical, with the reported half-width tied to its cluster standard error.", evidence_test = "python/tests/test_cluster_dml.py", evidence_assertion = "test_a_cluster_batch_band_uses_the_cluster_reference" },
   { id = "estimate.clustered_dml_aipw.iid_folds_split_clusters.negative", role = "negative", intent = "An IID cross-fit over the same data splits at least one cluster across folds, and the receipt refuses that table (non-independent rows) naming the split cluster.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_aipw.rs", evidence_assertion = "iid_row_folds_split_clusters_and_are_refused_as_cluster_evidence" },
@@ -1719,7 +1719,7 @@ fixtures = [
   { id = "estimate.clustered_dml_aipw.cluster_interval_t.construction", role = "construction", intent = "The published interval of a cluster-DML result is estimate +- t_(G-1) se (normal for an ordinary AIPW fit).", evidence_test = "crates/antecedent/tests/cluster_dml_retarget.rs", evidence_assertion = "the_published_interval_uses_the_few_cluster_t_reference" },
   { id = "estimate.clustered_dml_aipw.cluster_retarget.positive", role = "positive", intent = "A single retarget of the cluster-DML table reports the cluster-summed standard error with its t_(G-1) reference, equal to the fit's own at uniform weights and to an independent cluster-sum oracle under tilted weights.", evidence_test = "crates/antecedent/tests/cluster_dml_retarget.rs", evidence_assertion = "a_single_retarget_reports_the_cluster_summed_se_with_its_reference" },
   { id = "estimate.clustered_dml_aipw.cluster_batch.positive", role = "positive", intent = "A batch family over a cluster-DML plan reports the cluster-summed joint covariance (variances and cross term) and each claim's reference degrees of freedom.", evidence_test = "crates/antecedent/tests/cluster_dml_retarget.rs", evidence_assertion = "a_batch_family_reports_the_cluster_summed_joint_covariance" },
-  { id = "estimate.clustered_dml_aipw.known_truth_coverage.truth", role = "truth", intent = "Over fixed-seed repeated sampling with a cluster random effect, the t_(G-1) Wald band from the receipt standard error is within a stated Monte-Carlo tolerance of 0.95 and the iid standard error undercovers; a test, not a coverage record.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_known_truth.rs", evidence_assertion = "the_cluster_sandwich_receipt_covers_the_known_effect_and_the_iid_se_does_not" },
+  { id = "estimate.clustered_dml_aipw.known_truth_coverage.calibration", role = "calibration", intent = "Over fixed-seed repeated sampling with a cluster random effect, the t_(G-1) Wald band from the receipt standard error is within a stated Monte-Carlo tolerance of 0.95 and the iid standard error undercovers; a test, not a coverage record.", evidence_test = "crates/antecedent-estimate/tests/cluster_dml_known_truth.rs", evidence_assertion = "the_cluster_sandwich_receipt_covers_the_known_effect_and_the_iid_se_does_not" },
   { id = "estimate.clustered_dml_aipw.plain_aipw_fold_cancel.budget", role = "budget", intent = "Plain cross-fitted AIPW polls once per fold: every earlier budget stops with cancelled_no_claim and no estimate, and polling leaves the estimate bit-identical.", evidence_test = "crates/antecedent-estimate/tests/cancellation_expansion_cells.rs", evidence_assertion = "plain_aipw_stops_at_a_fold_and_polling_changes_no_number" },
   { id = "estimate.clustered_dml_aipw.interval_wired.calibration", role = "calibration", intent = "The published one-way cluster t Wald interval is measured at three sample-size points by cluster_dml_calibration.rs, registered as run_cd; its exact one-way 95% coordinate is supported, while dyadic inference has no matching coverage record.", evidence_test = "crates/antecedent/tests/cluster_dml_calibration.rs", evidence_assertion = "the_scored_interval_is_the_published_t_interval" },
 ]
@@ -2053,14 +2053,14 @@ fixtures = [
   { id = "estimate.batch_retarget_covariance.penalized.positive", role = "positive", intent = "A ridge-penalized-propensity family retargets exactly like an unpenalized one: points, the plug-in score covariance, contrast standard errors and a complete family (the penalized tables carry the interval of estimate.penalized_propensity_aipw).", evidence_test = "crates/antecedent/tests/batch_retarget.rs", evidence_assertion = "a_penalized_family_retargets_with_its_plug_in_score_covariance" },
   { id = "estimate.batch_retarget_covariance.interval.positive", role = "positive", intent = "A complete covariance-bearing family returns the max-t band: half-widths are c times the plug-in standard errors the report carries, wider than the marginal 95% Wald band, deterministic in (seed, draws), and every export row reads max_t; a partial family refuses not_supported with partial_family.", evidence_test = "crates/antecedent/tests/batch_retarget.rs", evidence_assertion = "the_simultaneous_interval_is_the_max_t_band_of_a_complete_family" },
   { id = "estimate.batch_retarget_covariance.cluster_reference.truth", role = "truth", intent = "For one cluster-DML claim the shared-scale max-t sampler agrees with the two-sided Student-t quantile at the declared df, exceeds the iid normal critical, and refuses a family mixing cluster and iid reference degrees of freedom.", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "a_cluster_family_uses_the_declared_student_t_reference" },
-  { id = "estimate.batch_retarget_covariance.known_truth_family_coverage.truth", role = "truth", intent = "Over 300 fixed-seed replications of a known SCM the family-wise coverage of the three-claim max-t band (uniform weights and two exponentially tilted claims with analytic truths 2, 2.2, 1.8) is at least nominal minus three binomial standard errors, and the band is strictly wider than each marginal band; a test, not a coverage record.", evidence_test = "crates/antecedent/tests/batch_retarget_known_truth.rs", evidence_assertion = "the_max_t_band_covers_the_known_retargeted_truths_family_wise" },
+  { id = "estimate.batch_retarget_covariance.known_truth_family_coverage.calibration", role = "calibration", intent = "Over 300 fixed-seed replications of a known SCM the family-wise coverage of the three-claim max-t band (uniform weights and two exponentially tilted claims with analytic truths 2, 2.2, 1.8) is at least nominal minus three binomial standard errors, and the band is strictly wider than each marginal band; a test, not a coverage record.", evidence_test = "crates/antecedent/tests/batch_retarget_known_truth.rs", evidence_assertion = "the_max_t_band_covers_the_known_retargeted_truths_family_wise" },
   { id = "estimate.batch_retarget_covariance.python_interval.positive", role = "positive", intent = "Python surface: simultaneous_interval() returns the max-t band at the requested level, seed and draws with half-widths c times the standard errors, wider than the marginal band; a partial family raises not_supported with a registered reason code.", evidence_test = "python/tests/test_batch_retarget.py", evidence_assertion = "test_the_simultaneous_interval_is_a_max_t_band_with_a_typed_partial_refusal" },
   { id = "estimate.batch_retarget_covariance.python_partial.negative", role = "negative", intent = "Python surface: a partial family lists spiked, short and the dependent contrast as failed with their refusal codes, and complete_family refuses.", evidence_test = "python/tests/test_batch_retarget.py", evidence_assertion = "test_a_partial_family_lists_the_failed_members_and_is_never_complete" },
   { id = "estimate.batch_retarget_covariance.python_malformed.negative", role = "negative", intent = "Python surface: malformed families and an undeclared snapshot refuse with registered reason codes.", evidence_test = "python/tests/test_batch_retarget.py", evidence_assertion = "test_a_malformed_family_is_refused_with_a_registered_reason" },
   { id = "estimate.batch_retarget_covariance.python_penalized.positive", role = "positive", intent = "Python surface: a penalized family reports its plug-in covariance, standard errors, contrast standard error and a complete family.", evidence_test = "python/tests/test_batch_retarget.py", evidence_assertion = "test_a_penalized_family_retargets_with_its_plug_in_score_covariance" },
   { id = "estimate.batch_retarget_covariance.max_t_one_claim.truth", role = "truth", intent = "The unpublished max-t critical value of one claim equals the two-sided normal quantile z_{1-(1-level)/2} (inverse normal computed in the test by bisection on an erf series) within Monte-Carlo tolerance at four levels.", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "one_claim_is_the_two_sided_normal_quantile" },
   { id = "estimate.batch_retarget_covariance.max_t_independent.truth", role = "truth", intent = "For k = 1..5 independent claims the critical value solves P(max |Z_j| <= c) = (2 Phi(c) - 1)^k = level at two levels, equal to the independently computed quantile; perfectly correlated claims reduce to the single-claim value; the value is monotone in family size and level and shrinks under positive correlation.", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "independent_claims_solve_the_product_equation" },
-  { id = "estimate.batch_retarget_covariance.max_t_band.construction", role = "construction", intent = "From a hand-computed covariance (variances 4 and 9, covariance 1.2, so standard errors 2 and 3 and correlation 0.2) the band half-widths are exactly c times each standard error, with c the evaluator's value on the hand correlation; a partial or point-only family is refused.", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "the_band_half_widths_are_the_critical_value_times_each_standard_error" },
+  { id = "estimate.batch_retarget_covariance.max_t_band.truth", role = "truth", intent = "From a hand-computed covariance (variances 4 and 9, covariance 1.2, so standard errors 2 and 3 and correlation 0.2) the band half-widths are exactly c times each standard error, with c the evaluator's value on the hand correlation; a partial or point-only family is refused.", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "the_band_half_widths_are_the_critical_value_times_each_standard_error" },
   { id = "estimate.batch_retarget_covariance.max_t_seed.invariance", role = "invariance", intent = "The critical value is a deterministic function of the declared seed (bit-identical on repeat, different across seeds, independent of the context's master seed).", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "the_critical_value_is_deterministic_in_the_seed" },
   { id = "estimate.batch_retarget_covariance.max_t_refusals.negative", role = "negative", intent = "The evaluator refuses invalid levels, out-of-range or too-few draws and a matrix that is not a unit-diagonal positive semidefinite correlation, each with its registered detail.", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "the_evaluator_refuses_bad_levels_draws_and_matrices" },
   { id = "estimate.batch_retarget_covariance.max_t_cancelled.budget", role = "budget", intent = "A context cancelled before or in the middle of the draws stops the evaluator with cancelled_no_claim and no value, and the same call then completes.", evidence_test = "crates/antecedent/src/analysis/batch_retarget.rs", evidence_assertion = "a_cancelled_context_stops_the_draws_without_a_value" },
@@ -18869,8 +18869,8 @@ estimand = "The interventional mean contrast of a composed typed-mechanism model
 inference_claim = "point_only"
 inference_notes = "The contrast variance is the delta-method parameter variance of the fits, scoped fitted_parameters_only_transport_assumption_not_propagated; the Monte Carlo standard error is numerical approximation; the interval route reports the first-order Wald band around the contrast value."
 owners = ["antecedent-model"]
-identity_inputs = ["target population and regime", "selection diagram: source population, target population, selection nodes", "per-mechanism fit: variable, parents, family, mean specification, parent scaling, parameters and covariance, sample size, population, regime, fit provenance", "role of each mechanism: transported or native", "declared invariances, parameter dependence and consistency-test level"]
-wire_changes = ["None. The identity is a canonical digest (TYPED_TRANSPORT_VERSION 1) that is not serialized."]
+identity_inputs = ["target population and regime", "selection diagram: source population, target population, selection nodes", "per-mechanism fit: variable, parents, family, mean specification, parent scaling, parameters and covariance, sample size, population, regime, fit provenance", "role of each mechanism: transported or native", "declared invariances, parameter dependence and consistency-test level", "target comparison fit identity and full Wald diagnostic when present"]
+wire_changes = ["None. The identity is a canonical digest (TYPED_TRANSPORT_VERSION 2) that is not serialized."]
 compatibility = "Additive. The linear-Gaussian transport route, the composition checker and the finite counterfactual transport derivation are unchanged."
 search = false
 prerequisite_records = ["transport.fitted_linear_gaussian_mechanism"]
@@ -18896,10 +18896,8 @@ refusals = [
   { detail = "typed_mechanism_transport.dependence_invalid", remedy = "Declare a justified independence, an aligned PSD joint covariance or well-shaped blocks." },
 ]
 routes = [
-  { name = "antecedent.typed_transported_mechanism.transport_typed_mechanisms", stage = "evaluate", status = "supported", claim = "point_only" },
   { name = "antecedent.typed_transported_mechanism.verify_typed_transport", stage = "consume", status = "supported", claim = "point_only" },
   { name = "antecedent.python.typed_mechanism_transport.transport_typed_mechanisms", stage = "evaluate", status = "supported", claim = "point_only" },
-  { name = "antecedent.typed_transported_mechanism.interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { name = "antecedent_model.typed_mechanism_transport.transport_typed", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
 fixtures = [
@@ -18917,12 +18915,6 @@ fixtures = [
   { id = "transport.typed_mechanism_transport.expression_mean_transport.truth", role = "truth", intent = "An expression mean is refit in the target and its transported effect matches the closed form within the delta-method band.", evidence_test = "crates/antecedent-model/tests/typed_mechanism_transport.rs", evidence_assertion = "an_expression_mean_is_refit_in_the_target_and_transported" },
   { id = "transport.typed_mechanism_transport.expression_shifted_without_data.negative", role = "negative", intent = "A shifted expression mechanism without target data is refused.", evidence_test = "crates/antecedent-model/tests/typed_mechanism_transport.rs", evidence_assertion = "a_shifted_expression_mechanism_without_target_data_is_refused" },
   { id = "transport.typed_mechanism_transport.identity_order_free.artifact", role = "artifact", intent = "The identity is order-free and moves with a changed dependence or level.", evidence_test = "crates/antecedent-model/tests/typed_mechanism_transport.rs", evidence_assertion = "the_transport_identity_is_order_free_and_moves_with_a_changed_number" },
-  { id = "transport.typed_mechanism_transport.facade_refit_and_carry.truth", role = "truth", intent = "Facade: a shifted Poisson count mechanism is refit and the invariant covariate carried; the transported response matches the closed form.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried", shared_evidence = true }, { id = "transport.typed_mechanism_transport.facade_wald_interval.construction", role = "construction", intent = "The interval route equals the first-order Wald band: its width is twice z(0.975) times the independently obtained contrast standard error and it is centred on the contrast value.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried", shared_evidence = true },
-  { id = "transport.typed_mechanism_transport.facade_missing_evidence.negative", role = "negative", intent = "Facade: a shifted mechanism without target evidence is refused under transport_missing_evidence.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "a_shifted_mechanism_without_target_evidence_is_refused" },
-  { id = "transport.typed_mechanism_transport.facade_wrong_invariance.negative", role = "negative", intent = "Facade: a wrongly declared invariance is flagged by target data.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "a_wrongly_declared_invariance_is_flagged_by_target_data" },
-  { id = "transport.typed_mechanism_transport.facade_identity_verified.artifact", role = "artifact", intent = "Facade: the identity is verified only against what it re-derives.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "the_identity_is_verified_only_against_what_it_re_derives" },
-  { id = "transport.typed_mechanism_transport.python_response_matches_reference.positive", role = "positive", intent = "Python: the transported response of every family matches the independent reference.", evidence_test = "python/tests/test_typed_mechanism_transport.py", evidence_assertion = "test_transported_response_matches_the_independent_target_fit" },
-  { id = "transport.typed_mechanism_transport.python_missing_evidence.negative", role = "negative", intent = "Python: a shifted mechanism without target evidence raises transport_missing_evidence.", evidence_test = "python/tests/test_typed_mechanism_transport.py", evidence_assertion = "test_a_shifted_mechanism_without_target_evidence_is_refused" },
 ]
 inference_inventory_disposition = "no_new_inference_outputs"
 inference_outputs = []
@@ -27615,4 +27607,407 @@ fixtures = [
   { id = "transport.z_transport.intervention_factorized_components.positive", role = "positive", intent = "Evaluate the joint product for two compatible, checked sources.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "connected_complementary_sources_execute_the_enumerated_joint_target_effect", shared_evidence = true },
   { id = "transport.z_transport.intervention_factorized_components.negative", role = "negative", intent = "Refuse an invalid request before publishing a joint result.", evidence_test = "crates/antecedent/src/analysis/z_transport.rs", evidence_assertion = "factorized_components_refuse_a_factor_that_omits_an_ancestral_treatment", shared_evidence = true },
   { id = "transport.z_transport.intervention_factorized_components.artifact", role = "artifact", intent = "Owed. Verify an independent consumer of a retained joint distribution under the exact composition identity." },
+]
+
+[[record]]
+id = "transport.mz_exact_point"
+capability = "transport.mz_exact_point"
+status = "not_supported"
+consumer_question = "Evaluate both exact target intervention laws and their contrast against the enumerated complementary-source SCM."
+theorem = "Evaluate both exact target intervention laws and their contrast against the enumerated complementary-source SCM."
+reference = "provenance/transport.multi_source_limited_experiment.bayesian.toml"
+guarantee = "transport_mz_exact_point"
+graph_class = "Finite selection ADMG and nonempty catalog of limited experiments from complementary sources."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.PreparedMzTransport.estimate.exact"
+estimand = "Evaluate both exact target intervention laws and their contrast against the enumerated complementary-source SCM."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.mz_exact_point", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedMzTransport.estimate.exact", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.mz_exact_point.truth.1", role = "truth", intent = "Evaluate both exact target intervention laws and their contrast against the enumerated complementary-source SCM.", evidence_test = "crates/antecedent/tests/mz_transport_point_reference.rs", evidence_assertion = "complementary_mz_point_matches_the_enumerated_target_arms_and_contrast", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.mz_empirical"
+capability = "transport.mz_empirical"
+status = "not_supported"
+consumer_question = "Evaluate the target point from empirical laws and report the nominal joint percentile bootstrap when sampling dependence supports it."
+theorem = "Evaluate the target point from empirical laws and report the nominal joint percentile bootstrap when sampling dependence supports it."
+reference = "provenance/transport.multi_source_limited_experiment.bayesian.toml"
+guarantee = "transport_mz_empirical"
+graph_class = "Finite selection ADMG and nonempty catalog of limited experiments from complementary sources."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.PreparedMzTransport.estimate.empirical"
+estimand = "Evaluate the target point from empirical laws and report the nominal joint percentile bootstrap when sampling dependence supports it."
+inference_claim = "interval"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.mz_empirical", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedMzTransport.estimate.empirical", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.mz_empirical.truth.1", role = "truth", intent = "Evaluate the target point from empirical laws and report the nominal joint percentile bootstrap when sampling dependence supports it.", evidence_test = "crates/antecedent/tests/mz_transport_point_reference.rs", evidence_assertion = "complementary_counted_mz_point_matches_the_planted_rational_law", shared_evidence = true },
+  { id = "transport.mz_empirical.interval_construction.truth", role = "truth", intent = "Every resample of a deterministic outcome yields exactly zero arm means, contrasts and bootstrap endpoints.", evidence_test = "crates/antecedent/tests/mz_transport_point_reference.rs", evidence_assertion = "degenerate_counted_mz_outcomes_have_exact_joint_bootstrap_endpoints" },
+]
+
+[[record]]
+id = "transport.typed_mechanism_fit"
+capability = "transport.typed_mechanism_fit"
+status = "not_supported"
+consumer_question = "Fit typed mechanisms on the declared data; an intercept-only Gaussian matches the independent sample moments."
+theorem = "Fit typed mechanisms on the declared data; an intercept-only Gaussian matches the independent sample moments."
+reference = "provenance/transport.typed_mechanism_transport.toml"
+guarantee = "transport_typed_mechanism_fit"
+graph_class = "Declared acyclic mechanism graph with checked source-to-target selection premises."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.typed_transported_mechanism.fit_typed_mechanism"
+estimand = "Fit typed mechanisms on the declared data; an intercept-only Gaussian matches the independent sample moments."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.typed_mechanism_fit", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.typed_transported_mechanism.fit_typed_mechanism", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.typed_mechanism_fit.truth.1", role = "truth", intent = "Fit typed mechanisms on the declared data; an intercept-only Gaussian matches the independent sample moments.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "typed_fit_matches_the_gaussian_sample_moments", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.typed_mechanism_refit"
+capability = "transport.typed_mechanism_refit"
+status = "not_supported"
+consumer_question = "Refit the source design on target data; an intercept-only Gaussian matches the shifted target sample moments."
+theorem = "Refit the source design on target data; an intercept-only Gaussian matches the shifted target sample moments."
+reference = "provenance/transport.typed_mechanism_transport.toml"
+guarantee = "transport_typed_mechanism_refit"
+graph_class = "Declared acyclic mechanism graph with checked source-to-target selection premises."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.typed_transported_mechanism.refit_typed_mechanism_in_target"
+estimand = "Refit the source design on target data; an intercept-only Gaussian matches the shifted target sample moments."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.typed_mechanism_refit", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.typed_transported_mechanism.refit_typed_mechanism_in_target", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.typed_mechanism_refit.truth.1", role = "truth", intent = "Refit the source design on target data; an intercept-only Gaussian matches the shifted target sample moments.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "typed_refit_matches_the_shifted_gaussian_sample_moments", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.typed_mechanism_composition"
+capability = "transport.typed_mechanism_composition"
+status = "not_supported"
+consumer_question = "Carry invariant mechanisms and use only target fits for shifted mechanisms, with identity-bound consistency diagnostics."
+theorem = "Carry invariant mechanisms and use only target fits for shifted mechanisms, with identity-bound consistency diagnostics."
+reference = "provenance/transport.typed_mechanism_transport.toml"
+guarantee = "transport_typed_mechanism_composition"
+graph_class = "Declared acyclic mechanism graph with checked source-to-target selection premises."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.typed_transported_mechanism.transport_typed_mechanisms"
+estimand = "Carry invariant mechanisms and use only target fits for shifted mechanisms, with identity-bound consistency diagnostics."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained fits and design, transport premises, target comparison fit provenance and complete Wald result"]
+wire_changes = ["Typed composition identity v2 binds every retained passing comparison. A v1 identity cannot verify its diagnostics."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.typed_mechanism_composition", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.typed_transported_mechanism.transport_typed_mechanisms", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.typed_mechanism_composition.truth.1", role = "truth", intent = "Carry invariant mechanisms and use only target fits for shifted mechanisms, with identity-bound consistency diagnostics.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried", shared_evidence = true },
+  { id = "transport.typed_mechanism_composition.negative.2", role = "negative", intent = "Refuse a shifted mechanism without target evidence.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "a_shifted_mechanism_without_target_evidence_is_refused", shared_evidence = true },
+  { id = "transport.typed_mechanism_composition.artifact.3", role = "artifact", intent = "Refuse removal or substitution of passing consistency evidence on replay.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "replay_binds_passing_consistency_evidence_and_its_diagnostic", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.typed_mechanism_point"
+capability = "transport.typed_mechanism_point"
+status = "not_supported"
+consumer_question = "Compute the transported interventional mean contrast."
+theorem = "Compute the transported interventional mean contrast."
+reference = "provenance/transport.typed_mechanism_transport.toml"
+guarantee = "transport_typed_mechanism_point"
+graph_class = "Declared acyclic mechanism graph with checked source-to-target selection premises."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.typed_transported_mechanism.mean_contrast"
+estimand = "Compute the transported interventional mean contrast."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.typed_mechanism_point", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.typed_transported_mechanism.mean_contrast", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.typed_mechanism_point.truth.1", role = "truth", intent = "Compute the transported interventional mean contrast.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "typed_point_matches_the_gaussian_sample_mean", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.typed_mechanism_uncertainty"
+capability = "transport.typed_mechanism_uncertainty"
+status = "not_supported"
+consumer_question = "Compute first-order fit-parameter variance of the transported contrast separately from Monte Carlo error."
+theorem = "Compute first-order fit-parameter variance of the transported contrast separately from Monte Carlo error."
+reference = "provenance/transport.typed_mechanism_transport.toml"
+guarantee = "transport_typed_mechanism_uncertainty"
+graph_class = "Declared acyclic mechanism graph with checked source-to-target selection premises."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.typed_transported_mechanism.mean_contrast_uncertainty"
+estimand = "Compute first-order fit-parameter variance of the transported contrast separately from Monte Carlo error."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.typed_mechanism_uncertainty", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.typed_transported_mechanism.mean_contrast_uncertainty", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.typed_mechanism_uncertainty.truth.1", role = "truth", intent = "Compute first-order fit-parameter variance of the transported contrast separately from Monte Carlo error.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "typed_uncertainty_matches_the_gaussian_mean_variance", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.typed_mechanism_interval"
+capability = "transport.typed_mechanism_interval"
+status = "not_supported"
+consumer_question = "Report the conditional first-order Wald endpoints from the contrast and fit-parameter variance."
+theorem = "Report the conditional first-order Wald endpoints from the contrast and fit-parameter variance."
+reference = "provenance/transport.typed_mechanism_transport.toml"
+guarantee = "transport_typed_mechanism_interval"
+graph_class = "Declared acyclic mechanism graph with checked source-to-target selection premises."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.typed_transported_mechanism.interval"
+estimand = "Report the conditional first-order Wald endpoints from the contrast and fit-parameter variance."
+inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.typed_mechanism_interval", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.typed_transported_mechanism.interval", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.typed_mechanism_interval.truth.1", role = "truth", intent = "Report the conditional first-order Wald endpoints from the contrast and fit-parameter variance.", evidence_test = "crates/antecedent/tests/typed_transported_mechanism_facade.rs", evidence_assertion = "typed_interval_matches_the_gaussian_wald_endpoints", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.learned_trial_aipw.point"
+capability = "transport.learned_trial_aipw.point"
+status = "not_supported"
+consumer_question = "Fit and return the learned trial mean contrast with no resampled interval."
+theorem = "Fit and return the learned trial mean contrast with no resampled interval."
+reference = "provenance/transport.trial_aipw_caller_learners.toml"
+guarantee = "transport_learned_trial_aipw_point"
+graph_class = "A causally certified direct or baseline-standardization graph with IID source and target sampling."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.PreparedLearnedTrial.estimate.point"
+estimand = "Fit and return the learned trial mean contrast with no resampled interval."
+inference_claim = "point_only"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.learned_trial_aipw.point", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedLearnedTrial.estimate.point", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.learned_trial_aipw.point.truth.1", role = "truth", intent = "Fit and return the learned trial mean contrast with no resampled interval.", evidence_test = "crates/antecedent/src/analysis/learned_trial.rs", evidence_assertion = "scientific_reconfiguration_shares_owned_rows_and_keeps_the_source_unchanged", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.learned_trial_aipw.bootstrap"
+capability = "transport.learned_trial_aipw.bootstrap"
+status = "not_supported"
+consumer_question = "Refit learned trial nuisances on the declared resamples and score the percentile endpoints of the contrast."
+theorem = "Refit learned trial nuisances on the declared resamples and score the percentile endpoints of the contrast."
+reference = "provenance/transport.trial_aipw_caller_learners.toml"
+guarantee = "transport_learned_trial_aipw_bootstrap"
+graph_class = "A causally certified direct or baseline-standardization graph with IID source and target sampling."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.PreparedLearnedTrial.estimate.bootstrap"
+estimand = "Refit learned trial nuisances on the declared resamples and score the percentile endpoints of the contrast."
+inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.learned_trial_aipw.bootstrap", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedLearnedTrial.estimate.bootstrap", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.learned_trial_aipw.bootstrap.truth.1", role = "truth", intent = "Refit learned trial nuisances on the declared resamples and score the percentile endpoints of the contrast.", evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle.rs", evidence_assertion = "live_learned_trial_bootstrap_matches_hand_percentiles", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.learned_continuous_trial.analytic_interval"
+capability = "transport.learned_continuous_trial.analytic_interval"
+status = "not_supported"
+consumer_question = "Report the learned continuous contrast interval from the influence variance of the declared trial sampling design."
+theorem = "Report the learned continuous contrast interval from the influence variance of the declared trial sampling design."
+reference = "provenance/transport.learned_continuous_trial.toml"
+guarantee = "transport_learned_continuous_trial_analytic_interval"
+graph_class = "A causally certified direct or baseline-standardization graph with IID source and target sampling."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.PreparedLearnedContinuous.interval.analytic"
+estimand = "Report the learned continuous contrast interval from the influence variance of the declared trial sampling design."
+inference_claim = "interval"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.learned_continuous_trial.analytic_interval", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedLearnedContinuous.interval.analytic", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.learned_continuous_trial.analytic_interval.truth.1", role = "truth", intent = "Report the learned continuous contrast interval from the influence variance of the declared trial sampling design.", evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle.rs", evidence_assertion = "live_learned_continuous_analytic_matches_hand_design_variance", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.learned_continuous_trial.bootstrap_interval"
+capability = "transport.learned_continuous_trial.bootstrap_interval"
+status = "not_supported"
+consumer_question = "Report empirical quantiles of the retained joint outer-refit replicates."
+theorem = "Report empirical quantiles of the retained joint outer-refit replicates."
+reference = "provenance/transport.learned_continuous_trial.toml"
+guarantee = "transport_learned_continuous_trial_bootstrap_interval"
+graph_class = "A causally certified direct or baseline-standardization graph with IID source and target sampling."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.PreparedLearnedContinuous.bootstrap_interval"
+estimand = "Report empirical quantiles of the retained joint outer-refit replicates."
+inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.learned_continuous_trial.bootstrap_interval", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedLearnedContinuous.bootstrap_interval", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.learned_continuous_trial.bootstrap_interval.truth.1", role = "truth", intent = "Report empirical quantiles of the retained joint outer-refit replicates.", evidence_test = "crates/antecedent/tests/learned_continuous_lifecycle.rs", evidence_assertion = "live_learned_continuous_bootstrap_matches_hand_percentiles", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.discovered_trial_compatible_estimate"
+capability = "transport.discovered_trial_compatible_estimate"
+status = "not_supported"
+consumer_question = "Evaluate the target effect refined by randomized trial outcomes across the admissible class routes."
+theorem = "Evaluate the target effect refined by randomized trial outcomes across the admissible class routes."
+reference = "provenance/transport.cpdag_class_envelope.toml"
+guarantee = "transport_discovered_trial_compatible_estimate"
+graph_class = "A finite class of compatible, checked selection graphs under the declared randomized trial."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.estimate_trial_compatible_discovered_transport"
+estimand = "Evaluate the target effect refined by randomized trial outcomes across the admissible class routes."
+inference_claim = "interval"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.discovered_trial_compatible_estimate", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.estimate_trial_compatible_discovered_transport", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.discovered_trial_compatible_estimate.truth.1", role = "truth", intent = "Evaluate the target effect refined by randomized trial outcomes across the admissible class routes.", evidence_test = "crates/antecedent/src/analysis/discovered_transport_trial.rs", evidence_assertion = "a_real_trial_refines_an_ambiguous_class_and_replays_every_decision", shared_evidence = true },
+]
+
+[[record]]
+id = "transport.discovered_trial_confidence_set"
+capability = "transport.discovered_trial_confidence_set"
+status = "not_supported"
+consumer_question = "Report a trial-sampling confidence set across verified class branches or the logical bounds when a branch cannot be resolved."
+theorem = "Report a trial-sampling confidence set across verified class branches or the logical bounds when a branch cannot be resolved."
+reference = "provenance/transport.cpdag_class_envelope.toml"
+guarantee = "transport_discovered_trial_confidence_set"
+graph_class = "A finite class of compatible, checked selection graphs under the declared randomized trial."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.estimate_trial_compatible_transport_confidence_set"
+estimand = "Report a trial-sampling confidence set across verified class branches or the logical bounds when a branch cannot be resolved."
+inference_claim = "interval"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.discovered_trial_confidence_set", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.estimate_trial_compatible_transport_confidence_set", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.discovered_trial_confidence_set.truth.1", role = "truth", intent = "Report a trial-sampling confidence set across verified class branches or the logical bounds when a branch cannot be resolved.", evidence_test = "crates/antecedent/src/analysis/discovered_transport_trial.rs", evidence_assertion = "deterministic_trial_arms_give_an_exact_sampling_set_and_neutral_replay", shared_evidence = true },
+]
+
+[[record]]
+id = "estimate.observational_policy_value.subsampling"
+capability = "estimate.observational_policy_value.subsampling"
+status = "not_supported"
+consumer_question = "Measure the cross-fitted value of an observational policy using its declared subsample schedule."
+theorem = "Measure the cross-fitted value of an observational policy using its declared subsample schedule."
+reference = "provenance/estimate.observational_policy_value.toml"
+guarantee = "estimate_observational_policy_value_subsampling"
+graph_class = "A checked binary-treatment policy graph with declared observed adjustment and information sets."
+population_semantics = "The target and source populations are as declared by the checked transport request."
+evidence_family = "Rust reference construction under the declared fit or transport inputs."
+provider = "antecedent.CompiledPolicySubsampling.execute"
+estimand = "Measure the cross-fitted value of an observational policy using its declared subsample schedule."
+inference_claim = "interval"
+owners = ["antecedent"]
+identity_inputs = ["retained Rust request, inputs and exact product"]
+wire_changes = ["The live publication gate preserves the numeric and wire contract."]
+compatibility = "A live Rust result requires current evidence for its exact product. Retained reads verify their own identity."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "estimate.observational_policy_value.subsampling", when = "This live Rust product lacks current scientific evidence." }]
+routes = [{ name = "antecedent.CompiledPolicySubsampling.execute", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "estimate.observational_policy_value.subsampling.truth.1", role = "truth", intent = "Reconstruct the fixed subsamples independently, score their points and hand-calculate both reported basic interval endpoints.", evidence_test = "crates/antecedent/tests/observational_survival_policy_routes.rs", evidence_assertion = "cross_fitted_policy_subsampling_matches_hand_percentiles" },
 ]

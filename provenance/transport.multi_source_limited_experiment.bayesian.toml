@@ -8,6 +8,7 @@ copied_tests = false
 papers = []
 
 implementation_deviations = [
+  "Separate live publication units: `transport.mz_exact_point`, `transport.mz_empirical`.",
   "Dirichlet posterior means of the supplied finite laws, structural zeros held at zero, pushed through the multi-source identifier the frequentist record already runs. A tiny concentration stays at the target interventional truth. No TemporalAdmg. No interval.",
   "A mapped coefficient prior, an external power prior, and a request for a not-measured band refuse.",
 ]

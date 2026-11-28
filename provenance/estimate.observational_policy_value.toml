@@ -15,6 +15,7 @@ papers = [
 # either paper. The nuisance models are fixed parametric families and the learned policy is a
 # plug-in rule, not a policy-class search with a regret bound.
 implementation_deviations = [
+  "Separate live Rust publication units: `estimate.observational_policy_value.subsampling`.",
  "Nuisances are a multinomial-logit propensity over the declared treatment support and a per-action OLS outcome regression on the declared covariates, not the flexible learners the analysis admits.",
  "The learned policy is the greedy rule over the per-action outcome models fitted on the learning rows; there is no policy-class optimization, no regret guarantee, and no claim that the rule is optimal. The held-out value is the value of that one rule; the cross-fitted value is the value of the learning procedure fed (K - 1) / K of the data.",
  "In cross-fitted learning the standard error treats the K fold policies as fixed and pools the scores of all folds; it does not account for the dependence between fold policies learned from overlapping training sets.",
