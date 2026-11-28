@@ -18,12 +18,12 @@
 //! within-unit serial law.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use super::compiled::{Entry, enter, require_release_support};
+use super::compiled::Entry;
 use super::{
     JointPanelError, JointPanelRequest, JointPanelState, PanelMissingPolicy, PreparedStudy, Study,
 };
 use crate::analysis::lowering::joint_panel::imputation;
-use crate::planner::lowered::{JointPanelRoute, LoweredProgram};
+use crate::planner::lowered::LoweredProgram;
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_data::{ImputationSpec, PanelData, PanelUnit, SamplingRegularity, TableView};
 use antecedent_estimate::joint_panel::PanelInference;
@@ -317,8 +317,7 @@ impl PreparedJointPanelImputation {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<JointPanelImputedResult, JointPanelError> {
-        let scoped = enter(ctx, &self.program)?;
-        require_release_support(&scoped, JointPanelRoute::Imputation)?;
+        let (scoped, publication) = Entry::Public.enter_publication(ctx, &self.program)?;
         let parent = Entry::Child(self.program.identity());
         let ctx = &scoped;
         let columns = &self.request.columns;
@@ -405,7 +404,7 @@ impl PreparedJointPanelImputation {
             MultipleImputationFailure::Imputation(error) => imputation_error(&error),
             MultipleImputationFailure::Fit { error, .. } => error,
         })?;
-        Ok(JointPanelImputedResult {
+        publication.finish(Ok(JointPanelImputedResult {
             programs: self.request.worlds.iter().map(|world| world.program.id.clone()).collect(),
             horizons: self.request.worlds.iter().map(super::JointPanelWorld::horizon).collect(),
             imputation_assumptions: run.assumptions,
@@ -419,7 +418,7 @@ impl PreparedJointPanelImputation {
                 .filter(|variable| variable.missing > 0)
                 .map(|variable| (variable.name, variable.missing))
                 .collect(),
-        })
+        }))
     }
 }
 

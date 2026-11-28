@@ -5,7 +5,7 @@
 //! over the request's samples; executing the compiled selection enters that program's
 //! dispatch, passes the release support gate and runs the unchanged held-out procedure.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use super::{compiler_refusal, enter, invalid, lower_selection};
+use super::{compiler_refusal, invalid, lower_selection};
 
 use crate::analysis::joint_panel::compiled::Entry;
 use crate::analysis::lowering::joint_panel::search::SearchOperation;
@@ -375,9 +375,10 @@ impl PreparedInstrumentedSelection {
         tie_tolerance: f64,
         ctx: &ExecutionContext,
     ) -> Result<InstrumentedSelectionResult, ProgramSearchError> {
-        let scoped = enter(&self.lowered, ctx)?;
+        let (scoped, publication) =
+            Entry::Public.enter_publication(ctx, &self.lowered).map_err(compiler_refusal)?;
         let procedure = self.request.select(repetitions, tie_tolerance, &scoped)?;
-        Ok(InstrumentedSelectionResult {
+        publication.finish(Ok(InstrumentedSelectionResult {
             procedure,
             identity: self.identity,
             request: Arc::clone(&self.request),
@@ -385,7 +386,7 @@ impl PreparedInstrumentedSelection {
             repetitions,
             tie_tolerance,
             program: self.lowered.identity(),
-        })
+        }))
     }
 }
 impl ProgramSelectionProcedure<JointInstrumentedUnit> for InstrumentedSelectionRequest {

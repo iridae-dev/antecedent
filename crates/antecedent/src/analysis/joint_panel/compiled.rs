@@ -4,9 +4,9 @@
 //!
 //! 1. [`enter`]: refuse a context already inside another program's lowered dispatch, then
 //!    enter the dispatch of the program the handle retains;
-//! 2. [`require_release_support`] with the scoped context and the handle's route;
-//! 3. the unchanged engine with the scoped context. A result keeps the caller's context, not
-//!    the scoped one.
+//! 2. [`Entry::enter_publication`] holds the scoped program's release admission;
+//! 3. the engine runs with the scoped context. The result retains the caller's context;
+//! 4. [`ProgramPublication::finish`] reports the exact route only on successful return.
 //!
 //! A public preparation entry point calls [`Entry::admit`] with [`Entry::Public`] before it
 //! lowers. A lowering takes no admission lease.
@@ -49,6 +49,7 @@ use antecedent_core::{ExecutionContext, SemanticDigest};
 
 use super::JointPanelError;
 use crate::analysis::lowering::refuse_reentry;
+use crate::analysis::program_handle::{ProgramPublication, gate_named_program};
 use crate::error::CausalError;
 use crate::planner::lowered::{JointPanelRoute, LoweredProgram};
 use crate::support::CellStatus;
@@ -134,6 +135,22 @@ impl Entry {
     ) -> Result<ExecutionContext, JointPanelError> {
         self.admit(ctx)?;
         Ok(ctx.enter_lowered_dispatch(program.identity()))
+    }
+
+    /// Hold the actual lowered route's admission until a public output is ready.
+    pub(crate) fn enter_publication(
+        self,
+        ctx: &ExecutionContext,
+        program: &LoweredProgram,
+    ) -> Result<(ExecutionContext, ProgramPublication), JointPanelError> {
+        let scoped = self.enter(ctx, program)?;
+        let publication = if self == Self::Public {
+            gate_named_program(&scoped, program.route())
+                .map_err(|refusal| JointPanelError::Compiler(CausalError::from(refusal)))?
+        } else {
+            ProgramPublication::nested()
+        };
+        Ok((scoped, publication))
     }
 }
 

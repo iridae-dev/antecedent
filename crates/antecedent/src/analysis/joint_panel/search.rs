@@ -6,7 +6,7 @@
 //! certified search evaluates for its proposals are retargeted inside that dispatch as
 //! children of the search program.
 // SPDX-License-Identifier: MIT OR Apache-2.0
-use super::compiled::{self, Entry};
+use super::compiled::Entry;
 use super::{
     JointPanelError, JointPanelFunctional, JointPanelResponseFunctional, JointPanelResult,
     JointPanelScientificScope, JointPanelWorld, engine, joint_panel_target, source,
@@ -130,9 +130,11 @@ impl JointPanelSearch {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<ScopedProgramSearchResult, JointPanelError> {
-        let scoped = self.program.enter(ctx)?;
+        let (scoped, publication) = self.program.enter(ctx)?;
         self.retention.observe_current();
-        self.source.search(&self.plan, self.scope, &scoped).map_err(map_scientific_error)
+        publication.finish(
+            self.source.search(&self.plan, self.scope, &scoped).map_err(map_scientific_error),
+        )
     }
     /// Change downstream utility/risk while retaining candidates, fitted response and authority.
     /// The search lowers again for the new objective.
@@ -383,10 +385,14 @@ impl SearchProgram {
 
     /// Enter this program's dispatch from a public execution entry point and pass its release
     /// support gate. The engines run with the returned context.
-    fn enter(&self, ctx: &ExecutionContext) -> Result<ExecutionContext, JointPanelError> {
-        let scoped = compiled::enter(ctx, &self.lowered)?;
-        compiled::require_release_support(&scoped, self.spec.operation.route())?;
-        Ok(scoped)
+    fn enter(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<
+        (ExecutionContext, crate::analysis::program_handle::ProgramPublication),
+        JointPanelError,
+    > {
+        Entry::Public.enter_publication(ctx, &self.lowered)
     }
 }
 
@@ -621,7 +627,7 @@ impl JointPanelContinuousSearch {
         ctx: &ExecutionContext,
     ) -> Result<JointPanelContinuousSearchResult, JointPanelError> {
         use antecedent_design::program_search::continuous::CompiledProgramEvaluator;
-        let scoped = self.program.enter(ctx)?;
+        let (scoped, publication) = self.program.enter(ctx)?;
         let search = self.plan.execute(&self.evaluator, &scoped).map_err(map_search_error)?;
         let best_source = search
             .best
@@ -633,11 +639,11 @@ impl JointPanelContinuousSearch {
             })
             .transpose()
             .map_err(map_search_error)?;
-        Ok(JointPanelContinuousSearchResult {
+        publication.finish(Ok(JointPanelContinuousSearchResult {
             search,
             best_source,
             program: self.program.identity(),
-        })
+        }))
     }
     /// Change only downstream objective/risk, preserving the exact fitted response realization.
     /// The search lowers again for the new objective.

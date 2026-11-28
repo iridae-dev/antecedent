@@ -393,7 +393,7 @@ impl JointPanelCertifiedSearch {
         ctx: &ExecutionContext,
     ) -> Result<JointPanelCertifiedSearchResult, JointPanelError> {
         use antecedent_design::program_search::continuous::CompiledProgramEvaluator;
-        let scoped = self.program.enter(ctx)?;
+        let (scoped, publication) = self.program.enter(ctx)?;
         let _admitted_expression = self.expression.admitted_bytes();
         let certificate =
             self.plan.execute(self.initial.clone(), options, &scoped).map_err(map_search_error)?;
@@ -423,13 +423,13 @@ impl JointPanelCertifiedSearch {
                     .into(),
             )));
         }
-        Ok(JointPanelCertifiedSearchResult {
+        publication.finish(Ok(JointPanelCertifiedSearchResult {
             certificate,
             best_source: compiled.source,
             fitted_dependency: self.evaluator.result.dependency_identity(),
             parent_target: self.evaluator.result.request().target.identity(),
             program: self.program.identity(),
-        })
+        }))
     }
 }
 

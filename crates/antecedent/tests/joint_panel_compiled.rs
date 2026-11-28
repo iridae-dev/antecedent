@@ -51,6 +51,41 @@ fn context() -> ExecutionContext {
     ctx
 }
 
+fn joint_panel_admitted() -> bool {
+    let snapshot: serde_json::Value =
+        serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS).unwrap();
+    let unit = snapshot["capabilities"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|unit| unit["id"] == "joint_response.interval_readings")
+        .expect("the exact joint-panel capability");
+    antecedent_io_core::graphless_support::admits_snapshot_row(
+        unit["status"].as_str().unwrap(),
+        unit["candidate"].as_bool(),
+    )
+}
+
+#[cfg(feature = "evidence-trace")]
+fn route_publications(route: &str) -> Option<usize> {
+    let path = std::env::var_os(antecedent::support::TRACE_ENV)?;
+    let test = std::thread::current();
+    let name = test.name().unwrap();
+    let text = std::fs::read_to_string(path).unwrap_or_default();
+    Some(
+        text.lines()
+            .filter(|line| {
+                let fields: Vec<_> = line.split('\t').collect();
+                fields.first() == Some(&"route")
+                    && fields.get(2..6)
+                        == Some(
+                            &[name, route, "capability", "joint_response.interval_readings"][..],
+                        )
+            })
+            .count(),
+    )
+}
+
 /// The reference panel prepared under `inference`, without fitting it.
 fn prepare(inference: PanelInference, ctx: &ExecutionContext) -> PreparedStudy<JointPanelState> {
     let data = fixture::source(false);
@@ -93,7 +128,7 @@ fn response_route_names_its_plan_and_matches_the_engines_bit_for_bit() {
     assert_eq!(prepared.plan_view().route(), PlanRoute::JointPanelResponse);
     let unit = prepared.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_eq!(prepared.lowered().identity(), prepared.program_identity());
     assert_eq!(prepared.fits_performed(), 0, "reading the plan fits nothing");
 
@@ -129,7 +164,7 @@ fn time_varying_declaration_names_its_own_route() {
     assert_eq!(varying.plan_view().route(), PlanRoute::JointPanelTimeVarying);
     let unit = varying.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_eq!(varying.lowered().identity(), varying.program_identity());
     assert_ne!(varying.program_identity(), invariant.program_identity());
 }
@@ -156,7 +191,7 @@ fn retarget_changes_the_program_identity_and_keeps_the_fit() {
     assert_eq!(next.plan_view().route(), PlanRoute::JointPanelResponse);
     let unit = next.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_ne!(next.program_identity(), prepared.program_identity());
 
     let second = next.estimate(&ctx).unwrap();
@@ -174,6 +209,8 @@ fn reentry_is_refused_inside_a_dispatch() {
     let ctx = context();
     let prepared = prepare(PanelInference::Frequentist { draws: 8 }, &ctx);
     let result = prepared.estimate(&ctx).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    let witnessed = route_publications("JointPanelResponse");
     let scoped = ctx.enter_lowered_dispatch(prepared.program_identity());
     assert_eq!(scoped.lowered_dispatch(), Some(prepared.program_identity()));
 
@@ -201,8 +238,15 @@ fn reentry_is_refused_inside_a_dispatch() {
     ] {
         assert!(text.contains("public_builder_reentry"), "{what} inside a dispatch: {text}");
     }
+    #[cfg(feature = "evidence-trace")]
+    assert_eq!(route_publications("JointPanelResponse"), witnessed);
     // The same calls from the caller's own context are admitted.
     assert!(prepared.estimate(&ctx).is_ok());
+    #[cfg(feature = "evidence-trace")]
+    if let Some(before) = witnessed {
+        assert!(before > 0);
+        assert_eq!(route_publications("JointPanelResponse"), Some(before + 1));
+    }
 }
 
 /// Multiple imputation is a parent program whose completed tables run as children: the
@@ -229,7 +273,7 @@ fn imputation_runs_its_children_inside_its_own_dispatch() {
     assert_eq!(prepared.plan_view().route(), PlanRoute::JointPanelImputation);
     let unit = prepared.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_eq!(prepared.lowered().identity(), prepared.program_identity());
     let response = prepare(PanelInference::Frequentist { draws: 8 }, &ctx);
     assert_ne!(prepared.program_identity(), response.program_identity());
@@ -252,6 +296,11 @@ fn imputation_runs_its_children_inside_its_own_dispatch() {
 
     let scoped = ctx.enter_lowered_dispatch(response.program_identity());
     assert!(refusal(prepared.estimate(&scoped)).contains("public_builder_reentry"));
+    #[cfg(feature = "evidence-trace")]
+    if let Some(published) = route_publications("JointPanelImputation") {
+        assert_eq!(published, 2, "only the two completed parent calls publish");
+        assert_eq!(route_publications("JointPanelResponse"), Some(0));
+    }
 }
 
 /// The finite program search over a fitted response names its route and returns the rows the
@@ -293,7 +342,7 @@ fn finite_search_names_its_route_and_matches_the_search_engine() {
     assert_eq!(search.plan_view().route(), PlanRoute::JointPanelProgramSearch);
     let unit = search.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_eq!(search.lowered().identity(), search.program_identity());
     assert_ne!(search.program_identity(), prepared.program_identity());
 
@@ -358,7 +407,7 @@ fn randomized_selection_names_its_route_and_is_reproducible() {
     assert_eq!(first.plan_view().route(), PlanRoute::JointPanelProgramSelection);
     let unit = first.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_eq!(first.lowered().identity(), first.program_identity());
     assert_eq!(first.program_identity(), second.program_identity());
 
@@ -484,7 +533,7 @@ fn experiment_names_its_route_over_the_panel_program() {
     assert_eq!(program.plan_view().route(), PlanRoute::JointPanelExperiment);
     let unit = program.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_eq!(program.lowered().identity(), program.program_identity());
     assert_ne!(program.program_identity(), bayesian.program_identity());
     assert_eq!(bayesian.fits_performed(), 0, "compiling an experiment fits nothing");
@@ -526,7 +575,7 @@ fn native_design_names_its_route_and_matches_the_design_engine() {
     assert_eq!(prepared.plan_view().route(), PlanRoute::JointDesign);
     let unit = prepared.plan_view().unit_support().expect("the route is bound to a unit");
     assert_eq!(unit.unit(), "joint_response.interval_readings");
-    assert!(unit.supported());
+    assert_eq!(unit.supported(), joint_panel_admitted());
     assert_eq!(prepared.lowered().identity(), prepared.program_identity());
     let again = PreparedNativeJointDesign::compile(recipe(), &ctx).unwrap();
     assert_eq!(prepared.program_identity(), again.program_identity());

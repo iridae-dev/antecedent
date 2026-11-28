@@ -69,6 +69,7 @@ pub use streamed::{DEFAULT_TILE_DRAWS, JointPanelProjectedLaw};
 #[cfg(test)]
 mod tests;
 
+use crate::analysis::program_handle::ProgramPublication;
 use crate::planner::lowered::{JointPanelRoute, LoweredProgram};
 use crate::planner::{PlanStage, PlanView};
 use crate::{PreparedStudy, Study};
@@ -524,6 +525,16 @@ impl PreparedStudy<JointPanelState> {
         }
         Ok(scoped)
     }
+
+    /// Enter a publishing execution under this retained route. Nested fits are
+    /// owned by the enclosing program and cannot publish a separate witness.
+    fn enter_publication(
+        &self,
+        entry: Entry,
+        ctx: &ExecutionContext,
+    ) -> Result<(ExecutionContext, ProgramPublication), JointPanelError> {
+        entry.enter_publication(ctx, &self.state.lowered)
+    }
     /// Lower this handle's program again after a derivation changed its request or its
     /// identification.
     pub(super) fn relower(&mut self) -> Result<(), JointPanelError> {
@@ -644,14 +655,15 @@ impl PreparedStudy<JointPanelState> {
         entry: Entry,
         ctx: &ExecutionContext,
     ) -> Result<JointPanelResult, JointPanelError> {
-        let scoped = self.enter_dispatch(entry, ctx)?;
+        let (scoped, publication) = self.enter_publication(entry, ctx)?;
         // The result keeps the caller's worker context, not the dispatch-scoped one.
         let kept = ctx.serial_inner();
-        scoped
+        let result = scoped
             .try_map_indexed(1, |_, worker| self.estimate_impl(worker, &kept))
             .map_err(worker_error)?
             .pop()
-            .ok_or_else(|| JointPanelError::compile("admitted panel worker returned no result"))
+            .ok_or_else(|| JointPanelError::compile("admitted panel worker returned no result"));
+        publication.finish(result)
     }
     fn estimate_impl(
         &self,
@@ -821,7 +833,7 @@ impl JointPanelResult {
         ctx: &ExecutionContext,
     ) -> Result<Self, JointPanelError> {
         let prepared = self.program.retarget_entry(entry, worlds, target, ctx)?;
-        let scoped = prepared.enter_dispatch(entry, ctx)?;
+        let (scoped, publication) = prepared.enter_publication(entry, ctx)?;
         // The result keeps the caller's worker context, not the dispatch-scoped one.
         let kept = ctx.serial_inner();
         let mut result = scoped
@@ -832,7 +844,7 @@ impl JointPanelResult {
             .pop()
             .ok_or_else(|| JointPanelError::compile("frozen projection returned no result"))?;
         result.seed = self.seed;
-        Ok(result)
+        publication.finish(Ok(result))
     }
 
     /// Identity of the lowered program of the prepared handle this result retains: the program

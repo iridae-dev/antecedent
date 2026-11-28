@@ -1,10 +1,10 @@
 //! Design-native compiled joint functionals, independent of the nonlinear panel fitter.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 mod native;
-use super::compiled::{Entry, require_release_support};
+use super::compiled::Entry;
 use super::{JointPanelError, contracts};
 use crate::analysis::lowering::joint_panel::design::{self as design_lowering, DesignInput};
-use crate::planner::lowered::{JointPanelRoute, LoweredProgram};
+use crate::planner::lowered::LoweredProgram;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
 use antecedent_core::{
     CanonicalEncode, CanonicalWriter, ExecutionContext, ScientificTarget, SemanticDigest,
@@ -883,10 +883,7 @@ impl PreparedJointDesign {
         inference: JointDesignInference,
         ctx: &ExecutionContext,
     ) -> Result<JointDesignResult, JointPanelError> {
-        let scoped = entry.enter(ctx, &self.program)?;
-        if entry == Entry::Public {
-            require_release_support(&scoped, JointPanelRoute::Design)?;
-        }
+        let (scoped, publication) = entry.enter_publication(ctx, &self.program)?;
         let ctx = &scoped;
         check_cancel(ctx)?;
         let draws = match &inference {
@@ -921,14 +918,14 @@ impl PreparedJointDesign {
         let released_dependency =
             retained_law_identity(self.released_dependency, &inference, law.as_ref())?;
         check_cancel(ctx)?;
-        Ok(JointDesignResult {
+        publication.finish(Ok(JointDesignResult {
             prepared: self.clone(),
             inference: Arc::new(inference),
             law,
             dependency,
             released_dependency,
             admission: lease,
-        })
+        }))
     }
 }
 impl JointDesignResult {

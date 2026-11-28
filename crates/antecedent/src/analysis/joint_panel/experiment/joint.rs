@@ -14,8 +14,8 @@ use super::{
     JointPanelResponseFunctional, JointPanelResult, LoweredProgram, PanelExperimentDecisionSource,
     PanelExperimentDecisionState, PanelExperimentEvidence, PanelExperimentMapping,
     PanelExperimentModularPolicy, PanelExperimentUpdate, PanelFutureSample, PanelFutureSampleValue,
-    PlanView, SemanticDigest, SourceId, admit, contrast_weights, enter_experiment,
-    experiment_program, law::MAX_LAW_EXPERIMENT_BYTES, law_bytes, rank_law_next_samples, source,
+    PlanView, SemanticDigest, SourceId, admit, contrast_weights, experiment_program,
+    law::MAX_LAW_EXPERIMENT_BYTES, law_bytes, rank_law_next_samples, source,
     validate_bridge_projection, validate_mapping_moments, validate_model_dependency,
     validate_model_origin, validate_update, write_functional,
 };
@@ -286,8 +286,9 @@ impl JointPanelResult {
             update.evidence_bytes(),
             None,
         )?;
-        let scoped = enter_experiment(ctx, &lowered)?;
-        self.condition_joint_experiment_in(update, ledger, &scoped, lowered, ctx)
+        let (scoped, publication) = super::Entry::Public.enter_publication(ctx, &lowered)?;
+        publication
+            .finish(self.condition_joint_experiment_in(update, ledger, &scoped, lowered, ctx))
     }
 
     /// The update of [`Self::condition_joint_experiment`] inside the dispatch of `lowered`,

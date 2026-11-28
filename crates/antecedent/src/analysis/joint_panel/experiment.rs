@@ -561,8 +561,8 @@ impl JointPanelResult {
             update.evidence_bytes(),
             None,
         )?;
-        let scoped = enter_experiment(ctx, &lowered)?;
-        self.condition_experiment_in(update, ledger, &scoped, lowered, ctx)
+        let (scoped, publication) = Entry::Public.enter_publication(ctx, &lowered)?;
+        publication.finish(self.condition_experiment_in(update, ledger, &scoped, lowered, ctx))
     }
 
     /// The update of [`Self::condition_experiment`] inside the dispatch of `lowered`, whose
@@ -673,7 +673,7 @@ impl PreparedStudy<PanelExperimentState> {
         ledger: &EvidenceLedger,
         ctx: &ExecutionContext,
     ) -> Result<PanelExperimentResult, JointPanelError> {
-        let scoped = enter_experiment(ctx, &self.state.lowered)?;
+        let (scoped, publication) = Entry::Public.enter_publication(ctx, &self.state.lowered)?;
         validate_update(&self.state.update, ledger)?;
         source::check_cancelled(&scoped)?;
         let mut original =
@@ -681,7 +681,13 @@ impl PreparedStudy<PanelExperimentState> {
         // The panel result keeps the caller's worker context, not the dispatch-scoped one.
         original.context = ctx.serial_inner();
         let program = ExecutedProgram::new(Arc::clone(&self.state.lowered), ctx);
-        update_result(original, self.state.update.clone(), ledger, &scoped, program)
+        publication.finish(update_result(
+            original,
+            self.state.update.clone(),
+            ledger,
+            &scoped,
+            program,
+        ))
     }
 }
 

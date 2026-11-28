@@ -1,9 +1,9 @@
 //! Compiled native-design targets for means, local cohort effects and donor contrasts.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{JointPanelError, check_cancel, failure};
-use crate::analysis::joint_panel::compiled::{Entry, require_release_support};
+use crate::analysis::joint_panel::compiled::Entry;
 use crate::analysis::lowering::joint_panel::design::{self as design_lowering, DesignInput};
-use crate::planner::lowered::{JointPanelRoute, LoweredProgram};
+use crate::planner::lowered::LoweredProgram;
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_estimate::joint_design::compiled::{
     JointDesignInference, JointDesignRecipe, JointNativeDesignLaw,
@@ -344,10 +344,7 @@ impl PreparedNativeJointDesign {
         inference: JointDesignInference,
         ctx: &ExecutionContext,
     ) -> Result<NativeJointDesignResult, JointPanelError> {
-        let scoped = entry.enter(ctx, &self.program)?;
-        if entry == Entry::Public {
-            require_release_support(&scoped, JointPanelRoute::Design)?;
-        }
+        let (scoped, publication) = entry.enter_publication(ctx, &self.program)?;
         let ctx = &scoped;
         check_cancel(ctx)?;
         let size = encoded_size(&inference, ctx)?;
@@ -424,14 +421,14 @@ impl PreparedNativeJointDesign {
             None => super::retained_law_identity(self.dependency, &inference, law.as_ref())?,
         };
         check_cancel(ctx)?;
-        Ok(NativeJointDesignResult {
+        publication.finish(Ok(NativeJointDesignResult {
             prepared: self.clone(),
             inference: Arc::new(inference),
             law,
             unit_bootstrap,
             dependency,
             _lease: lease,
-        })
+        }))
     }
 }
 impl NativeJointDesignResult {

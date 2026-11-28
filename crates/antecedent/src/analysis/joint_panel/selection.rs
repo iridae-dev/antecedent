@@ -282,7 +282,9 @@ impl PreparedRandomizedSelection {
                 })
                 .collect()
         }
-        let scoped = enter(&self.lowered, ctx)?;
+        let (scoped, publication) = compiled::Entry::Public
+            .enter_publication(ctx, &self.lowered)
+            .map_err(compiler_refusal)?;
         let training = blocks(&self.recipe.training);
         let validation = blocks(&self.recipe.validation);
         let procedure = execute_heldout_selection(
@@ -294,7 +296,7 @@ impl PreparedRandomizedSelection {
             tie_tolerance,
             &scoped,
         )?;
-        Ok(RandomizedSelectionResult {
+        publication.finish(Ok(RandomizedSelectionResult {
             procedure,
             identity: self.identity,
             prepared: self.clone(),
@@ -302,7 +304,7 @@ impl PreparedRandomizedSelection {
             repetitions,
             tie_tolerance,
             program: self.lowered.identity(),
-        })
+        }))
     }
     /// Verify replay against this actual current data, scientific target and procedure.
     /// # Errors
