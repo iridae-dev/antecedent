@@ -417,3 +417,6 @@ pub mod admitted_json;
 
 /// The calibration state of each evidence unit, embedded from its coverage records.
 pub mod unit_calibration;
+
+#[doc(hidden)]
+pub mod unit_support;

@@ -439,6 +439,20 @@ mod adaptive {
         AdaptiveInferenceSession::prepare(declaration).expect("complete contract")
     }
 
+    #[cfg(not(feature = "development"))]
+    #[test]
+    fn exact_live_adaptive_owner_controls_analysis_and_export() {
+        let session = session(thompson_trial([0.3, 0.6], 20, &[10, 20], 17));
+        let request = posterior();
+        let error = session.analyse(&request, &ctx()).expect_err("posterior evidence is owed");
+        assert_eq!(error.code, antecedent_core::reason_code!("not_supported"));
+        assert_eq!(
+            error.detail,
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED
+        );
+        assert_eq!(session.export_result(&request, "owed", &ctx()).unwrap_err(), error);
+    }
+
     fn posterior() -> AdaptiveRequest {
         AdaptiveRequest::BayesianPosterior { look: 1, prior_alpha: 1.0, prior_beta: 1.0 }
     }
@@ -563,6 +577,21 @@ mod choice {
 
     fn session() -> ChoiceInferenceSession {
         ChoiceInferenceSession::prepare(study()).expect("complete study")
+    }
+
+    #[cfg(not(feature = "development"))]
+    #[test]
+    fn exact_live_choice_owner_controls_analysis_and_export() {
+        let session = session();
+        let request = ChoiceRequest::Posterior { look: 0 };
+        let error =
+            session.analyse(&request, &ctx()).expect_err("pooled posterior evidence is owed");
+        assert_eq!(error.code, antecedent_core::reason_code!("not_supported"));
+        assert_eq!(
+            error.detail,
+            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED
+        );
+        assert_eq!(session.export_result(&request, "owed", &ctx()).unwrap_err(), error);
     }
 
     #[test]

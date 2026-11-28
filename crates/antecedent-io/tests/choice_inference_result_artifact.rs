@@ -161,6 +161,24 @@ fn contract(d: ChoiceDesignDeclaration) -> ChoiceDesignContract {
     ChoiceDesignContract::new(d).expect("complete")
 }
 
+#[cfg(not(feature = "development"))]
+#[test]
+fn exact_live_pooled_choice_constructors_require_current_evidence() {
+    let c = contract(categorical(true));
+    let ctx = ctx();
+    for request in [ChoiceResultSpec::Posterior { look: 0 }, ChoiceResultSpec::Stopping { look: 0 }]
+    {
+        let error = compute_choice_result(&c, &request, &ctx).unwrap_err();
+        assert_eq!(error.code, antecedent_core::reason_code!("not_supported"));
+        assert_eq!(
+            error.detail,
+            antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED
+        );
+        let error = Artifact::to_bytes(&c, &request, "new", &ctx).unwrap_err();
+        assert_eq!(error.refusal().unwrap().0, antecedent_core::reason_code!("not_supported"));
+    }
+}
+
 #[test]
 fn the_posterior_is_the_dirichlet_closed_form_on_the_qualified_prior() {
     let c = contract(categorical(false));
@@ -260,7 +278,10 @@ fn a_stopping_decision_is_the_contracts_rule_on_the_posterior() {
 fn a_route_is_refused_for_the_wrong_outcome_or_an_unsupported_paradigm() {
     let by_outcome =
         compute_choice_result(&contract(categorical(false)), &hierarchical(0), &ctx()).unwrap_err();
-    assert_eq!(by_outcome.detail, "choice_inference.route_outcome_mismatch");
+    assert_eq!(
+        by_outcome.detail,
+        antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH
+    );
     let by_cell = compute_choice_result(
         &contract(categorical(false)),
         &ChoiceResultSpec::Stopping { look: 0 },

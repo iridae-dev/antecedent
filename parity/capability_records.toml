@@ -16220,6 +16220,7 @@ prerequisite_reason = "The route runs only for a validated contract whose proced
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
+  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.paradigm_not_supported_for_cell", when = "The Bayesian paradigm has no route for the procedure cell.", remedy = "Use a paradigm the cell is supported for." },
   { detail = "adaptive_inference.input_invalid", remedy = "Declare prior shapes of at least one and between two and 64 arms." },
   { detail = "adaptive_inference.numerical_failure", remedy = "No value is reported; reduce the counts or report the failure." },
@@ -16288,6 +16289,7 @@ prerequisite_reason = "The decision reads the exact posterior of the Bayesian ro
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
+  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.selection_not_ignorable", remedy = "Model selection jointly with the outcome, or randomize independently of unobserved quantities." },
   { detail = "adaptive_inference.arm_not_observed", remedy = "Observe a completed unit in both contrast arms; a prior alone does not identify the contrast." },
   { detail = "adaptive_inference.structure_incomplete", remedy = "Declare the within-unit variance and a valid correlation or hierarchy." },
@@ -16352,6 +16354,7 @@ prerequisite_reason = "Runs only for a validated contract whose cell is supporte
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
+  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.interval_names_no_quantity", remedy = "Request the interval of a named result with measured_interval, which reports it with its calibration status; the point values and uncalibrated diagnostics are the result." },
   { detail = "adaptive_inference.positivity_floor", remedy = "Declare a clipping policy as its own route or use a route that does not weight by assignment probability." },
   { detail = "adaptive_inference.paradigm_not_supported_for_cell", when = "Adaptive weighting has no route for the procedure cell.", remedy = "Use a paradigm the cell is supported for." },
@@ -16420,6 +16423,7 @@ prerequisite_reason = "Reduces to the subject-level weighted route; its guarante
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
+  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.cell_not_delivered", when = "A hierarchical clustered cell is requested.", remedy = "Wait for the owning work item or analyse subjects as the unit with assignment per subject." },
   { detail = "adaptive_inference.interval_names_no_quantity", remedy = "Request the interval of a named result with measured_interval, which reports it with its calibration status; the point values and uncalibrated diagnostics are the result." },
   { detail = "adaptive_inference.procedure_limit_exceeded", remedy = "Reduce the units, looks, cells or delay of the declared procedure, or use the simulation route." },
@@ -16485,6 +16489,7 @@ prerequisite_reason = "Runs only for a validated contract whose cell is supporte
 bounds = { cancellation = true }
 inference_inventory_disposition = "point_output_listed_not_measured"
 refusals = [
+  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.selection_not_ignorable", remedy = "Model selection jointly with the outcome, or randomize independently of unobserved quantities." },
   { detail = "adaptive_inference.arm_not_observed", remedy = "Observe a completed unit in both contrast arms; a prior alone does not identify the contrast." },
   { detail = "adaptive_inference.structure_incomplete", remedy = "Declare the within-unit variance and a valid correlation or hierarchy." },
@@ -16555,6 +16560,7 @@ prerequisite_reason = "Runs only for a validated contract of the group-sequentia
 bounds = { cancellation = true }
 inference_inventory_disposition = "outputs_listed"
 refusals = [
+  { code = "not_supported", detail = "adaptive_inference.result_evidence_owed", when = "This exact live adaptive result lacks current release evidence." },
   { detail = "adaptive_inference.no_stagewise_adjustment_procedure", remedy = "None available yet: the boundaries and the first crossing are the result; adjusted inference needs its own derivation and measurement." },
   { detail = "adaptive_inference.pairing_not_supported", when = "Group-sequential monitoring is paired with an adaptive assignment.", remedy = "The pairing needs its own whole-procedure design; independent increments fail under outcome-adaptive assignment." },
   { detail = "adaptive_inference.numerical_failure", when = "A boundary lies outside the search bracket.", remedy = "No boundary is reported." },
@@ -27129,4 +27135,120 @@ routes = [{ name = "antecedent.BatchStudy.joint_family", stage = "evaluate", sta
 fixtures = [{ id = "estimate.batch_joint_family.retained.positive", role = "positive", shared_evidence = true, evidence_test = "crates/antecedent/tests/batch_analyze_many.rs", evidence_assertion = "completed_batch_shares_actual_fits_and_retains_final_family_evidence", intent = "A completed native batch retains a joint covariance under the family publisher." },
  { id = "estimate.batch_joint_family.single.negative", role = "negative", evidence_test = "crates/antecedent/tests/batch_analyze_many.rs", evidence_assertion = "a_single_member_cannot_publish_joint_family_evidence", intent = "A one-member execution has no native joint-family publisher, simultaneous band, or adjusted p-values." },
  { id = "estimate.batch_joint_family.export.artifact", role = "artifact", evidence_test = "crates/antecedent/tests/batch_analyze_many.rs", evidence_assertion = "joint_family_bounds_survive_the_member_artifact", intent = "The contracted artifact body retains the live joint covariance and the same family interval and adjusted p-values." }
+]
+
+[[record]]
+id = "choice_inference.pooled_posterior"
+capability = "choice_inference.pooled_posterior"
+status = "not_supported"
+consumer_question = "What is the pooled posterior after the declared look?"
+theorem = "Update the Dirichlet prior qualified against retained sources with observed category counts."
+reference = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
+guarantee = "pooled_posterior_conditional_on_the_declared_choice_model"
+graph_class = "Not applicable."
+population_semantics = "One categorical choice per respondent."
+evidence_family = "Retained choice contract, respondents at the named look, and request-specific prior or rule."
+provider = "antecedent::analysis::choice_inference::ChoiceInferenceSession::analyse (Posterior)"
+estimand = "Pooled Dirichlet parameters and posterior summaries, including prior diagnostics."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent", "antecedent-io", "antecedent-estimate"]
+identity_inputs = ["retained contract identity", "result variant", "look index", "declared prior or stopping rule"]
+wire_changes = ["None. Existing retained artifacts keep their identity and checks."]
+compatibility = "The live publisher requires its own support. Retained readers still verify the same archived content."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
+routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "choice_inference.pooled_posterior.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live Posterior publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.pooled_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Posterior." },
+  { id = "choice_inference.pooled_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Posterior result with an independently replayed artifact, including the request and contract identity." },
+]
+
+[[record]]
+id = "choice_inference.pooled_stopping"
+capability = "choice_inference.pooled_stopping"
+status = "not_supported"
+consumer_question = "Does the declared loss rule stop the pooled-choice study?"
+theorem = "Evaluate the declared posterior loss rule under the qualified pooled Dirichlet posterior; conflicting retained sources refuse a decision."
+reference = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
+guarantee = "pooled_stopping_conditional_on_the_declared_choice_model"
+graph_class = "Not applicable."
+population_semantics = "One categorical choice per respondent."
+evidence_family = "Retained choice contract, respondents at the named look, and request-specific prior or rule."
+provider = "antecedent::analysis::choice_inference::ChoiceInferenceSession::analyse (Stopping)"
+estimand = "Best option, posterior probability of best, expected loss and stop indicator. No stopping reliability claim."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent", "antecedent-io", "antecedent-estimate"]
+identity_inputs = ["retained contract identity", "result variant", "look index", "declared prior or stopping rule"]
+wire_changes = ["None. Existing retained artifacts keep their identity and checks."]
+compatibility = "The live publisher requires its own support. Retained readers still verify the same archived content."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
+routes = [{ name = "antecedent.ChoiceInferenceSession.pooled_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "choice_inference.pooled_stopping.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live Stopping publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.pooled_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Stopping." },
+  { id = "choice_inference.pooled_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Stopping result with an independently replayed artifact, including the request and contract identity." },
+]
+
+[[record]]
+id = "choice_inference.hierarchical_posterior"
+capability = "choice_inference.hierarchical_posterior"
+status = "not_supported"
+consumer_question = "What is the population posterior from repeated respondent choices?"
+theorem = "Integrate the hierarchical Dirichlet-multinomial model using the responder count vectors and declared population prior."
+reference = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
+guarantee = "hierarchical_posterior_conditional_on_the_declared_choice_model"
+graph_class = "Not applicable."
+population_semantics = "Repeated categorical choices per respondent."
+evidence_family = "Retained choice contract, respondents at the named look, and request-specific prior or rule."
+provider = "antecedent::analysis::choice_inference::ChoiceInferenceSession::analyse (Hierarchical)"
+estimand = "Posterior population shares, probabilities of best, expected loss and heterogeneity summaries."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent", "antecedent-io", "antecedent-estimate"]
+identity_inputs = ["retained contract identity", "result variant", "look index", "declared prior or stopping rule"]
+wire_changes = ["None. Existing retained artifacts keep their identity and checks."]
+compatibility = "The live publisher requires its own support. Retained readers still verify the same archived content."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
+routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "choice_inference.hierarchical_posterior.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live Hierarchical publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.hierarchical_posterior.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for Hierarchical." },
+  { id = "choice_inference.hierarchical_posterior.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact Hierarchical result with an independently replayed artifact, including the request and contract identity." },
+]
+
+[[record]]
+id = "choice_inference.hierarchical_stopping"
+capability = "choice_inference.hierarchical_stopping"
+status = "not_supported"
+consumer_question = "Does the declared loss rule stop the repeated-choice study?"
+theorem = "Apply the contract's expected-loss rule to the hierarchical posterior."
+reference = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
+guarantee = "hierarchical_stopping_conditional_on_the_declared_choice_model"
+graph_class = "Not applicable."
+population_semantics = "Repeated categorical choices per respondent."
+evidence_family = "Retained choice contract, respondents at the named look, and request-specific prior or rule."
+provider = "antecedent::analysis::choice_inference::ChoiceInferenceSession::analyse (HierarchicalStopping)"
+estimand = "Best option, posterior probability of best, expected loss and stop indicator. No stopping reliability claim."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent", "antecedent-io", "antecedent-estimate"]
+identity_inputs = ["retained contract identity", "result variant", "look index", "declared prior or stopping rule"]
+wire_changes = ["None. Existing retained artifacts keep their identity and checks."]
+compatibility = "The live publisher requires its own support. Retained readers still verify the same archived content."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "choice_inference.result_evidence_owed", when = "This exact live choice result lacks current release evidence." }]
+routes = [{ name = "antecedent.ChoiceInferenceSession.hierarchical_stopping", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "choice_inference.hierarchical_stopping.exact_result.positive", role = "positive", intent = "Owed. Exercise the exact live HierarchicalStopping publisher against an independent known answer under its declared model." },
+  { id = "choice_inference.hierarchical_stopping.sibling_refusal.negative", role = "negative", intent = "Owed. Verify that a result from another outcome or request variant cannot provide support for HierarchicalStopping." },
+  { id = "choice_inference.hierarchical_stopping.archive_replay.artifact", role = "artifact", intent = "Owed. Compare the exact HierarchicalStopping result with an independently replayed artifact, including the request and contract identity." },
 ]

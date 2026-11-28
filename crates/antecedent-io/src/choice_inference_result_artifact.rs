@@ -273,8 +273,51 @@ fn hierarchical_inputs(
 /// # Errors
 /// A refused authorization, a request outside the contract, a numerical refusal, or
 /// cancellation.
-#[allow(clippy::too_many_lines, reason = "the result preserves the complete choice computation")]
 pub fn compute_choice_result(
+    contract: &ChoiceDesignContract,
+    spec: &ChoiceResultSpec,
+    ctx: &ExecutionContext,
+) -> Result<ChoiceResult, ChoiceResultError> {
+    let paradigm = spec.paradigm();
+    contract.admit_paradigm(paradigm).map_err(|r| contract_refusal(&r))?;
+    require_matching_outcome(contract, spec)?;
+    antecedent_io_core::unit_support::require_capability(
+        ctx,
+        live_result_unit(spec),
+        antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+    )
+    .map_err(|error| ChoiceResultError {
+        code: error.code(),
+        detail: error.detail.to_owned(),
+        message: error.to_string(),
+    })?;
+    replay_choice_result(contract, spec, ctx)
+}
+
+fn require_matching_outcome(
+    contract: &ChoiceDesignContract,
+    spec: &ChoiceResultSpec,
+) -> Result<(), ChoiceResultError> {
+    if contract.cell().outcome != spec.outcome() {
+        return Err(request_invalid(
+            antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH,
+            "a pooled posterior is for one choice per respondent and a hierarchical posterior for repeated choices; request the route of the contract's outcome",
+        ));
+    }
+    Ok(())
+}
+
+fn live_result_unit(spec: &ChoiceResultSpec) -> &'static str {
+    match spec {
+        ChoiceResultSpec::Posterior { .. } => "choice_inference.pooled_posterior",
+        ChoiceResultSpec::Stopping { .. } => "choice_inference.pooled_stopping",
+        ChoiceResultSpec::Hierarchical { .. } => "choice_inference.hierarchical_posterior",
+        ChoiceResultSpec::HierarchicalStopping { .. } => "choice_inference.hierarchical_stopping",
+    }
+}
+
+#[allow(clippy::too_many_lines, reason = "the result preserves the complete choice computation")]
+fn replay_choice_result(
     contract: &ChoiceDesignContract,
     spec: &ChoiceResultSpec,
     ctx: &ExecutionContext,
@@ -289,12 +332,7 @@ pub fn compute_choice_result(
         ));
         ChoiceResultError { code, detail, message }
     })?;
-    if contract.cell().outcome != spec.outcome() {
-        return Err(request_invalid(
-            "choice_inference.route_outcome_mismatch",
-            "a pooled posterior is for one choice per respondent and a hierarchical posterior for repeated choices; request the route of the contract's outcome",
-        ));
-    }
+    require_matching_outcome(contract, spec)?;
     let look = spec.look() as usize;
     match spec {
         ChoiceResultSpec::Posterior { .. } | ChoiceResultSpec::Stopping { .. } => {
@@ -746,7 +784,7 @@ fn check(
     }
     let spec = spec_from_wire(&meta.spec)?;
     let recomputed =
-        compute_choice_result(&contract, &spec, ctx).map_err(|error| result_refusal(&error))?;
+        replay_choice_result(&contract, &spec, ctx).map_err(|error| result_refusal(&error))?;
     if recomputed.method != meta.method
         || recomputed.unsupported_claim.map(str::to_owned) != meta.unsupported_claim
     {
@@ -971,6 +1009,15 @@ impl ChoiceInferenceResultArtifact {
     ) -> Result<(Self, ChoiceResultMeta), Error> {
         let result =
             compute_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?;
+        Self::seal_result(contract, spec, ctx, result)
+    }
+
+    fn seal_result(
+        contract: &ChoiceDesignContract,
+        spec: &ChoiceResultSpec,
+        ctx: &ExecutionContext,
+        result: ChoiceResult,
+    ) -> Result<(Self, ChoiceResultMeta), Error> {
         let mut meta = ChoiceResultMeta {
             version: CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION,
             feature: CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE.to_owned(),
@@ -1025,6 +1072,47 @@ impl ChoiceInferenceResultArtifact {
     ) -> Result<Vec<u8>, Error> {
         let (_, meta) = Self::seal(contract, spec, ctx)?;
         encode_meta(&meta, artifact_id)
+    }
+
+    /// Compute the independently admitted compiler interval of a live request.
+    ///
+    /// # Errors
+    /// The interval capability is unavailable or the request has no admissible interval.
+    #[doc(hidden)]
+    pub fn measure_live_interval(
+        contract: &ChoiceDesignContract,
+        spec: &ChoiceResultSpec,
+        artifact_id: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<crate::measured_inference::MeasuredInference, crate::IoError> {
+        let seal = || {
+            antecedent_io_core::unit_support::require_capability(
+                ctx,
+                "choice_inference.interval_candidates",
+                antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+            )
+            .map_err(|error| {
+                result_refusal(&ChoiceResultError {
+                    code: error.code(),
+                    detail: error.detail.to_owned(),
+                    message: error.to_string(),
+                })
+            })?;
+            let result = replay_choice_result(contract, spec, ctx)
+                .map_err(|error| result_refusal(&error))?;
+            let (_, meta) = Self::seal_result(contract, spec, ctx, result)?;
+            encode_meta(&meta, artifact_id)
+        };
+        let bytes = seal().map_err(|error| match error.refusal() {
+            Some((code, detail, message)) => {
+                crate::IoError::Refused { code, message: format!("{detail}: {message}") }
+            }
+            None => crate::IoError::Refused {
+                code: antecedent_core::reason_code!("invalid_argument"),
+                message: format!("choice_inference.input_invalid: {error}"),
+            },
+        })?;
+        Self::measure_interval(&bytes, ctx)
     }
 
     /// Consume an artifact by replay and recomputation.

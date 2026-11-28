@@ -39,6 +39,9 @@ pub use antecedent_contract::adaptive_design::{
     StoppingRuleKind, StoppingSpec, procedure_cells, supported_routes,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_core::support_gate::NotSupported;
+
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 pub use antecedent_io::adaptive_inference_result_artifact::AdaptiveResultSpec as AdaptiveRequest;
 use antecedent_io::adaptive_inference_result_artifact::{
     AdaptiveInferenceResultArtifact, AdaptiveResult, AdaptiveResultError, AdaptiveResultSpec,
@@ -81,6 +84,14 @@ impl std::error::Error for AdaptiveInferenceRefusal {}
 impl From<AdaptiveResultError> for AdaptiveInferenceRefusal {
     fn from(error: AdaptiveResultError) -> Self {
         Self { code: error.code, detail: error.detail, message: error.message }
+    }
+}
+
+fn result_support_refusal(error: NotSupported) -> AdaptiveInferenceRefusal {
+    AdaptiveInferenceRefusal {
+        code: error.code(),
+        detail: error.detail.to_owned(),
+        message: error.to_string(),
     }
 }
 
@@ -201,15 +212,97 @@ impl AdaptiveInferenceSession {
         request: &AdaptiveResultSpec,
         ctx: &ExecutionContext,
     ) -> Result<AdaptiveInferenceOutcome, AdaptiveInferenceRefusal> {
-        let result = compute_adaptive_result(&self.contract, request, ctx)?;
-        Ok(AdaptiveInferenceOutcome {
-            request: request.clone(),
-            paradigm: request.paradigm(),
-            procedure: self.contract.cell(),
-            stopping_rule: self.contract.declaration().stopping_rule,
-            result,
-            contract_identity: self.contract_identity(),
+        self.publish_result(request, ctx, || {
+            let result = compute_adaptive_result(&self.contract, request, ctx)?;
+            Ok(AdaptiveInferenceOutcome {
+                request: request.clone(),
+                paradigm: request.paradigm(),
+                procedure: self.contract.cell(),
+                stopping_rule: self.contract.declaration().stopping_rule,
+                result,
+                contract_identity: self.contract_identity(),
+            })
         })
+    }
+
+    /// Admit and report the exact result requested by a live producer.
+    fn publish_result<T>(
+        &self,
+        request: &AdaptiveResultSpec,
+        ctx: &ExecutionContext,
+        run: impl FnOnce() -> Result<T, AdaptiveInferenceRefusal>,
+    ) -> Result<T, AdaptiveInferenceRefusal> {
+        self.contract.admit_paradigm(request.paradigm()).map_err(|r| from_external(&r))?;
+        match request {
+            AdaptiveResultSpec::BayesianPosterior { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("adaptive_inference.bayesian_posterior")),
+                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            AdaptiveResultSpec::PosteriorStopping { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new(
+                        "adaptive_inference.decision_theoretic_stopping",
+                    )),
+                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            AdaptiveResultSpec::AdaptiveWeighting { .. }
+                if self.contract.cell().outcome == OutcomeStructure::RepeatedMeasures =>
+            {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new(
+                        "adaptive_inference.repeated_measures_weighting",
+                    )),
+                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            AdaptiveResultSpec::AdaptiveWeighting { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("adaptive_inference.adaptive_weighting")),
+                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            AdaptiveResultSpec::ConfidenceSequence { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("adaptive_inference.anytime_valid_sequence")),
+                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                let result = run()?;
+                publication.returned_interval("confidence_sequence");
+                Ok(result)
+            }
+            AdaptiveResultSpec::GroupSequential { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("adaptive_inference.group_sequential")),
+                    antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            _ => Err(AdaptiveInferenceRefusal {
+                code: antecedent_core::reason_code!("not_supported"),
+                detail: antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED
+                    .to_owned(),
+                message: "the live result has no registered publication owner".to_owned(),
+            }),
+        }
     }
 
     /// Request an interval, credible interval or coverage statement for the
@@ -252,14 +345,12 @@ impl AdaptiveInferenceSession {
     /// measured cells still reports its interval, with its calibration annotated
     /// `outside_measured_scope` or `not_measured`.
     ///
-    /// The session computes this interval outside the causal compiler. The compiled
-    /// `AdaptiveResultInterval` program family runs the same seal, replay and measured
-    /// consumer:
+    /// This entry forwards to the compiled `AdaptiveResultInterval` program:
     /// [`Study::compile_adaptive_interval`](crate::analysis::execute::Study::compile_adaptive_interval)
     /// then `execute(ctx)`, whose run carries this measured inference unchanged.
     #[deprecated(
         since = "3.1.0",
-        note = "computes the interval outside the causal compiler; use Study::compile_adaptive_interval(&session, request, artifact_id)?.execute(ctx), which seals, replays and measures the same result and returns this measured inference in MeasuredIntervalRun::measured"
+        note = "use Study::compile_adaptive_interval(&session, request, artifact_id)?.execute(ctx), which seals, replays and measures the same result and returns this measured inference in MeasuredIntervalRun::measured"
     )]
     pub fn measured_interval(
         &self,
@@ -268,12 +359,17 @@ impl AdaptiveInferenceSession {
         ctx: &ExecutionContext,
     ) -> Result<antecedent_io::measured_inference::MeasuredInference, AdaptiveInferenceRefusal>
     {
-        self.measure_result_interval(request, artifact_id, ctx)
+        let compiled = crate::analysis::execute::Study::compile_adaptive_interval(
+            self,
+            request.clone(),
+            artifact_id,
+        )
+        .map_err(|error| artifact_refusal(&error.to_string(), None))?;
+        compiled.execute(ctx).map(|run| run.measured)
     }
 
     /// The interval of one result: the result sealed under `artifact_id`, replayed and bound
-    /// by the native measured consumer. The deprecated direct entry and the compiled
-    /// `AdaptiveResultInterval` family both run it.
+    /// by the native measured consumer for the compiled `AdaptiveResultInterval` family.
     pub(crate) fn measure_result_interval(
         &self,
         request: &AdaptiveResultSpec,
@@ -281,8 +377,7 @@ impl AdaptiveInferenceSession {
         ctx: &ExecutionContext,
     ) -> Result<antecedent_io::measured_inference::MeasuredInference, AdaptiveInferenceRefusal>
     {
-        let bytes = self.export_result(request, artifact_id, ctx)?;
-        AdaptiveInferenceResultArtifact::measure_interval(&bytes, ctx).map_err(
+        AdaptiveInferenceResultArtifact::measure_live_interval(&self.contract, request, artifact_id, ctx).map_err(
             |error| match error {
                 antecedent_io::IoError::Refused { code, message } => {
                     let (detail, text) = message.split_once(": ").map_or(
@@ -373,6 +468,15 @@ impl AdaptiveInferenceSession {
     /// # Errors
     /// A refused request or a result that does not seal.
     pub fn export_result(
+        &self,
+        request: &AdaptiveResultSpec,
+        artifact_id: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<u8>, AdaptiveInferenceRefusal> {
+        self.publish_result(request, ctx, || self.seal_live_result(request, artifact_id, ctx))
+    }
+
+    fn seal_live_result(
         &self,
         request: &AdaptiveResultSpec,
         artifact_id: &str,

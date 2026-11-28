@@ -16,12 +16,12 @@
 use antecedent_core::{ExecutionContext, NotSupported};
 
 use super::cell::{CellStatus, SupportCell};
-use super::gate::capability_status;
 use super::matrix::classify;
 use super::{
     GraphlessAssignmentSupport, GraphlessSupportKey, GraphlessSupportStatus, classify_graphless,
     graphless_missing_evidence,
 };
+use antecedent_io_core::unit_support::capability_status;
 
 /// The id of a capability unit (`parity/capability_records.toml`).
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]

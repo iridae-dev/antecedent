@@ -4767,6 +4767,46 @@ reason = "construction, serialization, identity or gating helper; computes no es
 path = "antecedent_validate::staleness::snapshot_identity"
 disposition = "not_scientific"
 reason = "construction, serialization, identity or gating helper; computes no estimate, identification or ranking"
+[[row]]
+path = "antecedent_core::reason_code::is_registered"
+disposition = "not_scientific"
+reason = "Checks membership in the reason-code registry."
+[[row]]
+path = "antecedent_core::reason_code::is_runtime_refusal"
+disposition = "not_scientific"
+reason = "Checks membership in the registry of runtime refusal codes."
+[[row]]
+path = "antecedent_design::decision_wire::kind_name"
+disposition = "not_scientific"
+reason = "Maps an action-kind enum variant to its wire label."
+[[row]]
+path = "antecedent_design::decision_wire::structural_name"
+disposition = "not_scientific"
+reason = "Maps a structural-policy enum variant to its wire label."
+[[row]]
+path = "antecedent_discovery::graph_posterior::n_directed_edges"
+disposition = "not_scientific"
+reason = "Sizes the possible non-self directed-edge slots from a node count."
+[[row]]
+path = "antecedent_estimate::default_propensity_overlap"
+disposition = "not_scientific"
+reason = "Returns the default overlap-policy enum for propensity preparation."
+[[row]]
+path = "antecedent_estimate::own_treatment_level"
+disposition = "not_scientific"
+reason = "Builds an exposure specification from a Boolean treatment level."
+[[row]]
+path = "antecedent_estimate::temporal_curve_posterior_meaning::temporal_curve_posterior_meaning"
+disposition = "not_scientific"
+reason = "Selects a posterior interpretation label from the declared serial-error model."
+[[row]]
+path = "antecedent_io::period_refresh_artifact::product_label"
+disposition = "not_scientific"
+reason = "Maps a retained window-product enum to its wire label."
+[[row]]
+path = "antecedent_state::refresh_contract::route_contract"
+disposition = "not_scientific"
+reason = "Looks up refresh policy for a route and change, including whether it requires recomputation."
 [[python]]
 path = "python/antecedent/cohort_decision.py::CohortDecisionSource.interval"
 disposition = "forwarder"
@@ -5422,3 +5462,39 @@ path = "antecedent::Study::analyze_with_fallback"
 source = "crates/antecedent/src/analysis/fallback.rs"
 disposition = "computed"
 witness = "let evidence = self.evidence_needs(request, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::AdaptiveInferenceSession::analyse"
+source = "crates/antecedent/src/analysis/adaptive_inference.rs"
+disposition = "computed"
+witness = "self.publish_result(request, ctx, || { let result = compute_adaptive_result(&self.contract, request, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::ChoiceInferenceSession::analyse"
+source = "crates/antecedent/src/analysis/choice_inference.rs"
+disposition = "computed"
+witness = "self.publish_result(request, ctx, || { let result = compute_choice_result(&self.contract, request, ctx)?;"
+
+[[rust_result]]
+path = "antecedent::AdaptiveInferenceSession::export_result"
+source = "crates/antecedent/src/analysis/adaptive_inference.rs"
+disposition = "computed"
+witness = "self.publish_result(request, ctx, || self.seal_live_result(request, artifact_id, ctx))"
+
+[[rust_result]]
+path = "antecedent::ChoiceInferenceSession::export_result"
+source = "crates/antecedent/src/analysis/choice_inference.rs"
+disposition = "computed"
+witness = "self.publish_result(request, ctx, || self.seal_live_result(request, artifact_id, ctx))"
+
+[[rust_result]]
+path = "antecedent_io::adaptive_inference_result_artifact::compute_adaptive_result"
+source = "crates/antecedent-io/src/adaptive_inference_result_artifact.rs"
+disposition = "computed"
+witness = "replay_adaptive_result(contract, spec, ctx)"
+
+[[rust_result]]
+path = "antecedent_io::choice_inference_result_artifact::compute_choice_result"
+source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
+disposition = "computed"
+witness = "replay_choice_result(contract, spec, ctx)"

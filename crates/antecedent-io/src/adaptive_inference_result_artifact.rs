@@ -27,7 +27,8 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::adaptive_design::{
-    AdaptiveDesignContract, BoundarySidedness, InferenceParadigm, SpendingKind, StoppingSpec,
+    AdaptiveDesignContract, BoundarySidedness, InferenceParadigm, OutcomeStructure, SpendingKind,
+    StoppingSpec,
 };
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_estimate::adaptive_inference::{
@@ -399,6 +400,45 @@ fn compute_group_sequential_result(
     })
 }
 
+pub fn compute_adaptive_result(
+    contract: &AdaptiveDesignContract,
+    spec: &AdaptiveResultSpec,
+    ctx: &ExecutionContext,
+) -> Result<AdaptiveResult, AdaptiveResultError> {
+    let paradigm = spec.paradigm();
+    contract.admit_paradigm(paradigm).map_err(|r| contract_refusal(&r))?;
+    antecedent_io_core::unit_support::require_capability(
+        ctx,
+        live_result_unit(contract, spec),
+        antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+    )
+    .map_err(|error| AdaptiveResultError {
+        code: error.code(),
+        detail: error.detail.to_owned(),
+        message: error.to_string(),
+    })?;
+    replay_adaptive_result(contract, spec, ctx)
+}
+
+fn live_result_unit(contract: &AdaptiveDesignContract, spec: &AdaptiveResultSpec) -> &'static str {
+    match spec {
+        AdaptiveResultSpec::BayesianPosterior { .. } => "adaptive_inference.bayesian_posterior",
+        AdaptiveResultSpec::PosteriorStopping { .. } => {
+            "adaptive_inference.decision_theoretic_stopping"
+        }
+        AdaptiveResultSpec::AdaptiveWeighting { .. }
+            if contract.cell().outcome == OutcomeStructure::RepeatedMeasures =>
+        {
+            "adaptive_inference.repeated_measures_weighting"
+        }
+        AdaptiveResultSpec::AdaptiveWeighting { .. } => "adaptive_inference.adaptive_weighting",
+        AdaptiveResultSpec::ConfidenceSequence { .. } => {
+            "adaptive_inference.anytime_valid_sequence"
+        }
+        AdaptiveResultSpec::GroupSequential { .. } => "adaptive_inference.group_sequential",
+    }
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one arm per paradigm keeps each route's data preparation next to its estimator call"
@@ -422,7 +462,7 @@ fn compute_group_sequential_result(
 /// # Errors
 /// A refused authorization, a request outside the contract, a floor failure,
 /// an outcome outside a route's range, or cancellation.
-pub fn compute_adaptive_result(
+fn replay_adaptive_result(
     contract: &AdaptiveDesignContract,
     spec: &AdaptiveResultSpec,
     ctx: &ExecutionContext,
@@ -776,7 +816,7 @@ fn check(
     if contract_artifact.paradigm() != spec.paradigm() {
         return Err(Error::ResultMismatch("paradigm"));
     }
-    let recomputed = compute_adaptive_result(contract_artifact.contract(), &spec, ctx)
+    let recomputed = replay_adaptive_result(contract_artifact.contract(), &spec, ctx)
         .map_err(|error| result_refusal(&error))?;
     if recomputed.method != meta.method
         || recomputed.unsupported_claim.map(str::to_owned) != meta.unsupported_claim
@@ -856,6 +896,15 @@ impl AdaptiveInferenceResultArtifact {
     ) -> Result<(Self, AdaptiveResultMeta), Error> {
         let result =
             compute_adaptive_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?;
+        Self::seal_result(contract, spec, ctx, result)
+    }
+
+    fn seal_result(
+        contract: &AdaptiveDesignContract,
+        spec: &AdaptiveResultSpec,
+        ctx: &ExecutionContext,
+        result: AdaptiveResult,
+    ) -> Result<(Self, AdaptiveResultMeta), Error> {
         let (_, contract_meta) =
             AdaptiveMonitoringContractArtifact::seal(contract, spec.paradigm())?;
         let mut meta = AdaptiveResultMeta {
@@ -912,6 +961,47 @@ impl AdaptiveInferenceResultArtifact {
     ) -> Result<Vec<u8>, Error> {
         let (_, meta) = Self::seal(contract, spec, ctx)?;
         encode_meta(&meta, artifact_id)
+    }
+
+    /// Compute the independently admitted compiler interval of a live request.
+    ///
+    /// # Errors
+    /// The interval capability is unavailable or the request has no admissible interval.
+    #[doc(hidden)]
+    pub fn measure_live_interval(
+        contract: &AdaptiveDesignContract,
+        spec: &AdaptiveResultSpec,
+        artifact_id: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<crate::measured_inference::MeasuredInference, crate::IoError> {
+        let seal = || {
+            antecedent_io_core::unit_support::require_capability(
+                ctx,
+                "adaptive_inference.unsupported_guarantees",
+                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+            )
+            .map_err(|error| {
+                result_refusal(&AdaptiveResultError {
+                    code: error.code(),
+                    detail: error.detail.to_owned(),
+                    message: error.to_string(),
+                })
+            })?;
+            let result = replay_adaptive_result(contract, spec, ctx)
+                .map_err(|error| result_refusal(&error))?;
+            let (_, meta) = Self::seal_result(contract, spec, ctx, result)?;
+            encode_meta(&meta, artifact_id)
+        };
+        let bytes = seal().map_err(|error| match error.refusal() {
+            Some((code, detail, message)) => {
+                crate::IoError::Refused { code, message: format!("{detail}: {message}") }
+            }
+            None => crate::IoError::Refused {
+                code: antecedent_core::reason_code!("invalid_argument"),
+                message: format!("adaptive_inference.input_invalid: {error}"),
+            },
+        })?;
+        Self::measure_interval(&bytes, ctx)
     }
 
     /// Consume an artifact by replay and recomputation.
@@ -997,6 +1087,26 @@ mod retained_tests {
                 &support::other(),
             ),
         );
+    }
+
+    #[cfg(not(feature = "development"))]
+    #[test]
+    fn exact_live_adaptive_constructor_requires_current_evidence() {
+        let ctx = ExecutionContext::for_tests(11);
+        let golden = include_bytes!("../tests/fixtures/adaptive_inference_result_v1.bin");
+        let archived = AdaptiveInferenceResultArtifact::from_bytes(golden, None, &ctx).unwrap();
+        let contract = archived.contract().contract();
+        let spec = archived.spec();
+        let error = compute_adaptive_result(contract, spec, &ctx).unwrap_err();
+        assert_eq!(error.code, antecedent_core::reason_code!("not_supported"));
+        assert_eq!(
+            error.detail,
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED
+        );
+        let error =
+            AdaptiveInferenceResultArtifact::to_bytes(contract, spec, "new", &ctx).unwrap_err();
+        assert_eq!(error.refusal().unwrap().0, antecedent_core::reason_code!("not_supported"));
+        assert!(!archived.result().values.is_empty());
     }
 
     #[test]

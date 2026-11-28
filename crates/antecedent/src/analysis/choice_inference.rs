@@ -31,6 +31,9 @@ pub use antecedent_contract::adaptive_design::{
     RetainedChoiceSource,
 };
 use antecedent_core::ExecutionContext;
+use antecedent_core::support_gate::NotSupported;
+
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_design::choice_evsi::rank_hierarchical_studies;
 use antecedent_design::choice_evsi::rank_studies_with_context;
 pub use antecedent_estimate::choice_inference::{
@@ -76,6 +79,14 @@ impl std::error::Error for ChoiceInferenceRefusal {}
 impl From<ChoiceResultError> for ChoiceInferenceRefusal {
     fn from(error: ChoiceResultError) -> Self {
         Self { code: error.code, detail: error.detail, message: error.message }
+    }
+}
+
+fn result_support_refusal(error: NotSupported) -> ChoiceInferenceRefusal {
+    ChoiceInferenceRefusal {
+        code: error.code(),
+        detail: error.detail.to_owned(),
+        message: error.to_string(),
     }
 }
 
@@ -281,13 +292,76 @@ impl ChoiceInferenceSession {
         request: &ChoiceRequest,
         ctx: &ExecutionContext,
     ) -> Result<ChoiceInferenceOutcome, ChoiceInferenceRefusal> {
-        let result = compute_choice_result(&self.contract, request, ctx)?;
-        Ok(ChoiceInferenceOutcome {
-            request: request.clone(),
-            procedure: self.contract.cell(),
-            result,
-            contract_identity: self.contract_identity(),
+        self.publish_result(request, ctx, || {
+            let result = compute_choice_result(&self.contract, request, ctx)?;
+            Ok(ChoiceInferenceOutcome {
+                request: request.clone(),
+                procedure: self.contract.cell(),
+                result,
+                contract_identity: self.contract_identity(),
+            })
         })
+    }
+
+    /// Admit and report the exact result requested by a live producer.
+    fn publish_result<T>(
+        &self,
+        request: &ChoiceRequest,
+        ctx: &ExecutionContext,
+        run: impl FnOnce() -> Result<T, ChoiceInferenceRefusal>,
+    ) -> Result<T, ChoiceInferenceRefusal> {
+        self.contract.admit_paradigm(request.paradigm()).map_err(|r| from_external(&r))?;
+        if self.contract.cell().outcome != request.outcome() {
+            return Err(ChoiceInferenceRefusal {
+                code: antecedent_core::reason_code!("invalid_argument"),
+                detail: antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH.to_owned(),
+                message: "request a pooled result for one choice per respondent or a hierarchical result for repeated choices".to_owned(),
+            });
+        }
+        match request {
+            ChoiceRequest::Posterior { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("choice_inference.pooled_posterior")),
+                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            ChoiceRequest::Stopping { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("choice_inference.pooled_stopping")),
+                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            ChoiceRequest::Hierarchical { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("choice_inference.hierarchical_posterior")),
+                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            ChoiceRequest::HierarchicalStopping { .. } => {
+                let publication = begin_publication(
+                    Some(ctx),
+                    &SupportKey::Unit(UnitId::new("choice_inference.hierarchical_stopping")),
+                    antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED,
+                )
+                .map_err(result_support_refusal)?;
+                publication.finish(run())
+            }
+            _ => Err(ChoiceInferenceRefusal {
+                code: antecedent_core::reason_code!("not_supported"),
+                detail: antecedent_core::reason_details::choice_inference::RESULT_EVIDENCE_OWED
+                    .to_owned(),
+                message: "the live result has no registered publication owner".to_owned(),
+            }),
+        }
     }
 
     /// The exact law of the contract's sequential procedure under `kernel`: probabilities of
@@ -377,7 +451,8 @@ impl ChoiceInferenceSession {
         else {
             return Err(ChoiceInferenceRefusal {
                 code: antecedent_core::reason_code!("invalid_argument"),
-                detail: "choice_inference.route_outcome_mismatch".into(),
+                detail: antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH
+                    .into(),
                 message: "hierarchical ranking needs a hierarchical posterior request".into(),
             });
         };
@@ -389,7 +464,8 @@ impl ChoiceInferenceSession {
         {
             return Err(ChoiceInferenceRefusal {
                 code: antecedent_core::reason_code!("invalid_argument"),
-                detail: "choice_inference.route_outcome_mismatch".into(),
+                detail: antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH
+                    .into(),
                 message: "hierarchical ranking requires repeated-choice observations".into(),
             });
         }
@@ -461,7 +537,7 @@ impl ChoiceInferenceSession {
     /// then `execute(ctx)`, whose run carries this measured inference unchanged.
     #[deprecated(
         since = "3.1.0",
-        note = "computes the interval outside the causal compiler; use Study::compile_choice_interval(&session, request, artifact_id)?.execute(ctx), which seals, replays and measures the same result and returns this measured inference in MeasuredIntervalRun::measured"
+        note = "use Study::compile_choice_interval(&session, request, artifact_id)?.execute(ctx), which seals, replays and measures the same result and returns this measured inference in MeasuredIntervalRun::measured"
     )]
     pub fn measured_interval(
         &self,
@@ -469,20 +545,30 @@ impl ChoiceInferenceSession {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<antecedent_io::measured_inference::MeasuredInference, ChoiceInferenceRefusal> {
-        self.measure_result_interval(request, artifact_id, ctx)
+        let compiled = crate::analysis::execute::Study::compile_choice_interval(
+            self,
+            request.clone(),
+            artifact_id,
+        )
+        .map_err(|error| artifact_refusal(&error.to_string(), None))?;
+        compiled.execute(ctx).map(|run| run.measured)
     }
 
     /// The interval of one result: the result sealed under `artifact_id`, replayed and bound
-    /// by the native measured consumer. The deprecated direct entry and the compiled
-    /// `ChoiceResultInterval` family both run it.
+    /// by the native measured consumer for the compiled `ChoiceResultInterval` family.
     pub(crate) fn measure_result_interval(
         &self,
         request: &ChoiceRequest,
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<antecedent_io::measured_inference::MeasuredInference, ChoiceInferenceRefusal> {
-        let bytes = self.export_result(request, artifact_id, ctx)?;
-        ChoiceInferenceResultArtifact::measure_interval(&bytes, ctx).map_err(|error| match error {
+        ChoiceInferenceResultArtifact::measure_live_interval(
+            &self.contract,
+            request,
+            artifact_id,
+            ctx,
+        )
+        .map_err(|error| match error {
             antecedent_io::IoError::Refused { code, message } => {
                 let (detail, text) = message
                     .split_once(": ")
@@ -502,6 +588,15 @@ impl ChoiceInferenceSession {
     /// # Errors
     /// A refused request or a result that does not seal.
     pub fn export_result(
+        &self,
+        request: &ChoiceRequest,
+        artifact_id: &str,
+        ctx: &ExecutionContext,
+    ) -> Result<Vec<u8>, ChoiceInferenceRefusal> {
+        self.publish_result(request, ctx, || self.seal_live_result(request, artifact_id, ctx))
+    }
+
+    fn seal_live_result(
         &self,
         request: &ChoiceRequest,
         artifact_id: &str,
