@@ -1566,7 +1566,8 @@
         "flagged: antecedent-estimate::joint_cell_factorized::factorized_propensities_and_means_match_the_enumerated_law: current scientific execution link owed",
         "flagged: antecedent-estimate::joint_cell_factorized::the_factorized_product_reproduces_the_empirical_joint_frequencies: current scientific execution link owed",
         "flagged: antecedent-estimate::joint_cell_factorized::the_two_by_two_interaction_recovers_the_known_value: current scientific execution link owed",
-        "flagged: antecedent::suite_03::cost_expansion_cells::factorized_joint_cell_cost_follows_folds_orderings_and_route: current scientific execution link owed"
+        "flagged: antecedent::suite_03::cost_expansion_cells::factorized_joint_cell_cost_follows_folds_orderings_and_route: current scientific execution link owed",
+        "flagged: antecedent::suite_04::derived_treatment::a_declared_joint_cell_is_estimated_on_a_known_law: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1689,7 +1690,7 @@
       "id": "counterfactual.temporal_fixed_population",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-counterfactual::suite_01::temporal_cross_world::temporal_shared_scm_matches_hand_abduction_and_replay: current scientific execution link owed"
+        "flagged: antecedent::suite_07::scientific_artifact_facades::paired_counterfactuals_replay_the_same_exogenous_noise: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1866,7 +1867,7 @@
       "id": "estimate.dose_grid_functional",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::dose_grid_functional::level_recovers_closed_form_exactly_without_noise: current scientific execution link owed"
+        "flagged: antecedent::suite_07::scientific_artifact_facades::plain_local_quadratic_reproduces_its_known_level: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1986,7 +1987,7 @@
       "id": "estimate.vector_treatment",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::vector_treatment::vector_coefficients_and_full_covariance_match_hand_algebra: current scientific execution link owed"
+        "flagged: antecedent::suite_07::scientific_artifact_facades::joint_vector_matches_hand_solved_ols: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -1994,9 +1995,9 @@
       "id": "estimate.categorical_treatment",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::categorical_treatment::categorical_dummy_regression_covariance_matches_group_mean_algebra: current scientific execution link owed"
+        "no independent check: no truth or parity fixture"
       ],
-      "candidate": true
+      "candidate": false
     },
     {
       "id": "estimate.compact_runtime_export",
@@ -2010,7 +2011,7 @@
       "id": "estimate.nonlinear_mediation",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::nonlinear_mediation::mediation_exact_scm_recovers_closed_form_effects: current scientific execution link owed"
+        "flagged: antecedent::suite_07::scientific_artifact_facades::natural_effects_match_the_polynomial_structural_equations: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2018,7 +2019,7 @@
       "id": "estimate.latent_class_effects",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::latent_class_effects::latent_recovers_hand_derived_two_class_fixed_point: current scientific execution link owed"
+        "flagged: antecedent::suite_07::scientific_artifact_facades::latent_effects_match_the_separated_two_class_truth: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -2363,7 +2364,7 @@
       "id": "estimate.dose_grid_posterior",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-estimate::dose_grid_functional_bayesian_reference::known_variance_exact_moments_equal_the_multiprecision_conjugate_posterior: current scientific execution link owed"
+        "flagged: antecedent::suite_01::bayesian_randomized_routes::the_bayesian_dose_grid_route_replays_to_the_conjugate_reference_through_a_fresh_consumer: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4602,6 +4603,326 @@
       "candidate": true
     },
     {
+      "id": "decision_evidence.excursion",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::decision_evidence_workflow::joint_excursion_matches_independent_rational_oracle: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.static_regime",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::decision_evidence_workflow::observational_whole_regime_reuses_gformula_and_keeps_missing_joint_uncertainty: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.static_regime_bootstrap",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::decision_evidence_workflow::static_regime_bootstrap_refits_outcomes_with_the_same_subject_weights: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.matched_pairs",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::decision_evidence_workflow::compiled_matched_pair_covariance_matches_rational_oracle: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.switchback",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::decision_evidence_workflow::switchback_uses_independent_sequences_and_preserves_period_identity: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.cluster",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::decision_evidence_workflow::compiled_cluster_matches_existing_estimator_and_retains_source: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.adaptive_regime",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::decision_evidence_workflow::adaptive_regime_compiler_keeps_history_joint_covariance_and_target: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.excursion_panel_bridge",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_01::joint_panel_workflow::compiled_excursion_bridge_preserves_source_and_current_authority: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "decision_evidence.joint_excursion_panel_bridge",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: decision_evidence.joint_excursion_panel_bridge.truth.1: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "transport.mixed_source_point",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::mixed_source_lifecycle::estimate_runs_the_retained_plan_after_builder_disposal: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.discovered_static_estimate",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::discovered_transport_facade::an_identified_pag_class_is_estimated_and_covers_the_enumerated_truth: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.discovered_temporal_estimate",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::discovered_transport_facade::a_lagged_class_is_estimated_at_the_declared_horizon_against_the_stationary_truth: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.grid_exact",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_08::transport_grid_missing_evidence::the_coordinate_without_a_value_is_kept_at_its_requested_position: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.grid_empirical",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::transport_grid::tests::deferred_statistical_grid_fits_only_on_execution_and_honors_caller_cache_pool: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "measurement.continuous_regression_calibration",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::continuous_measurement_facade::logistic_calibration_and_linear_simex_recover_the_slope: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "measurement.continuous_simex",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::continuous_measurement_facade::logistic_calibration_and_linear_simex_recover_the_slope: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "measurement.continuous_outcome_error",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::continuous_measurement_facade::identity_link_outcome_error_returns_the_hand_calculated_slope: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "discovery.pooled_imputation_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::composition_chain::the_chain_recovers_the_closed_form_population_effect_and_names_every_stage: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "measurement.measured_exposure_structure_effect",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::composition_chain::the_chain_recovers_the_closed_form_population_effect_and_names_every_stage: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "choice_inference.operating_characteristics",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_interval_families::live_operating_characteristics_match_the_two_look_binomial_paths: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "choice_inference.pooled_study_ranking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_interval_families::live_pooled_study_ranking_matches_the_one_choice_beta_update: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "choice_inference.hierarchical_study_ranking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_interval_families::live_hierarchical_study_has_zero_value_when_new_data_cannot_change_the_action: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "evidence_ledger.equal_study_gaussian",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::evidence_ledger_facade::equal_study_gaussian_point_uses_study_dispersion_and_ignores_variance_weights: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.chain_decision",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::propagation_chain_decision_tests::predictive_chain_decision_compiles_and_scores_nonlinear_actions: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.chain_robust_decision",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::propagation_chain_robust_decision::robust_multi_action_dominance_compiles_and_replays: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "design.contract_bound_ranking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::experiment_planning::planned_sample_sizes_feed_bound_design_ranking: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "design.repair_bound_ranking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_12::study_ranking_verified_unlocks::only_the_study_the_repair_search_verified_is_ranked_and_its_unlocks_are_derived: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "design.objective_ranking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_design_planning::compiled_design_ranking_equals_the_direct_ranker_and_scores_the_identified_mass_gain: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "design.structure_identification",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_design_planning::compiled_structure_identification_equals_the_id_algorithm_on_each_structure: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.statistical_plugin",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::statistical::statistical_lifecycle_publishes_pointwise_bootstrap: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.statistical_learned_categorical",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::transport_statistical_calibration::learned_categorical_transport_recovers_the_saturated_logistic_probability: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.statistical_empirical_support_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::statistical::bayesian_transport_providers_match_independent_dirichlet_moments: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.statistical_state_space_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::statistical::bayesian_transport_providers_match_independent_dirichlet_moments: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.fixed_graph.outcome_kernel",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::exact::sensitivity_tests::shared_outcome_kernel_matches_the_finite_contamination_extrema: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.fixed_graph.treatment_level_kernel",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::exact::sensitivity_tests::treatment_level_kernel_keeps_the_control_arm_fixed: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.fixed_graph.root_mechanism",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::exact::sensitivity_tests::root_mechanism_changes_only_the_target_marginal: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.fixed_graph.conditional_mechanism",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::exact::sensitivity_tests::conditional_mechanism_perturbs_the_nonroot_factor_by_parent_stratum: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "discovery.sample_split_analysis_effect_hc3",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_07::sample_split_analysis_facade::the_analysis_part_is_estimated_under_its_own_weights_with_its_effective_size: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "discovery.sample_split_analysis_effect_hc1",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_07::sample_split_analysis_facade::the_analysis_part_is_estimated_under_its_own_weights_with_its_effective_size: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "discovery.sample_split_analysis_effect_cluster",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_07::sample_split_analysis_facade::clustered_split_uses_grouped_scores_under_either_public_request: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
       "id": "raw_native.difference_in_differences",
       "status": "not_supported",
       "missing_evidence": [
@@ -6605,14 +6926,19 @@
     "capability:categorical_treatment.compiled_candidate": "flagged",
     "capability:choice_inference.hierarchical_posterior": "owed",
     "capability:choice_inference.hierarchical_stopping": "owed",
+    "capability:choice_inference.hierarchical_study_ranking": "owed",
     "capability:choice_inference.interval_candidates": "flagged",
+    "capability:choice_inference.operating_characteristics": "owed",
     "capability:choice_inference.pooled_posterior": "owed",
     "capability:choice_inference.pooled_stopping": "owed",
+    "capability:choice_inference.pooled_study_ranking": "owed",
     "capability:cohort_decision.declared_shift": "owed",
     "capability:cohort_decision.interval": "flagged",
     "capability:cohort_decision.mean_contrast": "owed",
     "capability:composition.boundary": "owed",
     "capability:composition.bundle": "owed",
+    "capability:composition.chain_decision": "owed",
+    "capability:composition.chain_robust_decision": "owed",
     "capability:composition.language_parity": "owed",
     "capability:composition.multi_source": "owed",
     "capability:composition.native_authority": "owed",
@@ -6663,6 +6989,15 @@
     "capability:decision.structural_robustness": "owed",
     "capability:decision.transported_decision_artifact": "owed",
     "capability:decision.transported_source": "owed",
+    "capability:decision_evidence.adaptive_regime": "owed",
+    "capability:decision_evidence.cluster": "owed",
+    "capability:decision_evidence.excursion": "owed",
+    "capability:decision_evidence.excursion_panel_bridge": "owed",
+    "capability:decision_evidence.joint_excursion_panel_bridge": "owed",
+    "capability:decision_evidence.matched_pairs": "owed",
+    "capability:decision_evidence.static_regime": "owed",
+    "capability:decision_evidence.static_regime_bootstrap": "owed",
+    "capability:decision_evidence.switchback": "owed",
     "capability:decision_reliability.derived_numerical_interval": "owed",
     "capability:decision_reliability.optimality_confidence_set": "owed",
     "capability:decision_reliability.producer_carrier": "owed",
@@ -6673,6 +7008,7 @@
     "capability:decision_reliability.selection_corrected_interval": "owed",
     "capability:design.adaptive_policy_search": "owed",
     "capability:design.conditional_study_ranking": "owed",
+    "capability:design.contract_bound_ranking": "owed",
     "capability:design.evidence_obligations": "owed",
     "capability:design.evidence_plan": "owed",
     "capability:design.evsi": "owed",
@@ -6681,16 +7017,23 @@
     "capability:design.fallback_evidence_needs": "owed",
     "capability:design.identification_repair": "owed",
     "capability:design.integrated_schedule_decision": "owed",
+    "capability:design.objective_ranking": "owed",
     "capability:design.prior_signal_planning": "owed",
     "capability:design.proposal_arrival": "owed",
     "capability:design.proposal_receipt": "owed",
     "capability:design.ranking_artifact": "owed",
+    "capability:design.repair_bound_ranking": "owed",
     "capability:design.repair_search_receipt": "owed",
+    "capability:design.structure_identification": "owed",
     "capability:design.study_candidate": "owed",
     "capability:design.study_planning": "owed",
     "capability:discovery.learned_rpcmci_replay": "owed",
     "capability:discovery.per_population": "owed",
+    "capability:discovery.pooled_imputation_posterior": "owed",
     "capability:discovery.sample_split_analysis": "owed",
+    "capability:discovery.sample_split_analysis_effect_cluster": "owed",
+    "capability:discovery.sample_split_analysis_effect_hc1": "owed",
+    "capability:discovery.sample_split_analysis_effect_hc3": "owed",
     "capability:discovery.sample_split_effect": "flagged",
     "capability:discovery.sample_split_parent_set_effect": "flagged",
     "capability:discovery.selective_reuse": "owed",
@@ -6743,6 +7086,7 @@
     "capability:estimate.vector_treatment.bayesian": "owed",
     "capability:estimate.weighted_target_effect": "flagged",
     "capability:evidence_ledger.dependence_range": "owed",
+    "capability:evidence_ledger.equal_study_gaussian": "owed",
     "capability:evidence_ledger.evidence_reuse": "owed",
     "capability:evidence_ledger.hierarchical_borrowing": "owed",
     "capability:evidence_ledger.overlap_accounting": "owed",
@@ -6799,10 +7143,14 @@
     "capability:joint_response.interval_readings": "flagged",
     "capability:measurement.binary_misclassification": "flagged",
     "capability:measurement.classical_continuous_error": "flagged",
+    "capability:measurement.continuous_outcome_error": "owed",
+    "capability:measurement.continuous_regression_calibration": "owed",
+    "capability:measurement.continuous_simex": "owed",
     "capability:measurement.detection_dependent_prevalence": "flagged",
     "capability:measurement.exposure_misclassification": "flagged",
     "capability:measurement.external_latent_posterior": "flagged",
     "capability:measurement.measured_exposure_effect": "owed",
+    "capability:measurement.measured_exposure_structure_effect": "owed",
     "capability:measurement.model_contract": "flagged",
     "capability:measurement.probabilistic_categorical": "flagged",
     "capability:measurement.repeat_codings_latent_class": "flagged",
@@ -6871,6 +7219,10 @@
     "capability:scientific_bridge.distribution_bridges": "owed",
     "capability:scientific_bridge.interval": "flagged",
     "capability:scientific_bridge.typed_bridges": "owed",
+    "capability:sensitivity.fixed_graph.conditional_mechanism": "owed",
+    "capability:sensitivity.fixed_graph.outcome_kernel": "owed",
+    "capability:sensitivity.fixed_graph.root_mechanism": "owed",
+    "capability:sensitivity.fixed_graph.treatment_level_kernel": "owed",
     "capability:sensitivity.joint_mechanism": "owed",
     "capability:sensitivity.joint_uncertainty": "flagged",
     "capability:sensitivity.longitudinal_joint": "owed",
@@ -6906,11 +7258,15 @@
     "capability:transport.covariate_shift_cohort_effect": "owed",
     "capability:transport.cpdag_class_envelope": "flagged",
     "capability:transport.cpdag_completion": "owed",
+    "capability:transport.discovered_static_estimate": "owed",
+    "capability:transport.discovered_temporal_estimate": "owed",
     "capability:transport.discovered_trial_compatible_estimate": "owed",
     "capability:transport.discovered_trial_confidence_set": "owed",
     "capability:transport.exact_law": "owed",
     "capability:transport.finite_scenario_envelope": "owed",
     "capability:transport.fitted_linear_gaussian_mechanism": "flagged",
+    "capability:transport.grid_empirical": "owed",
+    "capability:transport.grid_exact": "owed",
     "capability:transport.handoff_artifact": "owed",
     "capability:transport.joint_bayesian": "flagged",
     "capability:transport.joint_transport_decision": "flagged",
@@ -6922,6 +7278,7 @@
     "capability:transport.learned_trial_aipw.bootstrap": "owed",
     "capability:transport.learned_trial_aipw.point": "owed",
     "capability:transport.measurement_model": "owed",
+    "capability:transport.mixed_source_point": "owed",
     "capability:transport.multi_source_limited_experiment": "flagged",
     "capability:transport.multi_source_limited_experiment.bayesian": "owed",
     "capability:transport.mz_empirical": "owed",
@@ -6937,6 +7294,10 @@
     "capability:transport.smoothed_dose_caller_learners": "owed",
     "capability:transport.smoothed_dose_response": "flagged",
     "capability:transport.smoothed_dose_response.bayesian": "owed",
+    "capability:transport.statistical_empirical_support_posterior": "owed",
+    "capability:transport.statistical_learned_categorical": "owed",
+    "capability:transport.statistical_plugin": "owed",
+    "capability:transport.statistical_state_space_posterior": "owed",
     "capability:transport.surrogate_bridge_premise": "owed",
     "capability:transport.synthesis_borrowing": "owed",
     "capability:transport.synthesis_pooling": "owed",
@@ -10374,6 +10735,9 @@
     "capability:design.integrated_schedule_decision": {
       "cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_all_tied_optima_coverage.v2_validation_not_applicable": "owed",
       "cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_unique_optima_coverage.v2_validation_not_applicable": "owed"
+    },
+    "capability:discovery.sample_split_analysis_effect_hc3": {
+      "cov.sample_split_weighted_effect.cpdag.frequentist.student_t_sandwich_effective_n.l95.weighted_split_effect_interval_calibrated.v2_validation_not_applicable.discovery_fraction_0_75_conflict_resolution_treatment_invariant_variance_hc3": "owed"
     },
     "capability:discovery.sample_split_effect": {
       "cov.average_effect.cpdag.frequentist.analytic_se.l95.sample_split_discovered_effect_nominal_95_coverage.v2_validation_not_applicable": "owed",
