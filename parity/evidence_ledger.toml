@@ -11005,18 +11005,18 @@ provider_trust = "native_numerics_over_declared_procedure_no_external_provider"
 exact_request_verification = "not_applicable_no_external_provider"
 
 [[cell]]
-id = "cohort_decision.mean_contrast"
+id = "cohort_decision.interval"
 route = "antecedent.python.cohort_decision.CohortDecisionSource.interval"
-algorithm_provenance = ["provenance/cohort_decision.mean_contrast.toml"]
+algorithm_provenance = ["provenance/cohort_decision.interval.toml"]
 parity_registry = "parity/capability_records.toml"
-positive_fixture = "cohort_decision.mean_contrast.dr_learner_hand_cohort_mean.positive"
+positive_fixture = "cohort_decision.interval.compiled_python_twin.positive"
 oracle_kind = "closed_form"
-oracle_inputs = "tau(z) = 2 + 0.5 z; cohort z = (-1, 0.5, 1) with weights (0.2, 0.3, 0.5); affine utilities 4x - 1.5 and 10x - 25; covariance [[0.04, -0.01], [-0.01, 0.09]] for the diagnostic."
-expected_values = "Weighted cohort mean 2.225; expected utilities 7.4 and -2.75; variance of the mean 0.049225; every law-valued or interval request refused with its typed code and detail."
-tolerance = "absolute 1e-12 for hand-calculated values on exact inputs; 1e-8 where a fitted producer supplies the coefficients; exact code and detail match for refusals"
-calibration = "exact_or_point_only_no_interval"
-artifact_consumer_fixture = "cohort_decision.mean_contrast.fresh_replay.artifact"
-provider_trust = "native_when_built_from_a_verified_analysis_result_declared_model_is_attested_never_native"
+oracle_inputs = "Native linear model y = 2 + x + t(1 + 0.5x) plus paired opposite residuals, evaluated on an equally weighted 80-row cohort of the fitted population."
+expected_values = "Both Python interval entry points agree at levels 0.90 and 0.95. The reported point equals the mean of 1 + 0.5x over the declared cohort and lies at the center of the returned interval."
+tolerance = "Absolute 1e-9 for the cohort mean and 1e-12 for the symmetry of its interval, and identical direct and compiled outputs."
+calibration = "historical_declared_coverage_coordinates; cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_randomized_p3_l90.v2_validation_not_applicable; cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_randomized_p3_l95.v2_validation_not_applicable; cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_confounded_p4_l90.v2_validation_not_applicable; cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_confounded_p4_l95.v2_validation_not_applicable; cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l90.cohort_linear_effect_confounded_p5_l90.v2_validation_not_applicable; cov.cohort_mean_conditional_effect.not_applicable.frequentist.student_t_hc3_sandwich.l95.cohort_linear_effect_confounded_p5_l95.v2_validation_not_applicable"
+artifact_consumer_fixture = "cohort_decision.interval.tampered_model.artifact"
+provider_trust = "native_fit_reproduced_from_its_bound_rows_and_cohort"
 exact_request_verification = "not_applicable_no_external_provider"
 
 [[cell]]
