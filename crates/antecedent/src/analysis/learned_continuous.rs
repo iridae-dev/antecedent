@@ -395,9 +395,10 @@ fn bootstrap_interval_slot(
     replicates: usize,
 ) -> antecedent_io_core::contract_section::CalibrationSlotWire {
     if reported {
-        antecedent_io_core::calibration::calibration_slot(&bootstrap_interval_basis(
-            level, row_count, replicates,
-        ))
+        antecedent_io_core::calibration::capability_interval_slot(
+            "transport.learned_continuous_trial",
+            &bootstrap_interval_basis(level, row_count, replicates),
+        )
     } else {
         antecedent_io_core::contract_section::CalibrationSlotWire::not_measured(
             antecedent_io_core::calibration::NO_INTERVAL_REPORTED,

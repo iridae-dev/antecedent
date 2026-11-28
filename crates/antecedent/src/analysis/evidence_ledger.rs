@@ -1165,7 +1165,8 @@ impl EvidenceLedgerSession {
                     basis.estimator =
                         format!("{}+study_count_not_measured", basis.estimator).into();
                 }
-                antecedent_io::measured_inference::build_report(
+                antecedent_io::measured_inference::build_report_for(
+                    Some("evidence_ledger.pooled_interval"),
                     "evidence_ledger_pooled",
                     result.to_hex().as_bytes(),
                     &result.to_hex(),
@@ -1179,7 +1180,10 @@ impl EvidenceLedgerSession {
                     }],
                 )
             })
-            .reduce(Result::or)
+            .reduce(|legacy, exact| match &exact {
+                Ok(report) if report.scalars[0].calibration.record_id.is_some() => exact,
+                _ => legacy.or(exact),
+            })
             .unwrap_or_else(|| unreachable!("two bases were supplied"))
             .map_err(|error| {
                 EvidenceLedgerRefusal::new(

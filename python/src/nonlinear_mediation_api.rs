@@ -178,7 +178,12 @@ fn consume_nonlinear_mediation_artifact(
     detach_catch(py, move || {
         match NonlinearMediation::consume_with(artifact, expected.as_ref(), data.as_ref(), &ctx) {
             Ok(done) => {
-                let report = serde_json::to_string(done.report())
+                let mut report = serde_json::to_value(done.report())
+                    .map_err(|e| crate::serialization_err(e.to_string()))?;
+                report["current_interval_calibration"] =
+                    serde_json::to_value(done.artifact().current_interval_calibration())
+                        .map_err(|e| crate::serialization_err(e.to_string()))?;
+                let report = serde_json::to_string(&report)
                     .map_err(|e| crate::serialization_err(e.to_string()))?;
                 Ok((Some(report), None))
             }

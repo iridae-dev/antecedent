@@ -526,9 +526,10 @@ fn smoothed_dose_interval_slot<T>(
     replicates: usize,
 ) -> antecedent_io_core::contract_section::CalibrationSlotWire {
     if intervals.iter().all(Option::is_some) && !intervals.is_empty() {
-        antecedent_io_core::calibration::calibration_slot(&smoothed_dose_interval_basis(
-            level, row_count, replicates,
-        ))
+        antecedent_io_core::calibration::capability_interval_slot(
+            "transport.smoothed_dose_response",
+            &smoothed_dose_interval_basis(level, row_count, replicates),
+        )
     } else {
         antecedent_io_core::contract_section::CalibrationSlotWire::not_measured(
             antecedent_io_core::calibration::NO_INTERVAL_REPORTED,

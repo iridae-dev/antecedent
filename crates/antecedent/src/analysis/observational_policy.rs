@@ -34,7 +34,7 @@ use antecedent_estimate::observational_policy::{
 };
 use antecedent_graph::{DSeparationWorkspace, Dag, DenseNodeId};
 use antecedent_io::calibration::{
-    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, calibration_slot,
+    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
 };
 use antecedent_io::contract_section::CalibrationSlotWire;
 use serde::{Deserialize, Serialize};
@@ -909,7 +909,7 @@ impl CompiledObservationalPolicy {
                 unidentified_mass: 0.0,
             },
         };
-        let slot = calibration_slot(&basis);
+        let slot = capability_interval_slot("estimate.observational_policy_value", &basis);
         let interval = HeldOutPolicyValueInterval {
             lower: report.value - Z * report.se,
             upper: report.value + Z * report.se,
@@ -1025,7 +1025,7 @@ impl CompiledObservationalPolicy {
                 unidentified_mass: 0.0,
             },
         };
-        let slot = calibration_slot(&basis);
+        let slot = capability_interval_slot("estimate.observational_policy_value", &basis);
         let interval = CrossFittedPolicyValueInterval {
             lower: report.value - Z * report.se,
             upper: report.value + Z * report.se,
@@ -1153,7 +1153,8 @@ impl CompiledObservationalPolicy {
         candidate.basis.key.functional =
             format!("{}.{schedule}.replicates_{replicates}", candidate.basis.key.functional);
         candidate.basis.scope.replicates_ok = Some(replicates as u32);
-        candidate.slot = calibration_slot(&candidate.basis);
+        candidate.slot =
+            capability_interval_slot("estimate.observational_policy_value", &candidate.basis);
         candidate.interval = CrossFittedPolicyValueInterval {
             lower,
             upper,

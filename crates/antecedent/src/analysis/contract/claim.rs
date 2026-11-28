@@ -193,8 +193,16 @@ impl StudyResult {
             || super::calibration::fitted_q_design(self, contract).is_some()
             || super::calibration::longitudinal_schedule_design(self, contract).is_some()
         {
-            antecedent_io::calibration::calibration_slots(
-                &self.calibration_bases_with(contract, reasoning.identification.as_ref()),
+            let bases = self.calibration_bases_with(contract, reasoning.identification.as_ref());
+            self.unit().map_or_else(
+                || antecedent_io::calibration::calibration_slots(&bases),
+                |unit| {
+                    antecedent_io::calibration::calibration_slots_for(
+                        unit.kind(),
+                        &unit.record_id(),
+                        &bases,
+                    )
+                },
             )
         } else {
             // These non-effect result families report no calibrated scalar

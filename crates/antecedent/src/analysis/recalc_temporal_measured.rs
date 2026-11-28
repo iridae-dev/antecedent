@@ -6,7 +6,7 @@ use antecedent_core::{ExecutionContext, RngFactory, reason_code};
 use antecedent_estimate::temporal_dependent_interval::{DependentIntervalConfig, IntervalMethod};
 use antecedent_io::IoError;
 use antecedent_io::measured_inference::{
-    MeasuredExpectation, MeasuredInferenceReport, ScalarExecution, build_report, decode,
+    MeasuredExpectation, MeasuredInferenceReport, ScalarExecution, build_report_for, decode,
     encode_report,
 };
 use antecedent_io::temporal_interval_artifact::{IntervalConfigWire, IntervalResultWire};
@@ -150,6 +150,8 @@ fn reports_match(
         || !stored.calibration.secondary.is_empty()
         || antecedent_io::to_cbor(&stored.calibration.basis)?
             != antecedent_io::to_cbor(&live.calibration.basis)?
+        || (stored.calibration != live.calibration
+            && !antecedent_io::calibration::historical_slot_matches(&stored.calibration))
     {
         return Ok(false);
     }
@@ -222,7 +224,8 @@ impl CheckedMeasuredTemporal {
             "producing_seed":source.seed,"bootstrap_seed":config.seed,"config":bundle.config,
             "units":result.units,"histories_per_unit":16,"reported_scalar":name
         });
-        let report = build_report(
+        let report = build_report_for(
+            Some("recalculation.temporal"),
             "checked_temporal",
             &bytes,
             &source.premises_digest,
@@ -453,7 +456,7 @@ mod tests {
         let mut archived_report = historical.report().clone();
         archived_report.calibration = "measured_below_nominal".into();
         archived_report.scalars[0].calibration.status = "measured_below_nominal".into();
-        assert!(reports_match(&archived_report, live.report()).unwrap());
+        assert!(!reports_match(&archived_report, live.report()).unwrap());
         archived_report.scalars[0].upper += 1.0;
         assert!(!reports_match(&archived_report, live.report()).unwrap());
     }

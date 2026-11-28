@@ -31,7 +31,7 @@ use antecedent_data::TabularData;
 use antecedent_estimate::{EstimationError, MultiLevelAipw, MultiLevelEstimate};
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use antecedent_io::calibration::{
-    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, calibration_slot,
+    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
 };
 use antecedent_io_core::contract_section::CalibrationSlotWire;
 use serde::{Deserialize, Serialize};
@@ -376,7 +376,10 @@ fn publish_interval(
     n_obs: u64,
 ) -> (Option<MultiLevelIntervalWire>, &'static str, Option<String>) {
     let levels = spec.levels.as_ref().map_or(0, Vec::len);
-    let slot = calibration_slot(&multi_level_interval_basis(spec.target, levels, folds, n_obs));
+    let slot = capability_interval_slot(
+        "estimate.generalized_propensity_aipw",
+        &multi_level_interval_basis(spec.target, levels, folds, n_obs),
+    );
     let interval = multi_level_normal_interval(estimate.effect.ate, estimate.effect.se_analytic());
     published_interval(slot, interval)
 }
@@ -505,7 +508,7 @@ mod standing_tests {
             assert_eq!(basis.scope.row_count, 3000);
             // The route sets no status itself: its slot is what a consumer re-derives from
             // the basis it carries, and is calibrated only with a record.
-            let slot = calibration_slot(&basis);
+            let slot = antecedent_io::calibration::calibration_slot(&basis);
             assert_eq!(slot.basis.as_ref(), Some(&basis));
             let again = rederive_calibration(&slot);
             assert_eq!(again.status, slot.status);

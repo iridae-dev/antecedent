@@ -92,6 +92,7 @@ DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
     # added, removed, re-keyed, re-ranged or with a changed verdict still does.
     "crates/antecedent-io-core/data/coverage_records.json": (
         "attesting_record_ids",
+        "publication_owners",
         "records[].calibration_sha",
         "records[].observed",
         "records[].mcse",

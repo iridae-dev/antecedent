@@ -599,7 +599,8 @@ fn result_wire(
                 effect: effect.to_owned(),
                 lower,
                 upper,
-                calibration: antecedent_io_core::calibration::calibration_slot(
+                calibration: antecedent_io_core::calibration::capability_interval_slot(
+                    "estimate.nonlinear_mediation",
                     &antecedent_io_core::calibration::CalibrationBasisWire::from(
                         &estimate.calibration_basis(effect),
                     ),
@@ -840,10 +841,30 @@ impl NonlinearMediationArtifact {
         Ok(Self { meta, request: request.clone(), estimate })
     }
 
-    /// The metadata section, which is also the self-describing report.
+    /// The retained metadata section and the report published when sealed.
     #[must_use]
     pub fn meta(&self) -> &NonlinearMediationMeta {
         &self.meta
+    }
+
+    /// Current slots for the artifact's independently reproduced intervals, in report order.
+    #[must_use]
+    pub fn current_interval_calibration(
+        &self,
+    ) -> Vec<antecedent_io_core::contract_section::CalibrationSlotWire> {
+        self.meta
+            .result
+            .intervals
+            .iter()
+            .map(|interval| {
+                antecedent_io_core::calibration::capability_interval_slot(
+                    "estimate.nonlinear_mediation",
+                    &antecedent_io_core::calibration::CalibrationBasisWire::from(
+                        &self.estimate.calibration_basis(&interval.effect),
+                    ),
+                )
+            })
+            .collect()
     }
 
     /// The request the estimate was computed on.
@@ -993,7 +1014,29 @@ impl NonlinearMediationArtifact {
             return Err(NonlinearMediationArtifactError::IdentityMismatch { field });
         }
         let estimate = estimate_of(&request, ctx)?;
-        let rebuilt = build_meta(&request, &estimate)?;
+        let mut rebuilt = build_meta(&request, &estimate)?;
+        if rebuilt.result.intervals.len() != meta.result.intervals.len() {
+            return Err(NonlinearMediationArtifactError::ResultMismatch("intervals"));
+        }
+        for (live, stored) in rebuilt.result.intervals.iter_mut().zip(&meta.result.intervals) {
+            if live.calibration.basis != stored.calibration.basis
+                || (stored.calibration != live.calibration
+                    && !antecedent_io_core::calibration::historical_slot_matches(
+                        &stored.calibration,
+                    ))
+            {
+                return Err(NonlinearMediationArtifactError::ResultMismatch(
+                    "interval calibration",
+                ));
+            }
+            live.calibration.clone_from(&stored.calibration);
+        }
+        let identity = &mut rebuilt.identity;
+        identity.result_id = digest("nonlinear_mediation_v1.result", &rebuilt.result)?;
+        identity.digest = digest(
+            "nonlinear_mediation_v1.identity",
+            &(&identity.premises_id, &identity.config_id, &identity.data_id, &identity.result_id),
+        )?;
         if let Some(field) = identity_diff(&meta.identity, &rebuilt.identity) {
             return Err(if field == "result" {
                 NonlinearMediationArtifactError::ResultMismatch("estimate")

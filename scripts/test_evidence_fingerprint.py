@@ -512,6 +512,7 @@ class CycleGuardTests(_InputCase):
         self.coverage = {
             "records": [{"id": "cov.a", "observed": "0.95", "mcse": "0.01", "calibration_sha": "a" * 40}],
             "attesting_record_ids": ["cov.a"],
+            "publication_owners": {"graphless:a": ["cov.a"]},
         }
         self.support = {
             "na_rules": [],
@@ -548,6 +549,7 @@ class CycleGuardTests(_InputCase):
     def test_status_only_changes_leave_fingerprints_unchanged(self):
         before = self.closure_fp()
         self.coverage["attesting_record_ids"] = []
+        self.coverage["publication_owners"] = {}
         self.support["supported"][0]["status"] = "supported"
         self.support["supported"][0]["missing_evidence"] = []
         for array in ("graphless", "capabilities", "constructions"):

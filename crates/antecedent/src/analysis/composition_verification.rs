@@ -505,19 +505,15 @@ pub fn registry_record_attests(record: &SemanticDigest) -> bool {
     ATTESTING.contains(record)
 }
 
-/// A declaration with every record that does not name a currently attesting
-/// shipped record replaced by [`CalibrationDeclaration::Required`]: an
-/// uncertainty statement is wanted at the node but nothing backs it. A point
-/// declaration and a requirement are kept as they are.
+/// A declaration without an independently replayed publication unit.
+/// A caller-provided record identity does not establish the node that produced
+/// the interval. Point declarations and requirements keep their meaning.
 #[must_use]
 pub fn registry_resolved_calibration(
     declaration: &CalibrationDeclaration,
 ) -> CalibrationDeclaration {
     match declaration {
-        CalibrationDeclaration::Held { record, .. }
-        | CalibrationDeclaration::Inherited { record, .. }
-            if !registry_record_attests(record) =>
-        {
+        CalibrationDeclaration::Held { .. } | CalibrationDeclaration::Inherited { .. } => {
             CalibrationDeclaration::Required
         }
         other => other.clone(),

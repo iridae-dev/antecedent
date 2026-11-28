@@ -326,6 +326,21 @@ pub fn build_report(
     scope: serde_json::Value,
     executions: Vec<ScalarExecution>,
 ) -> Result<MeasuredInferenceReport, IoError> {
+    build_report_for(None, route, source, premises, data, scope, executions)
+}
+
+/// Build readable metadata after the facade determines the native publisher.
+/// The report carries no authority to execute or authenticate a supplied basis.
+#[doc(hidden)]
+pub fn build_report_for(
+    owner: Option<&str>,
+    route: &str,
+    source: &[u8],
+    premises: &str,
+    data: &str,
+    scope: serde_json::Value,
+    executions: Vec<ScalarExecution>,
+) -> Result<MeasuredInferenceReport, IoError> {
     if executions.is_empty()
         || executions.len() > MAX_SCALARS
         || source.len() > MAX_MEASURED_ARTIFACT_BYTES
@@ -352,7 +367,7 @@ pub fn build_report(
             ));
         }
         let basis = basis_wire(&execution.basis);
-        let slot = slot_for(&basis);
+        let slot = slot_for(owner, &basis);
         scalars.push(MeasuredScalarReport {
             name: execution.name,
             point: execution.point,
@@ -427,12 +442,37 @@ pub(crate) fn with_test_records<R>(
     out
 }
 
-fn slot_for(basis: &CalibrationBasisWire) -> CalibrationSlotWire {
+fn slot_for(owner: Option<&str>, basis: &CalibrationBasisWire) -> CalibrationSlotWire {
     #[cfg(test)]
     if let Some(records) = TEST_RECORDS.with(|cell| cell.borrow().clone()) {
         return crate::calibration::calibration_slot_in(basis, &records);
     }
-    crate::calibration::calibration_slot(basis)
+    owner.map_or_else(
+        || crate::calibration::calibration_slot(basis),
+        |id| crate::calibration::capability_interval_slot(id, basis),
+    )
+}
+
+// Called only after an adapter independently replays this native route.
+fn publication_owner(route: &str) -> Option<&'static str> {
+    Some(match route {
+        "joint_bayesian" => "transport.joint_bayesian",
+        "learned_joint" => "transport.learned_joint",
+        "nested_fisher" => "identify.binary_nested_markov_fisher",
+        "nested_bayesian" => "identify.binary_nested_markov",
+        "sampled_recovery" => "recovery.sampled_observation",
+        "temporal_interval" => "temporal.dependent_interval",
+        "cohort_interval" => "cohort_decision.interval",
+        "count_fitted_interval" => "observation_query.calibrated_probability",
+        "choice_interval" => "choice_inference.interval_candidates",
+        "graph_imputation_interval" => "graph_imputation.compiled_candidate",
+        "mnar_fixed_shift_interval" => "mnar_fixed_shift.compiled_candidate",
+        "categorical_prior_predictive_interval" => "categorical_treatment.compiled_candidate",
+        "sampled_counterfactual_transport" => "counterfactual.transport_sampled_interval",
+        "split_effect" => "discovery.sample_split_effect",
+        "split_parent_set_effect" => "discovery.sample_split_parent_set_effect",
+        _ => return None,
+    })
 }
 
 /// Crate-owned adapters derive these inputs from actual successful fit/replay.
@@ -445,7 +485,19 @@ pub(crate) fn authorize(
     scope: serde_json::Value,
     executions: Vec<ScalarExecution>,
 ) -> Result<MeasuredInference, IoError> {
-    let report = build_report(route, &source, premises, data, scope, executions)?;
+    authorize_for(publication_owner(route), route, source, premises, data, scope, executions)
+}
+
+pub(crate) fn authorize_for(
+    owner: Option<&str>,
+    route: &str,
+    source: Vec<u8>,
+    premises: &str,
+    data: &str,
+    scope: serde_json::Value,
+    executions: Vec<ScalarExecution>,
+) -> Result<MeasuredInference, IoError> {
+    let report = build_report_for(owner, route, &source, premises, data, scope, executions)?;
     let bytes = encode_report(&source, &report)?;
     Ok(MeasuredInference { report, source: Arc::from(source), bytes: Arc::from(bytes) })
 }
@@ -501,7 +553,30 @@ pub(crate) fn compare_replay(
     wire: &MeasuredEnvelopeWire,
     measured: &MeasuredInference,
 ) -> Result<(), IoError> {
-    if crate::to_cbor(&wire.report)? != crate::to_cbor(measured.report())?
+    let actual = &wire.report;
+    let expected = measured.report();
+    let mut historical = actual.clone();
+    let same_slot = |stored: &mut MeasuredScalarReport, live: &MeasuredScalarReport| {
+        if stored.calibration.basis != live.calibration.basis
+            || (stored.calibration != live.calibration
+                && !crate::calibration::historical_slot_matches(&stored.calibration))
+        {
+            return false;
+        }
+        stored.calibration.clone_from(&live.calibration);
+        true
+    };
+    let calibration_matches = actual.calibration == aggregate_status(&actual.scalars)
+        && historical.scalars.len() == expected.scalars.len()
+        && historical
+            .scalars
+            .iter_mut()
+            .zip(&expected.scalars)
+            .all(|(stored, live)| same_slot(stored, live));
+    historical.calibration.clone_from(&expected.calibration);
+    historical.identity.seal.clone_from(&expected.identity.seal);
+    if !calibration_matches
+        || crate::to_cbor(&historical)? != crate::to_cbor(expected)?
         || wire.source != measured.source_artifact()
     {
         return Err(refusal(

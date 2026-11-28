@@ -539201,6 +539201,7 @@
   ],
   "functional_identity_aliases": [],
   "attesting_record_ids": [],
+  "publication_owners": {},
   "interval_method_reasons": [
     {
       "method": "AnalyticSe",

@@ -28,7 +28,7 @@ use std::sync::Arc;
 
 use antecedent_core::{CalibrationBasis, ExecutionContext};
 use antecedent_io::calibration::{
-    CalibrationBasisWire, CalibrationInference, CalibrationStructure, calibration_slot,
+    CalibrationBasisWire, CalibrationInference, CalibrationStructure, capability_interval_slot,
 };
 
 use super::cross_world_execution::{
@@ -206,7 +206,10 @@ pub fn whole_path_interval_basis(
 fn whole_path_interval_slot(
     basis: &CalibrationBasis,
 ) -> antecedent_io::contract_section::CalibrationSlotWire {
-    calibration_slot(&CalibrationBasisWire::from(basis))
+    capability_interval_slot(
+        "cross_world_execution.sampled_and_interval_readings",
+        &CalibrationBasisWire::from(basis),
+    )
 }
 
 /// The point, the interval and the scalar name a derived account reports.

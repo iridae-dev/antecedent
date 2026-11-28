@@ -43,7 +43,7 @@ use antecedent_contract::bridge::{
 use antecedent_core::measurement_model::{MeasurementParameters, ParameterEvidence};
 use antecedent_core::reason_code;
 use antecedent_io_core::calibration::{
-    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, calibration_slot,
+    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
 };
 use antecedent_io_core::contract_section::{CalibrationSlotWire, CalibrationStatus};
 use antecedent_stats::{normal_ppf, student_t_ppf};
@@ -449,7 +449,7 @@ pub fn bridged_claim_interval(
         interval.supported_by = "exact_transform_of_declared_source_interval";
         return Ok(interval);
     }
-    let slot = calibration_slot(&basis);
+    let slot = capability_interval_slot("scientific_bridge.interval", &basis);
     if let (CalibrationStatus::Calibrated, Some(id), Some(sha)) =
         (&slot.status, &slot.record_id, &slot.calibration_sha)
     {

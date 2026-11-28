@@ -894,7 +894,10 @@ impl NativeJointDesignResult {
     ) -> Result<super::super::JointResponseReading<[f64; 2]>, JointPanelError> {
         let bounds = self.contrast_interval(coefficients, level)?;
         let basis = self.contrast_interval_basis(level)?;
-        let calibration = crate::analysis::joint_law_composed_basis::slot(&basis);
+        let calibration = crate::analysis::joint_law_composed_basis::slot_for(
+            "joint_response.interval_readings",
+            &basis,
+        );
         Ok(super::super::JointResponseReading { bounds, basis, calibration })
     }
 }

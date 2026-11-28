@@ -180,6 +180,10 @@ pub(crate) static FUNCTIONAL_IDENTITY_ALIASES: StaticTable<FunctionalIdentityAli
 /// listed.
 pub static ATTESTING_RECORD_IDS: StaticTable<&str> = table(attesting_record_ids);
 
+pub(crate) fn publication_records(kind: &str, id: &str) -> Option<&'static [String]> {
+    registry().owners.get(&format!("{kind}:{id}")).map(Vec::as_slice)
+}
+
 pub static INTERVAL_METHOD_REASONS: StaticTable<(IntervalMethod, Option<&'static str>)> =
     table(interval_method_reasons);
 
@@ -203,6 +207,7 @@ struct Registry {
     records: &'static [CoverageRecord],
     aliases: &'static [FunctionalIdentityAlias],
     attesting: &'static [&'static str],
+    owners: std::collections::BTreeMap<String, Vec<String>>,
     reasons: &'static [(IntervalMethod, Option<&'static str>)],
 }
 
@@ -219,6 +224,7 @@ fn registry() -> &'static Registry {
                     .collect(),
             ),
             attesting: leak_strs(raw.attesting_record_ids),
+            owners: raw.publication_owners,
             reasons: leak_slice(
                 raw.interval_method_reasons.into_iter().map(RawReason::into_pair).collect(),
             ),
@@ -231,6 +237,8 @@ struct RawRegistry {
     records: Vec<RawRecord>,
     functional_identity_aliases: Vec<RawAlias>,
     attesting_record_ids: Vec<String>,
+    #[serde(default)]
+    publication_owners: std::collections::BTreeMap<String, Vec<String>>,
     interval_method_reasons: Vec<RawReason>,
 }
 

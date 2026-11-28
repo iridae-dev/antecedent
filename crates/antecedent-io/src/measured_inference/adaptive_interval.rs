@@ -24,7 +24,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{
-    MeasuredExpectation, MeasuredInference, ScalarExecution, authorize, compare_replay, decode,
+    MeasuredExpectation, MeasuredInference, ScalarExecution, authorize_for, compare_replay, decode,
 };
 use crate::IoError;
 use crate::adaptive_inference_result_artifact::{
@@ -467,15 +467,23 @@ impl AdaptiveInferenceResultArtifact {
         let spec = artifact.spec();
         let values = &artifact.result().values;
         let look = spec.look() as usize;
-        let reading = match spec {
-            AdaptiveResultSpec::BayesianPosterior { .. } => thompson(contract, spec, values, look)?,
-            AdaptiveResultSpec::AdaptiveWeighting { .. } => weighted(contract, spec, values, look)?,
-            AdaptiveResultSpec::ConfidenceSequence { .. } => {
-                sequence(contract, spec, values, look)?
-            }
-            AdaptiveResultSpec::GroupSequential { .. } => {
-                group_sequential(contract, spec, values, look)?
-            }
+        let (owner, reading) = match spec {
+            AdaptiveResultSpec::BayesianPosterior { .. } => (
+                "adaptive_inference.unsupported_guarantees",
+                thompson(contract, spec, values, look)?,
+            ),
+            AdaptiveResultSpec::AdaptiveWeighting { .. } => (
+                "adaptive_inference.repeated_measures_weighting",
+                weighted(contract, spec, values, look)?,
+            ),
+            AdaptiveResultSpec::ConfidenceSequence { .. } => (
+                "adaptive_inference.anytime_valid_sequence",
+                sequence(contract, spec, values, look)?,
+            ),
+            AdaptiveResultSpec::GroupSequential { .. } => (
+                "adaptive_inference.group_sequential",
+                group_sequential(contract, spec, values, look)?,
+            ),
             _ => {
                 return Err(refusal("no measured interval exists for this inferential paradigm"));
             }
@@ -487,7 +495,8 @@ impl AdaptiveInferenceResultArtifact {
         if let Some(map) = scope.as_object_mut() {
             map.insert("cell".into(), serde_json::Value::from(reading.cell));
         }
-        authorize(
+        authorize_for(
+            Some(owner),
             "adaptive_interval",
             bytes.to_vec(),
             &premises,

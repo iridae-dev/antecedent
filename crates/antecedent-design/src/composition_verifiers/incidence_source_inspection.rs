@@ -1,6 +1,9 @@
 //! Source-bound delayed-entry inference at the bundle boundary.
 
 use antecedent_io_core::coverage_records_data::RECORDS;
+use antecedent_io_core::graphless_support::{
+    GraphlessSupportKey, conditional_survival_band_key, survival_band_key, survival_pointwise_key,
+};
 use antecedent_io_core::{
     AnalysisResultWire, CalibrationSlotWire, CausalQueryWire, replay_analysis_result,
 };
@@ -11,7 +14,19 @@ use super::{
 };
 use crate::composition_bundle::{BundleStage, NodeFailure, NodeKind};
 
-fn publish_calibration(inspected: &mut Inspected, slot: &CalibrationSlotWire) {
+fn publish_calibration(
+    inspected: &mut Inspected,
+    retained: &CalibrationSlotWire,
+    owner: Option<GraphlessSupportKey<'_>>,
+) {
+    let slot = match (retained.basis.as_ref(), owner) {
+        (Some(basis), Some(key)) => antecedent_io_core::calibration::calibration_slot_for(
+            "graphless",
+            &format!("{}:{}:{}:{}", key.family, key.design, key.method, key.inference_claim),
+            basis,
+        ),
+        _ => CalibrationSlotWire::not_measured(antecedent_io_core::calibration::BASIS_MISSING),
+    };
     publish(&mut inspected.facts, "calibration", slot.status.as_str());
     if let Some(id) = &slot.record_id {
         publish(&mut inspected.facts, "calibration_record_id", id.as_str());
@@ -74,7 +89,11 @@ pub(super) fn inspect(bytes: &[u8]) -> Result<Inspected, NodeFailure> {
     publish(&mut inspected.facts, FACT_REQUEST, digest(contract.identities.target));
     publish(&mut inspected.facts, "program_identity", digest(contract.identities.program));
     publish(&mut inspected.facts, "target_cause", cause.to_string());
-    publish_calibration(&mut inspected, &claim.calibration);
+    let CausalQueryWire::Survival(query) = &consumed.body.query else {
+        unreachable!("the source query was checked above");
+    };
+    let owner = survival_pointwise_key(true, !query.censoring_columns.is_empty(), true);
+    publish_calibration(&mut inspected, &claim.calibration, owner);
     publish(&mut inspected.facts, "inference_scope", curve.uncertainty.clone());
     publish(
         &mut inspected.facts,
@@ -132,7 +151,23 @@ pub(super) fn inspect_band(bytes: &[u8]) -> Result<Inspected, NodeFailure> {
     publish(&mut inspected.facts, FACT_SNAPSHOT, digest(contract.identities.data_snapshot));
     publish(&mut inspected.facts, FACT_REQUEST, digest(contract.identities.target));
     publish(&mut inspected.facts, "program_identity", digest(contract.identities.program));
-    publish_calibration(&mut inspected, &claim.calibration);
+    let CausalQueryWire::Survival(query) = &consumed.body.query else {
+        unreachable!("the source query was checked above");
+    };
+    let delayed = query.delayed_entry.is_some();
+    let incidence = query.target_cause.is_some();
+    let owner = if let Some(fit) = &query.stratified_censoring {
+        conditional_survival_band_key(
+            delayed,
+            incidence,
+            query.tau,
+            fit.population_weights,
+            fit.minimum_probability,
+        )
+    } else {
+        survival_band_key(delayed, !query.censoring_columns.is_empty(), incidence)
+    };
+    publish_calibration(&mut inspected, &claim.calibration, owner);
     publish(&mut inspected.facts, "inference_scope", "simultaneous_95_difference_band");
     if let Some(provenance) = &curve.censoring_survival_provenance {
         publish(&mut inspected.facts, "censoring_survival_provenance", provenance);

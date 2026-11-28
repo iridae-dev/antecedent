@@ -25,7 +25,7 @@ use antecedent_core::{
     ByteEstimates, CalibrationBasis, CanonicalWriter, ExecutionContext, PhysicalEffect,
     PhysicalOperator, SemanticDigest,
 };
-use antecedent_io::calibration::{CalibrationBasisWire, calibration_slots};
+use antecedent_io::calibration::{CalibrationBasisWire, calibration_slots_for};
 use antecedent_io::contract_section::CalibrationSlotWire;
 use serde::{Deserialize, Serialize};
 
@@ -470,7 +470,11 @@ impl LongitudinalSensitivityArtifact {
         if bases.is_empty() {
             CalibrationSlotWire::not_measured("coverage_design_not_declared")
         } else {
-            calibration_slots(&bases.iter().map(CalibrationBasisWire::from).collect::<Vec<_>>())
+            calibration_slots_for(
+                "capability",
+                "sensitivity.longitudinal_joint",
+                &bases.iter().map(CalibrationBasisWire::from).collect::<Vec<_>>(),
+            )
         }
     }
 

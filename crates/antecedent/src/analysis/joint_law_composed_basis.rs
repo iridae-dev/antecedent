@@ -97,6 +97,13 @@ pub fn slot(basis: &CalibrationBasis) -> antecedent_io::contract_section::Calibr
     calibration_slot(&wire_of(basis))
 }
 
+pub(crate) fn slot_for(
+    owner: &str,
+    basis: &CalibrationBasis,
+) -> antecedent_io::contract_section::CalibrationSlotWire {
+    antecedent_io::calibration::capability_interval_slot(owner, &wire_of(basis))
+}
+
 fn wire_of(basis: &CalibrationBasis) -> CalibrationBasisWire {
     CalibrationBasisWire {
         key: CalibrationKeyWire {
@@ -127,7 +134,14 @@ fn wire_of(basis: &CalibrationBasis) -> CalibrationBasisWire {
 /// Resolve a key against the shipped records.
 #[must_use]
 pub fn resolve(basis: &CalibrationBasis) -> Resolution {
-    let slot = calibration_slot(&wire_of(basis));
+    resolution(slot(basis))
+}
+
+pub(crate) fn resolve_for(owner: &str, basis: &CalibrationBasis) -> Resolution {
+    resolution(slot_for(owner, basis))
+}
+
+fn resolution(slot: antecedent_io::contract_section::CalibrationSlotWire) -> Resolution {
     match (slot.status.as_str(), slot.record_id) {
         ("calibrated", Some(record_id)) => Resolution::Calibrated { record_id },
         (_, Some(record_id)) => Resolution::NotAttesting {

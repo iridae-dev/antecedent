@@ -524,7 +524,10 @@ impl PropagationClaim {
             PropagationRequest { reading: RequestedReading::Interval, ..self.declared.clone() };
         let basis = self.composed_interval_basis(construction, evidence_rows)?;
         let coordinate_id = basis.functional.to_string();
-        let record = match super::joint_law_composed_basis::resolve(&basis) {
+        let record = match super::joint_law_composed_basis::resolve_for(
+            "joint_law.composed_interval_check",
+            &basis,
+        ) {
             super::joint_law_composed_basis::Resolution::NoRecord => None,
             super::joint_law_composed_basis::Resolution::NotAttesting { record_id, .. } => {
                 Some(CoverageRecord {
@@ -566,7 +569,8 @@ impl PropagationClaim {
         } else {
             None
         };
-        let calibration = super::joint_law_composed_basis::slot(&basis);
+        let calibration =
+            super::joint_law_composed_basis::slot_for("joint_law.composed_interval_check", &basis);
         Ok(ComposedInterval {
             coordinate_id: plan.coordinate.id(),
             record_id: plan.record_id,

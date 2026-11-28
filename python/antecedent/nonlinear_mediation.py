@@ -209,6 +209,8 @@ class MediationInterval:
     #: The calibration slot: ``status`` is ``calibrated``, ``outside_measured_scope``,
     #: ``measured_below_nominal`` or ``not_measured``.
     calibration: Mapping[str, Any]
+    #: Calibration sealed at export, when reading a retained artifact.
+    historical_calibration: Mapping[str, Any] | None = field(default=None, compare=False)
 
     @property
     def status(self) -> str:
@@ -370,6 +372,7 @@ def _result(
     overlap = r["overlap"]
     boot = r["bootstrap"]
     mediator = r["mediator"]
+    current_calibration = meta.get("current_interval_calibration")
 
     def optional(value: float | None) -> float | None:
         return None if value is None else float(value)
@@ -388,9 +391,14 @@ def _result(
                 effect=str(i["effect"]),
                 lower=float(i["lower"]),
                 upper=float(i["upper"]),
-                calibration=dict(i["calibration"]),
+                calibration=dict(
+                    i["calibration"] if current_calibration is None else current_calibration[n]
+                ),
+                historical_calibration=None
+                if current_calibration is None
+                else dict(i["calibration"]),
             )
-            for i in r["intervals"]
+            for n, i in enumerate(r["intervals"])
         ),
         interval_unavailable_reason=r["interval_unavailable_reason"],
         identity_residual=float(r["identity_residual"]),

@@ -7,7 +7,7 @@ use crate::bridge_distribution::{
 };
 use crate::bridge_joint_outcomes::JointOutcomeBridgeError;
 use crate::calibration::{
-    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, calibration_slot,
+    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
 };
 use crate::contract_section::{CalibrationSlotWire, CalibrationStatus};
 use crate::distribution_artifact::{
@@ -392,7 +392,8 @@ impl TrialBridgeExperiment {
         ctx: &ExecutionContext,
     ) -> Result<TrialBridgeConfidenceInterval, JointOutcomeBridgeError> {
         let interval = self.construct(ctx)?;
-        let calibration = calibration_slot(&interval.basis);
+        let calibration =
+            capability_interval_slot("scientific_bridge.distribution_bridges", &interval.basis);
         Ok(TrialBridgeConfidenceInterval { interval, calibration })
     }
 }

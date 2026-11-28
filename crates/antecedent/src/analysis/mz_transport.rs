@@ -27,7 +27,7 @@ use antecedent_io::mz_transport_artifact::{
 };
 use antecedent_io_core::calibration::{
     CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, NO_INTERVAL_REPORTED,
-    calibration_slot,
+    capability_interval_slot,
 };
 use antecedent_io_core::contract_section::CalibrationSlotWire;
 
@@ -60,12 +60,15 @@ fn interval_calibration(
         .filter_map(|law| law.empirical_counts().map(|counts| counts.iter().sum::<u64>()))
         .min()
         .unwrap_or(0);
-    calibration_slot(&mz_interval_basis(
-        shared,
-        rows,
-        uncertainty.coverage_target.unwrap_or(MZ_INTERVAL_LEVEL),
-        uncertainty.replicates_ok,
-    ))
+    capability_interval_slot(
+        "transport.multi_source_limited_experiment",
+        &mz_interval_basis(
+            shared,
+            rows,
+            uncertainty.coverage_target.unwrap_or(MZ_INTERVAL_LEVEL),
+            uncertainty.replicates_ok,
+        ),
+    )
 }
 
 /// Calibration match key and scope of the multi-source bootstrap interval: units shared
@@ -453,7 +456,7 @@ mod standing_tests {
             assert_eq!(basis.key.dependence, if shared { "shared_units" } else { "iid" });
             assert_eq!(basis.key.identification, "point");
             assert_eq!(basis.scope.replicates_ok, Some(MZ_INTERVAL_REPLICATES));
-            let slot = calibration_slot(&basis);
+            let slot = antecedent_io::calibration::calibration_slot(&basis);
             assert_eq!(slot.basis.as_ref(), Some(&basis));
             let again = rederive_calibration(&slot);
             assert_eq!(again.status, slot.status);

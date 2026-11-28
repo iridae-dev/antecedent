@@ -105,7 +105,7 @@ pub use antecedent_io::observation_query_artifact::{
 };
 
 use super::PreparedMechanismComposition;
-use super::joint_law_composed_basis::{Resolution, composed_basis, resolve};
+use super::joint_law_composed_basis::{Resolution, composed_basis, resolve_for};
 use super::mechanism_exports::model_crate::compose::MechanismFamily;
 use super::mechanism_exports::model_crate::observation_uncertainty::GaussianSufficient;
 use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
@@ -609,7 +609,7 @@ impl ObservationClaim {
             construction,
             evidence_rows,
         );
-        let record = match resolve(&basis) {
+        let record = match resolve_for("observation_query.calibrated_probability", &basis) {
             Resolution::NoRecord => None,
             Resolution::NotAttesting { record_id, .. } => Some(CoverageRecord {
                 record_id,
@@ -658,7 +658,10 @@ impl ObservationClaim {
             quantity: quantity.to_owned(),
             coordinate_id: plan.coordinate.id(),
             record_id: plan.record_id,
-            calibration: super::joint_law_composed_basis::slot(&basis),
+            calibration: super::joint_law_composed_basis::slot_for(
+                "observation_query.calibrated_probability",
+                &basis,
+            ),
             construction: plan.construction,
             nominal_level: plan.nominal_level,
             label: plan.label,

@@ -16,7 +16,7 @@ use antecedent_core::{
 };
 use antecedent_io::IoError;
 use antecedent_io::calibration::{
-    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, calibration_slot,
+    CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
 };
 use antecedent_io::contract_section::CalibrationSlotWire;
 use antecedent_kernels::{quantile_type7_sorted, sample_gamma};
@@ -448,7 +448,7 @@ impl CompiledFittedDependentMeasurement {
         }
         let mut interval = report.nominal_interval(outcome_level, level)?;
         let basis = self.calibration_basis(outcome_level, level)?;
-        let slot = calibration_slot(&basis);
+        let slot = capability_interval_slot("observation_query.finite_law_conditioning", &basis);
         interval.calibration = slot.status.as_str().into();
         Ok((interval, slot))
     }

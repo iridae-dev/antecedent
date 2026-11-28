@@ -19,7 +19,8 @@
 
 use antecedent_core::ExecutionContext;
 use antecedent_io_core::calibration::{
-    BASIS_MISSING, CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, calibration_slot,
+    BASIS_MISSING, CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire,
+    capability_interval_slot,
 };
 use antecedent_io_core::contract_section::{CalibrationSlotWire, CalibrationStatus};
 use antecedent_kernels::standard_normal;
@@ -351,7 +352,7 @@ pub fn selected_value_calibration(
 ) -> CalibrationSlotWire {
     selected_value_basis(coordinate, level).map_or_else(
         || CalibrationSlotWire::not_measured(BASIS_MISSING),
-        |basis| calibration_slot(&basis),
+        |basis| capability_interval_slot("joint_response.interval_readings", &basis),
     )
 }
 
@@ -382,13 +383,21 @@ pub fn route_calibration(
     coordinate: &CalibrationCoordinate,
     level: f64,
 ) -> CalibrationSlotWire {
+    let owner = match route {
+        PublishedRoute::RankingProbability => "decision_reliability.ranking_probability_interval",
+        PublishedRoute::OptimalityConfidenceSet => "decision_reliability.optimality_confidence_set",
+        PublishedRoute::UtilityInterval => "decision_reliability.derived_numerical_interval",
+        PublishedRoute::SelectionCorrectedInterval => {
+            "decision_reliability.selection_corrected_interval"
+        }
+    };
     let mut first = None;
     for basis in
         [calibration_basis(route, coordinate, level), exact_count_basis(route, coordinate, level)]
             .into_iter()
             .flatten()
     {
-        let slot = calibration_slot(&basis);
+        let slot = capability_interval_slot(owner, &basis);
         if slot.status == CalibrationStatus::Calibrated {
             return slot;
         }

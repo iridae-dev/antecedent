@@ -101,7 +101,7 @@ use std::fmt;
 
 use antecedent_contract::ExternalRefusal;
 use antecedent_core::{CalibrationBasis, CanonicalWriter, CausalRng, ExecutionContext};
-use antecedent_io_core::calibration::{CalibrationBasisWire, calibration_slot};
+use antecedent_io_core::calibration::{CalibrationBasisWire, capability_interval_slot};
 use antecedent_io_core::contract_section::CalibrationStatus;
 use antecedent_io_core::distribution_artifact::DistributionCalibration;
 use antecedent_kernels::{cholesky_spd_into, gauss_jordan_solve, norm_inv, standard_normal};
@@ -237,7 +237,12 @@ pub fn shape_calibration_basis(
 /// table: measured only when the slot is calibrated, not measured otherwise (no record, a stale
 /// record, or an execution outside what the record measured).
 fn interval_calibration(basis: &CalibrationBasis) -> DistributionCalibration {
-    match calibration_slot(&CalibrationBasisWire::from(basis)).status {
+    match capability_interval_slot(
+        "preference_learning.choice_model",
+        &CalibrationBasisWire::from(basis),
+    )
+    .status
+    {
         CalibrationStatus::Calibrated => DistributionCalibration::Measured,
         _ => DistributionCalibration::NotMeasured,
     }
@@ -2127,7 +2132,11 @@ mod tests {
         for kind in [CovarianceKind::Model, CovarianceKind::ClusteredByDecider] {
             for (learnable, records, level) in [(1, 40, 0.95), (2, 400, 0.95), (3, 4_000, 0.9)] {
                 let basis = calibration_basis(kind, learnable, records, level);
-                let calibrated = calibration_slot(&CalibrationBasisWire::from(&basis)).status
+                let calibrated = capability_interval_slot(
+                    "preference_learning.choice_model",
+                    &CalibrationBasisWire::from(&basis),
+                )
+                .status
                     == CalibrationStatus::Calibrated;
                 assert_eq!(
                     interval_calibration(&basis) == DistributionCalibration::Measured,

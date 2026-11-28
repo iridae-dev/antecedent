@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use antecedent_core::execution::{AdmissionLease, RngFactory, StreamDomain};
 use antecedent_core::{CalibrationBasis, ExecutionContext};
-use antecedent_io_core::calibration::{CalibrationBasisWire, calibration_slot};
+use antecedent_io_core::calibration::{CalibrationBasisWire, capability_interval_slot};
 use antecedent_io_core::contract_section::CalibrationSlotWire;
 use serde::{Deserialize, Serialize};
 
@@ -238,8 +238,12 @@ impl PreparedEventForecast {
         use crate::support::unit::{SupportKey, UnitPublication};
         let publication = UnitPublication::when_supported(&SupportKey::Unit(COUNT_INTERVAL_UNIT))
             .ok_or(EventError::IntervalUnmeasured)?;
+        if crate::support::capability_calibration(COUNT_INTERVAL) == crate::support::NOT_MEASURED {
+            return Err(EventError::IntervalUnmeasured);
+        }
         let candidate = self.compute_count_candidate(kind, ctx)?;
-        let slot = calibration_slot(&CalibrationBasisWire::from(&candidate.basis));
+        let slot =
+            capability_interval_slot(COUNT_INTERVAL, &CalibrationBasisWire::from(&candidate.basis));
         if slot.status != antecedent_io_core::contract_section::CalibrationStatus::Calibrated {
             return Err(EventError::IntervalUnmeasured);
         }

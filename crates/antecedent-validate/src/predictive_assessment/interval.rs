@@ -31,7 +31,7 @@
 use antecedent_core::reason_code;
 use antecedent_io_core::calibration::{
     CONSTRUCTION_NOT_MEASURED, CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire,
-    calibration_slot,
+    capability_interval_slot,
 };
 use antecedent_io_core::contract_section::CalibrationSlotWire;
 use antecedent_stats::student_t_ppf;
@@ -403,7 +403,7 @@ pub fn expected_score_interval(
 ) -> Result<ScoreInterval, PredictiveAssessmentError> {
     let ConstructedInterval { mut interval, basis } =
         construct_expected_score_interval(spec, report, query)?;
-    let slot = calibration_slot(&basis);
+    let slot = capability_interval_slot("predictive_assessment.score_interval", &basis);
     if let (Some(id), Some(sha)) = (&slot.record_id, &slot.calibration_sha) {
         interval.coverage_record.clone_from(id);
         interval.calibration_sha.clone_from(sha);

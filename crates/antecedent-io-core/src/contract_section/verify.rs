@@ -1712,23 +1712,6 @@ fn longitudinal_unmeasured_claim(slot: &CalibrationSlotWire) -> bool {
         && slot.secondary.iter().all(crate::calibration::longitudinal_unmeasured_receipt)
 }
 
-fn longitudinal_receipts_match(
-    actual: &CalibrationSlotWire,
-    mut computed: CalibrationSlotWire,
-) -> bool {
-    // A historical report makes no measurement assertion for the interval
-    // whose record did not yet exist. Other intervals still verify on their own.
-    let matches = |slot: &CalibrationSlotWire, expected: &CalibrationSlotWire| {
-        slot == expected || crate::calibration::longitudinal_unmeasured_receipt(slot)
-    };
-    let mut primary = actual.clone();
-    let actual_secondary = std::mem::take(&mut primary.secondary);
-    let computed_secondary = std::mem::take(&mut computed.secondary);
-    matches(&primary, &computed)
-        && actual_secondary.len() == computed_secondary.len()
-        && actual_secondary.iter().zip(&computed_secondary).all(|(a, d)| matches(a, d))
-}
-
 /// Re-derive the claim's calibration slot from the basis it carries and check
 /// that basis against the payloads this contract rehashes.
 pub(in crate::contract_section) fn verify_claim_calibration(
@@ -1744,13 +1727,10 @@ pub(in crate::contract_section) fn verify_claim_calibration(
             "calibrated" | "outside_measured_scope" | "measured_below_nominal" | "not_measured"
         )
     });
-    if !statuses_ok {
+    if !statuses_ok
+        || (!historical_unmeasured && !crate::calibration::historical_slot_matches(slot))
+    {
         unresolved.push(ContractReason::ClaimCalibration);
-    } else if !historical_unmeasured {
-        let derived = crate::calibration::rederive_calibration(slot);
-        if derived != *slot && !longitudinal_receipts_match(slot, derived) {
-            unresolved.push(ContractReason::ClaimCalibration);
-        }
     }
     let consistent = std::iter::once(slot)
         .chain(slot.secondary.iter())

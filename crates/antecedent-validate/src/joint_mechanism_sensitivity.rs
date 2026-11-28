@@ -1208,7 +1208,7 @@ fn interval_calibration(
     replicates_ok: u32,
 ) -> antecedent_io_core::contract_section::CalibrationSlotWire {
     use antecedent_io_core::calibration::{
-        CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, calibration_slot,
+        CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
     };
     let rows = data
         .laws()
@@ -1216,30 +1216,33 @@ fn interval_calibration(
         .filter_map(|law| law.empirical_counts().map(|counts| counts.iter().sum::<u64>()))
         .min()
         .unwrap_or(0);
-    calibration_slot(&CalibrationBasisWire {
-        key: CalibrationKeyWire {
-            validation: "not_applicable".into(),
-            query: "ClassicalTransport".into(),
-            graph_class: "Admg".into(),
-            structure: "fixed".into(),
-            modality: "tabular".into(),
-            inference: "Frequentist".into(),
-            estimator: "transport.z_joint_sensitivity_endpoint_bootstrap".into(),
-            interval_method: "percentile_bootstrap".into(),
-            se_kind: "percentile".into(),
-            dependence: "iid".into(),
-            posterior: String::new(),
-            functional: "target_interventional_mean".into(),
-            level,
-            identification: "point".into(),
+    capability_interval_slot(
+        "sensitivity.joint_uncertainty",
+        &CalibrationBasisWire {
+            key: CalibrationKeyWire {
+                validation: "not_applicable".into(),
+                query: "ClassicalTransport".into(),
+                graph_class: "Admg".into(),
+                structure: "fixed".into(),
+                modality: "tabular".into(),
+                inference: "Frequentist".into(),
+                estimator: "transport.z_joint_sensitivity_endpoint_bootstrap".into(),
+                interval_method: "percentile_bootstrap".into(),
+                se_kind: "percentile".into(),
+                dependence: "iid".into(),
+                posterior: String::new(),
+                functional: "target_interventional_mean".into(),
+                level,
+                identification: "point".into(),
+            },
+            scope: CalibrationScopeWire {
+                row_count: rows,
+                replicates_ok: Some(replicates_ok),
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
         },
-        scope: CalibrationScopeWire {
-            row_count: rows,
-            replicates_ok: Some(replicates_ok),
-            posterior_draws: None,
-            unidentified_mass: 0.0,
-        },
-    })
+    )
 }
 
 /// The closed conservative endpoint bootstrap: each iid row-bootstrap draw of

@@ -2,9 +2,10 @@
 //!
 //! The only implementation of the rule. The runtime claim
 //! (`antecedent::StudyResult::claim`) and the independent consumer
-//! ([`crate::verify_contract_against_body`]) both call [`calibration_slot`]
-//! on the same [`CalibrationBasisWire`], which the claim carries and
-//! `claim_id` covers. Records come from the generated
+//! ([`crate::verify_contract_against_body`]) use the same statistical matcher.
+//! The live producer supplies its exact publication unit. Historical claims
+//! carry their basis and record metadata, which their `claim_id` covers.
+//! Records come from the generated
 //! [`crate::coverage_records_data::RECORDS`] table
 //! (`parity/coverage_records.toml`, emitted by the coverage tests through
 //! `CoverageTally::for_record` and collected by
@@ -367,14 +368,49 @@ fn functional_matches(
         })
 }
 
-/// Calibration slot of one reported interval (secondary list empty).
-///
-/// Uses the shipped [`RECORDS`] table and requires the governing record to
-/// [`record_attests_current_code`].
+/// Describe an interval when its publication unit is unavailable.
+/// A basis alone establishes construction and scope, without evidence of its producer.
 #[must_use]
 pub fn calibration_slot(basis: &CalibrationBasisWire) -> CalibrationSlotWire {
-    let candidates = shipped_candidates(&basis.key);
-    calibration_slot_with(basis, &candidates, record_attests_current_code)
+    calibration_slot_with(basis, &[], |_| false)
+}
+
+/// Match one interval to current records attributed to its exact publication unit.
+#[must_use]
+pub fn calibration_slot_for(
+    kind: &str,
+    id: &str,
+    basis: &CalibrationBasisWire,
+) -> CalibrationSlotWire {
+    let Some(records) = crate::coverage_records_data::publication_records(kind, id) else {
+        return calibration_slot(basis);
+    };
+    calibration_slot_for_records(
+        basis,
+        &shipped_candidates(&basis.key),
+        records,
+        record_attests_current_code,
+    )
+}
+
+/// Calibration of an interval published by the named concrete capability.
+#[must_use]
+pub fn capability_interval_slot(id: &str, basis: &CalibrationBasisWire) -> CalibrationSlotWire {
+    calibration_slot_for("capability", id, basis)
+}
+
+fn calibration_slot_for_records(
+    basis: &CalibrationBasisWire,
+    candidates: &[CoverageRecord],
+    records: &[String],
+    attests: impl Fn(&CoverageRecord) -> bool,
+) -> CalibrationSlotWire {
+    let current: Vec<_> = candidates
+        .iter()
+        .copied()
+        .filter(|record| records.iter().any(|id| id == record.id) && attests(record))
+        .collect();
+    calibration_slot_with(basis, &current, |_| true)
 }
 
 /// Records in the shipped table that share every construction axis except the
@@ -441,20 +477,65 @@ fn construction_index() -> &'static HashMap<String, Vec<usize>> {
 /// further reported interval, in order.
 #[must_use]
 pub fn calibration_slots(bases: &[CalibrationBasisWire]) -> CalibrationSlotWire {
+    calibration_slots_with(bases, calibration_slot)
+}
+
+/// Match the primary and further intervals to evidence of their publication unit.
+#[must_use]
+pub fn calibration_slots_for(
+    kind: &str,
+    id: &str,
+    bases: &[CalibrationBasisWire],
+) -> CalibrationSlotWire {
+    calibration_slots_with(bases, |basis| calibration_slot_for(kind, id, basis))
+}
+
+fn calibration_slots_with(
+    bases: &[CalibrationBasisWire],
+    slot_for: impl Fn(&CalibrationBasisWire) -> CalibrationSlotWire,
+) -> CalibrationSlotWire {
     let Some((primary, rest)) = bases.split_first() else {
         return CalibrationSlotWire::not_measured(BASIS_MISSING);
     };
-    let mut slot = calibration_slot(primary);
-    slot.secondary = rest.iter().map(calibration_slot).collect();
+    let mut slot = slot_for(primary);
+    slot.secondary = rest.iter().map(slot_for).collect();
     slot
+}
+
+/// Check the immutable calibration assertions carried by a retained slot.
+///
+/// The historical value has its own recorded identity. Freshness and publication
+/// ownership for a live result are independent of a retained annotation.
+#[doc(hidden)]
+#[must_use]
+pub fn historical_slot_matches(slot: &CalibrationSlotWire) -> bool {
+    fn matches(slot: &CalibrationSlotWire) -> bool {
+        let Some(basis) = slot.basis.as_ref() else {
+            return slot == &ranges::rederive_calibration(slot);
+        };
+        let unowned = calibration_slot(basis);
+        if slot == &unowned || longitudinal_unmeasured_receipt(slot) {
+            return true;
+        }
+        let candidates: Vec<_> = shipped_candidates(&basis.key)
+            .into_iter()
+            .filter(|record| slot.record_id.as_ref().is_none_or(|id| id == record.id))
+            .collect();
+        [true, false]
+            .into_iter()
+            .any(|current| slot == &calibration_slot_with(basis, &candidates, |_| current))
+    }
+    let mut primary = slot.clone();
+    primary.secondary.clear();
+    matches(&primary) && slot.secondary.iter().all(matches)
 }
 
 /// [`calibration_slot`] against an explicit record table.
 ///
 /// Caller-supplied tables are treated as attesting so match-logic unit tests
 /// can pin construction and scope without restamping attestation. Production
-/// claim binding goes through [`calibration_slot`], which applies
-/// [`record_attests_current_code`]. Use [`calibration_slot_with`] to pin
+/// claim binding goes through [`calibration_slot_for`], which requires
+/// the exact publication linkage. Use [`calibration_slot_with`] to pin
 /// attestation itself.
 #[must_use]
 pub fn calibration_slot_in(

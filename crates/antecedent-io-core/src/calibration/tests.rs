@@ -474,6 +474,27 @@ fn inside_scope_is_calibrated_against_the_worst_covering_record() {
 }
 
 #[test]
+fn exact_publication_excludes_a_fresh_boundary_from_its_sibling() {
+    let owner = record("cov.owner");
+    let mut sibling = record("cov.sibling");
+    sibling.boundary = true;
+    sibling.observed = 0.82;
+    let candidates = [owner, sibling];
+    let b = basis();
+    assert_eq!(calibration_slot_in(&b, &candidates).status, "measured_below_nominal");
+
+    let allocated = [owner.id.to_owned()];
+    let fresh = calibration_slot_for_records(&b, &candidates, &allocated, |_| true);
+    assert_eq!(fresh.status, "calibrated");
+    assert_eq!(fresh.record_id.as_deref(), Some(owner.id));
+
+    let stale = calibration_slot_for_records(&b, &candidates, &allocated, |r| r.id == sibling.id);
+    assert_eq!(stale.status, "not_measured");
+    assert!(stale.record_id.is_none());
+    assert!(calibration_slot(&b).record_id.is_none());
+}
+
+#[test]
 fn too_few_successful_replicates_are_not_calibrated() {
     let mut b = basis();
     b.scope.replicates_ok = Some(2);
