@@ -96,6 +96,17 @@ pub use antecedent_contract::evidence_ledger::{
 };
 
 use super::StudyBuilder;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+fn publication_refusal(
+    error: antecedent_core::support_gate::NotSupported,
+) -> EvidenceLedgerRefusal {
+    EvidenceLedgerRefusal::new(
+        error.code(),
+        antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+        error.message(),
+    )
+}
 
 /// One refusal as plain data: registered reason code, namespaced
 /// `evidence_ledger.*` detail and the explanation of what was refused and
@@ -758,6 +769,12 @@ impl EvidenceLedgerSession {
         dependence: PoolingDeclaration,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("evidence_ledger.statistical_pooling")),
+            "EvidenceLedgerSession::pool_summaries",
+        )
+        .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.summaries)?;
         let k = sources.len();
         let (ledger_dependence, covariance) = match dependence {
@@ -787,7 +804,7 @@ impl EvidenceLedgerSession {
             },
             replaces: request.replaces,
         };
-        self.combine_numeric(
+        publication.finish(self.combine_numeric(
             combination,
             sources,
             move || match covariance {
@@ -808,7 +825,7 @@ impl EvidenceLedgerSession {
             },
             None,
             ctx,
-        )
+        ))
     }
 
     /// Pool independent Gaussian study estimates with equal study weights.
@@ -864,6 +881,12 @@ impl EvidenceLedgerSession {
         method: BetweenStudy,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("evidence_ledger.random_effects")),
+            "EvidenceLedgerSession::random_effects",
+        )
+        .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.summaries)?;
         let combination = CombinationRequest {
             label: request.label,
@@ -873,7 +896,7 @@ impl EvidenceLedgerSession {
             },
             replaces: request.replaces,
         };
-        self.combine_numeric(
+        publication.finish(self.combine_numeric(
             combination,
             sources,
             move || match method {
@@ -894,7 +917,7 @@ impl EvidenceLedgerSession {
             },
             None,
             ctx,
-        )
+        ))
     }
 
     /// Hierarchical normal-normal borrowing with a declared finite prior on
@@ -912,6 +935,12 @@ impl EvidenceLedgerSession {
         request: BorrowingRequest,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("evidence_ledger.hierarchical_borrowing")),
+            "EvidenceLedgerSession::hierarchical_borrowing",
+        )
+        .map_err(publication_refusal)?;
         let (sources, estimates, variances) = Self::studies(&request.likelihood)?;
         too_many(request.priors.len() + sources.len())?;
         let carry = if request.priors.is_empty() { None } else { Some(NOT_CARRIED_PRIOR) };
@@ -924,7 +953,7 @@ impl EvidenceLedgerSession {
             replaces: request.replaces,
         };
         let (mean_prior, tau_prior) = (request.mean_prior, request.tau_prior);
-        self.combine_numeric(
+        publication.finish(self.combine_numeric(
             combination,
             sources,
             move || {
@@ -942,7 +971,7 @@ impl EvidenceLedgerSession {
             },
             carry,
             ctx,
-        )
+        ))
     }
 
     /// The pooled estimate and its variance as a common pairwise correlation
@@ -958,6 +987,12 @@ impl EvidenceLedgerSession {
         request: DependenceRangeRequest,
         ctx: &ExecutionContext,
     ) -> Result<SynthesisOutcome, EvidenceLedgerRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("evidence_ledger.dependence_range")),
+            "EvidenceLedgerSession::dependence_range",
+        )
+        .map_err(publication_refusal)?;
         too_many(request.studies.len())?;
         let sources: Vec<SourceId> = request.studies.iter().map(|s| s.source).collect();
         let estimates: Vec<f64> = request.studies.iter().map(|s| s.estimate).collect();
@@ -971,7 +1006,7 @@ impl EvidenceLedgerSession {
             },
             replaces: request.replaces,
         };
-        self.combine_numeric(
+        publication.finish(self.combine_numeric(
             combination,
             sources,
             move || {
@@ -989,7 +1024,7 @@ impl EvidenceLedgerSession {
             },
             None,
             ctx,
-        )
+        ))
     }
 
     fn combine_accounting(

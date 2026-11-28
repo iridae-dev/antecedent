@@ -927,6 +927,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "evidence_ledger.source_superseded",
     "evidence_ledger.source_withdrawn",
     "evidence_ledger.supersede_kind_mismatch",
+    "evidence_ledger.support_not_earned",
     "evidence_ledger.synthesis_mismatch",
     "evidence_ledger.transport_identity_missing",
     "evidence_ledger.transported_as_native",
@@ -4099,6 +4100,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("evidence_ledger.source_superseded", &["evidence_source_withdrawn"]),
     ("evidence_ledger.source_withdrawn", &["evidence_source_withdrawn"]),
     ("evidence_ledger.supersede_kind_mismatch", &["invalid_argument"]),
+    ("evidence_ledger.support_not_earned", &["not_supported"]),
     ("evidence_ledger.synthesis_mismatch", &["invalid_argument"]),
     ("evidence_ledger.transport_identity_missing", &["invalid_argument"]),
     ("evidence_ledger.transported_as_native", &["invalid_argument"]),
@@ -8469,6 +8471,8 @@ pub mod evidence_ledger {
     pub const SOURCE_WITHDRAWN: &str = "evidence_ledger.source_withdrawn";
     /// Detail `evidence_ledger.supersede_kind_mismatch`.
     pub const SUPERSEDE_KIND_MISMATCH: &str = "evidence_ledger.supersede_kind_mismatch";
+    /// Detail `evidence_ledger.support_not_earned`.
+    pub const SUPPORT_NOT_EARNED: &str = "evidence_ledger.support_not_earned";
     /// Detail `evidence_ledger.synthesis_mismatch`.
     pub const SYNTHESIS_MISMATCH: &str = "evidence_ledger.synthesis_mismatch";
     /// Detail `evidence_ledger.transport_identity_missing`.

@@ -32,9 +32,10 @@ use antecedent_io::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::program_handle::{CompiledProgramHandle, gate_program};
+use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, compile_chain_decision,
+    consume_chain_decision,
 };
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -449,10 +450,38 @@ impl CompiledTrialIpwTransportDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<TrialIpwTransportDecisionResult, Error> {
+        let publication = self.admit(ctx)?;
+        publication.finish(self.execute_admitted(ctx))
+    }
+
+    fn admit(&self, ctx: &ExecutionContext) -> Result<ProgramPublication, Error> {
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        gate_program(&scoped, self).map_err(|refusal| Error::Invalid(refusal.message()))
+    }
+
+    fn execute_admitted(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<TrialIpwTransportDecisionResult, Error> {
+        let mut result = self.compute(ctx, ChainDecisionPlan::execute_for_composition)?;
+        result.calibration = self.unit_calibration();
+        Ok(result)
+    }
+
+    fn replay(&self, ctx: &ExecutionContext) -> Result<TrialIpwTransportDecisionResult, Error> {
+        self.compute(ctx, ChainDecisionPlan::execute_within_program)
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        execute_chain: impl FnOnce(
+            &ChainDecisionPlan,
+            &ExecutionContext,
+        ) -> Result<ChainDecisionResult, ChainDecisionError>,
+    ) -> Result<TrialIpwTransportDecisionResult, Error> {
         let rows = &self.request.rows;
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication =
-            gate_program(&scoped, self).map_err(|refusal| Error::Invalid(refusal.message()))?;
         let _lease = scoped
             .acquire_admission(
                 0,
@@ -477,18 +506,18 @@ impl CompiledTrialIpwTransportDecision {
         if scoped.cancellation.is_cancelled() {
             return Err(Error::Invalid("trial IPW cancelled"));
         }
-        let decision = compile_chain_decision(
+        let chain = compile_chain_decision(
             effect_chain(&draws, self.lowered.identity(), &self.request.quantity),
             self.request.decision.clone(),
             ctx,
-        )?
-        .execute(ctx)?;
-        publication.finish(Ok(TrialIpwTransportDecisionResult {
+        )?;
+        let decision = execute_chain(&chain, ctx)?;
+        Ok(TrialIpwTransportDecisionResult {
             effect_draws: draws,
             decision,
             lowered_program_identity: self.lowered.identity(),
-            calibration: self.unit_calibration(),
-        }))
+            calibration: crate::support::NOT_MEASURED,
+        })
     }
     /// Execute the complete route and expose unmeasured study coordinates for
     /// effect coverage and action-choice reliability. An external known-truth
@@ -504,7 +533,8 @@ impl CompiledTrialIpwTransportDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<TrialIpwCalibrationCandidate, Error> {
-        let result = self.execute(ctx)?;
+        let publication = self.admit(ctx)?;
+        let result = self.execute_admitted(ctx)?;
         let mut ordered = result.effect_draws.clone();
         if ordered.len() < 40 || ordered.iter().any(|draw| !draw.is_finite()) {
             return Err(Error::Invalid("trial IPW interval needs finite posterior draws"));
@@ -564,12 +594,12 @@ impl CompiledTrialIpwTransportDecision {
             .text(&functional)
             .text(&self.request.decision.identity()?)
             .bytes(&antecedent_io::to_cbor(&ScientificQuantityWire::from(&self.request.quantity))?);
-        Ok(TrialIpwCalibrationCandidate {
+        publication.finish(Ok(TrialIpwCalibrationCandidate {
             result,
             interval,
             interval_basis: basis,
             action_choice_basis: SemanticDigest::from_bytes(action.finish()),
-        })
+        }))
     }
 
     /// Reexecute and export raw inputs and the final utility artifact.
@@ -582,10 +612,11 @@ impl CompiledTrialIpwTransportDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, Error> {
-        let live = self.execute(ctx)?;
-        if result.lowered_program_identity != self.lowered.identity()
-            || result.calibration != self.unit_calibration()
-            || result.effect_draws != live.effect_draws
+        if result.lowered_program_identity != self.lowered.identity() {
+            return Err(Error::Invalid("trial IPW result belongs to another program"));
+        }
+        let live = self.replay(ctx)?;
+        if result.effect_draws != live.effect_draws
             || result.decision.decision != live.decision.decision
             || result.decision.chain.identity() != live.decision.chain.identity()
         {
@@ -663,7 +694,7 @@ pub fn consume_trial_ipw_transport_decision(
     if plan.lowered.identity() != expected {
         return Err(Error::Invalid("trial IPW compiler changed"));
     }
-    let live = plan.execute(ctx)?;
+    let live = plan.replay(ctx)?;
     if live.effect_draws != wire.effect_draws {
         return Err(Error::Invalid("trial IPW posterior changed"));
     }
@@ -980,7 +1011,7 @@ mod tests {
         };
         let replayed = consume(&historical).unwrap();
         assert_eq!(replayed.effect_draws, live.effect_draws);
-        assert_eq!(replayed.calibration, live.calibration);
+        assert_eq!(replayed.calibration, crate::support::NOT_MEASURED);
         "measured_below_nominal".clone_into(&mut stored.calibration);
         let mutated = antecedent_io::to_cbor(&stored).unwrap();
         let refused = consume(&mutated).err().expect("the retained bytes refuse changed metadata");

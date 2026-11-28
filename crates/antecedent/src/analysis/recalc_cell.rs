@@ -570,6 +570,11 @@ pub fn execute_cell_with_receipt(
     ctx: &ExecutionContext,
 ) -> Result<RecalcOutcome, RecalcRunError> {
     request.spec.utility.validate()?;
+    let publication = super::recalc_receipt::begin_recalc_publication(
+        Some(ctx),
+        "recalculation.frozen_scores",
+        "antecedent.recalc.execute_cell_with_receipt",
+    )?;
     let plan = session.plan(request, ctx);
     if !plan.is_executable() {
         return Err(RecalcRunError::Refused(Box::new(plan)));
@@ -603,7 +608,7 @@ pub fn execute_cell_with_receipt(
     session.previous = request.identities(ctx);
     session.input_rows = to_u64(request.rows());
     session.live = Some(live);
-    Ok(RecalcOutcome { plan, receipt, law, decision })
+    publication.finish(Ok(RecalcOutcome { plan, receipt, law, decision }))
 }
 
 // -- portable score resume ------------------------------------------------------------------

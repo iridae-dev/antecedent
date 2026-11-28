@@ -1165,6 +1165,7 @@ class evidence_ledger:  # noqa: N801
     SOURCE_SUPERSEDED: Final = "evidence_ledger.source_superseded"
     SOURCE_WITHDRAWN: Final = "evidence_ledger.source_withdrawn"
     SUPERSEDE_KIND_MISMATCH: Final = "evidence_ledger.supersede_kind_mismatch"
+    SUPPORT_NOT_EARNED: Final = "evidence_ledger.support_not_earned"
     SYNTHESIS_MISMATCH: Final = "evidence_ledger.synthesis_mismatch"
     TRANSPORT_IDENTITY_MISSING: Final = "evidence_ledger.transport_identity_missing"
     TRANSPORTED_AS_NATIVE: Final = "evidence_ledger.transported_as_native"
@@ -4978,6 +4979,7 @@ ALL: Final[tuple[str, ...]] = (
     "evidence_ledger.source_superseded",
     "evidence_ledger.source_withdrawn",
     "evidence_ledger.supersede_kind_mismatch",
+    "evidence_ledger.support_not_earned",
     "evidence_ledger.synthesis_mismatch",
     "evidence_ledger.transport_identity_missing",
     "evidence_ledger.transported_as_native",
@@ -8157,6 +8159,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "evidence_ledger.source_superseded": ("evidence_source_withdrawn",),
     "evidence_ledger.source_withdrawn": ("evidence_source_withdrawn",),
     "evidence_ledger.supersede_kind_mismatch": ("invalid_argument",),
+    "evidence_ledger.support_not_earned": ("not_supported",),
     "evidence_ledger.synthesis_mismatch": ("invalid_argument",),
     "evidence_ledger.transport_identity_missing": ("invalid_argument",),
     "evidence_ledger.transported_as_native": ("invalid_argument",),

@@ -17,6 +17,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::StudyBuilder;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{ExecutionContext, SearchLimits};
 use antecedent_estimate::cpdag_scenarios::{CpdagScenarioReport, PreparedCpdagScenarios};
 use antecedent_estimate::scenario_covariance::ScenarioCovariance;
@@ -32,6 +33,10 @@ use antecedent_io::scenario_covariance_artifact::{
     CovarianceSpec, ScenarioCovarianceArtifactWire, ScenarioCovarianceConsumeLimits,
 };
 use std::sync::Arc;
+
+fn publication_refusal(error: antecedent_core::support_gate::NotSupported) -> IoError {
+    IoError::Refused { code: error.code(), message: error.message().to_owned() }
+}
 
 /// A decided, compiled set of CPDAG completions.
 #[derive(Clone, Debug)]
@@ -98,7 +103,13 @@ impl StudyBuilder {
         spec: &CovarianceSpec,
         ctx: &ExecutionContext,
     ) -> Result<ScenarioCovariance, IoError> {
-        spec.compute(ctx)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.shared_scenario_covariance")),
+            "StudyBuilder::scenario_shared_covariance",
+        )
+        .map_err(publication_refusal)?;
+        publication.finish(spec.compute(ctx))
     }
 }
 
@@ -108,7 +119,17 @@ impl PreparedCpdagCompletionScenarios {
     /// # Errors
     /// A numerical failure or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<CpdagScenarioReport, IoError> {
-        Ok(self.inner.evaluate(ctx)?)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.cpdag_completion")),
+            "PreparedCpdagCompletionScenarios::estimate",
+        )
+        .map_err(publication_refusal)?;
+        let report = self.inner.evaluate(ctx)?;
+        if report.receipt.is_none() {
+            publication.returned();
+        }
+        Ok(report)
     }
 
     /// The decided completions and compiled plans.

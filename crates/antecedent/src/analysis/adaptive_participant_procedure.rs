@@ -26,11 +26,13 @@ use antecedent_stats::adaptive_inference::{
     simulate_participant_procedure_within,
 };
 
-use super::adaptive_inference::AdaptiveInferenceRefusal;
+use super::adaptive_inference::{AdaptiveInferenceRefusal, result_support_refusal};
 use super::adaptive_procedure_declaration::gap_refusal;
 use super::adaptive_procedure_report::refusal_of;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 const POLICY_STATE_DOMAIN: &str = "antecedent.adaptive_procedure.participant_policy_state";
+const PARTICIPANT_FAMILY: UnitId = UnitId::new("adaptive_inference.participant_family");
 
 /// A declared participant-level adaptive procedure.
 #[derive(Clone, Debug)]
@@ -158,18 +160,24 @@ impl ParticipantProcedure {
         request: &ParticipantSimulationRequest,
         ctx: &ExecutionContext,
     ) -> Result<ParticipantSimulationReport, AdaptiveInferenceRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(PARTICIPANT_FAMILY),
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
         let cancelled = || ctx.cancellation.is_cancelled();
         let budget = ResourceBudget::from_context(ctx);
         let simulation =
             simulate_participant_procedure_within(&self.spec, truth, request, &budget, &cancelled)
                 .map_err(|e| refusal_of(&e))?;
         let summary = simulation.summarize(self.spec.arms()).map_err(|e| refusal_of(&e))?;
-        Ok(ParticipantSimulationReport {
+        publication.finish(Ok(ParticipantSimulationReport {
             procedure_identity: self.identity.clone(),
             calibration: DERIVED_NOT_MEASURED,
             simulation,
             summary,
-        })
+        }))
     }
 
     /// Run the procedure once under the arm means `truth` and retain it, within
@@ -189,6 +197,12 @@ impl ParticipantProcedure {
         seed: u64,
         ctx: &ExecutionContext,
     ) -> Result<ParticipantRunReport, AdaptiveInferenceRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(PARTICIPANT_FAMILY),
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
         let cancelled = || ctx.cancellation.is_cancelled();
         let budget = ResourceBudget::from_context(ctx);
         let run = run_participant_procedure_within(
@@ -200,11 +214,15 @@ impl ParticipantProcedure {
             &cancelled,
         )
         .map_err(|e| refusal_of(&e))?;
-        Ok(ParticipantRunReport {
+        let report = ParticipantRunReport {
             procedure_identity: self.identity.clone(),
             calibration: DERIVED_NOT_MEASURED,
             run,
-        })
+        };
+        if report.run.complete {
+            publication.returned();
+        }
+        Ok(report)
     }
 
     /// Run the procedure once under the arm means `truth`, and the true
@@ -223,9 +241,17 @@ impl ParticipantProcedure {
         seed: u64,
         ctx: &ExecutionContext,
     ) -> Result<ParticipantHistory, AdaptiveInferenceRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(PARTICIPANT_FAMILY),
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
         let cancelled = || ctx.cancellation.is_cancelled();
-        simulate_participant_history(&self.spec, truth, true_correlation, seed, &cancelled)
-            .map_err(|e| refusal_of(&e))
+        publication.finish(
+            simulate_participant_history(&self.spec, truth, true_correlation, seed, &cancelled)
+                .map_err(|e| refusal_of(&e)),
+        )
     }
 
     /// Recompute every look of a retained history under the declared

@@ -97,6 +97,17 @@ impl ZTransportSensitivityArtifactWire {
         limits: ZTransportConsumeLimits,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
+        Self::rebuild(baseline_artifact, max_fraction, decision_threshold, limits, ctx, true)
+    }
+
+    fn rebuild(
+        baseline_artifact: Vec<u8>,
+        max_fraction: f64,
+        decision_threshold: Option<f64>,
+        limits: ZTransportConsumeLimits,
+        ctx: &ExecutionContext,
+        publish: bool,
+    ) -> Result<Self, IoError> {
         let consumed =
             ZTransportArtifactWire::consume_with_limits(&baseline_artifact, limits, ctx)?;
         let provider_snapshots =
@@ -110,7 +121,13 @@ impl ZTransportSensitivityArtifactWire {
             ctx,
         )
         .map_err(|error| IoError::Convert(error.to_string()))?;
-        let result = program.execute(ctx).map_err(|error| match error {
+        let result = if publish {
+            program.execute(ctx)
+        } else {
+            let scoped = ctx.enter_lowered_dispatch(program.lowered().identity());
+            program.evaluate_within_program(&scoped)
+        };
+        let result = result.map_err(|error| match error {
             TerminalError::Kernel(antecedent_validate::ZTransportSensitivityError::Cancelled) => {
                 IoError::Refused {
                     code: antecedent_core::reason_code!("transport_budget_cancel"),
@@ -182,12 +199,13 @@ impl ZTransportSensitivityArtifactWire {
                 "z-transport sensitivity baseline digest mismatch".into(),
             ));
         }
-        let recomputed = Self::checked_with_limits(
+        let recomputed = Self::rebuild(
             wire.baseline_artifact.clone(),
             wire.max_fraction,
             wire.decision_threshold,
             limits,
             ctx,
+            false,
         )?;
         if recomputed.baseline_premises_digest != wire.baseline_premises_digest {
             return Err(IoError::Convert(

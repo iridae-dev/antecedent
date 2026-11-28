@@ -38,8 +38,9 @@ use antecedent_stats::adaptive_inference::{
     posterior_mean_gaps_in, simulate_procedure_within, stagewise_inference,
 };
 
-use super::adaptive_inference::AdaptiveInferenceRefusal;
+use super::adaptive_inference::{AdaptiveInferenceRefusal, result_support_refusal};
 use super::adaptive_procedure_declaration::{AdaptiveProcedure, gap_refusal};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A paradigm's request: what to compute and the hypothesized truth or
 /// observed terminal state it needs.
@@ -375,6 +376,12 @@ impl AdaptiveProcedure {
         truth: &[f64],
         ctx: &ExecutionContext,
     ) -> Result<ProcedureLawReport, AdaptiveInferenceRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_law")),
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
         let cancelled = || ctx.cancellation.is_cancelled();
         let law = enumerate_law_in(
             &self.spec,
@@ -383,11 +390,11 @@ impl AdaptiveProcedure {
             ctx,
         )
         .map_err(|e| refusal_of(&e))?;
-        Ok(ProcedureLawReport {
+        publication.finish(Ok(ProcedureLawReport {
             procedure_identity: self.identity().to_owned(),
             calibration: DERIVED_NOT_MEASURED,
             law,
-        })
+        }))
     }
 
     /// Run the whole procedure `request.replications` times under `truth`.
@@ -406,15 +413,21 @@ impl AdaptiveProcedure {
     ) -> Result<ProcedureSimulationReport, AdaptiveInferenceRefusal> {
         admit(&self.spec, UncertaintyParadigm::FrequentistAdaptiveWeighting)
             .map_err(|e| refusal_of(&e))?;
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_weighting_simulation")),
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
         let cancelled = || ctx.cancellation.is_cancelled();
         let budget = ResourceBudget::from_context(ctx);
         let law = simulate_procedure_within(&self.spec, truth, request, &budget, &cancelled)
             .map_err(|e| refusal_of(&e))?;
-        Ok(ProcedureSimulationReport {
+        publication.finish(Ok(ProcedureSimulationReport {
             procedure_identity: self.identity().to_owned(),
             calibration: DERIVED_NOT_MEASURED,
             law,
-        })
+        }))
     }
 
     /// One paradigm's derived statement.
@@ -423,11 +436,51 @@ impl AdaptiveProcedure {
     /// `adaptive_assumption_violated` with the premise's detail when the declared
     /// procedure does not meet the paradigm's premise; otherwise the shape,
     /// limit, positivity or cancellation refusal of the derivation.
+    pub fn report(
+        &self,
+        request: &ProcedureReportRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<ProcedureReport, AdaptiveInferenceRefusal> {
+        let publication = match request {
+            ProcedureReportRequest::BayesianPosterior { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new(
+                    "adaptive_inference.procedure_bayesian_martingale_gap",
+                )),
+                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+            ),
+            ProcedureReportRequest::DecisionTheoretic { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_decision_report")),
+                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+            ),
+            ProcedureReportRequest::FixedSample { .. }
+            | ProcedureReportRequest::GroupSequential { .. }
+            | ProcedureReportRequest::WholeProcedureInversion { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_ordered_p_value")),
+                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+            ),
+            ProcedureReportRequest::AdaptiveWeighting { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_weighting_simulation")),
+                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+            ),
+            ProcedureReportRequest::AnytimeValid { .. } => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_anytime_exclusion")),
+                antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+            ),
+        }
+        .map_err(result_support_refusal)?;
+        publication.finish(self.derive_report(request, ctx))
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "one arm per paradigm keeps each premise gate next to its derivation"
     )]
-    pub fn report(
+    fn derive_report(
         &self,
         request: &ProcedureReportRequest,
         ctx: &ExecutionContext,
@@ -868,6 +921,12 @@ impl RepeatedMeasuresProcedure {
         request: &RepeatedMeasuresReportRequest,
         ctx: &ExecutionContext,
     ) -> Result<RepeatedMeasuresReport, AdaptiveInferenceRefusal> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("adaptive_inference.procedure_repeated_measures")),
+            antecedent_core::reason_details::adaptive_inference::RESULT_EVIDENCE_OWED,
+        )
+        .map_err(result_support_refusal)?;
         let cancelled = || ctx.cancellation.is_cancelled();
         let spec = &self.spec;
         let fail = |e: AdaptiveInferenceError| refusal_of(&e);
@@ -907,12 +966,12 @@ impl RepeatedMeasuresProcedure {
                 RepeatedMeasuresReportBody::CellTransfer { cell_id: spec.cell().id() }
             }
         };
-        Ok(RepeatedMeasuresReport {
+        publication.finish(Ok(RepeatedMeasuresReport {
             procedure_identity: self.identity.clone(),
             cell: spec.cell(),
             route: spec.route_name(),
             calibration: DERIVED_NOT_MEASURED,
             body,
-        })
+        }))
     }
 }

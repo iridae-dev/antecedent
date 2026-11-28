@@ -37,9 +37,10 @@ use antecedent_io::{
 };
 use serde::{Deserialize, Serialize};
 
-use super::program_handle::{CompiledProgramHandle, gate_program};
+use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_chain_decision, consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult, compile_chain_decision,
+    consume_chain_decision,
 };
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -429,9 +430,44 @@ impl CompiledJointTransportEffectDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
+        let publication = self.admit(ctx)?;
+        publication.finish(self.execute_admitted(ctx))
+    }
+
+    fn admit(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ProgramPublication, JointTransportEffectDecisionError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication = gate_program(&scoped, self)
-            .map_err(|refusal| JointTransportEffectDecisionError::Invalid(refusal.message()))?;
+        gate_program(&scoped, self)
+            .map_err(|refusal| JointTransportEffectDecisionError::Invalid(refusal.message()))
+    }
+
+    fn execute_admitted(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
+        let mut result = self.compute(ctx, ChainDecisionPlan::execute_for_composition)?;
+        result.calibration = self.unit_calibration();
+        Ok(result)
+    }
+
+    fn replay(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
+        self.compute(ctx, ChainDecisionPlan::execute_within_program)
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        execute_chain: impl FnOnce(
+            &ChainDecisionPlan,
+            &ExecutionContext,
+        ) -> Result<ChainDecisionResult, ChainDecisionError>,
+    ) -> Result<JointTransportEffectDecisionResult, JointTransportEffectDecisionError> {
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let (producer, fit) = JointBayesianArtifactWire::build(
             &self.identification,
             &self.request.model,
@@ -446,15 +482,15 @@ impl CompiledJointTransportEffectDecision {
             ));
         }
         let draft = effect_chain(&fit, &self.request.quantity)?;
-        let decision =
-            compile_chain_decision(draft, self.request.decision.clone(), ctx)?.execute(ctx)?;
-        publication.finish(Ok(JointTransportEffectDecisionResult {
+        let chain = compile_chain_decision(draft, self.request.decision.clone(), ctx)?;
+        let decision = execute_chain(&chain, ctx)?;
+        Ok(JointTransportEffectDecisionResult {
             fit,
             producer,
             decision,
             lowered_program_identity: self.lowered.identity(),
-            calibration: self.unit_calibration(),
-        }))
+            calibration: crate::support::NOT_MEASURED,
+        })
     }
 
     /// Export a combined receipt after reexecuting the exact compiled route.
@@ -467,10 +503,13 @@ impl CompiledJointTransportEffectDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, JointTransportEffectDecisionError> {
-        let replay = self.execute(ctx)?;
-        if result.lowered_program_identity != self.lowered.identity()
-            || result.calibration != self.unit_calibration()
-            || result.fit != replay.fit
+        if result.lowered_program_identity != self.lowered.identity() {
+            return Err(JointTransportEffectDecisionError::Invalid(
+                "result belongs to another program",
+            ));
+        }
+        let replay = self.replay(ctx)?;
+        if result.fit != replay.fit
             || result.decision.decision != replay.decision.decision
             || result.decision.chain.identity() != replay.decision.chain.identity()
             || result.producer.export()? != replay.producer.export()?
@@ -581,7 +620,7 @@ pub fn consume_joint_transport_effect_decision(
     if plan.lowered.identity() != expected_program {
         return Err(JointTransportEffectDecisionError::Invalid("recompiled program differs"));
     }
-    let live = plan.execute(ctx)?;
+    let live = plan.replay(ctx)?;
     if live.fit != fit || live.producer.export()? != producer.export()? {
         return Err(JointTransportEffectDecisionError::Invalid(
             "producer fit differs on complete replay",

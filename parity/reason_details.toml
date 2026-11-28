@@ -5274,6 +5274,12 @@ codes = ["invalid_argument"]
 meaning = "A supersession replaces something that is not a model or claim, or a different kind."
 
 [[detail]]
+id = "evidence_ledger.support_not_earned"
+family = "evidence_ledger"
+codes = ["not_supported"]
+meaning = "The requested synthesis has no current scientific support for its Rust publication."
+
+[[detail]]
 id = "evidence_ledger.synthesis_mismatch"
 family = "evidence_ledger"
 codes = ["invalid_argument"]

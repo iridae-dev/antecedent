@@ -44,10 +44,10 @@ use antecedent_io::{
 use antecedent_kernels::standard_normal;
 use serde::{Deserialize, Serialize};
 
-use super::program_handle::{CompiledProgramHandle, gate_program};
+use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_action_world_chain_decision,
-    consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult,
+    compile_action_world_chain_decision, consume_chain_decision,
 };
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -578,9 +578,44 @@ impl CompiledJointTransportPredictiveDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<JointTransportPredictiveDecisionResult, JointTransportPredictiveDecisionError> {
+        let publication = self.admit(ctx)?;
+        publication.finish(self.execute_admitted(ctx))
+    }
+
+    fn admit(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ProgramPublication, JointTransportPredictiveDecisionError> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication = gate_program(&scoped, self)
-            .map_err(|refusal| JointTransportPredictiveDecisionError::Invalid(refusal.message()))?;
+        gate_program(&scoped, self)
+            .map_err(|refusal| JointTransportPredictiveDecisionError::Invalid(refusal.message()))
+    }
+
+    fn execute_admitted(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<JointTransportPredictiveDecisionResult, JointTransportPredictiveDecisionError> {
+        let mut result = self.compute(ctx, ChainDecisionPlan::execute_for_composition)?;
+        result.calibration = self.unit_calibration();
+        Ok(result)
+    }
+
+    fn replay(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<JointTransportPredictiveDecisionResult, JointTransportPredictiveDecisionError> {
+        self.compute(ctx, ChainDecisionPlan::execute_within_program)
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        execute_chain: impl FnOnce(
+            &ChainDecisionPlan,
+            &ExecutionContext,
+        ) -> Result<ChainDecisionResult, ChainDecisionError>,
+    ) -> Result<JointTransportPredictiveDecisionResult, JointTransportPredictiveDecisionError> {
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let (producer, fit) = JointBayesianArtifactWire::build(
             &self.identification,
             &self.request.model,
@@ -602,19 +637,19 @@ impl CompiledJointTransportPredictiveDecision {
             self.request.target_noise_correlation,
             &scoped,
         )?;
-        let decision = compile_action_world_chain_decision(
+        let chain = compile_action_world_chain_decision(
             predictive_chain(&outcomes, &self.request.worlds, &self.lowered.identity()),
             self.request.decision.clone(),
             ctx,
-        )?
-        .execute(ctx)?;
-        publication.finish(Ok(JointTransportPredictiveDecisionResult {
+        )?;
+        let decision = execute_chain(&chain, ctx)?;
+        Ok(JointTransportPredictiveDecisionResult {
             fit,
             producer,
             decision,
             lowered_program_identity: self.lowered.identity(),
-            calibration: self.unit_calibration(),
-        }))
+            calibration: crate::support::NOT_MEASURED,
+        })
     }
 
     /// Expose a source-only candidate for prospective treated-outcome
@@ -628,7 +663,8 @@ impl CompiledJointTransportPredictiveDecision {
         ctx: &ExecutionContext,
     ) -> Result<JointTransportPredictiveCalibrationCandidate, JointTransportPredictiveDecisionError>
     {
-        let result = self.execute(ctx)?;
+        let publication = self.admit(ctx)?;
+        let result = self.execute_admitted(ctx)?;
         let record = result.decision.chain.record();
         let treated = record.sources.get(1).ok_or(
             JointTransportPredictiveDecisionError::Invalid("treated outcome column is absent"),
@@ -688,12 +724,12 @@ impl CompiledJointTransportPredictiveDecision {
             .bytes(&antecedent_io::to_cbor(
                 &self.request.worlds.clone().map(|q| ScientificQuantityWire::from(&q)),
             )?);
-        Ok(JointTransportPredictiveCalibrationCandidate {
+        publication.finish(Ok(JointTransportPredictiveCalibrationCandidate {
             result,
             interval,
             basis,
             action_choice_basis: SemanticDigest::from_bytes(action.finish()),
-        })
+        }))
     }
 
     /// Reexecute before sealing the complete fitted prediction and decision.
@@ -706,10 +742,13 @@ impl CompiledJointTransportPredictiveDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, JointTransportPredictiveDecisionError> {
-        let replay = self.execute(ctx)?;
-        if result.lowered_program_identity != self.lowered.identity()
-            || result.calibration != self.unit_calibration()
-            || result.fit != replay.fit
+        if result.lowered_program_identity != self.lowered.identity() {
+            return Err(JointTransportPredictiveDecisionError::Invalid(
+                "result belongs to another program",
+            ));
+        }
+        let replay = self.replay(ctx)?;
+        if result.fit != replay.fit
             || result.producer.export()? != replay.producer.export()?
             || result.decision.decision != replay.decision.decision
             || result.decision.chain.identity() != replay.decision.chain.identity()
@@ -834,7 +873,7 @@ pub fn consume_joint_transport_predictive_decision(
             "recompiled predictive program differs",
         ));
     }
-    let live = plan.execute(ctx)?;
+    let live = plan.replay(ctx)?;
     if live.fit != fit || live.producer.export()? != producer.export()? {
         return Err(JointTransportPredictiveDecisionError::Invalid(
             "producer fit differs on replay",

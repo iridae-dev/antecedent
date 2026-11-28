@@ -591,6 +591,11 @@ pub fn execute_adjusted_with_receipt(
     if ctx.cancellation.is_cancelled() {
         return Err(RecalcRunError::Request(RecalcRequestCode::Cancelled));
     }
+    let publication = super::recalc_receipt::begin_recalc_publication(
+        Some(ctx),
+        "recalculation.adjusted",
+        "antecedent.recalc_adjusted.AdjustedSession.execute",
+    )?;
     let requested = request.identities(ctx);
     let plan = RecalcPlan::plan(
         &session.previous,
@@ -650,5 +655,5 @@ pub fn execute_adjusted_with_receipt(
     session.live = Some(live);
     session.previous = requested;
     session.boundary = Boundary::InProcess;
-    Ok(RecalcOutcome { plan, receipt, law, decision })
+    publication.finish(Ok(RecalcOutcome { plan, receipt, law, decision }))
 }

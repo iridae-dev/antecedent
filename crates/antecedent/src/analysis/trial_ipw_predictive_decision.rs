@@ -39,10 +39,10 @@ use antecedent_io::{
 use antecedent_kernels::bayesian_bootstrap_weights;
 use serde::{Deserialize, Serialize};
 
-use super::program_handle::{CompiledProgramHandle, gate_program};
+use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
 use super::propagation_chain_decision::{
-    ChainDecisionError, ChainDecisionResult, compile_action_world_chain_decision,
-    consume_chain_decision,
+    ChainDecisionError, ChainDecisionPlan, ChainDecisionResult,
+    compile_action_world_chain_decision, consume_chain_decision,
 };
 use crate::planner::PlanView;
 use crate::planner::lowered::{
@@ -548,10 +548,38 @@ impl CompiledTrialIpwPredictiveDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<TrialIpwPredictiveDecisionResult, Error> {
+        let publication = self.admit(ctx)?;
+        publication.finish(self.execute_admitted(ctx))
+    }
+
+    fn admit(&self, ctx: &ExecutionContext) -> Result<ProgramPublication, Error> {
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        gate_program(&scoped, self).map_err(|refusal| Error::Invalid(refusal.message()))
+    }
+
+    fn execute_admitted(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<TrialIpwPredictiveDecisionResult, Error> {
+        let mut result = self.compute(ctx, ChainDecisionPlan::execute_for_composition)?;
+        result.calibration = self.unit_calibration();
+        Ok(result)
+    }
+
+    fn replay(&self, ctx: &ExecutionContext) -> Result<TrialIpwPredictiveDecisionResult, Error> {
+        self.compute(ctx, ChainDecisionPlan::execute_within_program)
+    }
+
+    fn compute(
+        &self,
+        ctx: &ExecutionContext,
+        execute_chain: impl FnOnce(
+            &ChainDecisionPlan,
+            &ExecutionContext,
+        ) -> Result<ChainDecisionResult, ChainDecisionError>,
+    ) -> Result<TrialIpwPredictiveDecisionResult, Error> {
         let rows = &self.request.rows;
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication =
-            gate_program(&scoped, self).map_err(|refusal| Error::Invalid(refusal.message()))?;
         let _lease = scoped
             .acquire_admission(
                 0,
@@ -578,18 +606,18 @@ impl CompiledTrialIpwPredictiveDecision {
         if scoped.cancellation.is_cancelled() {
             return Err(Error::Invalid("trial IPW cancelled"));
         }
-        let decision = compile_action_world_chain_decision(
+        let chain = compile_action_world_chain_decision(
             predictive_chain(&draws, self.lowered.identity(), &self.request.worlds),
             self.request.decision.clone(),
             ctx,
-        )?
-        .execute(ctx)?;
-        publication.finish(Ok(TrialIpwPredictiveDecisionResult {
+        )?;
+        let decision = execute_chain(&chain, ctx)?;
+        Ok(TrialIpwPredictiveDecisionResult {
             predictive_draws: draws,
             decision,
             lowered_program_identity: self.lowered.identity(),
-            calibration: self.unit_calibration(),
-        }))
+            calibration: crate::support::NOT_MEASURED,
+        })
     }
     /// Execute the complete route and expose unmeasured study coordinates for
     /// treated-outcome coverage and action-choice reliability. An external study
@@ -601,7 +629,8 @@ impl CompiledTrialIpwPredictiveDecision {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<TrialIpwPredictiveCalibrationCandidate, Error> {
-        let result = self.execute(ctx)?;
+        let publication = self.admit(ctx)?;
+        let result = self.execute_admitted(ctx)?;
         let mut ordered = result.predictive_draws[1].clone();
         if ordered.len() < 40 || ordered.iter().any(|draw| !draw.is_finite()) {
             return Err(Error::Invalid("trial IPW interval needs finite predictive draws"));
@@ -661,12 +690,12 @@ impl CompiledTrialIpwPredictiveDecision {
                 &self.request.worlds.clone().map(|q| ScientificQuantityWire::from(&q)),
             )?,
         );
-        Ok(TrialIpwPredictiveCalibrationCandidate {
+        publication.finish(Ok(TrialIpwPredictiveCalibrationCandidate {
             result,
             interval,
             interval_basis: basis,
             action_choice_basis: SemanticDigest::from_bytes(action.finish()),
-        })
+        }))
     }
 
     /// Reexecute and export raw inputs and the final utility artifact.
@@ -679,10 +708,11 @@ impl CompiledTrialIpwPredictiveDecision {
         artifact_id: &str,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, Error> {
-        let live = self.execute(ctx)?;
-        if result.lowered_program_identity != self.lowered.identity()
-            || result.calibration != self.unit_calibration()
-            || result.predictive_draws != live.predictive_draws
+        if result.lowered_program_identity != self.lowered.identity() {
+            return Err(Error::Invalid("trial IPW result belongs to another program"));
+        }
+        let live = self.replay(ctx)?;
+        if result.predictive_draws != live.predictive_draws
             || result.decision.decision != live.decision.decision
             || result.decision.chain.identity() != live.decision.chain.identity()
         {
@@ -767,7 +797,7 @@ pub fn consume_trial_ipw_predictive_decision(
     if plan.lowered.identity() != expected {
         return Err(Error::Invalid("trial IPW compiler changed"));
     }
-    let live = plan.execute(ctx)?;
+    let live = plan.replay(ctx)?;
     if live.predictive_draws != wire.predictive_draws {
         return Err(Error::Invalid("trial IPW predictive draws changed"));
     }

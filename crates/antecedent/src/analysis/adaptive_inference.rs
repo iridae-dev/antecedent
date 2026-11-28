@@ -87,7 +87,7 @@ impl From<AdaptiveResultError> for AdaptiveInferenceRefusal {
     }
 }
 
-fn result_support_refusal(error: NotSupported) -> AdaptiveInferenceRefusal {
+pub(super) fn result_support_refusal(error: NotSupported) -> AdaptiveInferenceRefusal {
     AdaptiveInferenceRefusal {
         code: error.code(),
         detail: error.detail.to_owned(),

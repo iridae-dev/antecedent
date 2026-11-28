@@ -125,17 +125,23 @@ impl CompiledZTransportMechanismSensitivity {
     ) -> Result<ZTransportMechanismSensitivityResult, TerminalError<ZTransportSensitivityError>>
     {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish(
-            z_transport_mechanism_sensitivity(
-                &self.diagram,
-                &self.functional,
-                &self.data,
-                self.max_fraction,
-                self.decision_threshold,
-                &scoped,
-            )
-            .map_err(TerminalError::Kernel),
+        publication.finish(self.evaluate_within_program(&scoped))
+    }
+
+    pub(super) fn evaluate_within_program(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<ZTransportMechanismSensitivityResult, TerminalError<ZTransportSensitivityError>>
+    {
+        z_transport_mechanism_sensitivity(
+            &self.diagram,
+            &self.functional,
+            &self.data,
+            self.max_fraction,
+            self.decision_threshold,
+            ctx,
         )
+        .map_err(TerminalError::Kernel)
     }
 }
 
