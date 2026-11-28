@@ -286,17 +286,18 @@ def measure(root: Path, unit: str, row: dict, *, replace: bool = False) -> str:
     if issues := record_shape_problems(record, collector, root):
         raise ValueError("\n".join(issues))
     path = root / "parity/coverage_records.toml"
-    previous = {old["id"]: old for old in load_records(path)}
     rid = record["id"]
     record["dependency_manifest"] = pass_ref("calibration", rid)
-    merged = append_attested_records(
-        previous,
-        {rid: record},
-        mode="measure-direct",
-        replace_ids=[rid] if replace else [],
-    )
-    write_pass(root, record["dependency_manifest"], manifest)
-    write_registry(merged, path)
+    with collector.registry_lock(path):
+        previous = {old["id"]: old for old in load_records(path)}
+        merged = append_attested_records(
+            previous,
+            {rid: record},
+            mode="measure-direct",
+            replace_ids=[rid] if replace else [],
+        )
+        write_pass(root, record["dependency_manifest"], manifest)
+        write_registry(merged, path)
     return rid
 
 

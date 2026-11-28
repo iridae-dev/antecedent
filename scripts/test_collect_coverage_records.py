@@ -6,6 +6,7 @@ import json
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -14,6 +15,36 @@ from _repo import ensure_scripts_on_path, write_text
 
 ensure_scripts_on_path()
 import collect_coverage_records as collector  # noqa: E402
+
+
+class RegistryPublicationTest(unittest.TestCase):
+    def test_failed_registry_write_leaves_previous_bytes_readable(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "coverage.toml"
+            path.write_text("# previous\n")
+            with patch.object(collector, "write_text", side_effect=OSError("out of space")):
+                with self.assertRaises(OSError):
+                    collector.write_registry({}, path)
+            self.assertEqual(path.read_text(), "# previous\n")
+            self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_concurrent_collector_reads_after_other_writer_publishes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "coverage.toml"
+            path.write_text("before")
+            ready = threading.Event()
+            observed = []
+            def read_under_lock():
+                ready.set()
+                with collector.registry_lock(path):
+                    observed.append(path.read_text())
+            with collector.registry_lock(path):
+                thread = threading.Thread(target=read_under_lock)
+                thread.start()
+                self.assertTrue(ready.wait(5))
+                path.write_text("after")
+            thread.join(5)
+            self.assertEqual(observed, ["after"])
 
 
 class ConditionalDgpReferenceTest(unittest.TestCase):

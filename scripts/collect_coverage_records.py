@@ -92,11 +92,14 @@ from HEAD, because the logs would then describe uncommitted code.
 from __future__ import annotations
 
 import argparse
+import contextlib
+import fcntl
 import json
 import os
 import re
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
@@ -1238,6 +1241,17 @@ def keep_not_measured(measured: dict[str, dict]) -> dict[str, dict]:
     return {rid: rec for rid, rec in existing_records().items() if rid not in measured}
 
 
+@contextlib.contextmanager
+def registry_lock(path: Path):
+    """Serialize registry read/merge/replace across collectors for the same checkout."""
+    handle = os.open(path.parent, os.O_RDONLY)
+    try:
+        fcntl.flock(handle, fcntl.LOCK_EX)
+        yield
+    finally:
+        os.close(handle)
+
+
 def write_registry(records: dict[str, dict], out: Path = OUT) -> None:
     lines = [HEADER]
     for rid in sorted(records):
@@ -1258,7 +1272,15 @@ def write_registry(records: dict[str, dict], out: Path = OUT) -> None:
                     if rec.get(opt) is not None
                 ]
         lines.append("")
-    write_text(out, "\n".join(lines))
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=out.parent, delete=False) as file:
+        temporary = Path(file.name)
+    try:
+        write_text(temporary, "\n".join(lines))
+        if out.exists():
+            temporary.chmod(out.stat().st_mode & 0o777)
+        os.replace(temporary, out)
+    finally:
+        temporary.unlink(missing_ok=True)
     if out == OUT:
         # Probe rows describe a measurement; a record measured again or removed
         # leaves its old rows describing nothing.
@@ -1694,6 +1716,11 @@ def main() -> int:
         selected_logs=collection_logs,
         allow_empty=args.passing_only,
     )
+    with registry_lock(OUT):
+        return publish_collection(args, records, sha, only_cells, collection_logs, incomplete_harvest)
+
+
+def publish_collection(args, records, sha, only_cells, collection_logs, incomplete_harvest) -> int:
     if args.owed_completions_from is not None:
         records, args.replace_record = owed_updates(existing_records(), records, args.replace_record)
     stamp_fingerprints(records, sha, args.log_dir, selected_logs=collection_logs)
