@@ -7712,11 +7712,11 @@ item = "fn:continuous_chain_fingerprint#0"
 feeds = "continuous chain result fingerprint sealed in the artifact and compared on export and consume (not a program identity)"
 released = true
 status = "checked"
-checks = ["unit:crates/antecedent/src/analysis/temporal_path_transport.rs::site_continuous_chain_transport_result_fingerprint_reads_every_field"]
+checks = ["unit:crates/antecedent/src/analysis/temporal_path_transport.rs::site_continuous_chain_transport_fingerprint_binds_the_numerical_result"]
 [[sites.collections]]
-name = "parts (active, baseline, contrast, interval bounds, calibration, program identity)"
+name = "parts (active, baseline, contrast, interval bounds, fixed calibration slot, program identity)"
 class = "ordered"
-canonical = "fixed field order, reals by bit pattern"
+canonical = "fixed field order, reals by bit pattern; the current writer fixes the calibration slot to not_measured and replay accepts historical status spellings"
 concern = ""
 
 [[sites]]
