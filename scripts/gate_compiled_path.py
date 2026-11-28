@@ -1000,10 +1000,15 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
         and _executing(fn, result_envelopes)
     ]
     source_classified = classify_execution(root, execution_leads, classified)
+    source_dispositions = Counter()
     rows = []
     for fn in sorted(snapshots.fns, key=lambda f: (f.crate, f.key, f.params, f.ret)):
         row = classified.get(fn.audit_key) or classified.get(fn.registry_key, {})
         verified = source_classified.get((fn.crate, fn.audit_key, fn.params, fn.ret), {})
+        if verified and (verified.get("disposition") not in {"computed", "forwarded", "consumer", "prepared"}
+                         or not verified.get("source") or not verified.get("witness")):
+            problems.append(f"{fn.audit_key}: malformed source-derived execution disposition")
+            verified = {}
         if fn.abstract:
             state = "abstract_trait_contract"
         elif row:
@@ -1011,6 +1016,7 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
         elif verified:
             row = verified
             state = "source_classified"
+            source_dispositions[row["disposition"]] += 1
         elif fn.key in exposed and _returns_result(fn, result_envelopes):
             state = "result_classification_owed"
         elif fn.crate == FACADE and _executing(fn, result_envelopes):
@@ -1057,6 +1063,7 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
               for route in sorted(route_names(registry_text(root)))]
     return {
         "summary": dict(Counter(r["classification"] for r in rows)),
+        "source_dispositions": dict(source_dispositions),
         "signatures": rows,
         "compiler_routes": routes,
         "problems": problems,
@@ -1085,6 +1092,8 @@ def main(argv: list[str]) -> int:
         else:
             for state, count in sorted(audit["summary"].items()):
                 print(f"{state:35} {count}")
+            for disposition, count in sorted(audit["source_dispositions"].items()):
+                print(f"{'source ' + disposition:35} {count}")
             print(f"{'compiler route names':35} {len(audit['compiler_routes'])}")
             for route in audit["compiler_routes"]:
                 if not route["owners"]:
