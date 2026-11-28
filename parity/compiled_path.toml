@@ -5498,3 +5498,15 @@ path = "antecedent_io::choice_inference_result_artifact::compute_choice_result"
 source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
 disposition = "computed"
 witness = "replay_choice_result(contract, spec, ctx)"
+
+[[rust_result]]
+path = "antecedent_io::adaptive_inference_result_artifact::AdaptiveInferenceResultArtifact::measure_live_interval"
+source = "crates/antecedent-io/src/adaptive_inference_result_artifact.rs"
+disposition = "computed"
+witness = "let result = replay_adaptive_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, result)?; encode_meta(&meta, artifact_id)"
+
+[[rust_result]]
+path = "antecedent_io::choice_inference_result_artifact::ChoiceInferenceResultArtifact::measure_live_interval"
+source = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
+disposition = "computed"
+witness = "let result = replay_choice_result(contract, spec, ctx).map_err(|error| result_refusal(&error))?; let (_, meta) = Self::seal_result(contract, spec, ctx, result)?; encode_meta(&meta, artifact_id)"
