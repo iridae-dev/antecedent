@@ -284,6 +284,7 @@
 #[doc(hidden)] pub const fn antecedent::error::is_runtime_refusal_code(code: &str) -> bool
 #[doc(hidden)] pub enum antecedent::analysis::file_table::RowFault
 #[doc(hidden)] pub fn <antecedent::EvidenceLedgerSession>::fn pooled_interval_candidate(&self, result: antecedent_contract::evidence_ledger::ids::ResultId) -> core::result::Result<antecedent::analysis::evidence_ledger::PooledIntervalCandidate, antecedent::EvidenceLedgerRefusal>
+#[doc(hidden)] pub fn <antecedent::ExactStudyResult>::fn publication_unit(&self) -> core::option::Option<&'static str>
 #[doc(hidden)] pub fn <antecedent::StudyResult>::fn estimate_mut(&mut self) -> &mut antecedent::PrimaryEstimate
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::fn execute_with_evidence(&self, ctx: &antecedent_core::execution::context::ExecutionContext, evidence: core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_eval::DecisionEvalError>>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::SuppliedClaimSet>::fn adapt(self, policy: antecedent_design::decision_contract::StructuralPolicy) -> core::result::Result<antecedent_design::decision_adapters::AdaptedClaims, antecedent_design::decision_adapters::AdapterError>

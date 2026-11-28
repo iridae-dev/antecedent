@@ -318,11 +318,14 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_consumers import classify_consumer
     from rust_execution_cyclic import classify_cyclic
     from rust_execution_events import classify_event
+    from rust_execution_exact import classify_exact
+    from rust_execution_handle_gates import classify_handle_gate
     from rust_execution_joint_panel import classify_joint_panel
     from rust_execution_kernel_artifacts import classify_kernel_artifact
     from rust_execution_kernel_preparation import classify_kernel_preparation
     from rust_execution_recalculation import classify_recalculation
     from rust_execution_sampling import classify_sampling
+    from rust_execution_tradeoff import classify_tradeoff
 
     if not functions:
         return {}
@@ -362,6 +365,15 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if event := classify_event(root, fn, definition, body):
             found[key] = event
+            continue
+        if exact := classify_exact(root, fn, definition, body):
+            found[key] = exact
+            continue
+        if handle_gate := classify_handle_gate(root, index, fn, definition, body):
+            found[key] = handle_gate
+            continue
+        if tradeoff := classify_tradeoff(root, index, fn, definition, body):
+            found[key] = tradeoff
             continue
         if cyclic := classify_cyclic(root, index, fn, definition, body):
             found[key] = cyclic

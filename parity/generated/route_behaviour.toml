@@ -8841,6 +8841,13 @@ routes = [
 ]
 
 [[record]]
+id = "transport.exact_law"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.estimate_retained", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
 id = "transport.z_identification"
 status = "supported"
 refusals = [

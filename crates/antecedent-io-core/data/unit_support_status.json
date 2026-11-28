@@ -4257,6 +4257,14 @@
       "candidate": true
     },
     {
+      "id": "transport.exact_law",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_04::examples_run::example_transport_exact_runs: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
       "id": "transport.z_identification",
       "status": "not_supported",
       "missing_evidence": [
@@ -5245,7 +5253,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag",
@@ -5253,7 +5261,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior",
@@ -5269,7 +5277,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag",
@@ -5277,7 +5285,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior",
@@ -5293,7 +5301,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag",
@@ -5301,7 +5309,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior",
@@ -5317,7 +5325,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_accepted_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag",
@@ -5325,7 +5333,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_accepted_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect",
@@ -5333,7 +5341,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_accepted_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag",
@@ -5341,7 +5349,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_accepted_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect",
@@ -5349,7 +5357,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_and_sustained_none_all_structures: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag",
@@ -5357,7 +5365,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_and_sustained_none_all_structures: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect",
@@ -5365,7 +5373,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag",
@@ -5373,7 +5381,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior",
@@ -5389,7 +5397,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag",
@@ -5397,7 +5405,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior",
@@ -5413,7 +5421,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag",
@@ -5421,7 +5429,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_pulse_staged_all_structures_and_suites: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior",
@@ -5437,7 +5445,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_explicit_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag",
@@ -5445,7 +5453,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_explicit_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect",
@@ -5453,7 +5461,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_explicit_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag",
@@ -5461,7 +5469,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_explicit_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect",
@@ -6085,7 +6093,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_accepted_cheap: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag",
@@ -6093,7 +6101,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_accepted_cheap: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior",
@@ -6109,7 +6117,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_accepted_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag",
@@ -6117,7 +6125,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_accepted_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior",
@@ -6133,7 +6141,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_accepted_none: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag",
@@ -6141,7 +6149,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_accepted_none: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior",
@@ -6157,7 +6165,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_accepted_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag",
@@ -6165,7 +6173,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_accepted_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect",
@@ -6173,7 +6181,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_accepted_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag",
@@ -6181,7 +6189,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_accepted_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect",
@@ -6189,7 +6197,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_and_sustained_none_all_structures: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag",
@@ -6197,7 +6205,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_and_sustained_none_all_structures: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect",
@@ -6205,7 +6213,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_explicit_cheap: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag",
@@ -6213,7 +6221,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_explicit_cheap: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior",
@@ -6229,7 +6237,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_explicit_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag",
@@ -6237,7 +6245,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_explicit_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior",
@@ -6253,7 +6261,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_explicit_none: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag",
@@ -6261,7 +6269,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_01::bayesian::temporal_sustained_explicit_none: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior",
@@ -6277,7 +6285,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_explicit_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag",
@@ -6285,7 +6293,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_explicit_cheap_runs_evalue_only: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect",
@@ -6293,7 +6301,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_explicit_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag",
@@ -6301,7 +6309,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_sustained_explicit_full_completes_with_data_subset_refuter: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect",
@@ -6309,7 +6317,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_and_sustained_none_all_structures: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag",
@@ -6317,7 +6325,7 @@
       "missing_evidence": [
         "flagged: antecedent::suite_05::manufacturing_temporal::dose_horizon_pulse_and_sustained_none_all_structures: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "SustainedEffect/TemporalPag/accepted/Bayesian/cheap#panel_temporal_effect_class",
@@ -6738,6 +6746,7 @@
     "capability:transport.covariate_shift_cohort_effect": "owed",
     "capability:transport.cpdag_class_envelope": "flagged",
     "capability:transport.cpdag_completion": "owed",
+    "capability:transport.exact_law": "owed",
     "capability:transport.finite_scenario_envelope": "owed",
     "capability:transport.fitted_linear_gaussian_mechanism": "flagged",
     "capability:transport.handoff_artifact": "owed",
@@ -10567,6 +10576,9 @@
       "cov.discovered_transport.pag.frequentist.percentile_bootstrap_or_logical_support.l95.discovered_pag_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.fci_cutoff_0_05_sparse_1023_trial_compatibility_fisher_exact_alpha_0_01_declared_selection_joint_pretreatment_standardization_bounded_outcome_confidence_set": "owed",
       "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed",
       "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed"
+    },
+    "capability:transport.exact_law": {
+      "cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none": "owed"
     },
     "capability:transport.joint_bayesian": {
       "cov.classical_transport.dag.bayesian.posterior_quantile.l95.joint_gaussian_one_source_intercept_l95.v2_validation_not_applicable": "owed",
