@@ -692,7 +692,11 @@ mod tests {
                     true,
                 ),
             ] {
-                for validation in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
+                for (validation, validation_id) in [
+                    (RefuteSuite::None, "none"),
+                    (RefuteSuite::Cheap, "cheap"),
+                    (RefuteSuite::Full, "full"),
+                ] {
                     let query = antecedent_core::MediationQuery::binary(
                         VariableId::from_raw(0),
                         VariableId::from_raw(2),
@@ -714,28 +718,26 @@ mod tests {
                         .bootstrap_replicates(0)
                         .build()
                         .unwrap();
-                    let physical = study.compile(&ctx).unwrap();
-                    let estimator = if bayesian {
-                        EstimatorId::BayesianTemporalMediation
-                    } else {
-                        EstimatorId::TemporalMediation
+                    let prepared = study.prepare(&ctx).unwrap();
+                    let crate::analysis::RetainedOperation::TemporalMediation(info) =
+                        prepared.retained_operation()
+                    else {
+                        panic!(
+                            "the public prepare path did not retain the temporal mediation operation"
+                        );
                     };
-                    let cache = crate::analysis::prepared::identify_temporal_mediation_horizons(
-                        &graph, &query, estimator,
-                    )
-                    .unwrap();
-                    let operation = CheckedTemporalMediationOperation::checked(
-                        &study,
-                        &data,
-                        &Arc::new(physical.clone()),
-                        &cache,
-                    )
-                    .unwrap();
-                    let (retained_query, _, retained_validation, horizons) = operation.inspect();
-                    assert_eq!(retained_query, &query);
-                    assert_eq!(retained_validation, validation);
-                    assert_eq!(horizons, vec![1]);
-                    let result = operation.execute(&data, &ctx).unwrap();
+                    assert_eq!(info.query, query);
+                    assert_eq!(info.validation, validation);
+                    assert_eq!(info.horizons.as_ref(), &[1]);
+                    let result = prepared.estimate_series(&data, &ctx).unwrap();
+                    let structure_id = if accepted { "accepted" } else { "explicit" };
+                    let inference_id = if bayesian { "Bayesian" } else { "Frequentist" };
+                    assert_eq!(
+                        result.unit().unwrap().record_id(),
+                        format!(
+                            "TemporalMediationEffect/TemporalDag/{structure_id}/{inference_id}/{validation_id}"
+                        )
+                    );
                     assert!(
                         (result.estimate.as_effect().unwrap().ate - MEDIATED_TRUTH).abs() < 0.12,
                         "accepted={accepted} bayesian={bayesian} validation={validation:?}: {}",
@@ -760,8 +762,13 @@ mod tests {
                         assert!(q(0.025) <= MEDIATED_TRUTH && MEDIATED_TRUTH <= q(0.975));
                     }
                     assert_eq!(result.refutations.is_empty(), validation == RefuteSuite::None);
-                    let rebound = operation.rebind(&data).unwrap();
-                    assert_eq!(rebound.inspect().0, &query);
+                    let rebound = prepared.rebind_series(data.clone(), &ctx).unwrap();
+                    let crate::analysis::RetainedOperation::TemporalMediation(rebound_info) =
+                        rebound.retained_operation()
+                    else {
+                        panic!("the public rebind path lost the temporal mediation operation");
+                    };
+                    assert_eq!(rebound_info.query, query);
                 }
             }
         }
