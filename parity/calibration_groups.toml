@@ -15485,3 +15485,12 @@ target = "integrated_schedule_decision"
 tests = ["integrated_schedule_all_tied_optima_coverage"]
 ignored = true
 grid = true
+
+[[group]]
+label = "calibration_binding: published_linear_adjustment_analytic_interval_coverage"
+package = "antecedent"
+target = "suite_01"
+features = ["calibration-internal"]
+tests = ["calibration_binding::published_linear_adjustment_analytic_interval_coverage"]
+ignored = true
+grid = true

@@ -23,6 +23,7 @@
     reason = "each integration test binary includes this module and uses a subset of it"
 )]
 
+use antecedent_core::CausalRng;
 use antecedent_data::TabularData;
 use antecedent_graph::{DenseNodeId, Pag};
 
@@ -78,6 +79,26 @@ pub fn linear_ate_data(n: usize, seed: u64) -> TabularData {
         y[i] = 2.0 * t[i] + z[i] + g();
     }
     table(&[("t", &t), ("y", &y), ("z", &z)])
+}
+
+/// The legacy estimator-level adjustment law, in `(t, y, z)` column order.
+/// Treatment is Bernoulli with logit `0.8 z`; `y = 2t + 1.5z + e` and the
+/// error is an independent sum of two scaled standard normals.
+pub fn estimator_level_linear_columns(n: usize, seed: u64) -> [Vec<f64>; 3] {
+    use antecedent_kernels::standard_normal;
+    let mut rng = CausalRng::from_seed(super::calibration::grid_seed(seed));
+    let [mut t, mut y, mut z] = std::array::from_fn(|_| Vec::with_capacity(n));
+    for _ in 0..n {
+        let zi = standard_normal(&mut rng);
+        let ui = standard_normal(&mut rng);
+        let p = antecedent_kernels::sigmoid(0.8 * zi);
+        let ti = f64::from(rng.next_u64() as f64 / (u64::MAX as f64) < p);
+        let yi = 2.0 * ti + 1.5 * zi + 0.5 * ui + 0.5 * standard_normal(&mut rng);
+        t.push(ti);
+        y.push(yi);
+        z.push(zi);
+    }
+    [t, y, z]
 }
 
 /// Linear Gaussian SCM with a confounded binary treatment (columns `t, y, z`):

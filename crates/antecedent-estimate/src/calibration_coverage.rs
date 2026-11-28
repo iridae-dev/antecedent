@@ -409,22 +409,7 @@ fn backdoor_z() -> IdentifiedEstimand {
 }
 
 fn confounded_scm(n: usize, seed: u64) -> (TabularData, IdentifiedEstimand) {
-    let mut rng = CausalRng::from_seed(grid_seed(seed));
-    let mut t = Vec::with_capacity(n);
-    let mut y = Vec::with_capacity(n);
-    let mut z = Vec::with_capacity(n);
-    for _ in 0..n {
-        let zi = standard_normal(&mut rng);
-        let ui = standard_normal(&mut rng);
-        // Logistic treatment so IPW propensity (logit) is correctly specified.
-        let logit = 0.8 * zi;
-        let p = antecedent_kernels::sigmoid(logit);
-        let ti = if uniform01(&mut rng) < p { 1.0 } else { 0.0 };
-        let yi = TRUE_ATE * ti + 1.5 * zi + 0.5 * ui + 0.5 * standard_normal(&mut rng);
-        t.push(ti);
-        y.push(yi);
-        z.push(zi);
-    }
+    let [t, y, z] = static_dgp::estimator_level_linear_columns(n, seed);
     (table_tyz(t, y, z), backdoor_z())
 }
 
@@ -434,8 +419,7 @@ fn linear_adjustment_analytic_ci_coverage() {
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
     let est = LinearAdjustmentAte::default().with_bootstrap_replicates(0);
     let ctx = ExecutionContext::for_tests(1);
-    let mut tally = Tally::for_record("linear_adjustment_analytic_ci_coverage", "confounded_scm")
-        .measures("matrix", AVERAGE_EFFECT_CELL);
+    let mut tally = Tally::for_record("linear_adjustment_analytic_ci_coverage", "confounded_scm");
     let effects = map_replicates(n_sim(), |s| {
         let (data, estimand) = confounded_scm(n_obs(), 1000 + s);
         let prep = est.prepare(&data, &estimand, &query).unwrap();
