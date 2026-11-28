@@ -246,6 +246,13 @@ fn replay_binds_passing_consistency_evidence_and_its_diagnostic() {
     assert!(!check.rejected);
     let replayed = verify_typed_transport(&retained, &identity, &ctx).unwrap();
     assert_eq!(replayed.dispositions()[1].consistency, Some(check));
+    let standing = replayed.claim_standing();
+    assert!(matches!(
+        &standing.support,
+        antecedent_contract::composition_verification::SupportStanding::Unsupported { coordinates }
+            if coordinates == &["transport.typed_mechanism_composition"]
+    ));
+    assert_eq!(replayed.composition_node("replayed").support, standing.support);
 
     let target = population(true, 5000, 22);
     let mut relabelled_provenance = provenance("target", "x");
