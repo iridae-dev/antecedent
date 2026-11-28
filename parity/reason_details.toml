@@ -18945,3 +18945,27 @@ id = "rpcmci_learned.portable_refusal"
 family = "rpcmci_learned"
 codes = ["invalid_argument", "execution_resource_limit", "cancelled_no_claim"]
 meaning = "The learned-regime payload, replay resources or selected-regime review could not be admitted."
+
+[[detail]]
+id = "adaptive_inference.result_evidence_owed"
+family = "adaptive_inference"
+codes = ["not_supported"]
+meaning = "The requested adaptive result's exact live publisher lacks current release evidence."
+
+[[detail]]
+id = "choice_inference.result_evidence_owed"
+family = "choice_inference"
+codes = ["not_supported"]
+meaning = "The requested choice result's exact live publisher lacks current release evidence."
+
+[[detail]]
+id = "choice_inference.route_outcome_mismatch"
+family = "choice_inference"
+codes = ["invalid_argument"]
+meaning = "The requested pooled or hierarchical result is for a different outcome structure."
+
+[[detail]]
+id = "fallback.evidence_needs_owed"
+family = "fallback"
+codes = ["not_supported"]
+meaning = "The fallback evidence-needs product lacks current release evidence."

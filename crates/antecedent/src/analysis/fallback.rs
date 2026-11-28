@@ -682,7 +682,7 @@ impl Study {
         let publication = begin_publication(
             Some(ctx),
             &SupportKey::Unit(EVIDENCE_NEEDS_UNIT),
-            "fallback.evidence_needs_owed",
+            antecedent_core::reason_details::fallback::EVIDENCE_NEEDS_OWED,
         );
         let publication = match publication {
             Ok(publication) => publication,

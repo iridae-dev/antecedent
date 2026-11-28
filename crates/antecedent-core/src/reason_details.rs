@@ -92,6 +92,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "adaptive_inference.repeated_measures_paradigm_not_derived",
     "adaptive_inference.repeated_measures_stopping_not_derived",
     "adaptive_inference.report_replay_mismatch",
+    "adaptive_inference.result_evidence_owed",
     "adaptive_inference.retained_record_exceeded",
     "adaptive_inference.rule_mismatch",
     "adaptive_inference.selection_not_ignorable",
@@ -278,6 +279,8 @@ pub const REASON_DETAILS: &[&str] = &[
     "chain_recovery_posterior.external_power_prior",
     "chain_recovery_posterior.mapped_prior",
     "chain_recovery_posterior.non_positive_scale",
+    "choice_inference.result_evidence_owed",
+    "choice_inference.route_outcome_mismatch",
     "choice_record.analysis_date_blank",
     "choice_record.analysis_identity_blank",
     "choice_record.attribute_duplicate",
@@ -1020,6 +1023,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "external_scientific_providers.invalid_declaration",
     "external_scientific_providers.invalid_identity",
     "external_trust_receipt.receipt_mismatch",
+    "fallback.evidence_needs_owed",
     "finite_action_posterior.band_not_constructed",
     "finite_action_posterior.empty_law",
     "finite_action_posterior.external_power_prior",
@@ -3253,6 +3257,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("adaptive_inference.repeated_measures_paradigm_not_derived", &["adaptive_assumption_violated"]),
     ("adaptive_inference.repeated_measures_stopping_not_derived", &["invalid_argument"]),
     ("adaptive_inference.report_replay_mismatch", &["invalid_argument"]),
+    ("adaptive_inference.result_evidence_owed", &["not_supported"]),
     ("adaptive_inference.retained_record_exceeded", &["invalid_argument"]),
     ("adaptive_inference.rule_mismatch", &["invalid_argument"]),
     ("adaptive_inference.selection_not_ignorable", &["adaptive_assumption_violated"]),
@@ -3439,6 +3444,8 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("chain_recovery_posterior.external_power_prior", &["route_not_supported"]),
     ("chain_recovery_posterior.mapped_prior", &["route_not_supported"]),
     ("chain_recovery_posterior.non_positive_scale", &["invalid_argument"]),
+    ("choice_inference.result_evidence_owed", &["not_supported"]),
+    ("choice_inference.route_outcome_mismatch", &["invalid_argument"]),
     ("choice_record.analysis_date_blank", &["invalid_argument"]),
     ("choice_record.analysis_identity_blank", &["invalid_argument"]),
     ("choice_record.attribute_duplicate", &["invalid_argument"]),
@@ -4181,6 +4188,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("external_scientific_providers.invalid_declaration", &["invalid_argument"]),
     ("external_scientific_providers.invalid_identity", &["invalid_argument"]),
     ("external_trust_receipt.receipt_mismatch", &["external_verification_failed"]),
+    ("fallback.evidence_needs_owed", &["not_supported"]),
     ("finite_action_posterior.band_not_constructed", &["route_not_supported"]),
     ("finite_action_posterior.empty_law", &["invalid_argument"]),
     ("finite_action_posterior.external_power_prior", &["route_not_supported"]),
@@ -6513,6 +6521,8 @@ pub mod adaptive_inference {
     pub const REPEATED_MEASURES_STOPPING_NOT_DERIVED: &str = "adaptive_inference.repeated_measures_stopping_not_derived";
     /// Detail `adaptive_inference.report_replay_mismatch`.
     pub const REPORT_REPLAY_MISMATCH: &str = "adaptive_inference.report_replay_mismatch";
+    /// Detail `adaptive_inference.result_evidence_owed`.
+    pub const RESULT_EVIDENCE_OWED: &str = "adaptive_inference.result_evidence_owed";
     /// Detail `adaptive_inference.retained_record_exceeded`.
     pub const RETAINED_RECORD_EXCEEDED: &str = "adaptive_inference.retained_record_exceeded";
     /// Detail `adaptive_inference.rule_mismatch`.
@@ -6941,6 +6951,14 @@ pub mod chain_recovery_posterior {
     pub const MAPPED_PRIOR: &str = "chain_recovery_posterior.mapped_prior";
     /// Detail `chain_recovery_posterior.non_positive_scale`.
     pub const NON_POSITIVE_SCALE: &str = "chain_recovery_posterior.non_positive_scale";
+}
+
+/// Details in the `choice_inference` family.
+pub mod choice_inference {
+    /// Detail `choice_inference.result_evidence_owed`.
+    pub const RESULT_EVIDENCE_OWED: &str = "choice_inference.result_evidence_owed";
+    /// Detail `choice_inference.route_outcome_mismatch`.
+    pub const ROUTE_OUTCOME_MISMATCH: &str = "choice_inference.route_outcome_mismatch";
 }
 
 /// Details in the `choice_record` family.
@@ -8661,6 +8679,12 @@ pub mod external_scientific_providers {
 pub mod external_trust_receipt {
     /// Detail `external_trust_receipt.receipt_mismatch`.
     pub const RECEIPT_MISMATCH: &str = "external_trust_receipt.receipt_mismatch";
+}
+
+/// Details in the `fallback` family.
+pub mod fallback {
+    /// Detail `fallback.evidence_needs_owed`.
+    pub const EVIDENCE_NEEDS_OWED: &str = "fallback.evidence_needs_owed";
 }
 
 /// Details in the `finite_action_posterior` family.

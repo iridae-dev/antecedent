@@ -428,7 +428,7 @@ pub fn contract_posterior(
         != antecedent_contract::adaptive_design::OutcomeStructure::CategoricalChoice
     {
         return Err(invalid(
-            "choice_inference.route_outcome_mismatch",
+            antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH,
             "a pooled posterior is for one choice per respondent",
         ));
     }
@@ -475,7 +475,7 @@ pub fn contract_procedure_spec(
     use antecedent_contract::adaptive_design::OutcomeStructure;
     if contract.cell().outcome != OutcomeStructure::CategoricalChoice {
         return Err(invalid(
-            "choice_inference.route_outcome_mismatch",
+            antecedent_core::reason_details::choice_inference::ROUTE_OUTCOME_MISMATCH,
             "the enumerated procedure law is the pooled Dirichlet procedure's; a repeated-choice study has a hierarchical posterior",
         ));
     }

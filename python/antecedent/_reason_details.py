@@ -116,6 +116,7 @@ class adaptive_inference:  # noqa: N801
         "adaptive_inference.repeated_measures_stopping_not_derived"
     )
     REPORT_REPLAY_MISMATCH: Final = "adaptive_inference.report_replay_mismatch"
+    RESULT_EVIDENCE_OWED: Final = "adaptive_inference.result_evidence_owed"
     RETAINED_RECORD_EXCEEDED: Final = "adaptive_inference.retained_record_exceeded"
     RULE_MISMATCH: Final = "adaptive_inference.rule_mismatch"
     SELECTION_NOT_IGNORABLE: Final = "adaptive_inference.selection_not_ignorable"
@@ -346,6 +347,11 @@ class chain_recovery_posterior:  # noqa: N801
     EXTERNAL_POWER_PRIOR: Final = "chain_recovery_posterior.external_power_prior"
     MAPPED_PRIOR: Final = "chain_recovery_posterior.mapped_prior"
     NON_POSITIVE_SCALE: Final = "chain_recovery_posterior.non_positive_scale"
+
+
+class choice_inference:  # noqa: N801
+    RESULT_EVIDENCE_OWED: Final = "choice_inference.result_evidence_owed"
+    ROUTE_OUTCOME_MISMATCH: Final = "choice_inference.route_outcome_mismatch"
 
 
 class choice_record:  # noqa: N801
@@ -1279,6 +1285,10 @@ class external_scientific_providers:  # noqa: N801
 
 class external_trust_receipt:  # noqa: N801
     RECEIPT_MISMATCH: Final = "external_trust_receipt.receipt_mismatch"
+
+
+class fallback:  # noqa: N801
+    EVIDENCE_NEEDS_OWED: Final = "fallback.evidence_needs_owed"
 
 
 class finite_action_posterior:  # noqa: N801
@@ -4112,6 +4122,7 @@ ALL: Final[tuple[str, ...]] = (
     "adaptive_inference.repeated_measures_paradigm_not_derived",
     "adaptive_inference.repeated_measures_stopping_not_derived",
     "adaptive_inference.report_replay_mismatch",
+    "adaptive_inference.result_evidence_owed",
     "adaptive_inference.retained_record_exceeded",
     "adaptive_inference.rule_mismatch",
     "adaptive_inference.selection_not_ignorable",
@@ -4298,6 +4309,8 @@ ALL: Final[tuple[str, ...]] = (
     "chain_recovery_posterior.external_power_prior",
     "chain_recovery_posterior.mapped_prior",
     "chain_recovery_posterior.non_positive_scale",
+    "choice_inference.result_evidence_owed",
+    "choice_inference.route_outcome_mismatch",
     "choice_record.analysis_date_blank",
     "choice_record.analysis_identity_blank",
     "choice_record.attribute_duplicate",
@@ -5040,6 +5053,7 @@ ALL: Final[tuple[str, ...]] = (
     "external_scientific_providers.invalid_declaration",
     "external_scientific_providers.invalid_identity",
     "external_trust_receipt.receipt_mismatch",
+    "fallback.evidence_needs_owed",
     "finite_action_posterior.band_not_constructed",
     "finite_action_posterior.empty_law",
     "finite_action_posterior.external_power_prior",
@@ -7276,6 +7290,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "adaptive_inference.repeated_measures_paradigm_not_derived": ("adaptive_assumption_violated",),
     "adaptive_inference.repeated_measures_stopping_not_derived": ("invalid_argument",),
     "adaptive_inference.report_replay_mismatch": ("invalid_argument",),
+    "adaptive_inference.result_evidence_owed": ("not_supported",),
     "adaptive_inference.retained_record_exceeded": ("invalid_argument",),
     "adaptive_inference.rule_mismatch": ("invalid_argument",),
     "adaptive_inference.selection_not_ignorable": ("adaptive_assumption_violated",),
@@ -7466,6 +7481,8 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "chain_recovery_posterior.external_power_prior": ("route_not_supported",),
     "chain_recovery_posterior.mapped_prior": ("route_not_supported",),
     "chain_recovery_posterior.non_positive_scale": ("invalid_argument",),
+    "choice_inference.result_evidence_owed": ("not_supported",),
+    "choice_inference.route_outcome_mismatch": ("invalid_argument",),
     "choice_record.analysis_date_blank": ("invalid_argument",),
     "choice_record.analysis_identity_blank": ("invalid_argument",),
     "choice_record.attribute_duplicate": ("invalid_argument",),
@@ -8208,6 +8225,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "external_scientific_providers.invalid_declaration": ("invalid_argument",),
     "external_scientific_providers.invalid_identity": ("invalid_argument",),
     "external_trust_receipt.receipt_mismatch": ("external_verification_failed",),
+    "fallback.evidence_needs_owed": ("not_supported",),
     "finite_action_posterior.band_not_constructed": ("route_not_supported",),
     "finite_action_posterior.empty_law": ("invalid_argument",),
     "finite_action_posterior.external_power_prior": ("route_not_supported",),
