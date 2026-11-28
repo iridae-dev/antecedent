@@ -51,7 +51,7 @@ use dgp::{Design, Scenario, draw, graph};
 /// Bootstrap replicates per execution in the coverage grid.
 const REPLICATES: u32 = 199;
 
-fn analytic_construction() -> Construction {
+fn analytic_construction(unit: &str) -> Construction {
     Construction {
         query: "ClassicalTransport".into(),
         graph_class: "Admg".into(),
@@ -66,7 +66,7 @@ fn analytic_construction() -> Construction {
         functional: "target_mean_contrast".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     }
 }
 
@@ -92,8 +92,7 @@ fn analytic_record(design: Design, test: &'static str, dgp_name: &'static str) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: dgp_name, interval: "analytic_se" },
         REPORTED_LEVEL,
-    )
-    .measures("capability", "transport.learned_continuous_trial.analytic_interval");
+    );
     let mut analytic_options = options();
     analytic_options.bootstrap = 0;
     let (diagram, query, _) = graph();
@@ -106,7 +105,7 @@ fn analytic_record(design: Design, test: &'static str, dgp_name: &'static str) {
             }
         };
         let ctx = ExecutionContext::for_tests(rep);
-        StudyBuilder::learned_continuous_transport(
+        let result = StudyBuilder::learned_continuous_transport(
             diagram.clone(),
             query.clone(),
             input,
@@ -116,15 +115,14 @@ fn analytic_record(design: Design, test: &'static str, dgp_name: &'static str) {
         )
         .ok()?
         .interval(&ctx)
-        .ok()?
-        .estimate()
-        .interval
+        .ok()?;
+        Some((result.estimate().interval, result.publication_unit().expect("live analytic result")))
     });
     for row in rows {
         match row {
-            Some(band) => {
+            Some((band, unit)) => {
                 tally.bind_validation(
-                    &analytic_construction(),
+                    &analytic_construction(unit),
                     ScopeFacts {
                         row_count: (n.0 + n.1) as u64,
                         replicates_ok: None,
@@ -133,7 +131,7 @@ fn analytic_record(design: Design, test: &'static str, dgp_name: &'static str) {
                     },
                     "not_applicable",
                 );
-                tally.record(Some(band), truth);
+                tally.record(band, truth);
             }
             None => tally.skip(),
         }
@@ -171,6 +169,8 @@ fn sizes() -> (usize, usize) {
     (grid_n(300), grid_n(200))
 }
 
+#[doc = "antecedent-calibration-group 702 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.analytic_interval target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_nested_cohort_continuous_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn learned_trial_aipw_nested_cohort_continuous_mean_contrast() {
@@ -181,6 +181,8 @@ fn learned_trial_aipw_nested_cohort_continuous_mean_contrast() {
     );
 }
 
+#[doc = "antecedent-calibration-group 703 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.analytic_interval target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn learned_trial_aipw_independent_samples_continuous_mean_contrast() {

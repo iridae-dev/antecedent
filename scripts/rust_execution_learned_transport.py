@@ -34,9 +34,9 @@ def _gate(unit):
 
 _CONTINUOUS_ENTRIES = {
     "estimate": _gate("CONTINUOUS_POINT")
-    + "publication.finish(self.fit_artifact(ctx,antecedent_estimate::estimate_learned_continuous))",
+    + "publication.finish(self.fit_artifact(ctx,CONTINUOUS_POINT,antecedent_estimate::estimate_learned_continuous))",
     "interval": _gate("CONTINUOUS_ANALYTIC")
-    + "letresult=self.fit_artifact(ctx,antecedent_estimate::learned_continuous::"
+    + "letresult=self.fit_artifact(ctx,CONTINUOUS_ANALYTIC,antecedent_estimate::learned_continuous::"
     "estimate_learned_continuous_analytic_interval)?;publication.returned_interval(\"\");Ok(result)",
     "bootstrap_interval": 'antecedent_estimate::refuse_cancelled(ctx,"").map_err(estimate_err)?;'
     + _gate("CONTINUOUS_BOOTSTRAP")
@@ -65,7 +65,7 @@ _CONTINUOUS_FIT = (
     "graph:self.diagram.causal_graph(),selections:self.diagram.selection_targets().iter().map(|v|v.raw()).collect(),"
     "query:&self.query,variable_names:&self.variable_names,identification:&self.identification,input:&self.input,"
     "options:&self.options,seed:self.seed,result:&result})?;"
-    "letidentity=wire.identity()?;Ok(LearnedContinuousResult{wire,identity})"
+    "letidentity=wire.identity()?;Ok(LearnedContinuousResult{wire,identity,publication_unit:Some(unit)})"
 )
 
 

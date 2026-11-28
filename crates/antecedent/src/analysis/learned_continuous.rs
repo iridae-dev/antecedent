@@ -87,9 +87,16 @@ impl LearnedContinuousBootstrapInterval {
 pub struct LearnedContinuousResult {
     wire: LearnedContinuousArtifactWire,
     identity: String,
+    publication_unit: Option<UnitId>,
 }
 
 impl LearnedContinuousResult {
+    /// The exact Rust publisher for a live result. Independently consumed results have no publisher.
+    #[must_use]
+    pub fn publication_unit(&self) -> Option<&'static str> {
+        self.publication_unit.map(UnitId::as_str)
+    }
+
     /// The point estimate with provenance, diagnostics and the interval status.
     #[must_use]
     pub const fn estimate(&self) -> &LearnedContinuousEstimate {
@@ -131,7 +138,7 @@ pub fn consume_learned_continuous_artifact(
 ) -> Result<LearnedContinuousResult, IoError> {
     let consumed = LearnedContinuousArtifactWire::consume(bytes, limits)?;
     let identity = consumed.wire.identity()?;
-    Ok(LearnedContinuousResult { wire: consumed.wire, identity })
+    Ok(LearnedContinuousResult { wire: consumed.wire, identity, publication_unit: None })
 }
 
 impl StudyBuilder {
@@ -200,12 +207,17 @@ impl PreparedLearnedContinuous {
             CONTINUOUS_POINT.as_str(),
         )
         .map_err(learned_transport_refusal)?;
-        publication.finish(self.fit_artifact(ctx, antecedent_estimate::estimate_learned_continuous))
+        publication.finish(self.fit_artifact(
+            ctx,
+            CONTINUOUS_POINT,
+            antecedent_estimate::estimate_learned_continuous,
+        ))
     }
 
     fn fit_artifact(
         &self,
         ctx: &ExecutionContext,
+        unit: UnitId,
         fit: fn(
             &TransportIdentification,
             &TrialAipwInput,
@@ -229,7 +241,7 @@ impl PreparedLearnedContinuous {
             result: &result,
         })?;
         let identity = wire.identity()?;
-        Ok(LearnedContinuousResult { wire, identity })
+        Ok(LearnedContinuousResult { wire, identity, publication_unit: Some(unit) })
     }
 
     /// Whether the options request a bootstrap interval (two or more replicates are formed by
@@ -296,6 +308,7 @@ impl PreparedLearnedContinuous {
         .map_err(learned_transport_refusal)?;
         let result = self.fit_artifact(
             ctx,
+            CONTINUOUS_ANALYTIC,
             antecedent_estimate::learned_continuous::estimate_learned_continuous_analytic_interval,
         )?;
         publication.returned_interval("analytic_se");
