@@ -8,7 +8,15 @@ use antecedent::support::{RawNativeEvidence, RawNativeProduct};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
-type Publisher = (&'static str, &'static str, bool, &'static str, &'static str, Vec<&'static str>);
+type Publisher = (
+    &'static str,
+    &'static str,
+    bool,
+    &'static str,
+    &'static str,
+    Vec<&'static str>,
+    std::collections::BTreeMap<String, &'static str>,
+);
 
 enum Capture {
     Inactive,
@@ -50,6 +58,12 @@ impl CaptureGuard {
                 evidence.interval,
                 evidence.performance.as_str(),
                 evidence.missing,
+                evidence
+                    .assays
+                    .into_iter()
+                    .flatten()
+                    .map(|(id, state)| (id.clone(), state.as_str()))
+                    .collect(),
             )),
             _ => None,
         })

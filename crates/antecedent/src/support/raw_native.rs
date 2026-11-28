@@ -54,6 +54,10 @@ impl RawNativeProduct {
             supported: decision.status == CellStatus::Supported,
             missing: decision.missing_evidence,
             interval: antecedent_io_core::calibration::NO_INTERVAL_REPORTED,
+            assays: antecedent_io_core::unit_calibration::performance_assays(
+                "capability",
+                self.record_id(),
+            ),
             performance: match unit_performance_evidence(&decision.unit) {
                 PerformanceEvidence::NotApplicable => PerformanceEvidence::Owed,
                 state => state,
@@ -75,4 +79,6 @@ pub struct RawNativeEvidence {
     pub interval: &'static str,
     /// Standing of the point or decision assay.
     pub performance: PerformanceEvidence,
+    /// Currency of each identified assay of this concrete native product.
+    pub assays: Option<&'static std::collections::BTreeMap<String, PerformanceEvidence>>,
 }

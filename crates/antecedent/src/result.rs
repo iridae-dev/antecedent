@@ -1389,16 +1389,25 @@ impl StudyResult {
         self.unit().map_or(crate::support::NOT_MEASURED, crate::support::unit_calibration)
     }
 
-    /// The current evidence for this result's declared performance assay.
-    ///
-    /// This also covers point and decision products whose interval calibration separately reports
-    /// that no interval was published.
+    /// Unqualified standing for this result when no particular performance assay is selected.
+    /// Product-specific records are available through [`Self::performance_assays`].
     #[must_use]
     pub fn performance_evidence(&self) -> crate::support::PerformanceEvidence {
         self.unit().map_or(
             crate::support::PerformanceEvidence::NotApplicable,
             crate::support::unit_performance_evidence,
         )
+    }
+
+    /// Each performance record of the actual returning unit, keyed by exact assay identity.
+    #[must_use]
+    pub fn performance_assays(
+        &self,
+    ) -> Option<&'static std::collections::BTreeMap<String, crate::support::PerformanceEvidence>>
+    {
+        self.unit().and_then(|unit| {
+            antecedent_io_core::unit_calibration::performance_assays(unit.kind(), &unit.record_id())
+        })
     }
 
     /// Stamp the status `status` the unit `unit` decided.

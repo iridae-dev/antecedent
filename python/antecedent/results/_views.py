@@ -1222,8 +1222,13 @@ class AnalysisResult(ResultModel, ResultAPI):
     #: the route did not report a mass). The same shape as ``CausalError.route_diagnostics``.
     route_diagnostics: Sequence[Mapping[str, Any]] = ()
     #: Current standing of the declared performance assay, independent of interval calibration.
-    performance_evidence: Literal["current", "flagged", "owed", "not_applicable"] = Field(
+    performance_evidence: Literal["current", "flagged", "owed", "not_applicable", "assay_specific"] = Field(
         default="not_applicable", exclude=True
+    )
+
+    #: Live currency of each named Rust performance record for the returning unit.
+    performance_assays: Mapping[str, Literal["current", "flagged", "owed"]] = Field(
+        default_factory=dict, exclude=True
     )
 
     def model_post_init(self, __context: Any) -> None:

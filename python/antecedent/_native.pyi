@@ -1570,7 +1570,8 @@ class AnalysisResult:
     validation: ValidationSection
     performance: PerformanceSection
     evidence_status: str | None
-    performance_evidence: Literal["current", "flagged", "owed", "not_applicable"]
+    performance_evidence: Literal["current", "flagged", "owed", "not_applicable", "assay_specific"]
+    performance_assays: dict[str, Literal["current", "flagged", "owed"]]
     structural_weight_basis: str | None
     structural_identified_mass: float | None
     structural_unidentified_mass: float | None
@@ -5660,7 +5661,7 @@ def capture_direct_publication(
     factory: Any, args: tuple[Any, ...], kwargs: dict[str, Any] | None = None
 ) -> tuple[
     Any,
-    tuple[str, str, bool, str, Literal["current", "flagged", "owed", "not_applicable"], list[str]]
+    tuple[str, str, bool, str, Literal["current", "flagged", "owed", "not_applicable", "assay_specific"], list[str], dict[str, str]]
     | None,
 ]: ...
 def default_user_threads() -> int:

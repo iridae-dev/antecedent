@@ -835,6 +835,9 @@ pub(crate) struct AteAnalysisResult {
     /// Current evidence for the exact result's declared performance assay.
     #[pyo3(get)]
     performance_evidence: &'static str,
+    /// Each measurement keeps its own Rust publisher and assay identity.
+    #[pyo3(get)]
+    performance_assays: std::collections::BTreeMap<String, &'static str>,
     /// What a development build ran although a release build would have refused it, as
     /// `(code, detail, missing)`; always empty in a release build.
     #[pyo3(get)]

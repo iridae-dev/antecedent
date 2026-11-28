@@ -32,10 +32,13 @@ def test_study_performance_evidence_is_live_metadata() -> None:
         performance=PerformanceView(),
         diagnostics=[],
         provenance={},
-        performance_evidence="flagged",
+        performance_evidence="assay_specific",
+        performance_assays={"decision.regret": "current", "interval.coverage": "owed"},
     )
-    assert result.performance_evidence == "flagged"
+    assert result.performance_evidence == "assay_specific"
+    assert result.performance_assays == {"decision.regret": "current", "interval.coverage": "owed"}
     stored = result.model_dump()
+    assert "performance_assays" not in stored
     assert "performance_evidence" not in stored
     assert AnalysisResult.model_validate(stored).performance_evidence == "not_applicable"
 
@@ -78,14 +81,16 @@ def test_point_evidence_stays_separate_from_interval_and_support(monkeypatch) ->
             "raw_native.example",
             True,
             "no_interval_reported",
-            "current",
+            "assay_specific",
             [],
+            {"point.bias": "current", "decision.regret": "owed"},
         )
 
     monkeypatch.setattr(_native, "capture_direct_publication", capture_attested)
     measured = estimate()
     assert measured.direct_evidence is not None
-    assert measured.direct_evidence.performance_evidence == "current"
+    assert measured.direct_evidence.performance_evidence == "assay_specific"
+    assert measured.direct_evidence.performance_assays == {"point.bias": "current", "decision.regret": "owed"}
     assert measured.direct_evidence.calibration_state == "no_interval_reported"
     assert measured.support_status == "supported"
 
@@ -95,8 +100,9 @@ def test_point_evidence_stays_separate_from_interval_and_support(monkeypatch) ->
             "raw_native.sibling",
             True,
             "calibrated",
-            "current",
+            "assay_specific",
             [],
+            {"point.bias": "current", "decision.regret": "owed"},
         )
 
     monkeypatch.setattr(_native, "capture_direct_publication", capture_sibling)

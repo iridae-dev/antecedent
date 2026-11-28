@@ -8,7 +8,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
 /// The default state of a unit without current coverage evidence.
@@ -21,6 +21,8 @@ pub const NOT_MEASURED: &str = "not_measured";
 pub enum PerformanceEvidence {
     /// There is current attributable measurement evidence.
     Current,
+    /// Consult the individual records to select a product and performance criterion.
+    AssaySpecific,
     /// Measurement evidence exists but does not attest to the current product.
     Flagged,
     /// The product declares a performance assay that is still owed.
@@ -36,6 +38,7 @@ impl PerformanceEvidence {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Current => "current",
+            Self::AssaySpecific => "assay_specific",
             Self::Flagged => "flagged",
             Self::Owed => "owed",
             Self::NotApplicable => "not_applicable",
@@ -43,24 +46,85 @@ impl PerformanceEvidence {
     }
 }
 
-#[derive(serde::Deserialize)]
+#[derive(Default, serde::Deserialize)]
 struct PerformanceSnapshot {
     #[serde(default)]
     performance_evidence: HashMap<String, PerformanceEvidence>,
+    #[serde(default)]
+    performance_assays: HashMap<String, BTreeMap<String, PerformanceEvidence>>,
 }
 
-/// Current performance evidence for the given unit, determined from the reader's snapshot.
+fn performance_snapshot() -> &'static PerformanceSnapshot {
+    static SNAPSHOT: OnceLock<PerformanceSnapshot> = OnceLock::new();
+    SNAPSHOT.get_or_init(|| {
+        serde_json::from_str(include_str!("../data/unit_support_status.json")).unwrap_or_default()
+    })
+}
+
+impl PerformanceSnapshot {
+    fn unqualified(&self, kind: &str, id: &str) -> PerformanceEvidence {
+        let key = format!("{kind}:{id}");
+        let summary = self.performance_evidence.get(&key).copied().unwrap_or_default();
+        if self.performance_assays.get(&key).is_some_and(|assays| {
+            assays.values().any(|state| *state == PerformanceEvidence::Current)
+        }) {
+            PerformanceEvidence::AssaySpecific
+        } else if summary == PerformanceEvidence::Current {
+            // Older snapshots contain the aggregate but identify no governing assay.
+            PerformanceEvidence::Owed
+        } else {
+            summary
+        }
+    }
+
+    fn assay(&self, kind: &str, id: &str, record: &str) -> PerformanceEvidence {
+        let key = format!("{kind}:{id}");
+        self.performance_assays
+            .get(&key)
+            .and_then(|assays| assays.get(record))
+            .copied()
+            .unwrap_or_else(|| {
+                if self.performance_evidence.contains_key(&key)
+                    || self.performance_assays.contains_key(&key)
+                {
+                    PerformanceEvidence::Owed
+                } else {
+                    PerformanceEvidence::NotApplicable
+                }
+            })
+    }
+}
+
+/// Standing for a returned output that has not selected a particular assay.
+#[must_use]
+pub fn unqualified_performance_evidence(kind: &str, id: &str) -> PerformanceEvidence {
+    performance_snapshot().unqualified(kind, id)
+}
+
+/// The recorded state of a named assay on its exact publisher.
+#[must_use]
+pub fn performance_assay(kind: &str, id: &str, record: &str) -> PerformanceEvidence {
+    performance_snapshot().assay(kind, id, record)
+}
+
+/// All individually attributable assays of a publisher, including outstanding obligations.
+#[must_use]
+pub fn performance_assays(
+    kind: &str,
+    id: &str,
+) -> Option<&'static BTreeMap<String, PerformanceEvidence>> {
+    performance_snapshot().performance_assays.get(&format!("{kind}:{id}"))
+}
+
+/// Aggregate currency for the unit's registered assays. A product-specific display
+/// reads the exact governing assay through [`performance_assay`].
 #[must_use]
 pub fn performance_evidence(kind: &str, id: &str) -> PerformanceEvidence {
-    static STATES: OnceLock<HashMap<String, PerformanceEvidence>> = OnceLock::new();
-    let states = STATES.get_or_init(|| {
-        serde_json::from_str::<PerformanceSnapshot>(include_str!(
-            "../data/unit_support_status.json"
-        ))
-        .map(|snapshot| snapshot.performance_evidence)
+    performance_snapshot()
+        .performance_evidence
+        .get(&format!("{kind}:{id}"))
+        .copied()
         .unwrap_or_default()
-    });
-    states.get(&format!("{kind}:{id}")).copied().unwrap_or_default()
 }
 
 /// Fixed marker for an existing artifact format that carries no calibration evidence.
@@ -153,6 +217,40 @@ mod tests {
         assert!(serde_json::from_str::<PerformanceSnapshot>(&malformed).is_err());
         let calibration = serde_json::from_str::<Snapshot>(&malformed).unwrap();
         assert_eq!(calibration.calibration["direct:a"], "no_interval_reported");
+    }
+
+    #[test]
+    fn a_decision_assay_cannot_supply_an_interval_or_another_publisher() {
+        let snapshot: PerformanceSnapshot = serde_json::from_str(
+            r#"{
+            "performance_evidence":{"capability:analysis":"current","capability:sibling":"flagged"},
+            "performance_assays":{
+                "capability:analysis":{"decision.regret":"current","interval.coverage":"owed"},
+                "capability:sibling":{"decision.regret":"flagged"}
+            }
+        }"#,
+        )
+        .unwrap();
+        assert_eq!(
+            snapshot.unqualified("capability", "analysis"),
+            PerformanceEvidence::AssaySpecific
+        );
+        assert_eq!(
+            snapshot.assay("capability", "analysis", "decision.regret"),
+            PerformanceEvidence::Current
+        );
+        assert_eq!(
+            snapshot.assay("capability", "analysis", "interval.coverage"),
+            PerformanceEvidence::Owed
+        );
+        assert_eq!(
+            snapshot.assay("capability", "analysis", "point.bias"),
+            PerformanceEvidence::Owed
+        );
+        assert_eq!(
+            snapshot.assay("capability", "sibling", "decision.regret"),
+            PerformanceEvidence::Flagged
+        );
     }
 
     #[test]

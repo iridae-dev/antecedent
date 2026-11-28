@@ -412,6 +412,12 @@ pub(crate) fn ate_result_from_analysis(
 
     Ok(AteAnalysisResult {
         performance_evidence: result.performance_evidence().as_str(),
+        performance_assays: result
+            .performance_assays()
+            .into_iter()
+            .flatten()
+            .map(|(id, state)| (id.clone(), state.as_str()))
+            .collect(),
         structural_weight_basis,
         structural_identified_mass,
         structural_unidentified_mass,

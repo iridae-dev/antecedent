@@ -15,7 +15,10 @@ pub fn unit_calibration(unit: &UnitRef) -> &'static str {
 /// The current performance evidence for this unit's declared product.
 #[must_use]
 pub fn unit_performance_evidence(unit: &UnitRef) -> PerformanceEvidence {
-    antecedent_io_core::unit_calibration::performance_evidence(unit.kind(), &unit.record_id())
+    antecedent_io_core::unit_calibration::unqualified_performance_evidence(
+        unit.kind(),
+        &unit.record_id(),
+    )
 }
 
 /// The calibration state of the capability unit `id`.

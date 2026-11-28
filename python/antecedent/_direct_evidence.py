@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, replace
 from functools import wraps
 from typing import Any, Literal, ParamSpec, TypeVar, cast
@@ -24,9 +24,10 @@ class DirectEvidence:
     missing_evidence: tuple[str, ...]
     native: tuple[str, ...]
     #: Current standing of the declared performance assay, independent of interval calibration.
-    performance_evidence: Literal["current", "flagged", "owed", "not_applicable"] = field(
+    performance_evidence: Literal["current", "flagged", "owed", "not_applicable", "assay_specific"] = field(
         default="not_applicable", compare=False
     )
+    performance_assays: Mapping[str, str] = field(default_factory=dict, compare=False)
 
 
 def producer(
@@ -45,14 +46,15 @@ def producer(
             else:
                 result, receipt = capture(factory, args, kwargs)
             if receipt is not None and (receipt[0],) == native:
-                _, unit, supported, calibration, performance, missing = receipt
+                _, unit, supported, calibration, performance, missing, *records = receipt
                 evidence = DirectEvidence(
                     unit,
                     "supported" if supported else "not_supported",
                     calibration,
                     tuple(missing),
                     native,
-                    performance,
+                    "assay_specific" if performance == "current" and not records else performance,
+                    records[0] if records else {},
                 )
             else:
                 evidence = DirectEvidence(
