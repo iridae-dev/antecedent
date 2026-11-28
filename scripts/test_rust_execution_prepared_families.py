@@ -112,6 +112,18 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
         self.assertIsNone(self.check("consume_compiled_observational_policy", source, None))
         self.assertIsNone(self.check("consume_policy_subsampling", source, None))
 
+    def test_learned_trial_snapshot_proof_requires_the_concrete_owner_and_validation(self):
+        source = "learned_trial.rs"
+        name = "antecedent::PreparedStudy<antecedent::LearnedTrialState>::bind_snapshot"
+        owner = "PreparedStudy<LearnedTrialState>"
+        self.assertEqual(self.check(name, source, owner)["disposition"], "prepared")
+        self.assertIsNone(self.check(name, source, "PreparedStudy<StatisticalPreparedState>"))
+        self.assertIsNone(self.check(
+            name, source, owner,
+            changed=lambda text: text.replace("branch.replace_snapshot(input, ctx)?;", ""),
+        ))
+        self.assertIsNone(self.check("refresh", source, owner))
+
 
 if __name__ == "__main__":
     unittest.main()

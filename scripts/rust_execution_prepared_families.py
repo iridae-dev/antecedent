@@ -13,12 +13,35 @@ _BAYESIAN_ROW = "bayesian_posterior_row.rs"
 _POLICY = "observational_policy.rs"
 _POSTERIOR_ROW_IO = "../../../antecedent-io/src/bayesian_posterior_row_artifact.rs"
 _POSTERIOR_ROW_ESTIMATOR = "../../../antecedent-estimate/src/dose_grid_posterior.rs"
+_LEARNED_TRIAL = "learned_trial.rs"
+_TRIAL_ESTIMATOR = "../../../antecedent-estimate/src/learned_trial.rs"
+_TRANSPORT_IDENTIFIER = "../../../antecedent-identify/src/transport.rs"
 _EXECUTION = "crates/antecedent/src/execution.rs"
 
 # Source, concrete compiler impl owner, and entry point all select the
 # disposition. Complete body digests ensure added execution or alternate
 # success reopens the review.
 _REVIEWED = {
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "bind_snapshot"): (
+        "82569154fa0f11762749d5d11ddb7fbc2f9d51d5a331a84a9f1d25ea5214f37d", "prepared",
+        "Clones the retained trial handle and binds replacement rows only after schema and sampling validation",
+    ),
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "reconfigure"): (
+        "1d574a5152991bc30e88cdebc1ba5d31d2ea78b85e57ce3db89b8a0cb45393dd", "prepared",
+        "Reidentifies the declared trial target and checks options against the same retained rows",
+    ),
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "replace_snapshot"): (
+        "7c1c6dc0e41981cb4702a6efacec1bba45782df18555b82807443f10e88ecf63", "prepared",
+        "Checks existing feature and sampling contracts before replacing the retained input",
+    ),
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "with_seed"): (
+        "343b9114e361f58d39629801fa7b17328bd50e9fbe5ac6e45d91f69e02f4b59b", "prepared",
+        "Checks the caller workspace and branches with the requested seed and retained rows",
+    ),
+    (_LEARNED_TRIAL, "StudyBuilder", "learned_trial_transport"): (
+        "638c27aecddaeece73287d5717f8c571641257ab056d552c45e088467db2e613", "prepared",
+        "Checks the trial query, structural certificate, inputs and options before retaining the prepared handle",
+    ),
     (_BAYESIAN_ROW, "BayesianPosteriorRow", "export_with_context"): (
         "0e76c3c7b1db2fa67c9ca8c650c7b10364e10397685429134912689e149042ff", "consumer",
         "Encodes the retained unsupported posterior artifact under the caller's cancellation and resource policy",
@@ -364,6 +387,37 @@ _TRACE = "../support/trace.rs"
 # Recheck the private delegates that decide preparation, resource ownership,
 # archived-state binding, and access to retained numerical work.
 _HELPERS = {
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "bind_snapshot"): (
+        (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "replace_snapshot"),
+        (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"),
+        (_TRIAL_ESTIMATOR, "", "strata"),
+    ),
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "reconfigure"): (
+        (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"),
+        (_TRIAL_ESTIMATOR, "", "strata"),
+        (_TRIAL_ESTIMATOR, "", "validate_trial_query"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_with_context"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_in_context"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_structural_within"),
+        (_TRIAL_ESTIMATOR, "", "check_trial_aipw_resources"),
+        (_TRIAL_ESTIMATOR, "", "cancelled"),
+    ),
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "replace_snapshot"): (
+        (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"),
+        (_TRIAL_ESTIMATOR, "", "strata"),
+    ),
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "with_seed"): (
+        (_TRIAL_ESTIMATOR, "", "check_trial_aipw_resources"),
+        (_TRIAL_ESTIMATOR, "", "cancelled"),
+    ),
+    (_LEARNED_TRIAL, "StudyBuilder", "learned_trial_transport"): (
+        (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"),
+        (_TRIAL_ESTIMATOR, "", "strata"),
+        (_TRIAL_ESTIMATOR, "", "validate_trial_query"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_with_context"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_in_context"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_structural_within"),
+    ),
     (_BAYESIAN_ROW, "BayesianPosteriorRow", "export_with_context"): (
         (_POSTERIOR_ROW_IO, "PosteriorRowArtifactWire", "export_with_context"),
         (_POSTERIOR_ROW_IO, "PosteriorRowArtifactWire", "export"),
@@ -460,6 +514,24 @@ _HELPERS = {
 }
 
 _HELPER_DIGESTS = {
+    (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "replace_snapshot"):
+        "b75dbd3d63baedca55309408553993ba08d2ced1d9ecedc2932501a049b81f83",
+    (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"):
+        "b6064283bae73506b32d93912c3a833ca641c1b84f79c5ca7287cb6c51c90553",
+    (_TRIAL_ESTIMATOR, "", "strata"):
+        "571e15e17283511a2c4e0f7bfb6cc7332d53126a79519b64049f857d9590817c",
+    (_TRIAL_ESTIMATOR, "", "validate_trial_query"):
+        "9c9d422c4c530f96aada394b1ba0370d91a2048553937bcaaafb01c3f8fb2545",
+    (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_with_context"):
+        "af99609f80dc6ab3958cfc78240389e65093231afd9fa7895ec1d299d7469fdf",
+    (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_in_context"):
+        "98535ce98f502bdf6c1b992918a338c57538a385195ed211513ffd6226fa9902",
+    (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_structural_within"):
+        "f11908e73836933d22a67c93fb2bedc501f9e1a1820c919486ea5479c1f8f777",
+    (_TRIAL_ESTIMATOR, "", "check_trial_aipw_resources"):
+        "5122c885c9e90b09c23038b60f8ecab07d4041f9aa73e288b144c43b104f03f4",
+    (_TRIAL_ESTIMATOR, "", "cancelled"):
+        "b9486ded32ed507b3fd8b4f1aaf5eda2544c5a79c6e2cc185e9c12f8c496ea0a",
     (_POSTERIOR_ROW_IO, "CompiledPosteriorRow", "compile"):
         "c6db1ddd1d67f5331ae962c6cad7ae2b6ff4676da014e6eec64740ebff30ae53",
     (_POSTERIOR_ROW_IO, "CompiledPosteriorRow", "retarget"):
