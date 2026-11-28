@@ -10835,6 +10835,14 @@ evidence_test = "python/tests/test_pooled_differential_transport.py"
 evidence_assertion = "test_heterogeneity_widens_and_a_target_sample_narrows_the_interval"
 
 [[routes]]
+route = "antecedent.PreparedStudy.retarget.frozen_scores"
+graph = "retained_prepared_score_identification"
+evidence = "independent_scoped_science_and_performance_owed"
+functional = "prepared_score_weighted_contrast_and_uncertainty"
+guarantee = "release_refuses_the_unearned_retarget"
+limits = "The retained score estimand and variance reference are preserved exactly; the original study cannot attest the weighted target."
+
+[[routes]]
 route = "antecedent.analysis.api.estimate_with_graph_selection_per_imputation"
 graph = "graph_selection_rerun_for_each_completed_table"
 evidence = "independent_scientific_check_and_performance_owed"

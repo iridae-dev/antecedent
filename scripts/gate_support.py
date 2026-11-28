@@ -659,7 +659,7 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
     sources = evidence_residue.claim_sources()
     capabilities.extend(
         Unit(kind, ident, [row["scientific_debt"]])
-        for (kind, ident), row in sorted(sources.items()) if row.get("rust_publication")
+        for (kind, ident), row in sorted(sources.items()) if row.get("scientific_debt")
     )
     parent_problems = {unit.ident: unit.problems for unit in matrix}
     constructions = [
@@ -974,7 +974,7 @@ def compiled_capability_publishers(root: Path = ROOT) -> set[str]:
     routes = _repo.load_toml(table).get("route", []) if table.is_file() else []
     return {
         row["unit"] for row in routes if row.get("unit_kind") == "capability"
-    } | standalone_capability_publishers(root)
+    } | standalone_capability_publishers(root) | {ident for _, ident in raw_native_claims(root)}
 
 
 def capability_product(record: dict, compiled_publishers: set[str]) -> bool:

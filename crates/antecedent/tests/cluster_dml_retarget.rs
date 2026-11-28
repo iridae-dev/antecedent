@@ -352,6 +352,7 @@ fn a_single_retarget_reports_the_cluster_summed_se_with_its_reference() {
 
     let weights = tilt(&fx, 1.0);
     let result = prepared.retarget(&weights, &[VariableId::from_raw(Z0)], &ctx).unwrap();
+    assert_eq!(result.unit().unwrap().record_id(), "recalculation.prepared_score_retarget",);
     let estimate = result.estimate().as_effect().unwrap();
     let (theta, sums) = cluster_sums(&table, &fx.cluster, &weights);
     close(estimate.ate, theta, "tilted point");

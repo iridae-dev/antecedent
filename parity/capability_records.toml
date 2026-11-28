@@ -22583,6 +22583,38 @@ fixtures = [
 ]
 
 [[record]]
+id = "recalculation.prepared_score_retarget"
+capability = "recalculation.prepared_score_retarget"
+status = "not_supported"
+consumer_question = "What effect does the prepared frozen-score operation return under a declared replacement target?"
+closed_question = "The live per-estimator transformed results and their distinct uncertainty constructions still owe independently scoped science and performance evidence."
+theorem = "Reweight the retained row scores, normalize by the observed weight total, and report the weighted contrast with the uncertainty reference of the exact score construction. An original estimate does not establish the retargeted product."
+reference = "crates/antecedent/src/analysis/prepared/retarget.rs"
+guarantee = "prepared_score_retarget_requires_own_evidence"
+graph_class = "The graph and the retained identification of the prepared score operation."
+population_semantics = "Weights change the retained-row target. The separately validated prerequisite is the prepared input and its score construction."
+evidence_family = "The existing cluster-DML fixture computes the tilted contrast, cluster sandwich and Student reference independently; all constructors still require scoped admission and performance results."
+provider = "Native retained score tables and their own variance constructions."
+estimand = "The declared weighted average of the retained row contrast scores."
+inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["retained plan and score table", "row weights, declared weight dependencies and snapshot"]
+wire_changes = ["The returned result carries its own prepared-score retarget support unit."]
+compatibility = "The output no longer inherits standing from an estimate of the original population."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "recalc.prepared_score_retarget_evidence_owed", when = "The exact prepared score retarget has yet to earn independent evidence." }]
+routes = [
+  { name = "antecedent.PreparedStudy.retarget.frozen_scores", stage = "evaluate", status = "closed", claim = "interval", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "recalculation.prepared_score_retarget.cluster.positive", role = "positive", evidence_test = "crates/antecedent/tests/cluster_dml_retarget.rs", evidence_assertion = "a_single_retarget_reports_the_cluster_summed_se_with_its_reference", intent = "The single retained score operation publishes the independently calculated cluster-weighted point and Student interval." },
+  { id = "recalculation.prepared_score_retarget.input.negative", role = "negative", intent = "Exact refusal evidence is owed across retained score estimators." },
+  { id = "recalculation.prepared_score_retarget.binding.artifact", role = "artifact", intent = "Independent replay and target-binding evidence is owed for the transformed interval." },
+]
+
+[[record]]
 id = "recalculation.prepared_adjusted"
 capability = "recalculation.prepared_adjusted"
 status = "supported"

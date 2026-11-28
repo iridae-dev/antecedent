@@ -158,6 +158,23 @@ impl PreparedStudy {
                 };
             result.stamp_support(Some(status), Some(decision.unit.clone()));
             publication.returned();
+        } else {
+            use crate::support::unit::{SupportKey, UnitId, begin_publication};
+            let publication = begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("recalculation.prepared_score_retarget")),
+                "recalc.prepared_score_retarget_evidence_owed",
+            )?;
+            let decision = publication.decision();
+            let status =
+                if result.support_status() == Some(crate::support::CellStatus::NotSupported) {
+                    crate::support::CellStatus::NotSupported
+                } else {
+                    decision.status
+                };
+            result.stamp_support(Some(status), Some(decision.unit.clone()));
+            result.trace_publication(self.plan.require_lowered(None)?.route());
+            publication.returned();
         }
         Ok(result)
     }

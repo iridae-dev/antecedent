@@ -8056,6 +8056,13 @@ routes = [
 ]
 
 [[record]]
+id = "recalculation.prepared_score_retarget"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.retarget.frozen_scores", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "interval" },
+]
+
+[[record]]
 id = "recalculation.prepared_adjusted"
 status = "supported"
 refusals = [

@@ -58,9 +58,14 @@ def claim_sources() -> dict[tuple[str, str], dict]:
     from gate_support import raw_native_claims
 
     for key, claim in raw_native_claims(ROOT).items():
-        if key in rows:
-            raise ValueError(f"Rust publication {key[1]} repeats a capability record")
-        rows[key] = claim
+        record = rows.get(key)
+        if record is None:
+            rows[key] = claim
+            continue
+        if any(record.get(field) != claim[field] for field in ("native_binding", "rust_operation")):
+            raise ValueError(f"Rust publication {key[1]} does not match its declared native result")
+        rows[key] = {**claim, **record}
+        rows[key].pop("scientific_debt")
     return rows
 
 
