@@ -55,6 +55,8 @@ def claim_sources() -> dict[tuple[str, str], dict]:
         rows[("graphless", eb.graphless_ident(row))] = row
     for record in read(eb.CAPABILITIES).get("record", []):
         rows[("capability", str(record["id"]))] = record
+    from direct_producers import claims as direct_claims
+    rows.update(direct_claims(ROOT))
     return rows
 
 

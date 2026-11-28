@@ -117,6 +117,8 @@ DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
         "capabilities[].missing_evidence",
         "constructions[].status",
         "constructions[].missing_evidence",
+        "direct[].status",
+        "direct[].missing_evidence",
         "calibration",
     ),
     # The coverage registry stores each record's dependency fingerprint.
@@ -598,10 +600,21 @@ def scan_rust_text(
                 raise UnresolvedInput(f"{where(m.start())}: OUT_DIR include in a crate without build.rs")
             out.markers.add(f"generated-by-build-script:{rel}:{' '.join(args[0].split())}")
             continue
-        try:
-            raw = _eval_path_expr(args[0], crate_dir)
-        except UnresolvedInput as exc:
-            raise UnresolvedInput(f"{where(m.start())}: unresolvable include ({exc})") from None
+        # The private trace build substitutes its content-bound structural table for the
+        # crate's ordinary data file. Other uses of external include roots remain unresolved.
+        trace_snapshot = re.fullmatch(
+            r'concat!\s*\(\s*env!\s*\(\s*"ANTECEDENT_ATTRIBUTION_SNAPSHOT_ROOT"\s*\)'
+            r'\s*,\s*"/([a-z_]+\.json)"\s*\)', args[0].strip())
+        guarded_const = re.search(
+            r'#\[cfg\(antecedent_trace_attribution\)\]\s*(?:pub\s+)?const\s+\w+\s*:\s*&str\s*=\s*$',
+            skeleton[:m.start()])
+        if trace_snapshot and guarded_const:
+            raw = str(crate_dir / "data" / trace_snapshot[1])
+        else:
+            try:
+                raw = _eval_path_expr(args[0], crate_dir)
+            except UnresolvedInput as exc:
+                raise UnresolvedInput(f"{where(m.start())}: unresolvable include ({exc})") from None
         target = _bounded(root, path.parent / raw)
         if target is None:
             raise UnresolvedInput(f"{where(m.start())}: include target {raw!r} is outside the repository")

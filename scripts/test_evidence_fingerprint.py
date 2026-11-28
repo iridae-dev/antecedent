@@ -167,6 +167,18 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
         self.write("crates/top/build.rs", "fn main() { let _ = 1; }\n")
         self.assertNotEqual(before, self.closure_fp())
 
+    def test_attribution_snapshot_substitution_requires_the_private_cfg(self):
+        self.write("crates/top/data/snapshot.json", "[1]")
+        source = ('const TABLE: &str = include_str!(concat!('
+                  'env!("ANTECEDENT_ATTRIBUTION_SNAPSHOT_ROOT"), "/snapshot.json"));')
+        self.write("crates/top/src/lib.rs", source)
+        with self.assertRaises(ef.UnresolvedInput):
+            self.closure_fp()
+        self.write("crates/top/src/lib.rs", "#[cfg(antecedent_trace_attribution)]\n" + source)
+        before = self.closure_fp()
+        self.write("crates/top/data/snapshot.json", "[2]")
+        self.assertNotEqual(before, self.closure_fp())
+
     def test_a_test_file_include_target_owes_the_test(self):
         self.write("crates/top/tests/oracle_data/ref.json", "[1]")
         self.write(

@@ -8,8 +8,8 @@
 
 A supported unit rests on two kinds of evidence. A scientific pass shows the unit computes
 what it claims: an executed check against known truth, an analytic or enumerated value or
-an external reference. A calibration pass measures the coverage of the interval the unit
-publishes. Both are bound to the code they depend on, and both are flagged under the same
+an external reference. A calibration pass measures how a published output performs on synthetic data.
+For interval outputs this includes empirical coverage. Both are bound to the code they depend on, and both are flagged under the same
 condition: a dependency changed, and someone must decide whether to re-earn the pass or
 carry it forward.
 
@@ -36,8 +36,8 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
     `support_graphless.toml`, `capability_records.toml`): estimand, scope, limitations
     and the units it composes;
   - `scientific`: the scientific passes that back it;
-  - `calibration`: the calibration passes that measure its published interval, or the
-    reason it owes none;
+  - `calibration`: the synthetic performance records for its published outputs, including
+    interval coverage when applicable;
   - `state`: current or flagged, over both halves.
 - A pass is stored once and referenced by every unit it backs.
 - Support is derived from the scientific half alone. Calibration is an annotation:
@@ -56,12 +56,17 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
   it sits next to the assertion.
 - Product workers carry the name of the thread that spawned them, so work they do is
   traced to the calling test.
-- A unit whose result type publishes no interval owes no calibration. One that publishes
-  an interval owes a calibration pass or a reason.
+- Every unit that publishes a scientific output owes synthetic performance evidence. A
+  point estimate or a decision can be scored against known truth. Only interval publishers
+  owe interval coverage. Refusing before producing a result creates no performance claim.
+- A trace receipt binds its target, build inputs and the tests that completed. Attribution
+  smoke runs use a fixed structural routing profile. Only the scientific and calibration
+  ledgers can establish current standing.
 
 ### Closure
 
-- Every reachable unit has an entry with a current scientific pass.
+- Every reachable unit has an entry. Its public support requires a current scientific
+  pass credited to that exact unit. The release gate reports missing or stale evidence.
 - Every pass is referenced by some unit. A coverage record whose test ran under trace,
   executed no supported unit and declared none is listed as unadmitted with the units its
   test refused: it measures a construction no unit admits and backs no claim. Admitting it
