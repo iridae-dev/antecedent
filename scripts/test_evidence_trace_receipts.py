@@ -119,6 +119,15 @@ class ReceiptTests(unittest.TestCase):
         self.assertEqual(receipt["status"], "timeout")
         self.assertNotIn("tests", receipt)
 
+    def test_a_target_with_no_discovered_tests_cannot_supply_a_receipt(self):
+        listed = subprocess.CompletedProcess([], 0, "0 tests, 0 benchmarks\n", "")
+        with tempfile.TemporaryDirectory() as tmp, patch.object(links, "TRACES", Path(tmp)), \
+                patch.object(links.subprocess, "run", return_value=listed) as run:
+            receipt = links.run_one("suite", "binary")
+        run.assert_called_once()
+        self.assertEqual(receipt["status"], "no_tests")
+        self.assertNotIn("tests", receipt)
+
     def test_a_declared_owed_assertion_does_not_credit_a_sibling(self):
         facts = {"refused": ["matrix\tx", "matrix\ty"], "declared": ["matrix\tx"],
                  "returned": ["matrix\tx", "matrix\ty"]}
