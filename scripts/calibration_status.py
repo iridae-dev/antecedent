@@ -141,9 +141,17 @@ def tree_fingerprints(records: list[dict], root: Path = ROOT) -> dict[str, str |
     out: dict[str, str | None] = {}
     for rec in records:
         now = None
-        if rec.get("dependency_manifest") and checker.check(measurement_binding(rec), rec["dependency_manifest"], first_failure=True)["current"]:
-            now = "manifest:" + rec["dependency_manifest"]
-        else:
+        direct = "direct_performance" in rec
+        if reference := rec.get("dependency_manifest"):
+            bound = measurement_binding(rec)
+            if checker.check(bound, reference, first_failure=True)["current"]:
+                try:
+                    if direct:
+                        judgments.exact_receipt(checker, bound, reference, direct=True)
+                    now = "manifest:" + reference
+                except judgments.REVIEW_ERRORS:
+                    pass
+        if now is None and not direct:
             for row in attestations_by_id.get(rec.get("id"), []):
                 if (row.get("dependency_manifest") and probe.covers(rec, row) and _same_platform(root, rec, row)
                         and checker.check(probe_binding(row), row["dependency_manifest"], first_failure=True)["current"]):
@@ -770,6 +778,8 @@ def _resolves(root: Path, spec: str, collector) -> bool:
     if not path.is_file():
         return False
     text = path.read_text(errors="ignore", encoding="utf-8")
+    if path.suffix == ".py" and Path(rel).parts[:2] == ("python", "tests"):
+        return bool(re.search(rf"^def\s+{re.escape(fn)}\s*\(", text, re.M))
     if re.search(rf"fn\s+{re.escape(fn)}\s*[(<]", text):
         return True
     if re.search(r'dgp:\s*"' + re.escape(fn) + r'"', text):
