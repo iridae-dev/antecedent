@@ -965,7 +965,7 @@ impl JointMeasuredObservationPlan {
         ctx: &ExecutionContext,
     ) -> Result<ObservationClaim, ObservationQueryRefusal> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        let publication = gate_observation_program(&scoped, self)?;
+        let _admission = gate_observation_program(&scoped, self)?;
         if expected_program != self.lowered.identity() {
             return Err(ObservationQueryRefusal::of(
                 antecedent_core::reason_code!("invalid_argument"),
@@ -987,7 +987,7 @@ impl JointMeasuredObservationPlan {
                 "joint measurement artifact differs from its compiler program",
             ));
         }
-        publication.finish(Ok(replayed))
+        Ok(replayed)
     }
 }
 

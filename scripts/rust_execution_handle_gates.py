@@ -171,25 +171,24 @@ def _observation(root, index, source: str, owner: str, fn, raw: str, syntax: str
             "gate_program(ctx,plan).map_err(|refusal|unsupported_refusal(&refusal))"
             and _method(root, source, owner, "evaluate_declared") ==
             "seal(Some(self.composition.spec()),self.query.clone(),InferenceBasis::DeclaredModel,scoped)"
-            and body.startswith(
-                "letscoped=ctx.enter_lowered_dispatch(self.lowered.identity());"
-                "letpublication=gate_observation_program(&scoped,self)?;"
-            )
-            and _gate_binding(raw, r"gate_observation_program\(&scoped,\s*self\)", syntax)
+            and body.startswith("letscoped=ctx.enter_lowered_dispatch(self.lowered.identity());")
         ):
             return None
-        if fn.name == "execute" and body.endswith("publication.finish(self.evaluate_declared(&scoped))"):
+        if fn.name == "execute" and body.endswith("publication.finish(self.evaluate_declared(&scoped))") and (
+            _gate_binding(raw, r"gate_observation_program\(&scoped,\s*self\)", syntax)
+        ):
             return "computed", "Evaluates the retained observation declaration through its own gate"
         if fn.name == "consume" and _guard(body, "expected_program!=self.lowered.identity()") and _guard(
             body, "replayed.query()!=&self.query", "replayed.identity()!=produced.identity()",
             "replayed.result()!=produced.result()",
         ) and _ordered(
-            body, "ifexpected_program!=self.lowered.identity(){returnErr(",
+            body, "let_admission=gate_observation_program(&scoped,self)?;",
+            "ifexpected_program!=self.lowered.identity(){returnErr(",
             "letreplayed=ObservationClaim::from_artifact(bytes,None,ctx)?;",
             "letproduced=self.evaluate_declared(&scoped)?;", "ifreplayed.query()",
-            "publication.finish(Ok(replayed))",
-        ) and body.endswith("publication.finish(Ok(replayed))"):
-            return "consumer", "Verifies the retained program, query and complete observation replay before publishing"
+            "Ok(replayed)",
+        ) and body.endswith("Ok(replayed)") and ".finish(" not in body and "self.execute(" not in body:
+            return "consumer", "Verifies the retained program, query and complete observation replay without publishing"
         return None
     prefix = (
         "check_cancelled(ctx)?;letwire=ObservationQueryArtifactWire::decode(bytes).map_err(artifact_refusal)?;"
