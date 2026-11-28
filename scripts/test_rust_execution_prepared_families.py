@@ -1,0 +1,78 @@
+"""Regression checks for concrete prepared-family execution boundaries."""
+
+from pathlib import Path
+import re
+import tempfile
+from types import SimpleNamespace
+import unittest
+
+from _rust_source import lex
+from rust_execution_audit import _method_body
+from rust_execution_prepared_families import _ANALYSIS, classify_prepared_families
+from test_evidence import _match_bracket
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PreparedFamilyExecutionTests(unittest.TestCase):
+    def check(self, name, source, owner, *, root=ROOT, changed=lambda text: text):
+        method = name.rsplit("::", 1)[-1]
+        source_path = _ANALYSIS + source
+        contents = (ROOT / source_path).read_text()
+        syntax = lex(contents).kept_skeleton
+        [head] = re.finditer(r"\bpub\s+fn\s+" + re.escape(method) + r"\b", syntax)
+        opening = syntax.index("{", head.end())
+        text = changed(contents[head.start():_match_bracket(syntax, opening) + 1])
+        definition = SimpleNamespace(source=source_path, text=lambda _: text)
+        signature = SimpleNamespace(name=method, impl_owner=owner)
+        return classify_prepared_families(root, signature, definition, _method_body(text, method))
+
+    def test_binding_a_batch_keeps_the_requested_preparation_mode(self):
+        name = "antecedent::BatchStudy::prepare_deferred"
+        self.assertEqual(self.check(name, "batch.rs", "BatchStudy")["disposition"], "prepared")
+        self.assertIsNone(self.check(
+            name, "batch.rs", "BatchStudy",
+            changed=lambda text: text.replace("queries, ctx, false", "queries, ctx, true"),
+        ))
+
+    def test_lifetime_wrapper_resolves_its_concrete_delegate(self):
+        name = "antecedent::analysis::PreparedIdentificationView<'a>::materialize_with_context"
+        source = "prepared/identification_view.rs"
+        owner = "PreparedIdentificationView<'a>"
+        self.assertEqual(self.check(name, source, owner)["disposition"], "consumer")
+        self.assertIsNone(self.check(name, source, "PreparedIdentificationView<'_>"))
+        with tempfile.TemporaryDirectory() as path:
+            root = Path(path)
+            cloned = root / _ANALYSIS / source
+            cloned.parent.mkdir(parents=True)
+            original = (ROOT / _ANALYSIS / source).read_text()
+            changed = original.replace(
+                "    fn materialize_inner(", "    fn unrelated_materialize_inner(",
+            )
+            self.assertNotEqual(changed, original)
+            cloned.write_text(changed)
+            self.assertIsNone(self.check(name, source, owner, root=root))
+
+    def test_current_joint_response_consumer_checks_the_exact_program(self):
+        name = "antecedent::PreparedJointResponse::consume_current"
+        source = "prepared/joint_response.rs"
+        self.assertEqual(self.check(name, source, "PreparedJointResponse")["disposition"], "consumer")
+        self.assertIsNone(self.check(
+            name, source, "PreparedJointResponse",
+            changed=lambda text: text.replace("historical.identity() !=", "historical.identity() =="),
+        ))
+
+    def test_retained_batch_does_not_publish_uncommitted_members(self):
+        name = "antecedent::PreparedBatch::execute_retained"
+        self.assertEqual(self.check(name, "batch.rs", "PreparedBatch")["disposition"], "computed")
+        self.assertIsNone(self.check(
+            name, "batch.rs", "PreparedBatch",
+            changed=lambda text: text.replace(
+                "result.map(|(ready, result)|", "publication.publish(); result.map(|(ready, result)|",
+            ),
+        ))
+
+
+if __name__ == "__main__":
+    unittest.main()
