@@ -35,7 +35,7 @@
 #   bash scripts/measure_calibration.sh --missing-only --group 'weighted_interval_calibration:*'
 #   bash scripts/measure_calibration.sh --jobs 6       # default: one job per core, one worker thread each
 #   bash scripts/measure_calibration.sh --dry-run      # list the groups, rough duration
-#   bash scripts/measure_calibration.sh --owed --only 'direct.*' # owed direct Python assays
+#   bash scripts/measure_calibration.sh --owed --only 'raw_native.*' # owed Rust product assays
 #   bash scripts/measure_calibration.sh --estimates target/calibration-estimates.tsv --shards
 #                                                      # no timings yet: order longest first by the estimates, and split
 #                                                      # tasks longer than total work / jobs into parallel replicate shards

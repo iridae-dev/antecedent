@@ -74,6 +74,7 @@ Scientific tests and calibration are **earned on development machines**, rerunni
 | --- | --- |
 | `bash scripts/test.sh` | Engineering, then the owed scientific assertions, then the owed calibration measurements. Stops at the first failure and prints what it reran. |
 | `bash scripts/test.sh engineering` | Engineering only. |
+| `python3 scripts/earning_plan.py` | Read-only JSON for the checked unit index. Exact selectors are grouped by Cargo target and features. Obligations lacking a schedulable Rust definition are listed separately. |
 | `bash scripts/test.sh scientific` | Only the owed scientific assertions. Passes are recorded as each Rust test target and the Python batch finish, so an interrupted run keeps its progress. |
 | `bash scripts/test.sh scientific --only PATTERN` | The owed scientific rows whose selector, test path or id contains `PATTERN` or matches it as a glob. Use it while iterating on one test. |
 | `bash scripts/test.sh calibration` | Only the owed calibration records (`measure_calibration.sh --owed`). It needs a clean committed tree. |

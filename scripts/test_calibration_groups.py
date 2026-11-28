@@ -215,10 +215,16 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         ]
 
     def test_coverage_receipt_cannot_replace_measurement_or_a_sibling_study(self):
-        group = groups.Group(1, "suite: effect", False, False,
-                             SimpleNamespace(tests=("effect",)))
+        from calibration_runner import GroupSpec
+
+        spec = GroupSpec(1, "suite: effect", "a", "suite", (), ("effect",), False, False)
+        group = groups.Group(1, spec.label, spec.ignored, spec.grid, spec=spec)
         sibling = {"test": "crates/a/tests/suite.rs::effect_wide"}
-        with patch("gate_carry.gate_rows", return_value={group.safe: {"passed": 1}}):
+        with (
+            patch("gate_carry.gate_rows", return_value={group.safe: {"passed": 1}}),
+            patch.object(groups, "calibration_selector",
+                         side_effect=lambda test: ("a", "suite", test.rsplit("::", 1)[-1])),
+        ):
             items = groups.group_items([group], [sibling])
             self.assertEqual([i["groups"] for i in items], [[group.label]])
             self.assertEqual(groups.group_items([group], [{"test": "crates/a/tests/suite.rs::effect"}]), [])
@@ -258,6 +264,22 @@ class WorkspaceSuiteOwnershipTest(unittest.TestCase):
         self.assertEqual([g.index for g in narrowed.groups], [3, 4])
         with self.assertRaisesRegex(SystemExit, "matches no selected group"):
             groups.filter_selection(selection, ["facade_current: existing"])
+
+    def test_exact_schedule_matches_module_and_target_instead_of_historical_label(self) -> None:
+        from calibration_runner import GroupSpec
+        from unittest.mock import patch
+
+        spec = GroupSpec(1, "calibration_binding: example", "antecedent", "suite_01", (),
+                         ("calibration_binding::example",), True, True)
+        group = groups.Group(1, spec.label, spec.ignored, spec.grid, spec=spec)
+        record = {"test": "crates/antecedent/tests/calibration_binding.rs::example"}
+        with patch.object(groups, "calibration_selector") as resolve:
+            resolve.return_value = ("antecedent", "suite_01", "calibration_binding::example")
+            self.assertTrue(groups.measures_current_protocol(group, record))
+            resolve.return_value = ("antecedent", "suite_01", "sibling::example")
+            self.assertFalse(groups.measures_current_protocol(group, record))
+            resolve.return_value = ("antecedent", "suite_02", "calibration_binding::example")
+            self.assertFalse(groups.measures_current_protocol(group, record))
 
     def test_package_label_matches_sampled_transport_integration_records(self) -> None:
         record = {

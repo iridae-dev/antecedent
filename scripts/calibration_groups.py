@@ -217,14 +217,42 @@ def measures(head: str, test_filter: str, rec: dict) -> bool:
     return same_file and test_filter in fn
 
 
+@cache
+def calibration_selector(test: str) -> tuple[str, str, str] | None:
+    """Resolve a record's Rust declaration to its exact Cargo and libtest selector."""
+    import test_evidence
+
+    source, separator, function = test.rpartition("::")
+    if not separator or not source.startswith("crates/") or not source.endswith(".rs"):
+        return None
+    path = (ROOT / source).resolve()
+    if not path.is_relative_to(ROOT / "crates") or not path.is_file():
+        return None
+    problems = test_evidence.rust_test_declaration_problems(path, function, features=True)
+    if any(not problem.endswith("is #[ignore]d") for problem in problems):
+        return None
+    target = test_evidence.target_root(path)
+    if target is None:
+        return None
+    root_file, package, args = target
+    if args[0] not in ("--lib", "--test"):
+        return None
+    try:
+        full = test_evidence.libtest_name(path, function, root_file)
+    except ValueError:
+        return None
+    return package, ("lib" if args[0] == "--lib" else args[1]), full
+
+
 def measures_current_protocol(group: Group, record: dict) -> bool:
-    """Normal measurements target published defaults; replay still maps old protocols."""
-    if not measures(group.head, group.test_filter, record):
-        return False
-    if group.spec and group.spec.tests:
-        function = record["test"].rpartition("::")[2]
-        if not any(name.rsplit("::", 1)[-1] == function for name in group.spec.tests):
+    """Normal measurements target checked selectors; historical replay uses labels."""
+    if spec := group.spec:
+        selector = calibration_selector(record["test"])
+        if (selector is None or selector[:2] != (spec.package, spec.target)
+                or (spec.tests is not None and selector[2] not in spec.tests)):
             return False
+    elif not measures(group.head, group.test_filter, record):
+        return False
     if group.head == "evidence_synthesis_calibration" and group.test_filter.startswith(
         "pooled_random_effects_"
     ):
@@ -372,7 +400,10 @@ def group_items(groups: list[Group], records: list[dict], *, missing_only: bool 
     import gate_carry
 
     by_head = defaultdict(list)
+    by_target = defaultdict(list)
     for record in records:
+        if selector := calibration_selector(record["test"]):
+            by_target[selector[:2]].append(record)
         path = record["test"].partition("::")[0]
         stem = Path(path).stem
         by_head[stem].append(record)
@@ -403,7 +434,9 @@ def group_items(groups: list[Group], records: list[dict], *, missing_only: bool 
                     continue
                 reason = "stale_gate"
         else:
-            matches = (r for r in by_head[group.head] if measures_current_protocol(group, r))
+            candidates = (by_target[group.spec.package, group.spec.target] if group.spec
+                          else by_head[group.head])
+            matches = (r for r in candidates if measures_current_protocol(group, r))
             reason = "no_record"
             if group.required_records:
                 missing = set(group.required_records).difference(r["id"] for r in matches)

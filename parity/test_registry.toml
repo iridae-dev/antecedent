@@ -28254,3 +28254,10 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_rust_execution_sources.py"
 gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-earning-plan"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_earning_plan.py"
+gates = ["inventory"]
