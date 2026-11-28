@@ -732,16 +732,14 @@ mod tests {
                     let result = prepared.estimate_series(&data, &ctx).unwrap();
                     let structure_id = if accepted { "accepted" } else { "explicit" };
                     let inference_id = if bayesian { "Bayesian" } else { "Frequentist" };
-                    assert_eq!(
-                        result.unit().unwrap().record_id(),
-                        format!(
-                            "TemporalMediationEffect/TemporalDag/{structure_id}/{inference_id}/{validation_id}"
-                        )
+                    let unit_id = format!(
+                        "TemporalMediationEffect/TemporalDag/{structure_id}/{inference_id}/{validation_id}"
                     );
+                    assert_eq!(result.unit().unwrap().record_id(), unit_id);
+                    let estimate = result.estimate().as_effect().unwrap().ate;
                     assert!(
-                        (result.estimate.as_effect().unwrap().ate - MEDIATED_TRUTH).abs() < 0.12,
-                        "accepted={accepted} bayesian={bayesian} validation={validation:?}: {}",
-                        result.estimate.as_effect().unwrap().ate
+                        (estimate - MEDIATED_TRUTH).abs() < 0.12,
+                        "accepted={accepted} bayesian={bayesian} validation={validation:?}: {estimate}"
                     );
                     let grid =
                         result.mediation_grid().expect("pointwise horizon contract retained");
@@ -763,12 +761,12 @@ mod tests {
                     }
                     assert_eq!(result.refutations.is_empty(), validation == RefuteSuite::None);
                     let rebound = prepared.rebind_series(data.clone(), &ctx).unwrap();
-                    let crate::analysis::RetainedOperation::TemporalMediation(rebound_info) =
-                        rebound.retained_operation()
-                    else {
-                        panic!("the public rebind path lost the temporal mediation operation");
-                    };
-                    assert_eq!(rebound_info.query, query);
+                    let replay = rebound.estimate_series(&data, &ctx).unwrap();
+                    assert_eq!(replay.unit().unwrap().record_id(), unit_id);
+                    assert_eq!(
+                        replay.estimate().as_effect().unwrap().ate.to_bits(),
+                        estimate.to_bits()
+                    );
                 }
             }
         }
