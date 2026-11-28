@@ -102,6 +102,29 @@ macro_rules! generate {
         self.assertEqual(plan({"units": [unit, {**unit, "claim": None}]}, {}, {}),
                          {"work": [], "builds": []})
 
+    def test_historical_selectors_are_recovery_candidates_and_do_not_schedule_earning(self):
+        unit = {
+            "kind": "matrix",
+            "id": "example",
+            "claim": "typed-example",
+            "publishes_product": True,
+            "scientific_owed": [],
+            "state": {"scientific": "current", "calibration_evidence": "flagged"},
+            "calibration": [0, 1],
+        }
+        known = {"package": "antecedent", "target_args": ["--test", "legacy"],
+                 "libtest": "score_example", "features": []}
+        document = plan({"units": [unit], "records": ["cov.known", "cov.unknown"]},
+                        {}, {"cov.known": known})
+        self.assertEqual(document["builds"], [])
+        row, = document["work"]
+        self.assertEqual(row["status"], "missing_definition")
+        self.assertEqual(row["reason"], "historical_assays_lack_eligible_return")
+        self.assertEqual(row["historical_assays"], [
+            {"record": "cov.known", "selector": known},
+            {"record": "cov.unknown", "selector": None},
+        ])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -103,7 +103,7 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
         if owner := selector.get("declared_unit"):
             declared[owner][assay] = selector["declared_product"]
 
-    def add(unit, lane, state, record=None, product=None):
+    def add(unit, lane, state, record=None, product=None, historical=()):
         unit_id = f"{unit['kind']}:{unit['id']}"
         exact = (assertions if lane == "scientific" else assays).get(record)
         if exact is not None and lane == "calibration" and "declared_unit" in exact and (
@@ -119,6 +119,24 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
             "status": "runnable" if exact is not None else "missing_definition",
             "selector": exact,
         }
+        if exact is not None:
+            item["reason"] = "flagged_evidence" if state == "flagged" else "evidence_owed"
+        elif lane == "scientific":
+            item["reason"] = (
+                "unresolved_assertion_selector" if record and "::" in record
+                else "missing_independent_assertion"
+            )
+        elif historical:
+            item["reason"] = "historical_assays_lack_eligible_return"
+            item["historical_assays"] = [
+                {"record": ident, "selector": assays.get(ident)} for ident in historical
+            ]
+        elif record is not None:
+            item["reason"] = "unresolved_assay_selector"
+        elif product is not None:
+            item["reason"] = "missing_assay_declaration"
+        else:
+            item["reason"] = "missing_product_declaration"
         work.append(item)
         if exact is not None:
             config = (lane, exact["package"], tuple(exact["target_args"]), tuple(exact.get("features", ())))
@@ -160,7 +178,8 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
             if assay not in assigned and state in {"owed", "flagged"}:
                 add(unit, "calibration", state, assay)
         if not products and not performance_assays and performance in {"owed", "flagged"}:
-            add(unit, "calibration", performance)
+            historical = [index["records"][slot] for slot in unit.get("calibration", ())]
+            add(unit, "calibration", performance, historical=historical)
     if declared:
         raise ValueError(f"source assays name unknown publishing units: {sorted(declared)}")
     builds = [
@@ -183,7 +202,8 @@ def main() -> int:
         return 0
     missing = [row for row in document["work"] if row["status"] == "missing_definition"]
     for row in missing[:20]:
-        print(f"{row['lane']} {row['unit']}: missing exact definition for {row['record'] or row['product'] or 'unit'}")
+        print(f"{row['lane']} {row['unit']}: {row['reason']} for "
+              f"{row['record'] or row['product'] or 'unit'}")
     print(f"Earning definitions: {len(missing)} unresolved, {len(document['builds'])} runnable build groups")
     return int(bool(missing))
 
