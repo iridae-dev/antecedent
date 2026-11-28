@@ -28205,3 +28205,24 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_nix_python_scientific.py"
 gates = ["inventory"]
+
+[[test]]
+id = "antecedent-src-support-gate"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/support/gate.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "scripts-test-evidence-residue"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_evidence_residue.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-method-assertions"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_method_assertions.py"
+gates = ["inventory"]

@@ -54,7 +54,7 @@
             "fn request",
             "fn run_on_large_stack"
           ],
-          "sha256": "d51a3acc59c17b673c61a383765cbdb34e4a057a9b0c09fa857279af0f498847"
+          "sha256": "fdb1f1109d880bb52916ae8c2c2e424e66e73eb5cc11fcd4d91694889f781c1f"
         },
         {
           "role": "assertion_source",
