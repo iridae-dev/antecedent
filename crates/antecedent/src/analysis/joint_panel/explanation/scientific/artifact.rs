@@ -1,7 +1,7 @@
 //! Versioned component recipe and numeric replay tied to the original native design.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{
-    ChangeComponent, ExecutionContext, JointPanelError, PanelDecomposition,
+    ChangeComponent, Entry, ExecutionContext, JointPanelError, PanelDecomposition,
     PopulationReferenceBindings, PopulationReferenceDecomposition, ReferenceComponentBindings,
     ScientificConsumptionScope, ScientificReferenceDecomposition, ScientificWorldId,
     SemanticDigest, VariableId, invalid,
@@ -192,7 +192,9 @@ impl crate::analysis::joint_panel::designs::JointDesignResult {
         ctx: &ExecutionContext,
         limits: ReferenceArtifactLimits,
     ) -> Result<Vec<u8>, JointPanelError> {
-        let result = self.decompose_reference_components(bindings, scope, ctx)?;
+        let (scoped, _admission) =
+            Entry::Replay.enter_publication(ctx, self.prepared().lowered())?;
+        let result = self.decompose_reference_components_in(bindings, scope, &scoped)?;
         let wire = ReferenceArtifact {
             version: 1,
             design: self.export_artifact_with_limits(limits.design())?,
@@ -445,7 +447,9 @@ impl crate::analysis::joint_panel::designs::JointDesignResult {
         ctx: &ExecutionContext,
         limits: ReferenceArtifactLimits,
     ) -> Result<Vec<u8>, JointPanelError> {
-        let result = self.decompose_population_reference(bindings, diagram, scope, ctx)?;
+        let (scoped, _admission) =
+            Entry::Replay.enter_publication(ctx, self.prepared().lowered())?;
+        let result = self.decompose_population_reference_in(bindings, diagram, scope, &scoped)?;
         let wire = PopulationArtifact {
             version: 1,
             design: self.export_artifact_with_limits(limits.design())?,

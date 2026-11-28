@@ -333,7 +333,7 @@ impl JointPanelCertifiedSearch {
     ) -> Result<Vec<u8>, JointPanelError> {
         // Verify the incumbent against the original response evaluator before
         // issuing an artifact, even when the caller has not executed this plan.
-        let _verified = self.execute(options, ctx)?;
+        let _verified = self.execute_entry(Entry::Replay, options, ctx)?;
         let document = PanelCertificateDocument {
             version: 1,
             panel: self.evaluator.result.export(ctx).map_err(artifact_error)?,
@@ -392,8 +392,17 @@ impl JointPanelCertifiedSearch {
         options: CertificateOptions,
         ctx: &ExecutionContext,
     ) -> Result<JointPanelCertifiedSearchResult, JointPanelError> {
+        self.execute_entry(Entry::Public, options, ctx)
+    }
+
+    fn execute_entry(
+        &self,
+        entry: Entry,
+        options: CertificateOptions,
+        ctx: &ExecutionContext,
+    ) -> Result<JointPanelCertifiedSearchResult, JointPanelError> {
         use antecedent_design::program_search::continuous::CompiledProgramEvaluator;
-        let (scoped, publication) = self.program.enter(ctx)?;
+        let (scoped, publication) = entry.enter_publication(ctx, &self.program.lowered)?;
         let _admitted_expression = self.expression.admitted_bytes();
         let certificate =
             self.plan.execute(self.initial.clone(), options, &scoped).map_err(map_search_error)?;

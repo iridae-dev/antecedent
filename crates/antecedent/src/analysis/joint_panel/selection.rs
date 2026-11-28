@@ -259,6 +259,16 @@ impl PreparedRandomizedSelection {
         tie_tolerance: f64,
         ctx: &ExecutionContext,
     ) -> Result<RandomizedSelectionResult, ProgramSearchError> {
+        self.execute_entry(compiled::Entry::Public, repetitions, tie_tolerance, ctx)
+    }
+
+    fn execute_entry(
+        &self,
+        entry: compiled::Entry,
+        repetitions: usize,
+        tie_tolerance: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<RandomizedSelectionResult, ProgramSearchError> {
         fn blocks(
             units: &[JointRandomizedUnit],
         ) -> Vec<SelectionDataBlock<'_, JointRandomizedUnit>> {
@@ -270,9 +280,8 @@ impl PreparedRandomizedSelection {
                 })
                 .collect()
         }
-        let (scoped, publication) = compiled::Entry::Public
-            .enter_publication(ctx, &self.lowered)
-            .map_err(compiler_refusal)?;
+        let (scoped, publication) =
+            entry.enter_publication(ctx, &self.lowered).map_err(compiler_refusal)?;
         let training = blocks(&self.recipe.training);
         let validation = blocks(&self.recipe.validation);
         let procedure = execute_heldout_selection(
@@ -562,7 +571,12 @@ pub fn replay_randomized_selection(
         d.recipe.validation,
         d.recipe.policy,
     )?;
-    let result = prepared.execute(d.repetitions, d.tie_tolerance, &execution)?;
+    let result = prepared.execute_entry(
+        compiled::Entry::Replay,
+        d.repetitions,
+        d.tie_tolerance,
+        &execution,
+    )?;
     if result.report() != d.report {
         return Err(invalid("whole-procedure selection replay mismatch"));
     }

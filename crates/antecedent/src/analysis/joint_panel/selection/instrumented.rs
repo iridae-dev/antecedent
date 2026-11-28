@@ -375,8 +375,18 @@ impl PreparedInstrumentedSelection {
         tie_tolerance: f64,
         ctx: &ExecutionContext,
     ) -> Result<InstrumentedSelectionResult, ProgramSearchError> {
+        self.execute_entry(Entry::Public, repetitions, tie_tolerance, ctx)
+    }
+
+    fn execute_entry(
+        &self,
+        entry: Entry,
+        repetitions: usize,
+        tie_tolerance: f64,
+        ctx: &ExecutionContext,
+    ) -> Result<InstrumentedSelectionResult, ProgramSearchError> {
         let (scoped, publication) =
-            Entry::Public.enter_publication(ctx, &self.lowered).map_err(compiler_refusal)?;
+            entry.enter_publication(ctx, &self.lowered).map_err(compiler_refusal)?;
         let procedure = self.request.select(repetitions, tie_tolerance, &scoped)?;
         publication.finish(Ok(InstrumentedSelectionResult {
             procedure,
@@ -610,7 +620,9 @@ pub fn replay_instrumented_selection(
     }
     let mut execution = ctx.clone();
     execution.rng = antecedent_core::execution::RngFactory::from_seed(d.seed);
-    let result = d.request.execute(d.repetitions, d.tie_tolerance, &execution)?;
+    let prepared = d.request.compile(&execution)?;
+    let result =
+        prepared.execute_entry(Entry::Replay, d.repetitions, d.tie_tolerance, &execution)?;
     if result.report() != d.report {
         return Err(invalid("structural selection replay mismatch"));
     }

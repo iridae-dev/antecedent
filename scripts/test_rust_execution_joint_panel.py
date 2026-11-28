@@ -1,11 +1,13 @@
 """Source-proof regressions for joint-panel execution and consumption."""
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 from rust_execution_joint_panel import (
     _PANEL,
     _design_replay,
+    _entry_wrapped_output,
     _experiment_scope,
     _panel_gate,
     _panel_response_scope,
@@ -15,6 +17,8 @@ from rust_execution_joint_panel import (
     _typed_item,
     _wrapper,
 )
+from rust_execution_joint_panel_reviews import classify_reviewed_panel
+from test_evidence import rust_items
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -84,6 +88,29 @@ class JointPanelExecutionTest(unittest.TestCase):
                     body.replace("!= &wire.law", "== &wire.law"),
                 ):
                     self.assertIsNone(_design_replay(ROOT, source, owner, name, planted))
+
+    def test_selection_replay_and_public_execution_use_distinct_entries(self):
+        source = _PANEL + "/selection.rs"
+        owner = "PreparedRandomizedSelection"
+        execute = _typed_item(ROOT, source, "execute", owner)
+        self.assertTrue(_entry_wrapped_output(ROOT, source, owner, "execute", execute))
+        self.assertFalse(_entry_wrapped_output(
+            ROOT, source, owner, "execute", execute.replace("Entry::Public", "Entry::Replay"),
+        ))
+
+        name = "replay_randomized_selection"
+        _, items = rust_items(ROOT / source)
+        [item] = [item for item in items if item.kind == "fn" and item.name == name]
+        definition = (ROOT / source).read_text()[item.start:item.body[1]]
+        for before, after in (
+            ("Entry::Replay", "Entry::Public"),
+            ("result.report() != d.report", "result.report() == d.report"),
+        ):
+            with self.subTest(mutated=before):
+                replay = SimpleNamespace(source=source, text=lambda _: definition)
+                self.assertEqual(classify_reviewed_panel(ROOT, replay, "", name)["disposition"], "consumer")
+                replay.text = lambda _: definition.replace(before, after)
+                self.assertIsNone(classify_reviewed_panel(ROOT, replay, "", name))
 
     def test_prepare_checks_lowering_and_never_fits(self):
         source = _PANEL + ".rs"

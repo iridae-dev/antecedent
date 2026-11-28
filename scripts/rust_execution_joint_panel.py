@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 
 from test_evidence import _match_bracket, rust_items
+from rust_execution_joint_panel_reviews import PREFERENCE_DESIGN, classify_reviewed_panel
 
 
 _PANEL = "crates/antecedent/src/analysis/joint_panel"
@@ -150,11 +151,34 @@ def _search_handle(root, source: str, owner: str) -> bool:
     )) == "Entry::Public.enter_publication(ctx,&self.lowered)"
 
 
+def _entry_wrapped_output(root, source: str, owner: str, name: str, body: str) -> bool:
+    """Public selection and certificate execution share their kernels with replay."""
+    if name != "execute" or not _native_entry_binding(root, source):
+        return False
+    if owner == "JointPanelCertifiedSearch":
+        args, field = "options", r"self\.program\.lowered"
+        if not _search_handle(root, source, owner):
+            return False
+    elif owner in {"PreparedRandomizedSelection", "PreparedInstrumentedSelection"}:
+        args, field = "repetitions,tie_tolerance", r"self\.lowered"
+    else:
+        return False
+    wrapper = r"self\.execute_entry\(" + _ENTRY + "," + args + r",ctx,?\)"
+    if not re.fullmatch(wrapper, _compact(body)):
+        return False
+    helper = _typed_item(root, source, "execute_entry", owner)
+    return _publishes(helper, r"entry\.enter_publication\(ctx,&" + field + r",?\)")
+
+
 def _native_entry_binding(root, source: str) -> bool:
     skel, _ = rust_items(root / source)
     code = skel.skeleton
     if re.search(r"\b(?:struct|enum|type|mod)\s+Entry\b", code):
         return False
+    if source == _PANEL + "/search/certified.rs" and re.search(
+        r"\buse\s+super::\{[^}]*\bEntry\b", code,
+    ):
+        return _native_entry_binding(root, _PANEL + "/search.rs")
     return bool(re.search(
         r"\buse\s+(?:(?:(?:super::)+|crate::analysis::joint_panel::)?compiled::"
         r"(?:Entry\b|\{[^}]*\bEntry\b)|super::\{[^}]*\bcompiled\b)",
@@ -484,10 +508,12 @@ def _design_replay(root, source: str, owner: str, name: str, body: str) -> str |
 
 def classify_joint_panel(root, fn, definition, body: str) -> dict | None:
     source = definition.source
-    if source != _PANEL + ".rs" and not source.startswith(_PANEL + "/"):
+    if source not in {_PANEL + ".rs", PREFERENCE_DESIGN} and not source.startswith(_PANEL + "/"):
         return None
     owner = re.sub(r"(?:\w+::)+", "", fn.impl_owner or "")
     try:
+        if reviewed := classify_reviewed_panel(root, definition, owner, fn.name):
+            return reviewed
         if witness := _stored_panel_output(body, owner, fn.name):
             return dict(source=source, witness=witness, disposition="consumer")
         if witness := _design_replay(root, source, owner, fn.name, body):
@@ -513,6 +539,7 @@ def classify_joint_panel(root, fn, definition, body: str) -> dict | None:
         if not _panel_gate(root):
             return None
         if (_public_scope(root, source, owner, body)
+                or _entry_wrapped_output(root, source, owner, fn.name, body)
                 or (_native_entry_binding(root, source) and _panel_response_scope(root, owner, fn.name, body))
                 or (_native_entry_binding(root, source) and _design_reference_scope(root, owner, fn.name, body))
                 or _experiment_scope(root, source, owner, fn.name, body)
