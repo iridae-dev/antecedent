@@ -567,7 +567,7 @@ def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = Tr
             entry = {"declared": measured}
         else:
             raise ValueError(f"{rid}: facade tally declares a unit without executing it")
-    return entry, not executed and not entry.get("declared") and not facts.get("declared")
+    return entry, bool(entry.get("refused")) and not executed and not facts.get("declared")
 
 
 def direct_returned_units(records: list[dict], claims: dict) -> dict[str, set[str]]:

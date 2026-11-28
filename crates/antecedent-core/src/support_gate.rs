@@ -82,7 +82,8 @@ impl NotSupported {
     /// Recognize the gate's wire code when translating an existing refusal.
     #[must_use]
     pub fn from_code(code: &str) -> Option<&'static str> {
-        (code == crate::reason_code!("not_supported")).then_some(crate::reason_code!("not_supported"))
+        (code == crate::reason_code!("not_supported"))
+            .then_some(crate::reason_code!("not_supported"))
     }
 
     /// The registered reason code: `not_supported`.

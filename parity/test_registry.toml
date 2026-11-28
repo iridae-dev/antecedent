@@ -28128,3 +28128,80 @@ crate = "python"
 cargo_target = "script"
 path = "python/tests/test_winning_design.py"
 gates = ["inventory"]
+
+[[test]]
+id = "antecedent-src-analysis-program-handle"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/analysis/program_handle.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "antecedent-src-result-evidence"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/result/evidence.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "antecedent-src-support-trace"
+crate = "antecedent"
+cargo_target = "lib"
+path = "crates/antecedent/src/support/trace.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "antecedent-io-core-src-unit-calibration"
+crate = "antecedent-io-core"
+cargo_target = "lib"
+path = "crates/antecedent-io-core/src/unit_calibration.rs"
+gates = ["inventory", "named"]
+
+[[test]]
+id = "scripts-test-direct-producers"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_direct_producers.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-evidence-attribution"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_evidence_attribution.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-evidence-objects"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_evidence_objects.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-evidence-trace-receipts"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_evidence_trace_receipts.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-gate-not-supported-sites"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_gate_not_supported_sites.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-nix-python-calibration"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_nix_python_calibration.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-nix-python-scientific"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_nix_python_scientific.py"
+gates = ["inventory"]

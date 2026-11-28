@@ -70,6 +70,8 @@ class ReceiptTests(unittest.TestCase):
 
     def test_missing_evidence_is_not_an_observed_refusal(self):
         self.assertEqual(links.record_link({}, "r", set()), ({}, False))
+        _, unadmitted = links.record_link({"records": {"r": []}}, "r", set())
+        self.assertFalse(unadmitted)
         facts = {"refused": ["matrix\tx"], "records": {"r": []}}
         entry, unadmitted = links.record_link(facts, "r", set())
         self.assertTrue(unadmitted)

@@ -19,7 +19,7 @@
     {
       "role": "assertion_source",
       "path": "crates/antecedent-estimate/src/dml.rs",
-      "sha256": "c3b3690d06034134f5bab7adf8139e65aee6e599b128bc3fd65ef364e32fd816",
+      "sha256": "ee022ef6739b10dd63ebe22d13881a0a12c092ada61068c7b47c4a54e338c783",
       "items": [
         "fn learner_ate_known_truth_point_conformance",
         "fn learner_ate_known_truth_coverage"

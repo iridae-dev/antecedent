@@ -817,8 +817,8 @@ fn aipw_residualized_tally(
     let query = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
         .with_target_population(population);
     let ctx = ExecutionContext::for_tests(seed);
-    let mut tally = Tally::for_record(test, "heterogeneous_binary_scm")
-        .measures("matrix", AVERAGE_EFFECT_CELL);
+    let mut tally =
+        Tally::for_record(test, "heterogeneous_binary_scm").measures("matrix", AVERAGE_EFFECT_CELL);
     let effects = map_replicates(n_sim(), |s| {
         let (data, clusters) = heterogeneous_binary_scm(grid_n(600), seed + s, cluster_sd);
         let mut est = AipwAte::new().with_bootstrap_replicates(0).with_se_kind(se_kind);
