@@ -49,14 +49,14 @@ sha256 = "eebe0b35896a1fb312b240ceada2f3fc7b61600e722ea9b7b4a2bd501bfdbc94"
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-io/src/choice_inference_result_artifact.rs"
-items = ["const ARTIFACT_KIND", "const CHOICE_INFERENCE_CALIBRATION", "const CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE", "const CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION", "const CHOICE_RESULT_REPLAY_TOLERANCE", "const MAX_CHOICE_INFERENCE_RESULT_BYTES", "const META_SECTION", "const REPLAY", "const SOURCE_DEPTH", "enum ChoiceResultSpec", "fn bits", "fn check", "fn compute_choice_result", "fn compute_identity", "fn contract", "fn contract_from", "fn contract_refusal", "fn declaration_from_wire", "fn declaration_to_wire", "fn decode_meta", "fn decode_unchecked", "fn drop", "fn encode_meta", "fn from", "fn from_bytes", "fn from_meta", "fn hierarchical_inputs", "fn identity", "fn look", "fn malformed", "fn outcome", "fn paradigm", "fn reals", "fn request_invalid", "fn reseal_identity", "fn result", "fn result_refusal", "fn retained_choice_source_from_artifact", "fn seal", "fn spec", "fn spec_from_wire", "fn source_admission_error", "fn spec_to_wire", "fn to_bytes", "fn verify_retained_choice_sources", "struct ChoiceDeclarationWire", "struct ChoiceInferenceResultArtifact", "struct ChoiceResult", "struct ChoiceResultError", "struct ChoiceResultMeta", "struct ChoiceSpecWire", "struct DepthGuard", "struct RespondentWire", "struct SourceWire", "type Error"]
-sha256 = "5e9473e2c3c366671e16160656e19e66551b9b8275b3fab97ee65f7ab2746091"
+items = ["const ARTIFACT_KIND", "const CHOICE_INFERENCE_RESULT_ARTIFACT_FEATURE", "const CHOICE_INFERENCE_RESULT_ARTIFACT_VERSION", "const CHOICE_RESULT_REPLAY_TOLERANCE", "const MAX_CHOICE_INFERENCE_RESULT_BYTES", "const META_SECTION", "const REPLAY", "const SOURCE_DEPTH", "enum ChoiceResultSpec", "fn bits", "fn check", "fn choice_inference_calibration", "fn compute_choice_result", "fn compute_identity", "fn contract", "fn contract_from", "fn contract_refusal", "fn declaration_from_wire", "fn declaration_to_wire", "fn decode_meta", "fn decode_unchecked", "fn drop", "fn encode_meta", "fn from", "fn from_bytes", "fn from_meta", "fn hierarchical_inputs", "fn identity", "fn look", "fn malformed", "fn outcome", "fn paradigm", "fn reals", "fn request_invalid", "fn reseal_identity", "fn result", "fn result_refusal", "fn retained_choice_source_from_artifact", "fn seal", "fn spec", "fn spec_from_wire", "fn source_admission_error", "fn spec_to_wire", "fn to_bytes", "fn verify_retained_choice_sources", "struct ChoiceDeclarationWire", "struct ChoiceInferenceResultArtifact", "struct ChoiceResult", "struct ChoiceResultError", "struct ChoiceResultMeta", "struct ChoiceSpecWire", "struct DepthGuard", "struct RespondentWire", "struct SourceWire", "type Error"]
+sha256 = "0107995b35a4dfdb03d1eb6e949b8a668d1a399e3895ac3603171c4fea359b36"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/choice_evsi.rs"
 items = ["module"]
-sha256 = "f91aebb1d88b265559c23fab2f2f0e94e618ac02fdef30934022e8ccf820f340"
+sha256 = "53ec7f074b477779882a8ecdb06c7a3e7f1e4c00bb11126751f32e89de6c7d1d"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

@@ -36,8 +36,8 @@ record_sha256 = "6fad986b3f5a57d1faff6881e8a66fd047b4b77dcb2d1c892f51d8d2a8023ac
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-stats/src/adaptive_inference/hierarchical_choice.rs"
-items = ["const CANCEL_STRIDE", "const MAX_DISTINCT_HISTOGRAMS", "const MAX_HIERARCHICAL_CHOICES", "const MAX_HIERARCHICAL_OPTIONS", "const PANEL_SCHEDULE", "const QUADRATURE_ERROR_LIMIT", "const V_LIMIT", "const ZOOM_CUT", "const ZOOM_GRID", "const ZOOM_ITERATIONS", "const ZOOM_SHRINK", "fn admit_hierarchical", "fn attempt", "fn cdf", "fn integrate", "fn interpolate", "fn log_target", "fn new", "fn new_in", "fn place", "fn quantile", "fn regions", "fn respondents", "fn scratch", "fn share_interval", "fn summary", "fn zoom", "struct Cube", "struct HierarchicalChoicePosterior", "struct HierarchicalChoicePrior", "struct HierarchicalSummary", "struct Marginal", "struct Region", "struct Scratch"]
-sha256 = "5551e7b1a78cdc8ec7ac4e600f04bde2e3c9133bf5ad4b919bdf37ac4b2154dc"
+items = ["const CANCEL_STRIDE", "const MAX_DISTINCT_HISTOGRAMS", "const MAX_HIERARCHICAL_CHOICES", "const MAX_HIERARCHICAL_OPTIONS", "const PANEL_SCHEDULE", "const QUADRATURE_ERROR_LIMIT", "const V_LIMIT", "const ZOOM_CUT", "const ZOOM_GRID", "const ZOOM_ITERATIONS", "const ZOOM_SHRINK", "fn admit_hierarchical", "fn attempt", "fn cdf", "fn integrate", "fn interpolate", "fn log_target", "fn new", "fn new_in", "fn place", "fn quantile", "fn regions", "fn respondents", "fn scratch", "fn share_interval", "fn stick_walk", "fn summary", "fn zoom", "struct Cube", "struct HierarchicalChoicePosterior", "struct HierarchicalChoicePrior", "struct HierarchicalSummary", "struct Marginal", "struct Region", "struct Scratch", "struct StickGrid"]
+sha256 = "48a99acfdc593cf7beedc600c5e3940e7ee2e1e280b9faeb114f25766f40e7f3"
 
 [[method_review.artifacts]]
 role = "assertion"

@@ -48,8 +48,8 @@ record_sha256 = "69d750df8408177ae9dd9cc20cf7278bb65c5e771c23e9c64dfcbf9c3c20ec2
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-design/src/evidence_plan.rs"
-items = ["const PLAN_CALIBRATION", "const PLAN_RANKING_GUARANTEE", "const SUBSET_VALUE_NOTE", "enum PlanOutcome", "enum PlanValueBasis", "fn as_str", "fn build", "fn calibration", "fn closing", "fn compare", "fn from_ranking", "fn gate_rank", "fn identity", "fn invalid", "fn mark_close_calls", "fn obligation", "fn of", "fn rank_options", "fn ranking_guarantee", "fn score", "fn status", "fn units", "fn value_of", "struct EvidencePlan", "struct EvidencePlanError", "struct OptionValue", "struct PlanCost", "struct PlanInputs", "struct PlanOption", "struct PlanRoute", "struct PlanValuation", "struct PlanValue", "struct PlanValueRow", "struct RouteBudget", "struct UnverifiedRoute"]
-sha256 = "5e8f028faa14885f9b8eb11082fbbcd91bc31356857fdd5dd209829fad06640b"
+items = ["const PLAN_RANKING_GUARANTEE", "const SUBSET_VALUE_NOTE", "enum PlanOutcome", "enum PlanValueBasis", "fn as_str", "fn build", "fn calibration", "fn closing", "fn compare", "fn from_ranking", "fn gate_rank", "fn identity", "fn invalid", "fn mark_close_calls", "fn obligation", "fn of", "fn plan_calibration", "fn rank_options", "fn ranking_guarantee", "fn score", "fn status", "fn units", "fn value_of", "struct EvidencePlan", "struct EvidencePlanError", "struct OptionValue", "struct PlanCost", "struct PlanInputs", "struct PlanOption", "struct PlanRoute", "struct PlanValuation", "struct PlanValue", "struct PlanValueRow", "struct RouteBudget", "struct UnverifiedRoute"]
+sha256 = "ec9a63627bf75929a0428d5866b05b19aa58aa775e836ab2ed8e7fd2c9f6d16f"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

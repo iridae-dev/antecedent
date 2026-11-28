@@ -91,7 +91,7 @@ sha256 = "0439bddc2d30a0914ce4b259b38f51997151f1b61c17fad6de22223d287f6b25"
 role = "implementation"
 path = "crates/antecedent/src/analysis/composition_counterfactual_transport.rs"
 items = ["fn exact_failure", "fn sampled_failure", "fn read", "fn describe", "fn decision_bytes"]
-sha256 = "215bd5e421fe9ac05362f3a1a9d0f3509a5666bb6f03fe5b045a5410240084ee"
+sha256 = "fba7d7111e5790e6ba7d60aea6cff589413847785dbd2bf8ed6cd59346cdf41e"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

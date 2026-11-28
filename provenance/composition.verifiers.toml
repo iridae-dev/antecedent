@@ -74,4 +74,4 @@ sha256 = "ef6420954d55e04aa1610b12c69f972981f799bb644611e99b19e20f96f38cb1"
 role = "assertion"
 path = "crates/antecedent/tests/pag_direct_identification.rs"
 items = ["fn retained_search_stop_replays_under_its_original_budget"]
-sha256 = "819c17c8131df8b0c12a0d11518dad7f83411c6c1f22f8f638ee47ccc060bb3a"
+sha256 = "715ca64eded431a85597672ebe2c0b6c97a8f35634fac031f9c7a47a9b7b9878"

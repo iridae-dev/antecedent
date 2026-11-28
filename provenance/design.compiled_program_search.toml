@@ -56,7 +56,7 @@ sha256 = "c7ee217f45dcff0dad880dcc6d9c9dce6831b64130880620fb6bd9b09a98ca72"
 role = "implementation"
 path = "crates/antecedent-design/src/program_search/certified.rs"
 items = ["enum CertificateStop", "fn adjacent", "fn bounds", "fn compile", "fn constraint_bounds", "fn enclose", "fn exact", "fn execute", "fn feasible", "fn objective_gap", "fn op", "fn possible", "fn reserve_frontier", "fn root", "fn rounded", "struct CertificateOptions", "struct CertifiedControl", "struct CertifiedRegion", "struct CertifiedRestriction", "struct GlobalProgramCertificate", "struct ObjectiveInterval", "struct PreparedCertifiedSearch"]
-sha256 = "8df138bc4ec277db0602ea4b919bb53545003e1eb409a91d2e5b4b56d8922b2b"
+sha256 = "4f76ce2bac91bb766413f2b383928bf4315f0ae1c5a3d53e9c8baee2e126faeb"
 
 [[method_review.artifacts]]
 role = "assertion"

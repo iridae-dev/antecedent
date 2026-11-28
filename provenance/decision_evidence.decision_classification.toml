@@ -33,7 +33,7 @@ covered_by = ["decision.contract"]
 inline_tests = true
 record_sha256 = "6bbe02c9fb7abebb1973231068c2d1f61f60721b097d6e91003af8d75797d02a"
 artifacts = [
- { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/derive.rs", items = ["module"], sha256 = "4982d01517f88500f1afbcd07e3b77aeb2f8128780714f73a5e5347388cd8d36" },
+ { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/derive.rs", items = ["module"], sha256 = "7423a3350e1a0aafe497c32113940141d3d927935789926da895d6cf077e2144" },
  { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/derive/decision.rs", items = ["module"], sha256 = "7d323c5b7c414126951b8b9099358b6b41db7e7d5e218e1d82b9abf653471f8a" },
  { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/mod.rs", items = ["module"], sha256 = "819481cd9a469f6809645890a5b66960b26add7aae15da8afdc3ffa08c5791de" },
  { role = "implementation", path = "crates/antecedent-design/src/decision_evidence/compile.rs", items = ["module"], sha256 = "2465ac71566e57a7a2d8e122656de0f9036385dd9cf7b27f802d0382dcc6521c" },

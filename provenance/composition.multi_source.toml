@@ -44,7 +44,13 @@ record_sha256 = "19edc368b236f5ce20b3598e51b0cd5f9a8b954e7567451ce6bc2c757c68f4b
 role = "implementation"
 path = "crates/antecedent/src/analysis/composition.rs"
 items = ["module"]
-sha256 = "f0e5d92e7bf7b999cb8a63c7d307589b6589a6f429b68fdef1350a2475623d71"
+sha256 = "9cd29357534f5278f8e6d6d44b363f96aef1083c6dd463a26f85fd7fdd4c742f"
+
+[[non_algorithm_review.artifacts]]
+role = "implementation"
+path = "crates/antecedent/src/analysis/propagation_chain_decision.rs"
+items = ["struct ChainDecisionArtifactWire"]
+sha256 = "9d68c84ebdd44b57b1c13acd7c9cd5495a00b6ad034274a1d51bfb9e9514ba57"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

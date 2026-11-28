@@ -68,13 +68,13 @@ sha256 = "1d1c853c39b1b1a21d33121faa52327b6a751fe64725249eba2646376fd12c70"
 role = "implementation"
 path = "crates/antecedent-discovery/src/rpcmci/learn.rs"
 items = ["fn learn", "fn fit_start", "fn learned_candidate", "fn initialize", "fn criteria", "fn duration_path", "fn duration_indices", "fn stability"]
-sha256 = "d619c7f53d5eeb3b010451e366b0d2d7923ae059f7d5e464bbc748f58ff6a14a"
+sha256 = "7ba63c2761cc521bc00357d75fdb93842f4b91bf20871e54a2fba576df284373"
 
 [[method_review.artifacts]]
 role = "assertion"
 path = "crates/antecedent/tests/rpcmci_regime_learning.rs"
 items = ["fn portable_shared_series_replays_and_accepts_explicit_regimes"]
-sha256 = "a0652856c2e6e93bed669a391eb5eced9889d43d23562ceb030ceaee5f3e6368"
+sha256 = "1d2491140525668371017aa4f090c9a5ab8719f8f884a4fa11ab7d6860be75ab"
 
 [[method_review.artifacts]]
 role = "fixture"
@@ -84,8 +84,8 @@ sha256 = "5d58b9a83ddd0cd3d13d97fb5f9e4498b00ec4e99d7a51dc5d96a4d18603ca85"
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/rpcmci_portable.rs"
-items = ["enum SourceSchema", "struct Wire", "struct SchemaWire", "fn source_series", "fn run", "fn run_with_schema", "fn encode_wire", "fn wire_identity", "fn decode_wire", "fn replay", "fn to_bytes"]
-sha256 = "3701c2f8a49ff3fed04678ae60fd379bd080cb550b60bc91633daf16d918247c"
+items = ["enum SourceSchema", "struct Wire", "struct SchemaWire", "fn source_series", "fn discovery_spec", "fn require_replay_unit", "fn run", "fn run_with_schema", "fn encode_wire", "fn wire_identity", "fn decode_wire", "fn replay", "fn to_bytes"]
+sha256 = "f99c7303adcf7ef7f1503f33078f69978acaf2fcecd40578c45ac29335a52b8b"
 
 [[method_review.artifacts]]
 role = "assertion"

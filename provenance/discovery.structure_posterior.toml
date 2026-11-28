@@ -64,4 +64,4 @@ sha256 = "cec0ed861debfba41a6b0245f78789324837316f39a6a355385a2e6848e54a9d"
 role = "assertion"
 path = "crates/antecedent/tests/structure_uncertainty_routes.rs"
 items = ["fn v", "fn ctx", "fn on_large_stack", "fn chain_table", "fn lag1_series", "fn static_params", "fn temporal_params", "fn three", "fn compiled", "fn node", "fn a_class_posterior_collapses_the_dag_posterior_it_wraps", "fn a_stability_search_tabulates_the_resamples_of_its_engine", "fn a_template_posterior_collapses_onto_temporal_equivalence_classes"]
-sha256 = "4c0989b13ab7259e561ab16b25511b963fc73bd0e603fcfd6fe93c67868f0998"
+sha256 = "d68f3800b831b305692c40d12872e33a915511db9cf8aebf96191bdb2b080080"

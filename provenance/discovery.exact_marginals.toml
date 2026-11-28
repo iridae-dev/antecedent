@@ -42,7 +42,7 @@ record_sha256 = "b75b085c06f72eac3ec8cbf2d417c2deb0cb7d2f152280f7f3e37b44a885164
 role = "implementation"
 path = "crates/antecedent-discovery/src/exact_marginals.rs"
 items = ["const EXACT_MARGINAL_WORK_BUDGET", "fn admit_exact_marginals", "fn exact_dag_marginals", "fn exact_marginal_work", "fn fold_subsets", "fn log_add", "fn marginal_table_bytes", "fn marginals_from_factors", "fn scaled_total", "struct ExactDagMarginals"]
-sha256 = "5a5cc79a1dc0638daf6c90a71cdcefe8fd08b63ee9ddc1884cd3c16fa120b164"
+sha256 = "e26ec57cd59d6223e3d3e32f60d4342390d14194e28d035d0f1e81be440c2c9c"
 
 [[method_review.artifacts]]
 role = "implementation"

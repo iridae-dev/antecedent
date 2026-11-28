@@ -45,7 +45,7 @@ sha256 = "f8ab8163872ccc60063615023668042daa10156103cb11d5d1477f11aee37733"
 role = "implementation"
 path = "crates/antecedent-stats/src/adaptive_inference/mod.rs"
 items = ["module"]
-sha256 = "4051ad2463431fed833d033a8e71a5ae38c5f7c1c3aef7da6fba9cba83560c34"
+sha256 = "c7d25ccc532aa6da4b9a9d575aabf0b1555291ff578d5072a6214259e20cd921"
 
 [[method_review.artifacts]]
 role = "assertion"

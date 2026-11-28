@@ -39,7 +39,7 @@ record_sha256 = "3f4e73cc52e6085678b84395d1091ed8bfe113798ef27d2ad6a851c7d629f31
 role = "implementation"
 path = "crates/antecedent-design/src/decision_evidence/derive.rs"
 items = ["fn derive", "fn derive_uncalibrated"]
-sha256 = "9b4cd0357973d575c687e3347261e342161950f1dd8681c262d1b4a5b040d7f1"
+sha256 = "6b7679ebcb655007ce46edaf8dd5245769b195d51321259deca62fbedbf15c46"
 
 [[method_review.artifacts]]
 role = "implementation"
