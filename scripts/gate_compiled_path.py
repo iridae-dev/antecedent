@@ -91,7 +91,8 @@ DATA_TYPES = frozenset(
 
 _ATTRS = re.compile(r"^((?:#\[[^\]]*\] )*)")
 _FN = re.compile(
-    r"^pub fn (?:<(?P<owner>.+?)>::(?:(?:const|async|unsafe) )*fn |(?P<path>[\w:]+::))(?P<name>\w+)(?P<rest>.*)$"
+    r'^pub (?:(?:const|async|unsafe|extern "[^"]+") )*fn '
+    r"(?:<(?P<owner>.+?)>::(?:(?:const|async|unsafe) )*fn |(?P<path>[\w:]+::))(?P<name>\w+)(?P<rest>.*)$"
 )
 _TYPE = re.compile(r"^pub (struct|enum|trait|type|mod|union) ([\w:]+)")
 _FIELD = re.compile(r"^pub field ([\w:]+)::\w+: (.*)$")
@@ -110,6 +111,20 @@ class Fn:
     hidden: bool
     deprecated: bool
     crate: str
+    impl_owner: str | None = None  # exact rustdoc receiver, including specialization
+    abstract: bool = False
+
+    @property
+    def audit_key(self) -> str:
+        return f"{self.impl_owner}::{self.name}" if self.impl_owner else self.key
+
+    @property
+    def registry_key(self) -> str:
+        # Anonymous lifetimes describe the sole impl of these types and do not
+        # select a Rust specialization. Concrete type arguments do select one.
+        if self.impl_owner and re.search(r"<(?:'_,\s*)*'_>$", self.impl_owner):
+            return self.key
+        return self.audit_key
 
 
 def _balanced(text: str, start: int, open_: str, close: str) -> int:
@@ -201,10 +216,14 @@ class Snapshots:
             return
         attrs = _ATTRS.match(line).group(1)
         body = line[len(attrs) :]
+        declaration = body.startswith("pub trait fn ")
+        abstract = declaration and not body.endswith(" {default}")
+        if declaration:
+            body = "pub " + body.removeprefix("pub trait fn ").removesuffix(" {default}")
         fn = _FN.match(body)
         if fn:
-            owner = fn.group("owner")
-            owner = re.sub(r"<.*$", "", owner) if owner else owner
+            impl_owner = fn.group("owner")
+            owner = re.sub(r"<.*$", "", impl_owner) if impl_owner else None
             name = fn.group("name")
             params, ret = _signature(fn.group("rest"))
             key = f"{owner}::{name}" if owner else fn.group("path") + name
@@ -218,6 +237,8 @@ class Snapshots:
                     hidden="doc(hidden)" in attrs,
                     deprecated="#[deprecated" in attrs,
                     crate=crate,
+                    impl_owner=impl_owner,
+                    abstract=abstract,
                 )
             )
             return
@@ -309,7 +330,7 @@ def rust_candidates(snaps: Snapshots, results: set[str]) -> dict[str, Fn]:
     found: dict[str, Fn] = {}
     reexports = facade_reexports(snaps)
     canonical = set(reexports.values())
-    fn_keys = {fn.key: fn for fn in snaps.fns if fn.crate != FACADE}
+    fn_keys = {fn.key: fn for fn in snaps.fns if fn.crate != FACADE and not fn.abstract}
     types = {c for c in canonical if snaps.kinds.get(c) in ("struct", "enum", "type", "union")}
     modules = {c for c in canonical if snaps.kinds.get(c) == "mod"}
     # A module re-export carries what the module defines and what it re-exports.
@@ -334,13 +355,13 @@ def rust_candidates(snaps: Snapshots, results: set[str]) -> dict[str, Fn]:
         if key in fn_keys and fn_keys[key].owner is None:
             found[key] = fn_keys[key]
     for fn in snaps.fns:
-        if fn.crate == FACADE or fn.owner is None:
+        if fn.crate == FACADE or fn.owner is None or fn.abstract:
             continue
         if _owner_path(fn.owner) in types and _executing(fn, results):
             found[fn.key] = fn
     # The facade's own functions: results and deprecated wrappers.
     for fn in snaps.fns:
-        if fn.crate != FACADE:
+        if fn.crate != FACADE or fn.abstract:
             continue
         if _returns_result(fn, results) or fn.deprecated:
             found[fn.key] = fn
@@ -906,9 +927,14 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
     """Bind dynamic publications and consumers to their own actual Rust function body."""
     from test_evidence import rust_items
 
-    known = {fn.key for fn in snapshots.fns}
+    known = {fn.registry_key: fn for fn in snapshots.fns}
+    known.update({fn.audit_key: fn for fn in snapshots.fns})
     found = {}
     problems = []
+
+    def local_type(spelling: str) -> str:
+        return re.sub(r"(?:\b\w+::)+", "", re.sub(r"\s+", "", spelling))
+
     for row in manifest.get("rust_result", []):
         path, source = row.get("path", ""), row.get("source", "")
         evidence = row.get("witness", "")
@@ -920,8 +946,8 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
             problems.append(f"{path}: malformed Rust result attribution")
             continue
         masked, items = rust_items(source_path)
-        prefix, _, name = path.rpartition("::")
-        owner = prefix.rsplit("::", 1)[-1]
+        function = known[path]
+        owner = local_type(function.impl_owner) if function.impl_owner else None
         impls = []
         for match in re.finditer(r"(?m)^\s*impl\b", masked.skeleton):
             opening = masked.skeleton.find("{", match.end())
@@ -931,16 +957,16 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
             if header.startswith("<"):
                 header = header[_balanced(header, 0, "<", ">") + 1:].strip()
             subject = re.split(r"\s+where\b", header, maxsplit=1)[0]
-            subject = re.split(r"\s+for\s+", subject)[-1].split("<", 1)[0].strip()
+            subject = re.split(r"\s+for\s+", subject)[-1]
             impls.append((opening, _balanced(masked.skeleton, opening, "{", "}"),
-                          subject.rsplit("::", 1)[-1]))
+                          local_type(subject)))
 
         def in_declared_scope(item) -> bool:
             subjects = [subject for start, end, subject in impls if start < item.start < end]
-            return owner in subjects if owner[:1].isupper() else not subjects
+            return owner in subjects if owner else not subjects
 
         bodies = [masked.skeleton[slice(*item.body)] for item in items
-                  if item.kind == "fn" and item.name == name and in_declared_scope(item)]
+                  if item.kind == "fn" and item.name == function.name and in_declared_scope(item)]
         if len(bodies) != 1 or "".join(evidence.split()) not in "".join(bodies[0].split()):
             problems.append(f"{path}: no exact Rust body witnesses {evidence!r} in {source}")
             continue
@@ -950,6 +976,8 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
 
 def rust_publication_audit(root: Path = ROOT) -> dict:
     """An exhaustive signature census; unknowns are review debt, never waivers."""
+    from rust_execution_audit import classify_execution
+
     manifest = load_toml(root / MANIFEST)
     snapshots = Snapshots(root)
     classified = {row["path"]: row for row in manifest.get("row", [])}
@@ -965,11 +993,24 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     ))
     result_envelopes = result_types(list(seeds), snapshots)
     exposed = rust_candidates(snapshots, result_envelopes)
+    execution_leads = [
+        fn for fn in snapshots.fns
+        if fn.crate == FACADE and not fn.abstract
+        and fn.audit_key not in classified and fn.registry_key not in classified
+        and _executing(fn, result_envelopes)
+    ]
+    source_classified = classify_execution(root, execution_leads, classified)
     rows = []
     for fn in sorted(snapshots.fns, key=lambda f: (f.crate, f.key, f.params, f.ret)):
-        row = classified.get(fn.key, {})
-        if row:
+        row = classified.get(fn.audit_key) or classified.get(fn.registry_key, {})
+        verified = source_classified.get((fn.crate, fn.audit_key, fn.params, fn.ret), {})
+        if fn.abstract:
+            state = "abstract_trait_contract"
+        elif row:
             state = "classified"
+        elif verified:
+            row = verified
+            state = "source_classified"
         elif fn.key in exposed and _returns_result(fn, result_envelopes):
             state = "result_classification_owed"
         elif fn.crate == FACADE and _executing(fn, result_envelopes):
@@ -978,7 +1019,8 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
             state = "outside_proven_classification"
         rows.append({
             "crate": fn.crate,
-            "signature": fn.key,
+            "signature": fn.audit_key,
+            "impl_owner": fn.impl_owner,
             "parameters": fn.params,
             "returns": fn.ret,
             "hidden": fn.hidden,
@@ -1021,6 +1063,20 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     }
 
 
+RUST_CLASSIFICATION_DEBTS = frozenset({
+    "result_classification_owed",
+    "execution_classification_owed",
+})
+
+
+def rust_audit_failed(audit: dict) -> bool:
+    return (
+        any(audit["summary"].get(state) for state in RUST_CLASSIFICATION_DEBTS)
+        or any(not route["owners"] for route in audit["compiler_routes"])
+        or bool(audit["problems"])
+    )
+
+
 def main(argv: list[str]) -> int:
     if "--audit-rust" in argv:
         audit = rust_publication_audit()
@@ -1034,13 +1090,11 @@ def main(argv: list[str]) -> int:
                 if not route["owners"]:
                     print(f"OWED compiler route {route['lowering']}")
             for row in audit["signatures"]:
-                if row["classification"] == "result_classification_owed":
-                    print(f"OWED {row['signature']} -> {row['returns']}")
+                if row["classification"] in RUST_CLASSIFICATION_DEBTS:
+                    print(f"OWED {row['signature']}({row['parameters']}) -> {row['returns']}")
             for problem in audit["problems"]:
                 print(f"FAIL {problem}")
-        return int(bool(audit["summary"].get("result_classification_owed"))
-                   or any(not route["owners"] for route in audit["compiler_routes"])
-                   or bool(audit["problems"]))
+        return int(rust_audit_failed(audit))
     if "--list" in argv:
         for (section, disposition), count in sorted(candidate_counts().items(), key=str):
             print(f"{section:8} {disposition:15} {count}")

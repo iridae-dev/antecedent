@@ -27,6 +27,7 @@ from gate_compiled_path import (
     audited_rust_results,
     bound_form_files,
     compiled_path_problems,
+    rust_audit_failed,
     rust_publication_audit,
 )
 
@@ -635,18 +636,38 @@ def main() -> None:
             census, "parity/public_api/antecedent.txt",
             f"pub fn {unknown}() -> core::result::Result<antecedent::StudyResult, antecedent::CausalError>\n",
         )
-        signature = next(row for row in rust_publication_audit(census)["signatures"]
-                         if row["signature"] == unknown)
+        execution = "antecedent::planted::unverified_data_path"
+        abstract = "antecedent::planted::Contract::run"
+        default = "antecedent::planted::Contract::run_default"
+        append(
+            census, "parity/public_api/antecedent.txt",
+            f"pub const fn {execution}(data: antecedent::TabularData) -> f64\n"
+            f"pub trait fn fn {abstract}(&self) -> antecedent::StudyResult\n"
+            f"pub trait fn fn {default}(&self) -> antecedent::StudyResult {{default}}\n",
+        )
+        reported = {row["signature"]: row for row in rust_publication_audit(census)["signatures"]}
+        signature = reported[unknown]
         if signature["classification"] != "result_classification_owed":
             failures.append(f"the rust audit omitted a StudyResult publisher: {signature}")
+        state = reported[execution]["classification"]
+        if state != "execution_classification_owed":
+            failures.append(f"the rust audit silently classified a source-less data path: {state}")
+        if not rust_audit_failed({"summary": {state: 1}, "compiler_routes": [], "problems": []}):
+            failures.append("the strict Rust audit accepted unresolved execution classification")
+        if reported[abstract]["classification"] != "abstract_trait_contract":
+            failures.append("an abstract contract was mistaken for executable Rust")
+        if reported[default]["classification"] != "result_classification_owed":
+            failures.append("a default trait result publisher escaped the Rust audit")
         path = "antecedent::planted::First::run"
         append(
             census, "parity/public_api/antecedent.txt",
-            'pub fn <antecedent::planted::First>::fn run(&self) -> antecedent::StudyResult\n',
+            "pub fn <antecedent::planted::First>::fn run(&self) -> antecedent::StudyResult\n"
+            "pub fn <antecedent::planted::First<antecedent::Mode>>::fn run(&self) -> antecedent::StudyResult\n",
         )
         source = "crates/antecedent/src/planted.rs"
         append(census, source,
                "impl First { fn run(&self) { self.actual() } }\n"
+               "impl First<Mode> { fn run(&self) { self.specialized() } }\n"
                "impl Second { fn run(&self) { self.sibling() } }\n")
         scope = {"path": path, "source": source, "disposition": "computed"}
         captured, errors = audited_rust_results(
@@ -659,6 +680,14 @@ def main() -> None:
         )
         if not errors or captured:
             failures.append("a sibling Rust impl supplied the selected publication witness")
+        specialized = "antecedent::planted::First<antecedent::Mode>::run"
+        captured, errors = audited_rust_results(
+            census, {"rust_result": [
+                {**scope, "path": specialized, "witness": "self.specialized()"},
+            ]}, Snapshots(census),
+        )
+        if errors or set(captured) != {specialized}:
+            failures.append(f"the exact specialized Rust impl was refused: {errors}")
         # The positive control: a correct deprecated wrapper is accepted.
         control = Path(scratch) / "control"
         shutil.copytree(base, control)

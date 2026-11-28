@@ -1,0 +1,77 @@
+"""Regressions for exact Rust compiler publication boundaries in the census."""
+
+import unittest
+
+from rust_execution_audit import _gated_output
+
+
+class GatePublicationTests(unittest.TestCase):
+    direct = "use crate::analysis::program_handle::gate_program;"
+    parent = "use crate::analysis::attached_decision::{ParentDecisionProgram, ParentSpec};"
+    owner = "antecedent::analysis::selected::OutputMode<antecedent::Mode>"
+
+    def test_err_validation_and_closure_computation_publish_through_the_selected_gate(self):
+        body = """
+            let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+            let publication = gate_program(&scoped, self).map_err(|error| {
+                let explanation = error.to_string();
+                Invalid(explanation)
+            })?;
+            if !self.check() { return Err(Invalid("bad")); }
+            publication.finish((|| {
+                let value = self.compute()?;
+                Ok(value)
+            })())
+        """
+        self.assertIsNotNone(_gated_output(body, self.direct, self.owner))
+
+    def test_success_from_a_branch_cannot_bypass_finish(self):
+        variants = (
+            "if choose { return Ok(child.value); } publication.finish(self.compute())",
+            "if choose { publication.finish(self.compute()) } else { child.compute() }",
+            "drop(publication); alternate.finish(self.compute())",
+            "let publication = alternate; publication.finish(self.compute())",
+            "child.value + publication.finish(self.compute())",
+            "let ctx = child.ctx(); publication.finish(self.compute(ctx))",
+        )
+        for tail in variants:
+            with self.subTest(tail=tail):
+                self.assertIsNone(_gated_output(
+                    "let publication = gate_program(ctx, self)?; " + tail, self.direct, self.owner,
+                ))
+        body = "let publication = gate_program(ctx, self)?; if bad { return Err(value); } publication.finish(result)"
+        self.assertIsNone(_gated_output(body, self.direct + " use other::returns_ok as Err;", self.owner))
+
+    def test_gate_failure_must_propagate(self):
+        for binding in (
+            "let publication = gate_program(ctx, self).or(Ok(other))?;",
+            "if choose { let publication = gate_program(ctx, self)?;",
+            "let ctx = child.ctx(); let publication = gate_program(ctx, self)?;",
+            "let scoped = ctx.enter_lowered_dispatch(child.lowered.identity()); "
+            "let publication = gate_program(&scoped, self)?;",
+            "let publication = sibling::gate_program(ctx, self)?;",
+        ):
+            with self.subTest(binding=binding):
+                self.assertIsNone(_gated_output(
+                    binding + " publication.finish(self.compute())", self.direct, self.owner,
+                ))
+
+    def test_handle_field_must_belong_to_selected_concrete_receiver(self):
+        body = "let publication = self.parent.gate(ctx)?; publication.finish(self.compute())"
+        self.assertIsNotNone(_gated_output(
+            body, self.parent + " struct OutputMode<T> { parent: ParentDecisionProgram, input: T }",
+            self.owner,
+        ))
+        for declaration in (
+            "struct Sibling { parent: ParentDecisionProgram } struct OutputMode<T> { parent: T }",
+            "struct OutputMode<T> { parent: ParentDecisionProgram, sibling: ParentDecisionProgram }",
+            "struct OutputMode<T> { parent: ParentDecisionProgram } "
+            "mod shadow { struct OutputMode<T> { parent: T } }",
+            "struct ParentDecisionProgram {} struct OutputMode<T> { parent: ParentDecisionProgram }",
+        ):
+            with self.subTest(declaration=declaration):
+                self.assertIsNone(_gated_output(body, self.parent + " " + declaration, self.owner))
+
+
+if __name__ == "__main__":
+    unittest.main()
