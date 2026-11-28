@@ -127,6 +127,7 @@ def scientific_problems(index: dict[tuple[str, str], dict], recorded: set[str],
         label = f"{kind}:{ident}"
         refs = set(unit["scientific"])
         current = set(unit["scientific_current"])
+        witnessed = set(unit.get("scientific_executed", ()))
         held.update(refs)
         for selector in sorted(refs - recorded):
             problems.append(f"{label}: {selector} has no passing scientific record")
@@ -134,6 +135,8 @@ def scientific_problems(index: dict[tuple[str, str], dict], recorded: set[str],
             problems.append(f"{label}: {selector} is marked current without a scientific attachment")
         if unit["state"]["support"] in SUPPORTED and not current:
             problems.append(f"{label}: supported with no current scientific pass")
+        elif unit["state"]["support"] in SUPPORTED and not (current & witnessed):
+            problems.append(f"{label}: supported without a current scientific pass that exercised this unit")
     missing = [key for key in sorted(eligible)
                if index.get(key, {}).get("state", {}).get("scientific") != "current"]
     problems.extend(f"{kind}:{ident}: current scientific evidence owed" for kind, ident in missing[:20])
@@ -368,12 +371,14 @@ def self_test() -> None:
         f"{label}: current scientific evidence owed",
         f"scientific pass {check}: referenced by no unit",
     ]
-    assert ui.scientific_state({check}, set(), set()) == ("owed", {check})
-    current = dict(probe, scientific=[check], scientific_current=[check],
+    assert ui.scientific_state({check}, set(), set(), set()) == ("owed", {check})
+    current = dict(probe, scientific=[check], scientific_current=[check], scientific_executed=[check],
                    state={"support": "supported", "scientific": "current"})
     assert scientific_problems({cell: current}, {check}, {cell}) == []
-    assert ui.scientific_state({check}, {check}, {check}) == ("current", set())
-    assert ui.scientific_state({check}, {check}, set()) == ("flagged", {check})
+    assert scientific_problems({cell: dict(current, scientific_executed=[])}, {check}, {cell}) == [
+        f"{label}: supported without a current scientific pass that exercised this unit"]
+    assert ui.scientific_state({check}, {check}, {check}, {check}) == ("current", set())
+    assert ui.scientific_state({check}, {check}, set(), set()) == ("flagged", {check})
     stale = dict(current, scientific_current=[],
                  state={"support": "not_supported", "scientific": "flagged"})
     assert scientific_problems({cell: stale}, {check}, {cell}) == [

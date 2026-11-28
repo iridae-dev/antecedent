@@ -38,6 +38,21 @@ class SourceTests(Fixture):
 
 
 class ReceiptTests(unittest.TestCase):
+    def test_direct_receipt_must_witness_the_exact_current_binding(self):
+        selector = "python/tests/test_fixture.py::test_exact"
+        claim = {"evidence_test": selector.split("::")[0], "evidence_assertion": "test_exact"}
+        rows = [{"test": selector, "passed": True, "fingerprint": "a" * 64}]
+        claims = {("direct", "first"): claim, ("direct", "second"): claim}
+        receipt = {"schema": "python-direct-v1", "execution": "exact-assertion",
+                   "selector": selector, "units": ["first"]}
+        with patch("evidence_fingerprint.locate", return_value={"selector": selector}), \
+                patch("evidence_manifests.Checker") as mock:
+            mock.return_value.prior_receipt.return_value = {"direct_python": receipt}
+            self.assertEqual(links.direct_returned_units(rows, claims), {})
+            receipt["units"].append("second")
+            self.assertEqual(links.direct_returned_units(rows, claims),
+                             {selector: {"direct\tfirst", "direct\tsecond"}})
+
     def test_missing_evidence_is_not_an_observed_refusal(self):
         self.assertEqual(links.record_link({}, "r", set()), ({}, False))
         facts = {"refused": ["matrix\tx"], "records": {"r": []}}

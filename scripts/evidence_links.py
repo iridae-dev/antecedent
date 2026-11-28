@@ -582,8 +582,8 @@ def direct_returned_units(records: list[dict], claims: dict) -> dict[str, set[st
                                              row.get("dependency_manifest"))
             receipt = manifest["direct_python"]
             if (receipt.get("schema") == "python-direct-v1" and receipt.get("execution") == "exact-assertion"
-                    and receipt.get("selector") == selector):
-                verified[selector] = {"direct\t" + unit for unit in wanted[selector].intersection(receipt["units"])}
+                    and receipt.get("selector") == selector and set(receipt["units"]) == wanted[selector]):
+                verified[selector] = {"direct\t" + unit for unit in wanted[selector]}
         except (ValueError, OSError, KeyError, TypeError):
             continue
     return verified
