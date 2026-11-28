@@ -1866,11 +1866,11 @@
     },
     {
       "path": "crates/antecedent/tests/integrated_schedule_decision.rs",
-      "sha256": "c09902e4f5fbb98d06d0db816c3809835984edf77dfec6f9368034dd25ed3f13",
+      "sha256": "3d98f31a58870720ef8ff2da82803e885ade0e72d27f30e88fbd736e6eeadfab",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 337,
+          "line": 366,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: name, dgp, interval: \"hoeffding_optimum_set\" },\n        REPORTED_LEVEL,"
         }
@@ -3458,6 +3458,19 @@
         }
       ],
       "review": "Fixed Poisson source and shifted target design with closed-form interventional mean and a static record key."
+    },
+    {
+      "path": "crates/antecedent/tests/validated_linear_adjustment_calibration.rs",
+      "sha256": "d7824d6661c50f5a8a0b622cdb41fa277f716a041045296c7653896d1aadca8c",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 28,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"gaussian_outcome_with_threshold_confounding\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "Five fixed matrix cells on one prespecified threshold-confounded Gaussian regression law, drawn on distinct streams. Each 200/400/800-row replicate refits the published 0.95 linear-adjustment interval through its own explicit or accepted DAG and validation suite and scores it against the known effect 1.75. The graph route, suite, target, level, stream and receipt identities are fixed by the test declarations."
     },
     {
       "path": "crates/antecedent/tests/weighted_interval_calibration.rs",

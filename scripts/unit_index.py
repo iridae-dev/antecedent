@@ -33,6 +33,7 @@ import re
 import subprocess
 import sys
 import tomllib
+from collections import defaultdict
 from functools import cache
 from pathlib import Path
 
@@ -281,6 +282,7 @@ def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> li
 
 def performance_states(
     source: dict | None, historical: list[str], returned: set[str], current: set[str], publishes: bool,
+    *, source_assays: dict[str, str] | None = None,
 ) -> tuple[dict[str, str], dict[str, dict], str]:
     """Judge exact recorded assays and declared products without transferring between them."""
     source = source or {}
@@ -290,6 +292,13 @@ def performance_states(
         if output.get("id") and (output.get("public_producers") or output.get("closed_producers")
                                  or output.get("allocated_coverage_records"))
     }
+    allocated = {assay: product for product, assays in products.items() for assay in assays}
+    for assay, product in (source_assays or {}).items():
+        if assay in allocated and allocated[assay] != product:
+            raise ValueError(f"{assay}: source declaration names a different performance product")
+        assays = products.setdefault(product, [])
+        if assay not in assays:
+            assays.append(assay)
     declared = set(source.get("coverage_records", [])) | set(source.get("candidate_coverage_records", []))
     declared.update(record for records in products.values() for record in records)
     assays = {
@@ -307,7 +316,7 @@ def performance_states(
             return "flagged"
         return "owed"
 
-    product_states = {name: {"assays": records, "state": state(records)}
+    product_states = {name: {"assays": sorted(records), "state": state(records)}
                       for name, records in sorted(products.items())}
     complete = (
         declared and all(assays[record] == "current" for record in assays)
@@ -329,6 +338,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
           links: dict | None = None, verified_links: dict | None = None,
           ledger_current: set[str] | None = None, include_method_scopes: bool = True) -> dict:
     import calibration_status as cs
+    from calibration_source_groups import source_groups
     import evidence_baseline as eb
     import evidence_links as el
     import evidence_residue as er
@@ -339,6 +349,14 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         key: {"scientific": set(), "calibration": set()}
         for key in sources.keys() | constructions.keys() if key not in aliases
     }
+    registered_assays = defaultdict(dict)
+    registered_groups = defaultdict(set)
+    for group in source_groups(ROOT).values():
+        for owner, product, assay in group.get("assays", ()):
+            kind, _, ident = owner.partition(":")
+            key = (kind, ident)
+            registered_assays[key][assay] = product
+            registered_groups[key].add(group["label"])
     required = dict(cited_passes()) if support else {}
     if support:
         for key, row in sources.items():
@@ -451,7 +469,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         emits_product = publishes_product(kind, row)
         assays, products, measurement_state = performance_states(
             row, calibration, returned_measurements.get(key, set()) & coverage.keys(),
-            set(valid_measurements), emits_product,
+            set(valid_measurements), emits_product, source_assays=registered_assays.get(key),
         )
         interval_records = [r for r in calibration if coverage[r].get("interval_method") not in (None, "", "none")]
         out.append({
@@ -459,7 +477,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             "id": ident,
             "claim": er.unit_digest(sources, key),
             "publishes_product": emits_product,
-            "measurement_groups": measurement_groups(key, measurement_claims),
+            "measurement_groups": sorted(set(measurement_groups(key, measurement_claims))
+                                         | registered_groups.get(key, set())),
             "scientific": [pass_at[p] for p in sorted(unit["scientific"])],
             "scientific_current": [pass_at[p] for p in sorted(current)],
             "scientific_executed": [pass_at[p] for p in sorted(executed)],

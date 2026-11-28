@@ -284,6 +284,19 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
         )
         self.assertEqual((assays, products, summary), ({"interval_95": "current"}, {}, "flagged"))
 
+    def test_source_declared_assay_earns_only_with_its_own_current_receipt(self):
+        declared = {"cov.trial": "exact_interval"}
+        cases = [(set(), set(), "owed"), ({"cov.trial"}, set(), "flagged"),
+                 ({"cov.trial"}, {"cov.trial"}, "current")]
+        for returned, current, expected in cases:
+            with self.subTest(expected=expected):
+                assays, products, summary = unit_index.performance_states(
+                    None, [], returned, current, True, source_assays=declared,
+                )
+                self.assertEqual(assays, {"cov.trial": expected})
+                self.assertEqual(products, {"exact_interval": {"assays": ["cov.trial"], "state": expected}})
+                self.assertEqual(summary, expected)
+
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
             ("capability", "point"): {
@@ -520,7 +533,8 @@ class ExecutableLinkCurrency(unittest.TestCase):
         links = {"passes": {}, "records": {"cov.point": {"returned": [list(source)]}},
                  "unadmitted_records": []}
         with (
-            patch("evidence_residue.claim_sources", return_value={source: claim, migrated: claim}),
+            patch("evidence_residue.claim_sources",
+                  return_value={source: {**claim, "coverage_records": ["cov.point"]}, migrated: claim}),
             patch("evidence_residue.load_resolutions", return_value=[resolution]),
             patch("evidence_residue.resolution_problems", return_value=[]),
             patch("evidence_baseline.load", return_value={"items": []}),
