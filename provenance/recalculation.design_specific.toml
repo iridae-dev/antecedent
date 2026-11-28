@@ -22,7 +22,7 @@ record_sha256 = "832039b4bf94fc7f807249a343d882dc36299809108528d3c7c34c6ed4e8837
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_design.rs"
 items = ["enum DesignModel", "enum DesignRunError", "fn boundary", "fn check_design", "fn consume_design_with_data", "fn data", "fn default", "fn execute_design_with_receipt", "fn export_result", "fn fields", "fn fit_guard", "fn from", "fn identities", "fn is_live", "fn new", "fn plan", "fn recomputed", "fn result", "fn resume", "fn study", "fn summarize_checked_result", "fn validate", "struct DesignReplay", "struct DesignRequest", "struct DesignSession", "struct Live"]
-sha256 = "8f80610fbdc3eddf921855018ee298d0c072173d3bdfa1057825edeecd6ae522"
+sha256 = "e39735de5475a92f040aa61973eadc0373ebc2d7b241870b10fd3463ebed159f"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

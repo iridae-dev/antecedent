@@ -41,7 +41,7 @@ record_sha256 = "89cd634ac51b35589fd340f6a6f812c3a705edcaa7979ae20f20a14ec4aa82c
 role = "implementation"
 path = "crates/antecedent/src/analysis/execute/checked_continuous_dose.rs"
 items = ["module"]
-sha256 = "97575b682afb858f29f7d7464dd34e814df3756371674d1d81b22f9f2241a038"
+sha256 = "4009df300cb7bb93d900ea3f577a38bc8c21adc6a93eec1606bc923596cddf90"
 
 [[method_review.artifacts]]
 role = "assertion"

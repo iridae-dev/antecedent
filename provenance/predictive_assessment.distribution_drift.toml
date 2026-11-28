@@ -29,8 +29,8 @@ record_sha256 = "84414a6662f73028fb94a7adbd331c6212e0e6bb520a92ec66db85a14f2c9a4
 [[method_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent-validate/src/predictive_assessment/calibration.rs"
-items = ["const DIAGNOSTIC_CALIBRATION", "const DIAGNOSTIC_LABEL", "const MAX_BINS", "const PSI_PSEUDOCOUNT", "fn bin_of", "fn distribution_drift", "struct DistributionDrift"]
-sha256 = "df7a2929e66079929c4d1ca922b94c2e39f11f71e9bfb3f0191ce96af35e9500"
+items = ["const DIAGNOSTIC_LABEL", "const MAX_BINS", "const PSI_PSEUDOCOUNT", "fn bin_of", "fn diagnostic_calibration", "fn distribution_drift", "struct DistributionDrift"]
+sha256 = "4e21c1ab54a35f79f1156e294b3e255fd68fa3d2d9b4a962e0e817a5e99162aa"
 
 [[method_review.artifacts]]
 role = "assertion"

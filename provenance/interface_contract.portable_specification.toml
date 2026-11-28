@@ -81,7 +81,7 @@ sha256 = "dd5548d211572970284502dd8b2a9dbeef00dd8984d2577a00fc2656033559ec"
 role = "implementation"
 path = "crates/antecedent-contract/src/bridge/contract.rs"
 items = ["fn interface_contract", "fn value_operation"]
-sha256 = "f1ffdf1e89cdc5c6706505899cc36eefe62f43357470753e54d55f2273a285c3"
+sha256 = "008ad22798d4bc584c61a222493a882114b3ea1dc903e99376d60764c2a692b7"
 
 [[method_review.artifacts]]
 role = "implementation"

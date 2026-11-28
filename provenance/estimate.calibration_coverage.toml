@@ -33,4 +33,4 @@ record_sha256 = "e6004b0da34c749bd62799d9944d68ca4ba68aab13ece3a863a64cbdefea27f
 role = "implementation"
 path = "crates/antecedent-estimate/src/calibration_coverage.rs"
 items = ["module"]
-sha256 = "ceff3e53e9a1dd06c40b2d71940febf3093c113282605d4194d7234c1384a9c9"
+sha256 = "ee79335f0ddb904dea2878cbdf27929d6f423fcb00dcd0569cce56cc01a0ae3b"

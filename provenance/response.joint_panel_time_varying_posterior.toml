@@ -44,7 +44,7 @@ record_sha256 = "11cf4c68274e8c7cff2db83d973f5e9a2b7b786cc7f54ec60cf1a9dbd92b996
 role = "implementation"
 path = "crates/antecedent-estimate/src/joint_panel/time_varying.rs"
 items = ["fn simulated_outcomes_yield_the_same_refit_as_a_rebuilt_panel", "const SPECIFICATION_MOVE_PROBABILITY", "struct Whitening", "fn position", "fn whiten", "fn sample_model_mixture", "fn candidate_choices", "fn choice_index", "fn path_log_prior", "fn fit_temporal_inner", "fn specification_sampler_recovers_posterior_masses_across_whitenings", "fn whitening", "fn fit_candidates"]
-sha256 = "fa2271b1cc1b92976b38bdfaf99e2d28f6cf1054816951ecec76366240d7d7e7"
+sha256 = "8240bcd36ac2e6368cb4b20e0268c4951889e36bfb798fe5b30b4f1f71ff89a8"
 
 [[method_review.artifacts]]
 role = "assertion"

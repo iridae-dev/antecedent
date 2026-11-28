@@ -79,4 +79,4 @@ sha256 = "ae82be10048844c9a8d3912b7dbdeb33783abd4bb8cf238c52e19833ef758b39"
 role = "assertion"
 path = "crates/antecedent/tests/attribute_mechanism_posterior.rs"
 items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn bayesian", "fn chain_table", "fn chain_dag", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn rollout_study", "fn every_simulation_target_carries_refit_uncertainty_in_both_modes", "fn a_temporal_rollout_steps_the_fitted_dynamics_and_carries_block_refit_uncertainty"]
-sha256 = "bcc9cd706c939a161b5eb4041e996ab64d7abba90eef8ce9403eec7cdce81c3b"
+sha256 = "0ca7827531bbc222e43d02464facd3122a9a660875064a5a9e9bc58d8091115f"

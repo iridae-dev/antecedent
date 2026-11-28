@@ -49,4 +49,4 @@ sha256 = "9741ddbc338ddc9bcf570214fc20bf6039b750a8ad4737aca005deddf3efc133"
 role = "assertion"
 path = "crates/antecedent/tests/evidence_ledger_facade.rs"
 items = ["fn a_pooled_interval_inside_the_measured_scope_is_bound_to_its_record", "fn ctx", "fn data", "fn pooling", "fn rows", "fn summary"]
-sha256 = "4ea1a01da8f802d61471ac101ecbe72eeb44f7ac62dff43b85db6ad644c76ef7"
+sha256 = "13687d5218288559474c66ad48fbd39e779b0a69af94ab5005cf608f38e5daa9"

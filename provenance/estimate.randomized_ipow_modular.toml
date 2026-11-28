@@ -50,7 +50,7 @@ sha256 = "9dbd301f2644512fa3e0162575d408103ab638daf90281e90ebd479feb7d4e08"
 role = "implementation"
 path = "crates/antecedent/src/analysis/execute/checked_randomized/bayesian_arms.rs"
 items = ["module"]
-sha256 = "b0dae22da78745af58d0923538104a7640bd6c7fe21822a92007a63688f63b03"
+sha256 = "7d4d13353d9083923af93bef7d7b43bcd558be43a0a5fdf3f42e4b4b37bde552"
 
 [[method_review.artifacts]]
 role = "implementation"

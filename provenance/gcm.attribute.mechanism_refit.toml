@@ -84,7 +84,7 @@ sha256 = "04169b0a9074b0839953909a166e15bde97020785342a4922b5d7399efde4c82"
 role = "assertion"
 path = "crates/antecedent/tests/attribute_mechanism_posterior.rs"
 items = ["fn ctx", "fn on_large_stack", "struct Stream", "impl Stream", "fn two_period_table", "fn two_node_dag", "fn change_target", "fn bayesian", "fn change_study", "fn refit_targets", "fn target_study", "fn shifted_series", "fn series_with_shift", "fn temporal_chain", "fn temporal_study", "fn a_change_attribution_has_a_posterior_over_the_mechanisms", "fn a_change_attribution_has_a_bootstrap_beside_its_posterior", "fn every_refit_target_has_a_posterior_and_a_bootstrap", "fn mechanism_change_detection_has_no_posterior_and_says_why", "fn a_temporal_dag_attribution_resamples_blocks_in_both_inference_modes"]
-sha256 = "93c5dc4cdb7523775fc60b5ff6035402add4b898621c606edf4d84e0f70b646c"
+sha256 = "f5d3eb12f661c739e2d6dc6f106167116b86da0bab6aa2272332e074cd726561"
 
 [[method_review.artifacts]]
 role = "assertion"
