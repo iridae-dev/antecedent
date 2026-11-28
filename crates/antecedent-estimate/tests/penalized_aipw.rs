@@ -1124,3 +1124,85 @@ fn batch_retarget_posterior_consumer_replays_the_shrunk_score_mean() {
     let weight = (3.0 / variance) / (3.0 / variance + 1.0);
     assert!((produced - weight * mean).abs() < 1e-12);
 }
+
+#[test]
+fn binary_strata_lasso_scores_and_influence_variance_match_closed_form() {
+    const FOLDS: u32 = 5;
+    const PER_STRATUM: u32 = 24;
+    const LAMBDA: f64 = 4.0;
+    let mut raw = Raw { t: Vec::new(), y: Vec::new(), z: vec![Vec::new()] };
+    let mut folds = Vec::new();
+    for fold in 0..FOLDS {
+        for z in 0..2_u32 {
+            for row in 0..PER_STRATUM {
+                let treated = f64::from(row < if z == 0 { 6 } else { 18 });
+                let stratum = f64::from(z);
+                raw.t.push(treated);
+                raw.z[0].push(stratum);
+                raw.y.push(
+                    stratum
+                        + (2.0 + stratum + 0.1 * f64::from(fold)) * treated
+                        + 0.08 * (f64::from(row % 5) - 2.0),
+                );
+                folds.push(fold);
+            }
+        }
+    }
+
+    let est = lasso(&[LAMBDA], 3);
+    let (data, estimand, query) = build(&raw);
+    let mut problem = est.prepare(&data, &estimand, &query).unwrap();
+    problem.fold_assignment = Some(Arc::from(folds.clone()));
+    let fitted = est
+        .fit(
+            &problem,
+            &mut AipwWorkspace::default(),
+            &ExecutionContext::for_tests(19),
+            AssumptionSet::new(),
+        )
+        .unwrap();
+    let table = table(&fitted);
+    assert_eq!(&*table.fold_ids, folds.as_slice());
+    assert_eq!(selected_lambdas(&fitted), vec![LAMBDA; FOLDS as usize]);
+
+    // Each training complement has equal stratum sizes, so standardization maps
+    // 0 and 1 to -1 and +1. The lasso score equation transfers lambda/2 treated
+    // observations from the higher-propensity stratum to the lower one.
+    let per_group = f64::from((FOLDS - 1) * PER_STRATUM);
+    let shrinkage = LAMBDA / (2.0 * per_group);
+    let propensities = [0.25 + shrinkage, 0.75 - shrinkage];
+    let mut expected_contrast = vec![0.0; raw.t.len()];
+    for fold in 0..FOLDS {
+        let mut sums = [[0.0; 2]; 2];
+        let mut counts = [[0_u32; 2]; 2];
+        for (i, &owner) in folds.iter().enumerate() {
+            if owner != fold {
+                let z = raw.z[0][i] as usize;
+                let arm = raw.t[i] as usize;
+                sums[z][arm] += raw.y[i];
+                counts[z][arm] += 1;
+            }
+        }
+        for (i, &owner) in folds.iter().enumerate() {
+            if owner == fold {
+                let z = raw.z[0][i] as usize;
+                let t = raw.t[i];
+                let p = propensities[z];
+                let [control, treated] =
+                    std::array::from_fn(|arm| sums[z][arm] / f64::from(counts[z][arm]));
+                let phi0 = control + (1.0 - t) * (raw.y[i] - control) / (1.0 - p);
+                let phi1 = treated + t * (raw.y[i] - treated) / p;
+                assert!((table.column(0).unwrap()[i] - phi0).abs() < 1e-7, "control, row {i}");
+                assert!((table.column(1).unwrap()[i] - phi1).abs() < 1e-7, "treated, row {i}");
+                expected_contrast[i] = phi1 - phi0;
+            }
+        }
+    }
+    let n = expected_contrast.len() as f64;
+    let point = expected_contrast.iter().sum::<f64>() / n;
+    let se = (expected_contrast.iter().map(|score| (score - point).powi(2)).sum::<f64>()
+        / (n * (n - 1.0)))
+        .sqrt();
+    assert!((fitted.ate - point).abs() < 1e-8);
+    assert!((fitted.se_analytic() - se).abs() < 1e-8);
+}
