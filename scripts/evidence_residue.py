@@ -218,6 +218,25 @@ def credits(entry: dict, key: tuple[str, str]) -> bool:
     return ran == {key} and not refused
 
 
+def residue_class(entry: dict, key: tuple[str, str]) -> tuple[str, list[str]] | None:
+    reached = reached_units(entry)
+    kind, ident = key
+    credited = {unit for unit in reached if credits(entry, unit)}
+    matching = {unit for unit in reached if unit == key or
+                (kind == "matrix" and unit[0] == "construction" and unit[1].partition("#")[0] == ident)}
+    if matching & credited:
+        return None
+    if key in {tuple(unit) for unit in entry.get("refused", [])}:
+        label, other = "refused", credited or reached
+    elif credited:
+        label, other = "moved", credited
+    elif reached:
+        label, other = "ambiguous", reached
+    else:
+        label, other = "uncovered", ()
+    return label, sorted(f"{unit_kind}:{unit}" for unit_kind, unit in other)
+
+
 def residue() -> tuple[list[dict], list[str]]:
     import evidence_baseline as eb
     import evidence_links as el
@@ -232,7 +251,7 @@ def residue() -> tuple[list[dict], list[str]]:
     items = {(i["kind"], i["id"]): i for i in baseline["items"]}
     resolutions = load_resolutions()
     problems = resolution_problems(resolutions, items, sources)
-    settled = settled_evidence(resolutions)
+    settled = settled_evidence([r for r in resolutions if not resolution_problems([r], items, sources)])
 
     out = []
     for key, item in sorted(items.items()):
@@ -254,25 +273,10 @@ def residue() -> tuple[list[dict], list[str]]:
             if not exists:
                 out.append({"item": f"{kind}:{ident}", "evidence": evidence, "residue": "lost", "links": []})
                 continue
-            reached = reached_units(entry)
-            matching = ([key] if key in reached else []) + (
-                [u for u in reached if u[0] == "construction" and u[1].split("#", 1)[0] == ident]
-                if kind == "matrix" else []
-            )
-            if matching:
-                if not any(credits(entry, u) for u in matching):
-                    same = {m[0] for m in matching}
-                    out.append({"item": f"{kind}:{ident}", "evidence": evidence, "residue": "ambiguous",
-                                "links": sorted(f"{k}:{i}" for k, i in set(reached) if k in same)})
-                continue
-            if key in {tuple(u) for u in entry.get("refused", [])}:
-                label = "refused"
-            elif reached:
-                label = "moved"
-            else:
-                label = "uncovered"
-            out.append({"item": f"{kind}:{ident}", "evidence": evidence, "residue": label,
-                        "links": sorted(f"{k}:{i}" for k, i in set(reached))})
+            if classification := residue_class(entry, key):
+                label, readers = classification
+                out.append({"item": f"{kind}:{ident}", "evidence": evidence,
+                            "residue": label, "links": readers})
     return out, problems
 
 
