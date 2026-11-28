@@ -86,6 +86,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         F::Structural,
     ),
     (
+        C::AssessedBridgeRobustDecision,
+        R::AssessedBridgeRobustDecision,
+        "AssessedBridgeRobustDecision",
+        F::Structural,
+    ),
+    (
+        C::AssessedBridgePosteriorDecision,
+        R::AssessedBridgePosteriorDecision,
+        "AssessedBridgePosteriorDecision",
+        F::Structural,
+    ),
+    (
         C::JointTransportEffectDecision,
         R::JointTransportEffectDecision,
         "JointTransportEffectDecision",
@@ -968,4 +980,23 @@ fn every_program_family_and_named_route_runs_under_a_unit() {
             );
         }
     }
+}
+
+#[test]
+fn bridge_decision_variants_keep_their_own_admission_units() {
+    let expected = [
+        (C::BridgeTransportDecision, "transport.bridge_decision"),
+        (C::AssessedBridgeTransportDecision, "transport.bridge_decision.assessed"),
+        (C::AssessedBridgeRobustDecision, "transport.bridge_decision.robust"),
+        (C::AssessedBridgePosteriorDecision, "transport.bridge_decision.posterior"),
+    ];
+    let units: BTreeSet<_> = expected
+        .iter()
+        .map(|(cell, expected)| {
+            let unit = unit_of(cell.as_str()).expect("bridge result has a declared owner");
+            assert_eq!(unit.as_str(), *expected);
+            unit.as_str()
+        })
+        .collect();
+    assert_eq!(units.len(), expected.len());
 }

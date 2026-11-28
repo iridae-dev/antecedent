@@ -48,7 +48,11 @@ macro_rules! program_families {
             /// Premise assessment of a checked bridge transport.
             BridgeTransportPremiseAssessment => Structural, unit "transport.bridge_premise_assessment";
             /// Matched bridge validation and conditional predictive utility.
-            AssessedBridgeTransportDecision => Structural, unit "transport.bridge_decision";
+            AssessedBridgeTransportDecision => Structural, unit "transport.bridge_decision.assessed";
+            /// Envelope-robust predictive utility under matched bridge validation.
+            AssessedBridgeRobustDecision => Structural, unit "transport.bridge_decision.robust";
+            /// Predictive utility under an independent target-line posterior.
+            AssessedBridgePosteriorDecision => Structural, unit "transport.bridge_decision.posterior";
             /// Fitted source-target effect posterior and utility.
             JointTransportEffectDecision => Structural, unit "transport.joint_transport_decision";
             /// Trial inverse-probability-weighted transport and a decision.

@@ -714,7 +714,19 @@ entry = { rust = "crates/antecedent/src/analysis/bridge_transport_premise_assess
 [[route]]
 lowering = "AssessedBridgeTransportDecision"
 unit_kind = "capability"
-unit = "transport.bridge_decision"
+unit = "transport.bridge_decision.assessed"
+entry = { rust = "crates/antecedent/src/analysis/bridge_transport_decision.rs", python = "python/antecedent/bridge_transport_decision.py" }
+
+[[route]]
+lowering = "AssessedBridgeRobustDecision"
+unit_kind = "capability"
+unit = "transport.bridge_decision.robust"
+entry = { rust = "crates/antecedent/src/analysis/bridge_transport_decision.rs", python = "python/antecedent/bridge_transport_decision.py" }
+
+[[route]]
+lowering = "AssessedBridgePosteriorDecision"
+unit_kind = "capability"
+unit = "transport.bridge_decision.posterior"
 entry = { rust = "crates/antecedent/src/analysis/bridge_transport_decision.rs", python = "python/antecedent/bridge_transport_decision.py" }
 
 [[route]]

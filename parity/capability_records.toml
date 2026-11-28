@@ -24661,12 +24661,12 @@ capability = "transport.bridge_decision"
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "Given a surrogate-to-terminal bridge whose transportability premise is declared, what decision does the transported predictive law of the terminal outcome support, and can an independent consumer replay it?"
-theorem = "The source draws are mapped row for row by the declared bridge mapping (an affine map, or the fitted trial-level line with its Student-t coefficient draws), so the transported law is the source table with the bridged column replaced under the same alignment; each action's utility is then averaged over those rows, so a linear utility scores the mean of the mapped draws and a squared utility their second moment. The result is conditional on the declared transport premise, which is retained in the program identity and never estimated here. The assessed variant binds a matching premise assessment; the robust variant shifts every mapped row across the assessed discrepancy envelope; the target-posterior variant scores an independent normal target-line posterior with the transferred source innovation."
+theorem = "The source draws are mapped row for row by the declared bridge mapping (an affine map, or the fitted trial-level line with its Student-t coefficient draws), so the transported law is the source table with the bridged column replaced under the same alignment; each action's utility is then averaged over those rows, so a linear utility scores the mean of the mapped draws and a squared utility their second moment. The result is conditional on the declared transport premise, which is retained in the program identity and never estimated here."
 reference = "provenance/transport.bridge_decision.toml"
 guarantee = "premise_conditional_decision_on_the_transported_predictive_law_with_independent_replay"
 graph_class = "Not applicable: a declared bridge contract and a declared transport premise, not a graph."
-population_semantics = "The target population of the bridge and the decision; the source law and the validation trials come from the population and regime the premise names, and the premise is declared, not estimated."
-evidence_family = "Aligned posterior-predictive or interventional-predictive draws of the surrogate, a checked bridge contract with a declared transportability premise, and, for the assessed variants, independent source and target validation trials."
+population_semantics = "The target population of the bridge and the decision; the source law comes from the population and regime the premise names, and the premise is declared, not estimated."
+evidence_family = "Aligned posterior-predictive or interventional-predictive draws of the surrogate, a checked bridge contract with a declared transportability premise."
 provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
 estimand = "Expected utility of each declared action over the transported terminal-outcome law, conditional on the declared premise."
 inference_claim = "none"
@@ -24680,20 +24680,16 @@ owners = [
 prerequisite_records = [
     "scientific_bridge.distribution_bridges",
     "transport.surrogate_bridge_premise",
-    "transport.bridge_premise_assessment",
 ]
-prerequisite_reason = "The route executes the bridge of draws, states the transport premise and, for the assessed variants, binds the premise assessment of its own record."
+prerequisite_reason = "The route executes the bridge of draws under the declared transport premise."
 identity_inputs = [
     "bridge contract (mapping, assumptions, transport premise, dependence)",
     "source draw table and its alignment",
     "stream seed",
     "decision contract",
-    "premise assessment identity (assessed variants)",
-    "robust contract (robust variant)",
-    "target posterior premises (target-posterior variant)",
 ]
 wire_changes = [
-    "None: the combined artifacts bridge_transport_decision_v1, assessed_bridge_transport_decision_v1 and their robust and target-posterior siblings already exist; this record registers them.",
+    "The existing bridge_transport_decision_v1 artifact binds the declared premise and can be independently replayed.",
 ]
 compatibility = "Registers the existing implementation and evidence; no result of a valid use changes."
 search = false
@@ -24702,7 +24698,6 @@ refusals = [
     { detail = "scientific_bridge.outside_validated_range" },
     { detail = "scientific_bridge.draws_meaning_mismatch" },
     { detail = "scientific_bridge.source_dependence_missing" },
-    { detail = "scientific_bridge.validation_trials_too_few" },
 ]
 inference_outputs = []
 
@@ -24722,61 +24717,7 @@ status = "supported"
 claim = "none"
 
 [[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_transport_decision"
-stage = "prepare"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeTransportDecision.execute"
-stage = "evaluate"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_robust_decision"
-stage = "prepare"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeRobustDecision.execute"
-stage = "evaluate"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_posterior_decision"
-stage = "prepare"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgePosteriorDecision.execute"
-stage = "evaluate"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
 name = "antecedent.analysis.bridge_transport_decision.consume_bridge_transport_decision"
-stage = "consume"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_transport_decision"
-stage = "consume"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_robust_decision"
-stage = "consume"
-status = "supported"
-claim = "none"
-
-[[record.routes]]
-name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_posterior_decision"
 stage = "consume"
 status = "supported"
 claim = "none"
@@ -24801,25 +24742,11 @@ evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
 evidence_assertion = "an_affine_bridge_decision_scores_the_known_map_of_the_source_draws"
 
 [[record.fixtures]]
-id = "transport.bridge_decision.robust_bounds_hand_written.truth"
-role = "truth"
-intent = "A trial-level bridge maps the draws through the fitted line (the bridged mean equals the line at the draws within the coefficient draws' Monte Carlo error), and the linear action's robust bounds equal that mean shifted by the widest Bonferroni Wald band computed from hand-written ordinary least squares."
-evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-evidence_assertion = "the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands"
-
-[[record.fixtures]]
 id = "transport.bridge_decision.conditional_decision.positive"
 role = "positive"
 intent = "A predictive affine bridge with a declared premise and a nonlinear utility compiles, executes, exports and replays."
 evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
 evidence_assertion = "predictive_transport_bridge_and_nonlinear_utility_compile_together"
-
-[[record.fixtures]]
-id = "transport.bridge_decision.matched_assessment_artifact.artifact"
-role = "artifact"
-intent = "A matched trial validation and bridge decision export one artifact that an independent consumer replays, with the assessment and decision equal to the live result."
-evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
-evidence_assertion = "matched_trial_validation_and_bridge_decision_replay_together"
 
 [[record.fixtures]]
 id = "transport.bridge_decision.no_declared_premise.negative"
@@ -24829,18 +24756,239 @@ evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
 evidence_assertion = "a_bridge_without_a_declared_premise_does_not_compile"
 
 [[record.fixtures]]
-id = "transport.bridge_decision.mismatched_assessment.negative"
-role = "negative"
-intent = "An assessment whose source mapping is not the bridge's own mapping is refused when binding the assessed decision."
-evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
-evidence_assertion = "an_assessment_of_another_mapping_is_not_the_assessment_of_the_bridge"
-
-[[record.fixtures]]
 id = "transport.bridge_decision.support_unit.lifecycle"
 role = "lifecycle"
 intent = "A compiled program reports the support decision of its unit, and a run records what a release build would refuse only while the unit is unsupported."
 evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
 evidence_assertion = "the_routes_report_and_consult_the_support_unit_of_their_records"
+
+[[record]]
+id = "transport.bridge_decision.assessed"
+capability = "transport.bridge_decision.assessed"
+inference_inventory_disposition = "no_new_inference_outputs"
+status = "supported"
+consumer_question = "What does the transported source law imply for the decision when assessed against matching independent source and target trials?"
+theorem = "The compiler binds a premise assessment with the same trial mapping and declared transport premise as the base bridge. It uses the base bridge's transported source law for the decision and reports the assessment's target-minus-source discrepancy and equivalence screen alongside it. The screen leaves the decision conditional on the declared premise."
+reference = "provenance/transport.bridge_decision.assessed.toml"
+guarantee = "matched_premise_assessment_with_premise_conditional_decision_and_independent_replay"
+graph_class = "Not applicable. The compiler binds a declared bridge contract to an assessment of independent trials."
+population_semantics = "The declared target population and its source regime, with validation trial scopes bound to the bridge contract."
+evidence_family = "The source-predictive draws, declared bridge contract and matching premise assessment from independent source and target trials."
+provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
+estimand = "Expected utility of each declared action under the same transported source law as the base decision, with the separate discrepancy screen."
+inference_claim = "none"
+inference_notes = "The discrepancy screen is a model-conditional diagnostic. Calibration of the decision is reported as not_measured."
+owners = [
+    "antecedent",
+    "antecedent-contract",
+    "antecedent-design",
+    "antecedent-io",
+]
+prerequisite_records = [
+    "transport.bridge_decision",
+    "transport.bridge_premise_assessment",
+]
+prerequisite_reason = "The assessment must match the bridge's own mapping and premise before the transported decision can be paired with it."
+identity_inputs = [
+    "base bridge decision identity",
+    "matched premise assessment identity",
+]
+wire_changes = [
+    "The existing assessed_bridge_transport_decision_v1 artifact carries the inputs needed for independent replay.",
+]
+compatibility = "Historical artifacts retain their registered schema and can be independently replayed."
+search = false
+refusals = [
+    { detail = "scientific_bridge.transport_premise_mismatch" },
+]
+inference_outputs = []
+
+[record.bounds]
+cancellation = true
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_transport_decision"
+stage = "prepare"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeTransportDecision.execute"
+stage = "evaluate"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_transport_decision"
+stage = "consume"
+status = "supported"
+claim = "none"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.assessed.matched_known_map.truth"
+role = "truth"
+intent = "The live matched-assessment decision preserves the known transported source-law moments and utilities, and reports the planted shift inside the stated margin."
+evidence_test = "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs"
+evidence_assertion = "matched_bridge_decision_preserves_the_known_source_mapping"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.assessed.matched_assessment_artifact.artifact"
+role = "artifact"
+intent = "A matched trial validation and bridge decision export one artifact that an independent consumer replays, with the assessment and decision equal to the live result."
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "matched_trial_validation_and_bridge_decision_replay_together"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.assessed.mismatched_assessment.negative"
+role = "negative"
+intent = "An assessment whose source mapping is not the bridge's own mapping is refused when binding the assessed decision."
+evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+evidence_assertion = "an_assessment_of_another_mapping_is_not_the_assessment_of_the_bridge"
+
+[[record]]
+id = "transport.bridge_decision.robust"
+capability = "transport.bridge_decision.robust"
+inference_inventory_disposition = "no_new_inference_outputs"
+status = "supported"
+consumer_question = "Which action maximizes worst-case utility across the discrepancy envelope measured by the matched assessment?"
+theorem = "The decision shifts every row of the transported law across the range from the smallest lower bound to the largest upper bound of the matched assessment. Action utilities are evaluated over the declared shift scenarios, and the decision selects the action with the largest minimum utility. The envelope is conditional on the independent trial model and assessed grid."
+reference = "provenance/transport.bridge_decision.robust.toml"
+guarantee = "maximin_utility_over_the_declared_discrepancy_scenarios_with_independent_replay"
+graph_class = "Not applicable. The compiler binds a declared bridge contract to an assessment of independent trials."
+population_semantics = "The declared target population under the matched assessment, with transported source draws shifted over the assessed discrepancy envelope."
+evidence_family = "The matched assessed decision, grid of target-minus-source discrepancy bands and declared robust decision contract."
+provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
+estimand = "Minimum and maximum expected utility over the evaluated discrepancy scenarios for each action, with a maximin action verdict."
+inference_claim = "none"
+inference_notes = "The Wald bands supply the range of shifts. The utility envelope has no coverage or reliability claim and calibration is reported as not_measured."
+owners = [
+    "antecedent",
+    "antecedent-contract",
+    "antecedent-design",
+    "antecedent-io",
+]
+prerequisite_records = [
+    "transport.bridge_decision.assessed",
+]
+prerequisite_reason = "The robust decision uses the matched assessment's discrepancy bands and the transported draw table of the assessed decision."
+identity_inputs = [
+    "matched assessed bridge decision identity",
+    "robust decision contract",
+]
+wire_changes = [
+    "The existing assessed_bridge_discrepancy_robust_decision_v1 artifact carries the inputs needed for independent replay.",
+]
+compatibility = "Historical artifacts retain their registered schema and can be independently replayed."
+search = false
+refusals = [
+    { detail = "scientific_bridge.transport_premise_mismatch" },
+]
+inference_outputs = []
+
+[record.bounds]
+cancellation = true
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_robust_decision"
+stage = "prepare"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgeRobustDecision.execute"
+stage = "evaluate"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_robust_decision"
+stage = "consume"
+status = "supported"
+claim = "none"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.robust.robust_bounds_hand_written.truth"
+role = "truth"
+intent = "A trial-level bridge maps the draws through the fitted line (the bridged mean equals the line at the draws within the coefficient draws' Monte Carlo error), and the linear action's robust bounds equal that mean shifted by the widest Bonferroni Wald band computed from hand-written ordinary least squares."
+evidence_test = "crates/antecedent/src/analysis/bridge_transport_decision.rs"
+evidence_assertion = "the_robust_bounds_shift_the_fitted_line_mean_by_the_hand_written_bands"
+
+[[record]]
+id = "transport.bridge_decision.posterior"
+capability = "transport.bridge_decision.posterior"
+inference_inventory_disposition = "no_new_inference_outputs"
+status = "supported"
+consumer_question = "Which action minimizes expected regret when an independent target-trial line posterior is combined with the transported source innovation?"
+theorem = "The independent target trial line is fitted using a normal residual likelihood and the declared reference-variance prior proportional to inverse residual variance. A draw from its joint coefficient and variance posterior is combined with the transported source innovation under the declared independence premise. Utility and regret are scored over the resulting positively weighted predictive law."
+reference = "provenance/transport.bridge_decision.posterior.toml"
+guarantee = "expected_regret_on_the_declared_target_posterior_predictive_law_with_independent_replay"
+graph_class = "Not applicable. The compiler binds a declared bridge contract to an assessment of independent trials."
+population_semantics = "The declared target population, informed by independent target validation trials and the transported source innovation under the stated premises."
+evidence_family = "A matching assessed bridge decision, independent target validation trials, reference-variance prior and declared innovation transfer premises."
+provider = "antecedent::analysis::bridge_transport_decision over antecedent::analysis::scientific_bridge and the chain decision compiler"
+estimand = "Expected utility and expected regret of each action under the target posterior predictive law with transferred source innovation."
+inference_claim = "none"
+inference_notes = "The posterior predictive spread and the action verdict are conditional on the declared model. Calibration is reported as not_measured."
+owners = [
+    "antecedent",
+    "antecedent-contract",
+    "antecedent-design",
+    "antecedent-io",
+]
+prerequisite_records = [
+    "transport.bridge_decision.assessed",
+]
+prerequisite_reason = "The route uses the matched assessment's independent target trials and the assessed decision's source bridge to transfer innovation."
+identity_inputs = [
+    "matched assessed bridge decision identity",
+    "target-posterior premises",
+]
+wire_changes = [
+    "The existing assessed_bridge_target_posterior_decision_v1 artifact carries the inputs needed for independent replay.",
+]
+compatibility = "Historical artifacts retain their registered schema and can be independently replayed."
+search = false
+refusals = [
+    { detail = "scientific_bridge.source_dependence_missing" },
+    { detail = "scientific_bridge.transport_premise_mismatch" },
+    { detail = "scientific_bridge.validation_trials_too_few" },
+]
+inference_outputs = []
+
+[record.bounds]
+cancellation = true
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.compile_assessed_bridge_posterior_decision"
+stage = "prepare"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.CompiledAssessedBridgePosteriorDecision.execute"
+stage = "evaluate"
+status = "supported"
+claim = "none"
+
+[[record.routes]]
+name = "antecedent.analysis.bridge_transport_decision.consume_assessed_bridge_posterior_decision"
+stage = "consume"
+status = "supported"
+claim = "none"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.posterior.independent_known_optimum.truth"
+role = "truth"
+intent = "The live posterior predictive decision matches independent Gaussian target-line and source-innovation reference moments and expected regrets, and chooses the known optimal action."
+evidence_test = "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs"
+evidence_assertion = "posterior_predictive_bridge_chooses_the_independent_known_optimum"
+
+[[record.fixtures]]
+id = "transport.bridge_decision.posterior.positive_weights_replay.artifact"
+role = "artifact"
+intent = "The independent target posterior and source innovation retain positive mass and row order through exact replay of the decision and its chain artifact."
+evidence_test = "crates/antecedent/src/analysis/scientific_bridge_distribution_tests.rs"
+evidence_assertion = "independent_target_posterior_and_source_innovation_replay_together"
 
 [[record]]
 id = "transport.bridge_premise_assessment"
