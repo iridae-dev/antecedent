@@ -39,6 +39,7 @@ use antecedent_io::IoError;
 use antecedent_io::counterfactual_transport_artifact::{
     ConsumedCounterfactualTransport, ConsumedCounterfactualTransportOutcome,
     CounterfactualTransportConsumeLimits as Limits, consume_counterfactual_transport_with_limits,
+    identified_counterfactual_transport_artifact,
 };
 use antecedent_io::counterfactual_transport_wire::{
     CounterfactualTransportArtifactError as E, CounterfactualTransportArtifactWire as Wire,
@@ -166,6 +167,12 @@ fn identified(case: &Case, target: &Target) -> PreparedCounterfactualTransport {
     }
 }
 
+fn live_counterfactual_supported() -> bool {
+    cfg!(feature = "development")
+        || antecedent_io_core::unit_support::capability_status("counterfactual.transport_general")
+            .is_some_and(|(admitted, _)| admitted)
+}
+
 fn refusal(error: &IoError) -> (&'static str, String) {
     match error {
         IoError::Refused { code, message } => (*code, message.clone()),
@@ -203,11 +210,29 @@ struct Exported {
 fn export_case(name: &str, label: &str) -> Exported {
     let case = case_named(name);
     let target = target_labelled(&case, label).clone();
-    let prepared = identified(&case, &target);
-    let result = prepared.estimate(&ctx()).unwrap();
+    let opts = options_of(&case);
+    let prepared = prepare(&case, &target, false, &opts, &ctx()).unwrap();
+    let derivation = prepared.identified().unwrap().derivation();
+    let adapted = adapter::catalog(&case);
+    let data = adapter::laws(&case, &adapted);
+    let point = antecedent_estimate::evaluate_counterfactual_transport(
+        derivation,
+        &data,
+        opts.evaluation,
+        &ctx(),
+    )
+    .unwrap();
+    let wire = identified_counterfactual_transport_artifact(
+        derivation,
+        &data,
+        opts.evaluation,
+        &opts.variable_names,
+        &point,
+    )
+    .unwrap();
     Exported {
-        bytes: result.export_artifact().unwrap(),
-        identity: result.identity().unwrap(),
+        bytes: wire.export().unwrap(),
+        identity: wire.identity(),
         truth: target.expected_value.expect("an identified target is defined"),
         case,
     }
@@ -241,6 +266,9 @@ fn counterfactual_bundle_replays_exact_and_sampled_affine_decisions() {
     };
     use antecedent_io::sampled_counterfactual_transport_artifact::sampled_counterfactual_transport_artifact;
 
+    if !live_counterfactual_supported() {
+        return;
+    }
     let case = case_named("joint_counterfactual_two_source_regimes");
     let target = &case.targets[0];
     let truth = target.expected_value.unwrap();
@@ -420,6 +448,10 @@ fn reseal(mut wire: Wire) -> Vec<u8> {
 
 #[test]
 fn identified_oracle_cases_export_and_replay_to_the_enumerated_truth() {
+    antecedent::evidence_unit!("capability", "counterfactual.transport_general");
+    if !live_counterfactual_supported() {
+        return;
+    }
     let mut checked = 0;
     for case in all_cases() {
         let names = names_of(&case);
@@ -471,6 +503,41 @@ fn identified_oracle_cases_export_and_replay_to_the_enumerated_truth() {
 }
 
 #[test]
+fn unsupported_live_counterfactuals_refuse_while_retained_points_replay() {
+    if live_counterfactual_supported() {
+        return;
+    }
+    let case = case_named("joint_counterfactual_two_source_regimes");
+    let target = &case.targets[0];
+    let opts = options_of(&case);
+    let preparation = prepare(&case, target, false, &opts, &ctx()).unwrap();
+    let prepared = preparation.identified().unwrap();
+    let adapted = adapter::catalog(&case);
+    let evidence = adapter::laws(&case, &adapted);
+    let eval_error = prepared.evaluate(&evidence, &ctx()).unwrap_err();
+    let refresh_error = prepared.refresh(evidence, &ctx()).unwrap_err();
+    let prepare_error = prepare(&case, target, true, &opts, &ctx()).unwrap_err();
+    for error in [&eval_error, &refresh_error, &prepare_error] {
+        assert_eq!(refusal(error).0, "not_supported");
+    }
+    assert!(prepared.data().is_none());
+    assert_eq!(refusal(&prepared.estimate(&ctx()).unwrap_err()).0, "transport_missing_provider");
+
+    let export = joint_case();
+    let consumed = consume_counterfactual_transport_artifact(
+        &export.bytes,
+        &export.identity,
+        Limits::default(),
+        &ctx(),
+    )
+    .unwrap();
+    let CounterfactualTransportConsumption::Identified(retained) = consumed else {
+        panic!("expected an identified artifact");
+    };
+    assert!((retained.probability() - export.truth).abs() <= TOLERANCE);
+}
+
+#[test]
 fn natural_direct_and_indirect_effects_replay_to_the_enumerated_contrasts() {
     let case = case_named("nonlinear_mediation_covariate_shift");
     let value = |label: &str| {
@@ -494,6 +561,9 @@ fn natural_direct_and_indirect_effects_replay_to_the_enumerated_contrasts() {
 
 #[test]
 fn two_source_regimes_conditional_evidence_and_latent_districts_cite_what_they_read() {
+    if !live_counterfactual_supported() {
+        return;
+    }
     // Two source regimes: the source observational and do(X) laws plus the
     // target marginal, jointly.
     let case = case_named("joint_counterfactual_two_source_regimes");
@@ -557,6 +627,9 @@ fn shifted_mediation() -> Case {
 
 #[test]
 fn prepare_once_then_refresh_rebuilds_the_numbers_and_a_refused_refresh_keeps_state() {
+    if !live_counterfactual_supported() {
+        return;
+    }
     let case = case_named("nonlinear_mediation_covariate_shift");
     // Y_{x0,M_{x0}} depends on the covariate law (Y_{x1,M_{x0}} does not).
     let target = target_labelled(&case, "Y_{x0,M_{x0}}").clone();
@@ -634,6 +707,9 @@ fn prepare_once_then_refresh_rebuilds_the_numbers_and_a_refused_refresh_keeps_st
 
 #[test]
 fn evaluation_is_deterministic_and_invariant_to_the_order_of_supplied_laws() {
+    if !live_counterfactual_supported() {
+        return;
+    }
     let case = case_named("effect_of_treatment_on_treated_with_selection");
     let prepared = identified(&case, &case.targets[0]);
     let adapted = adapter::catalog(&case);
@@ -760,27 +836,29 @@ fn refusals_name_what_would_support_the_request() {
     assert!(message.contains("experiment on"), "{message}");
     assert!(message.contains("source"), "{message}");
 
-    // Zero support: the conditioning event has probability zero in the target.
-    let case = case_named("zero_support_conditioning_event");
-    let target = &case.targets[1];
-    assert_eq!(target.class, ExpectedClass::UndefinedZeroSupport);
-    let error = prepare(&case, target, true, &options_of(&case), &ctx()).unwrap_err();
-    let (code, message) = refusal(&error);
-    assert_eq!(code, "transport_support_failure");
-    assert!(
-        message.contains(
-            antecedent_core::reason_details::counterfactual_transport::ZERO_CONDITIONING_MASS
-        ),
-        "{message}"
-    );
-    // The same query is defined, and enumerated, in the source population.
-    let mut in_source = case.clone();
-    in_source.target_population = "source";
-    let prepared = identified(&in_source, &case.targets[0]);
-    let value = prepared.estimate(&ctx()).unwrap().probability();
-    let truth = case.targets[0].expected_value.unwrap();
-    assert!((truth - 0.25).abs() <= TOLERANCE);
-    assert!((value - truth).abs() <= TOLERANCE);
+    if live_counterfactual_supported() {
+        // Zero support: the conditioning event has probability zero in the target.
+        let case = case_named("zero_support_conditioning_event");
+        let target = &case.targets[1];
+        assert_eq!(target.class, ExpectedClass::UndefinedZeroSupport);
+        let error = prepare(&case, target, true, &options_of(&case), &ctx()).unwrap_err();
+        let (code, message) = refusal(&error);
+        assert_eq!(code, "transport_support_failure");
+        assert!(
+            message.contains(
+                antecedent_core::reason_details::counterfactual_transport::ZERO_CONDITIONING_MASS
+            ),
+            "{message}"
+        );
+        // The same query is defined, and enumerated, in the source population.
+        let mut in_source = case.clone();
+        in_source.target_population = "source";
+        let prepared = identified(&in_source, &case.targets[0]);
+        let value = prepared.estimate(&ctx()).unwrap().probability();
+        let truth = case.targets[0].expected_value.unwrap();
+        assert!((truth - 0.25).abs() <= TOLERANCE);
+        assert!((value - truth).abs() <= TOLERANCE);
+    }
 
     // Budget and cancellation are coded stops, never verdicts.
     let case = case_named("nonlinear_mediation_covariate_shift");
@@ -831,6 +909,9 @@ fn rebuilt(law: &ExactDiscreteLaw, population: &str) -> ExactDiscreteLaw {
 
 #[test]
 fn absent_mislabelled_and_counted_evidence_is_refused_before_a_number() {
+    if !live_counterfactual_supported() {
+        return;
+    }
     let case = case_named("joint_counterfactual_two_source_regimes");
     let prepared = identified(&case, &case.targets[0]);
     let adapted = adapter::catalog(&case);

@@ -118,6 +118,14 @@ fn the_legacy_golden_is_refused_and_v2_is_replayed_and_gated() {
         LEGACY_GOLDEN,
         "the historical v1 compatibility fixture must be retained unchanged",
     );
+    let none = CounterfactualTransportExpectedIdentity::default();
+    assert_eq!(consume(&bytes, &none).unwrap_err(), E::UnsupportedVersion { version: 1 });
+    if !cfg!(feature = "development")
+        && !antecedent_io_core::unit_support::capability_status("counterfactual.transport_general")
+            .is_some_and(|(admitted, _)| admitted)
+    {
+        return;
+    }
     let case = case();
     let fresh_prepared = prepared(&case);
     let fresh = fresh_prepared.estimate(&ctx()).expect("estimates");
@@ -129,7 +137,6 @@ fn the_legacy_golden_is_refused_and_v2_is_replayed_and_gated() {
         .and_then(|t| t.expected_value)
         .expect("an identified target is defined");
 
-    assert_eq!(consume(&bytes, &identity).unwrap_err(), E::UnsupportedVersion { version: 1 });
     let current_bytes = fresh.export_artifact().expect("current artifact exports");
     let consumed = consume(&current_bytes, &identity)
         .expect("a fresh consumer re-decides and re-evaluates the v2 artifact");
@@ -142,7 +149,6 @@ fn the_legacy_golden_is_refused_and_v2_is_replayed_and_gated() {
     // A newer version is refused before the payload is read.
     let mut newer: Wire = consumed.wire.clone();
     newer.version = COUNTERFACTUAL_TRANSPORT_ARTIFACT_VERSION + 1;
-    let none = CounterfactualTransportExpectedIdentity::default();
     let error = consume(&antecedent_io::to_cbor(&newer).expect("encode"), &none).unwrap_err();
     assert_eq!(error, E::UnsupportedVersion { version: 3 });
     // A v2 envelope cannot claim the legacy receipt semantics, nor can it

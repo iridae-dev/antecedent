@@ -54,6 +54,7 @@ use antecedent_io::counterfactual_transport_wire::{
 };
 
 use super::transport_common::estimate_err;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// What the caller asks of the decision beyond the query.
 #[derive(Clone, Debug)]
@@ -452,6 +453,20 @@ impl PreparedCounterfactualTransport {
         evidence: &ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<CounterfactualTransportResult, IoError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("counterfactual.transport_general")),
+            "counterfactual.transport_general.evaluate",
+        )
+        .map_err(counterfactual_publication_refusal)?;
+        publication.finish(self.evaluate_retained(evidence, ctx))
+    }
+
+    fn evaluate_retained(
+        &self,
+        evidence: &ExactTransportData,
+        ctx: &ExecutionContext,
+    ) -> Result<CounterfactualTransportResult, IoError> {
         antecedent_estimate::refuse_cancelled(ctx, "counterfactual-transport evaluation")
             .map_err(estimate_err)?;
         let point =
@@ -503,9 +518,19 @@ impl PreparedCounterfactualTransport {
         evidence: ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        let result = self.evaluate(&evidence, ctx)?;
-        Ok(Self { bound: Some(result), ..self.clone() })
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("counterfactual.transport_general")),
+            "counterfactual.transport_general.refresh",
+        )
+        .map_err(counterfactual_publication_refusal)?;
+        let result = self.evaluate_retained(&evidence, ctx)?;
+        publication.finish(Ok(Self { bound: Some(result), ..self.clone() }))
     }
+}
+
+fn counterfactual_publication_refusal(refusal: antecedent_core::NotSupported) -> IoError {
+    IoError::Refused { code: refusal.code(), message: refusal.to_string() }
 }
 
 /// The conclusion of a consumed artifact.
