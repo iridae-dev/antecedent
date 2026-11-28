@@ -535,39 +535,36 @@ def linked(facts: dict) -> dict[str, set[str]]:
 
 
 def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = True) -> tuple[dict, bool]:
-    """A particular tally in a completed test must have emitted this very record."""
+    """Credit only the returned unit bound by the emitted tally for this record."""
     emissions = facts.get("records", {})
     if rid not in emissions:
         return {}, False
     entry = linked(facts)
     measured = set(emissions[rid])
     executed, refused = set(facts.get("executed", ())), set(facts.get("refused", ()))
-    entry["returned"] &= executed
-    if executed:
-        returned = entry["returned"]
+    if not measured:
+        # An unbound emission can describe what the tally scored. What else the
+        # test happened to return gives no provenance for those scores.
+        entry["executed"].clear()
+        entry["declared"].clear()
+        entry["returned"].clear()
+    elif executed or refused:
+        returned = entry["returned"] & executed
         if missing := (measured & executed) - returned:
             raise ValueError(f"tally names units whose output never returned: {sorted(missing)}")
-        if not measured and len(returned) > 1:
-            raise ValueError(f"{rid}: tally must bind the specific output it measured")
-        entry["executed"] &= returned
-        entry["declared"] &= returned
-    if measured:
-        if executed or refused:
-            if missing := measured - (executed | refused):
-                raise ValueError(f"tally names units its test did not execute: {sorted(missing)}")
-            chosen = set(facts.get("declared", ()))
-            if chosen and not measured <= chosen:
-                raise ValueError("the tally's measured unit conflicts with its assertion")
-            # A tally bound directly to an identified result is authoritative for that record.
-            entry = {"executed": measured & executed, "declared": measured & executed,
-                     "returned": measured & entry["returned"],
-                     "refused": measured - executed}
-        elif not facade:
-            if unknown := measured - claimable:
-                raise ValueError(f"tally names unknown evidence units: {sorted(unknown)}")
-            entry = {"declared": measured}
-        else:
-            raise ValueError(f"{rid}: facade tally declares a unit without executing it")
+        if missing := measured - (executed | refused):
+            raise ValueError(f"tally names units its test did not execute: {sorted(missing)}")
+        chosen = set(facts.get("declared", ()))
+        if chosen and not measured <= chosen:
+            raise ValueError("the tally's measured unit conflicts with its assertion")
+        entry = {"executed": measured & executed, "declared": measured & executed,
+                 "returned": measured & returned, "refused": measured - executed}
+    elif not facade:
+        if unknown := measured - claimable:
+            raise ValueError(f"tally names unknown evidence units: {sorted(unknown)}")
+        entry = {"declared": measured}
+    else:
+        raise ValueError(f"{rid}: facade tally declares a unit without executing it")
     return entry, bool(entry.get("refused")) and not executed and not facts.get("declared")
 
 

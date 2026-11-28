@@ -197,16 +197,23 @@ class ReceiptTests(unittest.TestCase):
         facts = {"executed": [x, y], "returned": [y], "records": {"r": [x]}}
         with self.assertRaisesRegex(ValueError, "never returned"):
             links.record_link(facts, "r", {x, y})
-        facts["records"]["r"] = []
-        entry, _ = links.record_link(facts, "r", {x, y})
-        self.assertEqual(entry["executed"], {y})
-        facts["returned"] = [x, y]
-        with self.assertRaisesRegex(ValueError, "specific output"):
-            links.record_link(facts, "r", {x, y})
         kernel = {"records": {"r": [x]}}
         with self.assertRaisesRegex(ValueError, "without executing"):
             links.record_link(kernel, "r", {x})
         self.assertEqual(links.record_link(kernel, "r", {x}, facade=False)[0], {"declared": {x}})
+
+    def test_an_unbound_tally_cannot_inherit_the_test_outputs(self):
+        x, y = "capability\tx", "capability\ty"
+        for returned in ([x], [x, y]):
+            for facade in (False, True):
+                with self.subTest(returned=returned, facade=facade):
+                    facts = {"executed": returned, "returned": returned,
+                             "declared": returned, "records": {"r": []}}
+                    entry, unadmitted = links.record_link(facts, "r", {x, y}, facade=facade)
+                    self.assertFalse(any(entry.values()))
+                    self.assertFalse(unadmitted)
+                    data = {"passes": {}, "records": {"r": entry}}
+                    self.assertEqual(links.current_link_ids(data, data)[1], set())
 
     def test_a_kernel_labels_historical_evidence_but_only_its_observed_output_can_attest(self):
         x, y = "capability\tx", "capability\ty"
