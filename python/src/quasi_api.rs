@@ -322,7 +322,7 @@ impl From<&antecedent::QuasiRolloutEstimate> for QuasiRolloutSection {
 
 /// Native row selection for the binary studies in a categorical DiD display.
 #[pyclass(name = "_DidLevelPairs", frozen)]
-struct DidLevelPairs(antecedent::estimate::four_cell_did::CategoricalDidGroups);
+struct DidLevelPairs(antecedent::estimate::CategoricalDidGroups);
 
 #[pymethods]
 impl DidLevelPairs {
@@ -339,7 +339,7 @@ fn categorical_did_groups(
     levels: usize,
     reference: usize,
 ) -> PyResult<DidLevelPairs> {
-    antecedent::estimate::four_cell_did::CategoricalDidGroups::new(&groups, levels, reference)
+    antecedent::estimate::CategoricalDidGroups::new(&groups, levels, reference)
         .map(DidLevelPairs)
         .map_err(crate::value_err)
 }
@@ -356,7 +356,7 @@ fn difference_in_differences(
     if n == 0 || treated.len() != n || post.len() != n {
         return Err(crate::value_err("outcome, treated, and post must have equal non-zero length"));
     }
-    let mut cells = antecedent::estimate::four_cell_did::FourCellDid::default();
+    let mut cells = antecedent::estimate::FourCellDid::default();
     for ((&value, treated), post) in values.iter().zip(treated).zip(post) {
         cells.observe(value, treated, post).map_err(crate::value_err)?;
     }

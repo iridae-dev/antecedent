@@ -650,7 +650,7 @@ impl super::Study {
             _ => None,
         };
         let weighted_target = self.declared.weighted_target.is_some().then_some((
-            "estimate.weighted_target_effect",
+            crate::analysis::weighted_target::WEIGHTED_TARGET_UNIT.as_str(),
             if self.declared.weighted_transport.is_some() {
                 "antecedent.analyze.transport_weighted_target"
             } else if self.graph_posterior.is_some() {

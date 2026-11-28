@@ -28179,10 +28179,10 @@ path = "scripts/test_gate_not_supported_sites.py"
 gates = ["inventory"]
 
 [[test]]
-id = "antecedent-src-support-gate"
-crate = "antecedent"
+id = "antecedent-io-core-src-unit-support"
+crate = "antecedent-io-core"
 cargo_target = "lib"
-path = "crates/antecedent/src/support/gate.rs"
+path = "crates/antecedent-io-core/src/unit_support.rs"
 gates = ["inventory", "named"]
 
 [[test]]
@@ -28225,4 +28225,32 @@ id = "python-test-performance-evidence"
 crate = "python"
 cargo_target = "script"
 path = "python/tests/test_performance_evidence.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-rust-execution-consumers"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_rust_execution_consumers.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-rust-execution-joint-panel"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_rust_execution_joint_panel.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-rust-execution-publication"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_rust_execution_publication.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-rust-execution-sources"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_rust_execution_sources.py"
 gates = ["inventory"]

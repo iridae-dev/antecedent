@@ -5,6 +5,9 @@
 
 pub use antecedent_data::{NetworkData, NetworkEdge};
 
+/// Rust accumulators shared by the compiled DiD route and its native binding.
+#[doc(hidden)]
+pub use antecedent_estimate::four_cell_did::{CategoricalDidGroups, FourCellDid};
 pub use antecedent_estimate::{
     CausalPosterior, ConditionalLinearAdjustment, ContinuousResponseOptions, EffectEstimate,
     EstimationError, InterferenceEstimate, OverlapPolicy, ResponseGridInputs,
