@@ -73,6 +73,17 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
             ),
         ))
 
+    def test_statistical_requote_needs_the_exact_concrete_prepared_owner(self):
+        name = "antecedent::PreparedStudy<antecedent::StatisticalPreparedState>::requote_execution"
+        source = "statistical/retarget.rs"
+        owner = "PreparedStudy<StatisticalPreparedState>"
+        self.assertEqual(self.check(name, source, owner)["disposition"], "prepared")
+        self.assertIsNone(self.check(name, source, "PreparedStudy<TransportGridState>"))
+        self.assertIsNone(self.check(
+            name, source, owner,
+            changed=lambda text: text.replace("Ok(self.clone())", "self.estimate_retained(ctx)"),
+        ))
+
 
 if __name__ == "__main__":
     unittest.main()

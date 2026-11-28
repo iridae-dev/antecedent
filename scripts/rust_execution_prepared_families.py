@@ -190,6 +190,58 @@ _REVIEWED = {
         "8c1d0b524e6daa472500c739292fc4bd7365cadd02f3fab211c4a6f068b244ad", "forwarded",
         "Delegates the numerical critical value from supplied correlation and randomization inputs",
     ),
+    ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'consume'): (
+        "22d7e3754d2e82e84b25a24043a54bc89bd5d44159162e5b879ed17060eef759", "consumer",
+        "Returns the result of checked historical consumption without the archived labels",
+    ),
+    ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'consume_named'): (
+        "386d9f752675165dfbcc12372f4a0d72deef99ec32fb071ef10de9b02bb216e1", "consumer",
+        "Replays the archived point against the checked proof and validates retained inputs, identities and report geometry",
+    ),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'defer_execution'): (
+        "cf58adbc5c804fa75a0429942affb6773f9821862e9cc8ca2e875832dce5c728", "prepared",
+        "Requotes retained raw inputs under the caller's resources and replacement seed without fitting them",
+    ),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'defer_snapshot'): (
+        "9fdd99b7d9f33c37b86b642baf24b77b64cbd9fbda474c29b2a2438ab6136274", "prepared",
+        "Checks the replacement snapshot's declaration and binds compatible raw evidence without fitting it",
+    ),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'rebind_assignment'): (
+        "51ecec316a0553bc402789cdde92df2153fa538670cacf8717943e51739ee7c5", "prepared",
+        "Rebuilds the target binding over the same retained providers and preserves historical-only restrictions",
+    ),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'replace_snapshot'): (
+        "45dc3ecb1e98f33a097b002dc9cd223e147ddd46070d8194682c5f24a0e60f5a", "prepared",
+        "Replaces the handle only after compatible provider preparation succeeds and retains no executed result",
+    ),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'requote_execution'): (
+        "f17229c4c3a508356779f844e400eed56c501d58f03fce4f88f4ed5626e9ecae", "prepared",
+        "Rechecks declared resources and returns the retained fitted handle without evaluation",
+    ),
+    ('statistical.rs', 'StudyBuilder', 'statistical_transport'): (
+        "4c95c685905d6a65aed3a8b0417fd5e073508aa4879e65a9e98ddc2bd33e7e02", "prepared",
+        "Verifies the classical transport proof and prepares the declared empirical or supplied providers",
+    ),
+    ('statistical/deferred_retarget.rs', 'DeferredStatisticalTransport', 'bind_snapshot'): (
+        "c3eed279300f095c9317ae012b4bb6cf43cbd2c5e776d4520cda046ea41a3268", "prepared",
+        "Checks raw input shape and remaps the verified provider catalog without fitting",
+    ),
+    ('statistical.rs', 'DeferredStatisticalTransport', 'compile'): (
+        "c330f37820019414287f65f01fb19167f45a5d3428ec0a7db9937253e6dffc41", "prepared",
+        "Verifies and retains canonical declared raw evidence and its program identity",
+    ),
+    ('statistical.rs', 'DeferredStatisticalTransport', 'materialize'): (
+        "4e4784db6c7908d9ffa4bd87e3d733a23e77f66944ad6f0e55100016650af1c7", "prepared",
+        "Materializes retained provider laws under the caller's budget and preserves their exact admission ownership",
+    ),
+    ('statistical/deferred_retarget.rs', 'DeferredStatisticalTransport', 'rebind'): (
+        "3786b8e2fc9bc621b346cd655fdbe717194099e118db6dcbd212490d0ef50167", "prepared",
+        "Checks target and provider options and reuses the immutable cache only with unchanged point options",
+    ),
+    ('statistical/deferred_retarget.rs', 'DeferredStatisticalTransport', 'with_seed'): (
+        "f83d99ad9444d9c063cab4eb28876b38dfb7d5bd586ab7b4070e32a88afa9fed", "prepared",
+        "Recompiles retained declarations on the chosen seed and preserves the cache only for that same seed",
+    ),
 }
 
 
@@ -301,6 +353,18 @@ _HELPERS = {
     (_VIEW, "PreparedIdentificationView<'a>", "materialize_with_context"): (
         (_VIEW, "PreparedIdentificationView<'a>", "materialize_inner"),
     ),
+    ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'consume'): (('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'consume_named'), ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build_fitted')),
+    ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'consume_named'): (('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build_fitted'),),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'defer_execution'): (('statistical.rs', 'DeferredStatisticalTransport', 'compile_retained'),),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'defer_snapshot'): (('statistical.rs', 'DeferredStatisticalTransport', 'compile_retained'),),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'rebind_assignment'): (('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build_fitted'),),
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'replace_snapshot'): (('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'replacement'), ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build'), ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build_fitted')),
+    ('statistical.rs', 'StudyBuilder', 'statistical_transport'): (('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build'), ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build_fitted')),
+    ('statistical/deferred_retarget.rs', 'DeferredStatisticalTransport', 'bind_snapshot'): (('statistical.rs', 'DeferredStatisticalTransport', 'compile_retained'),),
+    ('statistical.rs', 'DeferredStatisticalTransport', 'compile'): (('statistical.rs', 'DeferredStatisticalTransport', 'compile_retained'),),
+    ('statistical.rs', 'DeferredStatisticalTransport', 'materialize'): (('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build_fitted'),),
+    ('statistical/deferred_retarget.rs', 'DeferredStatisticalTransport', 'rebind'): (('statistical.rs', 'DeferredStatisticalTransport', 'compile_retained'),),
+    ('statistical/deferred_retarget.rs', 'DeferredStatisticalTransport', 'with_seed'): (('statistical.rs', 'DeferredStatisticalTransport', 'compile_retained'),),
 }
 
 _HELPER_DIGESTS = {
@@ -346,6 +410,16 @@ _HELPER_DIGESTS = {
         "e062ff4814d8739dd0939e5bd231b1f4a52562824044f60a7d6d14e97eda0ee9",
     ('prepared/retained_refresh_entry.rs', 'PreparedStudy', 'check_handle'):
         "86bf5007208d1debb1295a3f4d1d7d5ce01c9ecb4e518fcaee93f2781d54f7da",
+    ('statistical.rs', 'DeferredStatisticalTransport', 'compile_retained'):
+        "4143bc18ce019730028bf18d5abc92435b5fc4350873feb114c726d24806c511",
+    ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build'):
+        "38e83fff1e3589119a13113d1b6b9372cc6bf649ad0569f129de930de3e850de",
+    ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'build_fitted'):
+        "fd9842e1eb03e86bd13dcd3739eee30d5107cf1b022aca4ec311794584a9d9f7",
+    ('statistical.rs', 'PreparedStudy<StatisticalPreparedState>', 'consume_named'):
+        "f7a1b9b37e061616c16a4dc5b0902f0fe15f97cf4b3af2edec3c3e4a2ed5cf8a",
+    ('statistical/retarget.rs', 'PreparedStudy<StatisticalPreparedState>', 'replacement'):
+        "5fd69f637aad60cddbc241e29179ccc5cef23059df120c02947a8a9d37ea2894",
 }
 
 
