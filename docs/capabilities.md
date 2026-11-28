@@ -56,16 +56,18 @@ See [the migration guide](migration.md) for the 3.0 forms, and [Migrate from 3.0
 
 The matrix has three states:
 
-* **supported** — the route has provenance and independent scientific checks, and
-  the staged path runs under the row's recorded evidence contract;
+* **supported** — the staged route has provenance, current independent scientific passes,
+  and current evidence crediting them to its published result;
 * **n/a** — the coordinate does not denote and is a typed impossibility;
 * **not supported** — the coordinate is meaningful, but this release does not
   support it. The route refuses in release builds with a scientific refusal; a
   development build runs it and reports `would_refuse`.
 
 Calibration status (`calibrated`, `outside_measured_scope`,
-`measured_below_nominal`, `not_measured`) is an annotation on a supported
-interval. It never decides whether a route runs. A route described as outside the support matrix is not a matrix cell; it is a supported unit only through a graphless row or a capability record with provenance and an independent check, and otherwise it is not supported. The full model is in
+`measured_below_nominal`, `not_measured`) describes the scope of an interval
+measurement. Graphless rows, capability records, and producer declarations identify
+units outside the matrix. The same evidence rule applies to each published result.
+The full model is in
 [How Antecedent checks its scientific methods](guides/scientific-verification.md#the-evidence-model). Evidence kinds are scoped: a known-truth fixture may pin
 only identification or an effect point, while an internal cross-check may establish
 prepared-vs-fresh consistency without pinning the scientific target. Read each
@@ -77,7 +79,7 @@ verified from the data, intervals are universally calibrated, identification is 
 beyond the named subset, or parametric restrictions disappeared. In particular, priors
 cannot convert a nonidentified estimand into an identified one.
 
-At analysis level, the support matrix is the support. The supported matrix includes
+The matrix lists earned support at analysis level. Declared candidates include
 temporal policy cells: per-horizon
 `TemporalMediationEffect`, multi-step and joint `Sequence` overlays,
 observation-adjusted temporal curves (Frequentist IPCW pairs and the
@@ -182,9 +184,9 @@ Do not edit this block by hand.
 | TransportQuery | 0 | 90 | 90 |
 | InterferenceQuery | 0 | 90 | 90 |
 
-**Supported units: 282 (matrix cells 0, graphless rows 84, capabilities outside the matrix 198); not supported: 2940 (owed records only 2940, other 0).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0, direct producers 0); not supported: 3302 (scientific evidence owed only 3302, other 0).**
 
-The 0 matrix cells below are the matrix part of that count; graphless rows (`parity/support_graphless.toml`) and capabilities outside the matrix (`parity/capability_records.toml`) make up the rest. Entry-point routes are not counted.
+The table covers the 0 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, constructions, and direct producers.
 
 | Query | Graph class | Structures | Inferences | Validations | Cells |
 |---|---|---|---|---|---:|
