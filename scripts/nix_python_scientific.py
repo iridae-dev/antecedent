@@ -277,7 +277,7 @@ def prepare_runtime(root: Path) -> tuple[dict, dict]:
     return build, verify_runtime(root, build, {})
 
 
-def earn(root: Path, rows: list[dict]) -> int:
+def earn(root: Path, rows: list[dict], *, allowed_outputs: dict[str, str] | None = None) -> int:
     from claim_passes import pass_ref, write_pass
     from direct_producers import claims
     from scientific_records import (
@@ -290,7 +290,7 @@ def earn(root: Path, rows: list[dict]) -> int:
     root = root.resolve()
     build, policy = prepare_runtime(root)
     commit = build["source"]["commit"]
-    allowed: dict[str, str] = {}
+    allowed = {} if allowed_outputs is None else allowed_outputs
     prepared = [(row, earned_manifest(root, row, build, policy)) for row in rows]
     units = claims(root)
     withdraw_records(root, rows)
@@ -324,4 +324,7 @@ def earn(root: Path, rows: list[dict]) -> int:
             }
         )
     record_passes(root, earned, source_state=(commit, False))
+    if (root / RECORDS).is_file():
+        _remember_nix_output(root, allowed, RECORDS)
+    _clean_head(root, allowed)
     return len(rows) - len(earned)

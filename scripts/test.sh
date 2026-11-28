@@ -23,9 +23,8 @@ Lanes: (none)|all|engineering|scientific|calibration, and the focused lanes
           and calibration tests are not part of it; nothing is measured. Every other
           lane that runs begins with this one in the default run.
   scientific   Run only the scientific assertions that are owed (no record, or the
-               fingerprint of what they depend on changed), in one nextest run per
-               crate and one pytest batch, recording each batch's passes as it
-               finishes. No engineering run.
+               fingerprint of what they depend on changed). Rust targets and direct Python
+               producers use their exact assertions in the reviewed Nix runtimes.
                  scientific --only PATTERN   owed rows whose selector, test path or id
                                              contains PATTERN or matches it as a glob
                                              (repeatable); the iteration loop
@@ -271,7 +270,7 @@ case "$suite" in
     # One entry point: scientific_records.py builds every owed Rust target in one audited
     # Nix derivation (third-party dependencies come from a cached derivation), runs each
     # exact assertion, and records each target's passes as it finishes. Scientific
-    # assertions are Rust tests. Records whose inputs are current are not rerun, and with
+    # direct Python assertions run in their source-bound wheel. Current records are skipped, and with
     # nothing owed nothing is built; --all (manual) reruns and re-records all.
     # A recorded pass is support evidence, never calibration. CI never runs this lane:
     # it checks `scientific_records.py status --check`.

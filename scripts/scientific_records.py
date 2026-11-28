@@ -4,7 +4,7 @@
     scientific_records.py status [--check]   flagged versus current records; --check exits 1 when any
                                              is flagged and executes nothing (CI and releases)
     scientific_records.py run [--all] [--carry] [--only PATTERN]
-                                             earn the flagged Rust assertions and record their passes
+                                             earn flagged Rust and direct Python assertions
     scientific_records.py run-direct [--all] [--only PATTERN]
                                              earn exact direct Python assertions on reviewed Darwin
     scientific_records.py justify --only PATTERN --reason TEXT [--author NAME]
@@ -16,7 +16,7 @@ updated in place. `status` checks that file with `scripts/evidence_manifests.py`
 compiler, Cargo or test runs. A row without a pass, or whose pass no longer matches, is
 flagged: it needs a new run or a written justification. The recorded pass stays in the file.
 
-`run` earns flagged Rust assertions: every flagged test target is built once with coverage
+`run` selects both languages. For Rust, every flagged test target is built once with coverage
 instrumentation in one Nix derivation, and each assertion then runs exactly, the assertions
 of all targets concurrently. `run-direct` executes the exact named Python known-truth
 assertion with the source-bound Nix wheel and runtime. Each cited producer must publish
@@ -316,9 +316,8 @@ def withdraw_records(root: Path, items: list[dict]) -> None:
 def all_scientific_rows(root: Path) -> list[dict]:
     """The scientific assertions: the same set the engineering filter leaves out."""
     import evidence_audit
-    from direct_producers import scientific_rows
 
-    return evidence_audit.all_scientific_rows(root) + scientific_rows(root)
+    return evidence_audit.all_scientific_rows(root)
 
 
 # --------------------------------------------------------------------------
@@ -463,7 +462,8 @@ def capture_one(root: Path, binary: str, info: dict, env: dict[str, str], run=su
 
 
 def earn_rust(root: Path, items: list[dict], run=subprocess.run, *,
-              check_reproducible: bool = False, previous: dict[str, dict] | None = None) -> int:
+              check_reproducible: bool = False, previous: dict[str, dict] | None = None,
+              allowed_outputs: dict[str, str] | None = None) -> int:
     """Earn the given Rust rows from committed HEAD.
 
     One Nix derivation builds the owed targets. Each assertion then runs exactly.
@@ -473,7 +473,8 @@ def earn_rust(root: Path, items: list[dict], run=subprocess.run, *,
     root = root.resolve()
     from evidence_earning import require_compile_environment
     require_compile_environment(root)
-    return earn_rust_nix(root, items, run, check_reproducible=check_reproducible, previous=previous)
+    return earn_rust_nix(root, items, run, check_reproducible=check_reproducible,
+                         previous=previous, allowed_outputs=allowed_outputs)
 
 
 def _remember_nix_output(root: Path, allowed: dict[str, str], relative: str) -> None:
@@ -486,7 +487,8 @@ def _remember_nix_output(root: Path, allowed: dict[str, str], relative: str) -> 
 
 def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
                   scientific_targets: list[tuple[str, str, str]] | None = None,
-                  check_reproducible: bool = False, previous: dict[str, dict] | None = None) -> int:
+                  check_reproducible: bool = False, previous: dict[str, dict] | None = None,
+                  allowed_outputs: dict[str, str] | None = None) -> int:
     """Build every owed target in one audited Nix derivation, then capture and record each."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -504,7 +506,7 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     from evidence_platforms import require_sandbox
     require_sandbox(earning_platform(root, prepare=True))
     require_compile_environment(root)
-    allowed: dict[str, str] = {}
+    allowed = {} if allowed_outputs is None else allowed_outputs
     _clean_head(root, allowed)  # Run outputs may be allowed only after starting clean.
     groups: dict[tuple[str, tuple[str, ...]], list[tuple[dict, dict]]] = {}
     unresolved = []
@@ -805,7 +807,7 @@ def matches_only(item: dict, patterns: list[str]) -> bool:
 def cmd_run(root: Path, args: argparse.Namespace) -> int:
     from evidence_earning import require_compile_environment
     require_compile_environment(root)
-    rows = [row for row in all_scientific_rows(root) if not row.get("direct_units")]
+    rows = all_scientific_rows(root)
     owed, current = classify(root, rows)
     only = list(getattr(args, "only", None) or [])
     if only and not any(matches_only(i, only) for i in owed + current):
@@ -830,8 +832,20 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
         return 0
     # Each target is recorded as soon as it finishes, so an interrupted or partly failing
     # run keeps every pass it earned.
-    failed = earn_rust(root, run_items,
-                       check_reproducible=bool(getattr(args, "check_reproducible", False)), previous=previous)
+    python_rows = [item for item in run_items if item.get("direct_units")]
+    rust_rows = [item for item in run_items if not item.get("direct_units")]
+    allowed: dict[str, str] = {}
+    failed = 0
+    if python_rows:
+        from nix_python_scientific import earn
+        try:
+            failed = earn(root, python_rows, allowed_outputs=allowed)
+        except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
+            print(f"FAIL: direct Python scientific assertions: {error}")
+            failed = len(python_rows)
+    if rust_rows:
+        failed += earn_rust(root, rust_rows, check_reproducible=bool(getattr(args, "check_reproducible", False)),
+                            previous=previous, allowed_outputs=allowed)
     recorded, status = len(run_items) - failed, int(bool(failed))
     print(f"scientific records: recorded {recorded} pass(es); {len(run_items) - recorded} not recorded")
     # Withdrawn passes leave their evidence behind; nothing reaches it any more.
