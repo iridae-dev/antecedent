@@ -59,7 +59,7 @@ impl StudyResult {
             || !self.predictive_checks.is_empty()
             || self.extras.candidate_selection.is_some()
             || self.extras.row_weights.is_some()
-            || self.extras.missing_data.is_some()
+            || self.extras.missing_data.as_ref().is_some_and(|report| report.imputation.is_some())
         {
             return None;
         }
@@ -130,6 +130,9 @@ impl StudyResult {
             self.estimand.rd_design.map(|d| (d.running_variable.raw(), d.cutoff, d.bandwidth)),
             identification_claims(&self.identification),
             &self.extras.custom_validator_names,
+            // Row accounting, policy and declared premises contain no floating-point values.
+            // Imputation reports are refused above because they carry additional numerics.
+            self.extras.missing_data.as_ref().map(|report| format!("{report:?}")),
         );
         canonical_bytes(&(
             route,
@@ -293,7 +296,19 @@ mod tests {
             .unwrap()
             .run(&ExecutionContext::for_tests(7))
             .unwrap();
-        let initial = result.evidence_output("AverageEffect").expect("scalar answer");
+        let initial = result.evidence_output("AverageEffect").unwrap_or_else(|| {
+            let wire = result.analysis_result_wire_with_context(
+                &result.identification.query,
+                result.population_registry.as_ref(),
+                None,
+            );
+            panic!(
+                "compiled result must expose its scalar answer: wire={:?}; certificate={}; estimate={:?}; result={result:?}",
+                wire.map(|body| body.estimate),
+                super::point_certificate(&result).is_some(),
+                result.estimate,
+            );
+        });
         result.estimate.as_effect_mut().unwrap().ate += 0.25;
         let changed_value = result.evidence_output("AverageEffect").expect("scalar answer");
         assert_ne!(changed_value, initial);
