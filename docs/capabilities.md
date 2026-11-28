@@ -184,9 +184,9 @@ Do not edit this block by hand.
 | TransportQuery | 0 | 90 | 90 |
 | InterferenceQuery | 0 | 90 | 90 |
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0, direct producers 0); not supported: 3302 (scientific evidence owed only 3302, other 0).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3474 (scientific evidence owed only 3314, other 160).**
 
-The table covers the 0 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, constructions, and direct producers.
+The table covers the 0 supported matrix cells. The headline also counts graphless rows, capabilities outside the matrix, and constructions.
 
 | Query | Graph class | Structures | Inferences | Validations | Cells |
 |---|---|---|---|---|---:|
