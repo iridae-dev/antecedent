@@ -143,17 +143,28 @@ def _gated_output(body: str, source: str, owner: str) -> str | None:
 
 
 def _forward(body: str) -> str | None:
+    """One call on this concrete implementation supplies the entire success value."""
+    if re.search(r"\b(?:return|unsafe)\b", body) or any(c in body for c in ";!{}"):
+        return None
     compact = re.sub(r"\s+", "", body)
-    match = re.match(r"self\.([A-Za-z_]\w*)\(", compact)
-    if not match or not _closed_call(compact, "self." + match[1]):
-        return None
-    if re.search(r"\b(?:return|unsafe)\b", body) or any(c in compact for c in "{};!"):
-        return None
-    return match[1]
+    if _closed_call(compact, "Ok") and compact.endswith("?)"):
+        compact = compact[3:-2]
+    # Result::map_err preserves the entire successful return. A scientific
+    # transformation in map/and_then, a second call, and field selection don't.
+    if ".map_err(" in compact:
+        before, marker, callback = compact.rpartition(".map_err(")
+        if not _closed_call(marker + callback, ".map_err"):
+            return None
+        compact = before
+    match = re.match(r"(self\.|Self::)([A-Za-z_]\w*)\(", compact)
+    if match and _closed_call(compact, match[1] + match[2]):
+        return match[2]
+    return None
 
 
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_consumers import classify_consumer
+    from rust_execution_joint_panel import classify_joint_panel
 
     if not functions:
         return {}
@@ -179,6 +190,11 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if body is None:
             continue
+        if "joint_panel" in definition.source:
+            panel = classify_joint_panel(root, fn, definition, body)
+            if panel is not None:
+                found[key] = panel
+                continue
         witness = classify_consumer(body, fn.params, fn.ret)
         disposition = "consumer"
         if not witness:
@@ -190,16 +206,19 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             path = fn.audit_key.rsplit("::", 1)[0] + "::" + target
             deferred[key] = (path, definition.source)
 
-    # Only propagate through a chain terminating in an independently classified
-    # item on the same concrete impl. Cycles and overloaded targets stay owed.
+    # Delegation can be proven even when its concrete target still owes review.
+    # That target remains a separate mandatory entry. Pure cycles do not supply
+    # a successful publisher, so do not use them to discharge each other's debt.
+    terminals = set(key for keys in by_path.values() for key in keys) - deferred.keys()
     changed = True
     while changed:
         changed = False
         for key, (path, source) in list(deferred.items()):
             target = by_path.get(path, set())
-            if path in classified or (len(target) == 1 and next(iter(target)) in found):
+            if path in classified or (len(target) == 1 and next(iter(target)) in terminals):
                 found[key] = dict(source=source, witness=f"Returns the result of {path} directly",
                                   disposition="forwarded")
+                terminals.add(key)
                 del deferred[key]
                 changed = True
     return found

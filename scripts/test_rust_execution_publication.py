@@ -2,7 +2,17 @@
 
 import unittest
 
-from rust_execution_audit import _gated_output
+from rust_execution_audit import _forward, _gated_output
+
+
+class ForwardedValueTests(unittest.TestCase):
+    def test_only_the_unmodified_success_value_is_forwarded(self):
+        self.assertEqual(_forward("Self::run_with_limits(input, limits)"), "run_with_limits")
+        self.assertEqual(_forward("Ok(self.run(ctx)?)"), "run")
+        self.assertEqual(_forward("self.run(ctx).map_err(Error::from)"), "run")
+        self.assertIsNone(_forward("self.run(ctx).map(transform)"))
+        self.assertIsNone(_forward("self.run(ctx)?.point"))
+        self.assertIsNone(_forward("if enabled { self.run(ctx) } else { self.sibling(ctx) }"))
 
 
 class GatePublicationTests(unittest.TestCase):
