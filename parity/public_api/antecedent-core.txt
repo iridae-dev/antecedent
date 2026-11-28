@@ -9060,6 +9060,7 @@ pub const antecedent_core::reason_details::joint_law_propagation::MIXTURE_WEIGHT
 pub const antecedent_core::reason_details::joint_law_propagation::NONLINEAR_NEEDS_ALIGNED_JOINT_LAW: &str
 pub const antecedent_core::reason_details::joint_law_propagation::NO_INTERVAL_CONSTRUCTION: &str
 pub const antecedent_core::reason_details::joint_law_propagation::NO_POSTERIOR_FOR_FIXED_LAW_INPUTS: &str
+pub const antecedent_core::reason_details::joint_law_propagation::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::joint_law_propagation::SHARED_EVIDENCE_DECLARED_INDEPENDENT: &str
 pub const antecedent_core::reason_details::joint_law_propagation::SPREAD_NEEDS_SUPPORTED_DEPENDENCE: &str
 pub const antecedent_core::reason_details::joint_law_propagation::STRUCTURE_NOT_VERIFIED: &str
@@ -9282,6 +9283,7 @@ pub const antecedent_core::reason_details::mechanism_composition::PREMISES_MISMA
 pub const antecedent_core::reason_details::mechanism_composition::PROVENANCE_DECLARED_MECHANISM_UNACKNOWLEDGED: &str
 pub const antecedent_core::reason_details::mechanism_composition::PROVENANCE_MISSING_ARTIFACT: &str
 pub const antecedent_core::reason_details::mechanism_composition::PROVENANCE_MISSING_EVIDENCE: &str
+pub const antecedent_core::reason_details::mechanism_composition::PUBLICATION_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::mechanism_composition::QUANTITY_CONDITIONED_EVENT: &str
 pub const antecedent_core::reason_details::mechanism_composition::QUANTITY_CONDITIONING_MISMATCH: &str
 pub const antecedent_core::reason_details::mechanism_composition::QUANTITY_FUNCTIONAL_MISMATCH: &str
@@ -10977,6 +10979,8 @@ pub const antecedent_core::reason_details::z_transport_estimate::COMBINATION_ATO
 pub const antecedent_core::reason_details::z_transport_estimate::COMPONENTS_NOT_INDEPENDENT: &str
 pub const antecedent_core::reason_details::z_transport_estimate::CROSS_SOURCE_INTERVAL_NOT_SUPPORTED: &str
 pub const antecedent_core::reason_details::z_transport_estimate::EMPIRICAL_COUNTS_REQUIRED: &str
+pub const antecedent_core::reason_details::z_transport_estimate::INDEPENDENT_COMPONENTS: &str
+pub const antecedent_core::reason_details::z_transport_estimate::INTERVENTION_FACTORIZED_COMPONENTS: &str
 pub const antecedent_core::reason_details::z_transport_estimate::INVALID_INDEPENDENT_COMPONENT_LAW: &str
 pub const antecedent_core::reason_details::z_transport_estimate::PHYSICAL_PLAN_PROGRAM_MISMATCH: &str
 pub const antecedent_core::recalc::MAX_EXTERNAL_BRANCHES: u8

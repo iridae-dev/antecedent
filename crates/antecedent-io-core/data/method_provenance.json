@@ -7434,9 +7434,10 @@
    "deviations": [
     "Sequential treatment and censoring probabilities are inputs. This kernel does not fit or verify them.",
     "The value is the Horvitz–Thompson mean of subject scores for one prespecified regime. The pointwise normal interval requires independent subjects and the calibrated floors on matched trajectories, action probability, and censoring survival.",
-    "Sequential randomization, censoring exchangeability, and one row per subject history are declared, not tested."
+    "Sequential randomization, censoring exchangeability, and one row per subject history are declared, not tested.",
+    "The two-decision schedule family uses paired inverse-probability subject scores for four schedules under fair-coin assignment and complete observation. The fixed family shares one max-t cutoff. The learned family keeps training and evaluation separate and reports a held-out value interval and an all-pairs optimum confidence set."
    ],
-   "digest": "385ca8ad0c413c0e1bbcda11df25cd6bf4f4f14f75ab9f302f4104daba86164d",
+   "digest": "6172b4b315f9076455170d79db9b3578dfdbe2d02fe4c0f3d7a0ce9283fb7c41",
    "id": "estimate.longitudinal.ipw_regime",
    "review": "method_review",
    "scope_limits": [

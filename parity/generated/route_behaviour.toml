@@ -4309,6 +4309,7 @@ routes = [
 id = "mechanism_composition.acyclic_joint_model"
 status = "supported"
 refusals = [
+  { code = "not_supported", detail = "mechanism_composition.publication_not_supported" },
   { code = "invalid_argument", detail = "mechanism_composition.shape_invalid_table" },
   { code = "quantity_semantics_mismatch", detail = "mechanism_composition.units_mismatch" },
   { code = "quantity_semantics_mismatch", detail = "mechanism_composition.population_undeclared_transport" },
@@ -6021,6 +6022,7 @@ routes = [
 id = "joint_law.transported_composition"
 status = "supported"
 refusals = [
+  { code = "not_supported", detail = "joint_law_propagation.publication_not_supported" },
   { code = "joint_law_required", detail = "joint_law_propagation.horizon_draws_not_joint" },
   { code = "option_not_applicable", detail = "joint_law_propagation.horizon_draws_mean_curve" },
   { code = "invalid_argument", detail = "joint_law_propagation.horizon_draws_layout" },
@@ -8557,24 +8559,16 @@ status = "supported"
 refusals = [
   { code = "transport_missing_provider", detail = "z_transport_estimate.empirical_counts_required" },
   { code = "invalid_argument", detail = "z_transport_estimate.physical_plan_program_mismatch" },
-  { code = "transport_not_certified", detail = "z_transport_estimate.components_not_independent" },
-  { code = "route_not_supported", detail = "z_transport_estimate.cross_source_interval_not_supported" },
-  { code = "invalid_argument", detail = "z_transport_estimate.invalid_independent_component_law" },
-  { code = "transport_budget_cancel", detail = "z_transport_estimate.combination_atom_limit" },
 ]
 routes = [
   { route = "antecedent.StudyBuilder.z_transport", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.StudyBuilder.z_transport_empirical", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.PreparedZTransport.estimate", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.PreparedZTransport.estimate_bayesian", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.PreparedZTransport.estimate_independent_components", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.PreparedZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.kernel_programs.z_transport.compile_z_transport", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.kernel_programs.z_transport.compile_z_transport_empirical", stage = "prepare", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_bayesian", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_independent_components", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "supported", claim = "point_only" },
 ]
 
 [[record]]
@@ -9562,4 +9556,20 @@ id = "choice_inference.hierarchical_stopping"
 status = "not_supported"
 routes = [
   { route = "antecedent.ChoiceInferenceSession.hierarchical_stopping", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.z_transport.independent_components"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedZTransport.estimate_independent_components", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_independent_components", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.z_transport.intervention_factorized_components"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.analysis.kernel_programs.z_transport.CompiledZTransport.estimate_intervention_factorized_components", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
 ]
