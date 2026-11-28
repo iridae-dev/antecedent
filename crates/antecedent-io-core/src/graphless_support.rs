@@ -210,7 +210,7 @@ pub fn admits_snapshot_row(status: &str, candidate: Option<bool>) -> bool {
     if cfg!(antecedent_earning_candidate) {
         candidate == Some(true) && matches!(status, "supported" | "not_supported")
     } else {
-        status == "supported" && candidate != Some(false)
+        status == "supported" && candidate == Some(true)
     }
 }
 
@@ -802,17 +802,6 @@ mod survival_calibration_tests {
         incidence_calibration_functional, survival_band_calibration_functional,
     };
 
-    #[test]
-    fn first_earning_requires_a_structural_candidate_and_publication_requires_a_pass() {
-        assert_eq!(
-            super::admits_snapshot_row("not_supported", Some(true)),
-            cfg!(antecedent_earning_candidate)
-        );
-        assert!(super::admits_snapshot_row("supported", Some(true)));
-        assert!(!super::admits_snapshot_row("supported", Some(false)));
-        assert!(!super::admits_snapshot_row("not_supported", None));
-        assert!(!super::admits_snapshot_row("invalid", Some(true)));
-    }
     use crate::query_wire::{StratifiedCensoringWire, SurvivalQueryWire};
 
     fn query() -> SurvivalQueryWire {
@@ -926,6 +915,19 @@ mod status_tests {
         GraphlessAssignmentSupport, GraphlessResampleSupport, GraphlessSupportKey,
         row_meets_resampling, sequential_dr_key, status_of, status_rows, supported_in,
     };
+
+    #[test]
+    fn first_earning_requires_a_structural_candidate_and_publication_requires_a_pass() {
+        assert_eq!(
+            super::admits_snapshot_row("not_supported", Some(true)),
+            cfg!(antecedent_earning_candidate)
+        );
+        assert!(super::admits_snapshot_row("supported", Some(true)));
+        assert!(!super::admits_snapshot_row("supported", Some(false)));
+        assert!(!super::admits_snapshot_row("not_supported", None));
+        assert!(!super::admits_snapshot_row("supported", None));
+        assert!(!super::admits_snapshot_row("invalid", Some(true)));
+    }
 
     /// A row that release-mode data marks `not_supported` is excluded from admission;
     /// a `supported` row is not.

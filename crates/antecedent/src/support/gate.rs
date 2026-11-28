@@ -71,26 +71,6 @@ fn named_unit<'a>(rows: &'a [NamedUnit], id: &str) -> Option<&'a NamedUnit> {
     rows.get(index)
 }
 
-#[cfg(test)]
-mod snapshot_tests {
-    use super::{UnitStatus, named_unit};
-
-    #[test]
-    fn conflicting_named_standing_refuses_the_snapshot() {
-        let earned = serde_json::json!({"id": "u", "status": "supported", "candidate": true});
-        let owed = serde_json::json!({"id": "u", "status": "not_supported", "candidate": true});
-        for group in ["capabilities", "constructions"] {
-            let mut snapshot = serde_json::json!({"capabilities": [], "constructions": []});
-            snapshot[group] = serde_json::json!([earned, owed]);
-            assert!(UnitStatus::parse(&snapshot.to_string()).is_none());
-        }
-        let snapshot = serde_json::json!({"capabilities": [earned], "constructions": [owed]});
-        let parsed = UnitStatus::parse(&snapshot.to_string()).unwrap();
-        assert!(named_unit(&parsed.capabilities, "u").unwrap().admitted());
-        assert!(named_unit(&parsed.constructions, "other").is_none());
-    }
-}
-
 /// The embedded units, or `None` when the snapshot does not decode, so that every
 /// gated route refuses rather than runs on a misread status.
 fn embedded_units() -> Option<&'static UnitStatus> {
@@ -201,4 +181,24 @@ fn capability_route_gate(
         .map(|unit| unit.missing_evidence.iter().map(String::as_str).collect::<Vec<_>>())
         .filter(|missing| !missing.is_empty());
     gate(route, listed.as_deref().unwrap_or(&[capability]))
+}
+
+#[cfg(test)]
+mod snapshot_tests {
+    use super::{UnitStatus, named_unit};
+
+    #[test]
+    fn conflicting_named_standing_refuses_the_snapshot() {
+        let earned = serde_json::json!({"id": "u", "status": "supported", "candidate": true});
+        let owed = serde_json::json!({"id": "u", "status": "not_supported", "candidate": true});
+        for group in ["capabilities", "constructions"] {
+            let mut snapshot = serde_json::json!({"capabilities": [], "constructions": []});
+            snapshot[group] = serde_json::json!([earned, owed]);
+            assert!(UnitStatus::parse(&snapshot.to_string()).is_none());
+        }
+        let snapshot = serde_json::json!({"capabilities": [earned], "constructions": [owed]});
+        let parsed = UnitStatus::parse(&snapshot.to_string()).unwrap();
+        assert!(named_unit(&parsed.capabilities, "u").unwrap().admitted());
+        assert!(named_unit(&parsed.constructions, "other").is_none());
+    }
 }

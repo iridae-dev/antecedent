@@ -102,16 +102,7 @@ fn supported() -> &'static [SupportedCell] {
     matrix().supported
 }
 
-/// One of the five axes of a matrix coordinate, in coordinate order.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum Axis {
-    Query,
-    GraphClass,
-    Structure,
-    Inference,
-    Validation,
-}
-
+#[derive(Default)]
 struct Matrix {
     na_rules: &'static [NaRule],
     closed_rules: &'static [NaRule],
@@ -123,8 +114,6 @@ struct Matrix {
     candidates: HashSet<[&'static str; 5]>,
     /// `missing_evidence` of rows the snapshot marks `not_supported`, keyed by coordinate.
     refused: HashMap<[&'static str; 5], &'static [&'static str]>,
-    /// Distinct supported values of each axis, for interning a parsed coordinate.
-    axis_values: [HashSet<&'static str>; 5],
 }
 
 /// The supported row at exactly this `[query, graph_class, structure, inference,
@@ -142,12 +131,6 @@ pub(super) fn missing_evidence(coordinate: [&str; 5]) -> &'static [&'static str]
     matrix().refused.get(&coordinate).copied().unwrap_or(&[])
 }
 
-/// The `'static` axis value equal to `value`, when some supported row carries it
-/// on `axis`.
-pub(super) fn intern_axis(axis: Axis, value: &str) -> Option<&'static str> {
-    matrix().axis_values[axis as usize].get(value).copied()
-}
-
 fn matrix() -> &'static Matrix {
     static CELL: OnceLock<Matrix> = OnceLock::new();
     CELL.get_or_init(|| build(SNAPSHOT))
@@ -155,46 +138,51 @@ fn matrix() -> &'static Matrix {
 
 fn build(snapshot: &str) -> Matrix {
     {
-        let raw: RawMatrix = serde_json::from_str(snapshot).expect("support matrix snapshot");
+        let Ok(raw) = serde_json::from_str::<RawMatrix>(snapshot) else {
+            return Matrix::default();
+        };
+        let mut seen = HashSet::with_capacity(raw.supported.len());
+        if !raw.supported.iter().all(|row| {
+            seen.insert([
+                row.query.as_str(),
+                row.graph_class.as_str(),
+                row.structure.as_str(),
+                row.inference.as_str(),
+                row.validation.as_str(),
+            ])
+        }) {
+            return Matrix::default();
+        }
+        drop(seen);
         let mut refused = HashMap::new();
         let mut candidates = HashSet::new();
-        for row in &raw.supported {
-            let supported = row.admitted();
-            let candidate = row.candidate.unwrap_or(supported);
-            let coordinate = [
-                leak_str(row.query.clone()),
-                leak_str(row.graph_class.clone()),
-                leak_str(row.structure.clone()),
-                leak_str(row.inference.clone()),
-                leak_str(row.validation.clone()),
-            ];
+        let mut admitted = Vec::new();
+        for row in raw.supported {
+            let candidate = row.candidate == Some(true);
+            let coordinate = if row.admitted() {
+                let cell = SupportedCell::from_raw(row);
+                let key =
+                    [cell.query, cell.graph_class, cell.structure, cell.inference, cell.validation];
+                admitted.push(cell);
+                key
+            } else {
+                let key =
+                    [row.query, row.graph_class, row.structure, row.inference, row.validation]
+                        .map(leak_str);
+                refused.insert(key, leak_strs(row.missing_evidence));
+                key
+            };
             if candidate {
                 candidates.insert(coordinate);
             }
-            if !supported {
-                refused.insert(coordinate, leak_strs(row.missing_evidence.clone()));
-            }
         }
-        let supported: &'static [SupportedCell] = leak_slice(
-            raw.supported
-                .into_iter()
-                // `status` is derived from the scientific-records ledger: a unit whose cited
-                // check has no current passing record is `not_supported` and is not admitted.
-                .filter(RawSupported::admitted)
-                .map(SupportedCell::from_raw)
-                .collect(),
-        );
-        let mut by_coordinate = HashMap::with_capacity(supported.len());
-        let mut axis_values: [HashSet<&'static str>; 5] = Default::default();
-        for row in supported {
-            let coordinate =
-                [row.query, row.graph_class, row.structure, row.inference, row.validation];
-            // The first row at a coordinate wins, as the linear scan it replaces did.
-            by_coordinate.entry(coordinate).or_insert(row);
-            for (values, value) in axis_values.iter_mut().zip(coordinate) {
-                values.insert(value);
-            }
-        }
+        let supported = leak_slice(admitted);
+        let by_coordinate = supported
+            .iter()
+            .map(|row| {
+                ([row.query, row.graph_class, row.structure, row.inference, row.validation], row)
+            })
+            .collect();
         Matrix {
             na_rules: leak_slice(raw.na_rules.into_iter().map(NaRule::from_raw).collect()),
             closed_rules: leak_slice(raw.closed_rules.into_iter().map(NaRule::from_raw).collect()),
@@ -202,7 +190,6 @@ fn build(snapshot: &str) -> Matrix {
             by_coordinate,
             candidates,
             refused,
-            axis_values,
         }
     }
 }
@@ -234,7 +221,7 @@ struct RawSupported {
     validation: String,
     route_estimator: Option<String>,
     estimators: Vec<String>,
-    /// Derived: `supported` or `not_supported`. Absent means supported.
+    /// Published ledger status. A missing value cannot admit a unit.
     #[serde(default)]
     status: Option<String>,
     /// Why a `not_supported` row was refused. Empty when the snapshot does not say.
@@ -258,7 +245,7 @@ impl NaRule {
 impl RawSupported {
     fn admitted(&self) -> bool {
         antecedent_io_core::graphless_support::admits_snapshot_row(
-            self.status.as_deref().unwrap_or("not_supported"),
+            self.status.as_deref().unwrap_or(""),
             self.candidate,
         )
     }
@@ -327,6 +314,20 @@ mod tests {
         assert!(!matrix.by_coordinate.contains_key(&key("C")));
         assert_eq!(matrix.refused[&key("A")], ["flagged: x"]);
         assert!(!matrix.refused.contains_key(&key("B")));
+    }
+
+    #[test]
+    fn duplicate_coordinates_and_malformed_snapshots_cannot_admit_a_matrix_cell() {
+        let row = cell("A", Some("supported"))
+            .replace(r#""status":"supported""#, r#""status":"supported","candidate":true"#);
+        let conflicting = row.replace(r#""status":"supported""#, r#""status":"not_supported""#);
+        let duplicate =
+            format!(r#"{{"na_rules":[],"closed_rules":[],"supported":[{row},{conflicting}]}}"#);
+        for snapshot in [duplicate.as_str(), "{"] {
+            let matrix = build(snapshot);
+            assert!(matrix.by_coordinate.is_empty());
+            assert!(matrix.candidates.is_empty());
+        }
     }
 
     #[test]
