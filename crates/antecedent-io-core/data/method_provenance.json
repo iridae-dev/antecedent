@@ -223,6 +223,15 @@
   "composition.sampling_assumption_union": [
    "composition.sampling_assumption_union"
   ],
+  "composition.sampling_assumption_union.panel_block": [
+   "composition.sampling_assumption_union"
+  ],
+  "composition.sampling_assumption_union.stratified_cluster": [
+   "composition.sampling_assumption_union"
+  ],
+  "composition.sampling_assumption_union.stratified_moving_block": [
+   "composition.sampling_assumption_union"
+  ],
   "composition.source_evidence": [
    "composition.source_evidence"
   ],
@@ -13288,12 +13297,13 @@
    "deviations": [
     "Uses the shared RecalcPlan and RecalcReceipt and existing checked preparation, estimation, refresh and retarget primitives rather than a parallel estimator engine.",
     "The declared DML minimum is its untrimmed binary-treatment AIPW score. Partially linear DML and trimmed-population scores cannot be substituted for this per-arm object and remain explicit refusals in this adapter.",
+    "The checked recalculation reweights its frozen scores under its own result receipt. The standalone prepared-score interval keeps its independent release gate.",
     "DR-Learner marginal AIPW scores and its final-stage CATE predictor are distinct retained objects. Same-row score reweighting does not derive scores or sampling covariance from CATE predictions.",
     "Complete-case row identities, ordered feature schemas, nuisance learners, folds, overlap and seeded streams bind retained state. Compatible utility and same-row target changes reuse; invalidating requests recheck or refit.",
     "Execution measures actual nuisance and final-stage learner work and successful score-table builds (two on initial preparation/estimation); bounded physical-input reuse avoids duplicate nuisance fits and includes fold-unit kind/seed. Canonical graph/target/utility identities permit independent score consumption; reported analytic diagnostics and point predictions retain not-measured calibration, with no interval or coverage claim.",
     "Historical receipts contain no executable state. Fresh processes require independently verified scores or predictors for their separately supported operations, or supplied raw data for refitting."
    ],
-   "digest": "71f7f3145af76a84452b55f059c565fd2a9b416e00cb62edf279adbdbff499c1",
+   "digest": "d6b34c24934cc219f3b3548e5e4e7b2b3d066927012b77ea3e6472e948a8c5f6",
    "id": "recalculation.doubly_robust",
    "review": "non_algorithm_review",
    "scope_limits": [],
