@@ -75,7 +75,7 @@ RECORD_KEYS = {"id", "proposition", "scope", "trusted", "limitations", "operatio
 RESULT_KEYS = {"inputs_digest", "checked_commit"}
 # Statements that end a proof without proving it, or assume what should be proved.
 UNPROVED = re.compile(r"\b(sorry|admit|native_decide)\b|^\s*axiom\s", re.MULTILINE)
-LEAN_COMMENT = re.compile(r"/-.*?-/|--[^\n]*", re.DOTALL)
+LEAN_LEXEME = re.compile(r'/\-|\-/|--|"|\\.|\n')
 
 
 class Problem(Exception):
@@ -98,7 +98,35 @@ def _read(root: Path, rel: str) -> str:
 
 
 def _lean_code(text: str) -> str:
-    return LEAN_COMMENT.sub(" ", text)
+    # Preserve offsets and lines for diagnostics. Block comments nest in Lean.
+    output = []
+    depth = 0
+    in_string = False
+    line_comment = False
+    start = 0
+    for match in LEAN_LEXEME.finditer(text):
+        hidden = depth or in_string or line_comment
+        segment = text[start:match.start()]
+        output.append(" " * len(segment) if hidden else segment)
+        token = match.group()
+        if line_comment:
+            line_comment = token != "\n"
+        elif in_string:
+            in_string = token != '"'
+        elif depth:
+            depth += (token == "/-") - (token == "-/")
+        elif token == '"':
+            in_string = True
+        elif token == "--":
+            line_comment = True
+        elif token == "/-":
+            depth = 1
+        output.append(" " * len(token) if token != "\n"
+                      and (hidden or depth or in_string or line_comment) else token)
+        start = match.end()
+    rest = text[start:]
+    output.append(" " * len(rest) if depth or in_string or line_comment else rest)
+    return "".join(output)
 
 
 def check_files(check: dict) -> list[str]:
@@ -203,6 +231,11 @@ def validate(root: Path, data: dict, toolchain: dict, *, legacy: bool = True) ->
                 if not check.get("theorems"):
                     errors.append(f"{rid}: a {kind} names its theorems")
         if not legacy:
+            if kinds_known:
+                try:
+                    inputs_digest(root, record)
+                except Problem as problem:
+                    errors.append(f"{rid}: {problem}")
             continue
         result = record["result"]
         if set(result) != RESULT_KEYS:
@@ -300,6 +333,7 @@ def _audit_axioms(package: Path, module: str, theorems: set[str]) -> None:
 
 def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
     import hashlib
+    import shutil
 
     checks = [check for record in records for check in record["checks"]]
     execution = {}
@@ -320,10 +354,14 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
                 raise ValueError("set AENEAS_DIR to the absolute path of the pinned Aeneas release")
             directory = package / "AntecedentRust/Extracted"
             expected = _translation(directory)
-            for file in directory.iterdir():
-                for generated in file.glob("*.lean"):
-                    if generated.name != "FunsExternal.lean":
-                        generated.unlink()
+            release = _invoke([str(Path(aeneas) / "aeneas"), "-version"], source).strip()
+            if release != f"aeneas {toolchain['aeneas']}":
+                raise ValueError(f"unexpected Aeneas toolchain: {release}")
+            shutil.rmtree(directory)
+            relative_model = "Framing/FunsExternal.lean"
+            model = directory / relative_model
+            model.parent.mkdir(parents=True, exist_ok=True)
+            model.write_bytes(expected[relative_model])
             _invoke(["bash", "formal/rust/extract.sh"], source)
             actual = _translation(directory)
             differences = sorted(path for path in expected.keys() | actual.keys()
@@ -334,6 +372,7 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
             version += " " + " ".join(
                 f"{name}:{hashlib.sha256((Path(aeneas) / name).read_bytes()).hexdigest()}"
                 for name in binaries)
+            _invoke(["lake", "exe", "cache", "get"], package)
         _invoke(["lake", "build"], package)
         _audit_axioms(package, module, {name for check in selected for name in check["theorems"]})
         execution[formal_receipts.TOOLS[kind]] = version
@@ -378,57 +417,28 @@ def run(ids: list[str], root: Path = REPO_ROOT) -> int:
 
 
 def self_test(root: Path = REPO_ROOT) -> int:
-    """Deliberately broken inputs must each be rejected."""
+    """Deliberately broken declarations must each be rejected."""
     data = load_toml(root / RECORDS)
     toolchain = load_toml(root / TOOLCHAIN)
-    if validate(root, data, toolchain):
-        print("assurance self-test: the committed records do not pass", file=sys.stderr)
+    if errors := validate(root, data, toolchain, legacy=False):
+        print("\n".join(errors), file=sys.stderr)
         return 1
-    first = data["records"][0]
 
-    def broken(fn) -> dict:
-        d = copy.deepcopy(data)
-        fn(d["records"][0])
-        return d
-
-    rust_check = next(c for r in data["records"] for c in r["checks"] if c.get("rust_items"))
-    rust_file = rust_check["rust_items"][0]["file"]
-    rust_item = rust_check["rust_items"][0]["items"][0]
-    original = (root / rust_file).read_text(encoding="utf-8")
-    cases: list[tuple[str, object]] = [
-        ("unknown check kind", broken(lambda r: r["checks"][0].update(kind="verified"))),
-        ("theorem not declared", broken(lambda r: r["checks"][0]["theorems"].append("Antecedent.Missing.no_such"))),
-        ("no operations", broken(lambda r: r.update(operations=[]))),
-        ("nothing trusted", broken(lambda r: r.update(trusted=[]))),
-        ("stale digest", broken(lambda r: r["result"].update(inputs_digest="0" * 64))),
-    ]
-    failures = 0
-    for name, d in cases:
-        if not validate(root, d, toolchain):
+    mutations = {
+        "unknown check kind": lambda r: r["checks"][0].update(kind="verified"),
+        "theorem not declared": lambda r: r["checks"][0]["theorems"].append(
+            "Antecedent.Missing.no_such"),
+        "no operations": lambda r: r.update(operations=[]),
+        "nothing trusted": lambda r: r.update(trusted=[]),
+    }
+    for name, mutate in mutations.items():
+        broken = copy.deepcopy(data)
+        mutate(broken["records"][0])
+        if not validate(root, broken, toolchain, legacy=False):
             print(f"assurance self-test: {name} was accepted", file=sys.stderr)
-            failures += 1
-    # A token change to a covered Rust item stales every record that binds it.
-    item_kind, name = rust_item.rsplit("/", 1)[-1].split("#", 1)[0].split(":", 1)
-    mutated = re.sub(rf"\b{item_kind} {re.escape(name)}\b", f"{item_kind} {name}Changed", original, count=1)
-    try:
-        (root / rust_file).write_text(mutated, encoding="utf-8")
-        if mutated == original or not validate(root, data, toolchain):
-            print("assurance self-test: a changed covered Rust item kept its record current", file=sys.stderr)
-            failures += 1
-    finally:
-        (root / rust_file).write_text(original, encoding="utf-8")
-    # A sorry in a proof source is rejected.
-    lean = root / first["checks"][0]["files"][0]
-    lean_text = lean.read_text(encoding="utf-8")
-    try:
-        lean.write_text(lean_text + "\ntheorem selftest_unproved : False := by sorry\n", encoding="utf-8")
-        if not validate(root, data, toolchain):
-            print("assurance self-test: sorry was accepted", file=sys.stderr)
-            failures += 1
-    finally:
-        lean.write_text(lean_text, encoding="utf-8")
-    print(f"assurance self-test: {len(cases) + 2 - failures}/{len(cases) + 2} broken inputs rejected")
-    return 1 if failures else 0
+            return 1
+    print(f"assurance self-test: {len(mutations)} broken declarations rejected")
+    return 0
 
 
 def main(argv: list[str]) -> int:

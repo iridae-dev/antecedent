@@ -282,6 +282,10 @@ def justification(src: Sources, op: dict) -> list[dict]:
                 "binds": _binding(check, op),
                 "names": list(names),
             })
+            if out[-1]["binds"] == "model":
+                out[-1]["model_assumptions"] = record["trusted"]
+            if check["kind"] in {"bounded_model_check", "verified_implementation"}:
+                out[-1]["scope"] = record["scope"]
     for site in src.sites:
         if site["file"] == op.get("file") and site["item"] == op.get("item"):
             checks = [c for c in site["checks"] if not c.startswith("assurance:")]

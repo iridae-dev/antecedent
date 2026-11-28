@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 
 import adversarial
+import assurance
 import formal_receipts
 
 
@@ -46,6 +47,14 @@ class FormalReceiptsTest(unittest.TestCase):
                     path.write_text(contents[relative])
             changed = dict(record, trusted=["stronger assumption"])
             self.assertIn("manifest does not bind", " ".join(formal_receipts.check(root, [changed])))
+
+    def test_lean_lint_handles_nested_comments_and_strings(self):
+        source = '''/- /- sorry -/ still comment -/
+def message := "-- a string /-"
+theorem p : True := by sorry
+'''
+        matches = list(assurance.UNPROVED.finditer(assurance._lean_code(source)))
+        self.assertEqual([match.start() for match in matches], [source.rindex("sorry")])
 
     def test_translation_setup_failure_is_not_detection(self):
         names = ["AntecedentRust.Framing"]

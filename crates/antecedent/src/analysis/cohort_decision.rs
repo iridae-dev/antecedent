@@ -231,3 +231,23 @@ pub(crate) fn measure_cohort_interval(
     let bytes = CohortIntervalArtifactWire::encode(native, source, level)?;
     CohortIntervalArtifactWire::measure(&bytes, ctx)
 }
+
+#[cfg(test)]
+mod retained_model_tests {
+    use super::*;
+
+    #[test]
+    fn cohort_load_retained_binds_before_decode() {
+        let bytes = b"malformed artifact";
+        let expected = antecedent_io::RetainedArtifactIdentity::of_bytes(b"independently saved");
+        let refused = FittedEffectModel::load_retained(bytes, Some("other claim"), &expected)
+            .expect_err("the original bytes must bind first");
+        assert!(refused.to_string().contains("retained artifact identity"), "{refused}");
+
+        let matching = antecedent_io::RetainedArtifactIdentity::of_bytes(bytes);
+        assert_eq!(
+            FittedEffectModel::load_retained(bytes, None, &matching),
+            FittedEffectModel::load(bytes),
+        );
+    }
+}

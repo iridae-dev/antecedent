@@ -283,6 +283,25 @@ pub fn open_expecting(
     replay(opened)
 }
 
+/// Open a compiled study after checking its original bytes against a retained container identity.
+///
+/// The independently retained invariant is checked before resolving any external sources.
+///
+/// # Errors
+/// Returns the artifact identity refusal on a container mismatch or the invariant and replay
+/// refusals described by [open_expecting].
+pub fn open_retained(
+    bytes: &[u8],
+    container_identity: &RetainedArtifactIdentity,
+    invariant_identity: &RetainedArtifactIdentity,
+    resolve: &dyn Fn(&str) -> Option<Vec<u8>>,
+    caller_supplied: bool,
+) -> Result<OpenedStudy, IoError> {
+    antecedent_io::load_expecting(bytes, container_identity, |bound| {
+        open_expecting(bound, invariant_identity, resolve, caller_supplied)
+    })
+}
+
 fn replay(mut opened: OpenedStudy) -> Result<OpenedStudy, IoError> {
     let Some(invariant) = StudyInvariant::decode(&opened.invariant)? else { return Ok(opened) };
     if invariant.continuation.is_empty() {

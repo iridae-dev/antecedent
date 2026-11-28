@@ -28,6 +28,7 @@ cannot reach.
 
 from __future__ import annotations
 
+import json
 import os
 import re
 import signal
@@ -291,22 +292,40 @@ def _run(root: Path, mutations: bool, runners: set[str] | None,
         print(f"adversarial: mutations not detected: {failing}", file=sys.stderr)
         return 1
     if execution is not None:
-        import json
-
         execution["campaign"] = json.dumps({"cases": sorted(outcomes), "detected_by": detections},
                                            sort_keys=True)
     print(f"adversarial: {len(outcomes)} cases passed; {len(report)} mutations detected")
     return 0
 
 
+def check_receipt(root: Path = REPO_ROOT) -> int:
+    record = formal_receipts.campaign_record()
+    errors = formal_receipts.check(root, [record])
+    if not errors:
+        checker = formal_receipts.evidence.Checker(root)
+        receipt = checker.load("pass:formal:adversarial_campaign")
+        campaign = load(root)
+        count = {case["id"] for case in campaign["cases"]}
+        mutations = {entry["id"]: set(entry["caught_by"]) for entry in campaign["mutations"]}
+        try:
+            execution = json.loads(receipt["formal_execution"]["campaign"])
+            detections = execution["detected_by"]
+            if (execution["cases"] != sorted(count) or set(detections) != set(mutations)
+                    or any(not cases or not set(cases) <= mutations[mid]
+                           for mid, cases in detections.items())):
+                errors.append("campaign receipt is missing required case executions or mutation detections")
+        except (TypeError, ValueError, KeyError, AttributeError):
+            errors.append("malformed campaign execution receipt")
+    for error in errors:
+        print(f"adversarial: {error}", file=sys.stderr)
+    return int(bool(errors))
+
+
 def main(argv: list[str]) -> int:
     if argv == ["check"]:
         return check()
     if argv == ["check", "--receipt"]:
-        errors = formal_receipts.check(REPO_ROOT, [formal_receipts.campaign_record()])
-        for error in errors:
-            print(f"adversarial: {error}", file=sys.stderr)
-        return int(bool(errors))
+        return check_receipt()
     if argv[:1] == ["run"]:
         rest = argv[1:]
         runners = None
