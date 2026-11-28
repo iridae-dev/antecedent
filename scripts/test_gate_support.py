@@ -29,6 +29,33 @@ def first_cell():
 
 
 class CompilerOwnedCapabilities(unittest.TestCase):
+    def test_typed_native_publication_is_a_rust_product_with_both_debts(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / gate_support.RAW_NATIVE_SOURCE
+            source.parent.mkdir(parents=True)
+            source.write_text(
+                '\nraw_products! {\n    Point => "raw_native.rust_point", "example::point";\n}\n'
+            )
+            raw = gate_support.raw_native_claims(root)
+            binding = root / "python/src/point.rs"
+            binding.parent.mkdir(parents=True)
+            template = (
+                'fn NAME() { Ok(1).inspect(|_| { '
+                'crate::direct_publication::publish(antecedent::support::RawNativeProduct::Point) '
+                '}) }'
+            )
+            binding.write_text(template.replace("NAME", "other"))
+            self.assertIn("expected Rust success boundary", gate_support.raw_native_publication_problems(root)[0])
+            binding.write_text(template.replace("NAME", "rust_point"))
+            self.assertEqual(gate_support.raw_native_publication_problems(root), [])
+        key = ("capability", "raw_native.rust_point")
+        self.assertEqual(set(raw), {key})
+        self.assertTrue(unit_index.publishes_product(key[0], raw[key]))
+        self.assertEqual(raw[key]["status"], "not_supported")
+        self.assertEqual(raw[key]["rust_operation"], "example::point")
+        self.assertIn("independent Rust check", raw[key]["scientific_debt"])
+
     def test_closed_metadata_cannot_hide_a_compiled_product(self):
         import gate_unit_claims
 
@@ -185,7 +212,7 @@ class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):
 class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
     def test_performance_currency_is_independent_of_interval_calibration(self):
         indexed = {
-            ("direct", "point"): {
+            ("capability", "point"): {
                 "state": {"calibration": "no_interval_reported", "calibration_evidence": "current"}
             },
             ("capability", "interval"): {
@@ -194,7 +221,7 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
             ("capability", "decision"): {
                 "state": {"calibration": "not_measured", "calibration_evidence": "flagged"}
             },
-            ("direct", "future"): {
+            ("capability", "future"): {
                 "state": {"calibration": "no_interval_reported", "calibration_evidence": "owed"}
             },
             ("graphless", "descriptive"): {
@@ -203,15 +230,15 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
         }
         with patch.object(generator, "load", return_value={"support": []}):
             snapshot = generator.unit_status_snapshot(
-                {"graphless": [], "capabilities": []}, indexed, constructions=[], direct=[],
+                {"graphless": [], "capabilities": []}, indexed, constructions=[],
             )
         self.assertEqual(snapshot["performance_evidence"], {
-            "direct:point": "current",
+            "capability:point": "current",
             "capability:interval": "current",
             "capability:decision": "flagged",
-            "direct:future": "owed",
+            "capability:future": "owed",
         })
-        self.assertEqual(snapshot["calibration"]["direct:point"], "no_interval_reported")
+        self.assertEqual(snapshot["calibration"]["capability:point"], "no_interval_reported")
         self.assertEqual(snapshot["calibration"]["capability:interval"], "measured_below_nominal")
         self.assertNotIn("capability:decision", snapshot["calibration"])
 
@@ -220,10 +247,10 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
         result = {"graphless": [], "capabilities": [owed]}
         with patch.object(generator, "load", return_value={"support": []}):
             snapshot = generator.unit_status_snapshot(
-                result, {}, constructions=[], direct=[], candidates={("capability", "method"): "supported"},
+                result, {}, constructions=[], candidates={("capability", "method"): "supported"},
             )
             foreign = generator.unit_status_snapshot(
-                result, {}, constructions=[], direct=[], candidates={("direct", "method"): "supported"},
+                result, {}, constructions=[], candidates={("graphless", "method"): "supported"},
             )
         self.assertEqual(snapshot["capabilities"], [{
             "id": "method", "status": "not_supported", "missing_evidence": owed.problems, "candidate": True,
@@ -276,7 +303,6 @@ class EvidenceOnlyMode(unittest.TestCase):
         self.assertEqual(summary["not_supported_owed"], 0)
         self.assertEqual(result["records_current_owed"], (0, 0))
         self.assertTrue(gate_support.headline(summary).startswith("Structurally eligible candidate units"))
-        self.assertEqual(summary["direct"], len(result["direct"]))
         self.assertEqual(summary["constructions"], sum(u.supported for u in result["constructions"]))
 
 

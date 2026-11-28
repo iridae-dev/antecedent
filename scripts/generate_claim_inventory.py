@@ -245,8 +245,7 @@ def render_inventory() -> str:
     lines.append("")
     lines.append(
         f"The table covers the {supported_total} supported matrix cells. "
-        "The headline also counts graphless rows, capabilities outside the matrix, "
-        "constructions, and direct producers."
+        "The headline also counts graphless rows, capabilities outside the matrix, and constructions."
     )
     lines.extend(detail)
     return "\n".join(lines)

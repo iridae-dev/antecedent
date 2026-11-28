@@ -55,8 +55,12 @@ def claim_sources() -> dict[tuple[str, str], dict]:
         rows[("graphless", eb.graphless_ident(row))] = row
     for record in read(eb.CAPABILITIES).get("record", []):
         rows[("capability", str(record["id"]))] = record
-    from direct_producers import claims as direct_claims
-    rows.update(direct_claims(ROOT))
+    from gate_support import raw_native_claims
+
+    for key, claim in raw_native_claims(ROOT).items():
+        if key in rows:
+            raise ValueError(f"Rust publication {key[1]} repeats a capability record")
+        rows[key] = claim
     return rows
 
 

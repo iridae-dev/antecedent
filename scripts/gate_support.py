@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One support rule for every supported unit, and the one support count.
 
-A supported unit is one scientific combination or one direct numerical producer:
+A supported unit is one scientific combination or one named Rust publication:
 
   matrix cell     parity/support_cells.toml        one [[cell]] per (query, graph class,
                                                     structure, inference, validation)
@@ -10,7 +10,6 @@ A supported unit is one scientific combination or one direct numerical producer:
                   outside the matrix               with no matrix axes (transport stages,
                                                     adaptive procedures, decisions, bridges)
   construction    compiler construction registry  one qualified construction on a matrix cell
-  direct          native producer declaration     one independently callable product
 
 A record whose scientific combination is already a matrix cell or graphless row names it with
 `matrix_units` (selectors over the five cell axes) or `graphless_units` (selectors over family,
@@ -544,7 +543,70 @@ def check_capability(record: dict, prov: Provenance, ledger: Ledger | None = Non
 
 
 # --------------------------------------------------------------------------- run
-UNIT_GROUPS = ("matrix", "graphless", "capabilities", "constructions", "direct")
+UNIT_GROUPS = ("matrix", "graphless", "capabilities", "constructions")
+RAW_NATIVE_SOURCE = "crates/antecedent/src/support/raw_native.rs"
+RAW_NATIVE_CHECK_OWED = "no independent Rust check executes this exact native publication"
+
+
+def raw_native_claims(root: Path = ROOT) -> dict[tuple[str, str], dict]:
+    """Derive raw native obligations from the Rust types that stamp production results."""
+    path = root / RAW_NATIVE_SOURCE
+    if not path.is_file():
+        return {}
+    code = test_evidence.mask_rust(path.read_text(encoding="utf-8")).code
+    _, _, body = code.partition("\nraw_products! {")
+    block, _, _ = body.partition("\n}")
+    declared = re.findall(
+        r'^\s*(\w+)\s*=>\s*"(raw_native\.[a-z][a-z_0-9]*)",\s*"([^"]+)";\s*$', block, re.M,
+    )
+    if (not declared or len({ident for _, ident, _ in declared}) != len(declared)
+            or len({variant for variant, _, _ in declared}) != len(declared)
+            or len([line for line in block.splitlines() if line.strip()]) != len(declared)):
+        raise ValueError(f"{RAW_NATIVE_SOURCE}: missing or duplicate raw Rust publication declarations")
+    return {
+        ("capability", ident): {
+            "id": ident,
+            "status": "not_supported",
+            "rust_publication": RAW_NATIVE_SOURCE,
+            "native_binding": ident.split(".", 1)[1],
+            "rust_variant": variant,
+            "rust_operation": operation,
+            "scientific_debt": RAW_NATIVE_CHECK_OWED,
+            "calibration_reason": "no_interval_reported",
+        }
+        for variant, ident, operation in declared
+    }
+
+
+def raw_native_publication_problems(root: Path = ROOT) -> list[str]:
+    """Every typed raw owner has one matching success boundary in its actual Rust binding."""
+    claims = raw_native_claims(root)
+    if not claims:
+        return []
+    returned: dict[str, list[str]] = {}
+    for path in (root / "python/src").rglob("*.rs"):
+        if "RawNativeProduct::" not in path.read_text(encoding="utf-8"):
+            continue
+        masked, items = test_evidence.rust_items(path)
+        for item in items:
+            if item.kind != "fn":
+                continue
+            body = masked.code[slice(*item.body)]
+            for variant in re.findall(
+                r'\.inspect\(\|_\|\s*\{\s*crate::direct_publication::publish\(\s*'
+                r'antecedent::support::RawNativeProduct::(\w+)', body,
+            ):
+                returned.setdefault(variant, []).append(item.name)
+    problems = []
+    for claim in claims.values():
+        variant = claim["rust_variant"]
+        expected = [claim["native_binding"]]
+        actual = returned.pop(variant, [])
+        if actual != expected:
+            problems.append(f"{claim['id']}: expected Rust success boundary {expected}, found {actual}")
+    for variant in sorted(returned):
+        problems.append(f"raw Rust publication {variant}: no typed owner declaration")
+    return problems
 
 
 def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
@@ -595,19 +657,21 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
             continue
         capabilities.append(check_capability(rec, prov, None))
     sources = evidence_residue.claim_sources()
+    capabilities.extend(
+        Unit(kind, ident, [row["scientific_debt"]])
+        for (kind, ident), row in sorted(sources.items()) if row.get("rust_publication")
+    )
     parent_problems = {unit.ident: unit.problems for unit in matrix}
     constructions = [
         Unit(kind, ident, [*parent_problems[ident.partition("#")[0]],
                           *([unit_index.CONSTRUCTION_CHECK_OWED] if check is None else [])])
         for (kind, ident), check in sorted(unit_index.construction_units(sources).items())
     ]
-    direct = [Unit(kind, ident) for kind, ident in sorted(sources) if kind == "direct"]
     result = {
         "matrix": matrix,
         "graphless": graphless,
         "capabilities": capabilities,
         "constructions": constructions,
-        "direct": direct,
         "closed_records": closed,
         "aliased": aliased,
         "engineering": engineering,
@@ -694,8 +758,8 @@ def headline(summary: dict) -> str:
     headline = (
         f"{population}: {summary['total']} (matrix cells {summary['matrix']}, "
         f"graphless rows {summary['graphless']}, capabilities outside the matrix "
-        f"{summary['capabilities']}, constructions {summary['constructions']}, "
-        f"direct producers {summary['direct']}); {excluded}: {summary['not_supported']}"
+        f"{summary['capabilities']}, constructions {summary['constructions']}); "
+        f"{excluded}: {summary['not_supported']}"
     )
     if candidates:
         return headline
@@ -861,15 +925,17 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
         if not ("UnitId" in raw or "begin_publication(" in raw):
             continue
         masked, items = test_evidence.rust_items(path)
+        local: dict[str, set[str]] = {}
         for constant, literal in re.findall(
             r'\bconst\s+([A-Z][A-Z0-9_]*)\s*:\s*(?:\w+::)*UnitId\s*=\s*'
             r'(?:\w+::)*UnitId::new\(\s*"([^"]+)"\s*,?\s*\)',
             masked.code,
         ):
             constants.setdefault(constant, set()).add(literal)
-        files.append((path, masked, items))
+            local.setdefault(constant, set()).add(literal)
+        files.append((path, masked, items, local))
     found = set()
-    for path, masked, items in files:
+    for path, masked, items, local in files:
         for item in items:
             if item.kind != "fn" or any(attr.startswith("#[test") for attr in item.attrs):
                 continue
@@ -888,7 +954,7 @@ def standalone_capability_publishers(root: Path, *, problems: list[str] | None =
                 if literal:
                     found.add(literal)
                 else:
-                    choices = constants.get(constant, set())
+                    choices = local.get(constant, constants.get(constant, set()))
                     if len(choices) == 1:
                         found.update(choices)
                         continue

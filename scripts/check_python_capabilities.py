@@ -446,7 +446,6 @@ def semantic_gaps(root: Path, manifest: dict, universe: list[dict]) -> list[str]
 def capability_universe() -> list[dict]:
     """Python choices and their earned support, with candidate IDs for manifest validation."""
     import gate_support
-    from direct_producers import claims
 
     result = gate_support.evaluate()
     records = {r["id"]: r for r in gate_support._load(gate_support.RECORDS).get("record") or []}
@@ -464,7 +463,10 @@ def capability_universe() -> list[dict]:
         family = unit.ident.split(":")[0]
         add(unit, f"design:{family}", names=[family])
     for unit in result["capabilities"]:
-        record = records[unit.ident]
+        record = records.get(unit.ident)
+        if record is None:
+            # Native-only raw products have no Python scientific capability claim.
+            continue
         cited: set[str] = set()
 
         def walk(value, cited=cited):
@@ -493,14 +495,6 @@ def capability_universe() -> list[dict]:
         merged["tests"] = sorted(set(merged["tests"]) | cited)
         merged["routes"] = sorted(set(merged["routes"]) | set(routes))
         merged["names"] = sorted(set(merged["names"]) | set(record.get("owned_exports") or []))
-    direct = claims(ROOT)
-    for unit in result["direct"]:
-        claim = direct[("direct", unit.ident)]
-        path, _, callable_name = claim["producer"].partition("::")
-        module = path.removeprefix("python/").removesuffix(".py").replace("/", ".")
-        test, name = claim.get("evidence_test"), claim.get("evidence_assertion")
-        add(unit, f"direct:{unit.ident}", routes=[f"{module}.{callable_name}"],
-            tests=[f"{test}::{name}"] if test and name else [])
     from check_python_surface import PythonIndex
 
     index = PythonIndex(ROOT)

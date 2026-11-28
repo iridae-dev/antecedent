@@ -307,7 +307,6 @@ The gate names missing or flagged evidence and the embedded support data marks t
   `parity/capability_records.toml` (transport stages, adaptive procedures,
   decisions, bridges, {units["capabilities"]} supported),
 - a **construction** explicitly qualified for a matrix cell ({units["constructions"]} supported),
-- a **direct producer** with an executable product declaration ({units["direct"]} supported).
 
 Capability records that name matrix cells or graphless rows count through those units.
 
@@ -422,9 +421,9 @@ that class came from that discovery strategy.
         )
         print(headline)
         return 0
-    public_attesting_ids = sorted({rid for unit in indexed.values()
-                                   for rid in unit["calibration_current"]})
-    write_snapshot(COVERAGE_SNAPSHOT, coverage_snapshot(public_attesting_ids))
+    coverage_owners = publication_coverage(indexed)
+    public_attesting_ids = sorted({rid for records in coverage_owners.values() for rid in records})
+    write_snapshot(COVERAGE_SNAPSHOT, coverage_snapshot(public_attesting_ids, coverage_owners))
     write_text(REASON_CODES_OUT, render_reason_codes())
     write_release_notes_block(
         supported_cells,
@@ -715,7 +714,16 @@ def _interval_method_reasons(records: list[dict]) -> list[dict]:
     return reasons
 
 
-def coverage_snapshot(attesting_ids: list[str] | None = None) -> dict:
+def publication_coverage(indexed: dict) -> dict:
+    """Current coverage independently attributed to each exact publisher."""
+    return {
+        f"{kind}:{ident}": unit["calibration_current"]
+        for (kind, ident), unit in sorted(indexed.items())
+        if unit["calibration_current"]
+    }
+
+
+def coverage_snapshot(attesting_ids: list[str] | None = None, owners: dict | None = None) -> dict:
     """In-crate snapshot consumed by `coverage_records_data`.
 
     `parity/coverage_records.toml` stays the registry. Floats are decimal
@@ -735,6 +743,7 @@ def coverage_snapshot(attesting_ids: list[str] | None = None) -> dict:
         "records": [_coverage_record(row) for row in records],
         "functional_identity_aliases": [{key: row[key] for key in alias_keys} for row in aliases],
         "attesting_record_ids": attesting_record_ids() if attesting_ids is None else attesting_ids,
+        "publication_owners": owners or {},
         "interval_method_reasons": _interval_method_reasons(records),
     }
 
@@ -836,8 +845,7 @@ def support_snapshot(
 
 
 def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
-                         constructions: list[dict] | None = None,
-                         direct: list[dict] | None = None, *, candidates: dict | None = None) -> dict:
+                         constructions: list[dict] | None = None, *, candidates: dict | None = None) -> dict:
     """Derived status of the graphless rows and the capabilities outside the matrix.
 
     The candidate bit identifies structurally executable units. Earned status and
@@ -868,23 +876,13 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
         for (kind, ident), unit in sorted(indexed.items())
         if (state := unit["state"].get("calibration_evidence")) in {"current", "flagged", "owed"}
     }
-    if direct is None:
-        direct = [
-            {
-                "id": ident,
-                "status": status,
-                "missing_evidence": [] if status == "supported" else unit["scientific_owed"] or [ident],
-            }
-            for (kind, ident), unit in sorted(indexed.items()) if kind == "direct"
-            for status in [unit["state"]["support"]]
-        ]
     constructions = (unit_index.construction_support_states(result, indexed)
                      if constructions is None else constructions)
     candidate_states = candidates or {}
     for record, unit in zip(graphless, result["graphless"], strict=True):
         record["candidate"] = candidate_states.get(("graphless", unit.ident)) == "supported"
     for kind, records in (
-        ("capability", capabilities), ("construction", constructions), ("direct", direct),
+        ("capability", capabilities), ("construction", constructions),
     ):
         for record in records:
             record["candidate"] = candidate_states.get((kind, record["id"])) == "supported"
@@ -892,7 +890,6 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
         "graphless": graphless,
         "capabilities": capabilities,
         "constructions": constructions,
-        "direct": direct,
         "calibration": calibration,
         "performance_evidence": performance_evidence,
     }
@@ -900,18 +897,14 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
 
 def write_attribution_snapshots(directory: Path) -> None:
     """Build trace-only routing inputs from structural claims and declared recipes."""
-    import evidence_residue
     import unit_index
 
     directory.mkdir(parents=True, exist_ok=True)
     result = unit_index.candidate_result()
     candidates = unit_index.structural_states(result)
     statuses = {unit.ident: gate_support.derived_status(unit) for unit in result["matrix"]}
-    sources = evidence_residue.claim_sources()
     constructions = [{"id": unit.ident, **gate_support.derived_status(unit)}
                      for unit in result["constructions"]]
-    direct = [{"id": ident, "status": "supported", "missing_evidence": []}
-              for kind, ident in sorted(sources) if kind == "direct"]
     matrix = support_snapshot(
         load("parity/support_n_a.toml").get("n_a") or [],
         load("parity/support_refusal_reasons.toml").get("closed") or [],
@@ -919,7 +912,7 @@ def write_attribution_snapshots(directory: Path) -> None:
         statuses, candidates=candidates,
     )
     unit_status = unit_status_snapshot(
-        result, {}, constructions=constructions, direct=direct, candidates=candidates,
+        result, {}, constructions=constructions, candidates=candidates,
     )
     for name, snapshot in (("support_matrix.json", matrix), ("unit_support_status.json", unit_status)):
         path = directory / name

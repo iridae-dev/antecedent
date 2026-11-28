@@ -258,11 +258,13 @@ def publishes_product(kind: str, row: dict | None) -> bool:
         return True
     if row is None:
         return False
-    if kind in ("matrix", "graphless", "direct"):
+    if kind in ("matrix", "graphless"):
         return True
     from gate_support import capability_product, compiled_capability_publishers
 
-    return kind == "capability" and capability_product(row, compiled_capability_publishers())
+    return kind == "capability" and (
+        bool(row.get("rust_publication")) or capability_product(row, compiled_capability_publishers())
+    )
 
 
 def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> list[str]:
@@ -295,10 +297,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     required = dict(cited_passes()) if support else {}
     if support:
         for key, row in sources.items():
-            if key[0] == "direct":
-                test, name = row.get("evidence_test"), row.get("evidence_assertion")
-                found = selector(test, name) if test and name else None
-                required[key] = {found or key[1]}
+            if row.get("scientific_debt"):
+                required[key] = {f"{key[1]}: {row['scientific_debt']}"}
         for key, check in constructions.items():
             if check is None:
                 required[key] = {f"{key[1]}: {CONSTRUCTION_CHECK_OWED}"}
@@ -390,7 +390,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         executed = executed_science.get(key, set()) & current
         evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current, executed)
         parent = ("matrix", ident.partition("#")[0]) if kind == "construction" else key
-        candidate = states.get(key, "supported" if kind == "direct" else "not_supported")
+        candidate = states.get(key, "not_supported")
         support_status = candidate if support and evidence == "current" else "not_supported"
         if kind == "construction" and support_status == "supported":
             parent_recorded = units[parent]["scientific"]

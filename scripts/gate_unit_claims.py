@@ -94,7 +94,7 @@ def _check(row: dict) -> bool:
 
 
 def unit_claim_problems(root: Path = ROOT) -> list[str]:
-    problems: list[str] = []
+    problems = gate_support.raw_native_publication_problems(root)
     cells = load_toml(root / "parity/support_cells.toml").get("cell", [])
     graphless = load_toml(root / "parity/support_graphless.toml").get("support", [])
     records = {
