@@ -126,10 +126,39 @@ fn point_oracle_replays_and_changed_parent_invalidates_terminal() {
         let facts = &bundle_replay.node(role).unwrap().facts;
         assert_eq!(facts.get("schedule_child_program"), Some(&antecedent_core::to_hex(&program)));
     }
+    #[cfg(feature = "evidence-trace")]
+    let publication_count = || {
+        let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
+        let thread = std::thread::current();
+        let name = thread.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let fields: Vec<_> = line.split('\t').take(4).collect();
+                    fields
+                        == [
+                            "route",
+                            "integrated_schedule_decision",
+                            name,
+                            "IntegratedScheduleDecision",
+                        ]
+                })
+                .count(),
+        )
+    };
+    #[cfg(feature = "evidence-trace")]
+    let before_replay = publication_count();
     assert_eq!(
         consume_schedule_decision_bundle(&bytes, built.bundle.identity()).unwrap(),
         built.decision
     );
+    #[cfg(feature = "evidence-trace")]
+    if let Some(before) = before_replay {
+        assert!(before > 0, "the fresh schedule was published");
+        assert_eq!(publication_count(), Some(before), "archived verification publishes nothing");
+    }
 
     let changed =
         compile_schedule_decision_bundle(source.clone(), vec![false; 1024], problem.clone(), &ctx)

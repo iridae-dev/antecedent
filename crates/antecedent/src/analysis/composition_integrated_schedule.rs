@@ -273,11 +273,11 @@ pub fn consume_schedule_decision_bundle_with_context(
         return Err(ScheduleBundleError::ChangedProgram);
     }
     let scoped = ctx.enter_lowered_dispatch(compiled.lowered.identity());
-    let publication = gate_program(&scoped, &compiled)
+    let _admitted = gate_program(&scoped, &compiled)
         .map_err(|error| ScheduleBundleError::Unsupported(error.message().to_owned()))?;
     drop(compiled);
     drop(recompile_memory);
-    publication.finish(consume_program_schedule_bundle(bytes, expected_identity, identity, &scoped))
+    consume_program_schedule_bundle(bytes, expected_identity, identity, &scoped)
 }
 
 /// Independently consume a portable decision under the default execution context.

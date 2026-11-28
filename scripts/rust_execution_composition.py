@@ -262,8 +262,9 @@ def classify_composition(root, fn, definition, original: str) -> dict | None:
             reading = "forwarded", "Returns the integrated schedule publisher's complete result"
         elif (fn.name == "consume_schedule_decision_bundle_with_context"
               and "ifidentity!=inputs.program_identity{returnErr(" in body
-              and _tail(body, "publication.finish") ==
-              "publication.finish(consume_program_schedule_bundle(bytes,expected_identity,identity,&scoped))"):
+              and "let_admitted=gate_program(&scoped,&compiled)" in body
+              and _tail(body, "consume_program_schedule_bundle")
+              == "consume_program_schedule_bundle(bytes,expected_identity,identity,&scoped)"):
             reading = "consumer", "Checks the recompiled program identity and consumes the sealed schedule"
     elif source == "flagship_mixed.rs" and fn.name == "replay_decision":
         if ("letconsumed=consume_joint_law_propagation_artifact(payload,expected,ctx)?;" in body
