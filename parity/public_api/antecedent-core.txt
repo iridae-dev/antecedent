@@ -28,6 +28,7 @@
 #[doc(hidden)] pub struct antecedent_core::execution_attempt::ObservedAdmission
 #[doc(hidden)] pub struct antecedent_core::execution_attempt::OperationGuard
 #[doc(hidden)] pub struct antecedent_core::numerical_admission::NumericalAdmissionToken
+#[doc(hidden)] pub variant antecedent_core::CallbackOutput::ReleasedLevels(alloc::sync::Arc<[f64]>)
 #[non_exhaustive] pub enum antecedent_core::ActionFault
 #[non_exhaustive] pub enum antecedent_core::AllocationMethod
 #[non_exhaustive] pub enum antecedent_core::ArithOp
@@ -8736,6 +8737,7 @@ pub const antecedent_core::reason_details::evidence_ledger::SHARED_OBSERVATIONS:
 pub const antecedent_core::reason_details::evidence_ledger::SOURCE_SUPERSEDED: &str
 pub const antecedent_core::reason_details::evidence_ledger::SOURCE_WITHDRAWN: &str
 pub const antecedent_core::reason_details::evidence_ledger::SUPERSEDE_KIND_MISMATCH: &str
+pub const antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED: &str
 pub const antecedent_core::reason_details::evidence_ledger::SYNTHESIS_MISMATCH: &str
 pub const antecedent_core::reason_details::evidence_ledger::TRANSPORTED_AS_NATIVE: &str
 pub const antecedent_core::reason_details::evidence_ledger::TRANSPORT_IDENTITY_MISSING: &str
@@ -12019,6 +12021,7 @@ pub fn <antecedent_core::CallbackFailure>::fn id(&self) -> core::option::Option<
 pub fn <antecedent_core::CallbackFailure>::fn in_chain<'a>(error: &'a dyn core::error::Error + 'static) -> core::option::Option<&'a Self>
 pub fn <antecedent_core::CallbackFailure>::fn new(id: core::option::Option<u64>, description: impl core::convert::Into<alloc::string::String>, code: core::option::Option<alloc::string::String>) -> Self
 pub fn <antecedent_core::CallbackOutput>::fn is_well_formed(&self) -> bool
+pub fn <antecedent_core::CallbackOutput>::fn level_values(&self) -> core::option::Option<&[f64]>
 pub fn <antecedent_core::CallbackOutput>::fn levels(levels: impl core::iter::traits::collect::IntoIterator<Item = f64>) -> Self
 pub fn <antecedent_core::CallbackOutput>::fn validate(&self, output: &[f64]) -> core::result::Result<(), antecedent_core::CallbackError>
 pub fn <antecedent_core::CallbackRefusal>::fn coded_message(&self) -> alloc::string::String

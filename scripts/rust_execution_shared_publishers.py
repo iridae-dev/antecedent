@@ -1,0 +1,341 @@
+"""Verify shared publication, preparation and replay boundaries of Rust families."""
+
+from __future__ import annotations
+
+from hashlib import sha256
+import re
+
+from _rust_source import lex
+from detail_constants import resolve_rust
+from test_evidence import rust_items
+
+_ANALYSIS = "crates/antecedent/src/analysis/"
+_LEDGER = _ANALYSIS + "evidence_ledger.rs"
+_ADAPTIVE = _ANALYSIS + "adaptive_inference.rs"
+_REPORT = _ANALYSIS + "adaptive_procedure_report.rs"
+_DECLARATION = _ANALYSIS + "adaptive_procedure_declaration.rs"
+_PARTICIPANT = _ANALYSIS + "adaptive_participant_procedure.rs"
+_PARTICIPANT_MODEL = "crates/antecedent-stats/src/adaptive_inference/participant_procedure.rs"
+_GATE = _ANALYSIS + "program_handle.rs"
+
+
+def _digest(contents: str) -> str:
+    return sha256(contents.strip().encode()).hexdigest()
+
+
+def _item_contents(root, source: str, owner: str | None, name: str) -> str:
+    """Read the unique relevant helper, retaining literal contents."""
+    from rust_execution_audit import _top_level_semicolons
+
+    masked, items = rust_items(root / source)
+    syntax = masked.skeleton
+    matches = []
+    for item in items:
+        if item.kind != "fn" or item.name != name or any(
+            attr.startswith("#[test") for attr in item.attrs
+        ):
+            continue
+        if not owner:
+            if _top_level_semicolons(syntax[:item.start]) is None:
+                continue
+        else:
+            blocks = [
+                block for block in re.finditer(r"\bimpl\s+([^{}]+)\{", syntax[:item.start])
+                if "".join(block[1].split()) == owner
+                and _top_level_semicolons(syntax[:block.start()]) is not None
+                and _top_level_semicolons(syntax[block.end():item.start]) is not None
+            ]
+            if len(blocks) != 1:
+                continue
+        start, end = item.body
+        matches.append(masked.code[start + 1:end - 1])
+    return matches[0] if len(matches) == 1 else ""
+
+
+def _entry_contents(definition, root) -> str:
+    original = lex(resolve_rust(definition.text(root)))
+    start = original.kept_skeleton.find("{")
+    end = original.kept_skeleton.rfind("}")
+    return original.kept[start + 1:end] if 0 <= start < end else ""
+
+
+def _has_binding(root, source, binding):
+    source_text = lex((root / source).read_text(encoding="utf-8"))
+    tokens = binding.split()
+    expression = r"(?m)^[ \t]*(?P<start>" + re.escape(tokens[0]) + r")"
+    expression += r"\s+".join(["", *map(re.escape, tokens[1:])])
+    match = re.search(expression, source_text.kept)
+    return match is not None and source_text.kept_skeleton.startswith(tokens[0], match.start("start"))
+
+
+def classify_shared_publisher(root, fn, definition, body):
+    """Resolve exact compiler spans through one reviewed family boundary."""
+    entry = _ENTRIES.get((definition.source, fn.impl_owner, fn.name))
+    if entry is None or not body:
+        return None
+    fingerprint, helpers, bindings, disposition, witness = entry
+    try:
+        if _digest(_entry_contents(definition, root)) != fingerprint:
+            return None
+        if not all(
+            _digest(_item_contents(root, source, owner, method)) == expected
+            for source, owner, method, expected in helpers
+        ):
+            return None
+        if not all(_has_binding(root, source, binding) for source, binding in bindings):
+            return None
+    except (OSError, ValueError):
+        return None
+    return dict(source=definition.source, disposition=disposition, witness=witness)
+
+
+# Fingerprints bind the exact source whose successful output was reviewed.
+_UNIT_BEGIN = ('crates/antecedent/src/support/unit.rs', None, 'begin_publication',
+    'ffbd212dbb707e6d28194ef3e79d7574fe0da3998e53a66646eb7b25b7ecb384')
+_UNIT_FINISH = ('crates/antecedent/src/support/unit.rs', 'UnitPublication', 'finish',
+    '3db7cc895e11e14cc75bebb51143c285d2e2b311786611a4d4cb38f8589346f8')
+_LEDGER_COMMIT = (_LEDGER, 'EvidenceLedgerSession', 'combine_numeric',
+    '02790799dde20889203ba3f7ad151f2b44ed4ce227a12436471622f0c0ac4f23')
+_ADAPTIVE_REFUSAL = (_ADAPTIVE, None, 'result_support_refusal',
+    '0fc1887a62b96c33be76ef02e398f05f67d7a19257393a8188e311b7c4f1b422')
+_ADAPTIVE_DERIVATION = (_REPORT, 'AdaptiveProcedure', 'derive_report',
+    'ed52fa40545f02332bab434c52cf0d240d546bc43c73c103fcf4c1fd647789ed')
+_READ_PARTICIPANT_HISTORY = (_PARTICIPANT_MODEL, 'ParticipantSpec', 'read_history',
+    '3c8949611c43b78e9ccaf26c648c7ccea73ca41933d3bf1a0b5cbb85b9f0bfe8')
+_REPLAY_PARTICIPANT_HISTORY = (_PARTICIPANT, 'ParticipantProcedure', 'read_history',
+    '2d91f6d15a39c9e3bcd4ac3d6c5a8d038ca219bec12c885e9c506ab8a74876cc')
+_SEAL_ADAPTIVE_PROCEDURE = (_DECLARATION, 'AdaptiveProcedure', 'sealed',
+    '1c8586b325bfebe16135d3490fa0e6cc810c1f6deb231be3edff9c4132b0db8b')
+_CHECK_ADAPTIVE_CONTRACT = (_DECLARATION, 'AdaptiveProcedure', 'contract_agreement',
+    '121ae885eba47a764628eef257c0017b9912e2c1ecd5431a2c5cb955ce26f5cb')
+_ADAPTIVE_STOPPING_RULE = (_DECLARATION, 'AdaptiveProcedure', 'stopping_from_contract',
+    '06f61eb6964669fb29c337908974e4c3e878993529f84907736f924afafe6dce')
+_PREPARE_ADAPTIVE_CONTRACT = (_DECLARATION, 'AdaptiveProcedure', 'from_contract',
+    '6294e4f9cc9bda5ebbf20e8ea5d5b84f291ec85fe1dc41331d34bb5b3a578e06')
+_PROGRAM_GATE = (_GATE, None, 'gate_program',
+    'eb337084ef2c1d066c30c7e218779ed8621dea60e6ada3f56fb3fa5f3950a0f1')
+_NAMED_PROGRAM_GATE = (_GATE, None, 'gate_named_program',
+    '6e6acf1e3d1588ad85ae79c292eb68e450605b7c2d223571acda377bf1c178f8')
+_PROGRAM_DECISION_GATE = (_GATE, None, 'gate_with_decision',
+    '962b63fe39add7d342e96a5d647e1ebf9e757ac68e05fda04e0246300de69099')
+_PROGRAM_FINISH = (_GATE, 'ProgramPublication', 'finish',
+    '877445ed0ff46e5703946cefcb43e45da822ae017e35784431e394046eaa9198')
+_DISCOVERY_CHECK_PROGRAM = ('crates/antecedent/src/analysis/discovery_validation.rs', 'CompiledProgramHandleforCheckProgram', 'program',
+    '541919353cf8ae0918cbd038fabdf3ac162a08e666a498a9118dcac64aff1f35')
+_LOWER_DISCOVERY_CHECK = ('crates/antecedent/src/analysis/lowering/discovery_validation.rs', None, 'lower',
+    '7b28a58943a599237a389a796826d525f39fbebeb6ec3fb11ddcad9c1808d441')
+_FALSIFICATION_PROGRAM = ('crates/antecedent/src/analysis/graph_falsification.rs', 'CompiledProgramHandleforFalsificationProgram', 'program',
+    '541919353cf8ae0918cbd038fabdf3ac162a08e666a498a9118dcac64aff1f35')
+_LOWER_FALSIFICATION = ('crates/antecedent/src/analysis/lowering/graph_falsification.rs', None, 'lower',
+    '68a006aa99b522a05d0e3a466a1f25267e22a2c518c5266812a5c509ad34a577')
+_OPERATION_PROGRAM = ('crates/antecedent/src/analysis/model_operation.rs', 'CompiledProgramHandleforOperationProgram', 'program',
+    '541919353cf8ae0918cbd038fabdf3ac162a08e666a498a9118dcac64aff1f35')
+_LOWER_OPERATION = ('crates/antecedent/src/analysis/lowering/model_operation.rs', None, 'lower',
+    '210a4df2a838a79ea8c9e80c8a28e518c98d66b1034bbaa16594f0b6358dd6e5')
+_LATENT_PROGRAM = ('crates/antecedent/src/analysis/latent_soft_intervention.rs', 'CompiledProgramHandleforPreparedLatentSoftIntervention', 'program',
+    '27132f3771b05ab55a9cd77f773ab78c2480ad138105bf4c8b5d4869a9fdef7e')
+_FIT_LATENT_LAW = ('crates/antecedent/src/analysis/latent_soft_intervention.rs', 'PreparedLatentSoftIntervention', 'fit_law',
+    '7cc0e1eaf59565d5c278d64cd61435d9d259f11fe51579cbda4d629ee1bba293')
+
+
+_LEDGER_PUBLICATION = (_UNIT_BEGIN, _UNIT_FINISH, _LEDGER_COMMIT)
+_ADAPTIVE_PUBLICATION = (_UNIT_BEGIN, _UNIT_FINISH, _ADAPTIVE_REFUSAL)
+_COMPILED_PUBLICATION = (_PROGRAM_GATE, _NAMED_PROGRAM_GATE, _PROGRAM_DECISION_GATE, _PROGRAM_FINISH)
+
+_UNIT_IMPORT = "use crate::support::unit::{SupportKey, UnitId, begin_publication};"
+_LEDGER_BINDINGS = ((_LEDGER, _UNIT_IMPORT),)
+_REPORT_BINDINGS = ((_REPORT, _UNIT_IMPORT),)
+_PARTICIPANT_BINDINGS = (
+    (_PARTICIPANT, _UNIT_IMPORT),
+    (_PARTICIPANT, 'const PARTICIPANT_FAMILY: UnitId = UnitId::new("adaptive_inference.participant_family");'),
+)
+
+
+_CPDAG_PREPARE = ('crates/antecedent-io/src/cpdag_completion_artifact.rs', 'CpdagScenarioPremises', 'prepare',
+    'a31427e0928ed4db6e0b23f73cba3a5d4e3a212c7c748ebfd6b475fd1a1a4b26')
+_CPDAG_EVALUATE = ('crates/antecedent-estimate/src/cpdag_scenarios.rs', 'PreparedCpdagScenarios', 'evaluate',
+    '8355670eccc218f9a7c95c94f95d8ce1ef8055548ad1a5f67206de327a68faf4')
+_CPDAG_CONSUME = ('crates/antecedent-io/src/cpdag_completion_artifact.rs', 'CpdagCompletionArtifactWire', 'consume_with_limits',
+    '8ed417c9c236d82893ea4c27137e2354129e7c6a088fd506df7cd80c952535ef')
+_COVARIANCE_COMPUTE = ('crates/antecedent-io/src/scenario_covariance_artifact.rs', 'CovarianceSpec', 'compute',
+    '1cd3824284d10a9f9b04a24336367e601d5ea496b44fc28c80334faf4f5e0348')
+_COVARIANCE_WITH_LIMITS = ('crates/antecedent-io/src/scenario_covariance_artifact.rs', 'CovarianceSpec', 'compute_within',
+    '246dd58dee5f868ab6fb625ec789dae3822a8442e1eab79edd6df0f929b51e49')
+_COVARIANCE_CONSUME = ('crates/antecedent-io/src/scenario_covariance_artifact.rs', 'ScenarioCovarianceArtifactWire', 'consume_with_limits',
+    '5a37a6d2bf45fd1ab4a8e4dede9cd716872491209cdc40009412d02d2ef418dc')
+_CPDAG_REFUSAL = ('crates/antecedent/src/analysis/cpdag_scenarios.rs', None, 'publication_refusal',
+    'b89bce049dbac57824da430d305bc8c9a81e9d816ba80af8e4751be227a4955f')
+
+_CPDAG = 'crates/antecedent/src/analysis/cpdag_scenarios.rs'
+_CPDAG_BINDINGS = ((_CPDAG, _UNIT_IMPORT),)
+
+_ENTRIES = {
+    (_LEDGER, 'antecedent::EvidenceLedgerSession', 'pool_summaries'): (
+        '1c0c35b424627c7210c464bf32280409fae5679769fa0ed0e58333c5d4d1c2c2',
+        _LEDGER_PUBLICATION,
+        _LEDGER_BINDINGS,
+        'computed',
+        'Admits the exact synthesis, validates lineage, and publishes only after committing the checked result',
+    ),
+    (_LEDGER, 'antecedent::EvidenceLedgerSession', 'random_effects'): (
+        'ef720693dd0f656c8165a7380fd3cf7d662601509c7b9fd347577f7bd3fa5205',
+        _LEDGER_PUBLICATION,
+        _LEDGER_BINDINGS,
+        'computed',
+        'Admits the exact synthesis, validates lineage, and publishes only after committing the checked result',
+    ),
+    (_LEDGER, 'antecedent::EvidenceLedgerSession', 'hierarchical_borrowing'): (
+        '35a5b14c98a540ddb6f2ff906ef099e743e8c1fd6ca6a214d858978b4c6cf601',
+        _LEDGER_PUBLICATION,
+        _LEDGER_BINDINGS,
+        'computed',
+        'Admits the exact synthesis, validates lineage, and publishes only after committing the checked result',
+    ),
+    (_LEDGER, 'antecedent::EvidenceLedgerSession', 'dependence_range'): (
+        'e1d2dcc95da4682bb210a60c9e66f5032803701610675035bc78c50aa7c9638d',
+        _LEDGER_PUBLICATION,
+        _LEDGER_BINDINGS,
+        'computed',
+        'Admits the exact synthesis, validates lineage, and publishes only after committing the checked result',
+    ),
+    (_REPORT, 'antecedent::analysis::AdaptiveProcedure', 'law'): (
+        '16d904185a5144f37bbcf69ebee4330370d29f2e5fba9383b87986223cb3e19f',
+        _ADAPTIVE_PUBLICATION,
+        _REPORT_BINDINGS,
+        'computed',
+        "Admits the procedure's exact claim before evaluating its retained declaration and publishes only a completed derivation",
+    ),
+    (_REPORT, 'antecedent::analysis::AdaptiveProcedure', 'simulate'): (
+        'e4c1e82ab1771e92dc774292b5363c694ca7ea87ae5038610736743ef1fe64b6',
+        _ADAPTIVE_PUBLICATION,
+        _REPORT_BINDINGS,
+        'computed',
+        "Admits the procedure's exact claim before evaluating its retained declaration and publishes only a completed derivation",
+    ),
+    (_REPORT, 'antecedent::analysis::AdaptiveProcedure', 'report'): (
+        '1f59173691e0c313675c8c59a11cb9c33712548d05224b101b8bbe94bf377ee0',
+        (*_ADAPTIVE_PUBLICATION, _ADAPTIVE_DERIVATION),
+        _REPORT_BINDINGS,
+        'computed',
+        "Admits the procedure's exact claim before evaluating its retained declaration and publishes only a completed derivation",
+    ),
+    (_REPORT, 'antecedent::analysis::adaptive_procedure_report::RepeatedMeasuresProcedure', 'report'): (
+        '4083e0694a169c184a3b93cf5221d1cb9518a542cc82e8724551af0469254031',
+        _ADAPTIVE_PUBLICATION,
+        _REPORT_BINDINGS,
+        'computed',
+        'Checks the repeated-measures claim before computing or reporting on the declared experiment',
+    ),
+    (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'run'): (
+        '7024aa528dca70efd07d0f590b98f69222fc7d77e101eaa64f131070cde9f66d',
+        _ADAPTIVE_PUBLICATION,
+        _PARTICIPANT_BINDINGS,
+        'computed',
+        'Admits the participant family before simulating the retained procedure and only attests a complete result',
+    ),
+    (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'simulate'): (
+        '5e18a238a6dc6cef9fa110ed4da3ac143138dc17f3ae234de6a40f661646d5ca',
+        _ADAPTIVE_PUBLICATION,
+        _PARTICIPANT_BINDINGS,
+        'computed',
+        'Admits the participant family before simulating the retained procedure and only attests a complete result',
+    ),
+    (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'simulate_history'): (
+        '9e9c3174407e07f82919a8740ca325a2d812439985b9a5152862562f227901a2',
+        _ADAPTIVE_PUBLICATION,
+        _PARTICIPANT_BINDINGS,
+        'computed',
+        'Admits the participant family before simulating the retained procedure and only attests a complete result',
+    ),
+    (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'read_history'): (
+        '2d91f6d15a39c9e3bcd4ac3d6c5a8d038ca219bec12c885e9c506ab8a74876cc',
+        (_READ_PARTICIPANT_HISTORY,),
+        (),
+        'consumer',
+        'Replays the retained history against the declared stopping and assignment rules without issuing live support',
+    ),
+    (_PARTICIPANT, 'antecedent::analysis::ParticipantProcedure', 'retained_declaration'): (
+        '5e551fa089273a857777172bf8e8a1f9669c8fc4af29b286172e5883faac2782',
+        (_REPLAY_PARTICIPANT_HISTORY, _READ_PARTICIPANT_HISTORY),
+        (),
+        'prepared',
+        'Checks the retained history and builds a frozen declaration without issuing live support',
+    ),
+    (_DECLARATION, 'antecedent::analysis::AdaptiveProcedure', 'from_contract'): (
+        '6294e4f9cc9bda5ebbf20e8ea5d5b84f291ec85fe1dc41331d34bb5b3a578e06',
+        (_SEAL_ADAPTIVE_PROCEDURE, _CHECK_ADAPTIVE_CONTRACT, _ADAPTIVE_STOPPING_RULE),
+        (),
+        'prepared',
+        'Validates the retained design and supplemental premises and seals the preparation identity',
+    ),
+    (_ADAPTIVE, 'antecedent::AdaptiveInferenceSession', 'procedure'): (
+        '3c59d81ce541a306c89d07864a00804facb6acdfa66cc71d1004ad9a6a98caf3',
+        (_PREPARE_ADAPTIVE_CONTRACT, _SEAL_ADAPTIVE_PROCEDURE, _CHECK_ADAPTIVE_CONTRACT, _ADAPTIVE_STOPPING_RULE),
+        (),
+        'forwarded',
+        "Returns the checked declaration for the session's retained adaptive contract",
+    ),
+    ('crates/antecedent/src/analysis/discovery_validation.rs', 'antecedent::Study', 'validate_discovery'): (
+        '475b5b9a7cf53e71ed60c8849c90ae96268ba73d32f6bd4cef85ce051c30a00e',
+        (*_COMPILED_PUBLICATION, _DISCOVERY_CHECK_PROGRAM, _LOWER_DISCOVERY_CHECK),
+        (('crates/antecedent/src/analysis/discovery_validation.rs', 'use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};'),),
+        'computed',
+        'Lowers the exact new program, gates that same program, and returns its complete result',
+    ),
+    ('crates/antecedent/src/analysis/graph_falsification.rs', 'antecedent::PreparedStudy', 'falsify_graph'): (
+        '59767d57c29a3e23542642ac2f56229957adb247e0949cea91a8b4270a38871e',
+        (*_COMPILED_PUBLICATION, _FALSIFICATION_PROGRAM, _LOWER_FALSIFICATION),
+        (('crates/antecedent/src/analysis/graph_falsification.rs', 'use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};'),),
+        'computed',
+        'Lowers the exact new program, gates that same program, and returns its complete result',
+    ),
+    ('crates/antecedent/src/analysis/model_operation.rs', 'antecedent::PreparedStudy', 'model_operation'): (
+        '7fda645e6ebdad03fe3cb010e8f3ae466379cdad5af526c4f5224e73d5da5cc4',
+        (*_COMPILED_PUBLICATION, _OPERATION_PROGRAM, _LOWER_OPERATION),
+        (('crates/antecedent/src/analysis/model_operation.rs', 'use crate::analysis::program_handle::{CompiledProgramHandle, gate_program};'),),
+        'computed',
+        'Lowers the exact new program, gates that same program, and returns its complete result',
+    ),
+    ('crates/antecedent/src/analysis/latent_soft_intervention.rs', 'antecedent::analysis::latent_soft_intervention::PreparedLatentSoftIntervention', 'execute'): (
+        'd6212c5a0ddcc54cf0d9a5381b6736a4227a43a0e82c74c739ebd4ca887cbdbb',
+        (*_COMPILED_PUBLICATION, _LATENT_PROGRAM, _FIT_LATENT_LAW),
+        (('crates/antecedent/src/analysis/latent_soft_intervention.rs', 'use super::program_handle::{CompiledProgramHandle, gate_program};'),),
+        'computed',
+        'Gates the retained program in its own dispatch and publishes only the completed fitted law',
+    ),
+    (_CPDAG, 'antecedent::PreparedCpdagCompletionScenarios', 'estimate'): (
+        '952b0b4d318d96b98eaaf3a93efb9bba5e6e290e2fa6137d8715123519502b16',
+        (_UNIT_BEGIN, _CPDAG_REFUSAL, _CPDAG_EVALUATE),
+        _CPDAG_BINDINGS,
+        'computed',
+        'Admits the exact CPDAG scenario unit and issues no successful publication for an incomplete report',
+    ),
+    (_CPDAG, 'antecedent::StudyBuilder', 'cpdag_completion_scenarios'): (
+        '5a398dacfed03cb0ba3482c1d8b5618971df1f08278ca279f363545726ecdeaf',
+        (_CPDAG_PREPARE,),
+        (),
+        'prepared',
+        'Retains bounded completion premises and compiles their plans before evaluation',
+    ),
+    (_CPDAG, 'antecedent::StudyBuilder', 'scenario_shared_covariance'): (
+        'c2b628fd0059f4dd2e6cb1e4c998bccf8f27b77419d58e4fe6c273ea9cc6adf1',
+        (_UNIT_BEGIN, _UNIT_FINISH, _CPDAG_REFUSAL, _COVARIANCE_COMPUTE, _COVARIANCE_WITH_LIMITS),
+        _CPDAG_BINDINGS,
+        'computed',
+        'Admits the exact covariance unit before computing the bound shared-row construction',
+    ),
+    (_CPDAG, None, 'consume_cpdag_scenarios_artifact'): (
+        'd2df59b2e749afb6bbac0792b899f0b652a0c76025f52c2fa9b7d657930b6d71',
+        (_CPDAG_CONSUME, _CPDAG_PREPARE, _CPDAG_EVALUATE),
+        (),
+        'consumer',
+        'Checks the retained premise and data digests and independently replays the entire report',
+    ),
+    (_CPDAG, None, 'consume_scenario_covariance_artifact'): (
+        '863275185b2f3b7252a19914b3ae759c14a098e4fef6e9331edbd125acf138ca',
+        (_COVARIANCE_CONSUME, _COVARIANCE_WITH_LIMITS),
+        (),
+        'consumer',
+        'Checks the retained premise and data digests and independently replays the covariance',
+    ),
+}

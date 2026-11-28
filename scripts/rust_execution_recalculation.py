@@ -13,6 +13,70 @@ _ANALYSIS = "crates/antecedent/src/analysis/"
 # A complete checked body pins control flow, literal unit ids and wire checks.
 # A changed authority check, alternate success or extra execution owes review.
 _REVIEWED = {
+    ('recalc_adjusted.rs', 'AdjustedRequest', 'identities'): (
+        "3792e3d9e60b9a57f2b248d8aaec82037bedd39febeda40ad6bbe367f6ac4038", "prepared",
+        "Derives stage identities from the declared request and seed without executing the stages",
+    ),
+    ('recalc_adjusted.rs', 'AdjustedSession', 'plan'): (
+        "15f1084856f5591b41e8032277aa5f9f28f89b5c6b668c34296c9a5869ceb34b", "prepared",
+        "Plans against the retained stage identities without executing the plan",
+    ),
+    ('recalc_adjusted.rs', '', 'execute_adjusted_with_receipt'): (
+        "70fc4a6fc66ef869e748a3822f06497f3f8026eb9a4debb780aa7cc7efd8e5b3", "computed",
+        "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
+    ),
+    ('recalc_bayesian.rs', 'BayesianRequest', 'identities'): (
+        "206fbf9d436caaac65e3888e035988e9407d4346fc891de5eb9c63b32b626816", "prepared",
+        "Derives stage identities from the declared request and seed without executing the stages",
+    ),
+    ('recalc_bayesian.rs', 'BayesianSession', 'plan'): (
+        "cf6d4009bf8fbefe8d5f2f750d0ef06fe25aa47954d3ed0b4ddf6a0e723d87a4", "prepared",
+        "Plans against the retained stage identities without executing the plan",
+    ),
+    ('recalc_bayesian.rs', '', 'execute_bayesian_with_receipt'): (
+        "c1348823972e40f43fc0b3e39f9a2408437aaccb6a4a5ea3b56ec35199de5342", "computed",
+        "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
+    ),
+    ('recalc_cell.rs', 'CellRequest', 'identities'): (
+        "2f8423da2a4724c0a4554cc4238abe6f432ec59848a3617f7e14b978dd4e1271", "prepared",
+        "Derives stage identities from the declared request and seed without executing the stages",
+    ),
+    ('recalc_cell.rs', 'CellSession', 'plan'): (
+        "b1aabb507614d5c7f2064a544f334bb81c16ce80b461c6b35c08d363badcdeb1", "prepared",
+        "Plans against the retained stage identities without executing the plan",
+    ),
+    ('recalc_cell.rs', '', 'execute_cell_with_receipt'): (
+        "1262aa2696802957d17ebc3d3d70d82f30cf14eba17aaec49d1f09d7f30775f4", "computed",
+        "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
+    ),
+    ('recalc_design.rs', 'DesignRequest', 'identities'): (
+        "a54da0d3c9d5f28d8e4c264c1dac656a938b1cc315083518e8b985ab71ef3cb4", "prepared",
+        "Derives stage identities from the declared request and seed without executing the stages",
+    ),
+    ('recalc_design.rs', 'DesignSession', 'plan'): (
+        "3346af86c4db6530b03948436cc3b3e2efa4af97ecc0b3e49e3338b84de18afa", "prepared",
+        "Plans against the retained stage identities without executing the plan",
+    ),
+    ('recalc_design.rs', '', 'execute_design_with_receipt'): (
+        "74f3745486d66bf4cd34d26713d4a21b531668140d9b7f2cdf1291998fab0707", "computed",
+        "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
+    ),
+    ('recalc_receipt.rs', 'RecalcRequest', 'identities'): (
+        "aa8c6790b607ea6e2dd72ee500164fcaa7e2efec014d9b4565f3f18ac570541d", "prepared",
+        "Derives stage identities from the declared request and seed without executing the stages",
+    ),
+    ('recalc_receipt.rs', 'RecalcSession', 'plan'): (
+        "403715b7a9439b658c42f3f5cab668938cd8c2589a7fe6ec15a21cef75acd8c9", "prepared",
+        "Plans against the retained stage identities without executing the plan",
+    ),
+    ('recalc_receipt.rs', 'ReceiptRecorder', 'charged_to'): (
+        "5ecf1f24e2c6b1d9d43e2721eaae1f6f484a8dbc02f4911b96274f4af19d304f", "prepared",
+        "Creates an empty work recorder and charges use of the shared nuisance cache to the context",
+    ),
+    ('recalc_receipt.rs', '', 'execute_with_receipt'): (
+        "6f1e03b1ebf090c07155a7347f88219f493bcb06b4a4cc2bccaeb745e19f805b", "computed",
+        "Admits the exact recalculation and publishes only after verifying its execution receipt and updating the session",
+    ),
     ('propagation_chain.rs', 'ChainAuthority', 'apply'): (
         "c948c89a230aedac12bf73b128a153d9bd5153b8380eb278c51a604fe6b99d38", "forwarded",
         "Returns the retained chain or seals all new authority withdrawals together in one producing execution",
@@ -164,7 +228,44 @@ _TEMPORAL_MEASURED = (
 )
 _DR_PLAN = ("recalc_dr.rs", "DrSession", "plan_ids", "19c58f1dde7882b94d1e5ac88b0292a9bc5104ce477db84f0b0795aec8d53c02")
 
+_CORE_PLAN = (
+    ('crates/antecedent-core/src/recalc.rs', 'RecalcPlan', 'plan', '4705c1464679602e62d4611d385a3017a291d91dd37fe6257d09c866a840ee28'),
+    ('crates/antecedent-core/src/recalc.rs', 'RecalcPlan', 'plan_with_rule', '6b322095fd58ff06241e309ab6fb2cdf9666836432c47dadc4cf70b8a2648e3c'),
+)
+_NATIVE_PLANS = {
+    ('recalc_adjusted.rs', "plan"): (
+        *_CORE_PLAN,
+        ('recalc_adjusted.rs', 'AdjustedRequest', 'identities', '933d32d668a61ca6542cc50ee124a6083baa9b91feda6082a4134e698e644d82'),
+        ('recalc_adjusted.rs', 'AdjustedRequest', 'support', 'cb79b37ce385be438bdf5a3725b578952bb8175fd4b7cc8e7b49bc5ebc52bab3'),
+        ('recalc_adjusted.rs', 'AdjustedRequest', 'validate', 'e15c890a8f0555f0c98b0c5b812d1406fd278ffe45792d9245ff6af8eefee718'),
+    ),
+    ('recalc_adjusted.rs', 'execute_adjusted_with_receipt'): (_RECALC_GATE,),
+    ('recalc_bayesian.rs', "plan"): (
+        *_CORE_PLAN,
+        ('recalc_bayesian.rs', 'BayesianRequest', 'identities', '8299ff62d6ee782e963ef9cdf78a372f7334bf3cddd8055aba95fcda788f6f04'),
+        ('recalc_bayesian.rs', '', 'bayesian_plan', 'bb53680773ea044c0e3fc43c55b20f59a62046968415e99cf7b32ce8b1bc0b27'),
+        ('recalc_bayesian.rs', 'BayesianRequest', 'validate', '435ef033a35f09e7051782e17ab489e39c1a4a6d0fea78b63944c7a2536b596b'),
+    ),
+    ('recalc_bayesian.rs', 'execute_bayesian_with_receipt'): (_RECALC_GATE,),
+    ('recalc_cell.rs', "plan"): (
+        *_CORE_PLAN,
+        ('recalc_cell.rs', 'CellRequest', 'identities', '637cc7a772c57c7a90cf70193edb7d0fa7eaabb436f33414ccc73f39dce2cf02'),
+    ),
+    ('recalc_cell.rs', 'execute_cell_with_receipt'): (_RECALC_GATE,),
+    ('recalc_design.rs', "plan"): (
+        *_CORE_PLAN,
+        ('recalc_design.rs', 'DesignRequest', 'identities', 'f1f631f056459a52160e74264fa9405082821d39780035602c74410b429f368f'),
+    ),
+    ('recalc_design.rs', 'execute_design_with_receipt'): (_RECALC_GATE,),
+    ('recalc_receipt.rs', "plan"): (
+        *_CORE_PLAN,
+        ('recalc_receipt.rs', 'RecalcRequest', 'identities', 'da5d0c39c4a0e670245bbb4fb4b875397fad31f15b688a59e7e1770ce4d565f1'),
+    ),
+    ('recalc_receipt.rs', 'execute_with_receipt'): (_RECALC_GATE,),
+}
+
 _REQUIRES = {
+    **_NATIVE_PLANS,
     (_CHAIN, "apply"): (*_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
     (_CHAIN, "reweight"): (_CHAIN_CHANGE, *_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
     (_CHAIN, "withdraw"): (_CHAIN_CHANGE, *_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
@@ -192,7 +293,7 @@ _REQUIRES = {
 def _verifies_helper(root, source, owner, name, expected) -> bool:
     from rust_execution_joint_panel import _compact, _free_item, _typed_item
 
-    path = _ANALYSIS + source
+    path = source if source.startswith("crates/") else _ANALYSIS + source
     helper = _typed_item(root, path, name, owner) if owner else _free_item(root, path, name)
     return sha256(_compact(helper).encode()).hexdigest() == expected
 

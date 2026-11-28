@@ -335,6 +335,10 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_prepared_families import classify_prepared_families
     from rust_execution_recalculation import classify_recalculation
     from rust_execution_sampling import classify_sampling
+    from rust_execution_shared_declarations import classify_shared_declaration
+    from rust_execution_shared_preparations import classify_shared_preparations
+    from rust_execution_shared_publishers import classify_shared_publisher
+    from rust_execution_shared_readers import classify_shared_reader
     from rust_execution_smoothed_dose import classify_smoothed_dose
     from rust_execution_structure_route import classify_structure_route
     from rust_execution_temporal_transport import classify_temporal_transport
@@ -365,6 +369,14 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
         except (ValueError, OSError):
             continue
         if body is None:
+            continue
+        if shared := (
+            classify_shared_reader(root, fn, definition, body)
+            or classify_shared_preparations(root, fn, definition, body)
+            or classify_shared_publisher(root, fn, definition, body)
+            or classify_shared_declaration(root, fn, definition, body)
+        ):
+            found[key] = shared
             continue
         if panel := classify_joint_panel(root, fn, definition, body):
             found[key] = panel

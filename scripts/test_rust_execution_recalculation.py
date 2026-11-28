@@ -27,6 +27,22 @@ def classify(root: Path, source: str, name: str, *, owner=None, edit=lambda text
 
 
 class RecalculationExecutionTests(unittest.TestCase):
+    def test_shared_recalculation_plans_and_publication(self):
+        for source, owner, execute in (
+            ("recalc_adjusted.rs", "AdjustedSession", "execute_adjusted_with_receipt"),
+            ("recalc_cell.rs", "CellSession", "execute_cell_with_receipt"),
+            ("recalc_bayesian.rs", "BayesianSession", "execute_bayesian_with_receipt"),
+            ("recalc_design.rs", "DesignSession", "execute_design_with_receipt"),
+            ("recalc_receipt.rs", "RecalcSession", "execute_with_receipt"),
+        ):
+            with self.subTest(source=source):
+                self.assertEqual(classify(ROOT, source, "plan", owner=owner)["disposition"], "prepared")
+                self.assertEqual(classify(ROOT, source, execute)["disposition"], "computed")
+                self.assertIsNone(classify(
+                    ROOT, source, execute,
+                    edit=lambda body: body.replace("publication.finish", "drop(publication); Ok"),
+                ))
+
     def test_temporal_success_publishes_current_recomputation_and_replay_does_not(self):
         source = "recalc_temporal.rs"
         execute = "execute_temporal_with_receipt"

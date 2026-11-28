@@ -6,6 +6,8 @@ import unittest
 from unittest.mock import patch
 
 import rust_execution_discovered_trial as trial
+from rust_execution_audit import _method_body
+from rust_execution_sources import RustExecutionSources
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -13,7 +15,11 @@ ROOT = Path(__file__).resolve().parents[1]
 class DiscoveredTrialExecutionTests(unittest.TestCase):
     def classify(self, name, body=None):
         if body is None:
-            body = trial._free_item(ROOT, trial._SOURCE, name)
+            index = RustExecutionSources.from_checkout(ROOT)
+            definition, = index.resolve(
+                f"antecedent::analysis::discovered_transport_trial::{name}"
+            )
+            body = _method_body(definition.text(ROOT), name)
         definition = SimpleNamespace(source=trial._SOURCE)
         fn = SimpleNamespace(name=name, impl_owner=None)
         result = trial.classify_discovered_trial(ROOT, fn, definition, body)

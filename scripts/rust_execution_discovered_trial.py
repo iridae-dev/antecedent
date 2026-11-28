@@ -82,7 +82,7 @@ _SET_REPLAY = (
 )
 _ENTRIES = {
     "estimate_trial_compatible_discovered_transport": (
-        "e5fb05a485089b5b5bbf5b817cdd88b87e72cb8c5d5d58a93c82f601388d0b82",
+        "5b55050a5fe8ed371faa19ea6e3263a8e1e8a77da69ad45ed60a368942e020a2",
         (*_TRIAL, *_COMPUTE, *_LIVE), "computed",
         "Admits the refined trial estimate and reports an interval only when its answer includes it",
     ),
