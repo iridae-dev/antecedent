@@ -1563,6 +1563,9 @@ name = "cluster_sampling_assumption_union_calibration"
 name = "continuous_chain_transport_calibration"
 
 [[test]]
+name = "cyclic_action_world_reference"
+
+[[test]]
 name = "cyclic_posterior_predictive_calibration"
 
 [[test]]
