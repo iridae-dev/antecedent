@@ -885,7 +885,14 @@ def grouped_selection(rows: list[dict]) -> list[str]:
 
 
 def calibration_rows(root: Path) -> list[dict]:
-    return registered_calibration_acceptance(root) + registered_calibration_simulations(root)
+    from calibration_source_groups import source_groups
+
+    source_rows = [
+        {"crate": group["package"], "cargo_target": group["target"], "libtest_name": test}
+        for group in source_groups(root).values()
+        for test in group["tests"]
+    ]
+    return registered_calibration_acceptance(root) + registered_calibration_simulations(root) + source_rows
 
 
 def all_scientific_rows(root: Path) -> list[dict]:

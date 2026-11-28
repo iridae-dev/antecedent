@@ -62,7 +62,7 @@ HEADER = """# Recorded passes of the scientific assertions (see scripts/scientif
 # support only. It is never a calibration measurement or a coverage claim.
 #
 # test         exact selector: rust `crate::binary::module::name` (`lib` for the
-#              library target) or python node id relative to python/
+#              library target)
 # roles        evidence roles of the citing claims
 # passed       always true; failures are reported, never recorded
 # commit       HEAD when the pass was recorded

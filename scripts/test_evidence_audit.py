@@ -863,6 +863,27 @@ class Classification(unittest.TestCase):
         self.assertIn("--ignore-default-filter", (root / "scripts/run_evidence_rows.py").read_text(encoding="utf-8"))
         self.assertNotIn("rust-software-exclusion-filter", runner)
 
+    def test_source_declared_assay_is_excluded_from_engineering(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            suite = root / "crates/fixture/tests/source_assay.rs"
+            suite.parent.mkdir(parents=True)
+            suite.write_text(
+                '#[doc = "antecedent-calibration-group 1 once"]\n'
+                '#[test]\nfn registered_here() { assert_eq!(1, 1); }\n', encoding="utf-8",
+            )
+            suite.parents[1].joinpath("Cargo.toml").write_text(
+                '[package]\nname = "fixture"\nversion = "0.1.0"\n'
+                '[[test]]\nname = "source_assay"\n', encoding="utf-8",
+            )
+            parity = root / "parity"
+            parity.mkdir()
+            (parity / "test_registry.toml").write_text("test = []\n", encoding="utf-8")
+            self.assertEqual(
+                audit.grouped_selection(audit.calibration_rows(root)),
+                ["(package(=fixture) and binary(=source_assay) and test(=registered_here))"],
+            )
+
     def test_engineering_filter_excludes_exactly_the_scientific_and_calibration_tests(self):
         rows = [
             {"crate": "p", "cargo_target": "lib", "libtest_name": "m::a"},
