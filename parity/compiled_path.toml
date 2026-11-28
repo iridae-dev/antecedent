@@ -5350,3 +5350,57 @@ path = "antecedent_identify::TemporalMediationIdentifier::identify_with_horizon"
 source = "crates/antecedent-identify/src/temporal_mediation.rs"
 disposition = "forwarded"
 witness = "self.identify_horizon(template, mediation, horizon_steps)"
+
+[[rust_result]]
+path = "antecedent::analysis::compiled_dose_grid_bias_aware::CompiledDoseGridBiasAware::execute"
+source = "crates/antecedent/src/analysis/compiled_dose_grid_bias_aware.rs"
+disposition = "computed"
+witness = "publication.finish(Ok(DoseGridBiasAwareRun"
+
+[[rust_result]]
+path = "antecedent::Study::seal_dose_grid_bias_aware"
+source = "crates/antecedent/src/analysis/compiled_dose_grid_bias_aware.rs"
+disposition = "forwarded"
+witness = "let run = compiled.evaluate(&band_ctx)?"
+
+[[rust_result]]
+path = "antecedent::Study::identify_only"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "forwarded"
+witness = "self.identify_only_within(&ExecutionContext::production_default(0))"
+
+[[rust_result]]
+path = "antecedent::Study::identify_only_within"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "forwarded"
+witness = "crate::Identification::Point { result, .. } => Ok(result)"
+
+[[rust_result]]
+path = "antecedent::Study::identify_structure"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "forwarded"
+witness = "self.identify_structure_within(&ExecutionContext::production_default(0))"
+
+[[rust_result]]
+path = "antecedent::Study::identify_structure_within"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "forwarded"
+witness = "crate::identify_api::identify_study_within(&self.graph, &self.query, self.declared.identifier, self.structure_source, ctx,"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::identify_structure"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "forwarded"
+witness = "self.finish(true)?.identify_structure()"
+
+[[rust_result]]
+path = "antecedent::StudyBuilder::identify_structure_within"
+source = "crates/antecedent/src/analysis/builder.rs"
+disposition = "forwarded"
+witness = "self.finish(true)?.identify_structure_within(ctx)"
+
+[[rust_result]]
+path = "antecedent::strategy_table::select_claim"
+source = "crates/antecedent/src/strategy_table/ids.rs"
+disposition = "computed"
+witness = "claim.restrict_claim(&restriction); } Ok((claim, estimand))"
