@@ -238,6 +238,57 @@ fn fixed_decay_fit_recovers_independent_cluster_fixture() {
 mod common_truth;
 
 #[test]
+fn recursive_count_candidate_matches_forecast_rank_slots() {
+    use antecedent_core::execution::{RngFactory, StreamDomain};
+
+    let seed = 77_432;
+    let ctx = ExecutionContext::for_tests(seed);
+    let (training, _) = common_truth::branching_history(seed, 256.0, 258.0);
+    let plan = Study::prepare_event_forecast(
+        EventForecastRequest {
+            history: training,
+            forecast: EventWindow { start: 256.0, end: 258.0 },
+            source: EventSource::Fitted {
+                fit: HawkesFitSpec { decay: vec![1.0], column_cap: 0.90, iterations: 1400 },
+                refits: 8,
+            },
+            paths: 128,
+            max_events: 2048,
+            seed,
+        },
+        None,
+        &ctx,
+    )
+    .unwrap();
+    let law = plan.execute(&ctx).unwrap();
+    let counts: Vec<_> = law.paths().iter().map(Vec::len).collect();
+    // Enumerate all tie positions for a new count, subdividing each rank into
+    // twentieths so the 5% and 95% edges are integer boundaries.
+    let ranks = counts.len() + 1;
+    let central = ranks..19 * ranks;
+    let draw = RngFactory::from_seed(seed)
+        .stream_for(StreamDomain::external(0x4556_4e54_434e_5449), 0)
+        .next_f64();
+    let accepted: Vec<_> = (0..=*counts.iter().max().unwrap())
+        .filter(|value| {
+            let smaller = counts.iter().filter(|n| *n < value).count();
+            let equal = counts.iter().filter(|n| *n == value).count();
+            let slots = (20 * smaller)..(20 * (smaller + equal + 1));
+            let total = slots.len();
+            let hits = slots.filter(|pos| central.contains(pos)).count();
+            draw < f64::from(u32::try_from(hits).unwrap())
+                / f64::from(u32::try_from(total).unwrap())
+        })
+        .collect();
+    let candidate = plan.count_coverage_candidate(0, &ctx).unwrap();
+    assert_eq!(candidate.bounds, [*accepted.first().unwrap(), *accepted.last().unwrap()]);
+    assert_eq!(candidate.basis.interval_method.as_ref(), "smoothed_rank_90");
+    let owner = candidate.unit();
+    assert_eq!(owner.record_id(), "forecast.event_count_interval");
+    antecedent::evidence_unit!("capability", "forecast.event_count_interval");
+}
+
+#[test]
 fn unmeasured_count_interval_is_withheld() {
     let ctx = ExecutionContext::for_tests(0);
     let request = fixture_request(vec![vec![], vec![]]);

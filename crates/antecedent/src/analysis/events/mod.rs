@@ -65,9 +65,12 @@ pub use study::{
     PreparedMemberReleaseStudy,
 };
 
+use crate::support::UnitId;
+
 pub(crate) const CAPABILITY: &str =
     crate::support::units_generated::FORECAST_EVENT_PROCESS.as_str();
-pub(crate) const COUNT_INTERVAL: &str = "forecast.event_count_interval";
+pub(super) const COUNT_INTERVAL_UNIT: UnitId = UnitId::new("forecast.event_count_interval");
+pub(crate) const COUNT_INTERVAL: &str = COUNT_INTERVAL_UNIT.as_str();
 /// The support unit of the finite-rank marked kernel routes.
 pub(crate) const MARKED_UNIT: &str =
     crate::support::units_generated::FORECAST_MARKED_EVENT_PROCESS.as_str();

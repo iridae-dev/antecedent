@@ -9,9 +9,9 @@ use antecedent_io_core::contract_section::CalibrationSlotWire;
 use serde::{Deserialize, Serialize};
 
 use super::{
-    CAPABILITY, COUNT_INTERVAL, EventError, EventHistory, EventSource, EventWindow, HawkesFitSpec,
-    HawkesParameters, PreparedEventForecast, PreparedKernel, admit, digest, hawkes, history_bytes,
-    validate_budget,
+    CAPABILITY, COUNT_INTERVAL, COUNT_INTERVAL_UNIT, EventError, EventHistory, EventSource,
+    EventWindow, HawkesFitSpec, HawkesParameters, PreparedEventForecast, PreparedKernel, admit,
+    digest, hawkes, history_bytes, validate_budget,
 };
 
 /// One nonoverlapping forecast evaluated using only evidence before its cutoff.
@@ -110,16 +110,41 @@ pub struct PublishedCountInterval {
     pub calibration: CalibrationSlotWire,
 }
 
+impl CountCoverageCandidate {
+    /// Exact evidence unit of the computed interval construction.
+    #[must_use]
+    pub fn unit(&self) -> crate::support::UnitRef {
+        crate::support::UnitRef::Capability(COUNT_INTERVAL_UNIT)
+    }
+}
+
 impl PreparedEventForecast {
     /// Compute an interval candidate for a coverage experiment. This carries no coverage claim.
     ///
     /// # Errors
     /// Unidentified bootstrap scope, resource refusal or forecast failure.
+    pub fn count_coverage_candidate(
+        &self,
+        kind: usize,
+        ctx: &ExecutionContext,
+    ) -> Result<CountCoverageCandidate, EventError> {
+        use crate::support::unit::{SupportKey, begin_publication};
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(COUNT_INTERVAL_UNIT),
+            "antecedent.PreparedEventForecast.count_coverage_candidate",
+        )
+        .map_err(crate::error::CausalError::from)?;
+        let candidate = self.compute_count_candidate(kind, ctx)?;
+        publication.returned_interval(&candidate.basis.interval_method);
+        Ok(candidate)
+    }
+
     #[allow(
         clippy::cast_possible_truncation,
         reason = "the path count is validated to at most 4096"
     )]
-    pub fn count_coverage_candidate(
+    fn compute_count_candidate(
         &self,
         kind: usize,
         ctx: &ExecutionContext,
@@ -210,11 +235,10 @@ impl PreparedEventForecast {
         kind: usize,
         ctx: &ExecutionContext,
     ) -> Result<PublishedCountInterval, EventError> {
-        use crate::support::unit::{SupportKey, UnitId, UnitPublication};
-        let publication =
-            UnitPublication::when_supported(&SupportKey::Unit(UnitId::new(COUNT_INTERVAL)))
-                .ok_or(EventError::IntervalUnmeasured)?;
-        let candidate = self.count_coverage_candidate(kind, ctx)?;
+        use crate::support::unit::{SupportKey, UnitPublication};
+        let publication = UnitPublication::when_supported(&SupportKey::Unit(COUNT_INTERVAL_UNIT))
+            .ok_or(EventError::IntervalUnmeasured)?;
+        let candidate = self.compute_count_candidate(kind, ctx)?;
         let slot = calibration_slot(&CalibrationBasisWire::from(&candidate.basis));
         if slot.status != antecedent_io_core::contract_section::CalibrationStatus::Calibrated {
             return Err(EventError::IntervalUnmeasured);

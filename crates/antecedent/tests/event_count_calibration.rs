@@ -51,6 +51,7 @@ fn hawkes_recursive_refit_count_l90() {
     });
     for entry in replicates {
         if let Some((candidate, future)) = entry {
+            let owner = candidate.unit();
             let basis = candidate.basis;
             let construction = Construction {
                 query: basis.query.to_string(),
@@ -66,7 +67,7 @@ fn hawkes_recursive_refit_count_l90() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: None,
+                unit: Some(format!("{}\t{}", owner.kind(), owner.record_id())),
             };
             tally.bind_validation(
                 &construction,
