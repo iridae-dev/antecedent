@@ -159,6 +159,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "aligned_joint_draws.marginals_not_joint",
     "aligned_joint_draws.outcome_coordinate",
     "attribute_refit.noise_blocks_unsupported",
+    "batch_joint_family.evidence_owed",
     "batch_retarget.cancelled",
     "batch_retarget.contrast_member_failed",
     "batch_retarget.covariance_unavailable",
@@ -1094,6 +1095,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "identification_repair.invalid_request",
     "identification_repair.not_a_failure",
     "identification_repair.wrong_contract",
+    "imputation_selection.evidence_owed",
     "initial_state.invalid_law",
     "initial_state.invalid_premises",
     "initial_state.support_gap",
@@ -2091,6 +2093,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "preference_set_learning.relation_id_collision",
     "preference_set_learning.tolerance_negative",
     "preference_set_learning.tolerance_non_finite",
+    "prepared_score_retarget.evidence_owed",
     "prior_composition.unit_not_supported",
     "prior_signal.adapted_prior_not_draws",
     "prior_signal.artifact_not_in_catalog",
@@ -3324,6 +3327,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("aligned_joint_draws.marginals_not_joint", &["joint_law_required"]),
     ("aligned_joint_draws.outcome_coordinate", &["quantity_semantics_mismatch"]),
     ("attribute_refit.noise_blocks_unsupported", &["route_not_supported"]),
+    ("batch_joint_family.evidence_owed", &["not_supported"]),
     ("batch_retarget.cancelled", &["cancelled_no_claim"]),
     ("batch_retarget.contrast_member_failed", &["route_not_supported"]),
     ("batch_retarget.covariance_unavailable", &["route_not_supported"]),
@@ -4259,6 +4263,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("identification_repair.invalid_request", &["invalid_argument"]),
     ("identification_repair.not_a_failure", &["invalid_argument"]),
     ("identification_repair.wrong_contract", &["transport_not_certified"]),
+    ("imputation_selection.evidence_owed", &["not_supported"]),
     ("initial_state.invalid_law", &["invalid_argument"]),
     ("initial_state.invalid_premises", &["invalid_argument"]),
     ("initial_state.support_gap", &["transport_support_failure"]),
@@ -5256,6 +5261,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("preference_set_learning.relation_id_collision", &["invalid_argument"]),
     ("preference_set_learning.tolerance_negative", &["invalid_argument"]),
     ("preference_set_learning.tolerance_non_finite", &["invalid_argument"]),
+    ("prepared_score_retarget.evidence_owed", &["not_supported"]),
     ("prior_composition.unit_not_supported", &["not_supported"]),
     ("prior_signal.adapted_prior_not_draws", &["invalid_argument"]),
     ("prior_signal.artifact_not_in_catalog", &["design_signal_invalid"]),
@@ -6679,6 +6685,12 @@ pub mod aligned_joint_draws {
 pub mod attribute_refit {
     /// Detail `attribute_refit.noise_blocks_unsupported`.
     pub const NOISE_BLOCKS_UNSUPPORTED: &str = "attribute_refit.noise_blocks_unsupported";
+}
+
+/// Details in the `batch_joint_family` family.
+pub mod batch_joint_family {
+    /// Detail `batch_joint_family.evidence_owed`.
+    pub const EVIDENCE_OWED: &str = "batch_joint_family.evidence_owed";
 }
 
 /// Details in the `batch_retarget` family.
@@ -8861,6 +8873,12 @@ pub mod identification_repair {
     pub const NOT_A_FAILURE: &str = "identification_repair.not_a_failure";
     /// Detail `identification_repair.wrong_contract`.
     pub const WRONG_CONTRACT: &str = "identification_repair.wrong_contract";
+}
+
+/// Details in the `imputation_selection` family.
+pub mod imputation_selection {
+    /// Detail `imputation_selection.evidence_owed`.
+    pub const EVIDENCE_OWED: &str = "imputation_selection.evidence_owed";
 }
 
 /// Details in the `initial_state` family.
@@ -11123,6 +11141,12 @@ pub mod preference_set_learning {
     pub const TOLERANCE_NEGATIVE: &str = "preference_set_learning.tolerance_negative";
     /// Detail `preference_set_learning.tolerance_non_finite`.
     pub const TOLERANCE_NON_FINITE: &str = "preference_set_learning.tolerance_non_finite";
+}
+
+/// Details in the `prepared_score_retarget` family.
+pub mod prepared_score_retarget {
+    /// Detail `prepared_score_retarget.evidence_owed`.
+    pub const EVIDENCE_OWED: &str = "prepared_score_retarget.evidence_owed";
 }
 
 /// Details in the `prior_composition` family.

@@ -205,6 +205,10 @@ class attribute_refit:  # noqa: N801
     NOISE_BLOCKS_UNSUPPORTED: Final = "attribute_refit.noise_blocks_unsupported"
 
 
+class batch_joint_family:  # noqa: N801
+    EVIDENCE_OWED: Final = "batch_joint_family.evidence_owed"
+
+
 class batch_retarget:  # noqa: N801
     CANCELLED: Final = "batch_retarget.cancelled"
     CONTRAST_MEMBER_FAILED: Final = "batch_retarget.contrast_member_failed"
@@ -1386,6 +1390,10 @@ class identification_repair:  # noqa: N801
     INVALID_REQUEST: Final = "identification_repair.invalid_request"
     NOT_A_FAILURE: Final = "identification_repair.not_a_failure"
     WRONG_CONTRACT: Final = "identification_repair.wrong_contract"
+
+
+class imputation_selection:  # noqa: N801
+    EVIDENCE_OWED: Final = "imputation_selection.evidence_owed"
 
 
 class initial_state:  # noqa: N801
@@ -2680,6 +2688,10 @@ class preference_set_learning:  # noqa: N801
     RELATION_ID_COLLISION: Final = "preference_set_learning.relation_id_collision"
     TOLERANCE_NEGATIVE: Final = "preference_set_learning.tolerance_negative"
     TOLERANCE_NON_FINITE: Final = "preference_set_learning.tolerance_non_finite"
+
+
+class prepared_score_retarget:  # noqa: N801
+    EVIDENCE_OWED: Final = "prepared_score_retarget.evidence_owed"
 
 
 class prior_composition:  # noqa: N801
@@ -4189,6 +4201,7 @@ ALL: Final[tuple[str, ...]] = (
     "aligned_joint_draws.marginals_not_joint",
     "aligned_joint_draws.outcome_coordinate",
     "attribute_refit.noise_blocks_unsupported",
+    "batch_joint_family.evidence_owed",
     "batch_retarget.cancelled",
     "batch_retarget.contrast_member_failed",
     "batch_retarget.covariance_unavailable",
@@ -5124,6 +5137,7 @@ ALL: Final[tuple[str, ...]] = (
     "identification_repair.invalid_request",
     "identification_repair.not_a_failure",
     "identification_repair.wrong_contract",
+    "imputation_selection.evidence_owed",
     "initial_state.invalid_law",
     "initial_state.invalid_premises",
     "initial_state.support_gap",
@@ -6121,6 +6135,7 @@ ALL: Final[tuple[str, ...]] = (
     "preference_set_learning.relation_id_collision",
     "preference_set_learning.tolerance_negative",
     "preference_set_learning.tolerance_non_finite",
+    "prepared_score_retarget.evidence_owed",
     "prior_composition.unit_not_supported",
     "prior_signal.adapted_prior_not_draws",
     "prior_signal.artifact_not_in_catalog",
@@ -7359,6 +7374,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "aligned_joint_draws.marginals_not_joint": ("joint_law_required",),
     "aligned_joint_draws.outcome_coordinate": ("quantity_semantics_mismatch",),
     "attribute_refit.noise_blocks_unsupported": ("route_not_supported",),
+    "batch_joint_family.evidence_owed": ("not_supported",),
     "batch_retarget.cancelled": ("cancelled_no_claim",),
     "batch_retarget.contrast_member_failed": ("route_not_supported",),
     "batch_retarget.covariance_unavailable": ("route_not_supported",),
@@ -8296,6 +8312,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "identification_repair.invalid_request": ("invalid_argument",),
     "identification_repair.not_a_failure": ("invalid_argument",),
     "identification_repair.wrong_contract": ("transport_not_certified",),
+    "imputation_selection.evidence_owed": ("not_supported",),
     "initial_state.invalid_law": ("invalid_argument",),
     "initial_state.invalid_premises": ("invalid_argument",),
     "initial_state.support_gap": ("transport_support_failure",),
@@ -9374,6 +9391,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "preference_set_learning.relation_id_collision": ("invalid_argument",),
     "preference_set_learning.tolerance_negative": ("invalid_argument",),
     "preference_set_learning.tolerance_non_finite": ("invalid_argument",),
+    "prepared_score_retarget.evidence_owed": ("not_supported",),
     "prior_composition.unit_not_supported": ("not_supported",),
     "prior_signal.adapted_prior_not_draws": ("invalid_argument",),
     "prior_signal.artifact_not_in_catalog": ("design_signal_invalid",),

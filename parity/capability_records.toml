@@ -22642,7 +22642,7 @@ wire_changes = ["The returned result carries its own prepared-score retarget sup
 compatibility = "The output no longer inherits standing from an estimate of the original population."
 search = false
 bounds = { cancellation = true }
-refusals = [{ code = "not_supported", detail = "recalc.prepared_score_retarget_evidence_owed", when = "The exact prepared score retarget has yet to earn independent evidence." }]
+refusals = [{ code = "not_supported", detail = "prepared_score_retarget.evidence_owed", when = "The exact prepared score retarget has yet to earn independent evidence." }]
 routes = [
   { name = "antecedent.PreparedStudy.retarget.frozen_scores", stage = "evaluate", status = "closed", claim = "interval", reason_code = "not_supported" },
 ]
@@ -24435,7 +24435,7 @@ wire_changes = ["The returned point has its own support unit; no inherited contr
 compatibility = "The development candidate still computes the described pooling. Release requires the exact composition's evidence."
 search = true
 bounds = { cancellation = true, contract = "antecedent_core::SearchBudget", operation_limit = "imputation and graph search admission", depth_limit = "bounded graph search", memory_limit = "execution admission limits" }
-refusals = [{ code = "not_supported", detail = "graph_selection_imputation.evidence_owed", when = "The pooled result has yet to earn independently scoped scientific evidence." }]
+refusals = [{ code = "not_supported", detail = "imputation_selection.evidence_owed", when = "The pooled result has yet to earn independently scoped scientific evidence." }]
 routes = [
   { name = "antecedent.analysis.api.estimate_with_graph_selection_per_imputation", stage = "evaluate", status = "closed", claim = "point_only", reason_code = "not_supported" },
 ]
@@ -27130,7 +27130,7 @@ wire_changes = ["Live family statistics carry the family publication decision."]
 compatibility = "Release withholds unearned joint statistics; member results retain their own decisions."
 search = false
 bounds = { cancellation = true }
-refusals = [{ code = "not_supported", detail = "batch.joint_family.evidence_owed", when = "The family publication has outstanding evidence." }]
+refusals = [{ code = "not_supported", detail = "batch_joint_family.evidence_owed", when = "The family publication has outstanding evidence." }]
 routes = [{ name = "antecedent.BatchStudy.joint_family", stage = "evaluate", status = "closed", claim = "interval", reason_code = "not_supported" }]
 fixtures = [{ id = "estimate.batch_joint_family.retained.positive", role = "positive", shared_evidence = true, evidence_test = "crates/antecedent/tests/batch_analyze_many.rs", evidence_assertion = "completed_batch_shares_actual_fits_and_retains_final_family_evidence", intent = "A completed native batch retains a joint covariance under the family publisher." },
  { id = "estimate.batch_joint_family.single.negative", role = "negative", evidence_test = "crates/antecedent/tests/batch_analyze_many.rs", evidence_assertion = "a_single_member_cannot_publish_joint_family_evidence", intent = "A one-member execution has no native joint-family publisher, simultaneous band, or adjusted p-values." },

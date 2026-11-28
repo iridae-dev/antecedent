@@ -124,7 +124,7 @@ where
     let publication = begin_publication(
         Some(ctx),
         &SupportKey::Unit(GRAPH_SELECTION_UNIT),
-        "graph_selection_imputation.evidence_owed",
+        "imputation_selection.evidence_owed",
     )?;
     multiple_imputation::check_spec(&spec).map_err(|error| CausalError::Estimate(error.into()))?;
     let float_ids: Vec<VariableId> = data

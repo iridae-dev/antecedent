@@ -18969,3 +18969,21 @@ id = "fallback.evidence_needs_owed"
 family = "fallback"
 codes = ["not_supported"]
 meaning = "The fallback evidence-needs product lacks current release evidence."
+
+[[detail]]
+id = "imputation_selection.evidence_owed"
+family = "imputation_selection"
+codes = ["not_supported"]
+meaning = "The pooled result with graph selection repeated on completed tables lacks its own current scientific evidence."
+
+[[detail]]
+id = "prepared_score_retarget.evidence_owed"
+family = "prepared_score_retarget"
+codes = ["not_supported"]
+meaning = "The prepared score estimate under the replacement target lacks its own current scientific evidence."
+
+[[detail]]
+id = "batch_joint_family.evidence_owed"
+family = "batch_joint_family"
+codes = ["not_supported"]
+meaning = "The batch joint-inference product lacks its own current scientific evidence."

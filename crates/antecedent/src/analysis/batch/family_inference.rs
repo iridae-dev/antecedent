@@ -183,7 +183,7 @@ fn family_joint_inference(
     let publication = match crate::support::unit::begin_publication(
         posterior.map(|(_, ctx)| ctx),
         &crate::support::unit::SupportKey::Unit(unit),
-        "antecedent.BatchStudy.joint_family",
+        "batch_joint_family.evidence_owed",
     ) {
         Ok(publication) => publication,
         Err(refusal) => {
