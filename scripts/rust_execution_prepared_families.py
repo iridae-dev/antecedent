@@ -9,12 +9,36 @@ from _rust_source import lex
 
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
+_BAYESIAN_ROW = "bayesian_posterior_row.rs"
+_POLICY = "observational_policy.rs"
+_POSTERIOR_ROW_IO = "../../../antecedent-io/src/bayesian_posterior_row_artifact.rs"
+_POSTERIOR_ROW_ESTIMATOR = "../../../antecedent-estimate/src/dose_grid_posterior.rs"
 _EXECUTION = "crates/antecedent/src/execution.rs"
 
 # Source, concrete compiler impl owner, and entry point all select the
 # disposition. Complete body digests ensure added execution or alternate
 # success reopens the review.
 _REVIEWED = {
+    (_BAYESIAN_ROW, "BayesianPosteriorRow", "export_with_context"): (
+        "0e76c3c7b1db2fa67c9ca8c650c7b10364e10397685429134912689e149042ff", "consumer",
+        "Encodes the retained unsupported posterior artifact under the caller's cancellation and resource policy",
+    ),
+    (_BAYESIAN_ROW, "PreparedStudy<PosteriorRowPreparedState>", "retarget"): (
+        "c190463c1339bbfe2cad2d7380e9b89f92e564cdfb5a4484396b2d18d9adc11d", "prepared",
+        "Validates new evaluation coordinates and retains the existing data, prior and posterior basis for deferred evaluation",
+    ),
+    (_BAYESIAN_ROW, "Study", "prepare_posterior_row"): (
+        "de100d0d32c1d63b7eaf644c9c5e082e8442cdf0e0731d704592133fa6c8c8c4", "prepared",
+        "Validates and retains the frozen randomized-dose request and its identities for deferred posterior evaluation",
+    ),
+    (_POLICY, "", "compile_observational_policy"): (
+        "3a18b20db0056c23dbe31610c4643b0e164474f94dc06ac11fba800472c3a531", "prepared",
+        "Checks and lowers the declared policy request, graph when present and fold schedule without fitting",
+    ),
+    (_POLICY, "", "compile_policy_subsampling"): (
+        "6c1e9b9be4dbc6be10680ee968602fa941e42ba24b040bb5986e967b8d4f699e", "prepared",
+        "Admits and retains the graph-checked policy and bound subsampling schedule before drawing rows or fitting",
+    ),
     ('batch.rs', 'BatchStudy', 'new'): (
         "433cb07c09121b548f764fd8197b935b6e732b57c333c30083f0dc882b7ccba1", "prepared",
         "Binds the supplied table and explicit DAG as a batch declaration",
@@ -340,6 +364,42 @@ _TRACE = "../support/trace.rs"
 # Recheck the private delegates that decide preparation, resource ownership,
 # archived-state binding, and access to retained numerical work.
 _HELPERS = {
+    (_BAYESIAN_ROW, "BayesianPosteriorRow", "export_with_context"): (
+        (_POSTERIOR_ROW_IO, "PosteriorRowArtifactWire", "export_with_context"),
+        (_POSTERIOR_ROW_IO, "PosteriorRowArtifactWire", "export"),
+    ),
+    (_BAYESIAN_ROW, "PreparedStudy<PosteriorRowPreparedState>", "retarget"): (
+        (_POSTERIOR_ROW_IO, "CompiledPosteriorRow", "retarget"),
+        (_POSTERIOR_ROW_ESTIMATOR, "CompiledDoseGridPosterior", "retarget"),
+        (_POSTERIOR_ROW_ESTIMATOR, "CompiledDoseGridPosterior", "request"),
+        (_POSTERIOR_ROW_IO, "", "checked_dose_request"),
+        (_POSTERIOR_ROW_IO, "", "dose_functional"),
+        (_POSTERIOR_ROW_IO, "", "retain_dose_request"),
+        (_POSTERIOR_ROW_ESTIMATOR, "", "validate"),
+    ),
+    (_BAYESIAN_ROW, "Study", "prepare_posterior_row"): (
+        (_POSTERIOR_ROW_IO, "CompiledPosteriorRow", "compile"),
+        (_POSTERIOR_ROW_ESTIMATOR, "CompiledDoseGridPosterior", "compile"),
+        (_POSTERIOR_ROW_IO, "", "checked_dose_request"),
+        (_POSTERIOR_ROW_IO, "", "dose_functional"),
+        (_POSTERIOR_ROW_IO, "", "retain_dose_request"),
+        (_POSTERIOR_ROW_ESTIMATOR, "", "validate"),
+    ),
+    (_POLICY, "", "compile_observational_policy"): (
+        (_POLICY, "", "compile_observational_policy_as"),
+        (_POLICY, "ObservationalPolicyValue", "policy_declarations"),
+        (_POLICY, "", "check_policy_graph"),
+        (_POLICY, "", "policy_request_digest_as"),
+    ),
+    (_POLICY, "", "compile_policy_subsampling"): (
+        (_POLICY, "", "compile_policy_subsampling_as"),
+        (_POLICY, "", "policy_feature_indices"),
+        (_POLICY, "PolicyRequestWire", "from_request"),
+        (_POLICY, "", "compile_observational_policy_as"),
+        (_POLICY, "ObservationalPolicyValue", "policy_declarations"),
+        (_POLICY, "", "check_policy_graph"),
+        (_POLICY, "", "policy_request_digest_as"),
+    ),
     (_BATCH, "BatchStudy", "new"): ((_BATCH, "BatchStudy", "with_graph"),),
     (_BATCH, "BatchStudy", "tiered"): ((_BATCH, "BatchStudy", "with_graph"),),
     (_BATCH, "BatchStudy", "prepare"): ((_BATCH, "BatchStudy", "prepare_mode"),),
@@ -400,6 +460,42 @@ _HELPERS = {
 }
 
 _HELPER_DIGESTS = {
+    (_POSTERIOR_ROW_IO, "CompiledPosteriorRow", "compile"):
+        "c6db1ddd1d67f5331ae962c6cad7ae2b6ff4676da014e6eec64740ebff30ae53",
+    (_POSTERIOR_ROW_IO, "CompiledPosteriorRow", "retarget"):
+        "f210018da536b9bcca6686d8d466ca034c583057bac2c882fb530b94c6810044",
+    (_POSTERIOR_ROW_IO, "PosteriorRowArtifactWire", "export_with_context"):
+        "ac10fcdc91921d9241c8a3465dba3cec9c9dea276cd77bd690f1878eb3ca7a3c",
+    (_POSTERIOR_ROW_IO, "PosteriorRowArtifactWire", "export"):
+        "d2942162f0b7dd710f5e9f9cd2cba2eafbc647274716a6560040513d37986c27",
+    (_POSTERIOR_ROW_IO, "", "checked_dose_request"):
+        "4269a7e1baf58202d08daae0e7587c1a9f1054c14e5d791f4097e65668944dda",
+    (_POSTERIOR_ROW_IO, "", "dose_functional"):
+        "695e2cb04d26173d212603cca3f6d328b0423f0fb1fc505d489710f80b17034a",
+    (_POSTERIOR_ROW_IO, "", "retain_dose_request"):
+        "57eccfeb75f9cf52cde0c9bcd2d9a3b73b996611018c73b89bd93bbdb0235b0b",
+    (_POSTERIOR_ROW_ESTIMATOR, "CompiledDoseGridPosterior", "compile"):
+        "5ba689ea46f0a0815e4e31ef9c2144c2b1b720aba205b14167930940c40d347a",
+    (_POSTERIOR_ROW_ESTIMATOR, "CompiledDoseGridPosterior", "retarget"):
+        "3096ecc199d28559a9cefe79d48c51aff01f62862aba91ee8bb88cae7d82c1b5",
+    (_POSTERIOR_ROW_ESTIMATOR, "CompiledDoseGridPosterior", "request"):
+        "8e6aef9f0da3f4d81d33949a09a1c983e7aed2482dca004bfcf2ed973dcafd10",
+    (_POSTERIOR_ROW_ESTIMATOR, "", "validate"):
+        "a9949f5cb0b522d7a1b2464ab1d367db9e3f418069cadb86b022a549b705f13c",
+    (_POLICY, "", "compile_observational_policy_as"):
+        "aef47d2c3f2932f90771c4e7d566478736dee6f8d0b7b399a2b335dc06adc7b6",
+    (_POLICY, "", "compile_policy_subsampling_as"):
+        "3a4ea90f8071a8c62a848ed96896c360f2047da5c78b223190ea5fd82ca739b2",
+    (_POLICY, "ObservationalPolicyValue", "policy_declarations"):
+        "8190d58015cade6437ca91ecc2f4d42301a47c17f32222a46768852a15d4383e",
+    (_POLICY, "", "check_policy_graph"):
+        "700dc02ba2cb41bc496640b06f48eefeaaf143b9009476294e9e06cdbfb3ed21",
+    (_POLICY, "", "policy_request_digest_as"):
+        "f63642b95bd439e7fc442ef469b0e4eb5745e7da164990c3416351c89973a685",
+    (_POLICY, "", "policy_feature_indices"):
+        "79022fa223516bd706827c8afcd90c362644dad5b4adc4613e05f98335f4546b",
+    (_POLICY, "PolicyRequestWire", "from_request"):
+        "aaafd60b6788918cc3695d9ece377fe29c29e54efc532584417d873956a906c8",
     ('../support/trace.rs', '', 'write_publication_line'):
         "6fae6dec1a8cd00149db171eab41054df3acdb8de595613290c7e1af2e3cb975",
     ('../support/trace.rs', 'PublicationScope', 'take'):

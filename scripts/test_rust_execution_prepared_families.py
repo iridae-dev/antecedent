@@ -93,6 +93,25 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
             changed=lambda text: text.replace("failure.map(AdmissionRefusal::from)", "None"),
         ))
 
+    def test_bayesian_posterior_row_prepares_without_executing(self):
+        name = "antecedent::Study::prepare_posterior_row"
+        source = "bayesian_posterior_row.rs"
+        self.assertEqual(self.check(name, source, "Study")["disposition"], "prepared")
+        self.assertIsNone(self.check(
+            name, source, "Study",
+            changed=lambda text: text.replace("Ok(crate::PreparedStudy", "program.artifact(ctx)?; Ok(crate::PreparedStudy"),
+        ))
+        self.assertIsNone(self.check(
+            "antecedent::BayesianPosteriorRow::consume_with_context", source, "BayesianPosteriorRow",
+        ))
+
+    def test_policy_preparation_does_not_claim_archive_replay(self):
+        source = "observational_policy.rs"
+        for name in ("compile_observational_policy", "compile_policy_subsampling"):
+            self.assertEqual(self.check(name, source, None)["disposition"], "prepared")
+        self.assertIsNone(self.check("consume_compiled_observational_policy", source, None))
+        self.assertIsNone(self.check("consume_policy_subsampling", source, None))
+
 
 if __name__ == "__main__":
     unittest.main()
