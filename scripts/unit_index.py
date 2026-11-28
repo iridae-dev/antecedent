@@ -43,8 +43,27 @@ FINISH = ROOT / "crates/antecedent/src/analysis/builder/finish.rs"
 CONSTRUCTION_ROW = re.compile(
     r'\(\s*"([a-z_]+)",\s*"([^"]+::[^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*\)', re.S,
 )
+TEMPORAL_MODALITY_ROW = re.compile(
+    r'\(\s*RouteCell::(\w+),\s*"([a-z_]+)",\s*"([^"]+::[^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*\)',
+)
+CONSTRUCTION_CHECK_OWED = "no independent check executes the exact construction scope"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 NOT_MEASURED = "not_measured"
+
+
+@cache
+def temporal_modality_checks(root: Path = ROOT) -> dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...]]]:
+    """Typed lowering -> its construction key, executing assertion and matrix scope."""
+    text = (root / FINISH.relative_to(ROOT)).read_text(encoding="utf-8")
+    block = text[text.index("const TEMPORAL_MODALITY_CHECKS"):]
+    rows = TEMPORAL_MODALITY_ROW.findall(block[:block.index("];")])
+    checks = {route: (key, test, tuple(scope.split("/")), tuple(reference.split("/")))
+              for route, key, test, scope, reference in rows}
+    if (not checks or len(checks) != len(rows)
+            or any(len(scope) != len(CELL_AXES) or len(reference) != len(CELL_AXES)
+                   for _, _, scope, reference in checks.values())):
+        raise ValueError("invalid temporal modality check scope in finish.rs")
+    return checks
 
 
 @cache
@@ -58,19 +77,31 @@ def construction_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ..
     if not checks or len(checks) != len(rows) or any(len(axes) != len(CELL_AXES)
                                                     for _, axes, _ in checks.values()):
         raise ValueError("invalid construction check scope in finish.rs")
+    for key, test, scope, _ in temporal_modality_checks(root).values():
+        if key in checks:
+            raise ValueError(f"duplicate construction key {key}")
+        checks[key] = test, scope, "*"
     return checks
 
 
-def construction_units(sources: dict[tuple[str, str], dict]) -> dict[tuple[str, str], str]:
+def construction_units(sources: dict[tuple[str, str], dict], *,
+                       root: Path = ROOT) -> dict[tuple[str, str], str | None]:
     """Enumerate the constructions applicable to a claimed cell, including owed constructions."""
+    def matches(cell: dict, axes: tuple[str, ...]) -> bool:
+        return all(values == "*" or cell[axis] in values.split("|")
+                   for values, axis in zip(axes, CELL_AXES, strict=True))
+
+    reference_axes = {key: reference for key, _, _, reference in temporal_modality_checks(root).values()}
     result = {}
-    for key, (check, axes, method) in construction_checks().items():
+    for key, (check, axes, method) in construction_checks(root).items():
         for (kind, ident), cell in sources.items():
             if kind != "matrix" or (method != "*" and method not in cell.get("estimators", [])):
                 continue
-            if all(values == "*" or cell[axis] in values.split("|")
-                   for values, axis in zip(axes, CELL_AXES, strict=True)):
-                result[("construction", f"{ident}#{key}")] = check
+            if matches(cell, axes):
+                reference = reference_axes.get(key)
+                result[("construction", f"{ident}#{key}")] = (
+                    check if reference is None or matches(cell, reference) else None
+                )
     return result
 
 
@@ -249,8 +280,11 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                 found = selector(test, name) if test and name else None
                 required[key] = {found or key[1]}
         for key, check in constructions.items():
-            test, _, name = check.rpartition("::")
-            required[key] = {selector(test, name) or check}
+            if check is None:
+                required[key] = {f"{key[1]}: {CONSTRUCTION_CHECK_OWED}"}
+            else:
+                test, _, name = check.rpartition("::")
+                required[key] = {selector(test, name) or check}
     if links is None:
         links = el.load() if (ROOT / "parity/evidence_links.json").is_file() else {"passes": {}, "records": {}}
     if verified_links is None:
@@ -277,7 +311,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         traced_science.setdefault(key, set()).add(ident)
                         if key in returned or key in decided and not publishes_product(kind, sources.get(key)):
                             executed_science.setdefault(key, set()).add(ident)
-                    elif half == "calibration" and ident in current_record_links:
+                    elif half == "calibration" and ident in current_record_links and key in returned:
                         traced_measurements.setdefault(key, set()).add(ident)
     coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
     measurement_claims = read("parity/calibration_obligations.toml").get("claims", {})
@@ -336,7 +370,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         executed = executed_science.get(key, set()) & current
         evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current, executed)
         parent = ("matrix", ident.partition("#")[0]) if kind == "construction" else key
-        candidate = states.get(parent, "supported" if kind == "direct" else "not_supported")
+        candidate = states.get(key, "supported" if kind == "direct" else "not_supported")
         support_status = candidate if support and evidence == "current" else "not_supported"
         if kind == "construction" and support_status == "supported":
             parent_recorded = units[parent]["scientific"]

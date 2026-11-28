@@ -651,7 +651,7 @@ impl PreparedStudy {
                 analysis.declared.tiered.as_ref(),
             )
         };
-        let status = support_after_suite_change(
+        let mut status = support_after_suite_change(
             prior.support_status(),
             (&analysis.query, class, analysis.structure_source, &analysis.settings.inference),
             (analysis.settings.refute, suite),
@@ -679,6 +679,19 @@ impl PreparedStudy {
                 Some(other) => Some(other.clone()),
             },
         );
+        if let Some(unit @ crate::support::UnitRef::Construction { key, .. }) = &unit {
+            let decision = crate::support::construction_status(unit).unwrap_or_else(|| {
+                crate::support::unit::UnitDecision {
+                    status: crate::support::CellStatus::NotSupported,
+                    unit: unit.clone(),
+                    missing_evidence: vec![*key],
+                }
+            });
+            if decision.status != crate::support::CellStatus::Supported {
+                crate::support::unit::require_decided(ctx, &decision, "refute the construction")?;
+                status = Some(decision.status);
+            }
+        }
         if let (Some(unit), Some(status)) = (&unit, &status) {
             crate::support::trace_executed(unit, status);
         }

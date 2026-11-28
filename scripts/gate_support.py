@@ -597,8 +597,9 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
     sources = evidence_residue.claim_sources()
     parent_problems = {unit.ident: unit.problems for unit in matrix}
     constructions = [
-        Unit(kind, ident, list(parent_problems[ident.partition("#")[0]]))
-        for kind, ident in sorted(unit_index.construction_units(sources))
+        Unit(kind, ident, [*parent_problems[ident.partition("#")[0]],
+                          *([unit_index.CONSTRUCTION_CHECK_OWED] if check is None else [])])
+        for (kind, ident), check in sorted(unit_index.construction_units(sources).items())
     ]
     direct = [Unit(kind, ident) for kind, ident in sorted(sources) if kind == "direct"]
     result = {

@@ -128,6 +128,7 @@ fn panel_stacked_estimate_with_cluster_se() {
     let analysis = Study::panel(panel)
         .graph(lagged_xy_graph())
         .temporal_query(q)
+        .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
         .unwrap();
@@ -139,6 +140,10 @@ fn panel_stacked_estimate_with_cluster_se() {
     );
     assert_eq!(result.logical_plan.data_classification, DataClassification::Panel);
     assert!(result.estimate().as_effect().unwrap().se_analytic().is_finite());
+    assert!(
+        result.unit().unwrap().record_id().ends_with("#panel_temporal_effect_dag"),
+        "panel effect must not inherit the series unit"
+    );
 }
 
 fn xy_series_with_unit_effect(n: usize, seed: f64, treat: f64, unit_eff: f64) -> TimeSeriesData {
@@ -465,6 +470,7 @@ fn panel_response_curve_uses_unit_cluster_bands() {
         .run(&ExecutionContext::for_tests(2))
         .unwrap();
     assert_eq!(result.logical_plan.data_classification, DataClassification::Panel);
+    assert!(result.unit().unwrap().record_id().ends_with("#panel_temporal_response_dag"));
     let response = result.response().expect("panel response surface");
     let antecedent_core::ResponseIdentification::PointIdentified(
         antecedent_core::ResponseValue::Surface { mean, .. },
@@ -543,6 +549,7 @@ fn panel_class_pulse_uses_completion_masses() {
         .run(&ExecutionContext::for_tests(2))
         .unwrap();
     assert_eq!(result.logical_plan.data_classification, DataClassification::Panel);
+    assert!(result.unit().unwrap().record_id().ends_with("#panel_temporal_effect_class"));
     assert!(
         (result.estimate().as_effect().unwrap().ate - 0.8).abs() < 1e-9,
         "ate={}",
@@ -685,6 +692,7 @@ fn panel_class_response_uses_completion_surfaces() {
         .unwrap()
         .run(&ExecutionContext::for_tests(5))
         .unwrap();
+    assert!(result.unit().unwrap().record_id().ends_with("#panel_temporal_response_class"));
     let response = result.response().expect("panel class response surface");
     let antecedent_core::ResponseIdentification::PartiallyIdentified(
         antecedent_core::ResponseValue::Envelope(envelope),
@@ -1624,7 +1632,7 @@ fn panel_routes_name_their_estimand_and_refuse_short_units() {
 #[test]
 fn multi_env_pulse_pools_every_environment() {
     use antecedent_data::MultiEnvironmentData;
-    use common::panel_dgp::{UnitSpec, lagged_ty_dag, pulse_query, unit_series};
+    use common::panel_dgp::{UnitSpec, lagged_ty_dag, pulse_query, series, unit_series};
     // Two environments with different slopes: the effect must not be environment 0's,
     // and it must not depend on the argument order.
     let first = unit_series(UnitSpec::iid(300, 0.3), 170);
@@ -1675,6 +1683,7 @@ fn multi_env_pulse_pools_every_environment() {
         forward.estimate().as_effect().unwrap().ate
     );
     assert_eq!(forward.logical_plan.data_classification, DataClassification::MultiEnvironment);
+    assert!(forward.unit().unwrap().record_id().ends_with("#multi_environment_temporal_effect"));
     assert!(
         forward.diagnostics.iter().any(|d| {
             d.code.as_ref() == "estimate.temporal_effect.panel.estimand"
@@ -1683,6 +1692,20 @@ fn multi_env_pulse_pools_every_environment() {
         "the pooled multi-environment estimand must be named"
     );
     assert!(forward.estimate().as_effect().unwrap().se_analytic().is_finite());
+
+    // Identical treatment rows give both environments equal centered treatment sum of squares.
+    // The pooled slope is (0.3 + 2.1) / 2, even when the intercepts differ.
+    let treatment: Vec<_> = (0..240).map(|i| (f64::from(i) * 0.17).sin()).collect();
+    let covariate = vec![0.0; treatment.len()];
+    let exact = |slope: f64, intercept: f64| {
+        let outcome: Vec<_> = std::iter::once(0.0)
+            .chain(treatment.iter().take(treatment.len() - 1).map(|x| intercept + slope * x))
+            .collect();
+        series(&treatment, &outcome, &covariate)
+    };
+    let exact_result = run([exact(0.3, 2.0), exact(2.1, 5.0)]);
+    let estimate = exact_result.estimate().as_effect().unwrap().ate;
+    assert!((estimate - 1.2).abs() < 1e-9, "equal-design pooled slope: {estimate}");
 }
 
 #[test]

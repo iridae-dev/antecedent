@@ -20,6 +20,7 @@ import sys
 from pathlib import Path
 
 import gate_support
+import unit_index
 from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,10 +39,6 @@ MEASURED_KEYS = (
 )
 FAMILY_ROW = re.compile(r'^\s+([A-Z][A-Za-z0-9]*) => \w+, unit "([^"]*)";', re.M)
 LOWERING_ROW = re.compile(r"^\s+([A-Z][A-Za-z0-9]*) => (\w+) as \w+,", re.M)
-# Panel temporal routes share the temporal cell table: a route with no supported
-# coordinate is the closed refusal. Every other route names a cell, a graphless row,
-# a program family, or a capability `plan_routes` entry.
-MATRIX_SIBLING = {"temporal"}
 OWED = "claim is owed"
 INTERVAL_WORD = re.compile(
     r"(?<![a-z])(intervals?|bands?|quantiles?|(confidence|credible)[ _](sets?|regions?))(?![a-z])"
@@ -155,13 +152,21 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         problems.extend(filter(None, [contradicted(root, "capability", ident, record)]))
         if publisher(ident):
             emitted.update(record.get("plan_routes") or [])
-    modules: dict[str, set[str]] = {}
-    for name, module in LOWERING_ROW.findall(lowering):
-        modules.setdefault(module, set()).add(name)
-    for name, module in LOWERING_ROW.findall(lowering):
+    modalities = unit_index.temporal_modality_checks(root)
+    checked_constructions = {
+        ident.partition("#")[2] for (kind, ident), check in unit_index.construction_units({
+            ("matrix", gate_support.cell_ident(cell)): cell for cell in cells
+        }, root=root).items() if kind == "construction" and check is not None
+    }
+    declared_lowerings = {name for name, _ in LOWERING_ROW.findall(lowering)}
+    for route, (key, check, _, _) in modalities.items():
+        path, _, assertion = check.rpartition("::")
+        if (route not in declared_lowerings or key not in checked_constructions
+                or gate_support.test_problems(path, assertion)):
+            problems.append(f"temporal modality route {route}: {OWED}")
+    emitted.update(modalities.keys())
+    for name in sorted(declared_lowerings):
         if name in emitted:
-            continue
-        if module in MATRIX_SIBLING and modules[module] & bound:
             continue
         problems.append(f"route {name}: {OWED}")
     manifest = load_toml(root / "parity/compiled_path.toml")

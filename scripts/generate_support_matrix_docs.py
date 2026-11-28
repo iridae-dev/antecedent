@@ -823,10 +823,9 @@ def support_snapshot(
                 "route_estimator": cell_route_estimator(row, routes),
                 "estimators": cell_estimators(row, routes),
                 **(statuses or {}).get(
-                    ident, {"status": "supported", "missing_evidence": []}
+                    ident, {"status": "not_supported", "missing_evidence": [ident]}
                 ),
-                **({"candidate": candidates.get(("matrix", ident)) == "supported"}
-                   if candidates is not None else {}),
+                "candidate": (candidates or {}).get(("matrix", ident)) == "supported",
             }
         )
     return {
@@ -862,6 +861,13 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
         for (kind, ident), unit in sorted(indexed.items())
         if (state := unit["state"]["calibration"]) != unit_index.NOT_MEASURED
     }
+    # The evidence lifecycle covers every scored product, including point and decision assays.
+    # Interval calibration continues to use its own independent annotation above.
+    performance_evidence = {
+        f"{kind}:{ident}": state
+        for (kind, ident), unit in sorted(indexed.items())
+        if (state := unit["state"].get("calibration_evidence")) in {"current", "flagged", "owed"}
+    }
     if direct is None:
         direct = [
             {
@@ -874,21 +880,21 @@ def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
         ]
     constructions = (unit_index.construction_support_states(result, indexed)
                      if constructions is None else constructions)
-    if candidates is not None:
-        for record, unit in zip(graphless, result["graphless"], strict=True):
-            record["candidate"] = candidates.get(("graphless", unit.ident)) == "supported"
-        for record in capabilities:
-            record["candidate"] = candidates.get(("capability", record["id"])) == "supported"
-        for record in constructions:
-            record["candidate"] = candidates.get(("construction", record["id"])) == "supported"
-        for record in direct:
-            record["candidate"] = candidates.get(("direct", record["id"])) == "supported"
+    candidate_states = candidates or {}
+    for record, unit in zip(graphless, result["graphless"], strict=True):
+        record["candidate"] = candidate_states.get(("graphless", unit.ident)) == "supported"
+    for kind, records in (
+        ("capability", capabilities), ("construction", constructions), ("direct", direct),
+    ):
+        for record in records:
+            record["candidate"] = candidate_states.get((kind, record["id"])) == "supported"
     return {
         "graphless": graphless,
         "capabilities": capabilities,
         "constructions": constructions,
         "direct": direct,
         "calibration": calibration,
+        "performance_evidence": performance_evidence,
     }
 
 
@@ -902,10 +908,8 @@ def write_attribution_snapshots(directory: Path) -> None:
     candidates = unit_index.structural_states(result)
     statuses = {unit.ident: gate_support.derived_status(unit) for unit in result["matrix"]}
     sources = evidence_residue.claim_sources()
-    constructions = [
-        {"id": ident, **statuses[ident.partition("#")[0]]}
-        for _, ident in sorted(unit_index.construction_units(sources))
-    ]
+    constructions = [{"id": unit.ident, **gate_support.derived_status(unit)}
+                     for unit in result["constructions"]]
     direct = [{"id": ident, "status": "supported", "missing_evidence": []}
               for kind, ident in sorted(sources) if kind == "direct"]
     matrix = support_snapshot(
@@ -914,7 +918,9 @@ def write_attribution_snapshots(directory: Path) -> None:
         load("parity/support_cells.toml").get("cell") or [],
         statuses, candidates=candidates,
     )
-    unit_status = unit_status_snapshot(result, {}, constructions=constructions, direct=direct)
+    unit_status = unit_status_snapshot(
+        result, {}, constructions=constructions, direct=direct, candidates=candidates,
+    )
     for name, snapshot in (("support_matrix.json", matrix), ("unit_support_status.json", unit_status)):
         path = directory / name
         payload = json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n"

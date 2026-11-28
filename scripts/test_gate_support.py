@@ -60,7 +60,9 @@ class CompilerOwnedCapabilities(unittest.TestCase):
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
             with (patch.object(gate_unit_claims, "load_toml", return_value={}),
-                  patch.object(gate_support, "parse_estimators", return_value={})):
+                  patch.object(gate_support, "parse_estimators", return_value={}),
+                  patch.object(unit_index, "temporal_modality_checks", return_value={}),
+                  patch.object(unit_index, "construction_units", return_value={})):
                 self.assertEqual(gate_unit_claims.unit_claim_problems(root), [
                     "standalone capability interval.product: claim is owed",
                 ])
@@ -181,6 +183,38 @@ class OwedRecordsMakeUnitsNotSupported(unittest.TestCase):
 
 
 class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
+    def test_performance_currency_is_independent_of_interval_calibration(self):
+        indexed = {
+            ("direct", "point"): {
+                "state": {"calibration": "no_interval_reported", "calibration_evidence": "current"}
+            },
+            ("capability", "interval"): {
+                "state": {"calibration": "measured_below_nominal", "calibration_evidence": "current"}
+            },
+            ("capability", "decision"): {
+                "state": {"calibration": "not_measured", "calibration_evidence": "flagged"}
+            },
+            ("direct", "future"): {
+                "state": {"calibration": "no_interval_reported", "calibration_evidence": "owed"}
+            },
+            ("graphless", "descriptive"): {
+                "state": {"calibration": "not_measured", "calibration_evidence": "not_applicable"}
+            },
+        }
+        with patch.object(generator, "load", return_value={"support": []}):
+            snapshot = generator.unit_status_snapshot(
+                {"graphless": [], "capabilities": []}, indexed, constructions=[], direct=[],
+            )
+        self.assertEqual(snapshot["performance_evidence"], {
+            "direct:point": "current",
+            "capability:interval": "current",
+            "capability:decision": "flagged",
+            "direct:future": "owed",
+        })
+        self.assertEqual(snapshot["calibration"]["direct:point"], "no_interval_reported")
+        self.assertEqual(snapshot["calibration"]["capability:interval"], "measured_below_nominal")
+        self.assertNotIn("capability:decision", snapshot["calibration"])
+
     def test_named_candidates_can_run_before_their_first_earned_pass(self):
         owed = gate_support.Unit("capability", "method", ["flagged: exact assertion"])
         result = {"graphless": [], "capabilities": [owed]}
@@ -220,6 +254,9 @@ class EmbeddedStatusFollowsTheLedger(unittest.TestCase):
             no_ledger = generator.support_snapshot([], [], [cell])["supported"][0]
         self.assertEqual(with_status["status"], "not_supported")
         self.assertEqual(with_status["missing_evidence"], ["flagged: x::y"])
+        self.assertEqual(no_ledger["status"], "not_supported")
+        self.assertEqual(no_ledger["missing_evidence"], [ident])
+        self.assertFalse(no_ledger["candidate"])
         stripped = {k: v for k, v in with_status.items() if k not in gate_support.DERIVED_STATUS_FIELDS}
         self.assertEqual(stripped, {k: v for k, v in no_ledger.items() if k not in gate_support.DERIVED_STATUS_FIELDS})
 
@@ -244,6 +281,37 @@ class EvidenceOnlyMode(unittest.TestCase):
 
 
 class ExecutableLinkCurrency(unittest.TestCase):
+    def test_series_evidence_cannot_admit_panel_or_multi_environment_effects(self):
+        parent = ("matrix", "PulseEffect/TemporalDag/explicit/Frequentist/none")
+        cell = dict(zip(gate_support.CELL_AXES, parent[1].split("/"), strict=True))
+        sources = {parent: cell}
+        constructed = unit_index.construction_units(sources)
+        children = [key for key in constructed if key[1].endswith((
+            "#panel_temporal_effect_dag", "#multi_environment_temporal_effect",
+        ))]
+        self.assertEqual(len(children), 2)
+        pass_id = "test::single_series_truth"
+        candidates = {key: "supported" for key in [parent, *children]}
+        links = {"passes": {pass_id: {"returned": [list(parent)]}},
+                 "records": {}, "unadmitted_records": []}
+        with (
+            patch("evidence_residue.claim_sources", return_value=sources),
+            patch("evidence_residue.load_resolutions", return_value=[]),
+            patch("evidence_baseline.load", return_value={"items": []}),
+            patch.object(unit_index, "read", return_value={}),
+            patch.object(unit_index, "cited_passes", return_value={parent: {pass_id}}),
+            patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+        ):
+            data = unit_index.build(attesting_ids=[], candidates=candidates, links=links,
+                                    verified_links=links, ledger_current={pass_id})
+        indexed = unit_index.resolve(data)
+        self.assertEqual(indexed[parent]["state"]["support"], "supported")
+        for key in children:
+            with self.subTest(unit=key):
+                self.assertEqual(indexed[key]["state"]["support"], "not_supported")
+                self.assertEqual(indexed[key]["state"]["scientific"], "owed")
+                self.assertEqual(indexed[key]["state"]["calibration_evidence"], "owed")
+
     def test_a_current_pass_only_grants_support_while_its_execution_link_is_current(self):
         key = ("graphless", "design:kind:method")
         pass_id = "test::known_truth"
