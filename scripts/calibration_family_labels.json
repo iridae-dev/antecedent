@@ -3402,6 +3402,19 @@
       "review": "Fifty-four source-fixed designs repeating base temporal-design, sequential-contrast and regime-survival panels with one axis moved (decision lags two and three of every lag-taking design, assignment probabilities on each row's floor, a sequential panel whose true action probabilities reach 0.07 and 0.93, regime survival with thin treatment overlap and with heavy censoring), each scoring the one interval the route publishes at one 0.95 level against the base design's closed-form or simulated truth with static record keys; no lag, probability, censoring rate or coordinate is chosen from outcomes. In each wide sequential group reserve a second hypothesis slot for coverage conditional on publication, with fixed independent panel streams 0x5E20201 (Wald) and 0x5E20202 (Bayesian absolute-deviation radius). The first slot and its all-panel outcome remain historical. Only a typed fitted-overlap refusal redraws; a refusal count creates no additional hypothesis."
     },
     {
+      "path": "crates/antecedent/tests/transport_exact_calibration.rs",
+      "sha256": "1f107f8e846efc32e20bb4712fd583bb0669f4a1c017fab3d30f43072204fdd3",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 24,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp: \"invariant_binary_threshold_scm\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One prespecified invariant binary threshold SCM family. Each seeded replicate draws both thresholds, passes the source laws to the native exact transport publisher and scores all four returned masses against the analytic target law at absolute tolerance 1e-12. There is no sampled outcome or interval; the fixed label and seed derive from the test definition."
+    },
+    {
       "path": "crates/antecedent/tests/transport_statistical_calibration.rs",
       "sha256": "478fbdb258e843a26623d5371a5d82d346d1fca72a4c6518e2abfdb1b3a883ad",
       "labelled_calls": [],

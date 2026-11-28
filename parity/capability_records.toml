@@ -25904,6 +25904,36 @@ fixtures = [
 ]
 
 [[record]]
+id = "transport.exact_law"
+capability = "transport.exact_law"
+status = "not_supported"
+consumer_question = "What target interventional law follows from the checked transport proof and exact supplied factors?"
+theorem = "Evaluate the checked classical transport functional on the immutable, normalized exact laws bound to its evidence catalog and requested intervention."
+reference = "provenance/transport.classical_identification.toml"
+guarantee = "exact_law_evaluation_with_required_factor_support"
+graph_class = "Static selection diagram with a checked classical derivation."
+population_semantics = "One named target population, under the bound intervention."
+evidence_family = "A binary source experiment with invariant mechanism and exact counterfactual target probabilities."
+provider = "antecedent::analysis::exact::PreparedStudy<ExactPreparedState>::estimate_retained"
+estimand = "The complete normalized target interventional probability mass."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["checked graph, query, catalog binding and supplied law snapshot", "intervention and exact evaluation limits"]
+wire_changes = ["The exact-law v2 archive format and its identity checks are retained."]
+compatibility = "Live evaluation requires current scientific standing. Historical consumption verifies the identities and recomputes the same laws."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "transport.exact_law", when = "The exact-law publisher owes current scientific evidence." }]
+routes = [{ name = "antecedent.PreparedStudy.estimate_retained", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.exact_law.binary_truth.truth", role = "truth", intent = "Check both target probabilities and the changed snapshot against the supplied invariant binary experiment.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
+  { id = "transport.exact_law.retained.positive", role = "positive", intent = "Run the native retained publisher under both declared interventions.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
+  { id = "transport.exact_law.stale_execution.negative", role = "negative", intent = "Refuse the original execution identity after changing the laws.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
+  { id = "transport.exact_law.replay.artifact", role = "artifact", intent = "Verify the refreshed target masses under the round-tripped exact identities.", shared_evidence = true, evidence_test = "crates/antecedent/tests/examples_run.rs", evidence_assertion = "example_transport_exact_runs" },
+]
+
+[[record]]
 id = "transport.z_identification"
 capability = "transport.z_identification"
 inference_inventory_disposition = "no_new_inference_outputs"

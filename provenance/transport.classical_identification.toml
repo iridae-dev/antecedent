@@ -1,3 +1,6 @@
+# The `transport.exact_law` publisher uses the verified derivation to evaluate
+# the exact factors under the named target intervention.
+
 feature_id = "transport.classical_identification"
 implementation_crate = "antecedent-identify"
 source_translation = false

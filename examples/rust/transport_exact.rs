@@ -77,7 +77,8 @@ fn law(x: i64, p: [f64; 2], snapshot: &str) -> ExactDiscreteLaw {
     .expect("normalized binary law")
 }
 
-fn identify() -> Result<(SelectionDiagram, BoundTransportFunctional), Box<dyn std::error::Error>> {
+pub(crate) fn identify()
+-> Result<(SelectionDiagram, BoundTransportFunctional), Box<dyn std::error::Error>> {
     let mut graph = Admg::with_variables(2);
     graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))?;
     let diagram = SelectionDiagram::try_new(graph, [])?;
@@ -114,7 +115,7 @@ fn identify() -> Result<(SelectionDiagram, BoundTransportFunctional), Box<dyn st
     Ok((diagram, *functional))
 }
 
-fn prepare(
+pub(crate) fn prepare(
     functional: BoundTransportFunctional,
     diagram: SelectionDiagram,
     snapshot: &str,
@@ -155,10 +156,25 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 
     // New source laws under a new snapshot identity: the same identified functional is
     // evaluated again without repeating identification.
-    let refreshed = prepare(functional, diagram, "source-v2", [0.6, 0.4], [0.3, 0.7], 1)?;
-    let before = refreshed.inspect();
-    let result = refreshed.estimate_checked(&before.identities.execution, &ctx)?;
+    let mut refreshed = prepare(functional, diagram, "source-v1", [0.5, 0.5], [0.2, 0.8], 1)?;
+    let previous = refreshed.inspect().identities.execution;
+    let next = ExactTransportData::try_new(
+        [law(0, [0.6, 0.4], "source-v2"), law(1, [0.3, 0.7], "source-v2")],
+        1000,
+    )?;
+    let result = refreshed.refresh(next, &ctx)?;
     assert!((result.distribution().mean(v(1)).expect("P(Y=1)") - 0.7).abs() < 1e-12);
+    assert!(refreshed.estimate_checked(&previous, &ctx).is_err());
+    let bytes = refreshed.export(&result)?;
+    let (_, replay) = PreparedStudy::<ExactPreparedState>::consume(
+        &bytes,
+        ExactEvaluationLimits::default(),
+        &ctx,
+    )?;
+    assert_eq!(replay.identities(), result.identities());
+    assert_eq!(result.publication_unit(), Some("transport.exact_law"));
+    assert_eq!(replay.publication_unit(), None);
+    assert_eq!(replay.distribution().probabilities, result.distribution().probabilities);
     Ok(())
 }
 
