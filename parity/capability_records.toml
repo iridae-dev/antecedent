@@ -25453,16 +25453,16 @@ capability = "transport.temporal_path_specific"
 inference_inventory_disposition = "no_new_inference_outputs"
 status = "supported"
 consumer_question = "On an explicitly time-ordered graph, what is the path-specific contrast of a treatment in the target population, transported from the source evidence?"
-theorem = "The unrolled graph is time-checked (every directed edge advances time); the active world reads the active treatment level on the declared edges and the baseline level on the others; each world's target outcome probability is identified and evaluated by the finite counterfactual transport engine on the same regime laws, and the contrast is their difference, exact for the supplied laws. The sampled route is the plug-in on count tables with a paired delta-method spread, and the continuous chain fits sequential linear mechanisms on randomized source units and composes the worlds, with a paired bootstrap spread."
+theorem = "The unrolled graph is time-checked. Compare the two identified target worlds on the same exact supplied factors under the declared edge intervention and baseline."
 reference = "provenance/transport.temporal_path_specific.toml"
-guarantee = "exact_contrast_on_supplied_finite_laws_with_plug_in_sampled_and_linear_chain_variants_and_independent_replay"
-graph_class = "Explicitly time-ordered finite selection ADMG (exact and sampled routes); an observed DAG with independent structural errors and linear mechanisms (continuous chain)."
-population_semantics = "The target population of the transport problem; source evidence regimes are cited by the identified derivations and supplied as exact laws, count tables or randomized source rows."
-evidence_family = "Exact finite laws, or sampled count tables with a declared overlap and unseen-cell rule, or randomized source rows with sequential mediators and a target baseline sample."
-provider = "antecedent::analysis::temporal_path_transport over antecedent::analysis::counterfactual_transport and antecedent_estimate::counterfactual_transport_sampled"
-estimand = "The target-population difference between the outcome probability (or mean) under the active edge intervention and under the baseline world."
+guarantee = "exact_contrast_on_supplied_finite_laws_and_independent_replay"
+graph_class = "Explicitly time-ordered finite selection ADMG."
+population_semantics = "The target population of the checked transport problem; exact laws supply each cited source regime."
+evidence_family = "Checked paired worlds on finite exact supplied laws."
+provider = "antecedent::analysis::temporal_path_transport::CompiledTemporalPathTransport"
+estimand = "The difference between the exact target outcome probabilities under the active and baseline edge interventions."
 inference_claim = "none"
-inference_notes = "Point contrast on the supplied evidence; the sampled and continuous spreads are uncalibrated and no coverage is claimed (calibration is reported as not_measured)."
+inference_notes = "Exact probability contrast on the supplied finite laws."
 owners = [
     "antecedent",
     "antecedent-identify",
@@ -25473,16 +25473,15 @@ owners = [
 prerequisite_records = [
     "counterfactual.transport_general",
 ]
-prerequisite_reason = "The exact and sampled routes identify and evaluate each world with that record's engine."
+prerequisite_reason = "The exact route identifies and evaluates each world with that record's engine."
 identity_inputs = [
     "unrolled graph, selections and time coordinates",
     "treatment, outcome, control, active and outcome levels",
     "active edges",
-    "evidence catalog and regime laws or count tables (with overlap and unseen-cell rule)",
-    "or the source rows, mediator parents, treatment edges and bootstrap schedule (continuous chain)",
+    "evidence catalog and exact regime laws",
 ]
 wire_changes = [
-    "None: the temporal_path_transport_v1 and sampled_temporal_path_transport_v1 artifacts already exist; this record registers them.",
+    "The temporal_path_transport_v1 exact artifact is retained.",
 ]
 compatibility = "Registers the existing implementation and evidence; no result of a valid use changes. The static transported path-specific route stays closed."
 search = false
@@ -25517,6 +25516,80 @@ status = "supported"
 claim = "point_only"
 
 [[record.routes]]
+name = "antecedent.transport.temporal_paths.compile_temporal_path_transport"
+stage = "prepare"
+status = "supported"
+claim = "point_only"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_enumerated_direct_effect.truth"
+role = "truth"
+shared_evidence = true
+intent = "The exact contrast, both world probabilities and the replay equal the independent finite-SCM oracle's enumerated target values (1/2, 23/64 and the direct effect 9/64 of the covariate-shift mediation model), and a non-time-ordered arrow refuses."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_declared_path.positive"
+role = "positive"
+shared_evidence = true
+intent = "The admitted temporal path executes both exact target worlds and returns their direct contrast."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_declared_path.negative"
+role = "negative"
+shared_evidence = true
+intent = "A declared arrow that does not advance time is refused."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.exact_replay.artifact"
+role = "artifact"
+shared_evidence = true
+intent = "An independent Rust consumer replays the enumerated exact contrast under the retained program identity."
+evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
+evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
+
+[[record.fixtures]]
+id = "transport.temporal_path_specific.support_unit.lifecycle"
+role = "lifecycle"
+intent = "The exact and sampled programs report the support decision of their unit, and a run records what a release build would refuse only while the unit is unsupported."
+evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
+evidence_assertion = "the_path_routes_report_and_consult_the_support_unit_of_their_record"
+
+[[record]]
+id = "transport.temporal_path_sampled"
+capability = "transport.temporal_path_sampled"
+status = "supported"
+consumer_question = "What is the paired sampled contrast in the target population?"
+theorem = "The count-table plug-in evaluates the two checked worlds and estimates their shared-data delta standard error."
+reference = "provenance/transport.temporal_path_specific.toml"
+guarantee = "compiler_bound_paired_target_contrast"
+graph_class = "A time-ordered finite selection ADMG and declared sampled overlap rule."
+population_semantics = "The source and target populations given by the checked request."
+evidence_family = "Compiler-retained source observations and the target intervention schedule."
+provider = "antecedent::analysis::temporal_path_transport::CompiledSampledTemporalPathTransport::execute"
+estimand = "The paired target outcome probability contrast and its Delta standard error."
+inference_claim = "point_only"
+calibration_reason = "not_measured"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["temporal structure, intervention, supplied data and paired numerical recipe"]
+wire_changes = ["The existing archive identity and numerical replay checks are preserved."]
+compatibility = "Live scientific standing belongs to this exact numerical route. A retained artifact verifies without a new publication."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "counterfactual_transport.invalid_query" }]
+fixtures = [
+  { id = "transport.temporal_path_sampled.known_truth.truth", role = "truth", intent = "Both world estimates and their paired contrast agree with the independent finite-SCM oracle.", shared_evidence = true, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect" },
+  { id = "transport.temporal_path_sampled.live_execution.positive", role = "positive", intent = "Exercise the retained compiler and check the exact result it returns.", shared_evidence = true, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect" },
+  { id = "transport.temporal_path_sampled.replay.artifact", role = "artifact", intent = "Round-trip the result under its independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect" },
+  { id = "transport.temporal_path_sampled.invalid_structure.negative", role = "negative", intent = "Refuse a declaration outside the admitted temporal structure.", shared_evidence = false, evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs", evidence_assertion = "an_arrow_that_does_not_advance_time_is_refused_for_the_sampled_route" },
+]
+
+[[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.compile_sampled_temporal_path_transport"
 stage = "prepare"
 status = "supported"
@@ -25534,6 +25607,36 @@ stage = "consume"
 status = "supported"
 claim = "point_only"
 
+[[record]]
+id = "transport.temporal_path_continuous"
+capability = "transport.temporal_path_continuous"
+status = "supported"
+consumer_question = "What is the paired continuous-chain contrast in the target population?"
+theorem = "Fit the sequential chain on randomized source rows and refit both worlds on a common stratified resampling schedule."
+reference = "provenance/transport.temporal_path_specific.toml"
+guarantee = "compiler_bound_paired_target_contrast"
+graph_class = "A sequential linear DAG with randomized source treatment and independent target baselines."
+population_semantics = "The source and target populations given by the checked request."
+evidence_family = "Compiler-retained source observations and the target intervention schedule."
+provider = "antecedent::analysis::temporal_path_transport::CompiledContinuousChainTransport::execute"
+estimand = "The target path mean contrast and its paired percentile bootstrap interval."
+inference_claim = "interval"
+calibration_reason = "not_measured"
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["temporal structure, intervention, supplied data and paired numerical recipe"]
+wire_changes = ["The existing archive identity and numerical replay checks are preserved."]
+compatibility = "Live scientific standing belongs to this exact numerical route. A retained artifact verifies without a new publication."
+search = false
+bounds = { cancellation = true }
+refusals = [{ detail = "counterfactual_transport.invalid_query" }]
+fixtures = [
+  { id = "transport.temporal_path_continuous.known_truth.truth", role = "truth", intent = "A randomized linear chain gives planted outgoing-edge contrasts of 2 and 7.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.live_execution.positive", role = "positive", intent = "Exercise the retained compiler and check the exact result it returns.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.replay.artifact", role = "artifact", intent = "Round-trip the result under its independently retained program identity.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.direct_edge.construction", role = "construction", intent = "Every paired resample has analytic direct contrast 4 when only the outcome treatment edge changes, so both endpoint quantiles equal 4.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+  { id = "transport.temporal_path_continuous.invalid_structure.negative", role = "negative", intent = "Refuse a declaration outside the admitted temporal structure.", shared_evidence = true, evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs", evidence_assertion = "continuous_chain_shared_schedule_replays" },
+]
+
 [[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.compile_continuous_chain_transport"
 stage = "prepare"
@@ -25544,69 +25647,13 @@ claim = "point_only"
 name = "antecedent.analysis.temporal_path_transport.CompiledContinuousChainTransport.execute"
 stage = "evaluate"
 status = "supported"
-claim = "point_only"
+claim = "interval"
 
 [[record.routes]]
 name = "antecedent.analysis.temporal_path_transport.consume_continuous_chain_transport"
 stage = "consume"
 status = "supported"
 claim = "point_only"
-
-[[record.routes]]
-name = "antecedent.transport.temporal_paths.compile_temporal_path_transport"
-stage = "prepare"
-status = "supported"
-claim = "point_only"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.exact_enumerated_direct_effect.truth"
-role = "truth"
-intent = "The exact contrast, both world probabilities and the replay equal the independent finite-SCM oracle's enumerated target values (1/2, 23/64 and the direct effect 9/64 of the covariate-shift mediation model), and a non-time-ordered arrow refuses."
-evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
-evidence_assertion = "time_ordered_direct_path_transport_matches_independent_oracle"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.sampled_enumerated_direct_effect.truth"
-role = "truth"
-intent = "The sampled plug-in on count tables proportional to the exact laws equals the same enumerated direct effect, and the sealed estimate replays."
-evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
-evidence_assertion = "the_sampled_path_contrast_converges_to_the_enumerated_direct_effect"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.continuous_chain_planted_paths.truth"
-role = "truth"
-intent = "A linear sequential chain with planted coefficients recovers the path contrast 2 for the treatment-to-first-mediator edge and 7 for the remaining edges within 1e-10, and refuses a mediator ordering that is not time-ordered."
-evidence_test = "crates/antecedent/src/analysis/temporal_path_transport.rs"
-evidence_assertion = "continuous_chain_shared_schedule_replays"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.sampled_python.positive"
-role = "positive"
-intent = "The Python surface returns the plug-in contrast 9/64 on integer counts with an uncalibrated standard error and replays."
-evidence_test = "python/tests/test_temporal_path_transport.py"
-evidence_assertion = "test_sampled_path_contrast_is_the_plug_in_with_an_uncalibrated_error_and_replays"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.exact_python_replay.artifact"
-role = "artifact"
-intent = "The exact contrast equals the enumerated rational truth through Python and an independent consumer replays it, refusing a foreign identity."
-evidence_test = "python/tests/test_temporal_path_transport.py"
-evidence_assertion = "test_exact_path_contrast_matches_the_enumerated_direct_effect_and_replays"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.arrow_not_advancing_time.negative"
-role = "negative"
-intent = "An arrow that does not advance time is refused for the sampled route."
-evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
-evidence_assertion = "an_arrow_that_does_not_advance_time_is_refused_for_the_sampled_route"
-
-[[record.fixtures]]
-id = "transport.temporal_path_specific.support_unit.lifecycle"
-role = "lifecycle"
-intent = "The exact and sampled programs report the support decision of their unit, and a run records what a release build would refuse only while the unit is unsupported."
-evidence_test = "crates/antecedent/tests/temporal_path_transport_reference.rs"
-evidence_assertion = "the_path_routes_report_and_consult_the_support_unit_of_their_record"
-
 
 [[record]]
 id = "composition.sampling_assumption_union"

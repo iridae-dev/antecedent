@@ -317,14 +317,17 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_composition import classify_composition
     from rust_execution_consumers import classify_consumer
     from rust_execution_cyclic import classify_cyclic
+    from rust_execution_declared_queries import classify_declared_query
     from rust_execution_events import classify_event
     from rust_execution_exact import classify_exact
     from rust_execution_handle_gates import classify_handle_gate
     from rust_execution_joint_panel import classify_joint_panel
     from rust_execution_kernel_artifacts import classify_kernel_artifact
     from rust_execution_kernel_preparation import classify_kernel_preparation
+    from rust_execution_prepared_families import classify_prepared_families
     from rust_execution_recalculation import classify_recalculation
     from rust_execution_sampling import classify_sampling
+    from rust_execution_temporal_transport import classify_temporal_transport
     from rust_execution_tradeoff import classify_tradeoff
 
     if not functions:
@@ -354,6 +357,12 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
         if panel := classify_joint_panel(root, fn, definition, body):
             found[key] = panel
             continue
+        if prepared := classify_prepared_families(root, fn, definition, body):
+            found[key] = prepared
+            continue
+        if transport := classify_temporal_transport(root, fn, definition, body):
+            found[key] = transport
+            continue
         if kernel := classify_kernel_artifact(root, index, fn, definition, body):
             found[key] = kernel
             continue
@@ -371,6 +380,9 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if handle_gate := classify_handle_gate(root, index, fn, definition, body):
             found[key] = handle_gate
+            continue
+        if declared := classify_declared_query(root, index, fn, definition, body):
+            found[key] = declared
             continue
         if tradeoff := classify_tradeoff(root, index, fn, definition, body):
             found[key] = tradeoff

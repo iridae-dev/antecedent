@@ -150,7 +150,7 @@ fn the_sampled_path_contrast_converges_to_the_enumerated_direct_effect() {
     let baseline = target(&case, "Y_{x0,M_{x0}}").expected_value.unwrap();
     let ctx = ExecutionContext::for_tests(7);
     let plan = compile_sampled(&case, ORDER, &ctx).unwrap();
-    assert_eq!(plan.plan_view().route().as_str(), "TemporalPathTransport");
+    assert_eq!(plan.plan_view().route().as_str(), "SampledTemporalPathTransport");
     let result = plan.execute(&ctx).unwrap();
     let estimate = &result.estimate;
     // Counts are the exact probabilities to within 1 / 2^21 per cell, so the plug-in equals the
@@ -182,6 +182,7 @@ fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
     let ctx = ExecutionContext::for_tests(7);
     let sampled = compile_sampled(&case, ORDER, &ctx).unwrap();
     sampled.execute(&ctx).unwrap();
+    let exact_ctx = ExecutionContext::for_tests(7);
 
     let adapted = adapter::catalog(&case);
     let data = adapter::laws(&case, &adapted);
@@ -193,18 +194,21 @@ fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
         data,
         spec(&case, ORDER),
         options(&case),
-        &ctx,
+        &exact_ctx,
     )
     .unwrap();
-    exact.execute(&ctx).unwrap();
+    exact.execute(&exact_ctx).unwrap();
 
-    let refused = ctx.would_refuse();
-    for plan_view in [sampled.plan_view(), exact.plan_view()] {
+    for (plan_view, expected, run) in [
+        (sampled.plan_view(), "transport.temporal_path_sampled", &ctx),
+        (exact.plan_view(), "transport.temporal_path_specific", &exact_ctx),
+    ] {
+        let refused = run.would_refuse();
         let view = plan_view.unit_support().expect("bound to its capability record");
-        assert_eq!(view.unit(), "transport.temporal_path_specific");
+        assert_eq!(view.unit(), expected);
         assert_eq!(view.supported(), view.status().as_str() == "supported");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
-        assert!(!view.supported() || refused.is_empty(), "{refused:?}");
+        assert_eq!(view.supported(), refused.is_empty(), "{refused:?}");
+        assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
     }
-    assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
 }

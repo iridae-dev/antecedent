@@ -140,8 +140,12 @@ pub(crate) const MODEL_DISCRETIZED_LINEAR_GAUSSIAN_SCM: UnitId =
     UnitId::new("model.discretized_linear_gaussian_scm");
 pub(crate) const OBSERVATION_QUERY_CALIBRATED_PROBABILITY: UnitId =
     UnitId::new("observation_query.calibrated_probability");
+pub(crate) const OBSERVATION_QUERY_EVIDENCE_REQUIREMENT: UnitId =
+    UnitId::new("observation_query.evidence_requirement");
 pub(crate) const OBSERVATION_QUERY_FINITE_LAW_CONDITIONING: UnitId =
     UnitId::new("observation_query.finite_law_conditioning");
+pub(crate) const OBSERVATION_QUERY_POSTERIOR_UPDATE: UnitId =
+    UnitId::new("observation_query.posterior_update");
 pub(crate) const PREFERENCE_DECISION_CERTIFIED: UnitId =
     UnitId::new("preference_decision.certified");
 pub(crate) const PREFERENCE_DECISION_EXACT: UnitId = UnitId::new("preference_decision.exact");
@@ -160,6 +164,8 @@ pub(crate) const SCIENTIFIC_BRIDGE_DISTRIBUTION_BRIDGES: UnitId =
 pub(crate) const SCIENTIFIC_BRIDGE_TYPED_BRIDGES: UnitId =
     UnitId::new("scientific_bridge.typed_bridges");
 pub(crate) const SENSITIVITY_JOINT_MECHANISM: UnitId = UnitId::new("sensitivity.joint_mechanism");
+pub(crate) const SENSITIVITY_JOINT_UNCERTAINTY: UnitId =
+    UnitId::new("sensitivity.joint_uncertainty");
 pub(crate) const SENSITIVITY_LONGITUDINAL_JOINT: UnitId =
     UnitId::new("sensitivity.longitudinal_joint");
 pub(crate) const SENSITIVITY_MATCHED_HIDDEN_BIAS: UnitId =
@@ -211,6 +217,10 @@ pub(crate) const TRANSPORT_SYNTHESIS_BORROWING: UnitId =
 pub(crate) const TRANSPORT_SYNTHESIS_POOLING: UnitId = UnitId::new("transport.synthesis_pooling");
 pub(crate) const TRANSPORT_SYNTHESIS_TRANSPORTED_PRIOR: UnitId =
     UnitId::new("transport.synthesis_transported_prior");
+pub(crate) const TRANSPORT_TEMPORAL_PATH_CONTINUOUS: UnitId =
+    UnitId::new("transport.temporal_path_continuous");
+pub(crate) const TRANSPORT_TEMPORAL_PATH_SAMPLED: UnitId =
+    UnitId::new("transport.temporal_path_sampled");
 pub(crate) const TRANSPORT_TEMPORAL_PATH_SPECIFIC: UnitId =
     UnitId::new("transport.temporal_path_specific");
 pub(crate) const TRANSPORT_TRIAL_AIPW_CALLER_LEARNERS: UnitId =
@@ -358,9 +368,12 @@ pub(crate) fn unit_of(route: &str) -> Option<UnitId> {
         "MnarFixedShift" => Some(MNAR_FIXED_SHIFT_COMPILED_CANDIDATE),
         "DiscretizedLinearGaussianBridge" => Some(MODEL_DISCRETIZED_LINEAR_GAUSSIAN_SCM),
         "CountFittedInterval" => Some(OBSERVATION_QUERY_CALIBRATED_PROBABILITY),
-        "DependentMeasuredObservation"
+        "ObservationEvidenceRequirement" => Some(OBSERVATION_QUERY_EVIDENCE_REQUIREMENT),
+        "DeclaredObservation"
+        | "DependentMeasuredObservation"
         | "FittedDependentMeasuredObservation"
         | "JointMeasuredObservation" => Some(OBSERVATION_QUERY_FINITE_LAW_CONDITIONING),
+        "ObservationPosteriorUpdate" => Some(OBSERVATION_QUERY_POSTERIOR_UPDATE),
         "CertifiedPreferenceAttachedDecision"
         | "TradeoffCertifiedLawDecision"
         | "TradeoffCertifiedStructuralDecision" => Some(PREFERENCE_DECISION_CERTIFIED),
@@ -384,7 +397,10 @@ pub(crate) fn unit_of(route: &str) -> Option<UnitId> {
         | "SamplingDistributionBridge"
         | "TrialBridgePercentileInterval" => Some(SCIENTIFIC_BRIDGE_DISTRIBUTION_BRIDGES),
         "IdentifiedSetBridge" => Some(SCIENTIFIC_BRIDGE_TYPED_BRIDGES),
-        "ZTransportMechanismSensitivity" => Some(SENSITIVITY_JOINT_MECHANISM),
+        "JointZTransportMechanismSensitivity" | "ZTransportMechanismSensitivity" => {
+            Some(SENSITIVITY_JOINT_MECHANISM)
+        }
+        "JointZTransportSensitivityInterval" => Some(SENSITIVITY_JOINT_UNCERTAINTY),
         "LongitudinalJointSensitivity" => Some(SENSITIVITY_LONGITUDINAL_JOINT),
         "MatchedDesignSensitivity" => Some(SENSITIVITY_MATCHED_HIDDEN_BIAS),
         "SuppliedEstimateEValue" => Some(SENSITIVITY_SUPPLIED_ESTIMATE_EVALUE),
@@ -419,6 +435,8 @@ pub(crate) fn unit_of(route: &str) -> Option<UnitId> {
         "SynthesisBorrowing" => Some(TRANSPORT_SYNTHESIS_BORROWING),
         "SynthesisPooling" => Some(TRANSPORT_SYNTHESIS_POOLING),
         "SynthesisTransportedPrior" => Some(TRANSPORT_SYNTHESIS_TRANSPORTED_PRIOR),
+        "ContinuousChainTransport" => Some(TRANSPORT_TEMPORAL_PATH_CONTINUOUS),
+        "SampledTemporalPathTransport" => Some(TRANSPORT_TEMPORAL_PATH_SAMPLED),
         "TemporalPathTransport" => Some(TRANSPORT_TEMPORAL_PATH_SPECIFIC),
         "TrialAipwLearnerTransport" => Some(TRANSPORT_TRIAL_AIPW_CALLER_LEARNERS),
         "TrialIpwPredictiveDecision" | "TrialIpwTransportDecision" => {

@@ -18,6 +18,19 @@ use crate::support::units_generated::unit_of;
 /// write (the two spellings agree for every family) and the family that lowers it.
 const PINNED: &[(C, R, &str, F)] = &[
     (C::ObservationalPolicy, R::ObservationalPolicy, "ObservationalPolicy", F::DesignBased),
+    (C::DeclaredObservation, R::DeclaredObservation, "DeclaredObservation", F::Structural),
+    (
+        C::ObservationPosteriorUpdate,
+        R::ObservationPosteriorUpdate,
+        "ObservationPosteriorUpdate",
+        F::Structural,
+    ),
+    (
+        C::ObservationEvidenceRequirement,
+        R::ObservationEvidenceRequirement,
+        "ObservationEvidenceRequirement",
+        F::Structural,
+    ),
     (
         C::JointMeasuredObservation,
         R::JointMeasuredObservation,
@@ -97,6 +110,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         F::Structural,
     ),
     (C::TemporalPathTransport, R::TemporalPathTransport, "TemporalPathTransport", F::Temporal),
+    (
+        C::SampledTemporalPathTransport,
+        R::SampledTemporalPathTransport,
+        "SampledTemporalPathTransport",
+        F::Temporal,
+    ),
+    (
+        C::ContinuousChainTransport,
+        R::ContinuousChainTransport,
+        "ContinuousChainTransport",
+        F::Temporal,
+    ),
     (
         C::SamplingAssumptionUnion,
         R::SamplingAssumptionUnion,
@@ -709,6 +734,18 @@ const PINNED: &[(C, R, &str, F)] = &[
         C::ZTransportMechanismSensitivity,
         R::ZTransportMechanismSensitivity,
         "ZTransportMechanismSensitivity",
+        F::Structural,
+    ),
+    (
+        C::JointZTransportMechanismSensitivity,
+        R::JointZTransportMechanismSensitivity,
+        "JointZTransportMechanismSensitivity",
+        F::Structural,
+    ),
+    (
+        C::JointZTransportSensitivityInterval,
+        R::JointZTransportSensitivityInterval,
+        "JointZTransportSensitivityInterval",
         F::Structural,
     ),
     (

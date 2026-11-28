@@ -33822,6 +33822,7 @@ pub variant antecedent::planner::PlanRoute::ConditionalCpdag
 pub variant antecedent::planner::PlanRoute::ConditionalDag
 pub variant antecedent::planner::PlanRoute::ConditionalMixed
 pub variant antecedent::planner::PlanRoute::ConditionalPag
+pub variant antecedent::planner::PlanRoute::ContinuousChainTransport
 pub variant antecedent::planner::PlanRoute::ContinuousDoseResponse
 pub variant antecedent::planner::PlanRoute::ContractAttachedDecision
 pub variant antecedent::planner::PlanRoute::ContractLawDecision
@@ -33841,6 +33842,7 @@ pub variant antecedent::planner::PlanRoute::DecisionDrawsRanking
 pub variant antecedent::planner::PlanRoute::DecisionFunctionalValue
 pub variant antecedent::planner::PlanRoute::DecisionReliabilityAssessment
 pub variant antecedent::planner::PlanRoute::DecisionReliabilityDerivation
+pub variant antecedent::planner::PlanRoute::DeclaredObservation
 pub variant antecedent::planner::PlanRoute::DependentMeasuredObservation
 pub variant antecedent::planner::PlanRoute::DescriptiveComparison
 pub variant antecedent::planner::PlanRoute::DesignRanking
@@ -33920,6 +33922,8 @@ pub variant antecedent::planner::PlanRoute::JointTransportEffectDecision
 pub variant antecedent::planner::PlanRoute::JointTransportEffectNodeBundleRecomputation
 pub variant antecedent::planner::PlanRoute::JointTransportPredictiveDecision
 pub variant antecedent::planner::PlanRoute::JointTransportPredictiveNodeDecisionBundleRecomputation
+pub variant antecedent::planner::PlanRoute::JointZTransportMechanismSensitivity
+pub variant antecedent::planner::PlanRoute::JointZTransportSensitivityInterval
 pub variant antecedent::planner::PlanRoute::LatentSoftIntervention
 pub variant antecedent::planner::PlanRoute::LearnedJointTransport
 pub variant antecedent::planner::PlanRoute::LedgerPooledDecisionBundleRecomputation
@@ -33943,6 +33947,8 @@ pub variant antecedent::planner::PlanRoute::MzTransportIdentification
 pub variant antecedent::planner::PlanRoute::NativeCohortFit
 pub variant antecedent::planner::PlanRoute::NestedMarkovFisherInterval
 pub variant antecedent::planner::PlanRoute::NestedMarkovPosterior
+pub variant antecedent::planner::PlanRoute::ObservationEvidenceRequirement
+pub variant antecedent::planner::PlanRoute::ObservationPosteriorUpdate
 pub variant antecedent::planner::PlanRoute::ObservationRecoveryIdentification
 pub variant antecedent::planner::PlanRoute::ObservationalPolicy
 pub variant antecedent::planner::PlanRoute::PanelBlockSamplingAssumptionUnion
@@ -33978,6 +33984,7 @@ pub variant antecedent::planner::PlanRoute::SampleSplitParentSetEffect
 pub variant antecedent::planner::PlanRoute::SampledCounterfactualTransport
 pub variant antecedent::planner::PlanRoute::SampledCounterfactualTransportInterval
 pub variant antecedent::planner::PlanRoute::SampledObservationRecovery
+pub variant antecedent::planner::PlanRoute::SampledTemporalPathTransport
 pub variant antecedent::planner::PlanRoute::SamplingAssumptionUnion
 pub variant antecedent::planner::PlanRoute::SamplingDistributionBridge
 pub variant antecedent::planner::PlanRoute::SensitivityDecision

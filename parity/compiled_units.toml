@@ -592,10 +592,40 @@ unit = "sensitivity.joint_mechanism"
 entry = { rust = "crates/antecedent/src/analysis/z_transport_sensitivity_program.rs", python = "python/antecedent/transport/_impl/identify.py" }
 
 [[route]]
+lowering = "JointZTransportMechanismSensitivity"
+unit_kind = "capability"
+unit = "sensitivity.joint_mechanism"
+entry = { rust = "crates/antecedent/src/analysis/joint_sensitivity.rs", python = "python/antecedent/transport/_joint_sensitivity.py" }
+
+[[route]]
+lowering = "JointZTransportSensitivityInterval"
+unit_kind = "capability"
+unit = "sensitivity.joint_uncertainty"
+entry = { rust = "crates/antecedent/src/analysis/joint_sensitivity_uncertainty.rs", python = "python/antecedent/transport/_joint_sensitivity_uncertainty.py" }
+
+[[route]]
 lowering = "ObservationalPolicy"
 unit_kind = "capability"
 unit = "estimate.observational_policy_value"
 entry = { rust = "crates/antecedent/src/analysis/observational_policy.rs", python = "python/antecedent/observational_policy.py" }
+
+[[route]]
+lowering = "DeclaredObservation"
+unit_kind = "capability"
+unit = "observation_query.finite_law_conditioning"
+entry = { rust = "crates/antecedent/src/analysis/observation_query.rs", python = "python/antecedent/observation_query.py" }
+
+[[route]]
+lowering = "ObservationPosteriorUpdate"
+unit_kind = "capability"
+unit = "observation_query.posterior_update"
+entry = { rust = "crates/antecedent/src/analysis/observation_posterior.rs", python = "python/antecedent/observation_query.py" }
+
+[[route]]
+lowering = "ObservationEvidenceRequirement"
+unit_kind = "capability"
+unit = "observation_query.evidence_requirement"
+entry = { rust = "crates/antecedent/src/analysis/observation_evidence.rs", python = "python/antecedent/observation_query.py" }
 
 [[route]]
 lowering = "JointMeasuredObservation"
@@ -715,6 +745,18 @@ entry = { rust = "crates/antecedent/src/analysis/trial_ipw_predictive_decision.r
 lowering = "TemporalPathTransport"
 unit_kind = "capability"
 unit = "transport.temporal_path_specific"
+entry = { rust = "crates/antecedent/src/analysis/temporal_path_transport.rs", python = "python/antecedent/transport/temporal_paths.py" }
+
+[[route]]
+lowering = "SampledTemporalPathTransport"
+unit_kind = "capability"
+unit = "transport.temporal_path_sampled"
+entry = { rust = "crates/antecedent/src/analysis/temporal_path_transport.rs", python = "python/antecedent/transport/temporal_paths.py" }
+
+[[route]]
+lowering = "ContinuousChainTransport"
+unit_kind = "capability"
+unit = "transport.temporal_path_continuous"
 entry = { rust = "crates/antecedent/src/analysis/temporal_path_transport.rs", python = "python/antecedent/transport/temporal_paths.py" }
 
 [[route]]

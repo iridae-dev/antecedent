@@ -25,6 +25,12 @@ macro_rules! program_families {
             [$($($context)*)?]
             /// Complete observational policy learning and scoring.
             ObservationalPolicy => DesignBased, unit "estimate.observational_policy_value";
+            /// Observation, intervention, or parameter redraw over a declared composed model.
+            DeclaredObservation => Structural, unit "observation_query.finite_law_conditioning";
+            /// Exact posterior update of a declared finite or conjugate model.
+            ObservationPosteriorUpdate => Structural, unit "observation_query.posterior_update";
+            /// Exact evidence requirement for a declared probability threshold.
+            ObservationEvidenceRequirement => Structural, unit "observation_query.evidence_requirement";
             /// Joint measured-signal observation of a composed finite model.
             JointMeasuredObservation => Structural, unit "observation_query.finite_law_conditioning";
             /// Dependent-error measurement of one finite construct.
@@ -53,6 +59,10 @@ macro_rules! program_families {
             JointTransportPredictiveDecision => Structural, unit "transport.joint_transport_decision";
             /// Target-population time-ordered path-specific transport.
             TemporalPathTransport => Temporal, unit "transport.temporal_path_specific";
+            /// Sampled paired contrast on a time-ordered selection graph.
+            SampledTemporalPathTransport => Temporal, unit "transport.temporal_path_sampled";
+            /// Full-refit bootstrap contrast on a continuous sequential chain.
+            ContinuousChainTransport => Temporal, unit "transport.temporal_path_continuous";
             /// Whole-chain resampling union around an assumption envelope.
             SamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union";
             /// Whole-chain resampling union with independent and identically distributed units.
@@ -342,6 +352,10 @@ macro_rules! program_families {
             SuppliedEstimateEValue => PropagationChain, unit "sensitivity.supplied_estimate_evalue";
             /// The outcome-kernel contamination range of a checked z-transport formula.
             ZTransportMechanismSensitivity => Structural, unit "sensitivity.joint_mechanism";
+            /// Joint mechanism assumption range of a checked surrogate z-transport formula.
+            JointZTransportMechanismSensitivity => Structural, unit "sensitivity.joint_mechanism";
+            /// Endpoint bootstrap interval for a checked joint z-transport sensitivity range.
+            JointZTransportSensitivityInterval => Structural, unit "sensitivity.joint_uncertainty";
             /// Transport over the equivalence class a compiled static selective search returns:
             /// its envelope, an estimate, a trial-compatible estimate or a confidence set.
             DiscoveredClassTransport => DesignBased, unit "transport.cpdag_class_envelope";

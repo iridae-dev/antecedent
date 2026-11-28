@@ -1330,6 +1330,12 @@
   "transport.synthesis_transported_prior": [
    "transport.synthesis_transported_prior"
   ],
+  "transport.temporal_path_continuous": [
+   "transport.temporal_path_specific"
+  ],
+  "transport.temporal_path_sampled": [
+   "transport.temporal_path_specific"
+  ],
   "transport.temporal_path_specific": [
    "transport.temporal_path_specific"
   ],
