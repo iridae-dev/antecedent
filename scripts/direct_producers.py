@@ -178,11 +178,13 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                 native = args["native"]
                 reason = args["calibration_reason"]
                 truth = args.get("known_truth")
+                performance = args.get("performance")
                 fixtures = args.get("fixtures", ())
                 if declared[0].args or set(args) - {
                     "native",
                     "calibration_reason",
                     "known_truth",
+                    "performance",
                     "fixtures",
                 }:
                     raise ValueError("unexpected producer metadata")
@@ -198,14 +200,21 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                     raise ValueError("native binding must name an exact Rust function")
                 if reason not in CALIBRATION_REASONS:
                     raise ValueError("producer needs a calibration reason")
-                if truth is not None and (
-                    not isinstance(truth, tuple)
-                    or len(truth) != 2
-                    or not all(isinstance(value, str) and value for value in truth)
+                for purpose, cited in (
+                    ("known_truth", truth),
+                    ("performance", performance),
                 ):
-                    raise ValueError(
-                        "known_truth must name a test file and exact assertion"
-                    )
+                    if cited is None:
+                        continue
+                    if (
+                        not isinstance(cited, tuple)
+                        or len(cited) != 2
+                        or not all(isinstance(value, str) and value for value in cited)
+                    ):
+                        raise ValueError(
+                            f"{purpose} must name a test file and exact function"
+                        )
+                    exact_python_assertion(root, *cited)
                 if not isinstance(fixtures, tuple) or not all(
                     isinstance(path, str)
                     and path
@@ -215,8 +224,6 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                     for path in fixtures
                 ):
                     raise ValueError("fixtures must name repository paths")
-                if truth is not None:
-                    exact_python_assertion(root, *truth)
             except (ValueError, TypeError, KeyError) as error:
                 problems.append(f"{where}: {error}")
                 continue
@@ -246,6 +253,8 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                     evidence_assertion=truth[1],
                     fixtures=list(fixtures),
                 )
+            if performance:
+                row["performance"] = list(performance)
             found[key] = row
     return found, problems
 

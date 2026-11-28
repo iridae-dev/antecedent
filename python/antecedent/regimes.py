@@ -864,6 +864,7 @@ class MarginalStructuralModelResult:
     native=("evaluate_longitudinal_regime_value",),
     calibration_reason="no_interval_reported",
     known_truth=("python/tests/test_longitudinal_regimes.py", "test_known_truth_static_regime_value_uses_complete_treatment_histories"),
+    performance=("python/tests/direct_longitudinal_survival_performance.py", "test_regime_ipw_performance"),
 )
 def _evaluate_regime_value_direct(
     outcomes: ArrayLike,
@@ -965,6 +966,7 @@ def _evaluate_regime_value_direct(
     native=("evaluate_sequential_gformula",),
     calibration_reason="no_interval_reported",
     known_truth=("python/tests/test_longitudinal_gformula.py", "test_static_sequential_gformula_averages_period_rewards_and_preserves_folds"),
+    performance=("python/tests/direct_longitudinal_survival_performance.py", "test_regime_gformula_performance"),
 )
 def _evaluate_sequential_gformula_direct(
     period_outcome_predictions: ArrayLike,
@@ -1108,6 +1110,7 @@ def _evaluate_sequential_gformula_direct(
     native=("evaluate_sequential_doubly_robust",),
     calibration_reason="no_interval_reported",
     known_truth=("python/tests/test_longitudinal_doubly_robust.py", "test_sequential_dr_backward_recursion_known_truth_and_fold_ownership"),
+    performance=("python/tests/direct_longitudinal_survival_performance.py", "test_regime_sequential_dr_performance"),
 )
 def _evaluate_sequential_doubly_robust_direct(
     outcomes: ArrayLike,

@@ -174,6 +174,7 @@ OPTIONAL_FIELDS = (
     "validation",
     "decision_protocol",
     "one_sided",
+    "direct_performance",
     "conservative_point",
     "confirmation",
     "confirmed_passing_range",

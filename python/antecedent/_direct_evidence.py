@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 from collections.abc import Callable
+from contextvars import ContextVar
 from dataclasses import dataclass, replace
 from functools import wraps
 from pathlib import Path
@@ -14,6 +15,7 @@ from . import _native
 
 _P = ParamSpec("_P")
 _R = TypeVar("_R")
+_observed: ContextVar[list[object] | None] = ContextVar("direct_publications", default=None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,6 +35,7 @@ def producer(
     calibration_reason: str,
     known_truth: tuple[str, str] | None = None,
     fixtures: tuple[str, ...] = (),
+    performance: tuple[str, str] | None = None,
 ) -> Callable[[Callable[_P, _R]], Callable[_P, _R]]:
     """Bind one direct result factory to the unit derived from its own location."""
 
@@ -56,6 +59,8 @@ def producer(
             if status == "supported":
                 fields["support_status"] = status
             published = cast(_R, replace(cast(Any, result), **fields))
+            if (observed := _observed.get()) is not None:
+                observed.append(published)
             if trace := os.environ.get("ANTECEDENT_DIRECT_EVIDENCE_TRACE"):
                 with Path(trace).open("a", encoding="utf-8") as output:
                     output.write(json.dumps({"unit": unit, "native": native}) + "\n")

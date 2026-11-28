@@ -377,8 +377,16 @@ def validate_direct_python_receipt(receipt: object, binding: dict, inputs: list[
     from evidence_platforms import DARWIN
 
     try:
-        if (receipt["schema"] != "python-direct-v1" or receipt["execution"] != "exact-assertion"
-                or binding["kind"] != "scientific" or receipt["selector"] != binding["key"]):
+        if receipt["schema"] != "python-direct-v1":
+            raise ValueError("invalid direct Python receipt schema")
+        if receipt["execution"] == "exact-performance" and binding["kind"] == "calibration":
+            from nix_python_calibration import performance_fingerprint, verify_performance
+
+            verify_performance(receipt, binding)
+            if binding["fingerprint"] != performance_fingerprint(inputs, receipt):
+                raise ValueError("direct Python performance input fingerprint changed")
+        elif (receipt["execution"] != "exact-assertion" or binding["kind"] != "scientific"
+              or receipt["selector"] != binding["key"]):
             raise ValueError("direct Python assertion binding changed")
         test, assertion = receipt["selector"].split("::", 1)
         if not test.startswith("tests/") or not test.endswith(".py") or not assertion.isidentifier():
@@ -415,7 +423,10 @@ def validate_direct_python_receipt(receipt: object, binding: dict, inputs: list[
                 or bound.get("nix/evidence-python-runtime.nix") != runtime["runtime_recipe_sha256"]
                 or f"python/{test}" not in bound):
             raise ValueError("direct Python assertion lacks bound recipes or test source")
-    except (KeyError, AttributeError, TypeError, ValueError) as error:
+        if receipt["execution"] == "exact-performance" and not {
+                "scripts/nix_python_calibration.py", "python/antecedent/_direct_evidence.py"} <= bound.keys():
+            raise ValueError("direct Python performance lacks its scorer or publication source")
+    except (KeyError, AttributeError, TypeError, ValueError, OverflowError) as error:
         raise InvalidManifest("invalid direct Python evidence provenance") from error
 
 

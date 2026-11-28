@@ -27,14 +27,14 @@ from nix_python_evidence_identity import inspect_python_wheel
 from nix_python_runtime_build import build_committed_python_runtime
 from nix_python_runtime_identity import inspect_python_runtime
 
-RUNNER = """
+LOAD_EXACT_TARGET = """
 import importlib.util
 import inspect
 import os
 from pathlib import Path
 import sys
 
-site, expected_extension, path, name = sys.argv[1:]
+site, expected_extension, path, name = sys.argv[1:5]
 site, path = Path(site).resolve(), Path(path).resolve(strict=True)
 sys.path.insert(0, str(site))
 import antecedent
@@ -50,9 +50,15 @@ target = getattr(module, name)
 assert inspect.isfunction(target) and target.__name__ == name
 assert Path(target.__code__.co_filename).resolve() == path
 assert not inspect.signature(target).parameters
+"""
+
+RUNNER = (
+    LOAD_EXACT_TARGET
+    + """
 Path(os.environ['ANTECEDENT_DIRECT_EVIDENCE_TRACE']).unlink(missing_ok=True)
 assert target() is None
 """
+)
 
 
 def selected_units(text: str, expected: dict[str, list[str]]) -> bool:
@@ -71,23 +77,10 @@ def capture(
     build: dict, row: dict, expected: dict[str, list[str]], *, run=subprocess.run
 ) -> None:
     """Run one exact no-argument assertion; a success must publish each producer it claims."""
-    runtime, wheel, source = build["runtime"], build["wheel"], build["source"]
-    path = Path(source["store_path"]) / row["evidence_test"]
-    site = Path(runtime["output"]) / "site"
     with tempfile.TemporaryDirectory(prefix="antecedent-direct-test-") as tmp:
         trace = Path(tmp) / "trace.jsonl"
         done = run(
-            [
-                runtime["interpreter"],
-                "-I",
-                "-B",
-                "-c",
-                RUNNER,
-                str(site),
-                wheel["extension_filename"],
-                str(path),
-                row["evidence_assertion"],
-            ],
+            exact_command(build, row, RUNNER),
             cwd=tmp,
             env={"ANTECEDENT_DIRECT_EVIDENCE_TRACE": str(trace)},
             text=True,
@@ -105,6 +98,23 @@ def capture(
             raise RuntimeError(
                 "exact Python assertion did not publish each cited direct producer"
             )
+
+
+def exact_command(build: dict, row: dict, script: str) -> list[str]:
+    runtime, wheel, source = build["runtime"], build["wheel"], build["source"]
+    path = Path(source["store_path"]) / row["evidence_test"]
+    site = Path(runtime["output"]) / "site"
+    return [
+        runtime["interpreter"],
+        "-I",
+        "-B",
+        "-c",
+        script,
+        str(site),
+        wheel["extension_filename"],
+        str(path),
+        row["evidence_assertion"],
+    ]
 
 
 def verify_runtime(root: Path, build: dict, allowed: dict[str, str]) -> dict:
@@ -189,15 +199,12 @@ def manifest_inputs(checker: Checker, row: dict, build: dict) -> list[dict]:
     return inputs
 
 
-def earned_manifest(root: Path, row: dict, build: dict, policy: dict) -> dict:
-    from evidence_earning import binding, declarations
-
-    inputs = manifest_inputs(Checker(root), row, build)
+def runtime_receipt(row: dict, build: dict, policy: dict, execution: str) -> dict:
     wheel, runtime = build["wheel"], build["runtime"]
     source = build["source"]
-    receipt = {
+    return {
         "schema": "python-direct-v1",
-        "execution": "exact-assertion",
+        "execution": execution,
         "selector": row["selector"],
         "units": row["direct_units"],
         "source": source,
@@ -225,6 +232,13 @@ def earned_manifest(root: Path, row: dict, build: dict, policy: dict) -> dict:
         "compiler_graph_sha256": digest(canonical(wheel["compiler_graph"])),
         "policy": policy,
     }
+
+
+def earned_manifest(root: Path, row: dict, build: dict, policy: dict) -> dict:
+    from evidence_earning import binding, declarations
+
+    inputs = manifest_inputs(Checker(root), row, build)
+    receipt = runtime_receipt(row, build, policy, "exact-assertion")
     fingerprint = digest(
         canonical([inputs, declarations(row), row["direct_units"], receipt])
     )
@@ -232,7 +246,10 @@ def earned_manifest(root: Path, row: dict, build: dict, policy: dict) -> dict:
         "schema": SCHEMA,
         "normalization": NORMALIZATION,
         "analyzer": ANALYZER,
-        "compiler": {"release": wheel["rustc"], "commit": wheel["rustc_commit"]},
+        "compiler": {
+            "release": build["wheel"]["rustc"],
+            "commit": build["wheel"]["rustc_commit"],
+        },
         "record": binding("scientific", row["selector"], fingerprint),
         "inputs": inputs,
         "fallbacks": [],
@@ -241,17 +258,9 @@ def earned_manifest(root: Path, row: dict, build: dict, policy: dict) -> dict:
     }
 
 
-def earn(root: Path, rows: list[dict]) -> int:
-    from claim_passes import pass_ref, write_pass
-    from direct_producers import claims
+def prepare_runtime(root: Path) -> tuple[dict, dict]:
     from evidence_earning import require_compile_environment
     from nix_python_engineering_fixture import run_fixture
-    from scientific_records import (
-        RECORDS,
-        _remember_nix_output,
-        record_passes,
-        withdraw_records,
-    )
 
     root = root.resolve()
     if earning_platform(root) is not DARWIN:
@@ -265,8 +274,23 @@ def earn(root: Path, rows: list[dict]) -> int:
     build = build_committed_python_runtime(root)
     if build["source"]["commit"] != commit:
         raise ValueError("Python runtime build used a different source commit")
+    return build, verify_runtime(root, build, {})
+
+
+def earn(root: Path, rows: list[dict]) -> int:
+    from claim_passes import pass_ref, write_pass
+    from direct_producers import claims
+    from scientific_records import (
+        RECORDS,
+        _remember_nix_output,
+        record_passes,
+        withdraw_records,
+    )
+
+    root = root.resolve()
+    build, policy = prepare_runtime(root)
+    commit = build["source"]["commit"]
     allowed: dict[str, str] = {}
-    policy = verify_runtime(root, build, allowed)
     prepared = [(row, earned_manifest(root, row, build, policy)) for row in rows]
     units = claims(root)
     withdraw_records(root, rows)
