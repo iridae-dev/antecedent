@@ -95,6 +95,7 @@ pub mod polynomial_scm;
 pub mod population_aipw;
 mod population_atc;
 pub use antecedent_stats::identified_set;
+pub mod four_cell_did;
 pub mod heterogeneity_robust_did;
 pub(crate) mod interference;
 pub(crate) mod interference_observational;

@@ -695,17 +695,19 @@ impl CheckedPanelDidOperation {
     fn repeated_cross_section_cells(
         &self,
         y: &[f64],
-    ) -> Result<([[f64; 2]; 2], [[usize; 2]; 2], [[BTreeSet<&str>; 2]; 2]), CausalError> {
+    ) -> Result<
+        (antecedent_estimate::four_cell_did::FourCellContrast, [[BTreeSet<&str>; 2]; 2]),
+        CausalError,
+    > {
         let mut subjects = BTreeSet::new();
-        let mut sums = [[0.0; 2]; 2];
-        let mut counts = [[0usize; 2]; 2];
+        let mut cells = antecedent_estimate::four_cell_did::FourCellDid::default();
         let mut cell_clusters: [[BTreeSet<&str>; 2]; 2] = Default::default();
         for (i, value) in y.iter().enumerate() {
-            if !value.is_finite() {
-                return Err(CausalError::Unsupported {
+            cells.observe(*value, self.query.treated[i], self.query.post[i]).map_err(|_| {
+                CausalError::Unsupported {
                     message: "repeated-cross-section DiD requires complete finite outcomes",
-                });
-            }
+                }
+            })?;
             if !subjects.insert(self.query.subjects[i].as_ref()) {
                 return Err(CausalError::Compile {
                     message: "repeated-cross-section DiD requires one row per subject".into(),
@@ -713,21 +715,16 @@ impl CheckedPanelDidOperation {
             }
             let group = usize::from(self.query.treated[i]);
             let period = usize::from(self.query.post[i]);
-            sums[group][period] += value;
-            counts[group][period] += 1;
             cell_clusters[group][period].insert(self.query.clusters[i].as_ref());
         }
-        if counts.iter().flatten().any(|count| *count == 0) {
-            return Err(CausalError::Compile {
-                message: "repeated-cross-section DiD requires observations in all four group-period cells".into(),
-            });
-        }
+        let contrast =
+            cells.finish().map_err(|message| CausalError::Compile { message: message.into() })?;
         if cell_clusters.iter().flatten().any(|clusters| clusters.len() < 2) {
             return Err(CausalError::Unsupported {
                 message: "repeated-cross-section cluster SE requires at least two clusters in each group-period cell",
             });
         }
-        Ok((sums, counts, cell_clusters))
+        Ok((contrast, cell_clusters))
     }
 
     #[allow(
@@ -1168,7 +1165,9 @@ impl CheckedPanelDidOperation {
         data: &TabularData,
         y: &[f64],
     ) -> Result<StudyResult, CausalError> {
-        let (sums, counts, cell_clusters) = self.repeated_cross_section_cells(y)?;
+        let (contrast, cell_clusters) = self.repeated_cross_section_cells(y)?;
+        let antecedent_estimate::four_cell_did::FourCellContrast { means, counts, effect } =
+            contrast;
         let group_clusters: [BTreeSet<&str>; 2] = std::array::from_fn(|group| {
             cell_clusters[group][0].union(&cell_clusters[group][1]).copied().collect()
         });
@@ -1177,10 +1176,6 @@ impl CheckedPanelDidOperation {
                 message: "repeated-cross-section DiD requires clusters nested within treatment groups for cluster inference",
             });
         }
-        let means: [[f64; 2]; 2] = std::array::from_fn(|group| {
-            std::array::from_fn(|period| sums[group][period] / counts[group][period] as f64)
-        });
-        let effect = (means[1][1] - means[1][0]) - (means[0][1] - means[0][0]);
         let mut scores: BTreeMap<&str, f64> = BTreeMap::new();
         for (i, value) in y.iter().enumerate() {
             let group = usize::from(self.query.treated[i]);

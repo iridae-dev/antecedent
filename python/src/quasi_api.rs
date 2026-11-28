@@ -332,24 +332,11 @@ fn difference_in_differences(
     if n == 0 || treated.len() != n || post.len() != n {
         return Err(crate::value_err("outcome, treated, and post must have equal non-zero length"));
     }
-    if values.iter().any(|value| !value.is_finite()) {
-        return Err(crate::value_err("outcomes must be finite"));
+    let mut cells = antecedent::estimate::four_cell_did::FourCellDid::default();
+    for ((&value, treated), post) in values.iter().zip(treated).zip(post) {
+        cells.observe(value, treated, post).map_err(crate::value_err)?;
     }
-    let mut sum = [0.0; 4];
-    let mut count = [0usize; 4];
-    for i in 0..n {
-        // control-pre, control-post, treated-pre, treated-post
-        let cell = usize::from(treated[i]) * 2 + usize::from(post[i]);
-        sum[cell] += values[i];
-        count[cell] += 1;
-    }
-    if count.contains(&0) {
-        return Err(crate::value_err(
-            "2x2 difference in differences requires observations in all four treatment-by-time cells",
-        ));
-    }
-    let mean = |cell: usize| sum[cell] / count[cell] as f64;
-    Ok((mean(3) - mean(2)) - (mean(1) - mean(0)))
+    Ok(cells.finish().map_err(crate::value_err)?.effect)
 }
 
 /// Staggered-adoption group-time ATT against never-treated units. Requires a
