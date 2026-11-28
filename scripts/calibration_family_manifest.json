@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "8cbeff3ece0a764c293069bb088eadec079ada3688323b76472ca3ca1b3a557f",
+  "gate_sha256": "df9b60679e883381dfb29753264840ea3e9321653010fe8d0508ed50cdac326f",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "2cba16d1b9cc65570e237a04c0ef79827670755a2576894ece3c041db22229dd",
+  "label_audit_sha256": "f61d129b666d8baa4f72fba051a0c0dd92dc302a1b4c58a73f8302d4acca4a81",
   "groups": [
     {
       "index": 1,
@@ -9211,6 +9211,11 @@
     {
       "index": 1838,
       "label": "integrated_schedule_decision: integrated_schedule_all_tied_optima_coverage",
+      "grid": true
+    },
+    {
+      "index": 1839,
+      "label": "calibration_binding: published_linear_adjustment_analytic_interval_coverage",
       "grid": true
     }
   ],

@@ -149,7 +149,7 @@ SOURCE_REVIEW = {
     "choice_interval_calibration.rs": "Fixed pooled and hierarchical choice-share cells: option counts, respondents on the sample grid and declared hyperpriors; the scored share is drawn from the declared prior.",
     "graph_imputation_interval_calibration.rs": "Fixed graph-imputation prior-predictive cells with declared priors and effects; candidate measurements, no label chosen from outcomes.",
     "recovery_held_out_regimes.rs": "Fixed held-out clamp regimes of a known cyclic linear truth; coverage designs are source-declared and nothing records a coverage number from outcomes.",
-    "calibration_binding.rs": "Facade-key binding check of the estimator-level record constructions; runs no Monte Carlo hypothesis and selects no label.",
+    "calibration_binding.rs": "The public linear-adjustment assay uses a source-fixed confounded treatment design at 150, 300 and 600 rows, known effect 2 and nominal level 0.95. Every replicate binds the exact matrix owner and calibration basis of its returned analytic interval. The engineering fixtures select no measurement labels.",
     "learned_continuous_bootstrap_calibration.rs": "Fixed learned-continuous joint outer bootstrap procedure, the Good scenario of the declared DGP under both sampling designs and static record keys.",
     "randomized_quantile_interval_calibration.rs": "Fixed randomized-quantile median-effect design with a known truth and static record key; the quantile and arms are source-declared.",
     "matched_odds_ratio_interval_calibration.rs": "Fixed 1:1 matched-pair design with a declared conditional odds ratio and static record key.",
