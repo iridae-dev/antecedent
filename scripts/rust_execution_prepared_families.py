@@ -9,6 +9,7 @@ from _rust_source import lex
 
 
 _ANALYSIS = "crates/antecedent/src/analysis/"
+_EXECUTION = "crates/antecedent/src/execution.rs"
 
 # Source, concrete compiler impl owner, and entry point all select the
 # disposition. Complete body digests ensure added execution or alternate
@@ -242,6 +243,34 @@ _REVIEWED = {
         "f83d99ad9444d9c063cab4eb28876b38dfb7d5bd586ab7b4070e32a88afa9fed", "prepared",
         "Recompiles retained declarations on the chosen seed and preserves the cache only for that same seed",
     ),
+    ('execution.rs', 'FixedBudget', 'apply'): (
+        "71f2e31852004ee57b2d48c55134aa57f4fcfb6276bac0c47376e37ff89610bb", "prepared",
+        "Binds the caller's execution context to this shared resource budget",
+    ),
+    ('execution.rs', '', 'observe'): (
+        "37c87cf55c6ecc8d4fcc44f7942aae25cae8d2d330174a9c0efb01013e8739d8", "forwarded",
+        "Observes the caller's execution attempt and preserves its exact success or refusal",
+    ),
+    ('execution.rs', '', 'retain'): (
+        "411d58a946c90ad33f5e2be78ec73e3ce91e80d94d5bc76e9da31ed010259fe7", "prepared",
+        "Acquires and retains the caller-requested byte admission until the handle is dropped",
+    ),
+    ('execution.rs', '', 'retain_bounded'): (
+        "bbedde4094497a7710eb548a8cac9449d823a4f186e6f4ccf106afabe922d2e3", "prepared",
+        "Retains bytes under the same admission policy with the caller's bounded wait",
+    ),
+    ('execution.rs', '', 'retain_product'): (
+        "a625d042bddd6daaa8e7c0c17f88c1beb6805f777b56f48245a10847862576e6", "prepared",
+        "Retains memory only after the execution context checks the requested byte product",
+    ),
+    ('execution.rs', '', 'run_admitted'): (
+        "984c14f114c5e2d9950fcf2773de75e3a02ae3ca4bd468f8a6eff1aaf53828f4", "forwarded",
+        "Returns the caller's exact value from its closure under the supplied numerical admission context",
+    ),
+    ('execution.rs', '', 'run_admitted_recording_refusal'): (
+        "58217d0aa4ba6baca876742a3c9c23502fff500b2f66a2ba7b87e28da5ca5eb9", "forwarded",
+        "Returns the caller's exact value and the first typed kernel admission refusal observed by the supplied context",
+    ),
 }
 
 
@@ -255,7 +284,10 @@ def _checked_body(definition, root) -> str:
 
 
 def classify_prepared_families(root, fn, definition, body: str) -> dict | None:
-    relative = definition.source.removeprefix(_ANALYSIS)
+    relative = (
+        "execution.rs" if definition.source == _EXECUTION
+        else definition.source.removeprefix(_ANALYSIS)
+    )
     if relative == definition.source or not body:
         return None
     owner = re.sub(r"(?:\w+::)+", "", fn.impl_owner or "")

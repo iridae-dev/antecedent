@@ -8,7 +8,7 @@ import unittest
 
 from _rust_source import lex
 from rust_execution_audit import _method_body
-from rust_execution_prepared_families import _ANALYSIS, classify_prepared_families
+from rust_execution_prepared_families import _ANALYSIS, _EXECUTION, classify_prepared_families
 from test_evidence import _match_bracket
 
 
@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 class PreparedFamilyExecutionTests(unittest.TestCase):
     def check(self, name, source, owner, *, root=ROOT, changed=lambda text: text):
         method = name.rsplit("::", 1)[-1]
-        source_path = _ANALYSIS + source
+        source_path = _EXECUTION if source == "execution.rs" else _ANALYSIS + source
         contents = (ROOT / source_path).read_text()
         syntax = lex(contents).kept_skeleton
         [head] = re.finditer(r"\bpub\s+fn\s+" + re.escape(method) + r"\b", syntax)
@@ -82,6 +82,15 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
         self.assertIsNone(self.check(
             name, source, owner,
             changed=lambda text: text.replace("Ok(self.clone())", "self.estimate_retained(ctx)"),
+        ))
+
+    def test_generic_admission_wrapper_preserves_return_and_refusal(self):
+        name = "antecedent::execution::run_admitted_recording_refusal"
+        result = self.check(name, "execution.rs", None)
+        self.assertEqual(result["disposition"], "forwarded")
+        self.assertIsNone(self.check(
+            name, "execution.rs", None,
+            changed=lambda text: text.replace("failure.map(AdmissionRefusal::from)", "None"),
         ))
 
 
