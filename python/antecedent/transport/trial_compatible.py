@@ -625,14 +625,14 @@ def verify_trial_compatible_transport_confidence_set_against(
     arguments and returns the identical recomputed set through the compiled
     ``DiscoveredClassTransport`` program.
     """
+    receipt = container_bytes(receipt)
+    _retained.admit(
+        receipt, retained_identity, "verify_trial_compatible_transport_confidence_set_against", "verify_trial_compatible_transport_confidence_set_against"
+    )
     _deprecation.direct_path_deprecated(
         "antecedent.transport.trial_compatible."
         "verify_trial_compatible_transport_confidence_set_against",
         "antecedent.transport.trial_compatible.replay_trial_compatible_transport_confidence_set(...)",
-    )
-    receipt = container_bytes(receipt)
-    _retained.admit(
-        receipt, retained_identity, "verify_trial_compatible_transport_confidence_set_against", "verify_trial_compatible_transport_confidence_set_against"
     )
     if not isinstance(receipt, (bytes, bytearray)):
         raise CausalTypeError("receipt must be bytes")
