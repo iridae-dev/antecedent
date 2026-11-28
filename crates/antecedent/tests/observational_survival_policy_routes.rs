@@ -293,8 +293,7 @@ fn graph_policy_can_learn_on_less_information_than_nuisance_adjustment() {
     assert_eq!(other_report.policy_actions, report.policy_actions);
 }
 
-#[test]
-fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_replays() {
+fn graph_checked_policy_for_subsampling() -> ObservationalPolicyRequest {
     let mut request = policy_request(ObservationalPolicySpecWire {
         support: Some(vec![0.0, 1.0]),
         objective: Some("maximize".into()),
@@ -324,6 +323,13 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
         outcome: "y".into(),
         information_set: vec!["z".into()],
     });
+    request
+}
+
+#[test]
+fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_replays() {
+    let request = graph_checked_policy_for_subsampling();
+    let rows = request.outcome.len();
     let ctx = antecedent::prelude::ExecutionContext::production_default(request.spec.seed);
     let plan = compile_policy_subsampling(request.clone(), 150, 100, &ctx)
         .expect("the subsampling schedule compiles before any row is drawn");
@@ -358,6 +364,66 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
     assert!(consume_policy_subsampling(&bytes, other.lowered().identity(), &ctx).is_err());
     assert!(compile_policy_subsampling(request.clone(), rows, 100, &ctx).is_err());
     assert!(compile_policy_subsampling(request, 150, 99, &ctx).is_err());
+}
+
+#[test]
+fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
+    let request = graph_checked_policy_for_subsampling();
+    let ctx = antecedent::prelude::ExecutionContext::for_tests(request.spec.seed);
+    let plan = compile_policy_subsampling(request.clone(), 120, 100, &ctx)
+        .expect("a complete 120-of-300 schedule");
+    let unit = plan.plan_view().unit_support().expect("a bound subsampling route");
+    if !unit.supported() && !cfg!(feature = "development") {
+        assert!(plan.execute(&ctx).is_err());
+        return;
+    }
+
+    let point = ObservationalPolicyValue::evaluate(&request, &ctx)
+        .expect("the complete-frame policy value")
+        .value;
+    let mut rng = ctx.rng.stream(0x504F_4C53_5542_5341);
+    let mut values = Vec::with_capacity(100);
+    for _ in 0..100 {
+        let mut pool: Vec<usize> = (0..300).collect();
+        let mut rows = Vec::with_capacity(120);
+        for i in 0..120 {
+            let width = (300 - i) as u64;
+            let rejected = (u64::MAX % width + 1) % width;
+            let mut word = rng.next_u64();
+            while word < rejected {
+                word = rng.next_u64();
+            }
+            let index = i + usize::try_from(word % width).expect("index within the frame");
+            rows.push(pool[index]);
+            pool[index] = pool[i];
+        }
+        rows.sort_unstable();
+        let selected = |values: &[f64]| rows.iter().map(|&i| values[i]).collect();
+        let mut subset = request.clone();
+        subset.outcome = selected(&request.outcome);
+        subset.treatment = selected(&request.treatment);
+        for column in &mut subset.adjustment {
+            column.values = selected(&column.values);
+        }
+        let report =
+            ObservationalPolicyValue::evaluate(&subset, &ctx).expect("the subsample policy value");
+        assert_eq!(report.evaluation_rows, 120);
+        values.push(report.value);
+    }
+    values.sort_by(f64::total_cmp);
+    // At positions 2.525 and 98.475 among 100 values, interpolate their neighboring ranks.
+    let q025 = 0.475 * values[1] + 0.525 * values[2];
+    let q975 = 0.525 * values[97] + 0.475 * values[98];
+    let scale = (2.0_f64 / 3.0).sqrt();
+    let result = plan.execute(&ctx).expect("the live subsampling interval");
+    assert_eq!(
+        result.publication_unit().map(|unit| unit.as_str()),
+        Some("estimate.observational_policy_value.subsampling")
+    );
+    assert_eq!(result.basis.scope.replicates_ok, Some(100));
+    assert!((result.report.value - point).abs() < 1e-12);
+    assert!((result.interval.lower - (point - scale * (q975 - point))).abs() < 1e-12);
+    assert!((result.interval.upper - (point - scale * (q025 - point))).abs() < 1e-12);
 }
 
 #[test]
