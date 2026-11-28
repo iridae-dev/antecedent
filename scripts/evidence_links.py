@@ -543,7 +543,7 @@ def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = Tr
     measured = set(emissions[rid])
     executed, refused = set(facts.get("executed", ())), set(facts.get("refused", ()))
     entry["returned"] &= executed
-    if facade and executed:
+    if executed:
         returned = entry["returned"]
         if missing := (measured & executed) - returned:
             raise ValueError(f"tally names units whose output never returned: {sorted(missing)}")
@@ -560,6 +560,7 @@ def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = Tr
                 raise ValueError("the tally's measured unit conflicts with its assertion")
             # A tally bound directly to an identified result is authoritative for that record.
             entry = {"executed": measured & executed, "declared": measured & executed,
+                     "returned": measured & entry["returned"],
                      "refused": measured - executed}
         elif not facade:
             if unknown := measured - claimable:
@@ -744,8 +745,11 @@ def verified_projection(links: dict) -> tuple[dict, list[str]]:
 
 def current_link_ids(links: dict, projection: dict) -> tuple[set[str], set[str]]:
     """Only attach evidence whose committed links equal the current verified projection."""
-    return tuple({k for k, entry in projection[table].items() if entry and links[table].get(k) == entry}
-                 for table in ("passes", "records"))
+    passes = {name for name, entry in projection["passes"].items()
+              if entry and links["passes"].get(name) == entry}
+    records = {name for name, entry in projection["records"].items()
+               if entry.get("returned") and links["records"].get(name) == entry}
+    return passes, records
 
 
 def provenance_problems(links: dict) -> list[str]:

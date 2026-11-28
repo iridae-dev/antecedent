@@ -208,6 +208,21 @@ class ReceiptTests(unittest.TestCase):
             links.record_link(kernel, "r", {x})
         self.assertEqual(links.record_link(kernel, "r", {x}, facade=False)[0], {"declared": {x}})
 
+    def test_a_kernel_labels_historical_evidence_but_only_its_observed_output_can_attest(self):
+        x, y = "capability\tx", "capability\ty"
+        def project(facts):
+            entry, _ = links.record_link(facts, "r", {x, y}, facade=False)
+            data = {"passes": {}, "records": {"r": entry}}
+            return entry, links.current_link_ids(data, data)[1]
+        entry, current = project({"records": {"r": [x]}})
+        self.assertEqual(entry, {"declared": {x}})
+        self.assertEqual(current, set())
+        with self.assertRaisesRegex(ValueError, "never returned"):
+            project({"executed": [x, y], "returned": [y], "records": {"r": [x]}})
+        entry, current = project({"executed": [x, y], "returned": [x, y], "records": {"r": [x]}})
+        self.assertEqual(entry["returned"], {x})
+        self.assertEqual(current, {"r"})
+
 
 if __name__ == "__main__":
     unittest.main()
