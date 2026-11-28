@@ -246,12 +246,34 @@ RAW_READERS = {"read_bounded_artifact_input", "open_raw_file", "default", "read_
                "map_err", "let", "if", "is_some", "Some", "Ok", "Err"}
 
 
-def form_problem(loader: str, bodies: list[str], forms: dict[str, list[str]],
-                 rel: str = "") -> str | None:
+DIRECT_WRAPPER = re.compile(
+    r"\s*(?:(?:antecedent_io(?:_core)?|crate::retained_artifact)::)?load_expecting\("
+)
+# Delegations with preparation beyond a simple forwarding call. These prefixes
+# acquire raw inputs only. The destination still has to pass the binding check.
+READER_PREPARATION = {
+    ("crates/antecedent-io-core/src/reader.rs", "open_path_mapped_with_limits"):
+        "let file = File::open(path.as_ref()).map_err(IoError::from)?; "
+        "let mmap = Arc::new(unsafe { map_file_readonly(&file)? }); ",
+    ("crates/antecedent-io-core/src/posterior.rs", "decode_posterior_meta_from_path"):
+        "let file = std::fs::File::open(path).map_err(IoError::from)?; ",
+}
+FORWARD = re.compile(
+    r"(?:unsafe \{ )?(?:Self::)?(\w+)\("
+    r"(?:(?:\w+|ContainerLimits::default\(\)), )+retained\)(?: \})?"
+)
+COHORT_LOWER = "crates/antecedent-io-core/src/cohort_decision/retained_model.rs"
+COHORT_FACADE = "crates/antecedent/src/analysis/cohort_decision.rs"
+
+
+def form_problem(
+    loader: str, bodies: list[str], forms: dict[str, list[str]], rel: str = "",
+    *, cohort_forms: dict[str, list[str]] | None = None, visiting: frozenset[str] = frozenset(),
+) -> str | None:
+    if loader in visiting:
+        return "contains a cycle of delegated bindings"
     for body in bodies:
-        if body.lstrip().startswith(("antecedent_io_core::load_expecting(", "crate::retained_artifact::load_expecting(", "load_expecting(")) or re.match(
-            r"\s*(?:[\w:]+::)?load_expecting\(", body
-        ):
+        if DIRECT_WRAPPER.match(body):
             continue
         bind = BIND_CALL.search(body)
         if bind:
@@ -274,11 +296,27 @@ def form_problem(loader: str, bodies: list[str], forms: dict[str, list[str]],
             if call and call.start() < bind.start():
                 return "reads the bytes before binding them"
             continue
-        if any(re.search(rf"\b{re.escape(other)}\s*\(", body) for other in forms if other != loader):
-            continue
-        # Delegates to a bound form elsewhere, handing it the retained identity.
-        if re.search(r"\w+_(?:expecting|retained)\s*\([^;]*\bretained\b", body, re.S):
-            continue
+        expression = " ".join(body.split())
+        preparation = READER_PREPARATION.get((rel, loader), "")
+        if preparation and expression.startswith(preparation):
+            expression = expression.removeprefix(preparation)
+        forwarding = FORWARD.fullmatch(expression)
+        if forwarding:
+            destination = forwarding[1]
+            if destination in forms:
+                issue = form_problem(destination.removesuffix("_expecting"), forms[destination],
+                                     forms, rel, visiting=visiting | {loader})
+                if issue is None:
+                    continue
+                return f"{destination} {issue}"
+        if (rel == COHORT_FACADE and cohort_forms and expression ==
+                "RetainedEffectModel::from_analysis_result_expecting(artifact, expected_claim, retained) "
+                ".map(|retained| Self { retained })"):
+            destination = "from_analysis_result_expecting"
+            issue = form_problem("from_analysis_result", cohort_forms.get(destination, []),
+                                 cohort_forms, COHORT_LOWER)
+            if cohort_forms.get(destination) and issue is None:
+                continue
         return "does not bind the bytes to the retained identity"
     return None
 
@@ -291,6 +329,8 @@ def problems(root: Path = ROOT) -> tuple[list[str], list[tuple[str, str, str]]]:
     inventory = root / FACADE_LEGACY
     legacy = Counter(tuple(entry) for entry in json.loads(inventory.read_text())) if inventory.is_file() else Counter()
     seen_legacy = Counter()
+    cohort = root / COHORT_LOWER
+    cohort_forms = bound_forms(cohort.read_text()) if cohort.is_file() else {}
     for path in files:
         rel = path.relative_to(root).as_posix()
         if "/tests/" in rel or rel.endswith("tests.rs") or "test_support" in rel:
@@ -306,7 +346,7 @@ def problems(root: Path = ROOT) -> tuple[list[str], list[tuple[str, str, str]]]:
                     continue
                 errors.append(f"{rel}: {loader} has no bound form {want}(…, retained: &RetainedArtifactIdentity)")
                 continue
-            problem = form_problem(loader, forms[want], forms, rel)
+            problem = form_problem(loader, forms[want], forms, rel, cohort_forms=cohort_forms)
             if problem:
                 errors.append(f"{rel}: {want} {problem}")
             listed.append((rel, loader, want))
@@ -374,6 +414,8 @@ def self_test() -> int:
                          "    consume(bytes)"), False),
         (unbound.replace("    consume(bytes)", "    let _ = bind_retained_artifact(bytes, retained);\n"
                          "    consume(bytes)"), False),
+        (unbound.replace("    consume(bytes)", "    unverified_expecting(bytes, retained)"), False),
+        (unbound.replace("    consume(bytes)", "    Unverified::load_expecting(bytes, retained, consume)"), False),
     ]
     failed = 0
     for src, ok in cases:
