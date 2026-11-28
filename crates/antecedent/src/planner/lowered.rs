@@ -921,6 +921,7 @@ impl LoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -962,6 +963,7 @@ impl CyclicLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1003,6 +1005,7 @@ impl PlanningLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1045,6 +1048,7 @@ impl ChainLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1084,6 +1088,7 @@ impl StandaloneCompositionLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1122,6 +1127,7 @@ impl GraphImputationLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1160,6 +1166,7 @@ impl CategoricalPosteriorLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1198,6 +1205,7 @@ impl GraphFalsificationLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1236,6 +1244,7 @@ impl TransportedPathSpecificLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1280,6 +1289,7 @@ impl ModelOperationLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1318,6 +1328,7 @@ impl LocalCyclicCallbackLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1356,6 +1367,7 @@ impl MnarFixedShiftLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1394,6 +1406,7 @@ impl DiscoveryValidationLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1433,6 +1446,7 @@ impl LatentSoftInterventionLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1503,6 +1517,7 @@ impl EventProcessLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1592,6 +1607,7 @@ impl JointPanelLoweredParts {
             claim: self.claim,
             identity,
             binding: None,
+            publication_capabilities: Vec::new(),
         }
     }
 }
@@ -1710,6 +1726,8 @@ pub struct LoweredProgram {
     /// program; `None` when the program was not attached to a study or an input has no
     /// canonical encoding. Not part of the identity.
     binding: Option<[u8; 32]>,
+    /// Capabilities selected by the checked declarations of the attached study.
+    publication_capabilities: Vec<(crate::support::unit::UnitId, &'static str)>,
 }
 
 const _: () = {
@@ -1861,9 +1879,20 @@ impl LoweredProgram {
     }
 
     /// The program with the key of the study it was compiled for.
-    pub(crate) fn with_binding(mut self, binding: Option<[u8; 32]>) -> Self {
+    pub(crate) fn with_binding(
+        mut self,
+        binding: Option<[u8; 32]>,
+        publication_capabilities: Vec<(crate::support::unit::UnitId, &'static str)>,
+    ) -> Self {
         self.binding = binding;
+        self.publication_capabilities = publication_capabilities;
         self
+    }
+
+    pub(crate) fn publication_capabilities(
+        &self,
+    ) -> &[(crate::support::unit::UnitId, &'static str)] {
+        &self.publication_capabilities
     }
 
     /// The program with `decision` attached to layer four after lowering, for a compiled

@@ -397,6 +397,8 @@ def trace_digest(text: str, test: str) -> str | None:
     binary = None
     for line in text.splitlines():
         fields = line.split("\t")
+        if fields[0] == "route-diagnostic":
+            return None
         if fields[0] not in ("route", "output", "output-v2"):
             continue
         # An exact-binary capture runs one test. An output from an unnamed or foreign worker

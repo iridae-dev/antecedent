@@ -300,7 +300,9 @@ fn install(
         scan::ScanPlan::resident(demand)?
     };
     let operators = scan.operators()?;
-    let lowered = lowered.with_physical_operators(operators).with_binding(retention_key(study));
+    let capabilities = study.declared_capabilities().collect();
+    let lowered =
+        lowered.with_physical_operators(operators).with_binding(retention_key(study), capabilities);
     staged.lowered = Some(Arc::new(lowered));
     staged.quote_route_memory(ctx)?;
     *plan = candidate;

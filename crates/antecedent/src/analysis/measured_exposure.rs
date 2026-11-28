@@ -35,7 +35,7 @@ use antecedent_core::{Assumption, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_estimate::measurement::{
     ExposureDraws, ExposureMeasurement, ImputationData, MeasuredEffect, MeasurementError,
-    impute_exposure, pool_measured_effect,
+    impute_exposure,
 };
 use antecedent_prob::{PosteriorDraws, PosteriorQuantityKind, PosteriorSchema};
 
@@ -44,7 +44,7 @@ use super::structure_route::{AcceptedPosterior, DiscoverySpec};
 use crate::accepted::StructureProvenance;
 use crate::io::{CausalPosteriorWire, IoError, PosteriorQuantityWire, encode_posterior_artifact};
 use crate::schema::VERSION;
-use crate::{CausalError, StudyResult};
+use crate::{CausalError, Study, StudyResult};
 use antecedent_io::decode_causal_posterior_bytes;
 
 /// Backend id prefix of an exposure-draw posterior artifact.
@@ -195,6 +195,7 @@ pub struct PreparedMeasuredExposure {
     request: MeasuredExposureRequest,
     columns: MeasuredColumns,
     draws: ExposureDraws,
+    context: ExecutionContext,
 }
 
 impl StudyBuilder {
@@ -224,7 +225,7 @@ impl StudyBuilder {
             covariate_count: request.covariates.len(),
         };
         let draws = impute_exposure(declaration, &data, request.draws, request.seed, ctx)?;
-        Ok(PreparedMeasuredExposure { request, columns, draws })
+        Ok(PreparedMeasuredExposure { request, columns, draws, context: ctx.clone() })
     }
 }
 
@@ -371,7 +372,7 @@ impl PreparedMeasuredExposure {
         analyse: impl FnMut(&TabularData) -> Result<StudyResult, CausalError>,
     ) -> Result<MeasuredExposureEstimate, MeasuredExposureError> {
         require_unit(None, "antecedent.measured_exposure.PreparedMeasuredExposure.estimate")?;
-        self.pool(analyse, true, None)
+        self.pool(analyse, true, None, &self.context)
     }
 
     /// The posterior over structures of the completed tables: `spec` runs on every one, the
@@ -420,7 +421,7 @@ impl PreparedMeasuredExposure {
             "antecedent.measured_exposure.PreparedMeasuredExposure.estimate_over_structures",
         )?;
         let posterior = self.structure_posterior(spec, variables, ctx)?;
-        self.pool(|table| analyse(table, &posterior), false, Some(&posterior))
+        self.pool(|table| analyse(table, &posterior), false, Some(&posterior), ctx)
     }
 
     fn measurement_statement(&self) -> String {
@@ -439,6 +440,7 @@ impl PreparedMeasuredExposure {
         mut analyse: impl FnMut(&TabularData) -> Result<StudyResult, CausalError>,
         with_naive: bool,
         posterior: Option<&AcceptedPosterior>,
+        ctx: &ExecutionContext,
     ) -> Result<MeasuredExposureEstimate, MeasuredExposureError> {
         let mut points = Vec::with_capacity(self.draws.draw_count);
         let mut variances = Vec::with_capacity(self.draws.draw_count);
@@ -464,7 +466,8 @@ impl PreparedMeasuredExposure {
         } else {
             None
         };
-        let effect = pool_measured_effect(&points, &variances, naive)?;
+        let pooling = Study::compile_measured_effect_pool(points, variances, naive, ctx)?;
+        let effect = pooling.pool(ctx)?;
         Ok(MeasuredExposureEstimate {
             effect,
             declaration_identity: self.draws.declaration_identity.clone(),

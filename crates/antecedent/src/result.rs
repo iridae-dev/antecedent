@@ -36,8 +36,8 @@ use antecedent_contract::{
     ProvenanceGraph,
 };
 use antecedent_core::{
-    CausalResponse, Diagnostic, DiagnosticKind, IdentificationStatus, ResponseEnvelope,
-    ResponseValue, VariableId,
+    CausalResponse, Diagnostic, DiagnosticKind, DiagnosticSeverity, IdentificationStatus,
+    ResponseEnvelope, ResponseValue, VariableId,
 };
 use antecedent_estimate::{
     CausalPosterior, EffectEstimate, InterferenceEstimate, InterventionalDistributionEstimate,
@@ -49,6 +49,8 @@ use antecedent_validate::{PredictiveCheckReport, RefutationReport};
 use std::sync::Arc;
 
 use crate::gcm::IteResult;
+
+const COMPOSED_CAPABILITY_EVIDENCE_OWED: &str = "support.composed_capability_evidence_owed";
 
 /// Typed primary result of a study.
 #[allow(
@@ -1478,13 +1480,71 @@ impl StudyResult {
         if self.support_status.is_none() && self.extras.unit.is_none() {
             self.decide_route_unit(program.route(), ctx)?;
         }
+        self.decide_compiled_publication(program, ctx)?;
         Ok(())
+    }
+
+    fn decide_compiled_publication(
+        &mut self,
+        program: &crate::planner::lowered::LoweredProgram,
+        ctx: &antecedent_core::ExecutionContext,
+    ) -> Result<(), crate::CausalError> {
+        use crate::support::unit::{SupportKey, require_program};
+        use crate::support::{CellStatus, UnitRef, trace_executed};
+
+        let fixed_owner = crate::support::units_generated::unit_of(program.route());
+        match program.publication_capabilities() {
+            [] => {}
+            [(unit, entry)] if fixed_owner.is_none_or(|owner| owner == *unit) => {
+                if self.support_status == Some(CellStatus::NotSupported) {
+                    // A developer build may return a result from an unsupported base route.
+                    // Its exact producer still owns the result without gaining support.
+                    let owner = UnitRef::Capability(*unit);
+                    trace_executed(&owner, &CellStatus::NotSupported);
+                    self.stamp_support(Some(CellStatus::NotSupported), Some(owner));
+                } else {
+                    self.decide_capability(ctx, unit.as_str(), entry)?;
+                }
+            }
+            modifiers => {
+                for (unit, entry) in modifiers {
+                    require_program(ctx, &SupportKey::Unit(*unit), entry)?;
+                }
+                // Independent evidence for each modifier cannot establish their composition.
+                if !self.composed_capability_evidence_owed() {
+                    let capabilities =
+                        modifiers.iter().map(|(unit, _)| unit.as_str()).collect::<Vec<_>>();
+                    self.view.diagnostics.push(
+                        Diagnostic::new(
+                            COMPOSED_CAPABILITY_EVIDENCE_OWED, DiagnosticKind::Support, DiagnosticSeverity::Warning,
+                            format!("the compiled output composes {}; the combination needs its own evidence", capabilities.join(", ")),
+                        ),
+                    );
+                }
+                self.support_status = Some(CellStatus::NotSupported);
+                if let Some(owner) = &self.extras.unit {
+                    trace_executed(owner, &CellStatus::NotSupported);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    fn composed_capability_evidence_owed(&self) -> bool {
+        self.view
+            .diagnostics
+            .iter()
+            .any(|diagnostic| diagnostic.code.as_ref() == COMPOSED_CAPABILITY_EVIDENCE_OWED)
     }
 
     /// Record the unit and answer once this execution is ready to return it.
     pub(crate) fn trace_publication(&self, route: &str) {
         let returned = self.extras.unit.as_ref();
-        crate::support::trace_route(route, returned);
+        let evidence = !self.composed_capability_evidence_owed();
+        crate::support::trace_route(route, returned, evidence);
+        if !evidence {
+            return;
+        }
         #[cfg(feature = "evidence-trace")]
         crate::support::trace_output(|| self.evidence_output(route));
         if let Some(unit) = returned {

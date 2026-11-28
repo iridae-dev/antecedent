@@ -65,6 +65,17 @@ fn recovers(scenario: Scenario, n: usize, seed: u64, naive_gap: Option<f64>) {
     let planted = plant(scenario, n, seed);
     let study = prepared(&planted, seed ^ 0xA5);
     let estimate = study.estimate(|table| analyse(&planted, table, &ctx())).unwrap();
+    #[cfg(feature = "evidence-trace")]
+    if let Some(path) = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE") {
+        let origin = std::thread::current();
+        let name = origin.name().unwrap();
+        let trace = std::fs::read_to_string(path).unwrap();
+        assert!(trace.lines().any(|line| {
+            let fields: Vec<_> = line.split('\t').take(6).collect();
+            matches!(fields.as_slice(), ["route", _, test, "MeasuredExposurePooling", "capability",
+                "measurement.measured_exposure_effect"] if *test == name)
+        }));
+    }
     let effect = &estimate.effect;
     let se = effect.standard_error();
     assert!(

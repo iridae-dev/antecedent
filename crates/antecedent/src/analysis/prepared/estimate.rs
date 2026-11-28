@@ -125,9 +125,7 @@ impl PreparedStudy {
             .as_ref()
             .map(|s| s.rebind(data).map(Arc::new))
             .transpose()?;
-        let mut result = self.estimate_with_shared(data, shared, ctx)?;
-        self.analysis.decide_declared_capabilities(&mut result, ctx)?;
-        Ok(result)
+        self.estimate_with_shared(data, shared, ctx)
     }
 
     /// Execute a declaration-only, precompiled Bayesian DAG atom as part of an

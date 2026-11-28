@@ -123,17 +123,24 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                 elif op == "record" and len(args) % 2 == 1:
                     units = test.setdefault("records", {}).setdefault(args[0], set())
                     units.update("\t".join(args[i:i + 2]) for i in range(1, len(args), 2))
-                elif op == "route" and len(args) >= 3 and len(args) % 2 == 1:
+                elif op in ("route", "route-diagnostic") and len(args) >= 3 and len(args) % 2 == 1:
                     units = ["\t".join(args[i:i + 2]) for i in range(1, len(args), 2)]
                     owners = routes.setdefault(args[0], set())
                     if units[0] != "-\t-":
                         owners.add(units[0])
-                        test.setdefault("returned", set()).add(units[0])
+                        field = "returned" if op == "route" else "diagnostic_returns"
+                        test.setdefault(field, set()).add(units[0])
                     else:
                         unowned.add(args[0])
                 else:
                     raise ValueError(f"{path.name}: malformed {op} event for {name}")
     for test in tests.values():
+        # A diagnostic alone cannot turn the underlying admission into evidence of an
+        # admitted publication. Another actual return of the same unit still counts.
+        owed = test.pop("diagnostic_returns", set()) - set(test.get("returned", ()))
+        if owed:
+            test.setdefault("executed", set()).difference_update(owed)
+            test.setdefault("refused", set()).update(owed)
         for key in test:
             if key == "records":
                 test[key] = {rid: sorted(units) for rid, units in test[key].items()}

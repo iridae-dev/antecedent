@@ -7,7 +7,9 @@
 //! its test executed. Binding a result to its compiled route appends
 //! `route <binary> <thread> <route> <kind> <record id> [<kind> <record id>]...`: the unit the
 //! result carries (`- -` for none), then every unit decided on the thread since the previous
-//! route line, refusals included. Without the feature this compiles to nothing.
+//! route line, refusals included. A `route-diagnostic` return uses the same fields and records
+//! its actual compiler route while the composed scientific claim owes independent evidence.
+//! Without the feature this compiles to nothing.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -66,21 +68,23 @@ fn decided() -> std::sync::MutexGuard<'static, std::collections::HashMap<String,
 }
 
 /// Record that the compiled route `route` produced a result decided by `unit` (`- -` when none),
-/// with the units decided on this thread since the previous route line.
-pub(crate) fn route_ran(route: &str, unit: Option<&UnitRef>) {
+/// with the units decided on this thread since the previous route line. `evidence` is false
+/// when the returned diagnostic does not substantiate a scientific claim.
+pub(crate) fn route_ran(route: &str, unit: Option<&UnitRef>, evidence: bool) {
     #[cfg(feature = "evidence-trace")]
     if let Some(path) = std::env::var_os(TRACE_ENV) {
-        write_route(std::path::Path::new(&path), route, unit);
+        write_route(std::path::Path::new(&path), route, unit, evidence);
     }
     #[cfg(not(feature = "evidence-trace"))]
-    let _ = (route, unit);
+    let _ = (route, unit, evidence);
 }
 
 #[cfg(feature = "evidence-trace")]
-fn write_route(path: &std::path::Path, route: &str, unit: Option<&UnitRef>) {
+fn write_route(path: &std::path::Path, route: &str, unit: Option<&UnitRef>, evidence: bool) {
     let (kind, id) =
         unit.map_or_else(|| ("-", "-".to_owned()), |unit| (unit.kind(), unit.record_id()));
-    let mut line = format!("route\t{}\t{route}\t{kind}\t{id}", origin());
+    let event = if evidence { "route" } else { "route-diagnostic" };
+    let mut line = format!("{event}\t{}\t{route}\t{kind}\t{id}", origin());
     let mut units = decided().remove(&test_name()).unwrap_or_default();
     units.sort_unstable();
     units.dedup();
@@ -220,8 +224,8 @@ mod tests {
             .unwrap()
             .join()
             .unwrap();
-        write_route(&path, "SomeRoute", None);
-        write_route(&path, "SomeRoute", Some(&refused));
+        write_route(&path, "SomeRoute", None, true);
+        write_route(&path, "SomeRoute", Some(&refused), true);
         let trace = std::fs::read_to_string(&path).expect("the trace was written");
         let _ = std::fs::remove_file(&path);
         let lines: Vec<Vec<&str>> = trace.lines().map(|line| line.split('\t').collect()).collect();

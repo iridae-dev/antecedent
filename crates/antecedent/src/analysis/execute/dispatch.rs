@@ -629,12 +629,7 @@ impl super::Study {
         let mut observed = antecedent_core::execution_attempt::observe_with_context(ctx, || {
             antecedent_estimate::prepare::with_preparation_budget(
                 crate::planner::PhysicalExecutionPlan::preparation_budget(ctx),
-                || {
-                    self.run_unnamed(ctx).and_then(|mut result| {
-                        self.decide_declared_capabilities(&mut result, ctx)?;
-                        Ok(result)
-                    })
-                },
+                || self.run_unnamed(ctx),
             )
             .map_err(|error| crate::analysis::preflight::name_run_refusal(self, error, ctx))
         });
@@ -647,7 +642,9 @@ impl super::Study {
 
     /// The capability units this study's declarations select over its route, each with the
     /// entry point that reaches it.
-    fn declared_capabilities(&self) -> impl Iterator<Item = (&'static str, &'static str)> {
+    pub(crate) fn declared_capabilities(
+        &self,
+    ) -> impl Iterator<Item = (crate::support::unit::UnitId, &'static str)> {
         let aipw = match self.declared.estimator_spec.as_deref() {
             Some(crate::estimator_spec::EstimatorSpec::Aipw(config)) => Some(config),
             _ => None,
@@ -680,23 +677,10 @@ impl super::Study {
             "prior.composed_named_coordinates",
             "antecedent.inference.Bayesian.prior_from_named_composed",
         ));
-        [weighted_target, cluster_dml, penalized, named_prior].into_iter().flatten()
-    }
-
-    /// Decide `result` under every capability unit the study's declarations select.
-    ///
-    /// # Errors
-    ///
-    /// A release build refuses a selected unit that is not supported.
-    pub(crate) fn decide_declared_capabilities(
-        &self,
-        result: &mut StudyResult,
-        ctx: &ExecutionContext,
-    ) -> Result<(), CausalError> {
-        for (capability, entry) in self.declared_capabilities() {
-            result.decide_capability(ctx, capability, entry)?;
-        }
-        Ok(())
+        [weighted_target, cluster_dml, penalized, named_prior]
+            .into_iter()
+            .flatten()
+            .map(|(unit, entry)| (crate::support::unit::UnitId::new(unit), entry))
     }
 
     /// The support gate of every capability unit the study's declarations select, for an
@@ -712,7 +696,7 @@ impl super::Study {
         for (capability, entry) in self.declared_capabilities() {
             crate::support::unit::require_program(
                 ctx,
-                &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(capability)),
+                &crate::support::unit::SupportKey::Unit(capability),
                 entry,
             )?;
         }

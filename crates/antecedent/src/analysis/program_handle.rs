@@ -47,7 +47,7 @@ impl ProgramPublication {
     pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
         #[cfg(feature = "evidence-trace")]
         let result = self.finish_with(result, |route, unit| {
-            crate::support::trace_route(route, unit);
+            crate::support::trace_route(route, unit, true);
             // Standalone program outputs lack the complete evidence encoding of StudyResult.
             crate::support::trace_output(|| None);
         });

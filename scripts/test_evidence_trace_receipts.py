@@ -38,6 +38,20 @@ class SourceTests(Fixture):
 
 
 class ReceiptTests(unittest.TestCase):
+    def test_diagnostic_return_observes_the_route_without_crediting_its_owner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "event.tsv"
+            path.write_text(
+                "unit\tsuite\ttarget\tmatrix\tbase\tsupported\n"
+                "route-diagnostic\tsuite\ttarget\tKnownRoute\tmatrix\tbase\tmatrix\tbase\n",
+                encoding="utf-8",
+            )
+            report = observations(path, "suite", {"target"})
+        self.assertEqual(report["routes"], {"KnownRoute": ["matrix\tbase"]})
+        self.assertNotIn("returned", report["tests"]["target"])
+        self.assertEqual(report["tests"]["target"]["refused"], ["matrix\tbase"])
+        self.assertFalse(links.linked(report["tests"]["target"])["executed"])
+
     def test_point_measurement_requires_matching_producer_and_prescribed_assay(self):
         test = "python/tests/cases.py::measure"
         record = {"test": test, "id": "cov.example", "dependency_manifest": "stored"}

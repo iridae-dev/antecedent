@@ -109,6 +109,48 @@ fn ate_and_se(result: &StudyResult) -> (f64, f64) {
     (effect.ate, effect.se_analytic())
 }
 
+#[cfg(all(feature = "development", feature = "evidence-trace"))]
+#[test]
+fn compiled_weighted_target_returns_its_unit_in_fresh_and_prepared_execution() {
+    const OWNER: &str = "estimate.weighted_target_effect";
+    let publications = || {
+        let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
+        let origin = std::thread::current();
+        let name = origin.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let fields: Vec<_> = line.split('\t').take(6).collect();
+                    matches!(fields.as_slice(), ["route", _, test, _, "capability", OWNER] if *test == name)
+                })
+                .count(),
+        )
+    };
+    let fx = fixture(2_000, 53);
+    let study = builder(&fx)
+        .weighted_target(declaration(KernelFamily::Gaussian, 0.5, 1.0))
+        .query(fx.query.clone())
+        .build()
+        .unwrap();
+    let ctx = ExecutionContext::for_tests(53);
+    let before = publications();
+    let fresh = study.run(&ctx).unwrap();
+    assert_eq!(fresh.unit().unwrap().record_id(), OWNER);
+    let after_fresh = publications();
+    if let (Some(before), Some(after)) = (before, after_fresh) {
+        assert!(after > before, "fresh execution did not publish its exact owner");
+    }
+    let prepared = study.prepare(&ctx).unwrap();
+    let clicked = prepared.estimate(&fx.data, &ctx).unwrap();
+    assert_eq!(clicked.unit().unwrap().record_id(), OWNER);
+    assert_eq!(ate_and_se(&fresh), ate_and_se(&clicked));
+    if let (Some(before), Some(after)) = (after_fresh, publications()) {
+        assert!(after > before, "prepared execution did not publish its exact owner");
+    }
+}
+
 #[test]
 fn a_kernel_neighbourhood_effect_equals_the_closed_form_weighted_effect() {
     let fx = fixture(3_000, 21);
