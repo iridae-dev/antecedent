@@ -2,8 +2,8 @@
 //!
 //! Format version 1, kind marker `array_fit_replay_v1`. The request carries the design the
 //! product was fitted on; the stored result is the posterior summary of that nuisance, labelled
-//! with its target, the meaning of its uncertainty and the premises declared. It is unsupported
-//! with its unit's calibration state, and a consumer refuses any other value.
+//! with its target, the meaning of its uncertainty and the premises declared. This nuisance-fit
+//! format carries fixed support and calibration markers.
 //!
 //! The product is a posterior of the treatment model only. Its scores are in-sample summaries,
 //! not out-of-fold effect scores, so this artifact is a different kind from the cross-fitted
@@ -25,7 +25,7 @@ use antecedent_estimate::temporal_penalized_score::{
     BayesianTemporalPropensity, FrequentistTemporalPropensity, TemporalPropensityDesignRef,
     TrajectoryDependence,
 };
-use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
+use antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS;
 use serde::{Deserialize, Serialize};
 
 use crate::IoError;
@@ -36,10 +36,10 @@ pub const ARRAY_FIT_ARTIFACT_VERSION: u32 = 1;
 pub const ARRAY_FIT_ARTIFACT_FEATURE: &str = "array_fit_replay_v1";
 /// Support state of this product.
 pub const ARRAY_FIT_SUPPORT: &str = "unsupported";
-/// The calibration state of the unit named by the product's estimator id.
+/// The calibration marker for a fitted nuisance array.
 #[must_use]
-pub fn array_fit_calibration(estimator_id: &str) -> &'static str {
-    antecedent_io_core::unit_calibration::capability(estimator_id)
+pub const fn array_fit_calibration(_estimator_id: &str) -> &'static str {
+    LEGACY_WIRE_STATUS
 }
 
 /// Nuisance posterior of a static logistic propensity.
@@ -241,7 +241,7 @@ pub struct ArrayFitResultWire {
     pub uncertainty: String,
     /// Always `unsupported`.
     pub support: String,
-    /// Historical v1 annotation. See [`array_fit_calibration`] for live status.
+    /// Fixed v1 calibration marker for the nuisance fit.
     pub calibration: String,
     /// Named reals, in a fixed order.
     pub values: Vec<NamedValueWire>,
@@ -615,7 +615,7 @@ impl ArrayFitArtifactWire {
         if self.required_features != [ARRAY_FIT_ARTIFACT_FEATURE] {
             return Err(unsupported("required features"));
         }
-        if self.result.support != ARRAY_FIT_SUPPORT || !is_v1_wire_status(&self.result.calibration)
+        if self.result.support != ARRAY_FIT_SUPPORT || self.result.calibration != LEGACY_WIRE_STATUS
         {
             return Err(unsupported("this family is unsupported and its calibration not_measured"));
         }
@@ -792,8 +792,7 @@ impl ArrayFitArtifactWire {
         crate::require_digest(&wire.request_digest, wire.request.digest(), undecodable, || {
             ArrayFitError::RequestMismatch
         })?;
-        let mut fresh = wire.request.evaluate()?;
-        fresh.calibration.clone_from(&wire.result.calibration);
+        let fresh = wire.request.evaluate()?;
         let stored = crate::to_cbor(&wire.result).map_err(undecodable)?;
         let recomputed = crate::to_cbor(&fresh).map_err(undecodable)?;
         if stored != recomputed {
@@ -888,6 +887,15 @@ mod header_and_replay_regression {
         assert_eq!(ARRAY_EVALUATIONS.with(std::cell::Cell::get), before + 2);
         assert_eq!(consumed, wire);
         assert_eq!(consumed.export().unwrap(), bytes);
+        let mut relabeled = wire.clone();
+        "calibrated".clone_into(&mut relabeled.result.calibration);
+        assert!(matches!(
+            ArrayFitArtifactWire::consume_typed(
+                &relabeled.export().unwrap(),
+                ArrayFitConsumeLimits::default()
+            ),
+            Err(ArrayFitError::UnsupportedSemantics(_))
+        ));
 
         let needed = wire.request.replay_work().units().unwrap();
         let before = ARRAY_EVALUATIONS.with(std::cell::Cell::get);

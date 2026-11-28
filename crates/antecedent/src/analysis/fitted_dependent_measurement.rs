@@ -539,7 +539,10 @@ impl CompiledFittedDependentMeasurement {
             version: 1,
             required_feature: FEATURE.into(),
             program_identity: *self.lowered.identity().as_bytes(),
-            report: report.clone(),
+            report: FittedDependentMeasurementReport {
+                calibration: antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS.into(),
+                ..report.clone()
+            },
         })?;
         if bytes.len() > MAX_ARTIFACT_BYTES {
             return Err(FittedDependentMeasurementError::Invalid(
@@ -570,13 +573,25 @@ impl CompiledFittedDependentMeasurement {
             || wire.required_feature != FEATURE
             || wire.program_identity != *expected_program.as_bytes()
             || expected_program != self.lowered.identity()
+            || !antecedent_io_core::unit_calibration::is_v1_wire_status(&wire.report.calibration)
         {
             return Err(FittedDependentMeasurementError::Invalid(
                 "fitted measurement program differs",
             ));
         }
         let live = self.execute(ctx)?;
-        if wire.report != live {
+        let FittedDependentMeasurementReport {
+            levels,
+            plug_in,
+            posterior_draws,
+            alignment_identity,
+            calibration: _,
+        } = wire.report;
+        if levels != live.levels
+            || plug_in != live.plug_in
+            || posterior_draws != live.posterior_draws
+            || alignment_identity != live.alignment_identity
+        {
             return Err(FittedDependentMeasurementError::Invalid(
                 "fitted measurement posterior differs on replay",
             ));
@@ -592,6 +607,46 @@ mod site_tests {
         construct_model, dependent_request, measured_pairs, query_of, table_bits,
     };
     use crate::identity_laws::{all_distinct, ordered_laws};
+
+    #[test]
+    fn historical_v1_fitted_measurement_replays_without_borrowing_calibration() {
+        let plan = construct_model(0.1)
+            .compile_fitted_dependent_measurement(FittedDependentMeasurementRequest {
+                observation: dependent_request(&measured_pairs(), &table_bits()),
+                counts: vec![70, 10, 10, 10, 5, 5, 5, 85],
+                prior_alpha: 1.0,
+                draws: 100,
+                seed: 3,
+            })
+            .unwrap();
+        let ctx = ExecutionContext::for_tests(31);
+        if plan.gate(&ctx).is_err() {
+            assert!(!cfg!(antecedent_trace_attribution));
+            return;
+        }
+        let live = plan.execute(&ctx).unwrap();
+        let identity = plan.lowered.identity();
+        let bytes = plan.export(&live, &ctx).unwrap();
+        let mut wire: FittedDependentMeasurementWire = antecedent_io::from_cbor(&bytes).unwrap();
+        assert_eq!(
+            wire.report.calibration,
+            antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS
+        );
+
+        // This exact format used the finite-law unit's then-current `calibrated` snapshot label.
+        "calibrated".clone_into(&mut wire.report.calibration);
+        let historical = antecedent_io::to_cbor(&wire).unwrap();
+        assert_eq!(plan.consume(&historical, identity, &ctx).unwrap(), live);
+
+        wire.report.posterior_draws[0][0] += 0.25;
+        let tampered = antecedent_io::to_cbor(&wire).unwrap();
+        assert!(matches!(
+            plan.consume(&tampered, identity, &ctx),
+            Err(FittedDependentMeasurementError::Invalid(
+                "fitted measurement posterior differs on replay"
+            ))
+        ));
+    }
 
     #[test]
     fn site_fitted_dependent_measurement_question_orders_the_counts() {

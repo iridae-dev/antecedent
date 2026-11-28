@@ -39,8 +39,8 @@ sha256 = "e5f95816d1d2d9fe766ebd31617286ac2544779ab782f3f7f55f565a714fa539"
 [[non_algorithm_review.artifacts]]
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_temporal_measured.rs"
-items = ["const MAX_SOURCE_BYTES", "fn default", "fn export", "fn report"]
-sha256 = "bd597fb1a65e3ad6bbe1c9c821180a6bf507fff30cab4430111b034e06c80e1d"
+items = ["const MAX_SOURCE_BYTES", "fn complete_binary_unit", "fn consume_with_limits", "fn default", "fn export", "fn preflight", "fn produce_with_limits", "fn produce_with_wire_status", "fn report", "fn reports_match", "fn source_report", "struct CheckedSource"]
+sha256 = "b195433af13a7d85c8e9e49a7e308fe18404dc380639823c7d9da8742426506e"
 
 [[non_algorithm_review.artifacts]]
 role = "implementation"

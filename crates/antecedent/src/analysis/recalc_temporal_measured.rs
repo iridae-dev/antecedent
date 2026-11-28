@@ -11,6 +11,7 @@ use antecedent_io::measured_inference::{
 };
 use antecedent_io::temporal_interval_artifact::{IntervalConfigWire, IntervalResultWire};
 use antecedent_io::temporal_recalc_artifact::{TemporalFunctionalWire, TemporalRecalcArtifactWire};
+use antecedent_io_core::unit_calibration::{LEGACY_WIRE_STATUS, is_v1_wire_status};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 /// Largest original source a measured temporal artifact carries under
@@ -133,6 +134,31 @@ fn preflight(
     }
     Ok((if effect { "effect" } else { "response" }, measured))
 }
+
+/// Replay the scalar geometry and its basis. The original seal was already checked against
+/// the caller's retained expectation. Its historical annotations do not authorize the replay.
+fn reports_match(
+    historical: &MeasuredInferenceReport,
+    current: &MeasuredInferenceReport,
+) -> Result<bool, IoError> {
+    let mut projected = current.clone();
+    let ([stored], [live]) = (historical.scalars.as_slice(), projected.scalars.as_mut_slice())
+    else {
+        return Ok(false);
+    };
+    if historical.calibration != stored.calibration.status.as_str()
+        || !stored.calibration.secondary.is_empty()
+        || antecedent_io::to_cbor(&stored.calibration.basis)?
+            != antecedent_io::to_cbor(&live.calibration.basis)?
+    {
+        return Ok(false);
+    }
+    live.calibration = stored.calibration.clone();
+    projected.calibration.clone_from(&historical.calibration);
+    projected.identity.seal.clone_from(&historical.identity.seal);
+    Ok(antecedent_io::to_cbor(&projected)? == antecedent_io::to_cbor(historical)?)
+}
+
 impl CheckedMeasuredTemporal {
     /// Produce from a retained checked session and its ORIGINAL source proof.
     /// # Errors
@@ -153,6 +179,16 @@ impl CheckedMeasuredTemporal {
         ctx: &ExecutionContext,
         limits: MeasuredLimits,
     ) -> Result<Self, TemporalRunError> {
+        Self::produce_with_wire_status(session, config, ctx, limits, LEGACY_WIRE_STATUS)
+    }
+
+    fn produce_with_wire_status(
+        session: &TemporalSession,
+        config: &DependentIntervalConfig,
+        ctx: &ExecutionContext,
+        limits: MeasuredLimits,
+        wire_status: &str,
+    ) -> Result<Self, TemporalRunError> {
         let original = session.export_result()?;
         if original.len() > limits.max_source_bytes {
             return Err(refused(
@@ -169,7 +205,7 @@ impl CheckedMeasuredTemporal {
         let bundle = CheckedSource {
             version: 1,
             required_features: vec!["checked_temporal_measured_source_v1".into()],
-            calibration: crate::support::capability_calibration("recalculation.temporal").into(),
+            calibration: wire_status.into(),
             source: original,
             config: IntervalConfigWire::from_config(config),
             result: IntervalResultWire::from_interval(&result),
@@ -233,8 +269,7 @@ impl CheckedMeasuredTemporal {
         let bundle: CheckedSource = antecedent_io::from_cbor(&wire.source)?;
         if bundle.version != 1
             || bundle.required_features != ["checked_temporal_measured_source_v1"]
-            || bundle.calibration
-                != crate::support::capability_calibration("recalculation.temporal")
+            || !is_v1_wire_status(&bundle.calibration)
             || bundle.source.len() > limits.max_source_bytes
             || antecedent_io::to_cbor(&bundle)? != wire.source
         {
@@ -250,8 +285,16 @@ impl CheckedMeasuredTemporal {
         let mut producing = ctx.clone();
         producing.rng = RngFactory::from_seed(original.seed);
         let (session, _) = consume_temporal_recalc_artifact(&bundle.source, &producing)?;
-        let measured = Self::produce_with_limits(&session, &config, &producing, limits)?;
-        if measured.export() != bytes {
+        let measured = Self::produce_with_wire_status(
+            &session,
+            &config,
+            &producing,
+            limits,
+            &bundle.calibration,
+        )?;
+        if measured.source_artifact() != wire.source
+            || !reports_match(&wire.report, measured.report())?
+        {
             return Err(refused(
                 reason_code!("external_verification_failed"),
                 "checked_temporal.replay_mismatch",
@@ -265,7 +308,7 @@ impl CheckedMeasuredTemporal {
     pub const fn report(&self) -> &MeasuredInferenceReport {
         &self.report
     }
-    /// Original source/proof/config/complete interval bundle; standing remains `not_measured`.
+    /// Original source, proof, configuration and interval bundle with its historical wire marker.
     #[must_use]
     pub fn source_artifact(&self) -> &[u8] {
         &self.source
@@ -384,5 +427,34 @@ mod tests {
                 );
             }
         }
+    }
+
+    #[test]
+    fn historical_v1_checked_temporal_annotation_preserves_exact_scalar_replay() {
+        let context = ExecutionContext::for_tests(99_991);
+        let config = DependentIntervalConfig { replicates: 40, seed: 901, ..Default::default() };
+        // The v1 producer used the temporal recalculation unit's then-current snapshot label.
+        let historical = CheckedMeasuredTemporal::produce_with_wire_status(
+            &session(),
+            &config,
+            &context,
+            MeasuredLimits::default(),
+            "measured_below_nominal",
+        )
+        .unwrap();
+        let held = historical.expectation().clone();
+        let live = CheckedMeasuredTemporal::consume(historical.export(), &held, &context).unwrap();
+        assert_eq!(live.export(), historical.export());
+        assert_eq!(
+            live.source_report().unwrap()["calibration"],
+            crate::support::capability_calibration("recalculation.temporal")
+        );
+
+        let mut archived_report = historical.report().clone();
+        archived_report.calibration = "measured_below_nominal".into();
+        archived_report.scalars[0].calibration.status = "measured_below_nominal".into();
+        assert!(reports_match(&archived_report, live.report()).unwrap());
+        archived_report.scalars[0].upper += 1.0;
+        assert!(!reports_match(&archived_report, live.report()).unwrap());
     }
 }
