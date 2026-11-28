@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "c99f2ff6c1fe99abcbd30a7b9b07af0c8219f2bafdddf854c527e87480ce5b97",
+  "gate_sha256": "7eb0c02de20a3c5b05ff0191d842ffefb92c7009710f4ddffe8006f382512b77",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "ff38e724f7d89788288e46025e1f9a9f1501e2fda86828d7f9e7395da4be3f90",
+  "label_audit_sha256": "5c77bc9f26c5a2cde6d743329a190b7c4631bf35f9e4bd073b182cdc8d6962fa",
   "groups": [
     {
       "index": 1,
@@ -9267,8 +9267,28 @@
       "index": 1849,
       "label": "assessed_bridge_posterior_decision_reference: affine_bridge_decision_known_optimum_performance",
       "grid": false
+    },
+    {
+      "index": 1850,
+      "label": "mz_transport_point_reference: complementary_mz_exact_point_accuracy",
+      "grid": false
+    },
+    {
+      "index": 1851,
+      "label": "mz_transport_calibration: multi_source_mz_live_independent_studies",
+      "grid": true
+    },
+    {
+      "index": 1852,
+      "label": "discovered_transport_calibration: discovered_trial_compatible_exact_arm_accuracy",
+      "grid": false
+    },
+    {
+      "index": 1853,
+      "label": "discovered_transport_calibration: discovered_trial_confidence_set_exact_branch_accuracy",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "ba89b3dbc989df4324a04eae417b24cf02c3797c6271e7faa22916b1d47fae83",
+  "source_groups_sha256": "a57eb2ac5a6d3333d86e615a8d4abb85055eb84db145d7867c9b3021d1af70bd",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

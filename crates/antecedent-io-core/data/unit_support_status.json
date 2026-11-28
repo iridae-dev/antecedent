@@ -1513,7 +1513,6 @@
       "missing_evidence": [
         "flagged: antecedent-estimate::cancellation_expansion_cells::penalized_selection_polls_equal_the_planned_penalty_candidates: current scientific execution link owed",
         "flagged: antecedent-estimate::penalized_aipw::scores_match_an_independent_calculation_and_retarget_exactly: current scientific execution link owed",
-        "flagged: antecedent-estimate::penalized_aipw::the_influence_interval_covers_the_known_effect_in_repeated_sampling: current scientific execution link owed",
         "flagged: antecedent-estimate::penalized_aipw::the_refit_bootstrap_is_close_to_an_independent_bootstrap_through_the_public_fit: current scientific execution link owed",
         "flagged: antecedent-learn::lib::lasso_logistic::the_null_threshold_is_the_largest_absolute_score_and_the_argmax_enters_first: current scientific execution link owed",
         "flagged: antecedent-learn::lib::lasso_logistic::the_solution_satisfies_the_kkt_conditions_of_the_exact_objective: current scientific execution link owed",
@@ -1527,13 +1526,13 @@
       "status": "not_supported",
       "missing_evidence": [
         "flagged: antecedent-estimate::cancellation_expansion_cells::clustered_dml_polls_equal_the_planned_folds: current scientific execution link owed",
+        "flagged: antecedent-estimate::cluster_dml_aipw::a_cluster_dml_fit_publishes_the_cluster_sandwich_se_but_no_iid_covariance: current scientific execution link owed",
         "flagged: antecedent-estimate::cluster_dml_aipw::the_cluster_covariance_diagonal_is_the_receipt_variance: current scientific execution link owed",
         "flagged: antecedent-estimate::cluster_dml_aipw::the_cluster_sandwich_equals_hand_computed_cluster_sums: current scientific execution link owed",
         "flagged: antecedent-estimate::cluster_dml_aipw::the_cluster_summed_covariance_matches_a_hand_calculation_on_a_fixed_table: current scientific execution link owed",
         "flagged: antecedent-estimate::cluster_dml_aipw::the_cluster_variance_has_its_closed_form_on_deterministic_scores: current scientific execution link owed",
         "flagged: antecedent-estimate::cluster_dml_aipw::the_two_way_variance_equals_hand_computed_cgm_sums: current scientific execution link owed",
         "flagged: antecedent-estimate::cluster_dml_aipw::the_two_way_variance_has_its_closed_form_on_a_repeated_endpoint_grid: current scientific execution link owed",
-        "flagged: antecedent-estimate::suite_01::cluster_dml_known_truth::the_cluster_sandwich_receipt_covers_the_known_effect_and_the_iid_se_does_not: current scientific execution link owed",
         "flagged: antecedent::suite_03::cost_expansion_cells::clustered_dml_cost_counts_folds_and_whole_clusters: current scientific execution link owed"
       ],
       "candidate": true
@@ -1579,9 +1578,9 @@
         "flagged: antecedent::lib::analysis::batch_retarget::a_weighted_variance_matches_a_hand_calculation_and_the_library: current scientific execution link owed",
         "flagged: antecedent::lib::analysis::batch_retarget::independent_claims_solve_the_product_equation: current scientific execution link owed",
         "flagged: antecedent::lib::analysis::batch_retarget::one_claim_is_the_two_sided_normal_quantile: current scientific execution link owed",
+        "flagged: antecedent::lib::analysis::batch_retarget::the_band_half_widths_are_the_critical_value_times_each_standard_error: current scientific execution link owed",
         "flagged: antecedent::lib::analysis::batch_retarget::the_covariance_of_two_claims_matches_a_hand_calculation: current scientific execution link owed",
         "flagged: antecedent::suite_01::batch_retarget::the_joint_score_covariance_matches_an_independent_calculation: current scientific execution link owed",
-        "flagged: antecedent::suite_01::batch_retarget_known_truth::the_max_t_band_covers_the_known_retargeted_truths_family_wise: current scientific execution link owed",
         "flagged: antecedent::suite_03::cost_expansion_cells::batch_retarget_cost_is_zero_fits_and_counts_claims_contrasts_and_rows: current scientific execution link owed"
       ],
       "candidate": true
@@ -3268,8 +3267,7 @@
         "flagged: antecedent-model::typed_mechanism_transport::joint_dependence_changes_the_variance_it_is_given: current scientific execution link owed",
         "flagged: antecedent-model::typed_mechanism_transport::parameter_uncertainty_agrees_with_the_independent_delta_method: current scientific execution link owed",
         "flagged: antecedent-model::typed_mechanism_transport::the_nonlinear_demand_effect_is_the_target_effect_not_the_source_effect: current scientific execution link owed",
-        "flagged: antecedent-model::typed_mechanism_transport::transported_response_matches_the_independent_target_fit_for_every_family: current scientific execution link owed",
-        "flagged: antecedent::suite_09::typed_transported_mechanism_facade::a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried: current scientific execution link owed"
+        "flagged: antecedent-model::typed_mechanism_transport::transported_response_matches_the_independent_target_fit_for_every_family: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4481,6 +4479,127 @@
         "no provenance: no provenance record names this capability or its modules"
       ],
       "candidate": false
+    },
+    {
+      "id": "transport.mz_exact_point",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::mz_transport_point_reference::complementary_mz_point_matches_the_enumerated_target_arms_and_contrast: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.mz_empirical",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::mz_transport_point_reference::complementary_counted_mz_point_matches_the_planted_rational_law: current scientific execution link owed",
+        "flagged: antecedent::mz_transport_point_reference::degenerate_counted_mz_outcomes_have_exact_joint_bootstrap_endpoints: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.typed_mechanism_fit",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::typed_transported_mechanism_facade::typed_fit_matches_the_gaussian_sample_moments: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.typed_mechanism_refit",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::typed_transported_mechanism_facade::typed_refit_matches_the_shifted_gaussian_sample_moments: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.typed_mechanism_composition",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::typed_transported_mechanism_facade::a_shifted_count_mechanism_is_refit_and_the_invariant_covariate_is_carried: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.typed_mechanism_point",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::typed_transported_mechanism_facade::typed_point_matches_the_gaussian_sample_mean: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.typed_mechanism_uncertainty",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::typed_transported_mechanism_facade::typed_uncertainty_matches_the_gaussian_mean_variance: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.typed_mechanism_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::typed_transported_mechanism_facade::typed_interval_matches_the_gaussian_wald_endpoints: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.learned_trial_aipw.point",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::learned_trial::scientific_reconfiguration_shares_owned_rows_and_keeps_the_source_unchanged: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.learned_trial_aipw.bootstrap",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_05::learned_continuous_lifecycle::live_learned_trial_bootstrap_matches_hand_percentiles: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.learned_continuous_trial.analytic_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_05::learned_continuous_lifecycle::live_learned_continuous_analytic_matches_hand_design_variance: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.learned_continuous_trial.bootstrap_interval",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_05::learned_continuous_lifecycle::live_learned_continuous_bootstrap_matches_hand_percentiles: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.discovered_trial_compatible_estimate",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::discovered_transport_trial::a_real_trial_refines_an_ambiguous_class_and_replays_every_decision: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.discovered_trial_confidence_set",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::discovered_transport_trial::deterministic_trial_arms_give_an_exact_sampling_set_and_neutral_replay: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "estimate.observational_policy_value.subsampling",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::observational_survival_policy_routes::cross_fitted_policy_subsampling_matches_hand_percentiles: current scientific execution link owed"
+      ],
+      "candidate": true
     },
     {
       "id": "raw_native.difference_in_differences",
@@ -6605,6 +6724,7 @@
     "capability:estimate.nonlinear_mediation": "flagged",
     "capability:estimate.nonlinear_mediation.bayesian": "owed",
     "capability:estimate.observational_policy_value": "flagged",
+    "capability:estimate.observational_policy_value.subsampling": "owed",
     "capability:estimate.observational_survival_effect": "owed",
     "capability:estimate.outcome_nuisance_prior": "flagged",
     "capability:estimate.penalized_propensity_aipw": "flagged",
@@ -6786,6 +6906,8 @@
     "capability:transport.covariate_shift_cohort_effect": "owed",
     "capability:transport.cpdag_class_envelope": "flagged",
     "capability:transport.cpdag_completion": "owed",
+    "capability:transport.discovered_trial_compatible_estimate": "owed",
+    "capability:transport.discovered_trial_confidence_set": "owed",
     "capability:transport.exact_law": "owed",
     "capability:transport.finite_scenario_envelope": "owed",
     "capability:transport.fitted_linear_gaussian_mechanism": "flagged",
@@ -6793,11 +6915,17 @@
     "capability:transport.joint_bayesian": "flagged",
     "capability:transport.joint_transport_decision": "flagged",
     "capability:transport.learned_continuous_trial": "flagged",
+    "capability:transport.learned_continuous_trial.analytic_interval": "owed",
     "capability:transport.learned_continuous_trial.bayesian": "owed",
+    "capability:transport.learned_continuous_trial.bootstrap_interval": "owed",
     "capability:transport.learned_joint": "flagged",
+    "capability:transport.learned_trial_aipw.bootstrap": "owed",
+    "capability:transport.learned_trial_aipw.point": "owed",
     "capability:transport.measurement_model": "owed",
     "capability:transport.multi_source_limited_experiment": "flagged",
     "capability:transport.multi_source_limited_experiment.bayesian": "owed",
+    "capability:transport.mz_empirical": "owed",
+    "capability:transport.mz_exact_point": "owed",
     "capability:transport.period_shift_policy": "owed",
     "capability:transport.policy_evaluation": "owed",
     "capability:transport.provider_source_admission": "owed",
@@ -6820,7 +6948,13 @@
     "capability:transport.trial_ipw_decision": "flagged",
     "capability:transport.two_step_temporal": "owed",
     "capability:transport.two_step_temporal.bayesian": "owed",
+    "capability:transport.typed_mechanism_composition": "owed",
+    "capability:transport.typed_mechanism_fit": "owed",
+    "capability:transport.typed_mechanism_interval": "owed",
+    "capability:transport.typed_mechanism_point": "owed",
+    "capability:transport.typed_mechanism_refit": "owed",
     "capability:transport.typed_mechanism_transport": "flagged",
+    "capability:transport.typed_mechanism_uncertainty": "owed",
     "capability:transport.z_identification": "owed",
     "capability:transport.z_transport.independent_components": "owed",
     "capability:transport.z_transport.intervention_factorized_components": "owed",
@@ -10343,8 +10477,10 @@
     },
     "capability:estimate.observational_policy_value": {
       "cov.cross_fitted_learned_policy_value.declared_dag_checked_backdoor.frequentist.cross_fitted_policy_score_wald_v1.l95.graph_narrow_cross_fitted_policy_l95.v2_validation_not_applicable": "flagged",
-      "cov.cross_fitted_learned_policy_value.declared_dag_checked_backdoor.frequentist.cross_fitted_policy_subsampling_basic_v2.l95.graph_narrow_cross_fitted_subsampling_policy_l95.v2_validation_not_applicable": "flagged",
       "cov.held_out_learned_policy_value.declared_dag_checked_backdoor.frequentist.held_out_policy_score_wald_v1.l95.graph_narrow_held_out_policy_l95.v2_validation_not_applicable": "flagged"
+    },
+    "capability:estimate.observational_policy_value.subsampling": {
+      "cov.cross_fitted_learned_policy_value.declared_dag_checked_backdoor.frequentist.cross_fitted_policy_subsampling_basic_v2.l95.graph_narrow_cross_fitted_subsampling_policy_l95.v2_validation_not_applicable": "owed"
     },
     "capability:estimate.penalized_propensity_aipw": {
       "cov.average_effect.dag.frequentist.analytic_se.l95.aipw_lasso_influence_ci_coverage.v2_validation_not_applicable": "owed",
@@ -10625,6 +10761,12 @@
       "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_contrast_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed",
       "cov.discovered_transport.temporal_cpdag.frequentist.block_percentile_bootstrap.l95.discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage.v2_validation_not_applicable.full_allowed_edge_holm_including_contemporaneous_v1": "owed"
     },
+    "capability:transport.discovered_trial_compatible_estimate": {
+      "cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_compatible_exact_arm_accuracy.v2_validation_not_applicable": "owed"
+    },
+    "capability:transport.discovered_trial_confidence_set": {
+      "cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_confidence_set_exact_branch_accuracy.v2_validation_not_applicable": "owed"
+    },
     "capability:transport.exact_law": {
       "cov.exact_transport.dag.exact.none.l99.exact_transport_binary_law_accuracy.v2_validation_none": "owed"
     },
@@ -10641,6 +10783,10 @@
       "cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable": "owed",
       "cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_nested_cohort_continuous_mean_contrast.v2_validation_not_applicable": "owed"
     },
+    "capability:transport.learned_continuous_trial.analytic_interval": {
+      "cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable": "owed",
+      "cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_nested_cohort_continuous_mean_contrast.v2_validation_not_applicable": "owed"
+    },
     "capability:transport.learned_joint": {
       "cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_one_source_intercept_l95.v2_validation_not_applicable": "owed",
       "cov.classical_transport.dag.bayesian.posterior_quantile.l95.learned_degree2_gaussian_two_independent_intercepts_l95.v2_validation_not_applicable": "owed",
@@ -10650,6 +10796,12 @@
     "capability:transport.multi_source_limited_experiment": {
       "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_independent_studies.v2_validation_not_applicable": "owed",
       "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_shared_units.v2_validation_not_applicable": "owed"
+    },
+    "capability:transport.mz_empirical": {
+      "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.multi_source_mz_live_independent_studies.v2_validation_not_applicable": "owed"
+    },
+    "capability:transport.mz_exact_point": {
+      "cov.classical_transport.admg.exact.none.l99.complementary_mz_exact_point_accuracy.v2_validation_not_applicable": "owed"
     },
     "capability:transport.smoothed_dose_response": {
       "cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.smoothed_dose_transport_independent_samples_psi_h.v2_validation_not_applicable": "owed",

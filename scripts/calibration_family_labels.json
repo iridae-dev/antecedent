@@ -1220,17 +1220,17 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "a3ef9c5e896c5669a2f8c488b158d28b61e6dc335d574d2a419782e6ca4c0145",
+      "sha256": "936cda5f5fb0363e77afeceeff3f6e6252009d903569a1f42ce1997238ad2d5d",
       "labelled_calls": [
         {
-          "line": 453,
+          "line": 252,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 448,
+          "line": 247,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         }
@@ -1408,7 +1408,7 @@
     },
     {
       "path": "crates/antecedent/tests/discovered_transport_calibration.rs",
-      "sha256": "69d9af7068305f2dc1dc9e9eb3622ea2f8ad296426c268bf80156a51b319b56a",
+      "sha256": "929ada3ea75d6ecb5e1ccac9e2e2e581f19500ec70849e63179f9eea76f04b28",
       "labelled_calls": [
         {
           "line": 347,
@@ -1441,9 +1441,19 @@
           "line": 596,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage\",\n            dgp: \"lag_two_selection_on_autoregressive_z_six_variables\",\n            interval: \"block_percentile_bootstrap\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 730,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp: \"two_arm_fixed_risk_trial\", interval: \"none\" },\n        TRIAL_ACCURACY_LEVEL,"
+        },
+        {
+          "line": 796,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: TEST,\n            dgp: \"deterministic_trial_or_rejected_null_class\",\n            interval: \"none\",\n        },\n        TRIAL_ACCURACY_LEVEL,"
         }
       ],
-      "review": "Literal protocol versions; fixed requested discovery/transport construction, never measured coverage."
+      "review": "Literal protocol versions and fixed requested discovery and transport constructions. The two source-declared deterministic performance studies score known trial arm means and contrasts, or exact confidence-set branches and endpoints. Seeds specify the row order, arm frequencies and support bounds before the live publisher returns."
     },
     {
       "path": "crates/antecedent/tests/discovery_statements_calibration.rs",
@@ -1757,11 +1767,11 @@
     },
     {
       "path": "crates/antecedent/tests/graph_narrow_cross_fitted_subsampling_policy_calibration.rs",
-      "sha256": "828cbd51980858d74e6fde24302a7d1c935bf21c1871a4b9c9cfd9b1d94e568d",
+      "sha256": "0b43e9ac4ab0a24aebc7eb0cbf9c128f36baeb81f1c7593de204883d2b6a5736",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 158,
+          "line": 178,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -1845,11 +1855,11 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_effect_calibration.rs",
-      "sha256": "d1d18f88a1c636d55b597730aa5640a0e71187729819c3cb35946a6e045f1a95",
+      "sha256": "993c8962cd75196937f22216f610a4512906d44d1df3206b786fef6aca033ae8",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 551,
+          "line": 506,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         }
@@ -1858,11 +1868,11 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_posterior_calibration.rs",
-      "sha256": "f22610e19b8fbb6cf4878a8e42a2ec27752ce6673b3004c692b119ede19154a7",
+      "sha256": "1c0fb6b5e7f71e0646ef14c1f674e59c88113177d0e28ad26a980d24e9f61e0c",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 370,
+          "line": 324,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         }
@@ -2025,11 +2035,11 @@
     },
     {
       "path": "crates/antecedent/tests/learned_continuous_calibration.rs",
-      "sha256": "6ef5b9234650f468ddb4ae60d6a5f0ce4b274c41c853b6023fa88ed4de30cfed",
+      "sha256": "226a958fb28e47832c7c514c2fa18009bcc334c32400a6679ab5748812223999",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 91,
+          "line": 92,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: dgp_name, interval: \"analytic_se\" },\n        REPORTED_LEVEL,"
         }
@@ -2467,7 +2477,7 @@
     },
     {
       "path": "crates/antecedent/tests/mz_transport_calibration.rs",
-      "sha256": "4f5980886f26e9dd62949bb2f19fedee930feae7b4a6ac61152767c56a75a4cf",
+      "sha256": "39bb44246a37f1d335c49a326392281661372ca38ae2e2711861d41395a0ca60",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -2479,9 +2489,27 @@
           "line": 262,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"multi_source_mz_shared_units\",\n            dgp: \"mz_figure_1_shared_units\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 291,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"multi_source_mz_live_independent_studies\",\n            dgp: \"mz_figure_1_live_independent_studies\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
       ],
-      "review": "Fixed limited-experiment transport queries/configurations and static producer identities."
+      "review": "Fixed limited-experiment transport queries and static producer identities. The source-declared live study measures the empirical publisher\u2019s 999-replicate target mean interval on an independent-study sample-size grid against the directly enumerated target SCM. A withheld interval misses that replicate."
+    },
+    {
+      "path": "crates/antecedent/tests/mz_transport_point_reference.rs",
+      "sha256": "8f914a42ea3a3c94f1900f03c72fb4051de8c2671bafcacf8839702e0f328456",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 237,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: ASSAY, dgp: DGP, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed exact MZ point study. Each seed varies shared latent-bit probabilities in the complementary two-source SCM and alternates the contrast sign. The live publisher returns both complete target laws and their active-minus-baseline risk difference, all scored against the closed-form target readouts at absolute tolerance 1e-12 under the fixed exact point criterion."
     },
     {
       "path": "crates/antecedent/tests/panel_calibration.rs",
