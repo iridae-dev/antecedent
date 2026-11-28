@@ -534,7 +534,7 @@ def linked(facts: dict) -> dict[str, set[str]]:
     }
 
 
-def record_link(facts: dict, rid: str, claimable: set[str]) -> tuple[dict, bool]:
+def record_link(facts: dict, rid: str, claimable: set[str], *, facade: bool = True) -> tuple[dict, bool]:
     """A particular tally in a completed test must have emitted this very record."""
     emissions = facts.get("records", {})
     if rid not in emissions:
@@ -543,6 +543,14 @@ def record_link(facts: dict, rid: str, claimable: set[str]) -> tuple[dict, bool]
     measured = set(emissions[rid])
     executed, refused = set(facts.get("executed", ())), set(facts.get("refused", ()))
     entry["returned"] &= executed
+    if facade and executed:
+        returned = entry["returned"]
+        if missing := (measured & executed) - returned:
+            raise ValueError(f"tally names units whose output never returned: {sorted(missing)}")
+        if not measured and len(returned) > 1:
+            raise ValueError(f"{rid}: tally must bind the specific output it measured")
+        entry["executed"] &= returned
+        entry["declared"] &= returned
     if measured:
         if executed or refused:
             if missing := measured - (executed | refused):
@@ -553,10 +561,12 @@ def record_link(facts: dict, rid: str, claimable: set[str]) -> tuple[dict, bool]
             # A tally bound directly to an identified result is authoritative for that record.
             entry = {"executed": measured & executed, "declared": measured & executed,
                      "refused": measured - executed}
-        else:
+        elif not facade:
             if unknown := measured - claimable:
                 raise ValueError(f"tally names unknown evidence units: {sorted(unknown)}")
             entry = {"declared": measured}
+        else:
+            raise ValueError(f"{rid}: facade tally declares a unit without executing it")
     return entry, not executed and not entry.get("declared") and not facts.get("declared")
 
 
@@ -665,7 +675,7 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
             problems.append(f"{rid}: ambiguous libtest selector {path}")
         elif matches:
             try:
-                entry, witnessed = record_link(matches[0], rid, claimable)
+                entry, witnessed = record_link(matches[0], rid, claimable, facade=crate_of(target) == FACADE)
                 if witnessed:
                     unadmitted.append(rid)
             except ValueError as exc:

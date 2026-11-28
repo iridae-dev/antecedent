@@ -158,6 +158,22 @@ class ReceiptTests(unittest.TestCase):
         measured, _ = links.record_link(facts, "r", set())
         self.assertFalse(measured["returned"])
 
+    def test_facade_tally_needs_the_returned_output_it_scored(self):
+        x, y = "capability\tx", "capability\ty"
+        facts = {"executed": [x, y], "returned": [y], "records": {"r": [x]}}
+        with self.assertRaisesRegex(ValueError, "never returned"):
+            links.record_link(facts, "r", {x, y})
+        facts["records"]["r"] = []
+        entry, _ = links.record_link(facts, "r", {x, y})
+        self.assertEqual(entry["executed"], {y})
+        facts["returned"] = [x, y]
+        with self.assertRaisesRegex(ValueError, "specific output"):
+            links.record_link(facts, "r", {x, y})
+        kernel = {"records": {"r": [x]}}
+        with self.assertRaisesRegex(ValueError, "without executing"):
+            links.record_link(kernel, "r", {x})
+        self.assertEqual(links.record_link(kernel, "r", {x}, facade=False)[0], {"declared": {x}})
+
 
 if __name__ == "__main__":
     unittest.main()
