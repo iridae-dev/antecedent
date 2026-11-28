@@ -317,12 +317,12 @@ def _audit_axioms(package: Path, module: str, theorems: set[str]) -> None:
             audit.write(f"#print axioms {theorem}\n")
         audit.flush()
         output = _invoke(["lake", "env", "lean", Path(audit.name).name], package)
-    results = {}
-    for line in output.splitlines():
-        match = re.fullmatch(r"'([^']+)' (?:depends on axioms: \[([^\]]*)\]|does not depend on any axioms)", line.strip())
-        if match:
-            theorem, axioms = match.groups()
-            results[theorem] = {name.strip() for name in axioms.split(",")} if axioms else set()
+    reports = re.finditer(
+        r"^\s*'([^'\n]+)'\s+(?:depends on axioms:\s*\[([^\]]*)\]|does not depend on any axioms)",
+        output, re.MULTILINE,
+    )
+    results = {theorem: {name.strip() for name in axioms.split(",")} if axioms else set()
+               for theorem, axioms in (report.groups() for report in reports)}
     for theorem in sorted(theorems):
         if theorem not in results:
             raise ValueError(f"no elaborated axiom report for {theorem}")
