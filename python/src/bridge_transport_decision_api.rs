@@ -796,8 +796,7 @@ impl RouteResult {
 
     fn calibration(&self) -> &'static str {
         match self {
-            Self::Conditional(_) => "not_measured",
-            Self::Assessed(result) => result.assessment.calibration,
+            Self::Conditional(_) | Self::Assessed(_) => antecedent::support::NOT_MEASURED,
             Self::Robust(result) => result.calibration,
             Self::TargetPosterior(result) => result.calibration,
         }

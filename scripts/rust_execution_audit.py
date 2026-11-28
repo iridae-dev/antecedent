@@ -327,10 +327,12 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_joint_panel import classify_joint_panel
     from rust_execution_kernel_artifacts import classify_kernel_artifact
     from rust_execution_kernel_preparation import classify_kernel_preparation
+    from rust_execution_mz_transport import classify_mz_transport
     from rust_execution_prepared_families import classify_prepared_families
     from rust_execution_recalculation import classify_recalculation
     from rust_execution_sampling import classify_sampling
     from rust_execution_smoothed_dose import classify_smoothed_dose
+    from rust_execution_structure_route import classify_structure_route
     from rust_execution_temporal_transport import classify_temporal_transport
     from rust_execution_tradeoff import classify_tradeoff
     from rust_execution_transport_preparations import classify_transport_preparation
@@ -383,6 +385,9 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
         if kernel := classify_kernel_artifact(root, index, fn, definition, body):
             found[key] = kernel
             continue
+        if mz := classify_mz_transport(root, fn, definition, body):
+            found[key] = mz
+            continue
         if preparation := classify_kernel_preparation(root, index, fn, definition, body):
             found[key] = preparation
             continue
@@ -391,6 +396,9 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if smoothed := classify_smoothed_dose(root, fn, definition, body):
             found[key] = smoothed
+            continue
+        if structure := classify_structure_route(root, fn, definition, body):
+            found[key] = structure
             continue
         if event := classify_event(root, fn, definition, body):
             found[key] = event

@@ -35,7 +35,7 @@ of two further keywords uses it:
   regret under the posterior predictive law. The posterior draws are bound to the seed of the
   compiling :class:`~antecedent.Execution`.
 
-Every result reports ``calibration == "not_measured"``.
+The premise assessment reports its calibration on the assessment itself.
 
 :func:`compile_bridge_bundle_recomputation` recomputes a
 :class:`~antecedent.composition_bundle.Bundle` whose terminal node is an embedded predictive
@@ -621,7 +621,7 @@ class BridgeTransportDecision(ScientificResult):
     decision scored on it. An assessed variant adds the matched :class:`PremiseAssessment`; the
     ``robust`` variant adds the :class:`DiscrepancyRobustDecision` and the ``target_posterior``
     variant the :class:`PredictiveDecision` under the target-line posterior. :attr:`decision` is
-    the route's own scored decision. ``calibration`` is ``"not_measured"``.
+    the route's own scored decision. ``calibration`` belongs to that decision.
     """
 
     variant: Variant

@@ -225,7 +225,7 @@ def unregistered(root: Path, registered: set[str]) -> list[str]:
 
 
 def source_inventory(root: Path, registered: set[str]) -> list[dict]:
-    """Discover source-owned assays and the execution audit's unittest suite."""
+    """Discover direct Cargo targets, source-owned assays and audit unit tests."""
     from calibration_source_groups import source_groups
 
     generated = {}
@@ -236,6 +236,18 @@ def source_inventory(root: Path, registered: set[str]) -> list[dict]:
             "crate": group["package"], "cargo_target": group["target"],
             "path": path, "gates": ["inventory"],
         }
+    for manifest in sorted(root.glob("crates/*/Cargo.toml")):
+        crate = manifest.parent.name
+        for target in load_toml(manifest).get("test", []):
+            name = target["name"]
+            relative = target.get("path", f"tests/{name}.rs")
+            path = f"crates/{crate}/{relative}"
+            if Path(relative).name.startswith("suite_") or path in registered:
+                continue
+            generated.setdefault(path, {
+                "id": f"cargo-test-{crate}-{name}", "crate": crate, "cargo_target": name,
+                "path": path, "gates": ["inventory"],
+            })
     for path in sorted(root.glob("scripts/test_rust_execution_*.py")):
         relative = path.relative_to(root).as_posix()
         generated[relative] = {
@@ -742,6 +754,22 @@ autotests = false
               "path": "python/tests/test_example.py", "gates": ["inventory"]}],
         )
         _expect_ok("Python test inventoried as script", root)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        _crate(root, "suite_01: foo\n")
+        manifest = root / "crates/demo/Cargo.toml"
+        manifest.write_text(
+            manifest.read_text() + '\n[[test]]\nname = "native_oracle"\n',
+            encoding="utf-8",
+        )
+        _write(root, "crates/demo/tests/native_oracle.rs", "#[test]\nfn checks_truth() {}\n")
+        _registry(root, [{
+            "id": "suite-member", "crate": "demo", "cargo_target": "suite_01",
+            "path": "crates/demo/tests/foo.rs", "suite_map_line": "suite_01: foo",
+            "gates": ["inventory"],
+        }])
+        _expect_ok("direct Cargo target participates without a registry row", root)
 
     for decoy in (
         "// #[test] fn only_a_comment() {}\n",
