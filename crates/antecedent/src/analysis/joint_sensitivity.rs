@@ -29,7 +29,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_contract::ClaimKind;
-use antecedent_core::{CanonicalWriter, ExecutionContext, SearchStop, reason_code};
+use antecedent_core::{CanonicalWriter, ExecutionContext, SearchStop, SemanticDigest, reason_code};
 use antecedent_io::z_transport_artifact::{ZTransportArtifactWire, ZTransportConsumeLimits};
 use antecedent_io::{IoError, decode_with_version, to_cbor};
 use antecedent_validate::{
@@ -90,8 +90,10 @@ pub(super) fn enter_joint_sensitivity(
             )?;
         }
         JointSensitivitySource::Artifact(bytes, limits) => {
+            let digest =
+                SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(BASELINE_DOMAIN, bytes));
             declaration
-                .field("artifact", &CanonicalWriter::digest_bytes(BASELINE_DOMAIN, bytes))
+                .field("artifact", &digest)
                 .field("evaluation_operations", &limits.evaluation.operations)
                 .field("evaluation_depth", &limits.evaluation.depth)
                 .field("max_support_rows", &limits.max_support_rows)

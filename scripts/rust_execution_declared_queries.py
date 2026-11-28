@@ -142,7 +142,9 @@ def _joint_publisher(root) -> bool:
         "admit_compile(ctx).map_err(",
         "JointSensitivitySource::Retained(prepared)=>{bind_retained_source("
         "&mutdeclaration,prepared.diagram(),prepared.functional(),prepared.data())?;",
-        'JointSensitivitySource::Artifact(bytes,limits)=>{declaration.field("",&CanonicalWriter::digest_bytes(BASELINE_DOMAIN,bytes))',
+        "JointSensitivitySource::Artifact(bytes,limits)=>{"
+        "letdigest=SemanticDigest::from_bytes(CanonicalWriter::digest_bytes(BASELINE_DOMAIN,bytes));"
+        'declaration.field("",&digest)',
         'field("",&limits.evaluation.operations).field("",&limits.evaluation.depth)'
         '.field("",&limits.max_support_rows).field("",&limits.max_laws).field("",&limits.max_law_cells)',
         "JointSensitivityOperation::Range=>(ProgramCell::JointZTransportMechanismSensitivity,",
