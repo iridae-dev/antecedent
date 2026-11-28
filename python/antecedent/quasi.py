@@ -1231,6 +1231,7 @@ def estimate_did(
     calibration_reason="no_interval_reported",
     known_truth=("python/tests/test_quasi_did.py",
                  "test_native_2x2_did_recovers_known_treatment_effect_and_discloses_scope"),
+    performance=("python/tests/direct_quasi_performance_cases.py", "test_binary_did_performance"),
 )
 def _estimate_did_direct(
     data: Any,
@@ -1313,6 +1314,7 @@ def estimate_group_time_att(
     native=("group_time_att",),
     calibration_reason="no_interval_reported",
     known_truth=("python/tests/test_quasi_did.py", "test_native_group_time_att_recovers_staggered_known_effects_and_reports_support"),
+    performance=("python/tests/direct_quasi_performance_cases.py", "test_staggered_att_performance"),
 )
 def _estimate_group_time_att_direct(
     data: Any, query: StaggeredAdoption, *, cluster: str | None = None
@@ -1557,6 +1559,7 @@ def _level_key(value: Any) -> Any:
     native=(),
     calibration_reason="no_interval_reported",
     known_truth=("python/tests/test_categorical_did_reference.py", "test_categorical_did_exact_reference_cases"),
+    performance=("python/tests/direct_quasi_performance_cases.py", "test_categorical_did_performance"),
     fixtures=("python/tests/fixtures/categorical_did_reference.json",),
 )
 def estimate_categorical_did(
