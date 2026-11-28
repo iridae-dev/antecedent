@@ -329,40 +329,58 @@ mod tests {
         use antecedent_data::TabularData;
         use std::sync::Arc;
 
-        let data = TabularData::from_f64_columns([("outcome", &[1.0, 2.0, 3.0, 4.0][..])]).unwrap();
-        let query = PolicyValueQuery {
-            outcome: VariableId::from_raw(0),
-            assignment: [false, true, false, true].into(),
-            propensity: [0.5].into(),
-            actions: [true; 4].into(),
-            reference: [false; 4].into(),
-            mu0: [].into(),
-            mu1: [].into(),
-            costs: [0.0].into(),
-            reference_costs: [0.0].into(),
-            evaluation_subject_ids: ["a", "b", "c", "d"].map(Arc::from).into(),
-            disjoint_training_subjects: false,
-            crossfit_fold_ownership_valid: false,
-            global_constraints_present: false,
-            multi_action: None,
-            uplift_bins: [].into(),
-            uplift_bin_count: 0,
-            uplift_training_subject_ids: [].into(),
-            regret: None,
-        };
-        let mut result = crate::Study::tabular(data)
-            .query(CausalQuery::PolicyValue(query))
-            .estimator(crate::EstimatorId::RandomizedIpwPolicyNet)
-            .refute(crate::RefuteSuite::None)
-            .build()
-            .unwrap()
-            .run(&ExecutionContext::for_tests(7))
-            .unwrap();
-        let initial = result.evidence_output("PolicyValue").expect("typed policy answer");
-        let super::ResultPayload::PolicyValue(value) = &mut result.payload else {
-            panic!("the compiled policy route returned another payload")
-        };
-        value.reference_value += 1.0;
-        assert_ne!(result.evidence_output("PolicyValue").expect("typed policy answer"), initial);
+        let data = TabularData::from_f64_columns([("outcome", &[1.0, 2.0, 4.0, 8.0][..])]).unwrap();
+        let mut digests = std::collections::BTreeSet::new();
+        for mask in 0..16u32 {
+            let query = PolicyValueQuery {
+                outcome: VariableId::from_raw(0),
+                assignment: std::array::from_fn::<_, 4, _>(|row| mask & (1 << row) != 0).into(),
+                propensity: [0.5].into(),
+                actions: [true; 4].into(),
+                reference: [false; 4].into(),
+                mu0: [].into(),
+                mu1: [].into(),
+                costs: [0.0].into(),
+                reference_costs: [0.0].into(),
+                evaluation_subject_ids: ["a", "b", "c", "d"].map(Arc::from).into(),
+                disjoint_training_subjects: false,
+                crossfit_fold_ownership_valid: false,
+                global_constraints_present: false,
+                multi_action: None,
+                uplift_bins: [].into(),
+                uplift_bin_count: 0,
+                uplift_training_subject_ids: [].into(),
+                regret: None,
+            };
+            let mut result = crate::Study::tabular(data.clone())
+                .query(CausalQuery::PolicyValue(query))
+                .estimator(crate::EstimatorId::RandomizedIpwPolicyNet)
+                .refute(crate::RefuteSuite::None)
+                .build()
+                .unwrap()
+                .run(&ExecutionContext::for_tests(7))
+                .unwrap();
+            // The public point result identifies its exact graphless producer even
+            // though the four-row design lies outside the interval's measured range.
+            let owner = result.unit().expect("typed policy owner");
+            assert_eq!(owner.kind(), "graphless");
+            assert_eq!(
+                owner.record_id(),
+                "policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals"
+            );
+            assert_eq!(result.support_status(), None);
+            let initial = result.evidence_output("PolicyValue").expect("typed policy answer");
+            assert!(digests.insert(initial.clone()));
+            let super::ResultPayload::PolicyValue(value) = &mut result.payload else {
+                panic!("the compiled policy route returned another payload")
+            };
+            // Every observed treated outcome contributes twice its value, averaged over four units.
+            assert_eq!(value.policy_value.to_bits(), (0.5 * f64::from(mask)).to_bits());
+            value.reference_value += 1.0;
+            assert_ne!(
+                result.evidence_output("PolicyValue").expect("typed policy answer"),
+                initial
+            );
+        }
     }
 }

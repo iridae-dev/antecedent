@@ -61,7 +61,7 @@ pub fn constructions(
                         .unit()
                         .filter(|_| {
                             result.support_status()
-                                != Some(antecedent::support::CellStatus::NotSupported)
+                                == Some(antecedent::support::CellStatus::Supported)
                         })
                         .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id())),
                 },

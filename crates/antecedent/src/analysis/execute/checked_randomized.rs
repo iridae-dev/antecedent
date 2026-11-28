@@ -1283,17 +1283,20 @@ impl CheckedPolicyValueOperation {
                     .all(|id| !self.query.evaluation_subject_ids.contains(id)),
             ..Default::default()
         };
-        if let Some(unit) = crate::support::graphless_supported_unit(
-            crate::support::GraphlessSupportKey {
-                family: "policy_value",
-                design,
-                method,
-                inference_claim: claim,
-            },
-            observed,
-        ) {
-            result.stamp_supported(unit);
-        }
+        let key = crate::support::GraphlessSupportKey {
+            family: "policy_value",
+            design,
+            method,
+            inference_claim: claim,
+        };
+        let decision = crate::support::unit::decide(&crate::support::unit::SupportKey::Graphless(
+            Box::new((key, observed)),
+        ));
+        // An out-of-scope fit can still expose its numeric policy answer. Retain
+        // the actual producing coordinate while preserving the absent wire support label.
+        let support =
+            (decision.status == crate::support::CellStatus::Supported).then_some(decision.status);
+        result.stamp_support(support, Some(decision.unit));
     }
 }
 
