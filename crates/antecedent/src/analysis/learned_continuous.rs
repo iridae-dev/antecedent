@@ -9,9 +9,11 @@
 //! interval under the declared IID sampling design (`bootstrap = 0`);
 //! [`PreparedLearnedContinuous::bootstrap_interval`] returns the joint outer-refit
 //! percentile-bootstrap interval for a request of two or more replicates, with the
-//! calibration slot of the coverage records (`measured_below_nominal` where measured).
+//! calibration slot of its exact coverage records.
 use super::StudyBuilder;
+use super::learned_trial::learned_transport_refusal;
 use super::transport_common::{err, estimate_err};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{ExecutionContext, TransportQuery};
 use antecedent_estimate::{
     EstimatorMenu, LearnedContinuousEstimate, LearnedContinuousOptions, TrialAipwInput,
@@ -22,6 +24,12 @@ use antecedent_io::IoError;
 use antecedent_io::learned_continuous_artifact::{
     LearnedContinuousArtifactInput, LearnedContinuousArtifactWire, LearnedContinuousConsumeLimits,
 };
+
+const CONTINUOUS_POINT: UnitId = UnitId::new("transport.learned_continuous_trial");
+const CONTINUOUS_ANALYTIC: UnitId =
+    UnitId::new("transport.learned_continuous_trial.analytic_interval");
+const CONTINUOUS_BOOTSTRAP: UnitId =
+    UnitId::new("transport.learned_continuous_trial.bootstrap_interval");
 
 /// A prepared learned continuous transport: frozen certificate, rows, options and seed.
 #[derive(Clone, Debug)]
@@ -186,15 +194,29 @@ impl PreparedLearnedContinuous {
     /// # Errors
     /// Fit, support (`learned_transport.membership_overlap`), budget or cancellation failure.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<LearnedContinuousResult, IoError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(CONTINUOUS_POINT),
+            CONTINUOUS_POINT.as_str(),
+        )
+        .map_err(learned_transport_refusal)?;
+        publication.finish(self.fit_artifact(ctx, antecedent_estimate::estimate_learned_continuous))
+    }
+
+    fn fit_artifact(
+        &self,
+        ctx: &ExecutionContext,
+        fit: fn(
+            &TransportIdentification,
+            &TrialAipwInput,
+            &LearnedContinuousOptions,
+            &ExecutionContext,
+        ) -> Result<LearnedContinuousEstimate, antecedent_estimate::EstimationError>,
+    ) -> Result<LearnedContinuousResult, IoError> {
         let mut ctx = ctx.clone();
         ctx.rng = antecedent_core::RngFactory::from_seed(self.seed);
-        let result = antecedent_estimate::estimate_learned_continuous(
-            &self.identification,
-            &self.input,
-            &self.options,
-            &ctx,
-        )
-        .map_err(estimate_err)?;
+        let result =
+            fit(&self.identification, &self.input, &self.options, &ctx).map_err(estimate_err)?;
         let wire = LearnedContinuousArtifactWire::checked(LearnedContinuousArtifactInput {
             graph: self.diagram.causal_graph(),
             selections: self.diagram.selection_targets().iter().map(|v| v.raw()).collect(),
@@ -217,8 +239,8 @@ impl PreparedLearnedContinuous {
         self.options.bootstrap != 0
     }
 
-    /// The joint outer-refit percentile-bootstrap interval on the frozen seed, with its
-    /// calibration slot. The slot annotates; it never gates the interval.
+    /// The joint outer-refit percentile-bootstrap interval on the frozen seed, admitted by
+    /// its own construction and annotated by its matching coverage records.
     ///
     /// # Errors
     /// The refusals of the estimate, a bootstrap below the replicate floor
@@ -230,6 +252,12 @@ impl PreparedLearnedContinuous {
     ) -> Result<LearnedContinuousBootstrapInterval, IoError> {
         antecedent_estimate::refuse_cancelled(ctx, "learned continuous bootstrap interval")
             .map_err(estimate_err)?;
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(CONTINUOUS_BOOTSTRAP),
+            CONTINUOUS_BOOTSTRAP.as_str(),
+        )
+        .map_err(learned_transport_refusal)?;
         let mut ctx = ctx.clone();
         ctx.rng = antecedent_core::RngFactory::from_seed(self.seed);
         let run = antecedent_estimate::learned_continuous_interval_internal(
@@ -245,6 +273,11 @@ impl PreparedLearnedContinuous {
             self.input.outcome.len() as u64,
             run.replicates.len(),
         );
+        if run.interval.is_some() {
+            publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+        } else {
+            publication.returned();
+        }
         Ok(LearnedContinuousBootstrapInterval { run, calibration })
     }
 
@@ -255,29 +288,18 @@ impl PreparedLearnedContinuous {
     /// with `estimator_inference_mismatch`: this route is the analytic interval, and the
     /// bootstrap interval is [`Self::bootstrap_interval`].
     pub fn interval(&self, ctx: &ExecutionContext) -> Result<LearnedContinuousResult, IoError> {
-        let mut ctx = ctx.clone();
-        ctx.rng = antecedent_core::RngFactory::from_seed(self.seed);
-        let result =
-            antecedent_estimate::learned_continuous::estimate_learned_continuous_analytic_interval(
-                &self.identification,
-                &self.input,
-                &self.options,
-                &ctx,
-            )
-            .map_err(estimate_err)?;
-        let wire = LearnedContinuousArtifactWire::checked(LearnedContinuousArtifactInput {
-            graph: self.diagram.causal_graph(),
-            selections: self.diagram.selection_targets().iter().map(|v| v.raw()).collect(),
-            query: &self.query,
-            variable_names: &self.variable_names,
-            identification: &self.identification,
-            input: &self.input,
-            options: &self.options,
-            seed: self.seed,
-            result: &result,
-        })?;
-        let identity = wire.identity()?;
-        Ok(LearnedContinuousResult { wire, identity })
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(CONTINUOUS_ANALYTIC),
+            CONTINUOUS_ANALYTIC.as_str(),
+        )
+        .map_err(learned_transport_refusal)?;
+        let result = self.fit_artifact(
+            ctx,
+            antecedent_estimate::learned_continuous::estimate_learned_continuous_analytic_interval,
+        )?;
+        publication.returned_interval("analytic_se");
+        Ok(result)
     }
 
     /// Replace the rows with a compatible snapshot after validation; the certificate,
@@ -396,7 +418,7 @@ fn bootstrap_interval_slot(
 ) -> antecedent_io_core::contract_section::CalibrationSlotWire {
     if reported {
         antecedent_io_core::calibration::capability_interval_slot(
-            "transport.learned_continuous_trial",
+            CONTINUOUS_BOOTSTRAP.as_str(),
             &bootstrap_interval_basis(level, row_count, replicates),
         )
     } else {

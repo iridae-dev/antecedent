@@ -8,6 +8,14 @@ use antecedent_io::{IoError, learned_trial_wire::LearnedTrialWire};
 use std::sync::Arc;
 
 use super::transport_common::err;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+const TRIAL_POINT: UnitId = UnitId::new("transport.learned_trial_aipw.point");
+const TRIAL_BOOTSTRAP: UnitId = UnitId::new("transport.learned_trial_aipw.bootstrap");
+
+pub(super) fn learned_transport_refusal(error: antecedent_core::NotSupported) -> IoError {
+    IoError::Refused { code: error.code(), message: error.message().to_owned() }
+}
 
 /// Checked structural request and immutable trial/target snapshot.
 #[derive(Clone, Debug)]
@@ -233,6 +241,10 @@ impl PreparedStudy<LearnedTrialState> {
     /// # Errors
     /// Fit, support, budget, or cancellation failure.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<LearnedTrialResult, IoError> {
+        fit_with_publication(ctx, self.state.options.bootstrap != 0, || self.fit_retained(ctx))
+    }
+
+    fn fit_retained(&self, ctx: &ExecutionContext) -> Result<LearnedTrialResult, IoError> {
         let mut ctx = ctx.clone();
         ctx.rng = antecedent_core::RngFactory::from_seed(self.state.seed);
         let result = antecedent_estimate::estimate_trial_aipw(
@@ -288,25 +300,39 @@ impl PreparedStudy<LearnedTrialState> {
         input: TrialAipwInput,
         ctx: &ExecutionContext,
     ) -> Result<LearnedTrialResult, IoError> {
-        if ctx.cancellation.is_cancelled() {
-            return Err(err("trial transport cancelled"));
-        }
-        if input.features != self.state.input.features
-            || input.sampling != self.state.input.sampling
-        {
-            return Err(err("transport.reprepare_required"));
-        }
-        antecedent_estimate::validate_trial_aipw(
-            &self.state.identification,
-            &input,
-            &self.state.options,
+        let candidate = self.bind_snapshot(input, ctx)?;
+        fit_with_publication(ctx, candidate.state.options.bootstrap != 0, || {
+            let result = candidate.fit_retained(ctx)?;
+            *self = candidate;
+            Ok(result)
+        })
+    }
+}
+
+fn fit_with_publication(
+    ctx: &ExecutionContext,
+    bootstrap: bool,
+    fit: impl FnOnce() -> Result<LearnedTrialResult, IoError>,
+) -> Result<LearnedTrialResult, IoError> {
+    if bootstrap {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(TRIAL_BOOTSTRAP),
+            TRIAL_BOOTSTRAP.as_str(),
         )
-        .map_err(err)?;
-        let mut candidate = self.clone();
-        candidate.state.input = Arc::new(input);
-        let result = candidate.estimate(ctx)?;
-        *self = candidate;
+        .map_err(learned_transport_refusal)?;
+        let result = fit()?;
+        if result.wire.result.interval.is_some() {
+            publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+        } else {
+            publication.returned();
+        }
         Ok(result)
+    } else {
+        let publication =
+            begin_publication(Some(ctx), &SupportKey::Unit(TRIAL_POINT), TRIAL_POINT.as_str())
+                .map_err(learned_transport_refusal)?;
+        publication.finish(fit())
     }
 }
 
