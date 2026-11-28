@@ -1367,28 +1367,45 @@ def defensive_carrier_route_problems(root: Path) -> list[str]:
     # route set. Unknown/dynamic factory arguments and escaped aliases reject
     # the defensive-only claim even when the consumer still rejects them.
     factory_routes = set()
+    forwarded_factories = set()
     constructor_count = 0
     for path in (root / "crates/antecedent-io/src").glob("**/*.rs"):
         code, skeleton = nontest_pair(path)
         constructor_count += len(re.findall(r"\bMeasuredInference\s*\{", skeleton)) - len(
             re.findall(r"\b(?:struct|impl)\s+MeasuredInference\s*\{", skeleton)
         )
-        if re.search(r"\bauthorize\s+as\b", skeleton):
+        if re.search(r"\bauthorize(?:_adaptive|_for)?\s+as\b", skeleton):
             return ["defensive factory proof cannot permit an escaped authority helper alias"]
         for imported in reversed(list(re.finditer(r"\buse\b[^;]+;", skeleton))):
             lo, hi = imported.span()
             code = code[:lo] + " " * (hi - lo) + code[hi:]
             skeleton = skeleton[:lo] + " " * (hi - lo) + skeleton[hi:]
-        for call in re.finditer(r"\bauthorize\b", skeleton):
+        for call in re.finditer(r"\bauthorize(?:_adaptive|_for)?\b", skeleton):
             if re.search(r"\bfn\s*$", skeleton[: call.start()]):
                 continue
-            argument = re.match(r'\s*\(\s*"([a-z_]+)"\s*,', code[call.end() :])
+            args = code[call.end() :]
+            if call[0] == "authorize_for":
+                if path.name != "measured_inference.rs":
+                    return ["native authority helper is private to measured inference"]
+                forward = re.match(r'\s*\(\s*(publication_owner\(route\)|Some\(owner\))\s*,\s*(route|"adaptive_interval")\s*,', args)
+                if not forward:
+                    return ["native authority helper is called with an unverified publication route"]
+                forwarded_factories.add(forward.groups())
+                continue
+            if call[0] == "authorize_adaptive":
+                if path.name != "adaptive_interval.rs":
+                    return ["adaptive authority is confined to its original source replay"]
+                factory_routes.add("adaptive_interval")
+                continue
+            argument = re.match(r'\s*\(\s*"([a-z_]+)"\s*,', args)
             if not argument or argument[1] not in io_routes:
                 return [
                     "defensive factory proof requires a finite literal route at every native authority call"
                 ]
             factory_routes.add(argument[1])
-    if factory_routes != io_routes or constructor_count != 1:
+    if (factory_routes != io_routes or constructor_count != 1
+            or forwarded_factories != {("publication_owner(route)", "route"),
+                                       ("Some(owner)", '"adaptive_interval"')}):
         return [
             "defensive factory proof requires exactly the declared routes and one private authority constructor"
         ]

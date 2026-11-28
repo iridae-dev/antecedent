@@ -3,7 +3,21 @@
 from pathlib import Path
 import unittest
 
-from rust_execution_audit import _forward, _gated_output, _supplied_output
+from rust_execution_audit import _forward, _gated_output, borrowed_publication, _supplied_output
+
+
+class IndependentPublicationTests(unittest.TestCase):
+    def test_two_input_product_cannot_publish_through_the_left_input(self):
+        body = """
+            let publication = left.gate(ctx)?;
+            let _right_admission = right.gate(ctx)?;
+            publication.finish(combine(left.prepared(), right.prepared(), ctx))
+        """
+        self.assertTrue(borrowed_publication(body))
+        exact = body.replace("left.gate(ctx)?", "gate_named_program(ctx, COMPOSITE)?", 1)
+        self.assertFalse(borrowed_publication(exact))
+        identity = body.replace("combine(left.prepared(), right.prepared(), ctx)", "left.estimate(ctx)")
+        self.assertFalse(borrowed_publication(identity))
 
 
 class ForwardedValueTests(unittest.TestCase):

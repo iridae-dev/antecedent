@@ -488,7 +488,32 @@ pub(crate) fn authorize(
     authorize_for(publication_owner(route), route, source, premises, data, scope, executions)
 }
 
-pub(crate) fn authorize_for(
+/// The separately calibrated readings that the adaptive source can replay.
+enum AdaptiveIntervalOwner {
+    Thompson,
+    Weighted,
+    Anytime,
+    GroupSequential,
+}
+
+fn authorize_adaptive(
+    owner: AdaptiveIntervalOwner,
+    source: Vec<u8>,
+    premises: &str,
+    data: &str,
+    scope: serde_json::Value,
+    executions: Vec<ScalarExecution>,
+) -> Result<MeasuredInference, IoError> {
+    let owner = match owner {
+        AdaptiveIntervalOwner::Thompson => "adaptive_inference.unsupported_guarantees",
+        AdaptiveIntervalOwner::Weighted => "adaptive_inference.repeated_measures_weighting",
+        AdaptiveIntervalOwner::Anytime => "adaptive_inference.anytime_valid_sequence",
+        AdaptiveIntervalOwner::GroupSequential => "adaptive_inference.group_sequential",
+    };
+    authorize_for(Some(owner), "adaptive_interval", source, premises, data, scope, executions)
+}
+
+fn authorize_for(
     owner: Option<&str>,
     route: &str,
     source: Vec<u8>,

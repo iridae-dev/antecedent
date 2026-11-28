@@ -24,7 +24,8 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{
-    MeasuredExpectation, MeasuredInference, ScalarExecution, authorize_for, compare_replay, decode,
+    AdaptiveIntervalOwner, MeasuredExpectation, MeasuredInference, ScalarExecution,
+    authorize_adaptive, compare_replay, decode,
 };
 use crate::IoError;
 use crate::adaptive_inference_result_artifact::{
@@ -468,20 +469,17 @@ impl AdaptiveInferenceResultArtifact {
         let values = &artifact.result().values;
         let look = spec.look() as usize;
         let (owner, reading) = match spec {
-            AdaptiveResultSpec::BayesianPosterior { .. } => (
-                "adaptive_inference.unsupported_guarantees",
-                thompson(contract, spec, values, look)?,
-            ),
-            AdaptiveResultSpec::AdaptiveWeighting { .. } => (
-                "adaptive_inference.repeated_measures_weighting",
-                weighted(contract, spec, values, look)?,
-            ),
-            AdaptiveResultSpec::ConfidenceSequence { .. } => (
-                "adaptive_inference.anytime_valid_sequence",
-                sequence(contract, spec, values, look)?,
-            ),
+            AdaptiveResultSpec::BayesianPosterior { .. } => {
+                (AdaptiveIntervalOwner::Thompson, thompson(contract, spec, values, look)?)
+            }
+            AdaptiveResultSpec::AdaptiveWeighting { .. } => {
+                (AdaptiveIntervalOwner::Weighted, weighted(contract, spec, values, look)?)
+            }
+            AdaptiveResultSpec::ConfidenceSequence { .. } => {
+                (AdaptiveIntervalOwner::Anytime, sequence(contract, spec, values, look)?)
+            }
             AdaptiveResultSpec::GroupSequential { .. } => (
-                "adaptive_inference.group_sequential",
+                AdaptiveIntervalOwner::GroupSequential,
                 group_sequential(contract, spec, values, look)?,
             ),
             _ => {
@@ -495,9 +493,8 @@ impl AdaptiveInferenceResultArtifact {
         if let Some(map) = scope.as_object_mut() {
             map.insert("cell".into(), serde_json::Value::from(reading.cell));
         }
-        authorize_for(
-            Some(owner),
-            "adaptive_interval",
+        authorize_adaptive(
+            owner,
             bytes.to_vec(),
             &premises,
             &data,

@@ -163,7 +163,7 @@ impl PreparedStudy {
             let publication = begin_publication(
                 Some(ctx),
                 &SupportKey::Unit(UnitId::new("recalculation.prepared_score_retarget")),
-                "prepared_score_retarget.evidence_owed",
+                antecedent_core::reason_details::prepared_score_retarget::EVIDENCE_OWED,
             )?;
             let decision = publication.decision();
             let status =

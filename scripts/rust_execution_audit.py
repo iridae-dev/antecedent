@@ -199,6 +199,45 @@ def _supplied_output(root: Path, body: str, source: str, owner: str) -> str | No
     return None
 
 
+_INPUT_GATE = re.compile(
+    r"\blet\s+(?P<receipt>[a-zA-Z_]\w*)\s*=\s*(?P<operand>[a-zA-Z_]\w*)\.gate\s*\("
+)
+
+
+def borrowed_publication(body: str) -> bool:
+    """Detect a result computed from two admitted handles and credited to one handle."""
+    for binding in _INPUT_GATE.finditer(body):
+        operand = binding["operand"]
+        if operand == "self":
+            continue
+        latter = body[binding.end():]
+        siblings = {
+            match["operand"] for match in _INPUT_GATE.finditer(latter)
+        } - {operand, "self"}
+        receipt = re.search(rf"\b{binding['receipt']}\s*\.\s*finish\s*\((.*)", latter, re.S)
+        if receipt is None:
+            continue
+        inputs = set(re.findall(r"\b[A-Za-z_]\w*\b", receipt[1]))
+        if operand in inputs and siblings & inputs:
+            return True
+    return False
+
+
+def borrowed_publication_problems(root: Path) -> list[str]:
+    """Check registered publishers as well as new candidates for borrowed output ownership."""
+    from test_evidence import rust_items
+
+    problems = []
+    for file in sorted((root / "crates/antecedent/src").rglob("*.rs")):
+        if not _INPUT_GATE.search(file.read_text(encoding="utf-8")):
+            continue
+        masked, items = rust_items(file)
+        for item in items:
+            if item.kind == "fn" and borrowed_publication(masked.skeleton[slice(*item.body)]):
+                problems.append(f"{file.relative_to(root)}::{item.name}: combined output borrows an input publication")
+    return problems
+
+
 def _forward(body: str) -> str | None:
     """One call on this concrete implementation supplies the entire success value."""
     if re.search(r"\b(?:return|unsafe)\b", body) or any(c in body for c in ";!{}"):
@@ -220,6 +259,7 @@ def _forward(body: str) -> str | None:
 
 
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
+    from rust_execution_composition import classify_composition
     from rust_execution_consumers import classify_consumer
     from rust_execution_joint_panel import classify_joint_panel
     from rust_execution_kernel_artifacts import classify_kernel_artifact
@@ -255,6 +295,9 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
                 continue
         if kernel := classify_kernel_artifact(root, index, fn, definition, body):
             found[key] = kernel
+            continue
+        if composition := classify_composition(root, fn, definition, body):
+            found[key] = composition
             continue
         witness = classify_consumer(body, fn.params, fn.ret)
         disposition = "consumer"

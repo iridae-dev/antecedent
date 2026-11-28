@@ -28261,3 +28261,31 @@ crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_earning_plan.py"
 gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-calibration-source-groups"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_calibration_source_groups.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-render-matrix-admission"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_render_matrix_admission.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-rust-execution-composition"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_rust_execution_composition.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-rust-execution-kernel-artifacts"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_rust_execution_kernel_artifacts.py"
+gates = ["inventory"]

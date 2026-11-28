@@ -976,12 +976,13 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
 
 def rust_publication_audit(root: Path = ROOT) -> dict:
     """An exhaustive signature census; unknowns are review debt, never waivers."""
-    from rust_execution_audit import classify_execution
+    from rust_execution_audit import borrowed_publication_problems, classify_execution
 
     manifest = load_toml(root / MANIFEST)
     snapshots = Snapshots(root)
     classified = {row["path"]: row for row in manifest.get("row", [])}
     reviewed, problems = audited_rust_results(root, manifest, snapshots)
+    problems.extend(borrowed_publication_problems(root))
     classified.update(reviewed)
     seeds = set(manifest.get("result_types", {}).get("seed", []))
     # These known output envelopes fall outside the legacy compiler-path seed.
