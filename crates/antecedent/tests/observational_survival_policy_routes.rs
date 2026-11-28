@@ -368,7 +368,10 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
 
 #[test]
 fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
-    let request = graph_checked_policy_for_subsampling();
+    let mut request = graph_checked_policy_for_subsampling();
+    let active: Vec<_> = request.adjustment[0].values.iter().copied().map(sigmoid).collect();
+    let control = active.iter().map(|p| 1.0 - p).collect();
+    request.spec.known_propensity_columns = Some(vec![control, active]);
     let ctx = antecedent::prelude::ExecutionContext::for_tests(request.spec.seed);
     let plan = compile_policy_subsampling(request.clone(), 120, 100, &ctx)
         .expect("a complete 120-of-300 schedule");
@@ -404,6 +407,9 @@ fn cross_fitted_policy_subsampling_matches_hand_percentiles() {
         subset.treatment = selected(&request.treatment);
         for column in &mut subset.adjustment {
             column.values = selected(&column.values);
+        }
+        for column in subset.spec.known_propensity_columns.iter_mut().flatten() {
+            *column = selected(column);
         }
         let report =
             ObservationalPolicyValue::evaluate(&subset, &ctx).expect("the subsample policy value");
