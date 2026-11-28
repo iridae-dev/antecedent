@@ -10,6 +10,7 @@ session fails.
 from __future__ import annotations
 
 import os
+import sys
 
 import pytest
 
@@ -20,6 +21,28 @@ from _repo_text import REPO_ROOT
 def repo_root():
     """Repository root. Tests that only need the path import REPO_ROOT."""
     return REPO_ROOT
+
+
+@pytest.hookimpl(tryfirst=True)
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """Mark exact producer assertions before pytest applies its marker expression."""
+    scripts = str(REPO_ROOT / "scripts")
+    sys.path.insert(0, scripts)
+    try:
+        from direct_producers import scientific_rows
+    finally:
+        sys.path.remove(scripts)
+    direct = {
+        (REPO_ROOT / row["evidence_test"], row["evidence_assertion"])
+        for row in scientific_rows(REPO_ROOT)
+    }
+    for item in items:
+        if (
+            isinstance(item, pytest.Function)
+            and isinstance(item.parent, pytest.Module)
+            and (item.path, item.originalname) in direct
+        ):
+            item.add_marker(pytest.mark.scientific)
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

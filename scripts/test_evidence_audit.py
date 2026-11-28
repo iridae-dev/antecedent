@@ -926,6 +926,24 @@ class Classification(unittest.TestCase):
             merged, = audit.scientific_rows([claim], audit.registered_scientific_tests(root))
             self.assertEqual(merged["fixtures"], ["conformance/fx", "conformance/other"])
 
+    def test_direct_python_assertions_share_the_scientific_inventory(self):
+        import scientific_records
+
+        direct = {"id": "direct-assay", "evidence_test": "python/tests/test_producer.py",
+                  "evidence_assertion": "test_exact", "roles": ["scientific"],
+                  "fixtures": ["conformance/fx"], "direct_units": ["direct.producer"]}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            patch("gate_support.cited_checks", return_value=[]),
+            patch("direct_producers.scientific_rows", return_value=[direct, direct]),
+        ):
+            root = self._registry_root(tmp, self.ROW.format(name="slow_truth"))
+            rows = audit.all_scientific_rows(root)
+            self.assertEqual(scientific_records.all_scientific_rows(root), rows)
+            self.assertEqual([r for r in rows if r.get("direct_units")], [direct])
+            self.assertEqual([r["libtest_name"] for r in audit.scientific_rust_rows(root)],
+                             ["tests::slow_truth"])
+
     def test_registry_row_with_a_missing_assertion_fixture_or_kind_is_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             bad = (self.ROW.format(name="removed")
@@ -983,13 +1001,14 @@ class Classification(unittest.TestCase):
         root = Path(__file__).parents[1]
         config = tomllib.loads((root / "python/pyproject.toml").read_text(encoding="utf-8"))
         addopts = config["tool"]["pytest"]["ini_options"]["addopts"]
-        for excluded in ("requires_calibration", "calibration_simulation"):
+        for excluded in ("scientific", "requires_calibration", "calibration_simulation"):
             self.assertIn(f"not {excluded}", addopts)
             self.assertIn(excluded, [m.split(":")[0] for m in config["tool"]["pytest"]["ini_options"]["markers"]])
-        # Python tests are never scientific, so no lane deselects a scientific marker.
-        self.assertNotIn("scientific", addopts)
         workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        self.assertEqual(workflow.count("-m 'not requires_calibration and not calibration_simulation'"), 2)
+        self.assertEqual(
+            workflow.count("-m 'not scientific and not requires_calibration and not calibration_simulation'"),
+            2,
+        )
 
     def test_generator_presence_requires_an_explicit_retained_path(self):
         with tempfile.TemporaryDirectory() as tmp:
