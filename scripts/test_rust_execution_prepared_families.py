@@ -5,10 +5,13 @@ import re
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 from _rust_source import lex
 from rust_execution_audit import _method_body
-from rust_execution_prepared_families import _ANALYSIS, _EXECUTION, classify_prepared_families
+from rust_execution_prepared_families import (
+    _ANALYSIS, _EXECUTION, _helper_body, classify_prepared_families,
+)
 from test_evidence import _match_bracket
 
 
@@ -123,6 +126,26 @@ class PreparedFamilyExecutionTests(unittest.TestCase):
             changed=lambda text: text.replace("branch.replace_snapshot(input, ctx)?;", ""),
         ))
         self.assertIsNone(self.check("refresh", source, owner))
+
+    def test_conditional_transport_consumer_requires_bitwise_point_replay(self):
+        name = "antecedent::analysis::api::consume_admg_conditional_transport_artifact"
+        source = "admg_conditional_transport.rs"
+        self.assertEqual(self.check(name, source, None)["disposition"], "consumer")
+
+        def approximate_replay(root, file, owner, name):
+            body = _helper_body(root, file, owner, name)
+            if owner == "AdmgConditionalPointWire" and name == "replays":
+                return body.replace("stored.to_bits() == fresh.to_bits()", "stored == fresh")
+            return body
+
+        with patch("rust_execution_prepared_families._helper_body", approximate_replay):
+            self.assertIsNone(self.check(name, source, None))
+
+    def test_learned_continuous_refresh_proves_only_preparation(self):
+        source = "learned_continuous.rs"
+        owner = "PreparedLearnedContinuous"
+        self.assertEqual(self.check("refresh", source, owner)["disposition"], "prepared")
+        self.assertIsNone(self.check("bootstrap_interval", source, owner))
 
 
 if __name__ == "__main__":

@@ -16,12 +16,54 @@ _POSTERIOR_ROW_ESTIMATOR = "../../../antecedent-estimate/src/dose_grid_posterior
 _LEARNED_TRIAL = "learned_trial.rs"
 _TRIAL_ESTIMATOR = "../../../antecedent-estimate/src/learned_trial.rs"
 _TRANSPORT_IDENTIFIER = "../../../antecedent-identify/src/transport.rs"
+_LEARNED_CONTINUOUS = "learned_continuous.rs"
+_ADMG_CONDITIONAL = "admg_conditional_transport.rs"
+_CONTINUOUS_ESTIMATOR = "../../../antecedent-estimate/src/learned_continuous.rs"
+_CONDITIONAL_ESTIMATOR = "../../../antecedent-estimate/src/admg_conditional_transport.rs"
+_EXACT_ESTIMATOR = "../../../antecedent-estimate/src/transport_exact.rs"
+_TRANSPORT_ESTIMATOR = "../../../antecedent-estimate/src/transport.rs"
+_CONDITIONAL_IO = "../../../antecedent-io/src/admg_conditional_transport_artifact.rs"
+_CONDITIONAL_IDENTIFIER = "../../../antecedent-identify/src/sid/conditional.rs"
+_CONDITIONAL_WITNESS = "../../../antecedent-identify/src/sid/conditional_witness.rs"
+_TRANSPORT_COMMON = "transport_common.rs"
 _EXECUTION = "crates/antecedent/src/execution.rs"
 
 # Source, concrete compiler impl owner, and entry point all select the
 # disposition. Complete body digests ensure added execution or alternate
 # success reopens the review.
 _REVIEWED = {
+    (_LEARNED_CONTINUOUS, "StudyBuilder", "learned_continuous_transport"): (
+        "c5d8d213433db67dcb6952aeb4e3cefa648169fa909d7a84a019dbea56c31ec8", "prepared",
+        "Checks the trial query, coordinate names, structural certificate and data contract before deferring estimation",
+    ),
+    (_LEARNED_CONTINUOUS, "PreparedLearnedContinuous", "refresh"): (
+        "1ecc4e0b62ca983d8314af868b1faa69e60e6f794b9590f76ee9cd2d4d21c376", "prepared",
+        "Checks compatible replacement rows and retains the existing certificate, options and seed",
+    ),
+    (_LEARNED_CONTINUOUS, "PreparedLearnedContinuous", "with_seed"): (
+        "b0ed33d3e217cc3b3ef98f34b851a89f5a1230c901eaf119a7daa24d2a443810", "prepared",
+        "Checks execution workspace and retains the same source and certificate under the requested seed",
+    ),
+    (_ADMG_CONDITIONAL, "StudyBuilder", "admg_conditional_transport"): (
+        "e748815e06c28046a0e443c277cac829b87e25bf80a4743d3889d5f4d2758091", "prepared",
+        "Rechecks the bound conditional derivation and compiles one deferred plan per requested assignment",
+    ),
+    (_ADMG_CONDITIONAL, "PreparedAdmgConditionalTransport", "refresh"): (
+        "b32f54b3075f03c497b64cb76e21ba3e7101fd8b2fe2ade02181f798d5a2680d", "prepared",
+        "Recompiles the existing conditional requests with replacement laws while retaining the proof and catalog",
+    ),
+    (_ADMG_CONDITIONAL, "", "consume_admg_conditional_transport_artifact"): (
+        "a4edd054bb68c0cb93c1c24844dcef6cde91d7e6ad00a76b94acb1ebaefb0f43", "consumer",
+        "Checks and replays the conditional decision, bound laws and every point before returning fresh distributions",
+    ),
+    (_ADMG_CONDITIONAL, "", "export_admg_conditional_obstruction"): (
+        "aa0c933f9d6016dc341bfc2099f7f5154c32845d63eaa5a9072d3147f2184e26", "consumer",
+        "Rechecks the supplied witness and proof against the graph before binding them into a versioned artifact",
+    ),
+    (_ADMG_CONDITIONAL, "", "consume_admg_conditional_obstruction_artifact"): (
+        "6e24d5497d9068ef713c81c942568c9368728d507ba133205cd185bd7515d3e9", "consumer",
+        "Checks artifact version, bounds and premises, and re-verifies the reduced proof and witness before returning it",
+    ),
     (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "bind_snapshot"): (
         "82569154fa0f11762749d5d11ddb7fbc2f9d51d5a331a84a9f1d25ea5214f37d", "prepared",
         "Clones the retained trial handle and binds replacement rows only after schema and sampling validation",
@@ -387,6 +429,95 @@ _TRACE = "../support/trace.rs"
 # Recheck the private delegates that decide preparation, resource ownership,
 # archived-state binding, and access to retained numerical work.
 _HELPERS = {
+    (_LEARNED_CONTINUOUS, "StudyBuilder", "learned_continuous_transport"): (
+        (_TRANSPORT_ESTIMATOR, "", "refuse_cancelled"),
+        (_CONTINUOUS_ESTIMATOR, "", "validate_learned_continuous"),
+        (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"),
+        (_TRIAL_ESTIMATOR, "", "strata"),
+        (_CONTINUOUS_ESTIMATOR, "LearnedContinuousOptions", "trial_options"),
+        (_TRIAL_ESTIMATOR, "", "validate_trial_query"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_with_context"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_in_context"),
+        (_TRANSPORT_IDENTIFIER, "TransportIdentifier", "identify_structural_within"),
+    ),
+    (_LEARNED_CONTINUOUS, "PreparedLearnedContinuous", "refresh"): (
+        (_TRANSPORT_ESTIMATOR, "", "refuse_cancelled"),
+        (_CONTINUOUS_ESTIMATOR, "", "validate_learned_continuous"),
+        (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"),
+        (_TRIAL_ESTIMATOR, "", "strata"),
+        (_CONTINUOUS_ESTIMATOR, "LearnedContinuousOptions", "trial_options"),
+    ),
+    (_LEARNED_CONTINUOUS, "PreparedLearnedContinuous", "with_seed"): (
+        (_TRANSPORT_ESTIMATOR, "", "refuse_cancelled"),
+        (_CONTINUOUS_ESTIMATOR, "LearnedContinuousOptions", "trial_options"),
+        (_TRIAL_ESTIMATOR, "", "check_trial_aipw_resources"),
+        (_TRIAL_ESTIMATOR, "", "cancelled"),
+    ),
+    (_ADMG_CONDITIONAL, "StudyBuilder", "admg_conditional_transport"): (
+        (_CONDITIONAL_IDENTIFIER, "ConditionalTransportDerivation", "recheck"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalTransportDerivation", "from_record_checked"),
+        (_CONDITIONAL_IDENTIFIER, "", "check_reduction"),
+        (_ADMG_CONDITIONAL, "", "compile"),
+        (_TRANSPORT_COMMON, "", "compile_plans"),
+        (_CONDITIONAL_ESTIMATOR, "", "prepare_exact_admg_conditional_transport"),
+        (_CONDITIONAL_ESTIMATOR, "", "split_request"),
+        (_CONDITIONAL_ESTIMATOR, "", "assemble_plan"),
+        (_EXACT_ESTIMATOR, "", "prepare_exact_transport"),
+    ),
+    (_ADMG_CONDITIONAL, "PreparedAdmgConditionalTransport", "refresh"): (
+        (_TRANSPORT_ESTIMATOR, "", "refuse_cancelled"),
+        (_ADMG_CONDITIONAL, "", "compile"),
+        (_TRANSPORT_COMMON, "", "compile_plans"),
+        (_CONDITIONAL_ESTIMATOR, "", "prepare_exact_admg_conditional_transport"),
+        (_CONDITIONAL_ESTIMATOR, "", "split_request"),
+        (_CONDITIONAL_ESTIMATOR, "", "assemble_plan"),
+        (_EXACT_ESTIMATOR, "", "prepare_exact_transport"),
+    ),
+    (_ADMG_CONDITIONAL, "", "consume_admg_conditional_transport_artifact"): (
+        (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "consume_with_limits"),
+        (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "decode"),
+        (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "validate_shape"),
+        (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "check_limits"),
+        (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "expected_premises_digest"),
+        (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "expected_evidence_digest"),
+        (_CONDITIONAL_IO, "", "data_digest"),
+        (_CONDITIONAL_IO, "AdmgConditionalPointWire", "replays"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalTransportDerivation", "from_record_checked"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalTransportDerivation", "bind_catalog"),
+        (_CONDITIONAL_IDENTIFIER, "", "decide_admg_conditional_transport"),
+        (_CONDITIONAL_IDENTIFIER, "", "check_reduction"),
+        (_CONDITIONAL_ESTIMATOR, "", "prepare_exact_admg_conditional_transport"),
+        (_CONDITIONAL_ESTIMATOR, "", "split_request"),
+        (_CONDITIONAL_ESTIMATOR, "", "assemble_plan"),
+        (_EXACT_ESTIMATOR, "", "prepare_exact_transport"),
+        (_CONDITIONAL_ESTIMATOR, "AdmgConditionalExactPlan", "evaluate"),
+        (_CONDITIONAL_ESTIMATOR, "", "condition"),
+    ),
+    (_ADMG_CONDITIONAL, "", "export_admg_conditional_obstruction"): (
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "checked"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "export"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "expected_premises_digest"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "validate_shape"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalNonTransportabilityProof", "recheck"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalNonTransportabilityProof", "from_record_checked"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalObstructionCandidate", "from_record_checked"),
+        (_CONDITIONAL_IDENTIFIER, "", "check_reduction"),
+        (_CONDITIONAL_WITNESS, "", "verify_conditional_witness"),
+        (_CONDITIONAL_WITNESS, "", "verify_conditional_witness_within"),
+    ),
+    (_ADMG_CONDITIONAL, "", "consume_admg_conditional_obstruction_artifact"): (
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "consume"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "consume_within"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "decode"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "check_bounds"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "expected_premises_digest"),
+        (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "validate_shape"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalNonTransportabilityProof", "from_record_checked"),
+        (_CONDITIONAL_IDENTIFIER, "ConditionalObstructionCandidate", "from_record_checked"),
+        (_CONDITIONAL_IDENTIFIER, "", "check_reduction"),
+        (_CONDITIONAL_WITNESS, "", "verify_conditional_witness"),
+        (_CONDITIONAL_WITNESS, "", "verify_conditional_witness_within"),
+    ),
     (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "bind_snapshot"): (
         (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "replace_snapshot"),
         (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"),
@@ -514,6 +645,80 @@ _HELPERS = {
 }
 
 _HELPER_DIGESTS = {
+    (_TRANSPORT_ESTIMATOR, "", "refuse_cancelled"):
+        "0ef51064f963d0f2fb4348ed94affc0fe11cf4ff64c6f96279738ed7a60c8379",
+    (_CONTINUOUS_ESTIMATOR, "", "validate_learned_continuous"):
+        "5a905ac0e5c6975f97e5bf3d8e392a863794e0c9115103b9e6e81e16fea57d1f",
+    (_CONTINUOUS_ESTIMATOR, "LearnedContinuousOptions", "trial_options"):
+        "8e8b9ce5c896db4684b56122d36b7bdd37a8408cbf7dd5e7264d206a11416874",
+    (_CONDITIONAL_IDENTIFIER, "ConditionalTransportDerivation", "recheck"):
+        "40b6dc5be25fc64a9b80f93b56bf949b719e3c6cdd81cfc44c0fab0d3f8bf703",
+    (_CONDITIONAL_IDENTIFIER, "ConditionalTransportDerivation", "from_record_checked"):
+        "d0250096aac052e1f2fb582ed43341e4ff3841edb1e1f56d1e01990f0bd41692",
+    (_CONDITIONAL_IDENTIFIER, "", "check_reduction"):
+        "7c4c877d306e79dc9b0b7b8f30af40521234b57c96f40ebd000dc4f456e3322b",
+    (_ADMG_CONDITIONAL, "", "compile"):
+        "072342f143f6f4447cfba6ea0b6291f405d1e634252c1774fd58468c9e574b5e",
+    (_TRANSPORT_COMMON, "", "compile_plans"):
+        "758e40229be7b4b7ed49ace6e5d2bee856a64a59c669d0e36511cf3ef0abf3bd",
+    (_CONDITIONAL_ESTIMATOR, "", "prepare_exact_admg_conditional_transport"):
+        "970b304312eea0d96a17bde8c60c36d5898a9f3f61ed4e56bc85cb0bf4db258b",
+    (_CONDITIONAL_ESTIMATOR, "", "split_request"):
+        "fa9e33fa6113265a7aa64be18285e74059a2e11ebe8f01c79a62620885381649",
+    (_CONDITIONAL_ESTIMATOR, "", "assemble_plan"):
+        "e4f1b6b2b1e247629f659322068a094ff91aceb889325b12743be8f0fa9aad84",
+    (_EXACT_ESTIMATOR, "", "prepare_exact_transport"):
+        "cf6a6ec69714eee533cf17c51368cfa5149c8260538fb41eb160f01fb81a53b2",
+    (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "consume_with_limits"):
+        "7d3463e29d39d0bd4cf6c25c16352d2df6b44e82b916cc811b65b6ba3de5344f",
+    (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "decode"):
+        "ff75d60db67057c3eff59170a97511a96f083ddd1a37c94d14120e828e30472b",
+    (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "validate_shape"):
+        "62e9e91bab15789db15199460413c4f9bebe025cf5454242fa27cfb676a2abdc",
+    (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "check_limits"):
+        "1372d1c235fdb4d016c1f52a8bdc949b4776499ae7358918ab565f55489d8790",
+    (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "expected_premises_digest"):
+        "770d2aa2bbce36c10850853220b62e0d085da4d8163197faac269ad698bb9afd",
+    (_CONDITIONAL_IO, "AdmgConditionalArtifactWire", "expected_evidence_digest"):
+        "afca90898f76271664065e8c96e7884dbfffa166c357338542eb1208366b9c43",
+    (_CONDITIONAL_IO, "", "data_digest"):
+        "9514a1a3d0dabea1d20565abf74e36e40e1d8745bfd03d195d64102bb664b5d4",
+    (_CONDITIONAL_IO, "AdmgConditionalPointWire", "replays"):
+        "8e3e26efc66ddeb66e2d5e7ea154f22499c187e860cfb803a3c19339607a62e4",
+    (_CONDITIONAL_IDENTIFIER, "ConditionalTransportDerivation", "bind_catalog"):
+        "081fa601bafef47089e539551255ecdfd1dc38b65b48cfcf4d63f45610e3bef6",
+    (_CONDITIONAL_IDENTIFIER, "", "decide_admg_conditional_transport"):
+        "18c818142f5b13f8eb28dbe9c3e8c24a59ba2fa6b16c30ebd463f74e3fa16d9f",
+    (_CONDITIONAL_ESTIMATOR, "AdmgConditionalExactPlan", "evaluate"):
+        "9f1791cbd1648ba221ffccb9907275c7d60867c2141cfcafddb7d6d2009db911",
+    (_CONDITIONAL_ESTIMATOR, "", "condition"):
+        "a34c77d51a78e7a6f53f48ae5df5a4a94feff1e45d3eedb2f97a6a50b733dff7",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "checked"):
+        "0e59b5e9086f24b3432b9ae2bdfd8d00c11080ec1cdb601ff084e5749a092ef8",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "export"):
+        "d2942162f0b7dd710f5e9f9cd2cba2eafbc647274716a6560040513d37986c27",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "expected_premises_digest"):
+        "8e272bd32a6d333200ce6b324f0b2d0105be84662c4773dd2f4d8bb1b9153fa3",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "validate_shape"):
+        "11fa910e5add73a9697cbc4cb733639fc818bb5d2da299f728eae0d528da01a3",
+    (_CONDITIONAL_IDENTIFIER, "ConditionalNonTransportabilityProof", "recheck"):
+        "8e36ebcacbd1c6515f784b5b567df8ce28a952f0c6e7062ca59e282efef3f4f4",
+    (_CONDITIONAL_IDENTIFIER, "ConditionalNonTransportabilityProof", "from_record_checked"):
+        "bc2bf545908a037d35e8bc581073385145c47fb034022c015209c16f62d7eb58",
+    (_CONDITIONAL_IDENTIFIER, "ConditionalObstructionCandidate", "from_record_checked"):
+        "a3adc1b5b8a4e8f1526b3665103aaf01df22473c79a3025e754274c0a92efda7",
+    (_CONDITIONAL_WITNESS, "", "verify_conditional_witness"):
+        "b70bc47d8669cc721c815e8d4f30354b6fcf89bdc3e076a595c9570b5873bfe8",
+    (_CONDITIONAL_WITNESS, "", "verify_conditional_witness_within"):
+        "0459ee65127bc5241c007808011585d8f4186b6fd13ad6d0d4e509ab9f376d47",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "consume"):
+        "c5ad774ac1bc76ee9f039f5aa0a8769dac4db63a5d739b1e03d1ef453fb8299b",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "consume_within"):
+        "a09e6b93c549db2d1742f9f1b71b902f5cff044712a2a862a72020d8645e194f",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "decode"):
+        "837b70b3ec46429563671dc5f87a20358b22069bbce3b5130760bfafc6808a61",
+    (_CONDITIONAL_IO, "AdmgConditionalObstructionWire", "check_bounds"):
+        "f4ef9809ad7fb37678e3a23ccf5642deba1f4a8e0ae1a6a66f332e1b1a0f85cd",
     (_LEARNED_TRIAL, "PreparedStudy<LearnedTrialState>", "replace_snapshot"):
         "b75dbd3d63baedca55309408553993ba08d2ced1d9ecedc2932501a049b81f83",
     (_TRIAL_ESTIMATOR, "", "validate_trial_aipw"):
