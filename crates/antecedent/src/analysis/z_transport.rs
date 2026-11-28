@@ -527,6 +527,13 @@ impl PreparedZTransport {
         })
     }
 
+    /// Inputs retained by the prepared plan and sealed into its compiled identity.
+    pub(in crate::analysis) const fn compile_binding(
+        &self,
+    ) -> (&Assignment, ExactEvaluationLimits, bool) {
+        (&self.request, self.limits, self.empirical)
+    }
+
     /// Replace providers after revalidating their catalog bindings and compile a
     /// fresh physical plan against the retained checked program.
     ///

@@ -61,21 +61,11 @@ const EMPIRICAL: KernelProgramShape = KernelProgramShape {
     design: "checked single-source z-transport formula evaluated over counted source tables",
 };
 
-/// The prepared formula with the request and limits it was prepared under, so a refresh
-/// compiles again under the same identity inputs.
-#[derive(Clone, Debug)]
-struct ZTransportInput {
-    prepared: PreparedZTransport,
-    request: Assignment,
-    limits: ExactEvaluationLimits,
-    empirical: bool,
-}
-
 /// A compiled single-source z-transport: the prepared checked formula and the program that
 /// binds it.
 #[derive(Clone, Debug)]
 pub struct CompiledZTransport {
-    program: KernelProgram<ZTransportInput>,
+    program: KernelProgram<PreparedZTransport>,
 }
 
 /// The digest of the checked selection diagram, the checked derivation (its record, its query
@@ -138,18 +128,15 @@ fn compile_refusal(error: &CausalError) -> IoError {
 
 fn compile(
     prepared: PreparedZTransport,
-    request: Assignment,
-    limits: ExactEvaluationLimits,
-    empirical: bool,
     ctx: &ExecutionContext,
 ) -> Result<CompiledZTransport, IoError> {
     antecedent_estimate::refuse_cancelled(ctx, "z-transport compile").map_err(IoError::from)?;
+    let (request, limits, empirical) = prepared.compile_binding();
     let shape = if empirical { &EMPIRICAL } else { &EXACT };
     // A graph or wire without a canonical encoding refuses the compile (`encoded`).
-    let bytes = encoded(shape.plan_id, || canonical(&prepared, &request, limits, empirical))
+    let bytes = encoded(shape.plan_id, || canonical(&prepared, request, limits, empirical))
         .map_err(|error| compile_refusal(&error))??;
-    let input = ZTransportInput { prepared, request, limits, empirical };
-    let program = KernelProgram::compile(shape, input, &bytes, ctx)
+    let program = KernelProgram::compile(shape, prepared, &bytes, ctx)
         .map_err(|error| compile_refusal(&error))?;
     Ok(CompiledZTransport { program })
 }
@@ -171,9 +158,8 @@ impl Study {
         limits: ExactEvaluationLimits,
         ctx: &ExecutionContext,
     ) -> Result<CompiledZTransport, IoError> {
-        let prepared =
-            StudyBuilder::z_transport(diagram, functional, data, request.clone(), limits, ctx)?;
-        compile(prepared, request, limits, false, ctx)
+        let prepared = StudyBuilder::z_transport(diagram, functional, data, request, limits, ctx)?;
+        compile(prepared, ctx)
     }
 
     /// Prepare an empirical plug-in evaluation whose every law carries counts, as
@@ -192,15 +178,9 @@ impl Study {
         limits: ExactEvaluationLimits,
         ctx: &ExecutionContext,
     ) -> Result<CompiledZTransport, IoError> {
-        let prepared = StudyBuilder::z_transport_empirical(
-            diagram,
-            functional,
-            data,
-            request.clone(),
-            limits,
-            ctx,
-        )?;
-        compile(prepared, request, limits, true, ctx)
+        let prepared =
+            StudyBuilder::z_transport_empirical(diagram, functional, data, request, limits, ctx)?;
+        compile(prepared, ctx)
     }
 }
 
@@ -220,7 +200,7 @@ impl CompiledZTransport {
     /// The prepared checked formula the program binds, for export, sensitivity and inspection.
     #[must_use]
     pub fn prepared(&self) -> &PreparedZTransport {
-        &self.program.input().prepared
+        self.program.input()
     }
 
     fn gate(&self, ctx: &ExecutionContext) -> Result<super::ProgramPublication, IoError> {
@@ -360,9 +340,8 @@ impl CompiledZTransport {
         data: ExactTransportData,
         ctx: &ExecutionContext,
     ) -> Result<Self, IoError> {
-        let input = self.program.input();
-        let prepared = input.prepared.refresh(data, ctx)?;
-        compile(prepared, input.request.clone(), input.limits, input.empirical, ctx)
+        let prepared = self.prepared().refresh(data, ctx)?;
+        compile(prepared, ctx)
     }
 }
 
@@ -409,6 +388,36 @@ mod identity_tests {
         };
         assert_ne!(level(0.0), level(-0.0), "reals by bits");
         assert_ne!(base, level(0.0), "a changed request value");
+    }
+
+    #[test]
+    fn compiled_refresh_seals_the_retained_preparation() {
+        let ctx = ExecutionContext::for_tests(0);
+        let (diagram, functional, data, request) = fixture(true);
+        let limits = ExactEvaluationLimits { operations: 10_000, ..Default::default() };
+        let empirical = Study::compile_z_transport_empirical(
+            diagram.clone(),
+            functional.clone(),
+            data.clone(),
+            request.clone(),
+            limits,
+            &ctx,
+        )
+        .unwrap();
+        let exact =
+            Study::compile_z_transport(diagram, functional, data.clone(), request, limits, &ctx)
+                .unwrap();
+        assert_ne!(empirical.lowered().identity(), exact.lowered().identity());
+        for compiled in [&empirical, &exact] {
+            let refreshed = compiled.refresh(data.clone(), &ctx).unwrap();
+            assert_eq!(compiled.lowered().identity(), refreshed.lowered().identity());
+        }
+        let (_, _, uncounted, _) = fixture(false);
+        assert!(empirical.refresh(uncounted.clone(), &ctx).is_err());
+        assert_ne!(
+            exact.lowered().identity(),
+            exact.refresh(uncounted, &ctx).unwrap().lowered().identity()
+        );
     }
 
     /// `canonical`: the request is a set keyed by variable (the assignment sorts it and keeps
