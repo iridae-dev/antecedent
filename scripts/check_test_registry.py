@@ -224,6 +224,27 @@ def unregistered(root: Path, registered: set[str]) -> list[str]:
     return found
 
 
+def source_inventory(root: Path, registered: set[str]) -> list[dict]:
+    """Discover source-owned assays and the execution audit's unittest suite."""
+    from calibration_source_groups import source_groups
+
+    generated = {}
+    for group in source_groups(root).values():
+        path = group["source"]
+        generated[path] = {
+            "id": f"source-assay-{group['package']}-{group['target']}",
+            "crate": group["package"], "cargo_target": group["target"],
+            "path": path, "gates": ["inventory"],
+        }
+    for path in sorted(root.glob("scripts/test_rust_execution_*.py")):
+        relative = path.relative_to(root).as_posix()
+        generated[relative] = {
+            "id": path.stem.replace("_", "-"), "crate": "scripts",
+            "cargo_target": "script", "path": relative, "gates": ["inventory"],
+        }
+    return [entry for path, entry in generated.items() if path not in registered]
+
+
 def problems(root: Path, head: str | None) -> list[str]:
     registry = root / REGISTRY
     if not registry.is_file():
@@ -241,6 +262,13 @@ def problems(root: Path, head: str | None) -> list[str]:
     if not isinstance(entries, list) or not entries:
         errors.append("FAIL: registry points at nothing")
         return errors
+    try:
+        entries = [
+            *entries,
+            *source_inventory(root, {e.get("path") for e in entries if isinstance(e, dict)}),
+        ]
+    except (ValueError, OSError, KeyError) as exc:
+        errors.append(f"FAIL: source test inventory: {exc}")
     seen: set[str] = set()
     target_maps: dict[str, dict] = {}
     suite_maps: dict[str, dict] = {}
@@ -388,7 +416,7 @@ def check(root: Path) -> int:
         print("\n".join(found))
         return 1
     count = len(load_toml(root / REGISTRY)["test"])
-    print(f"test registry OK: {count} registered test")
+    print(f"test registry OK: {count} manual entries and source-discovered tests")
     return 0
 
 

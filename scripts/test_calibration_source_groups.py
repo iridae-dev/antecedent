@@ -81,6 +81,27 @@ class CalibrationSourceGroups(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "complete frozen source roster"):
                 family.validate_manifest(manifest, audit, self.root)
 
+    def test_migrating_an_existing_group_preserves_permanent_slots(self):
+        self.write(self.source, DECLARATION)
+        old, appended = load_groups(self.root)
+        self.write(family.GATE_PATH, "reserved_group_indices = [2]\ngroup = []\n")
+        cargo = CARGO + '\n[[test]]\nname = "retained"\n'
+        self.write("crates/calibration-example/Cargo.toml", cargo)
+        self.write(
+            "crates/calibration-example/tests/retained.rs",
+            '#[doc = "antecedent-calibration-group 1 once"]\n#[test]\nfn old() {}\n',
+        )
+        migrated, still_appended = load_groups(self.root)
+        self.assertEqual(migrated.index, old.index)
+        self.assertEqual(migrated.label, old.label)
+        self.assertEqual(migrated.build_target, old.build_target)
+        self.assertEqual(migrated.tests, old.tests)
+        self.assertEqual(migrated.features, old.features)
+        self.assertEqual(migrated.ignored, old.ignored)
+        self.assertEqual(migrated.grid, old.grid)
+        self.assertEqual(migrated.whole, old.whole)
+        self.assertEqual(still_appended, appended)
+
     def test_markers_in_comments_and_strings_do_not_register_tests(self):
         self.write(self.source, '/*\n' + DECLARATION + '\n*/\nconst TEXT: &str = r#"\n'
                    + DECLARATION + '\n"#;')

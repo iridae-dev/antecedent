@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "df9b60679e883381dfb29753264840ea3e9321653010fe8d0508ed50cdac326f",
+  "gate_sha256": "c99f2ff6c1fe99abcbd30a7b9b07af0c8219f2bafdddf854c527e87480ce5b97",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "0571fe64749c61a599debc9d3e570d96abc19906a6ddab456e2c842fd768063f",
+  "label_audit_sha256": "6fb8b3dbb29e12b7aaebce447172602d28bf2a95269b3d379602de7232b0583c",
   "groups": [
     {
       "index": 1,
@@ -9247,8 +9247,18 @@
       "index": 1845,
       "label": "transport_exact_calibration: exact_transport_binary_law_accuracy",
       "grid": false
+    },
+    {
+      "index": 1846,
+      "label": "temporal_modality_calibration: panel_pulse_cluster_ar1_l95",
+      "grid": true
+    },
+    {
+      "index": 1847,
+      "label": "temporal_modality_calibration: multi_environment_pulse_cluster_ar1_l95",
+      "grid": true
     }
   ],
-  "source_groups_sha256": "8db5b4a4023d3b8210aecfb36d9605fad76e859248b5570215d8c02e00c86f6f",
+  "source_groups_sha256": "09e602b4dbd73d5ab1765e340eaf22dba8a75febe67f206cf2b7b8c0b99f50d8",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

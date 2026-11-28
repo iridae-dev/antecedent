@@ -25316,13 +25316,6 @@ path = "crates/antecedent/tests/composition_posterior_decision_bundle.rs"
 gates = ["inventory"]
 
 [[test]]
-id = "continuous-chain-transport-calibration"
-crate = "antecedent"
-cargo_target = "continuous_chain_transport_calibration"
-path = "crates/antecedent/tests/continuous_chain_transport_calibration.rs"
-gates = ["inventory"]
-
-[[test]]
 id = "cyclic-posterior-predictive-calibration"
 crate = "antecedent"
 cargo_target = "cyclic_posterior_predictive_calibration"
@@ -25517,13 +25510,6 @@ crate = "antecedent"
 cargo_target = "latent_soft_intervention"
 path = "crates/antecedent/tests/latent_soft_intervention.rs"
 gates = ["inventory", "named"]
-
-[[test]]
-id = "sampled-temporal-path-transport-calibration"
-crate = "antecedent"
-cargo_target = "sampled_temporal_path_transport_calibration"
-path = "crates/antecedent/tests/sampled_temporal_path_transport_calibration.rs"
-gates = ["inventory"]
 
 [[test]]
 id = "compiled-twins-transport-identify"
@@ -28228,34 +28214,6 @@ path = "python/tests/test_performance_evidence.py"
 gates = ["inventory"]
 
 [[test]]
-id = "scripts-test-rust-execution-consumers"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_rust_execution_consumers.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-rust-execution-joint-panel"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_rust_execution_joint_panel.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-rust-execution-publication"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_rust_execution_publication.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-rust-execution-sources"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_rust_execution_sources.py"
-gates = ["inventory"]
-
-[[test]]
 id = "scripts-test-earning-plan"
 crate = "scripts"
 cargo_target = "script"
@@ -28274,18 +28232,4 @@ id = "scripts-test-render-matrix-admission"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_render_matrix_admission.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-rust-execution-composition"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_rust_execution_composition.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-rust-execution-kernel-artifacts"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_rust_execution_kernel_artifacts.py"
 gates = ["inventory"]

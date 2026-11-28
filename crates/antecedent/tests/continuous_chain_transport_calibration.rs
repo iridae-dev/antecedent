@@ -14,6 +14,7 @@ use common::calibration::{
     map_replicates, n_sim, uniform,
 };
 
+const UNIT: &str = "transport.temporal_path_continuous";
 const TEST: &str = "continuous_chain_transport_l95";
 const DGP: &str = "randomized_linear_sequential_dag_independent_target";
 const INTERVAL: &str = "paired_stratified_percentile_bootstrap_95";
@@ -47,13 +48,15 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), CalibrationBasis)> {
         bootstrap_replicates: 200,
     };
     let ctx = ExecutionContext::for_tests(seed ^ 0xC017_2001);
-    let candidate =
-        compile_continuous_chain_transport(request, &ctx).ok()?.calibration_candidate(&ctx).ok()?;
-    assert_eq!(candidate.result.calibration, "not_measured");
+    let plan = compile_continuous_chain_transport(request, &ctx).ok()?;
+    let candidate = plan.calibration_candidate(&ctx).ok()?;
+    assert_eq!(plan.plan_view().unit_support().expect("a compiled publisher").unit(), UNIT);
     assert_eq!(candidate.basis.interval_method.as_ref(), INTERVAL);
     Some((candidate.result.interval, candidate.basis))
 }
 
+#[doc = "antecedent-calibration-group 1821 grid whole"]
+#[doc = "antecedent-calibration-assay capability:transport.temporal_path_continuous sequential_edge_dag:scope=422b745cad7e2b34a5b37efe9af3e9c73e20f4a3cc54dea526f46140617f7aad cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn continuous_chain_transport_l95() {
@@ -78,7 +81,7 @@ fn continuous_chain_transport_l95() {
                 functional: basis.functional.to_string(),
                 identification: basis.identification.to_string(),
                 reported_level: basis.level,
-                unit: None,
+                unit: Some(format!("capability\t{UNIT}")),
             };
             tally.bind_validation(
                 &construction,

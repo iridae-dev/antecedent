@@ -148,7 +148,7 @@ step bash scripts/gate_transport.sh
 step bash scripts/gate_checked_execution.sh
 step python3 scripts/gate_compiled_path.py
 step python3 scripts/gate_compiled_path.py --audit-rust
-step python3 scripts/test_rust_execution_publication.py
+step python3 -m unittest discover -s scripts -p 'test_rust_execution_*.py'
 step python3 scripts/direct_producers.py
 step python3 scripts/test_gate_compiled_path.py
 step python3 scripts/gate_unit_claims.py

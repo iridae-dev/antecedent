@@ -1246,11 +1246,11 @@
     },
     {
       "path": "crates/antecedent/tests/continuous_chain_transport_calibration.rs",
-      "sha256": "3bb56d26db40f00bdce19342f01d7ca44e4990af3caa42cd724b9f2ab2adbc3c",
+      "sha256": "fe0c104a8a2be3e8998c409f83a86d07a1c08e69f002ff2bb1836bf5087b1a21",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 61,
+          "line": 64,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -2837,11 +2837,11 @@
     },
     {
       "path": "crates/antecedent/tests/sampled_temporal_path_transport_calibration.rs",
-      "sha256": "b0826b0e7f6e7d87c83f060447b49b71771f06ab0baed02641882803bd5303e3",
+      "sha256": "1cbe5288f7349c3e985906056805fd6299e6ec1db945500c6de8e3a48a6b4684",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 194,
+          "line": 197,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -3286,6 +3286,19 @@
         }
       ],
       "review": "Prespecified functional contrast labels at two source-fixed confidence levels."
+    },
+    {
+      "path": "crates/antecedent/tests/temporal_modality_calibration.rs",
+      "sha256": "04bd518efba7c89223535a390fe324cbe78d92d5f75060daa02ff5abf1092c4c",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 29,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"independent_temporal_ar1_groups\", interval: \"analytic_se\" },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "Two source-fixed temporal pulse constructions on independent streams. Each replicate samples 64 independent groups at 48/64/128 time points per group, with AR(1) treatment and noise at coefficient 0.6 within each group. It runs the declared panel or multi-environment route, binds its own published analytic interval and scores the lag-one effect 1.35. Both modalities use a fixed explicit graph and no refutation, and each has its own exact source declaration."
     },
     {
       "path": "crates/antecedent/tests/temporal_recalc_calibration.rs",

@@ -1,7 +1,8 @@
 """Read append-only calibration groups declared on Rust integration tests.
 
 Place `#[doc = "antecedent-calibration-group 1840 grid"]` on a top-level
-`#[test]` in a direct Cargo integration target, using the actual next slot.
+`#[test]` in a direct Cargo integration target. Use the next slot for a new
+assay, or preserve the existing slot when migrating its legacy group.
 `once` runs a single measurement instead of the three grid points, and the
 optional suffix `whole` declares a pooled, unshardable procedure. The exact
 selector, Cargo features and ignored status come from the declaration and its
@@ -29,7 +30,7 @@ _MARKERS = re.compile(MARKER + "|" + ASSAY_MARKER)
 _DECLARATION = re.compile(MARKER + r" ([1-9][0-9]*) (once|grid)( whole)?")
 _ASSAY = re.compile(
     ASSAY_MARKER
-    + r" ((?:matrix|construction|graphless|capability):[\w.:/#-]+) ([\w.+:-]+) (cov\.[\w.+:-]+)"
+    + r" ((?:matrix|construction|graphless|capability):[\w.:/#-]+) ([\w.+=:-]+) (cov\.[\w.+:-]+)"
 )
 _TEST = re.compile(r"#\[\s*test\s*\]")
 _IGNORE = re.compile(r"#\[\s*ignore\b")
