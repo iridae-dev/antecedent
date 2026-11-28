@@ -331,7 +331,7 @@ whether it runs.
 | Supported (matrix units) | {units["matrix"]} | Staged path plus the row's recorded evidence contract and limitations; passes the support rule |
 | Not supported — listed cell fails the support rule | {listed_failing} | Missing provenance, a missing independent check, or a flagged scientific record (`flagged: <selector>`); `scripts/gate_support.py --report` names each and counts the flagged ones apart. The release gate requires 0 |
 | Not supported — reason on file | {reason_backed_refused_count} | Same runtime outcome as any other refused cell; documented in `support_refusal_reasons.toml` |
-| Not supported — no reason on file | {unreasoned_refused_count} | Must stay 0; `gate_support.py` fails if a refused cell has no `support_refusal_reasons.toml` rule |
+| Not supported — no reason on file | {unreasoned_refused_count} | No matching explanatory row; the compiler still requires current scientific evidence |
 
 Do not read "{units["matrix"]} / {cartesian}" as coverage. Read: **{units["matrix"]} matrix
 units carry a provenance record and an executed independent check**; the rest are n/a or
@@ -345,6 +345,9 @@ test that drops its builder, executes the retained plan, and inspects it.
 `scripts/gate_checked_execution.sh` runs them.
 
 {calibration_md}
+
+{performance_owed} declared product units need current performance measurements on synthetic
+truth, including point estimates, decisions and applicable interval publishers.
 
 Static Frequentist `ResponseCurve` cells, and Frequentist `TemporalDag`
 `ResponseCurve` / `InterventionResponse` at validation `none`, also require

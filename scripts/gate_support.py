@@ -1321,49 +1321,6 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
         return (not is_n_a(cell)) and any(rule_matches(rule, cell) for rule in closed_rules)
 
 
-    # n/a and reason-backed refusals are disjoint. A too-broad n/a must not mask
-    # a reason row in legacy-named support_refusal_reasons.toml.
-    if all_queries and graph_classes and structures and inferences and validations:
-        supported_keys_for_overlap = {
-            (
-                row.get("query"),
-                row.get("graph_class"),
-                row.get("structure"),
-                row.get("inference"),
-                row.get("validation"),
-            )
-            for row in (lic_doc.get("cell") or [])
-        }
-        overlap_n = 0
-        for q, g, s, inf, v in product(all_queries, graph_classes, structures, inferences, validations):
-            cell = {
-                "query": q,
-                "graph_class": g,
-                "structure": s,
-                "inference": inf,
-                "validation": v,
-            }
-            closed_hit = next(
-                (i for i, rule in enumerate(closed_rules, 1) if rule_matches(rule, cell)),
-                None,
-            )
-            if closed_hit is None:
-                continue
-            if is_n_a(cell):
-                overlap_n += 1
-                if overlap_n <= 25:
-                    fail.append(
-                        f"parity/support_refusal_reasons.toml rule #{closed_hit} overlaps n/a cell "
-                        f"{(q, g, s, inf, v)}"
-                    )
-            if (q, g, s, inf, v) in supported_keys_for_overlap:
-                fail.append(
-                    f"parity/support_refusal_reasons.toml rule #{closed_hit} overlaps supported cell "
-                    f"{(q, g, s, inf, v)}"
-                )
-        if overlap_n > 25:
-            fail.append(f"... {overlap_n - 25} more n/a/refusal-reason overlaps")
-
     # --- supported cells ----------------------------------------------------------
     cells = lic_doc.get("cell") or []
     if resolve:
@@ -1388,12 +1345,6 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
         "evidence_kind",
     )
     legal_q = set(all_queries)
-
-    # Every staged supported row names the executing test and test function that
-    # carries its evidence. Rows supported before this rule are frozen in
-    # parity/_evidence_test_backlog.txt; the backlog only shrinks.
-    missing_evidence: set[str] = set()
-
 
     # Estimator wire-ids recorded on supported rows (secondary axis; not cartesian).
     # When present, every entry must be a non-empty string. Empty lists are allowed
@@ -1502,7 +1453,7 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
         if resolve and in_shard(i):
             check_checked_execution(label, row)
         if row.get("staged") is True and not (has_test and has_assertion):
-            missing_evidence.add("|".join(str(x) for x in (q, g, s, inf, v)))
+            fail.append(f"{label}: staged cell needs an executing evidence_test/evidence_assertion")
         key = (q, g, s, inf, v)
         if key in seen:
             fail.append(f"{label}: duplicate cell {key}")
@@ -1516,58 +1467,8 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
         }
         if all(cell.values()) and is_n_a(cell):
             fail.append(f"{label}: cell is n/a under support_n_a.toml; cannot support it")
-        if all(cell.values()) and is_closed(cell):
-            fail.append(
-                f"{label}: cell has a refusal reason under support_refusal_reasons.toml; cannot support it"
-            )
-
-    # --- cross-check-only cells need a known-truth sibling -------------------------
-    # A cell whose only evidence is an internal cross-check (the estimator against an
-    # in-test recomputation that may share its convention) and that carries no measured
-    # coverage has nothing tying it to the truth. It is supported only while another cell of
-    # the same query and inference mode has known-truth or external-oracle evidence, so the
-    # estimand itself is checked against a simulation truth somewhere.
-    _truth_kinds = KNOWN_TRUTH_KINDS
-    _truthful = {
-        (c.get("query"), c.get("inference")) for c in cells if c.get("evidence_kind") in _truth_kinds
-    }
-    measured = measured_cells(root)
-    if measured is None:
-        fail.append(f"{UNIT_INDEX}: missing; run scripts/unit_index.py")
-        measured = set()
-    for row in cells:
-        if (
-            row.get("evidence_kind") in {"internal_cross_check", "regression_pin"}
-            and cell_ident(row) not in measured
-            and (row.get("query"), row.get("inference")) not in _truthful
-        ):
-            fail.append(
-                f"{row.get('query')}/{row.get('graph_class')}/{row.get('structure')}/"
-                f"{row.get('inference')}/{row.get('validation')}: {row.get('evidence_kind')} with no "
-                "calibration and no known-truth sibling cell of the same query and inference "
-                "mode; add known-truth evidence or a measured calibration"
-            )
-
-    # --- evidence_test ratchet ---------------------------------------------------
-    backlog_rel = "parity/_evidence_test_backlog.txt"
-    backlog_path = root / backlog_rel
-    evidence_backlog: set[str] = set()
-    if backlog_path.is_file():
-        for line in backlog_path.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if line and not line.startswith("#"):
-                evidence_backlog.add(line)
-    for key in sorted(missing_evidence - evidence_backlog):
-        fail.append(
-            f"supported cell {key} is staged but has no evidence_test/evidence_assertion; "
-            "name the executing test file and test function (do not add rows to "
-            f"{backlog_rel} -- it is frozen)"
-        )
-    for key in sorted(evidence_backlog - missing_evidence):
-        fail.append(
-            f"{backlog_rel} lists {key} but that row now names its evidence (or is no "
-            "longer supported) -- delete the line in the same change (the list only shrinks)"
-        )
+        if row.get("evidence_kind") not in KNOWN_TRUTH_KINDS:
+            fail.append(f"{label}: this cell needs an independent known-truth check or external oracle")
 
     # --- counts ------------------------------------------------------------------
     if all_queries and graph_classes and structures and inferences and validations:
@@ -1585,25 +1486,19 @@ def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[
             }
             if is_n_a(cell):
                 n_a_count += 1
-            elif is_closed(cell):
+            elif (q, g, s, inf, v) not in seen and is_closed(cell):
                 reason_backed_refused_count += 1
         refused = cartesian - n_a_count - len(cells)
-        unreasoned = refused - reason_backed_refused_count
         if refused < 0:
             fail.append("supported + n/a exceeds the cartesian product")
         if reason_backed_refused_count > refused:
             fail.append("reason-backed refusals exceed refused cells")
-        if unreasoned:
-            fail.append(
-                f"{unreasoned} meaningful refused cell(s) have no reason in "
-                "parity/support_refusal_reasons.toml; every refused cell must name why"
-            )
     else:
         cartesian = n_a_count = reason_backed_refused_count = refused = 0
         fail.append("axes are incomplete; cannot form a cartesian product")
 
     summary = (
-        f"Support matrix OK ({cartesian} cells; {len(cells)} supported; "
+        f"Support matrix OK ({cartesian} cells; {len(cells)} declared candidates; "
         f"{n_a_count} n/a; {reason_backed_refused_count} refused with reasons; "
         f"{refused - reason_backed_refused_count} refused without reasons)"
     )

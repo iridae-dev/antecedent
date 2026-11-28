@@ -2,7 +2,7 @@
 # not supported and not n/a is `SupportRefusal::NotSupported` whether or not a
 # rule here matches. This file does not cause refusal; it names it.
 # A cell matching every listed constraint reports that rule's `reason`.
-# Must not overlap supported cells or n/a predicates (the gate fails on overlap).
+# The compiler consults these explanations only after it determines a coordinate is refused.
 # A cell that is not supported refuses in release builds; a later development
 # build will run it and report `would_refuse`. The first matching rule decides.
 
