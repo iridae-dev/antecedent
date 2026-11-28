@@ -16,6 +16,7 @@ class DirectProducerTests(unittest.TestCase):
         self.exact = (
             "@_direct_evidence.producer(native=('exact_bridge',), "
             "calibration_reason='no_interval_reported', "
+            "performance=('python/tests/test_case.py', 'test_performance'), "
             "known_truth=('python/tests/test_case.py', 'test_exact'))\n"
         )
         native = self.root / "python/src/fixture.rs"
@@ -30,7 +31,7 @@ class DirectProducerTests(unittest.TestCase):
         )
         test = self.root / "python/tests/test_case.py"
         test.parent.mkdir()
-        test.write_text("def test_exact():\n    assert True\n", encoding="utf-8")
+        test.write_text("def test_exact():\n    assert True\ndef test_performance():\n    return {}\n", encoding="utf-8")
 
     def producer(self, annotation):
         source = self.root / "python/antecedent/fixture.py"
@@ -58,6 +59,10 @@ class DirectProducerTests(unittest.TestCase):
     def test_detects_annotation_removal(self):
         _, issues = self.producer("")
         self.assertIn("needs one producer annotation", issues[0])
+
+    def test_point_only_outputs_still_require_a_performance_assay(self):
+        _, issues = self.producer(self.exact.replace("performance=('python/tests/test_case.py', 'test_performance'), ", ""))
+        self.assertIn("performance must name a test file and exact function", issues[0])
 
     def test_detects_neighbor_bridge_credit(self):
         _, issues = self.producer(

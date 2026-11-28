@@ -204,8 +204,6 @@ def read_claims(root: Path) -> tuple[dict[tuple[str, str], dict], list[str]]:
                     ("known_truth", truth),
                     ("performance", performance),
                 ):
-                    if cited is None:
-                        continue
                     if (
                         not isinstance(cited, tuple)
                         or len(cited) != 2
