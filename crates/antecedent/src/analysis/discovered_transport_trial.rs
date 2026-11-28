@@ -28,12 +28,17 @@ use super::discovered_transport::{
 };
 use super::discovered_transport_estimate::{
     DiscoveredTransportEstimate, TransportAnswer, TransportEvidence, VerifiedEstimate, columns_of,
-    estimate_selected_discovered_transport, validate_evidence_query, verify_trial_member_estimate,
+    discovered_transport_io_failure, estimate_selected_discovered_transport,
+    validate_evidence_query, verify_trial_member_estimate,
 };
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 mod fisher;
 
 use fisher::fisher_exact;
+
+const TRIAL_ESTIMATE_UNIT: UnitId = UnitId::new("transport.discovered_trial_compatible_estimate");
+const TRIAL_CONFIDENCE_SET_UNIT: UnitId = UnitId::new("transport.discovered_trial_confidence_set");
 
 const PROOF_FORMAT: &str = "antecedent.discovered_transport.trial_compatibility.v1";
 const ESTIMATE_FORMAT: &str = "antecedent.discovered_transport.trial_estimate.v1";
@@ -346,9 +351,16 @@ impl TrialCompatibilityProof {
 pub struct TrialCompatibleTransportEstimate {
     estimate: DiscoveredTransportEstimate,
     proof: TrialCompatibilityProof,
+    publication_unit: Option<UnitId>,
 }
 
 impl TrialCompatibleTransportEstimate {
+    /// The exact publisher of a live estimate. An estimate retained inside a confidence set
+    /// inherits the set's authority and has no separate publisher.
+    #[must_use]
+    pub fn publication_unit(&self) -> Option<&'static str> {
+        self.publication_unit.map(UnitId::as_str)
+    }
     /// Summary over every experimentally compatible member.
     #[must_use]
     pub const fn answer(&self) -> &TransportAnswer {
@@ -467,6 +479,12 @@ pub fn estimate_trial_compatible_discovered_transport(
     options: TrialCompatibilityOptions,
     ctx: &ExecutionContext,
 ) -> Result<TrialCompatibleTransportEstimate, DiscoveredTransportError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(TRIAL_ESTIMATE_UNIT),
+        "estimate_trial_compatible_discovered_transport",
+    )
+    .map_err(trial_publication_refusal)?;
     let proof = trial_compatibility_proof(report, query, evidence, options)?;
     let retained = proof.retained_members();
     if retained.is_empty() {
@@ -488,7 +506,16 @@ pub fn estimate_trial_compatible_discovered_transport(
         Some(proof.identity()),
         ctx,
     )?;
-    Ok(TrialCompatibleTransportEstimate { estimate, proof })
+    if estimate.answer().interval.is_some() {
+        publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+    } else {
+        publication.returned();
+    }
+    Ok(TrialCompatibleTransportEstimate {
+        estimate,
+        proof,
+        publication_unit: Some(TRIAL_ESTIMATE_UNIT),
+    })
 }
 
 #[allow(
@@ -691,9 +718,15 @@ struct TrialConfidenceSetWire {
 pub struct TrialCompatibleTransportConfidenceSet {
     wire: TrialConfidenceSetWire,
     retained_estimate: Option<TrialCompatibleTransportEstimate>,
+    publication_unit: Option<UnitId>,
 }
 
 impl TrialCompatibleTransportConfidenceSet {
+    /// The exact publisher of a live confidence set. Independent replay has no publisher.
+    #[must_use]
+    pub fn publication_unit(&self) -> Option<&'static str> {
+        self.publication_unit.map(UnitId::as_str)
+    }
     /// Versioned identity of this whole-procedure set construction.
     #[must_use]
     pub const fn method(&self) -> &'static str {
@@ -929,6 +962,43 @@ pub fn estimate_trial_compatible_transport_confidence_set(
     support: TransportOutcomeSupport,
     ctx: &ExecutionContext,
 ) -> Result<TrialCompatibleTransportConfidenceSet, DiscoveredTransportError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(TRIAL_CONFIDENCE_SET_UNIT),
+        "estimate_trial_compatible_transport_confidence_set",
+    )
+    .map_err(trial_publication_refusal)?;
+    let mut set = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)?;
+    set.publication_unit = Some(TRIAL_CONFIDENCE_SET_UNIT);
+    if set.kind() == TrialConfidenceSetKind::IdentifiedSamplingInterval {
+        publication.returned_interval(antecedent_estimate::PERCENTILE_BOOTSTRAP);
+    } else {
+        publication.returned();
+    }
+    Ok(set)
+}
+
+fn trial_publication_refusal(
+    error: antecedent_core::support_gate::NotSupported,
+) -> DiscoveredTransportError {
+    discovered_transport_io_failure(IoError::Refused {
+        code: error.code(),
+        message: error.to_string(),
+    })
+}
+
+#[allow(
+    clippy::too_many_lines,
+    reason = "explicitly distinguish sampling success from the three scientific logical-bound branches"
+)]
+fn evaluate_trial_confidence_set(
+    report: &DiscoveredTransportReport,
+    query: &TransportQuery,
+    evidence: &TransportEvidence<'_>,
+    options: TrialCompatibilityOptions,
+    support: TransportOutcomeSupport,
+    ctx: &ExecutionContext,
+) -> Result<TrialCompatibleTransportConfidenceSet, DiscoveredTransportError> {
     let input_identity =
         confidence_set_input_identity(report, query, evidence, options, support, ctx)?;
     let proof = trial_compatibility_proof(report, query, evidence, options)?;
@@ -960,8 +1030,11 @@ pub fn estimate_trial_compatible_transport_confidence_set(
                         "identified point has no successful requested sampling interval",
                     ));
                 }
-                retained_estimate =
-                    Some(TrialCompatibleTransportEstimate { estimate, proof: proof.clone() });
+                retained_estimate = Some(TrialCompatibleTransportEstimate {
+                    estimate,
+                    proof: proof.clone(),
+                    publication_unit: None,
+                });
                 is_range.then_some(TrialLogicalBoundReason::StructuralRange)
             }
             Err(DiscoveredTransportError::Refused(refusal))
@@ -1007,6 +1080,7 @@ pub fn estimate_trial_compatible_transport_confidence_set(
             estimate,
         },
         retained_estimate,
+        publication_unit: None,
     })
 }
 
@@ -1095,10 +1169,8 @@ pub fn verify_trial_compatible_transport_confidence_set_against_within(
             return Err(bad());
         }
     }
-    let replay = estimate_trial_compatible_transport_confidence_set(
-        report, query, evidence, options, support, ctx,
-    )
-    .map_err(|_| bad())?;
+    let replay = evaluate_trial_confidence_set(report, query, evidence, options, support, ctx)
+        .map_err(|_| bad())?;
     if replay.wire != wire || replay.export_within(budget)?.as_slice() != bytes {
         return Err(bad());
     }
@@ -1248,6 +1320,45 @@ mod tests {
         )
         .unwrap();
         assert_eq!(replay.identity().unwrap(), set.identity().unwrap());
+    }
+
+    #[test]
+    fn deterministic_trial_arms_give_an_exact_sampling_set_and_neutral_replay() {
+        let (report, query, _, ctx) = confidence_fixture(false);
+        let x: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
+        let source = TabularData::from_f64_columns([("x", &x[..]), ("y", &x[..])]).unwrap();
+        let mut evidence = TransportEvidence::new(&source, &source);
+        evidence.bootstrap_replicates = 64;
+        let set = estimate_trial_compatible_transport_confidence_set(
+            &report,
+            &query,
+            &evidence,
+            confidence_options(),
+            binary_support(),
+            &ctx,
+        )
+        .unwrap();
+        assert_eq!(set.publication_unit(), Some(TRIAL_CONFIDENCE_SET_UNIT.as_str()));
+        assert_eq!(set.retained_estimate().unwrap().publication_unit(), None);
+        assert_eq!(set.compatibility().counts, [100, 0, 0, 100]);
+        assert_eq!(set.kind(), TrialConfidenceSetKind::IdentifiedSamplingInterval);
+        // Every resample with both arms has mean 0 under control and 1 under treatment.
+        // Thus every bootstrap contrast and both percentile endpoints equal 1.
+        assert_eq!(bound_bits(&set), [1.0_f64.to_bits(); 2]);
+        let replay_ctx = ExecutionContext::for_tests(71);
+        let replay = verify_trial_compatible_transport_confidence_set_against(
+            &set.export().unwrap(),
+            &report,
+            &query,
+            &evidence,
+            confidence_options(),
+            binary_support(),
+            &replay_ctx,
+        )
+        .unwrap();
+        assert_eq!(bound_bits(&replay), bound_bits(&set));
+        assert_eq!(replay.publication_unit(), None);
+        assert!(replay_ctx.would_refuse().is_empty());
     }
 
     #[test]

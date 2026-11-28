@@ -649,3 +649,212 @@ fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverag
     );
     tally.assert();
 }
+
+const TRIAL_ACCURACY_ROWS: usize = 200;
+const TRIAL_ACCURACY_LEVEL: f64 = 0.99;
+
+fn exact_trial_fixture(
+    shift: usize,
+    outcome_ones: [usize; 2],
+    discover_null: bool,
+    ctx: &ExecutionContext,
+) -> (antecedent::analysis::discovered_transport::DiscoveredTransportReport, TabularData) {
+    let indices = (0..TRIAL_ACCURACY_ROWS).map(|row| (37 * row + shift) % TRIAL_ACCURACY_ROWS);
+    let (mut treatment, mut outcome, mut null) = (Vec::new(), Vec::new(), Vec::new());
+    for index in indices {
+        let arm = index / 100;
+        treatment.push(f64::from(arm != 0));
+        outcome.push(f64::from(index % 100 < outcome_ones[arm]));
+        null.push(f64::from(index % 2 == 0));
+    }
+    let trial =
+        TabularData::from_f64_columns([("x", &treatment[..]), ("y", &outcome[..])]).unwrap();
+    let null = TabularData::from_f64_columns([("x", &treatment[..]), ("y", &null[..])]).unwrap();
+    let contract = StaticDiscoveryContract::new(
+        StaticAlgorithm::Fci,
+        vec![v(0), v(1)],
+        CiTestSpec::declared("gsquared_analytic", Arc::new(GSquared::new())),
+        ctx.rng.master_seed(),
+    );
+    let report = discover_and_transport(
+        &contract,
+        if discover_null { &null } else { &trial },
+        &[],
+        &query(),
+        32,
+        ctx,
+    )
+    .unwrap()
+    .transport
+    .unwrap();
+    (report, trial)
+}
+
+fn exact_trial_accuracy_construction(product: &str, unit: &str) -> Construction {
+    Construction {
+        query: "DiscoveredTransport".into(),
+        graph_class: "Pag".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: "discovered_transport.trial_compatibility_fisher_exact".into(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: product.into(),
+        identification: "discovered_class".into(),
+        reported_level: TRIAL_ACCURACY_LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    }
+}
+
+fn exact_trial_scope() -> ScopeFacts {
+    ScopeFacts {
+        row_count: TRIAL_ACCURACY_ROWS as u64,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    }
+}
+
+#[doc = "antecedent-calibration-group 1852 once"]
+#[doc = "antecedent-calibration-assay capability:transport.discovered_trial_compatible_estimate trial_refined_arm_means_and_contrast cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_compatible_exact_arm_accuracy.v2_validation_not_applicable"]
+#[test]
+#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+fn discovered_trial_compatible_exact_arm_accuracy() {
+    use antecedent::analysis::discovered_transport_trial::estimate_trial_compatible_discovered_transport;
+
+    const PRODUCT: &str = "trial_refined_arm_means_and_contrast";
+    const TEST: &str = "discovered_trial_compatible_exact_arm_accuracy";
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: TEST, dgp: "two_arm_fixed_risk_trial", interval: "none" },
+        TRIAL_ACCURACY_LEVEL,
+    );
+    for (unit, output, success) in map_replicates(n_sim(), |replicate| {
+        let seed = stream_seed(replicate, 0x28a1_49bc);
+        let ctx = ExecutionContext::for_tests(seed);
+        let mut counts = [12 + (seed % 12) as usize, 74 + ((seed >> 8) % 12) as usize];
+        if replicate % 2 == 0 {
+            counts.swap(0, 1);
+        }
+        let (report, trial) = exact_trial_fixture((seed % 200) as usize, counts, false, &ctx);
+        let result = estimate_trial_compatible_discovered_transport(
+            &report,
+            &query(),
+            &TransportEvidence::new(&trial, &trial),
+            TrialCompatibilityOptions {
+                alpha: 0.01,
+                randomization: TrialRandomization::CompletelyRandomized,
+            },
+            &ctx,
+        )
+        .unwrap();
+        let unit = result.publication_unit().unwrap();
+        assert_eq!(unit, "transport.discovered_trial_compatible_estimate");
+        let answer = result.answer();
+        assert_eq!(answer.levels.len(), 2);
+        assert!(answer.interval.is_none());
+        let (contrast_low, contrast_high) = answer.contrast.unwrap();
+        let output = [
+            answer.levels[0].low,
+            answer.levels[0].high,
+            answer.levels[1].low,
+            answer.levels[1].high,
+            contrast_low,
+            contrast_high,
+        ];
+        let [control, treatment] = counts.map(|count| count as f64 / 100.0);
+        let effect = treatment - control;
+        let expected = [control, control, treatment, treatment, effect, effect];
+        let success = answer.kind == AnswerKind::Point
+            && output.into_iter().zip(expected).all(|(a, b)| (a - b).abs() <= 1e-12);
+        (unit, output, success)
+    }) {
+        tally.bind_validation(
+            &exact_trial_accuracy_construction(PRODUCT, unit),
+            exact_trial_scope(),
+            "not_applicable",
+        );
+        tally.record_performance(&output[..], success);
+    }
+    tally.assert_performance("two_complete_arm_means_and_contrast_absolute_error_at_most_1e-12");
+}
+
+#[doc = "antecedent-calibration-group 1853 once"]
+#[doc = "antecedent-calibration-assay capability:transport.discovered_trial_confidence_set trial_confidence_set_exact_branch_and_bounds cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_confidence_set_exact_branch_accuracy.v2_validation_not_applicable"]
+#[test]
+#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+fn discovered_trial_confidence_set_exact_branch_accuracy() {
+    use antecedent::analysis::discovered_transport_trial::{
+        TransportOutcomeSupport, TrialConfidenceSetKind, TrialLogicalBoundReason,
+        estimate_trial_compatible_transport_confidence_set,
+    };
+
+    const PRODUCT: &str = "trial_confidence_set_exact_branch_and_bounds";
+    const TEST: &str = "discovered_trial_confidence_set_exact_branch_accuracy";
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: TEST,
+            dgp: "deterministic_trial_or_rejected_null_class",
+            interval: "none",
+        },
+        TRIAL_ACCURACY_LEVEL,
+    );
+    for (unit, output, success) in map_replicates(n_sim(), |replicate| {
+        let seed = stream_seed(replicate, 0xa944_07c3);
+        let ctx = ExecutionContext::for_tests(seed);
+        let discover_null = replicate % 2 == 0;
+        let effect = if replicate % 4 < 2 { 1.0 } else { -1.0 };
+        let counts = if effect > 0.0 { [0, 100] } else { [100, 0] };
+        let (report, trial) =
+            exact_trial_fixture((seed % 200) as usize, counts, discover_null, &ctx);
+        let mut evidence = TransportEvidence::new(&trial, &trial);
+        evidence.bootstrap_replicates = 64;
+        let support = TransportOutcomeSupport {
+            lower: -unit_uniform(stream_seed(seed, 4)),
+            upper: 1.0 + unit_uniform(stream_seed(seed, 9)),
+        };
+        let set = estimate_trial_compatible_transport_confidence_set(
+            &report,
+            &query(),
+            &evidence,
+            TrialCompatibilityOptions {
+                alpha: 0.01,
+                randomization: TrialRandomization::CompletelyRandomized,
+            },
+            support,
+            &ctx,
+        )
+        .unwrap();
+        let unit = set.publication_unit().unwrap();
+        assert_eq!(unit, "transport.discovered_trial_confidence_set");
+        let identified = set.kind() == TrialConfidenceSetKind::IdentifiedSamplingInterval;
+        let (low, high) = set.bounds();
+        // In the identified branch every evaluable bootstrap sample has the
+        // same effect. Under complete experimental rejection the known range
+        // is the largest signed difference allowed by the declared support.
+        let (truth_low, truth_high, reason) = if discover_null {
+            (
+                support.lower - support.upper,
+                support.upper - support.lower,
+                Some(TrialLogicalBoundReason::TrialRejectsEveryMember),
+            )
+        } else {
+            (effect, effect, None)
+        };
+        let success = identified != discover_null
+            && set.logical_reason() == reason
+            && (low - truth_low).abs() <= 1e-12
+            && (high - truth_high).abs() <= 1e-12;
+        (unit, [f64::from(identified), low, high], success)
+    }) {
+        tally.bind_validation(
+            &exact_trial_accuracy_construction(PRODUCT, unit),
+            exact_trial_scope(),
+            "not_applicable",
+        );
+        tally.record_performance(&output[..], success);
+    }
+    tally.assert_performance("exact_identified_percentiles_or_logical_support_difference");
+}
