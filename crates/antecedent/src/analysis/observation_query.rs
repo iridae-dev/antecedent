@@ -938,15 +938,22 @@ impl JointMeasuredObservationPlan {
     ) -> Result<ObservationClaim, ObservationQueryRefusal> {
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
         let publication = gate_observation_program(&scoped, self)?;
-        publication.finish(seal(
+        publication.finish(self.evaluate_declared(&scoped))
+    }
+
+    fn evaluate_declared(
+        &self,
+        scoped: &ExecutionContext,
+    ) -> Result<ObservationClaim, ObservationQueryRefusal> {
+        seal(
             Some(self.composition.spec()),
             self.query.clone(),
             InferenceBasis::DeclaredModel,
-            &scoped,
-        ))
+            scoped,
+        )
     }
 
-    /// Recompile and reexecute the same model and query, then independently
+    /// Reexecute the retained model and query, then independently
     /// consume an exported v3 observation artifact and compare every result bit.
     ///
     /// # Errors
@@ -957,8 +964,8 @@ impl JointMeasuredObservationPlan {
         expected_program: SemanticDigest,
         ctx: &ExecutionContext,
     ) -> Result<ObservationClaim, ObservationQueryRefusal> {
-        let publication =
-            gate_observation_program(&ctx.enter_lowered_dispatch(self.lowered.identity()), self)?;
+        let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
+        let publication = gate_observation_program(&scoped, self)?;
         if expected_program != self.lowered.identity() {
             return Err(ObservationQueryRefusal::of(
                 antecedent_core::reason_code!("invalid_argument"),
@@ -968,7 +975,7 @@ impl JointMeasuredObservationPlan {
             ));
         }
         let replayed = ObservationClaim::from_artifact(bytes, None, ctx)?;
-        let produced = self.execute(ctx)?;
+        let produced = self.evaluate_declared(&scoped)?;
         if replayed.query() != &self.query
             || replayed.identity() != produced.identity()
             || replayed.result() != produced.result()
