@@ -1,3 +1,8 @@
+# The separate `composition.sampling_assumption_union.stratified_cluster`,
+# `composition.sampling_assumption_union.stratified_moving_block` and
+# `composition.sampling_assumption_union.panel_block` publishers apply this
+# endpoint construction to their declared sampling schedules.
+
 feature_id = "composition.sampling_assumption_union"
 implementation_crate = "antecedent"
 source_translation = false

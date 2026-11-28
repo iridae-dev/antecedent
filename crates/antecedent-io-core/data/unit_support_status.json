@@ -3923,12 +3923,12 @@
         "flagged: antecedent::compiled_twins_selective_and_observed::compiled_observed_marginals_are_the_kernel_under_the_master_seed: current scientific execution link owed",
         "flagged: antecedent::pooled_structure_and_prior_selection::the_pooled_accepted_posterior_is_the_engine_mixture_with_its_provenance: current scientific execution link owed",
         "flagged: antecedent::rpcmci_regime_learning::independent_changing_graphs_recover_labels_and_replay: current scientific execution link owed",
+        "flagged: antecedent::rpcmci_regime_learning::weak_coefficient_break_prefers_one_regime_and_refuses_short_counts: current scientific execution link owed",
         "flagged: antecedent::structure_prior_routes::a_declared_prior_is_the_query_the_engine_and_the_hand_reweighting: current scientific execution link owed",
         "flagged: antecedent::structure_prior_routes::a_pooled_dbn_posterior_is_the_hand_mixture_keyed_by_atom_and_lag_mask: current scientific execution link owed",
         "flagged: antecedent::structure_prior_routes::a_pooled_posterior_is_the_hand_mixture_of_the_per_imputation_exact_posteriors: current scientific execution link owed",
         "flagged: antecedent::structure_prior_routes::pooled_exact_marginals_are_the_means_of_the_per_imputation_marginals: current scientific execution link owed",
-        "flagged: antecedent::structure_prior_routes::pooled_sampled_posteriors_are_the_mixture_of_the_per_imputation_draw_sets: current scientific execution link owed",
-        "flagged: tests/test_rpcmci_regime_learning.py::test_rpcmci_bic_prefers_a_single_regime_with_weak_departure_and_skips_short_counts: current scientific execution link owed"
+        "flagged: antecedent::structure_prior_routes::pooled_sampled_posteriors_are_the_mixture_of_the_per_imputation_draw_sets: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4196,6 +4196,30 @@
       "candidate": true
     },
     {
+      "id": "composition.sampling_assumption_union.stratified_cluster",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::sampling_assumption_union::stratified_clusters_are_kept_complete_and_replayed: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.sampling_assumption_union.stratified_moving_block",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::sampling_assumption_union::stratified_moving_blocks_stay_within_interleaved_series_and_replay: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.sampling_assumption_union.panel_block",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::sampling_assumption_union::resampled_panels_keep_one_source_panel_and_consecutive_blocks: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
       "id": "composition.propagation_chain",
       "status": "not_supported",
       "missing_evidence": [
@@ -4369,37 +4393,33 @@
       "id": "choice_inference.pooled_posterior",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture",
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: antecedent::compiled_twins_interval_families::live_pooled_posterior_equals_the_beta_closed_form: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "choice_inference.pooled_stopping",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture",
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: antecedent::compiled_twins_interval_families::live_pooled_stopping_compares_analytic_loss_to_the_rule: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "choice_inference.hierarchical_posterior",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture",
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: antecedent::compiled_twins_interval_families::live_hierarchical_posterior_respects_exact_option_symmetry: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "choice_inference.hierarchical_stopping",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture",
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: antecedent::compiled_twins_interval_families::live_hierarchical_stopping_respects_the_symmetric_loss_bound: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "transport.z_transport.independent_components",
@@ -6439,6 +6459,9 @@
     "capability:composition.release_boundary_fixture": "owed",
     "capability:composition.rollout_state": "owed",
     "capability:composition.sampling_assumption_union": "flagged",
+    "capability:composition.sampling_assumption_union.panel_block": "owed",
+    "capability:composition.sampling_assumption_union.stratified_cluster": "owed",
+    "capability:composition.sampling_assumption_union.stratified_moving_block": "owed",
     "capability:composition.source_evidence": "owed",
     "capability:composition.source_lineage": "owed",
     "capability:composition.source_projection": "owed",
@@ -10639,6 +10662,21 @@
     "graphless:temporal_design:two_arm:cluster_robust_ratio_normal_with_validation_delta:pointwise_95_normal_interval": {
       "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_contrast_l95.v2_validation_not_applicable": "flagged",
       "cov.temporal_design.randomized_trial.frequentist.temporal_design_cluster_robust_normal.l95.temporal_misclassification_frequentist_control_mean_l95.v2_validation_not_applicable": "flagged"
+    },
+    "matrix:AverageEffect/Dag/accepted/Frequentist/cheap": {
+      "cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_cheap_l95.v2_validation_cheap.v2_structure_accepted": "owed"
+    },
+    "matrix:AverageEffect/Dag/accepted/Frequentist/full": {
+      "cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_full_l95.v2_validation_full.v2_structure_accepted": "owed"
+    },
+    "matrix:AverageEffect/Dag/accepted/Frequentist/none": {
+      "cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_none_l95.v2_validation_none.v2_structure_accepted": "owed"
+    },
+    "matrix:AverageEffect/Dag/explicit/Frequentist/cheap": {
+      "cov.average_effect.dag.frequentist.analytic_se.l95.validated_linear_adjustment_cheap_l95.v2_validation_cheap": "owed"
+    },
+    "matrix:AverageEffect/Dag/explicit/Frequentist/full": {
+      "cov.average_effect.dag.frequentist.analytic_se.l95.validated_linear_adjustment_full_l95.v2_validation_full": "owed"
     },
     "matrix:AverageEffect/Dag/explicit/Frequentist/none": {
       "cov.average_effect.dag.frequentist.analytic_se.l95.cluster_dml_t_wald_interval.v2_validation_not_applicable": "flagged",
