@@ -16,10 +16,10 @@ evidence = [
 ]
 kind = "merged"
 units = ["capability:cohort_decision.interval"]
-reason = "The cohort coverage records measure the interval of the mean contrast, which the cohort interval unit publishes; the records declare that unit."
+reason = "The eight historical repeated-study records score the native HC3 Student-t cohort interval, including the misspecification and high-leverage boundaries. Their assay declares cohort_decision.interval, which owns the Python interval entry point. The point-only mean contrast has a separate evidence obligation. This disposition records historical ownership and carries no measurement currency."
 author = "charles"
 baseline_digest = "de17d8ef6815470e"
-unit_digests = { "capability:cohort_decision.interval" = "cead3f8b72476e09" }
+unit_digests = { "capability:cohort_decision.interval" = "e2b18d617e03adf1" }
 
 [[resolution]]
 item = "capability:composition.release_boundary_fixture"
