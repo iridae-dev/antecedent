@@ -34,6 +34,7 @@ import re
 import signal
 import subprocess
 import sys
+from contextlib import contextmanager
 from functools import cache
 from pathlib import Path
 
@@ -182,8 +183,15 @@ def prepare(root: Path, runner: str) -> bool:
              "import antecedent; assert antecedent.build_flavor() == 'release'"],
         ]
     elif runner in LEAN_MODULES:
-        directory = root / LEAN_MODULES[runner]
+        # Direct elaboration bypasses Lake's dependency scheduling. Build the imported
+        # specifications even when the Aeneas runner precedes the pure Lean runner.
+        specifications = ["lake", "build", "Plausible", "Antecedent.Standing",
+                          "Antecedent.Identity", "Antecedent.Acceptance", "Antecedent.Framing",
+                          "Antecedent.Contract", "Antecedent.Revalidation"]
+        if not setup(specifications, root / "formal"):
+            return False
         if runner == "aeneas":
+            directory = root / LEAN_MODULES[runner]
             if not setup(["bash", "formal/rust/extract.sh"], root):
                 return False
             if not (directory / ".lake/build/bin/cache").exists():
@@ -194,10 +202,6 @@ def prepare(root: Path, runner: str) -> bool:
                          "AntecedentRust.Extracted.Revalidation.Funs",
                          "AntecedentRust.Extracted.Support.Funs",
                          "AntecedentRust.Extracted.Framing.Funs"]]
-        else:
-            commands = [["lake", "build", "Antecedent.Standing", "Antecedent.Identity",
-                         "Antecedent.Acceptance", "Antecedent.Framing", "Antecedent.Contract",
-                         "Antecedent.Revalidation"]]
     return all(setup(command, directory) for command in commands)
 
 
@@ -242,10 +246,39 @@ def _run_group(root: Path, runner: str, spec: dict, cases: list[dict]) -> dict[s
     return {case["id"]: names[case["test"]] for case in cases}
 
 
-def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | None = None) -> int:
+@contextmanager
+def disposable_source(root: Path, checkout: Path):
+    """A separate clean checkout of the candidate may retain its ignored build caches."""
+    checkout = checkout.resolve()
+    if checkout == root.resolve():
+        raise ValueError("the disposable checkout must be separate from the receipt destination")
+    head = formal_receipts.git(root, "rev-parse", "HEAD").decode().strip()
+    if formal_receipts.git(root, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("earning the campaign receipt requires a clean destination")
+    if formal_receipts.git(checkout, "rev-parse", "HEAD").decode().strip() != head:
+        raise ValueError("the disposable checkout must start at the destination commit")
+    if formal_receipts.git(checkout, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("the disposable checkout must start clean")
+    try:
+        yield checkout, head
+    finally:
+        # A translated mutant can replace the tracked Lean output. Restore only
+        # the generated directory in this explicitly disposable checkout.
+        formal_receipts.git(checkout, "restore", "--source", head, "--worktree", "--",
+                            "formal/rust/AntecedentRust/Extracted")
+    if formal_receipts.git(checkout, "status", "--porcelain", "--untracked-files=all"):
+        raise ValueError("the disposable checkout still contains changed source files")
+    if (formal_receipts.git(root, "rev-parse", "HEAD").decode().strip() != head
+            or formal_receipts.git(root, "status", "--porcelain", "--untracked-files=all")):
+        raise ValueError("the receipt destination changed during the campaign")
+
+
+def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | None = None,
+        checkout: Path | None = None) -> int:
     if mutations:
         try:
-            with committed_source(root) as (snapshot, head):
+            source = committed_source(root) if checkout is None else disposable_source(root, checkout)
+            with source as (snapshot, head):
                 checker = formal_receipts.evidence.Checker(snapshot)
                 receipt = formal_receipts.manifest(formal_receipts.campaign_record(), head, {}, checker)
                 if _run(snapshot, True, runners, receipt["formal_execution"]):
@@ -255,6 +288,9 @@ def run(root: Path = REPO_ROOT, mutations: bool = False, runners: set[str] | Non
         except (OSError, ValueError, subprocess.CalledProcessError) as error:
             print(f"adversarial: {error}", file=sys.stderr)
             return 1
+    if checkout is not None:
+        print("adversarial: --disposable-checkout requires --mutations", file=sys.stderr)
+        return 2
     return _run(root, False, runners)
 
 
@@ -352,7 +388,14 @@ def main(argv: list[str]) -> int:
         if "--runners" in rest:
             index = rest.index("--runners")
             runners = set(rest[index + 1].split(",")) if index + 1 < len(rest) else set()
-        return run(mutations="--mutations" in rest, runners=runners)
+        checkout = None
+        if "--disposable-checkout" in rest:
+            index = rest.index("--disposable-checkout")
+            if index + 1 >= len(rest):
+                print("adversarial: --disposable-checkout requires a path", file=sys.stderr)
+                return 2
+            checkout = Path(rest[index + 1])
+        return run(mutations="--mutations" in rest, runners=runners, checkout=checkout)
     print(__doc__, file=sys.stderr)
     return 2
 
