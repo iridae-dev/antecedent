@@ -150,6 +150,11 @@ fn nested_fisher_candidate_replays_covariance_and_refuses_semantic_mutations() {
         .expect_err(mutation);
         match mutation {
             "version" => assert!(matches!(error, IoError::UnsupportedVersion { version: 99 })),
+            "calibration" => assert!(
+                matches!(&error, IoError::Refused { code: "invalid_argument", message }
+                    if message == "nested markov artifact: unsupported semantics: calibration metadata"),
+                "{mutation}: {error:?}"
+            ),
             "count" => assert!(
                 matches!(&error, IoError::Refused { code: "invalid_argument", message }
                     if message.contains("data identity")),
