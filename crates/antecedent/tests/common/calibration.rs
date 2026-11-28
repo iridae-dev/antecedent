@@ -1714,6 +1714,35 @@ impl CoverageTally {
         }
     }
 
+    /// Score a point estimate, decision or other non-interval product against synthetic truth.
+    ///
+    /// `output` is the scored observation that the probe must reproduce. A failed product
+    /// contributes a miss. The record's method is `none` and no interval length is computed.
+    pub fn record_performance(&mut self, output: &(impl ReplicateDigest + ?Sized), success: bool) {
+        assert!(
+            self.record.as_ref().is_some_and(|record| record.key.interval == "none"),
+            "{}: a performance tally declares interval method 'none'",
+            self.name,
+        );
+        self.absorb(output);
+        self.scored += 1;
+        self.covered += u32::from(success);
+        self.push_event(b'P', &[u8::from(success)]);
+    }
+
+    /// Enforce the prespecified minimum success rate for this named performance criterion.
+    ///
+    /// The existing one-sided rate protocol and its stop/recheck rules are used without
+    /// reporting interval coverage. The target rate is stored in the legacy `nominal` field.
+    pub fn assert_performance(&self, criterion: &str) {
+        assert!(
+            self.record.as_ref().is_some_and(|record| record.key.interval == "none"),
+            "{}: performance is a non-interval score",
+            self.name,
+        );
+        self.assert_one_sided(CoverageSide::Lower, criterion);
+    }
+
     /// Record a replicate that could not be evaluated for a documented reason
     /// (e.g. a refused fit on a degenerate draw). A skip counts as a miss in
     /// [`Self::rate`] and is capped at [`SKIP_CAP_NUM`]/[`SKIP_CAP_DEN`] in

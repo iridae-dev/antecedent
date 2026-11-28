@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """One support rule for every supported unit, and the one support count.
 
-A supported unit is one scientific combination, from exactly one of three sources:
+A supported unit is one scientific combination or one direct numerical producer:
 
   matrix cell     parity/support_cells.toml        one [[cell]] per (query, graph class,
                                                     structure, inference, validation)
@@ -9,6 +9,8 @@ A supported unit is one scientific combination, from exactly one of three source
   capability      parity/capability_records.toml   one supported [[record]] for a capability
                   outside the matrix               with no matrix axes (transport stages,
                                                     adaptive procedures, decisions, bridges)
+  construction    compiler construction registry  one qualified construction on a matrix cell
+  direct          native producer declaration     one independently callable product
 
 A record whose scientific combination is already a matrix cell or graphless row names it with
 `matrix_units` (selectors over the five cell axes) or `graphless_units` (selectors over family,
@@ -41,8 +43,7 @@ surface, the n/a and refusal-reason rules, the generated graphless supports, and
 stage registry.
 
     python3 scripts/gate_support.py                    # fail on any unit that violates the rule
-    python3 scripts/gate_support.py --evidence-only    # the rule without ledger currency (the in-tree
-                                                       # embedded status; the default generator mode)
+    python3 scripts/gate_support.py --evidence-only    # structural candidate inventory only
     python3 scripts/gate_support.py --report           # print every violation and the not-supported
                                                        # breakdown (owed records vs other), exit 0
     python3 scripts/gate_support.py --cited-tests      # also resolve every cited test through
@@ -155,6 +156,7 @@ class Ledger:
     def __init__(self) -> None:
         self._owed: dict[tuple[str, str], str] | None = None
         self._current: set[tuple[str, str]] = set()
+        self.current_selectors: set[str] = set()
 
     def _load(self) -> None:
         import scientific_records
@@ -167,6 +169,7 @@ class Ledger:
         key = lambda item: (item["evidence_test"], item["evidence_assertion"])  # noqa: E731
         self._owed = {key(i): i["selector"] for i in owed}
         self._current = {key(i) for i in current}
+        self.current_selectors = {i["selector"] for i in current if "selector" in i}
 
     def owed(self, test: str, name: str) -> str | None:
         """The ledger selector when the check's record is owed or missing; None when current."""
@@ -308,7 +311,8 @@ def cell_ident(cell: dict) -> str:
     return "/".join(str(cell.get(axis)) for axis in CELL_AXES)
 
 
-def check_cell(cell: dict, prov: Provenance, ledger: Ledger | None = None) -> Unit:
+def check_cell(cell: dict, prov: Provenance, ledger: Ledger | None = None,
+               fixture_cache: dict | None = None) -> Unit:
     unit = Unit("matrix", cell_ident(cell))
     estimators = cell.get("estimators") or []
     if not estimators:
@@ -327,7 +331,14 @@ def check_cell(cell: dict, prov: Provenance, ledger: Ledger | None = None) -> Un
     if not isinstance(fixture, str) or not (ROOT / fixture).exists():
         unit.problems.append(f"no independent check: known_truth_fixture {fixture!r} is missing")
     else:
-        for why in fixture_kind_problems(ROOT, cell):
+        key = (fixture, kind, cell.get("inference"), repr(cell.get("evidence_fields")))
+        if fixture_cache is None:
+            problems = fixture_kind_problems(ROOT, cell)
+        else:
+            if key not in fixture_cache:
+                fixture_cache[key] = fixture_kind_problems(ROOT, cell)
+            problems = fixture_cache[key]
+        for why in problems:
             unit.problems.append(f"no independent check: {why}")
     test, name = cell.get("evidence_test"), cell.get("evidence_assertion")
     if not (test and name):
@@ -466,9 +477,11 @@ def capability_citations(record: dict) -> tuple[list[dict], list[str]]:
 
 def cited_checks(root: Path = ROOT) -> list[dict]:
     """Every check the support rule cites as a unit's independent check outside the claim
-    registries (graphless rows, capability records): each must be a scientific row, or it
+    registries (graphless rows, capability records, constructions): each must be a scientific row, or it
     could never earn the record the rule requires. Calibration simulations are excluded,
     as the rule excludes them."""
+    import unit_index
+
     simulations = calibration_simulations()
     found: dict[tuple[str, str], dict] = {}
     for row in _repo.load_toml(root / GRAPHLESS).get("support") or []:
@@ -485,6 +498,10 @@ def cited_checks(root: Path = ROOT) -> list[dict]:
             found.setdefault((fx["evidence_test"], fx["evidence_assertion"]),
                              {"evidence_test": fx["evidence_test"], "evidence_assertion": fx["evidence_assertion"],
                               "id": f"{RECORDS}::{record['id']}", "fixtures": []})
+    for key, (check, _, _) in unit_index.construction_checks(root).items():
+        path, _, name = check.rpartition("::")
+        found.setdefault((path, name), {"evidence_test": path, "evidence_assertion": name,
+                                        "id": f"construction:{key}", "fixtures": []})
     return [row for key, row in sorted(found.items()) if key not in simulations]
 
 
@@ -525,20 +542,26 @@ def check_capability(record: dict, prov: Provenance, ledger: Ledger | None = Non
 
 
 # --------------------------------------------------------------------------- run
+UNIT_GROUPS = ("matrix", "graphless", "capabilities", "constructions", "direct")
+
+
 def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
-    """Every unit and its problems. `ledger` decides which cited checks are owed (default: the
-    scientific-records ledger). `evidence_only` applies the rule without ledger currency
-    (provenance plus a resolvable independent check): the in-tree embedded status, so the
-    scientific lane can run the routes it re-earns."""
+    """Check structural candidates, then apply the same earned support as the runtime.
+
+    An already classified ledger can be reused by the verification lane.
+    """
+    import evidence_residue
+    import unit_index
+
     prov = Provenance()
-    ledger = None if evidence_only else (ledger if ledger is not None else Ledger())
     cells = _load(CELLS).get("cell") or []
     rows = _load(GRAPHLESS).get("support") or []
     records = _load(RECORDS).get("record") or []
     manifest = _load(MANIFEST)
 
-    matrix = [check_cell(c, prov, ledger) for c in cells]
-    graphless = [check_graphless(r, prov, manifest, ledger) for r in rows]
+    fixture_cache = {}
+    matrix = [check_cell(c, prov, None, fixture_cache) for c in cells]
+    graphless = [check_graphless(r, prov, manifest, None) for r in rows]
 
     structural: list[str] = []
     aliased: list[tuple[str, int, int]] = []
@@ -569,17 +592,36 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
                         structural.append(f"{rec['id']}: {label} selector {sel} matches no unit")
             aliased.append((rec["id"], len(hit_m), len(hit_g)))
             continue
-        capabilities.append(check_capability(rec, prov, ledger))
-    return {
+        capabilities.append(check_capability(rec, prov, None))
+    sources = evidence_residue.claim_sources()
+    parent_problems = {unit.ident: unit.problems for unit in matrix}
+    constructions = [
+        Unit(kind, ident, list(parent_problems[ident.partition("#")[0]]))
+        for kind, ident in sorted(unit_index.construction_units(sources))
+    ]
+    direct = [Unit(kind, ident) for kind, ident in sorted(sources) if kind == "direct"]
+    result = {
         "matrix": matrix,
         "graphless": graphless,
         "capabilities": capabilities,
+        "constructions": constructions,
+        "direct": direct,
         "closed_records": closed,
         "aliased": aliased,
         "engineering": engineering,
         "structural": structural,
-        "records_current_owed": ledger.counts() if ledger is not None else (0, 0),
+        "records_current_owed": (0, 0),
+        "evidence_only": True,
     }
+    if not evidence_only:
+        if ledger is not None:
+            result["records_current_owed"] = ledger.counts()
+        data = unit_index.build(
+            attesting_ids=[], candidates=unit_index.structural_states(result),
+            ledger_current=ledger.current_selectors if ledger is not None else None,
+        )
+        unit_index.scientific_support(result, unit_index.resolve(data))
+    return result
 
 
 OWED = "flagged: a cited scientific check has no current passing record"
@@ -612,13 +654,12 @@ def cause(problem: str) -> str:
 
 def summarize(result: dict) -> dict:
     """The counts every human-facing page quotes: one supported-unit count."""
-    groups = {k: result[k] for k in ("matrix", "graphless", "capabilities")}
+    groups = {k: result.get(k, []) for k in UNIT_GROUPS}
     ok = {k: sum(1 for u in v if u.supported) for k, v in groups.items()}
     failing = [u for v in groups.values() for u in v if not u.supported]
     return {
-        "matrix": ok["matrix"],
-        "graphless": ok["graphless"],
-        "capabilities": ok["capabilities"],
+        **ok,
+        "evidence_only": result.get("evidence_only", False),
         "total": sum(ok.values()),
         "not_supported": len(failing),
         "not_supported_owed": sum(1 for u in failing if u.owed_only),
@@ -644,10 +685,14 @@ def derived_status(unit: Unit) -> dict:
 
 def headline(summary: dict) -> str:
     """The one support headline. Pages quote this line and no other support count."""
+    candidates = summary.get("evidence_only", False)
+    population = "Structurally eligible candidate units" if candidates else "Supported units"
+    excluded = "structurally ineligible" if candidates else "not supported"
     return (
-        f"Supported units: {summary['total']} (matrix cells {summary['matrix']}, "
+        f"{population}: {summary['total']} (matrix cells {summary['matrix']}, "
         f"graphless rows {summary['graphless']}, capabilities outside the matrix "
-        f"{summary['capabilities']}); not supported: {summary['not_supported']} "
+        f"{summary['capabilities']}, constructions {summary['constructions']}, "
+        f"direct producers {summary['direct']}); {excluded}: {summary['not_supported']} "
         f"(owed records only {summary.get('not_supported_owed', 0)}, "
         f"other {summary.get('not_supported_other', 0)})"
     )
@@ -1044,23 +1089,9 @@ def regression_pin_problem(fixture: str, inference: str) -> str | None:
     return None
 
 
-def measured_cells(root: Path = ROOT) -> set[str] | None:
-    """Matrix cells a coverage record measures, directly or through a construction on the
-    cell (parity/unit_index.json); None when the index is missing."""
-    import unit_index
-
-    if not (root / UNIT_INDEX).is_file():
-        return None
-    return {
-        ident.partition("#")[0]
-        for (kind, ident), unit in unit_index.load(root).items()
-        if kind in ("matrix", "construction") and unit["calibration"]
-    }
-
-
 def matrix_problems(shard: str = "all", *, resolve: bool = False) -> tuple[list[str], str]:
     """The support-matrix contract: axes match the live surface, n/a and refusal rules are
-    well-formed and disjoint, and every supported cell is well-formed. With `resolve`, every
+    well-formed, and every candidate cell identifies its evidence. With `resolve`, every
     cited test of the shard (`all` or 0..7) is also resolved to an executing test through
     `cargo test -- --list`, and checked for its retained checked execution."""
     root = ROOT
@@ -1728,12 +1759,9 @@ def count_main(report: bool, evidence_only: bool = False, ledger: Ledger | None 
             "Engineering capabilities (no scientific claim, not support units): "
             + ", ".join(sorted(result["engineering"]))
         )
-    current, owed = result.get("records_current_owed", (0, 0))
-    print(
-        f"Scientific records: {current} current, {owed} owed; not supported: "
-        f"{summary['not_supported_owed']} unit(s) on owed records only, "
-        f"{summary['not_supported_other']} on other reasons"
-    )
+    if ledger is not None and not evidence_only:
+        current, owed = result["records_current_owed"]
+        print(f"Scientific records: {current} current, {owed} owed")
     reasons: Counter[tuple[str, str]] = Counter()
     only_stale: Counter[str] = Counter()
     for unit in failing:

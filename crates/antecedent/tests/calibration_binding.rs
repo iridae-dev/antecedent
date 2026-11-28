@@ -539,6 +539,35 @@ fn checked_frontdoor_functional_calibration_owner_executes_all_static_coordinate
 }
 
 #[test]
+fn point_performance_scores_successes_without_fabricating_intervals() {
+    use common::calibration::{CoverageTally, RecordKey, ScopeFacts};
+
+    let key = RecordKey {
+        test: "point_performance_scores_successes_without_fabricating_intervals",
+        dgp: "point_accuracy_protocol_fixture",
+        interval: "none",
+    };
+    let mut construction = CASES[0].construction();
+    construction.interval_method = "none".into();
+    let scope = ScopeFacts {
+        row_count: 300,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    let mut tally = CoverageTally::for_record(key, 0.90);
+    tally.bind_validation(&construction, scope, "none");
+    tally.record_performance(&1.0_f64, true);
+    tally.bind_validation(&construction, scope, "none");
+    tally.record_performance(&2.0_f64, false);
+    tally.skip();
+    assert_eq!(tally.attempts(), 3);
+    assert_eq!(tally.covered(), 1);
+    assert!(tally.mean_length().is_nan());
+    assert!(tally.record_id().unwrap().contains(".none."));
+}
+
+#[test]
 fn coverage_tally_versions_validation_and_rejects_mixed_replicates() {
     use common::calibration::{CoverageTally, RecordKey, ScopeFacts};
     let case = &CASES[0];

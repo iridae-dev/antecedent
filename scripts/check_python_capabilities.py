@@ -436,7 +436,7 @@ def semantic_gaps(root: Path, manifest: dict, universe: list[dict]) -> list[str]
     }
     gaps = []
     for unit in universe:
-        if unit["id"] in rust_only:
+        if not unit.get("earned", True) or unit["id"] in rust_only:
             continue
         if not any(unit_exercised(unit, row[0], row[1], row[2]) for row in rows):
             gaps.append(f"{unit['id']}: {gap_reason(root, unit)}")
@@ -444,26 +444,26 @@ def semantic_gaps(root: Path, manifest: dict, universe: list[dict]) -> list[str]
 
 
 def capability_universe() -> list[dict]:
-    """The supported units of scripts/gate_support.py, collapsed to what a Python user chooses."""
+    """Python choices and their earned support, with candidate IDs for manifest validation."""
     import gate_support
+    from direct_producers import claims
 
     result = gate_support.evaluate()
     records = {r["id"]: r for r in gate_support._load(gate_support.RECORDS).get("record") or []}
     units: dict[str, dict] = {}
+
+    def add(unit, ident: str, **fields) -> dict:
+        merged = units.setdefault(ident, {"id": ident, "earned": False, **fields})
+        merged["earned"] |= unit.supported
+        return merged
+
     for unit in result["matrix"]:
-        if unit.supported:
-            query = unit.ident.split("/")[0]
-            units.setdefault(
-                f"query:{query}",
-                {"id": f"query:{query}", "names": [query, query.removesuffix("Effect")]},
-            )
+        query = unit.ident.split("/")[0]
+        add(unit, f"query:{query}", names=[query, query.removesuffix("Effect")])
     for unit in result["graphless"]:
-        if unit.supported:
-            family = unit.ident.split(":")[0]
-            units.setdefault(f"design:{family}", {"id": f"design:{family}", "names": [family]})
+        family = unit.ident.split(":")[0]
+        add(unit, f"design:{family}", names=[family])
     for unit in result["capabilities"]:
-        if not unit.supported:
-            continue
         record = records[unit.ident]
         cited: set[str] = set()
 
@@ -489,13 +489,18 @@ def capability_universe() -> list[dict]:
         # frequentist base by choosing the inference paradigm, so it is one unit with the base.
         if ident.endswith(".bayesian") and ident.removesuffix(".bayesian") in records:
             ident = ident.removesuffix(".bayesian")
-        merged = units.setdefault(
-            f"capability:{ident}",
-            {"id": f"capability:{ident}", "tests": [], "routes": [], "names": []},
-        )
+        merged = add(unit, f"capability:{ident}", tests=[], routes=[], names=[])
         merged["tests"] = sorted(set(merged["tests"]) | cited)
         merged["routes"] = sorted(set(merged["routes"]) | set(routes))
         merged["names"] = sorted(set(merged["names"]) | set(record.get("owned_exports") or []))
+    direct = claims(ROOT)
+    for unit in result["direct"]:
+        claim = direct[("direct", unit.ident)]
+        path, _, callable_name = claim["producer"].partition("::")
+        module = path.removeprefix("python/").removesuffix(".py").replace("/", ".")
+        test, name = claim.get("evidence_test"), claim.get("evidence_assertion")
+        add(unit, f"direct:{unit.ident}", routes=[f"{module}.{callable_name}"],
+            tests=[f"{test}::{name}"] if test and name else [])
     from check_python_surface import PythonIndex
 
     index = PythonIndex(ROOT)

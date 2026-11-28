@@ -16,6 +16,7 @@ import json
 import re
 import subprocess
 import sys
+from copy import deepcopy
 from itertools import product
 from pathlib import Path
 
@@ -145,17 +146,21 @@ def matches(rule: dict, cell: dict) -> bool:
 
 
 def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> int:
-    """Default (in-tree): `status` from evidence alone, so the scientific lane can run the routes
-    it re-earns. `release`: `status` from ledger currency (owed -> not_supported), written to the
-    two embedded snapshots only; the release packaging runs it before building the artifacts."""
+    """Generate declared candidates for review and earned support for every runtime snapshot."""
+    import unit_index
+
     axes = load("parity/support_axes.toml")
     na_rules = load("parity/support_n_a.toml").get("n_a") or []
     closed_rules = load("parity/support_refusal_reasons.toml").get("closed") or []
     cells = load("parity/support_cells.toml").get("cell") or []
-    # The one support count: every supported unit (matrix cell, graphless row, capability
-    # outside the matrix) passes the one rule in scripts/gate_support.py.
-    result = gate_support.evaluate(evidence_only=not release)
-    units = {**gate_support.summarize(result), "result": result}
+    # Use the same earned projection as the support gate and claim inventory.
+    result = unit_index.candidate_result()
+    candidates = unit_index.structural_states(result)
+    data = unit_index.build(attesting_ids=attesting_ids, candidates=candidates)
+    indexed = unit_index.resolve(data)
+    public_result = deepcopy(result)
+    unit_index.scientific_support(public_result, indexed)
+    units = {**gate_support.summarize(public_result), "result": public_result}
     headline = gate_support.headline(units)
     listed_failing = len(cells) - units["matrix"]
     # Pages list and describe the supported cells only; a listed cell that fails the rule is
@@ -176,6 +181,7 @@ def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> in
     cartesian = 0
     n_a_count = 0
     reason_backed_refused_count = 0
+    declared_cells = {gate_support.cell_ident(cell) for cell in cells}
     for q, g, s, inf, v in product(queries, graphs, structures, inferences, validations):
         cartesian += 1
         cell = {
@@ -187,7 +193,7 @@ def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> in
         }
         if is_n_a(cell):
             n_a_count += 1
-        elif is_closed(cell):
+        elif gate_support.cell_ident(cell) not in declared_cells and is_closed(cell):
             reason_backed_refused_count += 1
     refused = cartesian - n_a_count - len(cells)
     unreasoned_refused_count = refused - reason_backed_refused_count
@@ -256,7 +262,11 @@ def main(release: bool = False, *, attesting_ids: list[str] | None = None) -> in
         "on internal evidence only."
     )
 
-    calibration_md = calibration_summary(supported_cells)
+    calibration_md = calibration_summary(supported_cells, indexed)
+    performance_owed = sum(
+        unit["publishes_product"] and unit["state"]["calibration_evidence"] != "current"
+        for unit in indexed.values()
+    )
 
     text = f"""# Support matrix
 
@@ -282,27 +292,24 @@ Of those cells, **{n_a_count}** are typed impossibilities and
 
 **{headline}.**
 
-A *supported unit* is one scientific combination, and one rule decides it: a
-provenance record plus an executed independent scientific check (known truth, an
-analytic or enumerated value, or an external reference implementation; never
-internal consistency or a frozen output of this library) **with a current passing
-record** in the scientific-records ledger (`parity/scientific_records.toml`). A
-record is current while the fingerprint of everything the check depends on is
-unchanged. A change to anything a check depends on flags its record, and the
-unit is **not supported** until the scientific lane
-(`python3 scripts/scientific_records.py run`) re-earns it or the same pass file
-records why the old run still stands; a failing check is never
-recorded, so it leaves the unit not supported too. The gate names the missing
-evidence as `flagged: <selector>`, and the embedded support data marks the unit
-`not_supported` with that evidence. A unit is one of:
+A supported unit has scientific provenance, a current passing independent check,
+and a current executable evidence link crediting the pass to that unit. An independent
+check compares with known truth, an analytic or enumerated value, or an external reference
+implementation. The scientific ledger (`parity/scientific_records.toml`) records pass
+currency. Executable evidence links (`parity/evidence_links.json`) record attribution.
+The gate names missing or flagged evidence and the embedded support data marks the unit
+`not_supported`. The count covers these unit kinds.
 
 - a **matrix cell** (this page, {units["matrix"]} supported of {len(cells)} listed),
 - a **graphless row** in `parity/support_graphless.toml` (a design-family method
-  with no graph axes, {units["graphless"]} supported), or
+  with no graph axes, {units["graphless"]} supported),
 - a **capability outside the matrix** described by a capability record in
   `parity/capability_records.toml` (transport stages, adaptive procedures,
-  decisions, bridges; {units["capabilities"]} supported). A record that
-  describes a matrix cell or graphless row names it and is not counted again.
+  decisions, bridges, {units["capabilities"]} supported),
+- a **construction** explicitly qualified for a matrix cell ({units["constructions"]} supported),
+- a **direct producer** with an executable product declaration ({units["direct"]} supported).
+
+Capability records that name matrix cells or graphless rows count through those units.
 
 API and stage routes listed under a capability record are **entry points**. They
 have no support status of their own: a route is open only as an entry point of a
@@ -311,15 +318,14 @@ never the support count. `scripts/gate_support.py` prints this headline and list
 every unit that violates the rule.
 
 Every cell is in exactly **one of three states**: **supported** (a route with
-provenance and independent scientific checks, which runs), **n/a** (the
+current credited scientific evidence, which runs), **n/a** (the
 coordinate does not denote — a typed impossibility), or **not supported**
 (`SupportRefusal::NotSupported`; the route refuses in release builds, and a
 development build runs it and reports `would_refuse`). Refusal is the
 *default*: any cell that is not supported and not n/a is not supported.
 `support_refusal_reasons.toml` does not close anything — it is the **reason
-table** for cells that are not supported, not a fourth state. Every such cell has
-a named reason; a missing rule still refuses at runtime with the shared default
-message. Calibration status (calibrated, outside measured scope, measured below
+table** for cells that are not supported. A matching explanation describes the
+refusal. Other cells report the missing evidence or the default refusal message. Calibration status (calibrated, outside measured scope, measured below
 nominal, not measured) is an annotation on a supported cell and never decides
 whether it runs.
 
@@ -329,13 +335,12 @@ whether it runs.
 | n/a | {n_a_count} | Typed impossibilities (temporal query on a static graph, static query on a temporal graph, ATE-shaped cheap/full on a function-valued estimand, and similar). These are not holes. |
 | Meaningful remainder | {cartesian - n_a_count} | Combinations that could in principle be a claim |
 | Supported (matrix units) | {units["matrix"]} | Staged path plus the row's recorded evidence contract and limitations; passes the support rule |
-| Not supported — listed cell fails the support rule | {listed_failing} | Missing provenance, a missing independent check, or a flagged scientific record (`flagged: <selector>`); `scripts/gate_support.py --report` names each and counts the flagged ones apart. The release gate requires 0 |
+| Not supported — listed cell fails the support rule | {listed_failing} | Missing provenance, independent check, current passing record, or executable attribution. `scripts/gate_support.py --report` names the evidence each cell owes |
 | Not supported — reason on file | {reason_backed_refused_count} | Same runtime outcome as any other refused cell; documented in `support_refusal_reasons.toml` |
 | Not supported — no reason on file | {unreasoned_refused_count} | No matching explanatory row; the compiler still requires current scientific evidence |
 
-Do not read "{units["matrix"]} / {cartesian}" as coverage. Read: **{units["matrix"]} matrix
-units carry a provenance record and an executed independent check**; the rest are n/a or
-not supported. The headline above is the only support count.
+The headline counts matrix cells with current credited scientific evidence. The Cartesian
+product describes the dimensions of the matrix.
 
 Every supported cell also executes each of its supported estimators from a
 retained checked operation with no builder alive: its `checked_execution`
@@ -405,18 +410,21 @@ that class came from that discovery strategy.
 {supported_md}
 """
     if not release:
+        write_text(unit_index.OUT, unit_index.render(data))
         write_text(OUT, text)
-    result = units["result"]
-    statuses = {u.ident: gate_support.derived_status(u) for u in result["matrix"]}
-    write_snapshot(SUPPORT_SNAPSHOT, support_snapshot(na_rules, closed_rules, cells, statuses))
-    write_snapshot(UNIT_STATUS_SNAPSHOT, unit_status_snapshot(result))
+    statuses = {u.ident: gate_support.derived_status(u) for u in public_result["matrix"]}
+    write_snapshot(SUPPORT_SNAPSHOT, support_snapshot(
+        na_rules, closed_rules, cells, statuses, candidates=candidates))
+    write_snapshot(UNIT_STATUS_SNAPSHOT, unit_status_snapshot(public_result, indexed))
     if release:
         print(
             f"Wrote {SUPPORT_SNAPSHOT.relative_to(ROOT)} and {UNIT_STATUS_SNAPSHOT.relative_to(ROOT)} (release status)"
         )
         print(headline)
         return 0
-    write_snapshot(COVERAGE_SNAPSHOT, coverage_snapshot(attesting_ids))
+    public_attesting_ids = sorted({rid for unit in indexed.values()
+                                   for rid in unit["calibration_current"]})
+    write_snapshot(COVERAGE_SNAPSHOT, coverage_snapshot(public_attesting_ids))
     write_text(REASON_CODES_OUT, render_reason_codes())
     write_release_notes_block(
         supported_cells,
@@ -425,6 +433,7 @@ that class came from that discovery strategy.
             "supported": len(supported_cells),
             "headline": headline,
             "matrix_supported": units["matrix"],
+            "listed_failing": listed_failing,
             "n_a": n_a_count,
             "reason_backed_refused": reason_backed_refused_count,
             "unreasoned_refused": (
@@ -432,6 +441,7 @@ that class came from that discovery strategy.
             ),
         },
         axes,
+        indexed=indexed,
     )
     print(f"Wrote {OUT.relative_to(ROOT)}")
     print(f"Wrote {SUPPORT_SNAPSHOT.relative_to(ROOT)}")
@@ -442,18 +452,21 @@ that class came from that discovery strategy.
     return 0
 
 
-def calibration_summary(cells: list[dict]) -> str:
-    """One sentence saying how many matrix cells carry interval-coverage records.
+def calibration_summary(cells: list[dict], indexed: dict | None = None) -> str:
+    """Count cells with current interval measurements attached to their units.
 
     A supported cell is not necessarily a cell whose interval was ever measured: the records
     the unit index links to each cell keep that visible.
     """
     import unit_index
 
-    linked = unit_index.matrix_records()
+    if indexed is None:
+        indexed = unit_index.load()
+    measured = {key for key, unit in indexed.items() if unit["state"]["calibration"]
+                in {"calibrated", "measured_below_nominal", "outside_measured_scope"}}
     total = len(cells)
-    recorded = [c for c in cells if linked.get(gate_support.cell_ident(c))]
-    rest = [c for c in cells if not linked.get(gate_support.cell_ident(c))]
+    recorded = [c for c in cells if ("matrix", gate_support.cell_ident(c)) in measured]
+    rest = [c for c in cells if ("matrix", gate_support.cell_ident(c)) not in measured]
     no_interval = [c for c in rest if c.get("calibration_reason") == "no_interval_reported"]
     unmeasured = [c for c in rest if c.get("calibration_reason") != "no_interval_reported"]
     gap_coordinates = {
@@ -530,7 +543,8 @@ def render_release_supported(cells: list[dict], axes: dict) -> list[str]:
     return lines
 
 
-def write_release_notes_block(cells: list[dict], counts: dict, axes: dict) -> None:
+def write_release_notes_block(cells: list[dict], counts: dict, axes: dict,
+                              indexed: dict | None = None) -> None:
     """Replace the marked supported block in the *current* release notes.
 
     Fails if the live markers are missing, or if a historical notes file still
@@ -552,10 +566,11 @@ def write_release_notes_block(cells: list[dict], counts: dict, axes: dict) -> No
         f"{counts['matrix_supported']} supported of "
         f"{counts['cartesian'] - counts['n_a']} meaningful "
         f"matrix cells ({counts['n_a']} n/a typed impossibilities are not a coverage gap). "
+        f"{counts.get('listed_failing', 0)} declared cells fail the current support rule. "
         f"{counts['reason_backed_refused']} refused with a reason on file; "
         f"{counts['unreasoned_refused']} refused without a reason.",
         "",
-        calibration_summary(cells),
+        calibration_summary(cells, indexed),
         "",
     ] + render_release_supported(cells, axes)
     block = RN_BEGIN + "\n" + "\n".join(body_lines) + "\n" + RN_END
@@ -690,10 +705,10 @@ def _interval_method_reasons(records: list[dict]) -> list[dict]:
     ]
     reasons = []
     for variant, name in methods:
-        if name in measured:
-            reason = None
-        elif name == "none":
+        if name == "none":
             reason = "no_interval_reported"
+        elif name in measured:
+            reason = None
         else:
             reason = "estimator_grid_not_measured"
         reasons.append({"method": variant, "reason": reason})
@@ -751,52 +766,6 @@ def rust_escape(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
 
-# Unambiguous substrings of calibration record ids → EstimatorId::as_str().
-# Longer tokens first so e.g. cell_aipw wins over aipw. Only map tokens that
-# name one closed-set estimator; do not invent from limitations prose.
-CALIBRATION_ESTIMATOR_TOKENS: list[tuple[str, str]] = [
-    ("matching_homoskedastic", "propensity.matching"),
-    ("frontdoor_stacked", "frontdoor.linear_two_stage"),
-    ("cell_aipw", "cell.aipw"),
-    ("ipw_hajek", "propensity.weighting"),
-    ("glm_adjustment", "glm.adjustment"),
-    ("linear_adjustment", "linear.adjustment.ate"),
-    ("wald_iv", "iv.wald"),
-    ("iv_2sls", "iv.2sls"),
-    ("rd_sharp", "rd.sharp"),
-    ("distance_matching", "distance.matching"),
-    ("causal_forest", "causal.forest"),
-    ("propensity_stratification", "propensity.stratification"),
-    ("propensity_weighting", "propensity.weighting"),
-    ("propensity_matching", "propensity.matching"),
-    ("aipw", "aipw"),
-]
-
-
-def estimators_from_calibration(
-    record_ids: list[str], roles: dict[str, str] | None = None
-) -> list[str]:
-    """Wire-ids implied by unambiguous tokens in calibration record ids.
-
-    Only gated and named-boundary records are support evidence. A
-    `reported_level` record is an unasserted diagnostic that a cell may cite,
-    but it never supports the estimator it measures.
-    """
-    if roles is None:
-        roles = {
-            r["id"]: r["role"] for r in load("parity/coverage_records.toml").get("record") or []
-        }
-    found: set[str] = set()
-    for cid in record_ids:
-        if not isinstance(cid, str) or roles.get(cid) == "reported_level":
-            continue
-        for token, wire in CALIBRATION_ESTIMATOR_TOKENS:
-            if token in cid:
-                found.add(wire)
-                break
-    return sorted(found)
-
-
 def cell_route_estimator(row: dict, routes: dict[str, dict]) -> str | None:
     route = routes.get(external_evidence.coordinate(row))
     if route is None:
@@ -807,35 +776,11 @@ def cell_route_estimator(row: dict, routes: dict[str, dict]) -> str | None:
     return None
 
 
-def cell_estimators(
-    row: dict,
-    routes: dict[str, dict],
-    calibration_roles: dict[str, str] | None = None,
-    records: list[str] | None = None,
-) -> list[str]:
-    """Estimator wire-ids whose evidence ran for this geometric cell.
-
-    Union of the supported_routes compiler-plan estimator, explicitly supported
-    estimator ids on the evidence row, and estimators implied by unambiguous
-    tokens in the ids of the coverage records the unit index links to the cell.
-    Never infer an estimator from limitations prose.
-    """
-    out: list[str] = []
-    seen: set[str] = set()
-
-    def add(wire: str) -> None:
-        if wire and wire not in seen:
-            seen.add(wire)
-            out.append(wire)
-
+def cell_estimators(row: dict, routes: dict[str, dict]) -> list[str]:
+    """Admitted method ids from the source claim and compiler recipe."""
     route = cell_route_estimator(row, routes)
-    if route is not None:
-        add(route)
-    for wire in row.get("estimators") or []:
-        add(wire)
-    for wire in estimators_from_calibration(list(records or []), calibration_roles):
-        add(wire)
-    return out
+    declared = row.get("estimators") or []
+    return list(dict.fromkeys([route, *declared] if route else declared))
 
 
 def _rule_snapshot(rule: dict) -> dict:
@@ -855,6 +800,8 @@ def support_snapshot(
     closed_rules: list[dict],
     cells: list[dict],
     statuses: dict[str, dict] | None = None,
+    *,
+    candidates: dict[tuple[str, str], str] | None = None,
 ) -> dict:
     """Resolved support matrix. Omitted rule axes stay JSON null (`None` in Rust).
 
@@ -863,16 +810,9 @@ def support_snapshot(
     scientific-records ledger. The release build admits only `status == "supported"`; the rest of
     the entry is evidence-bearing and does not depend on the ledger."""
     routes = external_evidence.routes()
-    # The registry is immutable during this generation pass. Parse it once,
-    # rather than once per geometric cell.
-    calibration_roles = {
-        row["id"]: row["role"] for row in load("parity/coverage_records.toml").get("record") or []
-    }
-    import unit_index
-
-    linked = unit_index.matrix_records()
     supported = []
     for row in cells:
+        ident = gate_support.cell_ident(row)
         supported.append(
             {
                 "query": row["query"],
@@ -881,12 +821,12 @@ def support_snapshot(
                 "inference": row["inference"],
                 "validation": row["validation"],
                 "route_estimator": cell_route_estimator(row, routes),
-                "estimators": cell_estimators(
-                    row, routes, calibration_roles, linked.get(gate_support.cell_ident(row))
-                ),
+                "estimators": cell_estimators(row, routes),
                 **(statuses or {}).get(
-                    gate_support.cell_ident(row), {"status": "supported", "missing_evidence": []}
+                    ident, {"status": "supported", "missing_evidence": []}
                 ),
+                **({"candidate": candidates.get(("matrix", ident)) == "supported"}
+                   if candidates is not None else {}),
             }
         )
     return {
@@ -896,7 +836,9 @@ def support_snapshot(
     }
 
 
-def unit_status_snapshot(result: dict) -> dict:
+def unit_status_snapshot(result: dict, indexed: dict[tuple[str, str], dict],
+                         constructions: list[dict] | None = None,
+                         direct: list[dict] | None = None) -> dict:
     """Derived status of the graphless rows and the capabilities outside the matrix.
 
     Every field except `status` and `missing_evidence` only names the unit; the status fields
@@ -916,11 +858,58 @@ def unit_status_snapshot(result: dict) -> dict:
 
     # Read by `StudyResult::calibration_state`; a unit absent here is `not_measured`.
     calibration = {
-        unit: state
-        for unit, state in sorted(unit_index.calibration_states().items())
-        if state != unit_index.NOT_MEASURED
+        f"{kind}:{ident}": state
+        for (kind, ident), unit in sorted(indexed.items())
+        if (state := unit["state"]["calibration"]) != unit_index.NOT_MEASURED
     }
-    return {"graphless": graphless, "capabilities": capabilities, "calibration": calibration}
+    if direct is None:
+        direct = [
+            {
+                "id": ident,
+                "status": status,
+                "missing_evidence": [] if status == "supported" else unit["scientific_owed"] or [ident],
+            }
+            for (kind, ident), unit in sorted(indexed.items()) if kind == "direct"
+            for status in [unit["state"]["support"]]
+        ]
+    return {
+        "graphless": graphless,
+        "capabilities": capabilities,
+        "constructions": (unit_index.construction_support_states(result, indexed)
+                          if constructions is None else constructions),
+        "direct": direct,
+        "calibration": calibration,
+    }
+
+
+def write_attribution_snapshots(directory: Path) -> None:
+    """Build trace-only routing inputs from structural claims and declared recipes."""
+    import evidence_residue
+    import unit_index
+
+    directory.mkdir(parents=True, exist_ok=True)
+    result = unit_index.candidate_result()
+    candidates = unit_index.structural_states(result)
+    statuses = {unit.ident: gate_support.derived_status(unit) for unit in result["matrix"]}
+    sources = evidence_residue.claim_sources()
+    constructions = [
+        {"id": ident, **statuses[ident.partition("#")[0]]}
+        for _, ident in sorted(unit_index.construction_units(sources))
+    ]
+    direct = [{"id": ident, "status": "supported", "missing_evidence": []}
+              for kind, ident in sorted(sources) if kind == "direct"]
+    matrix = support_snapshot(
+        load("parity/support_n_a.toml").get("n_a") or [],
+        load("parity/support_refusal_reasons.toml").get("closed") or [],
+        load("parity/support_cells.toml").get("cell") or [],
+        statuses, candidates=candidates,
+    )
+    unit_status = unit_status_snapshot(result, {}, constructions=constructions, direct=direct)
+    for name, snapshot in (("support_matrix.json", matrix), ("unit_support_status.json", unit_status)):
+        path = directory / name
+        payload = json.dumps(snapshot, indent=2, ensure_ascii=False) + "\n"
+        if not path.is_file() or path.read_text(encoding="utf-8") != payload:
+            path.write_text(payload, encoding="utf-8")
 
 
 def _freeze_cli(version: str) -> int:

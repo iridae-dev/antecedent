@@ -1030,6 +1030,10 @@ for rec in records:
                 "route_claim",
                 f"{rid}: {name}: claim {route_claim!r} is not an allowed inference claim",
             )
+        if "no_interval_reason" in route:
+            reason = route["no_interval_reason"]
+            if not isinstance(reason, str) or not reason.strip() or (route_claim or claim) != "interval":
+                fail("route_claim", f"{rid}: {name}: no_interval_reason requires an interval route and a reason")
         route_status = route.get("status")
         supported = route_status == "supported"
         if route_status == "closed":

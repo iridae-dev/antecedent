@@ -244,9 +244,9 @@ def render_inventory() -> str:
     lines.append(f"**{gate_support.headline(units)}.**")
     lines.append("")
     lines.append(
-        f"The {supported_total} matrix cells below are the matrix part of that count; "
-        "graphless rows (`parity/support_graphless.toml`) and capabilities outside the matrix "
-        "(`parity/capability_records.toml`) make up the rest. Entry-point routes are not counted."
+        f"The table covers the {supported_total} supported matrix cells. "
+        "The headline also counts graphless rows, capabilities outside the matrix, "
+        "constructions, and direct producers."
     )
     lines.extend(detail)
     return "\n".join(lines)

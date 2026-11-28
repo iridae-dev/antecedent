@@ -1402,7 +1402,7 @@ refusals = [
 routes = [
   { name = "antecedent_estimate.conditional_odds_ratio", stage = "evaluate", status = "supported", claim = "point_only", covers = ["parse_matched_sampling"] },
   { name = "antecedent_estimate.parse_matched_estimand", stage = "evaluate", status = "closed", permanent_in_release = true, reason_code = "effect_not_identified", refusal_test = "crates/antecedent-estimate/tests/matched_case_control.rs", refusal_assertion = "risk_scale_estimands_are_refused_without_prevalence" },
-  { name = "antecedent_estimate.refuse_matched_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { name = "antecedent_estimate.refuse_matched_interval", stage = "uncertainty", status = "supported", claim = "interval", no_interval_reason = "This route handles interval refusals." },
   { name = "antecedent.matched.matched_case_control_odds_ratio", stage = "evaluate", status = "supported", claim = "point_only" },
   { name = "antecedent.matched.replay_matched_case_control", stage = "consume", status = "supported", claim = "point_only" },
   { name = "antecedent.matched.risk_scale_estimand", stage = "evaluate", status = "closed", permanent_in_release = true, reason_code = "effect_not_identified", refusal_test = "python/tests/test_matched_case_control.py", refusal_assertion = "test_risk_scale_estimands_are_refused_without_prevalence" },
@@ -1768,7 +1768,7 @@ routes = [
   { name = "antecedent_estimate.raw_contrast", stage = "evaluate", status = "supported", claim = "point_only" },
   { name = "antecedent_estimate.compare_raw_adjusted", stage = "evaluate", status = "supported", claim = "point_only" },
   { name = "antecedent_estimate.transform_mean_pair", stage = "evaluate", status = "supported", claim = "point_only" },
-  { name = "antecedent_estimate.refuse_transform_interval", stage = "uncertainty", status = "supported", claim = "interval" },
+  { name = "antecedent_estimate.refuse_transform_interval", stage = "uncertainty", status = "supported", claim = "interval", no_interval_reason = "This route handles interval refusals." },
   { name = "antecedent_estimate.refuse_column_attribution", stage = "evaluate", status = "closed", permanent_in_release = true, reason_code = "effect_not_identified", refusal_test = "crates/antecedent-estimate/tests/descriptive_comparison.rs", refusal_assertion = "a_transformed_interval_is_the_hand_delta_method_wald_interval_and_attribution_is_closed" },
   { name = "antecedent.descriptive.raw_vs_adjusted", stage = "evaluate", status = "supported", claim = "point_only" },
   { name = "antecedent.descriptive.transform_mean_pair", stage = "evaluate", status = "supported", claim = "point_only" },
@@ -13231,7 +13231,7 @@ refusals = [
 ]
 routes = [
   { name = "antecedent_estimate.measurement.correct_categorical", stage = "evaluate", status = "supported", claim = "point_only" },
-  { name = "antecedent_estimate.measurement.interval_not_supported.probabilistic_categorical", stage = "uncertainty", status = "supported", claim = "interval" },
+  { name = "antecedent_estimate.measurement.interval_not_supported.probabilistic_categorical", stage = "uncertainty", status = "supported", claim = "interval", no_interval_reason = "The correction publishes a point and an uncalibrated standard error." },
   { name = "antecedent_estimate.measurement.probabilistic_categorical.differential_by_population", stage = "evaluate", status = "closed", reason_code = "differential_error_not_pooled", permanent_in_release = true, refusal_test = "crates/antecedent-estimate/tests/measurement_models.rs", refusal_assertion = "route_and_structure_mismatches_are_never_pooled" },
   { name = "antecedent_estimate.measurement.probabilistic_categorical.differential_by_time", stage = "evaluate", status = "closed", reason_code = "differential_error_not_pooled", permanent_in_release = true, refusal_test = "crates/antecedent-estimate/tests/measurement_models.rs", refusal_assertion = "route_and_structure_mismatches_are_never_pooled" },
   { name = "antecedent_estimate.measurement.probabilistic_categorical.other_population", stage = "evaluate", status = "closed", reason_code = "route_not_supported", permanent_in_release = true, refusal_test = "crates/antecedent-contract/src/measurement.rs", refusal_assertion = "operations_outside_the_route_are_refused_with_what_would_support_them" },
@@ -13692,6 +13692,7 @@ evidence_family = "A verified analysis result retaining a portable DR-learner or
 provider = "antecedent_io_core::cohort_decision::CohortDecisionSource::build"
 estimand = "The weighted mean of the conditional treatment contrast over the declared cohort, as a mean_difference coordinate conditioned on the cohort snapshot digest."
 inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
 inference_notes = "The value is exact given the retained model and cohort. No utility standard error or interval is inherited. The model-based variance of a linear compact model is a separate record (cohort_decision.interval)."
 owners = ["antecedent-learn", "antecedent-estimate", "antecedent-io-core", "antecedent-design", "antecedent-io", "antecedent", "python/antecedent/cohort_decision"]
 identity_inputs = ["retained model payload (canonical CBOR of the fitted effect, or the compact export identity)", "feature names, population, contrast regime and outcome", "parent claim identity, parent artifact digest, preserved diagnostics and assumptions", "cohort snapshot name, population, row identities, feature names and columns as IEEE bits, weights as IEEE bits", "declared outcome units", "support receipt and the declared shift when present", "issued mean and diagnostic as IEEE bits"]
@@ -13758,7 +13759,6 @@ routes = [
   { name = "antecedent.cohort_decision.consume_cohort_decision_source", stage = "consume", status = "supported", claim = "point_only" },
   { name = "antecedent.cohort_decision.evaluate_cohort_decision", stage = "evaluate", status = "supported", claim = "point_only", covers = ["cohort_decision_evaluate", "cohort_decision_input", "cohort_mean_source", "cohort_trust_evidence"] },
   { name = "antecedent.cohort_decision.cohort_forward_claim", stage = "evaluate", status = "supported", claim = "point_only", covers = ["cohort_decision_forward_claim"] },
-  { name = "antecedent.python.cohort_decision.CohortDecisionSource.interval", stage = "uncertainty", status = "supported", claim = "interval", covers = ["measured_cohort_interval", "cohort_decision_interval", "declared_export_refusal"] },
 ]
 fixtures = [
   { id = "cohort_decision.mean_contrast.compiled_fit.positive", role = "positive", intent = "Borrowed and owned Rust training inputs lower to the program digest independently retained in the cross-language fixture.", evidence_test = "crates/antecedent/tests/composition_cohort_decision.rs", evidence_assertion = "native_cohort_fit_program_digest_matches_the_shared_python_fixture" },
@@ -13874,6 +13874,7 @@ refusals = [
   { detail = "cohort_decision.joint_law_required", remedy = "Supply aligned joint draws as DecisionDraws from a declared shared simulation, or a declared dependence." },
 ]
 routes = [
+  { name = "antecedent.python.cohort_decision.CohortDecisionSource.interval", stage = "uncertainty", status = "supported", claim = "interval", covers = ["measured_cohort_interval", "cohort_decision_interval", "declared_export_refusal"] },
   { name = "antecedent.cohort_decision.interval", stage = "uncertainty", status = "supported", claim = "interval" },
   { name = "antecedent.analysis.compiled_cohort_interval.CompiledCohortInterval.execute", stage = "uncertainty", status = "supported", claim = "interval" },
   { name = "antecedent.python.cohort_decision.CohortDecisionSource.compiled_interval", stage = "uncertainty", status = "supported", claim = "interval" },
@@ -15512,6 +15513,7 @@ evidence_family = "Aligned draws of a posterior or a predictive law with their a
 provider = "antecedent_contract::bridge::draws (support, coefficient laws, derived claim); antecedent_io_core::bridge_distribution (sampling and the aligned bridged table); antecedent_io_core::bridge_artifact (artifact version 2); antecedent_io::bridge_distribution_interval (interval gate); antecedent::analysis::scientific_bridge (facade)."
 estimand = "The aligned draws of the target quantity under the declared bridge assumptions."
 inference_claim = "none"
+calibration_reason = "estimator_grid_not_measured"
 owners = [
   "antecedent-contract",
   "antecedent-io-core",
@@ -21587,7 +21589,7 @@ refusals = [
   { detail = "graph_selection_imputation.result" },
   { detail = "graph_selection_imputation.interval_not_measured" },
 ]
-routes = [{ name = "antecedent.missing.multiple_imputation_with_graph_selection", stage = "evaluate", status = "supported", claim = "point_only" }, { name = "antecedent.missing.declared_policy", stage = "evaluate", status = "supported", claim = "point_only", covers = ["coerce_missing", "MissingPolicyName"] }, { name = "antecedent.missing.GraphSelectionImputationResult.interval", stage = "uncertainty", status = "closed", reason_code = "not_supported", permanent_in_release = true, refusal_test = "python/tests/test_missing_imputation.py", refusal_assertion = "test_graph_selection_is_rerun_on_every_completed_table" }]
+routes = [{ name = "antecedent.missing.multiple_imputation_with_graph_selection", stage = "evaluate", status = "supported", claim = "point_only" }, { name = "antecedent.missing.declared_policy", stage = "evaluate", status = "supported", claim = "point_only", covers = ["coerce_missing", "MissingPolicyName"] }, { name = "antecedent.missing.GraphSelectionImputationResult.interval", stage = "uncertainty", status = "closed", reason_code = "route_not_supported", permanent_in_release = true, refusal_test = "python/tests/test_missing_imputation.py", refusal_assertion = "test_graph_selection_is_rerun_on_every_completed_table" }]
 fixtures = [{ id = "estimate.randomized_missing_outcomes.graph_selection.positive", role = "positive", intent = "Each completed table reruns graph selection; the pooled point remains available while posterior intervals and draws are not supported.", evidence_test = "python/tests/test_missing_imputation.py", evidence_assertion = "test_graph_selection_is_rerun_on_every_completed_table", shared_evidence = true }, { id = "estimate.randomized_missing_outcomes.graph_selection.negative", role = "negative", intent = "An unknown outcome is refused with the graph-selection variables detail.", evidence_test = "python/tests/test_missing_imputation.py", evidence_assertion = "test_graph_selection_is_rerun_on_every_completed_table", shared_evidence = true },
   { id = "estimate.randomized_missing_outcomes.variable_domains.negative", role = "negative", intent = "Incomplete constant 0/1 variables require a domain; unknown, duplicate and incompatible binary declarations are refused, while declared binary support and continuous models remain distinct.", evidence_test = "crates/antecedent-estimate/tests/multiple_imputation.rs", evidence_assertion = "constant_zero_one_requires_domain_and_binary_boundary_preserves_support" },
   { id = "estimate.randomized_missing_outcomes.domain_wrong_policy.negative", role = "negative", intent = "Imputation domain declarations on a complete-case policy refuse rather than disappearing.", evidence_test = "crates/antecedent/tests/missing_data_routes.rs", evidence_assertion = "imputation_domains_refuse_non_imputation_policies" },
@@ -23945,6 +23947,7 @@ evidence_family = "A recorded or soft or repeatedly coded exposure, an outcome, 
 provider = "antecedent_estimate::measurement::measured_exposure (declaration, imputation, Rubin pooling) composed by antecedent::measured_exposure with the ordinary study on every completed table; python/antecedent/exposure_measurement.py binds it; numerical cores antecedent_stats::measurement_error."
 estimand = "The query's scalar effect of the true exposure."
 inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
 owners = ["antecedent-estimate", "antecedent", "python/antecedent"]
 identity_inputs = ["declaration (kind, variable, error structure, covariates)", "the data columns the declaration reads, the outcome and the covariates", "imputation count and seed"]
 wire_changes = ["None: the draws are exported as the existing posterior artifact, with the declaration and data identities in its backend id."]
@@ -26362,6 +26365,7 @@ evidence_family = "A value model with declared ranges and relations, and a choic
 provider = "antecedent_design::preference_choice_model::estimate_choice_model"
 estimand = "theta_k = beta_k / beta_0 for each learnable parameter with its delta-method standard error and normal interval, the choice consistency lambda with its standard error, the coefficient covariance, the log-likelihood and null log-likelihood, the parameters not learnable, and a measure of parameter points over the declared set with the share of draws dropped outside it."
 inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
 inference_notes = "Each parameter interval is theta_hat +- z se at the requested level and carries a calibration status resolved from the shipped coverage table under the construction key of preference_choice_model::calibration_basis (covariance kind, learnable parameters, records in the fit, level): measured only when a current, attesting record measured that construction, not_measured otherwise; a caller cannot supply or declare it, and the interval never refuses. The measure is a normal approximation to the sampling distribution truncated to the declared set; a share computed under it is a point diagnostic, not a posterior probability. The estimate is model-conditional: it assumes logit choice in the declared value with the recorded expectations. Shape-parameter intervals are profile likelihood-ratio intervals resolved under their own calibration key and not measured until a coverage record exists."
 prerequisite_records = ["preference_decision.exact", "preference_learning.compatible_set"]
 prerequisite_reason = "Uses the value model and its linear form from the exact decision and the recorded-choice features shared with the compatible-set learner; no interval, posterior or calibration is inherited from either."
@@ -26802,6 +26806,7 @@ evidence_family = "Saturated observed trajectory cells, a jointly declared depar
 estimand = "Assumption range and paired simultaneous sampling band of the schedule mean contrast; optional threshold decision on both."
 provider = "Observed whole-subject trajectories with unique IDs, and finite positively supported on-schedule observed outcomes."
 inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
 inference_notes = "Sampling coverage is nominal and calibration uses only current records for the source-fixed design declaration and exact registered method and level. The threshold is compared jointly after projecting the band onto both endpoints. The assumption range itself has no probability."
 owners = ["antecedent", "antecedent-stats", "python/antecedent"]
 identity_inputs = ["model version, subject sampling unit and indexed bootstrap design, result seed", "named population, outcome, units, support, threshold, treatment and MNAR ranges, nominal level and replicate count", "ordered complete source trajectories and observed-outcome indicators"]
@@ -26895,6 +26900,7 @@ evidence_family = "An exact eight-cell oracle and repeated production-route stud
 estimand = "The union of all true optimal schedules under the declared structural and preference worlds after standardization to the target population."
 provider = "Compiler-owned joint source fit, independent target prevalence fit and prespecified finite structural/preference world declaration."
 inference_claim = "interval"
+calibration_reason = "estimator_grid_not_measured"
 inference_notes = "The route reports a confidence set for the final optimum set, with a finite-sample false-publication guarantee under its premises and a separately resolved empirical calibration scope. The example calibration requires verified binary endpoints and its matching prespecified world declaration."
 coverage_records = []
 owners = ["antecedent-design", "antecedent", "python/antecedent"]

@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 import gate_support
 import generate_support_matrix_docs as generator
+import unit_index
 
 
 class FakeLedger(gate_support.Ledger):
@@ -141,6 +142,70 @@ class EvidenceOnlyMode(unittest.TestCase):
         summary = gate_support.summarize(result)
         self.assertEqual(summary["not_supported_owed"], 0)
         self.assertEqual(result["records_current_owed"], (0, 0))
+        self.assertTrue(gate_support.headline(summary).startswith("Structurally eligible candidate units"))
+        self.assertEqual(summary["direct"], len(result["direct"]))
+        self.assertEqual(summary["constructions"], sum(u.supported for u in result["constructions"]))
+
+
+class ExecutableLinkCurrency(unittest.TestCase):
+    def test_a_current_pass_only_grants_support_while_its_execution_link_is_current(self):
+        key = ("graphless", "design:kind:method")
+        pass_id = "test::known_truth"
+        sources = {key: {"calibration_reason": "no_interval_reported"}}
+        candidates = {key: "supported"}
+        empty = {"passes": {}, "records": {}, "unadmitted_records": []}
+        credited = {**empty, "passes": {pass_id: {"returned": [list(key)]}}}
+        with (
+            patch("evidence_residue.claim_sources", return_value=sources),
+            patch("evidence_residue.load_resolutions", return_value=[]),
+            patch("evidence_baseline.load", return_value={"items": []}),
+            patch.object(unit_index, "read", return_value={}),
+            patch.object(unit_index, "cited_passes", return_value={key: {pass_id}}),
+            patch.object(unit_index, "recorded_scientific_passes", return_value={pass_id}),
+        ):
+            expected = [
+                (empty, empty, "owed", False),
+                (credited, credited, "current", True),
+                (credited, empty, "flagged", False),
+            ]
+            for stored, verified, science, supported in expected:
+                with self.subTest(science=science):
+                    data = unit_index.build(
+                        attesting_ids=[], candidates=candidates, links=stored,
+                        verified_links=verified, ledger_current={pass_id},
+                    )
+                    index = unit_index.resolve(data)
+                    unit = gate_support.Unit(*key)
+                    result = {"graphless": [unit], "evidence_only": True}
+                    unit_index.scientific_support(result, index)
+                    self.assertEqual(index[key]["state"]["scientific"], science)
+                    self.assertEqual(unit.supported, supported)
+                    self.assertEqual(index[key]["state"]["calibration_evidence"], "owed")
+                    self.assertFalse(result["evidence_only"])
+
+    def test_historical_resolution_cannot_transfer_current_performance(self):
+        source = ("graphless", "design:kind:source")
+        migrated = ("graphless", "design:kind:successor")
+        claim = {"calibration_reason": "no_interval_reported"}
+        record = {"id": "cov.point", "interval_method": "none"}
+        resolution = {"kind": "same", "units": [":".join(migrated)], "evidence": "record:cov.point"}
+        links = {"passes": {}, "records": {"cov.point": {"returned": [list(source)]}},
+                 "unadmitted_records": []}
+        with (
+            patch("evidence_residue.claim_sources", return_value={source: claim, migrated: claim}),
+            patch("evidence_residue.load_resolutions", return_value=[resolution]),
+            patch("evidence_residue.resolution_problems", return_value=[]),
+            patch("evidence_baseline.load", return_value={"items": []}),
+            patch.object(unit_index, "read", return_value={"record": [record]}),
+        ):
+            data = unit_index.build(support=False, attesting_ids=["cov.point"], links=links,
+                                    verified_links=links)
+        index = unit_index.resolve(data)
+        self.assertEqual(index[source]["calibration_current"], ["cov.point"])
+        self.assertEqual(index[source]["state"]["calibration_evidence"], "current")
+        self.assertEqual(index[migrated]["calibration"], ["cov.point"])
+        self.assertEqual(index[migrated]["calibration_current"], [])
+        self.assertEqual(index[migrated]["state"]["calibration_evidence"], "flagged")
 
 
 

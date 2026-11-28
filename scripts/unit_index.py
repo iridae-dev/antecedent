@@ -29,55 +29,81 @@ import re
 import subprocess
 import sys
 import tomllib
+from functools import cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 OUT = ROOT / "parity" / "unit_index.json"
 FINISH = ROOT / "crates/antecedent/src/analysis/builder/finish.rs"
-CONSTRUCTION_ROW = re.compile(r'\(\s*"([a-z_]+)",\s*"([^"]+::[^"]+)",\s*\)', re.S)
-MATRIX = ROOT / "crates/antecedent/data/support_matrix.json"
-STATUS = ROOT / "crates/antecedent-io-core/data/unit_support_status.json"
+CONSTRUCTION_ROW = re.compile(
+    r'\(\s*"([a-z_]+)",\s*"([^"]+::[^"]+)",\s*"([^"]+)",\s*"([^"]+)",\s*\)', re.S,
+)
+CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 NOT_MEASURED = "not_measured"
 
 
-def construction_checks() -> dict[str, str]:
-    """Construction key -> the check `path::name` that carries a cell's support to it."""
-    text = FINISH.read_text(encoding="utf-8")
+@cache
+def construction_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ...], str]]:
+    """Construction key -> independent check, matrix axes and required estimator."""
+    text = (root / FINISH.relative_to(ROOT)).read_text(encoding="utf-8")
     block = text[text.index("const CONSTRUCTION_CHECKS"):]
     block = block[: block.index("];")]
-    return dict(CONSTRUCTION_ROW.findall(block))
+    rows = CONSTRUCTION_ROW.findall(block)
+    checks = {key: (test, tuple(scope.split("/")), estimator) for key, test, scope, estimator in rows}
+    if not checks or len(checks) != len(rows) or any(len(axes) != len(CELL_AXES)
+                                                    for _, axes, _ in checks.values()):
+        raise ValueError("invalid construction check scope in finish.rs")
+    return checks
+
+
+def construction_units(sources: dict[tuple[str, str], dict]) -> dict[tuple[str, str], str]:
+    """Enumerate the constructions applicable to a claimed cell, including owed constructions."""
+    result = {}
+    for key, (check, axes, method) in construction_checks().items():
+        for (kind, ident), cell in sources.items():
+            if kind != "matrix" or (method != "*" and method not in cell.get("estimators", [])):
+                continue
+            if all(values == "*" or cell[axis] in values.split("|")
+                   for values, axis in zip(axes, CELL_AXES, strict=True)):
+                result[("construction", f"{ident}#{key}")] = check
+    return result
 
 
 def read(path: str) -> dict:
     return tomllib.loads((ROOT / path).read_text(encoding="utf-8"))
 
 
-def derived_states() -> dict[tuple[str, str], str]:
-    import evidence_baseline as eb
+def structural_states(result: dict) -> dict[tuple[str, str], str]:
+    from gate_support import UNIT_GROUPS
 
-    states: dict[tuple[str, str], str] = {}
-    for row in json.loads(MATRIX.read_text(encoding="utf-8")).get("supported", []):
-        states[("matrix", eb.cell_ident(row))] = str(row.get("status"))
-    status = json.loads(STATUS.read_text(encoding="utf-8"))
-    for row in status.get("graphless", []):
-        states[("graphless", eb.graphless_ident(row))] = str(row.get("status"))
-    for row in status.get("capabilities", []):
-        states[("capability", str(row["id"]))] = str(row.get("status"))
-    return states
+    return {
+        (unit.kind, unit.ident): "supported" if unit.supported else "not_supported"
+        for group in UNIT_GROUPS for unit in result.get(group, [])
+    }
 
 
-def calibration_state(records: list[str], by_id: dict[str, dict], reason: str | None) -> str:
-    if not records:
-        return reason or NOT_MEASURED
-    present = [by_id[r] for r in records if r in by_id]
-    if not present:
-        return NOT_MEASURED
-    if any(rec.get("boundary") for rec in present):
-        return "measured_below_nominal"
-    return "calibrated"
+@cache
+def candidate_result() -> dict:
+    """The structurally admissible claims, before any evidence currency checks."""
+    import gate_support as gs
+
+    return gs.evaluate(evidence_only=True)
 
 
+@cache
+def candidate_states() -> dict[tuple[str, str], str]:
+    return structural_states(candidate_result())
+
+
+def calibration_state(records: list[str], by_id: dict[str, dict], current: set[str]) -> str:
+    import calibration_status as cs
+
+    state = cs.interval_state(records, by_id, current)
+    return NOT_MEASURED if state == cs.MEASUREMENT_OWED else state
+
+
+@cache
 def selector(test: str, name: str) -> str | None:
     """The recorded-pass selector of a cited check, as the support gate resolves it."""
     from evidence_fingerprint import locate
@@ -88,6 +114,7 @@ def selector(test: str, name: str) -> str | None:
         return None
 
 
+@cache
 def cited_passes() -> dict[tuple[str, str], set[str]]:
     """Unit -> the selectors of the checks its claim source cites."""
     import gate_support as gs
@@ -112,64 +139,163 @@ def cited_passes() -> dict[tuple[str, str], set[str]]:
     return out
 
 
-def calibration_states() -> dict[str, str]:
+def calibration_states(attesting_ids: list[str] | None = None) -> dict[str, str]:
     """`<kind>:<id>` -> calibration state of every unit; it reads no support status, so the
     embedded status snapshot can carry it."""
-    return {f"{u['kind']}:{u['id']}": u["state"]["calibration"] for u in build(support=False)["units"]}
+    return {f"{u['kind']}:{u['id']}": u["state"]["calibration"]
+            for u in build(support=False, attesting_ids=attesting_ids)["units"]}
 
 
-def build(support: bool = True) -> dict:
+@cache
+def recorded_scientific_passes() -> set[str]:
+    """Selectors with an actual passing record."""
+    import scientific_records as sr
+
+    return {name for name, record in sr.load_records(ROOT).items() if record.get("passed") is True}
+
+
+def current_scientific_passes(linked: set[str]) -> set[str]:
+    """Check currency for the selectors that could support a unit in this projection."""
+    import scientific_records as sr
+
+    if not linked:
+        return set()
+    rows = [
+        row for row in sr.all_scientific_rows(ROOT)
+        if selector(row["evidence_test"], row["evidence_assertion"]) in linked
+    ]
+    _, current = sr.classify(ROOT, rows)
+    return {row["selector"] for row in current}
+
+
+def scientific_state(required: set[str], recorded: set[str], current: set[str]) -> tuple[str, set[str]]:
+    missing = required - current
+    if current and not missing:
+        return "current", missing
+    return ("flagged" if recorded else "owed"), missing
+
+
+def refused_interval_units(links: dict, units: dict) -> dict[tuple[str, str], str]:
+    """Development can publish a diagnostic outside the admitted matrix."""
+    from generate_support_matrix_docs import matches
+
+    rules = read("parity/support_refusal_reasons.toml").get("closed", [])
+    refused = {}
+    for label, methods in links.get("intervals", {}).items():
+        kind, _, ident = label.partition("\t")
+        if kind != "matrix" or (kind, ident) in units or not set(methods) - {"none"}:
+            continue
+        axes = ident.split("/")
+        if len(axes) != len(CELL_AXES):
+            continue
+        cell = dict(zip(CELL_AXES, axes, strict=True))
+        refused[(kind, ident)] = next(
+            (rule["reason"] for rule in rules if matches(rule, cell)),
+            "The compiled coordinate has no admitted support-matrix claim.",
+        )
+    return refused
+
+
+def publishes_product(kind: str, row: dict | None) -> bool:
+    """Whether this unit declares a computed output whose performance can be scored."""
+    if kind == "construction":
+        return True
+    if row is None:
+        return False
+    if kind in ("matrix", "graphless", "direct"):
+        return True
+    return row.get("status") == "supported" and row.get("support_unit") is not False
+
+
+def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> list[str]:
+    """The existing measurement jobs that explicitly name this published claim."""
+    kind, ident = key
+    groups = set()
+    for claim, labels in claims.items():
+        parts = claim.split(" / ")
+        if (kind == "capability" and parts[0] == ident
+            or kind == "graphless" and parts == ident.split(":")[:len(parts)]):
+            groups.update(labels)
+    return sorted(groups)
+
+
+def build(support: bool = True, attesting_ids: list[str] | None = None,
+          candidates: dict[tuple[str, str], str] | None = None, *,
+          links: dict | None = None, verified_links: dict | None = None,
+          ledger_current: set[str] | None = None) -> dict:
+    import calibration_status as cs
+    import evidence_baseline as eb
     import evidence_links as el
     import evidence_residue as er
-
     sources = er.claim_sources()
     aliases = {key for key, row in sources.items() if er.is_alias(key, row)}
+    constructions = construction_units(sources)
     units: dict[tuple[str, str], dict] = {
-        key: {"scientific": set(), "calibration": set()} for key in sources if key not in aliases
+        key: {"scientific": set(), "calibration": set()}
+        for key in sources.keys() | constructions.keys() if key not in aliases
     }
-    for key, selectors in cited_passes().items():
-        if key in units:
-            units[key]["scientific"].update(selectors)
-    constructions = construction_checks()
-    links = el.load() if (ROOT / "parity/evidence_links.json").is_file() else {"passes": {}, "records": {}}
+    required = dict(cited_passes()) if support else {}
+    if support:
+        for key, row in sources.items():
+            if key[0] == "direct":
+                test, name = row.get("evidence_test"), row.get("evidence_assertion")
+                found = selector(test, name) if test and name else None
+                required[key] = {found or key[1]}
+        for key, check in constructions.items():
+            test, _, name = check.rpartition("::")
+            required[key] = {selector(test, name) or check}
+    if links is None:
+        links = el.load() if (ROOT / "parity/evidence_links.json").is_file() else {"passes": {}, "records": {}}
+    if verified_links is None:
+        verified_links, _ = el.verified_projection(links)
+    current_pass_links, current_record_links = el.current_link_ids(links, verified_links)
+    recorded_passes = recorded_scientific_passes() if support else set()
+    current_passes = set()
+    if support:
+        current_passes = (current_scientific_passes(current_pass_links) if ledger_current is None
+                          else current_pass_links & ledger_current)
+    refused = refused_interval_units(links, units)
+    traced_science: dict[tuple[str, str], set[str]] = {}
+    traced_measurements: dict[tuple[str, str], set[str]] = {}
     for table, half in (("passes", "scientific"), ("records", "calibration")):
+        if half == "scientific" and not support:
+            continue
         for ident, entry in links[table].items():
+            if half == "scientific" and ident not in recorded_passes:
+                continue
             for kind, unit in er.reached_units(entry):
                 key = (kind, unit)
-                if not er.credits(entry, key):
-                    continue
-                if kind == "construction":
-                    cell, _, construction = unit.partition("#")
-                    if construction not in constructions or ("matrix", cell) not in sources:
-                        continue
-                    units.setdefault(key, {"scientific": set(), "calibration": set()})
-                if key in units:
+                if key in units and er.credits(entry, key):
                     units[key][half].add(ident)
+                    if half == "scientific" and ident in current_pass_links:
+                        traced_science.setdefault(key, set()).add(ident)
+                    elif half == "calibration" and ident in current_record_links:
+                        traced_measurements.setdefault(key, set()).add(ident)
     coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
-    # A record whose test ran a unit still awaiting support measured it when its estimator
-    # coordinate names that unit.
-    for ident, entry in links["records"].items():
-        estimator = str(coverage.get(ident, {}).get("estimator", ""))
-        for kind, unit in (tuple(u) for u in entry.get("refused", [])):
-            if kind == "capability" and unit == estimator and (kind, unit) in units:
-                units[(kind, unit)]["calibration"].add(ident)
-    for key in [k for k in units if k[0] == "construction"]:
-        test, _, name = constructions[key[1].partition("#")[2]].rpartition("::")
-        found = selector(test, name)
-        if found:
-            units[key]["scientific"].add(found)
+    measurement_claims = read("parity/calibration_obligations.toml").get("claims", {})
+    baseline = {(item["kind"], item["id"]): item for item in eb.load()["items"]}
     for res in er.load_resolutions():
         # A narrowing names the unit whose claim no longer holds the evidence; a retirement none.
         if res.get("kind") not in ("same", "split", "merged"):
+            continue
+        if er.resolution_problems([res], baseline, sources):
             continue
         targets = [er.unit_key(str(u)) for u in res.get("units") or []]
         for evidence in er.evidence_of(res):
             half, _, ident = evidence.partition(":")
             for key in targets:
-                if key in units and half in ("record", "pass"):
-                    units[key]["calibration" if half == "record" else "scientific"].add(ident)
+                if key not in units:
+                    continue
+                if half == "record" and ident in coverage:
+                    units[key]["calibration"].add(ident)
+                elif half == "pass" and ident in recorded_passes:
+                    units[key]["scientific"].add(ident)
 
-    states = derived_states() if support else {}
+    if attesting_ids is None:
+        to_check = [coverage[name] for name in sorted(current_record_links & coverage.keys())]
+        attesting_ids = cs.current_ids(ROOT, records=to_check) if to_check else []
+    attesting = set(attesting_ids)
+    states = (candidate_states() if candidates is None else candidates) if support else {}
     passes = sorted({p for u in units.values() for p in u["scientific"]})
     records = sorted({r for u in units.values() for r in u["calibration"]})
     pass_at = {p: i for i, p in enumerate(passes)}
@@ -181,23 +307,72 @@ def build(support: bool = True) -> dict:
         row = sources.get(key) if kind != "construction" else None
         reason = row.get("calibration_reason") if row else None
         calibration = sorted(r for r in unit["calibration"] if r in coverage)
+        if kind == "construction" and not calibration:
+            reason = "estimator_grid_not_measured"
+        valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & coverage.keys())
+        current = traced_science.get(key, set()) & current_passes
+        evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current)
+        parent = ("matrix", ident.partition("#")[0]) if kind == "construction" else key
+        candidate = states.get(parent, "supported" if kind == "direct" else "not_supported")
+        support_status = candidate if support and evidence == "current" else "not_supported"
+        if kind == "construction" and support_status == "supported":
+            parent_recorded = units[parent]["scientific"]
+            parent_current = traced_science.get(parent, set()) & current_passes
+            parent_evidence, _ = scientific_state(required.get(parent, set()), parent_recorded, parent_current)
+            if parent_evidence != "current":
+                support_status = "not_supported"
+        emits_product = publishes_product(kind, row)
+        measurement_state = "not_applicable"
+        if valid_measurements and len(valid_measurements) == len(calibration):
+            measurement_state = "current"
+        elif calibration:
+            measurement_state = "flagged"
+        elif emits_product:
+            measurement_state = "owed"
+        interval_records = [r for r in calibration if coverage[r].get("interval_method") not in (None, "", "none")]
         out.append({
             "kind": kind,
             "id": ident,
             "claim": er.unit_digest(sources, key),
+            "publishes_product": emits_product,
+            "measurement_groups": measurement_groups(key, measurement_claims),
             "scientific": [pass_at[p] for p in sorted(unit["scientific"])],
+            "scientific_current": [pass_at[p] for p in sorted(current)],
+            "scientific_owed": sorted(owed),
             "calibration": [record_at[r] for r in calibration],
+            "calibration_current": [record_at[r] for r in valid_measurements],
+            "calibration_reason": reason,
             "state": {
-                "support": states.get(key, "derived_by_construction" if kind == "construction" else "not_supported"),
-                "calibration": calibration_state(calibration, coverage, reason),
+                "support": support_status,
+                "scientific": evidence,
+                "calibration": calibration_state(interval_records, coverage, set(valid_measurements)),
+                "calibration_evidence": measurement_state,
             },
         })
+    for (kind, ident), detail in refused.items():
+        out.append({
+            "kind": kind,
+            "id": ident,
+            "claim": None,
+            "publishes_product": False,
+            "scientific": [],
+            "scientific_current": [],
+            "scientific_owed": [],
+            "calibration": [],
+            "calibration_current": [],
+            "calibration_reason": "support_not_admitted",
+            "support_reason": detail,
+            "state": {"support": "not_supported", "scientific": "owed",
+                      "calibration": NOT_MEASURED, "calibration_evidence": "not_applicable"},
+        })
+    out.sort(key=lambda row: (row["kind"], row["id"]))
     held = set(records)
+    observed_unadmitted = set(verified_links.get("unadmitted_records", [])) & set(links.get("unadmitted_records", []))
     unadmitted = {
         ident: sorted(f"{k}:{u}" for k, u in (tuple(x) for x in entry.get("refused", [])))
         for ident, entry in sorted(links["records"].items())
-        if ident in coverage and ident not in held and not entry.get("declared")
-        and not {tuple(u) for u in entry.get("executed", [])} - {tuple(u) for u in entry.get("refused", [])}
+        if ident in coverage and ident not in held and ident in observed_unadmitted
+        and entry == verified_links["records"].get(ident)
     }
     return {
         "about": "ADR 0031 unit index; generated by scripts/unit_index.py; never edited",
@@ -206,6 +381,48 @@ def build(support: bool = True) -> dict:
         "unadmitted": unadmitted,
         "units": out,
     }
+
+
+def require_scientific(unit, indexed: dict | None) -> None:
+    """Record the evidence a supported publisher still needs in the publication snapshot."""
+    if not indexed or indexed["state"]["support"] != "supported":
+        missing = indexed["scientific_owed"] if indexed else []
+        for selector in missing or [unit.ident]:
+            if selector not in unit.owed:
+                unit.owed.append(selector)
+                unit.problems.append(f"flagged: {selector}: current scientific execution link owed")
+
+
+def scientific_support(result: dict, index: dict[tuple[str, str], dict]) -> None:
+    """Require credited current passes for every unit in a publication snapshot."""
+    from gate_support import UNIT_GROUPS
+
+    for group in UNIT_GROUPS:
+        for unit in result.get(group, []):
+            if unit.supported:
+                require_scientific(unit, index.get((unit.kind, unit.ident)))
+    result["evidence_only"] = False
+
+
+def construction_support_states(result: dict, index: dict[tuple[str, str], dict] | None = None) -> list[dict]:
+    """The embedded construction gate uses the current pass and the parent cell's status."""
+    import gate_support as gs
+
+    if index is None:
+        index = resolve(build(attesting_ids=[]))
+    parents = {unit.ident: unit for unit in result["matrix"]}
+    out = []
+    for (kind, ident), indexed in sorted(index.items()):
+        if kind != "construction":
+            continue
+        cell, _, key = ident.partition("#")
+        unit = gs.Unit(kind, ident, list(parents[cell].problems))
+        if unit.supported:
+            require_scientific(unit, indexed)
+            if not unit.supported:
+                unit.problems.insert(0, f"construction_evidence:{key}")
+        out.append({"id": ident, **gs.derived_status(unit)})
+    return out
 
 
 def render(data: dict) -> str:
@@ -235,7 +452,9 @@ def resolve(data: dict) -> dict[tuple[str, str], dict]:
         out[(unit["kind"], unit["id"])] = {
             **unit,
             "scientific": [data["passes"][i] for i in unit["scientific"]],
+            "scientific_current": [data["passes"][i] for i in unit.get("scientific_current", [])],
             "calibration": [data["records"][i] for i in unit["calibration"]],
+            "calibration_current": [data["records"][i] for i in unit.get("calibration_current", [])],
         }
     return out
 

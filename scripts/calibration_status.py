@@ -967,6 +967,8 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
                 )
     if problem := collector.conservative_point_problem(rec):
         problems.append(f"{label}: {problem}")
+    if problem := collector.performance_record_problem(rec):
+        problems.append(f"{label}: {problem}")
     one_sided = rec.get("one_sided")
     if role == "one_sided":
         if (

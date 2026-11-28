@@ -196,6 +196,17 @@ GAUSSIAN_STUDY_T_CLAIM = {
 }
 
 
+def performance_record_problem(record: dict) -> str | None:
+    """A product without an interval carries a named minimum success-rate criterion."""
+    if record.get("interval_method") != "none":
+        return None
+    criterion = record.get("one_sided")
+    if (record.get("role") != "one_sided" or not isinstance(criterion, dict)
+        or criterion.get("side") != "lower" or not str(criterion.get("target", "")).strip()):
+        return "non-interval performance requires a named minimum success-rate criterion"
+    return None
+
+
 def conservative_point_problem(record: dict) -> str | None:
     """Validate the only currently supported conservative point construction."""
     claim = record.get("conservative_point")
@@ -694,6 +705,8 @@ def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False) -> dic
         raise SystemExit(f"record {rid}: unknown coverage role(s) {unknown}")
     for payload in ordered:
         if problem := conservative_point_problem(payload):
+            raise SystemExit(f"record {rid}: {problem}")
+        if problem := performance_record_problem(payload):
             raise SystemExit(f"record {rid}: {problem}")
     one_sided = first.get("one_sided")
     if ("one_sided" in roles) != (one_sided is not None):

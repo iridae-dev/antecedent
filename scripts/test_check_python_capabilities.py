@@ -265,6 +265,15 @@ class CapabilityGateTests(unittest.TestCase):
         problems, _ = check(self.root, manifest, inventory, universe=universe)
         self.assertTrue(any("supports unknown capability unit" in p for p in problems))
 
+    def test_an_unearned_candidate_is_known_without_requiring_a_python_journey(self):
+        manifest, inventory = self.semantic_setup()
+        candidate = {"id": "query:Absent", "names": ["Absent"], "earned": False}
+        problems, gaps = check(self.root, manifest, inventory, universe=[candidate])
+        self.assertEqual((problems, gaps), ([], []))
+        manifest["capability"][0]["supports"] = [candidate["id"]]
+        problems, gaps = check(self.root, manifest, inventory, universe=[candidate])
+        self.assertEqual((problems, gaps), ([], []))
+
     def test_a_rust_only_reason_row_is_not_a_gap(self):
         manifest, inventory = self.semantic_setup()
         universe = [{"id": "query:Absent", "names": ["Absent"]}]

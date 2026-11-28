@@ -665,6 +665,20 @@ class ConservativePointTest(unittest.TestCase):
 
 
 class OneSidedRoleTest(unittest.TestCase):
+    def test_noninterval_performance_records_a_named_minimum_success_rate(self) -> None:
+        criterion = {"side": "lower", "target": "selected_action_is_optimal"}
+        points = {
+            k: {**_point(k, 0.99, "one_sided", one_sided=criterion), "interval_method": "none"}
+            for k in range(3)
+        }
+        record = collector.merge_grid("rid", points)
+        self.assertEqual(record["interval_method"], "none")
+        self.assertEqual(record["one_sided"], criterion)
+        self.assertFalse(record["boundary"])
+        for invalid in ({"role": "gated", "one_sided": None}, {"one_sided": UPPER}):
+            with self.assertRaisesRegex(SystemExit, "minimum success-rate criterion"):
+                collector.merge_grid("rid", {k: {**row, **invalid} for k, row in points.items()})
+
     def test_a_one_sided_record_keeps_its_side_and_target(self) -> None:
         points = {
             k: _point(k, obs, "one_sided", one_sided=UPPER)
