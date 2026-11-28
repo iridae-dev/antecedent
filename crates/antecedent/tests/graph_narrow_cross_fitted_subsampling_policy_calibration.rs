@@ -15,6 +15,7 @@ use antecedent::analysis::observational_policy::{
     ObservationalPolicyRequest, ObservationalPolicySpecWire, PolicyGraphDeclaration,
     compile_policy_subsampling, consume_policy_subsampling,
 };
+use antecedent::support::UnitId;
 use antecedent_core::ExecutionContext;
 use antecedent_io::calibration::CalibrationBasisWire;
 use common::calibration::{
@@ -25,7 +26,15 @@ use common::calibration::{
 const TEST: &str = "graph_narrow_cross_fitted_subsampling_policy_l95";
 const DGP: &str = "binary_near_tie_fold_policies_known_assignment_wider_nuisance";
 const INTERVAL: &str = "cross_fitted_policy_subsampling_basic_v2";
+const UNIT: &str = "estimate.observational_policy_value.subsampling";
 const FOLDS: usize = 3;
+
+struct ScoredReplicate {
+    interval: (f64, f64),
+    truth: f64,
+    basis: CalibrationBasisWire,
+    unit: UnitId,
+}
 
 /// Population value of the realized cross-fitted learner: each fold policy's
 /// mean outcome, weighted by the fold's share of the scored rows. The report
@@ -73,7 +82,7 @@ fn fold_policy_average_value(
     Some(total / rows.len() as f64)
 }
 
-fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasisWire)> {
+fn replicate(seed: u64, n: usize) -> Option<ScoredReplicate> {
     let mut next = uniform(seed, 0xA11C_E101);
     let (mut outcome, mut treatment, mut x, mut w, mut p0, mut p1) = (
         Vec::with_capacity(n),
@@ -132,12 +141,16 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasisWi
     let plan = compile_policy_subsampling(request, n / 2, 100, &ctx).ok()?;
     assert_eq!(plan.plan_view().route().as_str(), "PolicySubsampling");
     let unit = plan.plan_view().unit_support().expect("the route is bound to a unit");
-    assert_eq!(unit.unit(), "estimate.observational_policy_value");
-    assert!(unit.supported());
+    assert_eq!(unit.unit(), UNIT);
     let candidate = plan.execute(&ctx).ok()?;
+    let published = candidate.publication_unit().expect("the live interval returned its owner");
+    assert_eq!(published.as_str(), UNIT);
     let artifact = plan.export(&candidate, &ctx).ok()?;
     let replay = consume_policy_subsampling(&artifact, plan.lowered().identity(), &ctx).ok()?;
-    assert_eq!(replay.interval, candidate.interval);
+    assert_eq!(replay.interval.lower, candidate.interval.lower);
+    assert_eq!(replay.interval.upper, candidate.interval.upper);
+    assert_eq!(replay.interval.level, candidate.interval.level);
+    assert_eq!(replay.publication_unit(), None);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
     assert_eq!(candidate.basis.key.interval_method, INTERVAL);
     // E[W] = E[noise] = 0, so the planted mean averaged over W is
@@ -148,7 +161,12 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasisWi
         &x,
         |xi, action| 1.0 + 0.3 * xi + action * (0.02 * xi),
     )?;
-    Some(((candidate.interval.lower, candidate.interval.upper), truth, candidate.basis))
+    Some(ScoredReplicate {
+        interval: (candidate.interval.lower, candidate.interval.upper),
+        truth,
+        basis: candidate.basis,
+        unit: published,
+    })
 }
 
 #[test]
@@ -158,9 +176,10 @@ fn graph_narrow_cross_fitted_subsampling_policy_l95() {
     let mut tally = CoverageTally::for_record(
         RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },
         REPORTED_LEVEL,
-    );
+    )
+    .measures("capability", UNIT);
     for result in map_replicates(n_sim(), |rep| replicate(0xB01D_1001 + rep, n)) {
-        if let Some((interval, truth, basis)) = result {
+        if let Some(ScoredReplicate { interval, truth, basis, unit }) = result {
             let key = &basis.key;
             let construction = Construction {
                 query: key.query.clone(),
@@ -176,7 +195,7 @@ fn graph_narrow_cross_fitted_subsampling_policy_l95() {
                 functional: key.functional.clone(),
                 identification: key.identification.clone(),
                 reported_level: key.level,
-                unit: None,
+                unit: Some(format!("capability\t{}", unit.as_str())),
             };
             tally.bind_validation(
                 &construction,

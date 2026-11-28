@@ -286,6 +286,15 @@ pub struct CrossFittedPolicyValueCandidate {
     pub basis: CalibrationBasisWire,
     /// Matching scientific record status, if ever earned.
     pub slot: CalibrationSlotWire,
+    publication_unit: Option<UnitId>,
+}
+
+impl CrossFittedPolicyValueCandidate {
+    /// The unit that published a live subsampling result. Historical reads carry no unit.
+    #[must_use]
+    pub const fn publication_unit(&self) -> Option<UnitId> {
+        self.publication_unit
+    }
 }
 
 /// Observational policy value.
@@ -1074,7 +1083,13 @@ impl CompiledObservationalPolicy {
             level: LEVEL,
             calibration: slot.status.as_str().into(),
         };
-        Ok(CrossFittedPolicyValueCandidate { report, interval, basis, slot })
+        Ok(CrossFittedPolicyValueCandidate {
+            report,
+            interval,
+            basis,
+            slot,
+            publication_unit: None,
+        })
     }
 
     /// Form a separately keyed, unmeasured m-out-of-n subsampling candidate.
@@ -1198,7 +1213,7 @@ impl CompiledObservationalPolicy {
         candidate.basis.key.functional =
             format!("{}.{schedule}.replicates_{replicates}", candidate.basis.key.functional);
         candidate.basis.scope.replicates_ok = Some(replicates as u32);
-        candidate.slot = readout.interval_slot(SUBSAMPLING_UNIT, &candidate.basis);
+        candidate.slot = readout.interval_slot(SUBSAMPLING_UNIT.as_str(), &candidate.basis);
         candidate.interval = CrossFittedPolicyValueInterval {
             lower,
             upper,
@@ -1481,7 +1496,7 @@ impl PolicyRequestWire {
 // refuses each entry point by its route id (`parity/capability_records.toml`) while the unit is
 // not supported, and a development build runs it and records the refusal in its context.
 const POLICY_UNIT: UnitId = units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE;
-const SUBSAMPLING_UNIT: &str = "estimate.observational_policy_value.subsampling";
+const SUBSAMPLING_UNIT: UnitId = units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE_SUBSAMPLING;
 
 /// Quantile of ascending-sorted Monte Carlo draws at the plotting position
 /// `(B + 1) p`, linearly interpolated between order statistics (Hyndman and
@@ -1765,7 +1780,14 @@ impl CompiledPolicySubsampling {
         ctx: &ExecutionContext,
     ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
         let publication = gate_program(ctx, self)?;
-        publication.finish(self.score_retained(ctx, PolicyReadout::Live))
+        publication.finish(self.score_retained(ctx, PolicyReadout::Live).map(|mut result| {
+            result.publication_unit = Some(SUBSAMPLING_UNIT);
+            crate::support::trace_interval(
+                &crate::support::UnitRef::Capability(SUBSAMPLING_UNIT),
+                &result.basis.key.interval_method,
+            );
+            result
+        }))
     }
 
     fn score_retained(
@@ -2278,6 +2300,7 @@ mod site_tests {
                 },
             },
             slot: CalibrationSlotWire::not_measured("site test"),
+            publication_unit: None,
         }
     }
 

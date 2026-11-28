@@ -135,7 +135,7 @@ results = ["python/antecedent/regimes.py::DoublyRobustRegimeValue"]
 [[route]]
 lowering = "PolicySubsampling"
 unit_kind = "capability"
-unit = "estimate.observational_policy_value"
+unit = "estimate.observational_policy_value.subsampling"
 entry = { rust = "crates/antecedent/src/analysis/observational_policy.rs", python = "python/antecedent/observational_policy.py" }
 
 [[route]]

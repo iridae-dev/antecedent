@@ -97,6 +97,8 @@ pub(crate) const ESTIMATE_MATCHED_CASE_CONTROL_ODDS_RATIO: UnitId =
     UnitId::new("estimate.matched_case_control_odds_ratio");
 pub(crate) const ESTIMATE_OBSERVATIONAL_POLICY_VALUE: UnitId =
     UnitId::new("estimate.observational_policy_value");
+pub(crate) const ESTIMATE_OBSERVATIONAL_POLICY_VALUE_SUBSAMPLING: UnitId =
+    UnitId::new("estimate.observational_policy_value.subsampling");
 pub(crate) const ESTIMATE_TEMPORAL_LINEAR_PREDICTION: UnitId =
     UnitId::new("estimate.temporal_linear_prediction");
 pub(crate) const FORECAST_EVENT_PROCESS: UnitId = UnitId::new("forecast.event_process");
@@ -326,7 +328,8 @@ pub(crate) fn unit_of(route: &str) -> Option<UnitId> {
         "JointCellsLearnerFit" => Some(ESTIMATE_JOINT_CELLS_CALLER_LEARNERS),
         "LatentSoftIntervention" => Some(ESTIMATE_LATENT_SOFT_INTERVENTION),
         "MatchedCaseControl" => Some(ESTIMATE_MATCHED_CASE_CONTROL_ODDS_RATIO),
-        "ObservationalPolicy" | "PolicySubsampling" => Some(ESTIMATE_OBSERVATIONAL_POLICY_VALUE),
+        "ObservationalPolicy" => Some(ESTIMATE_OBSERVATIONAL_POLICY_VALUE),
+        "PolicySubsampling" => Some(ESTIMATE_OBSERVATIONAL_POLICY_VALUE_SUBSAMPLING),
         "TemporalLinearPrediction" => Some(ESTIMATE_TEMPORAL_LINEAR_PREDICTION),
         "EventProcess" => Some(FORECAST_EVENT_PROCESS),
         "HawkesExcitation" => Some(FORECAST_HAWKES_EXCITATION),

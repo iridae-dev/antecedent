@@ -82,7 +82,7 @@ macro_rules! program_families {
             /// Two-stage draws select source panels and preserve consecutive blocks within the sampled panel.
             PanelBlockSamplingAssumptionUnion => PropagationChain, unit "composition.sampling_assumption_union.panel_block";
             /// An observational policy value under m-out-of-n full-refit subsampling.
-            PolicySubsampling => DesignBased, unit "estimate.observational_policy_value";
+            PolicySubsampling => DesignBased, unit "estimate.observational_policy_value.subsampling";
             /// Sequential policy evaluation with a reliability diagnostic.
             SequentialPolicyReliability => DesignBased, unit "decision_reliability.sampled_decision";
             /// Replay a bundle with a compiler-executed terminal.

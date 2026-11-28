@@ -26,8 +26,8 @@ _LIVE = (
 _PUBLIC_VALUE = (_VALUE, "evaluate", "14ea8d88b3194e5ff3349062e8acab67962df407e51f78c8f9b0a91cfe68b31d")
 _SUBSAMPLE_SCORE = (
     (_SUBSAMPLE, "score_retained", "91443ddbcb629302af42d2125c70a500663a482ae5f8c41be55672b409ac09aa"),
-    (_POLICY, "cross_fitted_subsampling_candidate", "ebe341b39795727a3e3450da713109df201aa930bed74fde06a333adcd56e153"),
-    (_POLICY, "cross_fitted_value_with_readout", "5368272c58b4b7f305514dba1260c0ef6bc4d1b02520537f792b2fd8f020aef8"),
+    (_POLICY, "cross_fitted_subsampling_candidate", "8eabadba4a9282d7b919ff0c9bd4c8ab89d93b21610974d29cd6a6822d0afa81"),
+    (_POLICY, "cross_fitted_value_with_readout", "7db6bb674a59b23acf0936b4c6f9cfdcdb7893468a6f9056e45fb8a9ca826b68"),
     ("PolicyReadout", "interval_slot", "e8f7b399b41be569c4e24150654eae4bfe44f7ab7853e4580f2dcdcf33821e4e"),
     (None, "compile_policy_subsampling_as", "fd6124378597c506cf5a82d2e7a265e3eeda2bf9b5c52d8714e91dc0b2ac1d4a"),
     *_SCORE,
@@ -97,7 +97,7 @@ def classify_observational_policy(root, fn, definition, body):
         _digest(body) == expected and _helpers_match(root, helpers)
         and "usecrate::analysis::program_handle::gate_program;" in source
         and 'constRELEASED_POLICY_CALIBRATIONS:[&str;2]=[LEGACY_WIRE_STATUS,"calibrated"];' in source
-        and 'constSUBSAMPLING_UNIT:&str="estimate.observational_policy_value.subsampling";' in source
+        and "constSUBSAMPLING_UNIT:UnitId=units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE_SUBSAMPLING;" in source
     ):
         return dict(disposition=disposition, source=_SOURCE, witness=witness)
     return None

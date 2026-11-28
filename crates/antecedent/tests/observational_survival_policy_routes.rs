@@ -328,7 +328,14 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
     let plan = compile_policy_subsampling(request.clone(), 150, 100, &ctx)
         .expect("the subsampling schedule compiles before any row is drawn");
     assert_eq!(plan.plan_view().route().as_str(), "PolicySubsampling");
+    let unit = plan.plan_view().unit_support().expect("the interval route has a support unit");
+    assert_eq!(unit.unit(), "estimate.observational_policy_value.subsampling");
+    if !unit.supported() && !cfg!(feature = "development") {
+        assert!(plan.execute(&ctx).is_err());
+        return;
+    }
     let candidate = plan.execute(&ctx).expect("one hundred full-refit subsamples");
+    assert_eq!(candidate.publication_unit().map(|unit| unit.as_str()), Some(unit.unit()));
     assert_eq!(candidate.report.evaluation_rows, rows as u64);
     assert!(candidate.interval.lower <= candidate.interval.upper);
     assert_eq!(candidate.interval.calibration, candidate.slot.status.as_str());
@@ -337,7 +344,11 @@ fn cross_fitted_policy_subsampling_compiles_its_schedule_and_independently_repla
     let replay = consume_policy_subsampling(&bytes, plan.lowered().identity(), &ctx)
         .expect("independent recompilation and refits");
     assert_eq!(replay.report, candidate.report);
-    assert_eq!(replay.interval, candidate.interval);
+    assert_eq!(replay.interval.lower, candidate.interval.lower);
+    assert_eq!(replay.interval.upper, candidate.interval.upper);
+    assert_eq!(replay.interval.level, candidate.interval.level);
+    assert_eq!(replay.interval.calibration, "not_measured");
+    assert_eq!(replay.publication_unit(), None);
     // The artifact is bound to its split seed and to the compiled schedule.
     let other_seed = antecedent::prelude::ExecutionContext::production_default(3);
     assert!(consume_policy_subsampling(&bytes, plan.lowered().identity(), &other_seed).is_err());
