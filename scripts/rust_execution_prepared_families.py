@@ -102,7 +102,7 @@ _REVIEWED = {
     ),
     (_POLICY, "", "compile_policy_subsampling"): (
         "6c1e9b9be4dbc6be10680ee968602fa941e42ba24b040bb5986e967b8d4f699e", "prepared",
-        "Admits and retains the graph-checked policy and bound subsampling schedule before drawing rows or fitting",
+        "Checks and retains the graph-bound subsampling schedule before drawing rows or fitting",
     ),
     ('batch.rs', 'BatchStudy', 'new'): (
         "433cb07c09121b548f764fd8197b935b6e732b57c333c30083f0dc882b7ccba1", "prepared",
@@ -760,9 +760,9 @@ _HELPER_DIGESTS = {
     (_POSTERIOR_ROW_ESTIMATOR, "", "validate"):
         "a9949f5cb0b522d7a1b2464ab1d367db9e3f418069cadb86b022a549b705f13c",
     (_POLICY, "", "compile_observational_policy_as"):
-        "aef47d2c3f2932f90771c4e7d566478736dee6f8d0b7b399a2b335dc06adc7b6",
+        "1ca115932a66cf564f5efb117fb4d22ea99278a47dd1c9b34e428365864e3af8",
     (_POLICY, "", "compile_policy_subsampling_as"):
-        "3a4ea90f8071a8c62a848ed96896c360f2047da5c78b223190ea5fd82ca739b2",
+        "fd6124378597c506cf5a82d2e7a265e3eeda2bf9b5c52d8714e91dc0b2ac1d4a",
     (_POLICY, "ObservationalPolicyValue", "policy_declarations"):
         "8190d58015cade6437ca91ecc2f4d42301a47c17f32222a46768852a15d4383e",
     (_POLICY, "", "check_policy_graph"):
