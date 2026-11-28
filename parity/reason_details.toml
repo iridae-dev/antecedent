@@ -4038,6 +4038,12 @@ codes = ["decision_evidence_invalid"]
 meaning = "The evidence, request or derived quantity declaration is inconsistent."
 
 [[detail]]
+id = "decision_evidence.publication_not_supported"
+family = "decision_evidence"
+codes = ["not_supported"]
+meaning = "The requested decision-evidence result does not have current scientific support."
+
+[[detail]]
 id = "decision_evidence.resource_limit"
 family = "decision_evidence"
 codes = ["execution_resource_limit"]

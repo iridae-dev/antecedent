@@ -20,11 +20,13 @@ use crate::analysis::joint_panel::{
 use crate::analysis::lowering::joint_panel::experiment::{ExperimentOperation, lower};
 use crate::planner::PlanView;
 use crate::planner::lowered::{JointPanelRoute, LoweredProgram};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::{
     QuantityRole, ScientificQuantity,
     bridge::{AssumptionKind, BridgeContract},
     evidence_ledger::{EvidenceLedger, SourceKind, SourceStatus},
 };
+use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
 use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_design::decision_evidence::{Dependence, Exposure, JointExperimentEvidence};
 use antecedent_estimate::joint_design::compiled::JointDesignRecipe;
@@ -232,6 +234,12 @@ pub fn condition_panel_on_compiled_excursion(
     ledger: &EvidenceLedger,
     ctx: &ExecutionContext,
 ) -> Result<ExcursionPanelUpdate, JointPanelError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.excursion_panel_bridge")),
+        PUBLICATION_NOT_SUPPORTED,
+    )
+    .map_err(crate::CausalError::from)?;
     let mut declared = CanonicalWriter::new("antecedent.decision_evidence.excursion_update.v1");
     declared
         .bytes(excursion.source().dependency_identity().as_bytes())
@@ -270,12 +278,12 @@ pub fn condition_panel_on_compiled_excursion(
     check_source(&excursion, update.evidence.experiment, ledger)?;
     let experiment_id = update.evidence.experiment;
     let result = panel.condition_experiment_in(update, ledger, &scoped, lowered, ctx)?;
-    Ok(ExcursionPanelUpdate {
+    publication.finish(Ok(ExcursionPanelUpdate {
         source: excursion,
         result,
         likelihood_assumption_id: likelihood_assumption_id.into(),
         experiment_id,
-    })
+    }))
 }
 
 /// A retained, executed experiment whose joint sampling evidence can inform a panel response.
@@ -557,6 +565,12 @@ pub fn condition_panel_jointly_on_retained_evidence(
     ledger: &EvidenceLedger,
     ctx: &ExecutionContext,
 ) -> Result<RetainedJointPanelUpdate, JointPanelError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.joint_excursion_panel_bridge")),
+        PUBLICATION_NOT_SUPPORTED,
+    )
+    .map_err(crate::CausalError::from)?;
     let experiment = experiment.into();
     let (names, components): (Vec<String>, Vec<PanelJointExperimentComponent>) = components
         .into_iter()
@@ -619,12 +633,12 @@ pub fn condition_panel_jointly_on_retained_evidence(
         lowered,
         ctx,
     )?;
-    Ok(RetainedJointPanelUpdate {
+    publication.finish(Ok(RetainedJointPanelUpdate {
         source: experiment,
         result,
         likelihood_assumption_id: likelihood_assumption_id.into(),
         experiment_id,
-    })
+    }))
 }
 
 #[cfg(test)]

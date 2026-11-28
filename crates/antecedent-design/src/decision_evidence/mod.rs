@@ -88,6 +88,9 @@ pub const DELTA_METHOD_STATEMENT: &str = "first-order delta method through the c
 #[derive(Clone, Debug, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum EvidenceRefusal {
+    /// The exact result lacks current scientific support.
+    #[error(transparent)]
+    NotSupported(#[from] antecedent_core::support_gate::NotSupported),
     /// A declaration is malformed.
     #[error("invalid declaration: {0}")]
     Invalid(String),
@@ -165,6 +168,7 @@ impl EvidenceRefusal {
     #[must_use]
     pub fn registered_code(&self) -> &'static str {
         match self {
+            Self::NotSupported(error) => error.code(),
             Self::Invalid(_) | Self::FrameShape => "decision_evidence_invalid",
             Self::Resource(_) => "execution_resource_limit",
             Self::Cancelled => "execution_cancelled",
@@ -184,6 +188,9 @@ impl EvidenceRefusal {
     #[must_use]
     pub fn reason_code(&self) -> &'static str {
         match self {
+            Self::NotSupported(_) => {
+                antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED
+            }
             Self::Invalid(_) => {
                 antecedent_core::reason_details::decision_evidence::INVALID_DECLARATION
             }
@@ -224,6 +231,9 @@ impl EvidenceRefusal {
     #[must_use]
     pub fn next_attempt(&self) -> &'static str {
         match self {
+            Self::NotSupported(_) => {
+                "earn current scientific evidence for this decision-evidence result"
+            }
             Self::Invalid(_) => "correct the declaration named in the message",
             Self::Resource(_) => "increase the execution budget or reduce the requested work",
             Self::Cancelled => "retry with a live cancellation context",

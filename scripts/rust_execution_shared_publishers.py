@@ -169,7 +169,141 @@ _CPDAG_REFUSAL = ('crates/antecedent/src/analysis/cpdag_scenarios.rs', None, 'pu
 _CPDAG = 'crates/antecedent/src/analysis/cpdag_scenarios.rs'
 _CPDAG_BINDINGS = ((_CPDAG, _UNIT_IMPORT),)
 
+_DECISION_EVIDENCE = 'crates/antecedent/src/decision_evidence.rs'
+_ADAPTIVE_EVIDENCE = 'crates/antecedent/src/decision_evidence/adaptive.rs'
+_DECISION_ENTRY = 'crates/antecedent/src/analysis/joint_panel/compiled.rs'
+_DECISION_NATIVE = 'crates/antecedent/src/analysis/joint_panel/designs/native.rs'
+_DECISION_PREREQUISITES = (
+    _UNIT_BEGIN, _UNIT_FINISH, _NAMED_PROGRAM_GATE, _PROGRAM_DECISION_GATE, _PROGRAM_FINISH,
+    (_DECISION_ENTRY, 'Entry', 'enter_publication',
+        '9034b30a4eab3027d4c73e70c6f300f4b958e9822bbb13d7290509eef6bff47b'),
+    (_DECISION_ENTRY, 'Entry', 'enter',
+        'ba83f869bbd901da23069685d0b8874589f23c350520e883e8edd1e789024bef'),
+    (_DECISION_ENTRY, 'Entry', 'admit',
+        'a8b72832ff189d6de2f2ed6deaa9ea3ff3e3017285a9410f956924abd1b99033'),
+    (_DECISION_NATIVE, 'PreparedNativeJointDesign', 'compile',
+        '65400dec724f87fd58a9222d8cc95d5041177d84c7afb706cf55e7504282054c'),
+    (_DECISION_NATIVE, 'PreparedNativeJointDesign', 'execute_entry',
+        '2f64ecc875ee5adb37d698875deff332ad4ead1d41ab46063e5ca09445a8dbe1'),
+)
+_DECISION_BINDINGS = (
+    (_DECISION_EVIDENCE, _UNIT_IMPORT),
+    (_DECISION_EVIDENCE, "use crate::analysis::joint_panel::compiled::Entry;"),
+)
+_EVIDENCE_FROM_COMPILED_EXCURSION = (
+    (_DECISION_EVIDENCE, None, 'evidence_from_compiled_excursion',
+        '006e1ab46bb662039759348cc2b2d4a6141f5339122f803af5739f27c723f00f'),
+)
+_COMPILE_STATIC_REGIME_WITH_INFERENCE = (
+    (_DECISION_EVIDENCE, None, 'compile_static_regime_with_inference',
+        '38f34680506a70d707880cb4ff9199995857f4d8c54227dbb34309060879f745'),
+)
+_EVIDENCE_FROM_COMPILED_STATIC_REGIME = (
+    (_DECISION_EVIDENCE, None, 'evidence_from_compiled_static_regime',
+        'dfd983f449cae710613e7b89c932c7ebe8d8220e0727a5351cc94e61842cfdd3'),
+)
+_COMPILE_DECISION_EXPERIMENT = (
+    (_DECISION_EVIDENCE, None, 'compile_decision_experiment',
+        'b12d3efe06d4016afda4507e80f6bcd6127f4f36af540433bf36b7f9f261a166'),
+)
+_EVIDENCE_FROM_COMPILED_EXPERIMENT = (
+    (_DECISION_EVIDENCE, None, 'evidence_from_compiled_experiment',
+        'dfa366a1c7d83406697368b9422441a8764193d337ffd2b5916166f958059551'),
+)
+_EVIDENCE_FROM_COMPILED_CLUSTER = (
+    (_DECISION_EVIDENCE, None, 'evidence_from_compiled_cluster',
+        'a3472b7940133553be2a5a400d891528e38ce2e87c9474856160c372c0927ccf'),
+)
+_EVIDENCE_FROM_COMPILED_ADAPTIVE_REGIME = (
+    (_ADAPTIVE_EVIDENCE, None, 'evidence_from_compiled_adaptive_regime',
+        'e5e91ff9bdc62f6fcdbe89f85922537da608413a6a7c0d345fe38a4454715663'),
+)
+_DECISION_WITNESS = (
+    "Admits the exact decision evidence, computes its admitted prerequisite without publication, "
+    "and publishes only after converting the final joint evidence"
+)
+
+_DECISION_BRIDGE = 'crates/antecedent/src/decision_evidence/panel_bridge.rs'
+_DECISION_BRIDGE_PREREQUISITES = (
+    _UNIT_BEGIN, _UNIT_FINISH,
+    (_DECISION_BRIDGE, None, 'enter_update',
+        '65114446026ae3e1af23bd5e04c7e67656a11171ab18ab521cd85e3fa9ae549e'),
+    (_DECISION_ENTRY, None, 'require_release_support',
+        '6de847c6a344964a6d1c813b1d2f99e3ff772dc60c36141ed730ec6e0b042645'),
+    (_DECISION_BRIDGE, None, 'check_dependency_source',
+        'd08037601057be648416f857ffde93c08fc2a846388c20eaf24b9174677765d0'),
+)
+
 _ENTRIES = {
+    (_DECISION_BRIDGE, None, 'condition_panel_on_compiled_excursion'): (
+        'b475502222f067a845979ac70ce572c4f374dd6ed3e3391e7a103b051a502fbf',
+        _DECISION_BRIDGE_PREREQUISITES + (
+            ('crates/antecedent/src/analysis/joint_panel/experiment.rs', 'JointPanelResult',
+                'condition_experiment_in', 'bfe0a04730741045057e4faa8efe80e7e2ac70ba264ce70b0502c690217229fa'),
+        ),
+        ((_DECISION_BRIDGE, _UNIT_IMPORT),),
+        'computed',
+        'Checks the current experiment and declares the model-conditional bridge before publishing its completed update',
+    ),
+    (_DECISION_BRIDGE, None, 'condition_panel_jointly_on_retained_evidence'): (
+        '3149977a3a4183113dadaff0a5515fdb2e897afb8fad49f8b686ae394c34ce81',
+        _DECISION_BRIDGE_PREREQUISITES + (
+            ('crates/antecedent/src/analysis/joint_panel/experiment/joint.rs', 'JointPanelResult',
+                'condition_joint_experiment_in', '9b771270b68d9d272f892f798fd37cf2588aef1156b2d8a3d4fd0102f04a85d3'),
+        ),
+        ((_DECISION_BRIDGE, _UNIT_IMPORT),),
+        'computed',
+        'Checks the current experiment and declares the model-conditional bridge before publishing its completed update',
+    ),
+    (_DECISION_EVIDENCE, None, 'compile_and_evidence_from_joint_excursion'): (
+        'caefbc40ec31ad8ddea291be42bbb0f9ce44cda2ee2ba0af8ff6c6df591b711f',
+        _DECISION_PREREQUISITES + _EVIDENCE_FROM_COMPILED_EXCURSION,
+        _DECISION_BINDINGS,
+        'computed',
+        _DECISION_WITNESS,
+    ),
+    (_DECISION_EVIDENCE, None, 'compile_and_evidence_from_joint_static_regime'): (
+        'b623c02b7e0efe52f3e1e004cfd574f7ec71ef2c6dd50acc0931f7ba3e658d8f',
+        _DECISION_PREREQUISITES + _COMPILE_STATIC_REGIME_WITH_INFERENCE + _EVIDENCE_FROM_COMPILED_STATIC_REGIME,
+        _DECISION_BINDINGS,
+        'computed',
+        _DECISION_WITNESS,
+    ),
+    (_DECISION_EVIDENCE, None, 'compile_and_evidence_from_joint_static_regime_bootstrap'): (
+        '0da67b32d54b0c2e6238d435d7bd3d181598654020092c2da381cc8bada7107f',
+        _DECISION_PREREQUISITES + _COMPILE_STATIC_REGIME_WITH_INFERENCE + _EVIDENCE_FROM_COMPILED_STATIC_REGIME,
+        _DECISION_BINDINGS,
+        'computed',
+        _DECISION_WITNESS,
+    ),
+    (_DECISION_EVIDENCE, None, 'compile_and_evidence_from_matched_pairs'): (
+        '7fcbb775c767e0fa3b94020c5a1e24808866ae9fa38c3a0c95c945229b18e154',
+        _DECISION_PREREQUISITES + _COMPILE_DECISION_EXPERIMENT + _EVIDENCE_FROM_COMPILED_EXPERIMENT,
+        _DECISION_BINDINGS,
+        'computed',
+        _DECISION_WITNESS,
+    ),
+    (_DECISION_EVIDENCE, None, 'compile_and_evidence_from_joint_switchback'): (
+        '9299bd22c5ef4fffb5901a33903cc1ad021235157eb1e65b88ad680ac1891772',
+        _DECISION_PREREQUISITES + _COMPILE_DECISION_EXPERIMENT + _EVIDENCE_FROM_COMPILED_EXPERIMENT,
+        _DECISION_BINDINGS,
+        'computed',
+        _DECISION_WITNESS,
+    ),
+    (_DECISION_EVIDENCE, None, 'compile_and_evidence_from_cluster'): (
+        '3f75b4a89c02e1140f4bdab6167a73c54c662aea8f7aa896ca4fc012a035e521',
+        _DECISION_PREREQUISITES + _EVIDENCE_FROM_COMPILED_CLUSTER,
+        _DECISION_BINDINGS,
+        'computed',
+        _DECISION_WITNESS,
+    ),
+    (_ADAPTIVE_EVIDENCE, None, 'compile_and_evidence_from_adaptive_regime'): (
+        '6a22688836968e1fdb29a44268e960ede4d3e36344ce30ab9a9a5c24c79333a2',
+        _DECISION_PREREQUISITES + _EVIDENCE_FROM_COMPILED_ADAPTIVE_REGIME,
+        _DECISION_BINDINGS + ((_ADAPTIVE_EVIDENCE, "use super::{ Dependence, DesignDetails, DesignRecord, Entry, EvidenceRefusal, Exposure,"),),
+        'computed',
+        _DECISION_WITNESS,
+    ),
     (_LEDGER, 'antecedent::EvidenceLedgerSession', 'pool_summaries'): (
         '1c0c35b424627c7210c464bf32280409fae5679769fa0ed0e58333c5d4d1c2c2',
         _LEDGER_PUBLICATION,

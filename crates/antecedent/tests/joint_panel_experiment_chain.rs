@@ -197,7 +197,7 @@ pub(super) fn verify_compiled_excursion_update(
         original,
         source,
         "y",
-        fixture.update,
+        fixture.update.clone(),
         "gaussian-excursion",
         &fixture.ledger,
         ctx,
@@ -209,6 +209,8 @@ pub(super) fn verify_compiled_excursion_update(
             .authorize(ScientificConsumptionScope::IdentifiedCausal, &fixture.ledger)
             .is_err()
     );
+    let (panel_update, _) = updated.clone().into_parts();
+    verify_independent_likelihood_reference(original, &panel_update, &fixture);
     fixture.ledger.withdraw_source(experiment, "withdrawn").unwrap();
     assert!(updated.law_source(&fixture.ledger).is_err());
 }

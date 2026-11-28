@@ -94,6 +94,22 @@ class SharedPublisherTests(unittest.TestCase):
         with patch.object(publishers, "_entry_contents", side_effect=changed):
             self.assertIsNone(self.classify("antecedent::PreparedCpdagCompletionScenarios::estimate"))
 
+    def test_decision_evidence_reopens_if_a_shared_prerequisite_publishes(self):
+        original = publishers._item_contents
+
+        def changed(root, source, owner, name):
+            contents = original(root, source, owner, name)
+            if source == publishers._DECISION_EVIDENCE and name == "compile_decision_experiment":
+                self.assertIn("Entry::Replay", contents)
+                return contents.replace("Entry::Replay", "Entry::Public")
+            return contents
+
+        prefix = "antecedent::decision_evidence::compile_and_evidence_from_"
+        with patch.object(publishers, "_item_contents", side_effect=changed):
+            for design in ("matched_pairs", "joint_switchback"):
+                self.assertIsNone(self.classify(prefix + design))
+            self.assertEqual(self.classify(prefix + "cluster")["disposition"], "computed")
+
 
 if __name__ == "__main__":
     unittest.main()

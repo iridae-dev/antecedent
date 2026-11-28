@@ -24,6 +24,10 @@ pub use adaptive::{
 pub use antecedent_design::decision_evidence::*;
 pub use antecedent_estimate::randomized_joint::JointClusterContrast;
 
+use crate::analysis::joint_panel::compiled::Entry;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use antecedent_core::reason_details::decision_evidence::PUBLICATION_NOT_SUPPORTED;
+
 const MARGIN_INTERVAL_UNIT: crate::support::UnitId =
     crate::support::UnitId::new("decision.experimental_margin.interval_candidates");
 
@@ -288,6 +292,11 @@ pub fn compile_and_evidence_from_joint_excursion(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledExcursionEvidence, EvidenceRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.excursion")),
+        PUBLICATION_NOT_SUPPORTED,
+    )?;
     use crate::analysis::joint_panel::designs::PreparedNativeJointDesign;
     use antecedent_estimate::joint_design::{
         compiled::{JointDesignInference, JointDesignRecipe},
@@ -351,9 +360,9 @@ pub fn compile_and_evidence_from_joint_excursion(
     let prepared = PreparedNativeJointDesign::compile(JointDesignRecipe::Excursion { recipe }, ctx)
         .map_err(compiled_decision_refusal)?;
     let result = prepared
-        .execute(JointDesignInference::Frequentist, ctx)
+        .execute_entry(Entry::Replay, JointDesignInference::Frequentist, ctx)
         .map_err(compiled_decision_refusal)?;
-    evidence_from_compiled_excursion(result, evidence_id, regimes, horizon)
+    publication.finish(evidence_from_compiled_excursion(result, evidence_id, regimes, horizon))
 }
 
 /// Point-only regime evidence retaining its compiler result and admission.
@@ -472,7 +481,12 @@ pub fn compile_and_evidence_from_joint_static_regime(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledRegimeEvidence, EvidenceRefusal> {
-    compile_static_regime_with_inference(
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.static_regime")),
+        PUBLICATION_NOT_SUPPORTED,
+    )?;
+    publication.finish(compile_static_regime_with_inference(
         design,
         outcomes,
         confounders,
@@ -483,7 +497,7 @@ pub fn compile_and_evidence_from_joint_static_regime(
         exposure,
         ctx,
         antecedent_estimate::joint_design::compiled::JointDesignInference::Frequentist,
-    )
+    ))
 }
 
 /// Compile aligned whole-subject bootstrap refits for the same static-regime target.
@@ -504,7 +518,12 @@ pub fn compile_and_evidence_from_joint_static_regime_bootstrap(
     seed: u64,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledRegimeEvidence, EvidenceRefusal> {
-    compile_static_regime_with_inference(
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.static_regime_bootstrap")),
+        PUBLICATION_NOT_SUPPORTED,
+    )?;
+    publication.finish(compile_static_regime_with_inference(
         design,
         outcomes,
         confounders,
@@ -518,7 +537,7 @@ pub fn compile_and_evidence_from_joint_static_regime_bootstrap(
             replicates,
             seed,
         },
-    )
+    ))
 }
 
 #[allow(
@@ -602,7 +621,8 @@ fn compile_static_regime_with_inference(
     let prepared =
         PreparedNativeJointDesign::compile(JointDesignRecipe::StaticRegime { recipe }, ctx)
             .map_err(compiled_decision_refusal)?;
-    let result = prepared.execute(inference, ctx).map_err(compiled_decision_refusal)?;
+    let result =
+        prepared.execute_entry(Entry::Replay, inference, ctx).map_err(compiled_decision_refusal)?;
     evidence_from_compiled_static_regime(result, evidence_id, regimes)
 }
 
@@ -870,7 +890,7 @@ fn compile_decision_experiment(
         PreparedNativeJointDesign::compile(JointDesignRecipe::DecisionExperiment { recipe }, ctx)
             .map_err(compiled_decision_refusal)?;
     let result = prepared
-        .execute(JointDesignInference::Frequentist, ctx)
+        .execute_entry(Entry::Replay, JointDesignInference::Frequentist, ctx)
         .map_err(compiled_decision_refusal)?;
     evidence_from_compiled_experiment(result, evidence_id, regimes, horizon)
 }
@@ -891,6 +911,11 @@ pub fn compile_and_evidence_from_matched_pairs(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledExperimentalEvidence, EvidenceRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.matched_pairs")),
+        PUBLICATION_NOT_SUPPORTED,
+    )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
     let n = design.design.cluster_ids.len();
     if assigned.len() != n
@@ -908,7 +933,7 @@ pub fn compile_and_evidence_from_matched_pairs(
         return Err(EvidenceRefusal::Invalid("compiled paired design was modified".into()));
     }
     let d = &design.design;
-    compile_decision_experiment(
+    publication.finish(compile_decision_experiment(
         ExperimentalDesign::MatchedPairs {
             cluster_ids: d.cluster_ids.clone(),
             pairs: d.pairs.clone(),
@@ -928,7 +953,7 @@ pub fn compile_and_evidence_from_matched_pairs(
         components,
         exposure,
         ctx,
-    )
+    ))
 }
 
 /// Compile and execute retained zero-washout switchback evidence.
@@ -947,6 +972,11 @@ pub fn compile_and_evidence_from_joint_switchback(
     exposure: Exposure,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledExperimentalEvidence, EvidenceRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.switchback")),
+        PUBLICATION_NOT_SUPPORTED,
+    )?;
     use antecedent_estimate::joint_design::experiment::ExperimentalDesign;
     let n = design.design.sequence_ids.len();
     if assigned.len() != n
@@ -964,7 +994,7 @@ pub fn compile_and_evidence_from_joint_switchback(
         return Err(EvidenceRefusal::Invalid("compiled switchback design was modified".into()));
     }
     let d = &design.design;
-    compile_decision_experiment(
+    publication.finish(compile_decision_experiment(
         ExperimentalDesign::Switchback {
             sequence_ids: d.sequence_ids.clone(),
             period_ids: d.period_ids.clone(),
@@ -983,7 +1013,7 @@ pub fn compile_and_evidence_from_joint_switchback(
         components,
         exposure,
         ctx,
-    )
+    ))
 }
 
 /// Cluster decision evidence retaining its compiler result and resource admission.
@@ -1110,6 +1140,11 @@ pub fn compile_and_evidence_from_cluster(
     evidence_id: &str,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledClusterEvidence, EvidenceRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.cluster")),
+        PUBLICATION_NOT_SUPPORTED,
+    )?;
     use crate::analysis::joint_panel::designs::PreparedNativeJointDesign;
     use antecedent_estimate::joint_design::compiled::{JointDesignInference, JointDesignRecipe};
     let _admission = admit_temporal_source(
@@ -1125,7 +1160,12 @@ pub fn compile_and_evidence_from_cluster(
         PreparedNativeJointDesign::compile(JointDesignRecipe::DecisionCluster { recipe }, ctx)
             .map_err(compiled_decision_refusal)?;
     let result = prepared
-        .execute(JointDesignInference::Frequentist, ctx)
+        .execute_entry(Entry::Replay, JointDesignInference::Frequentist, ctx)
         .map_err(compiled_decision_refusal)?;
-    evidence_from_compiled_cluster(result, evidence_id, (&treated, &control), horizon)
+    publication.finish(evidence_from_compiled_cluster(
+        result,
+        evidence_id,
+        (&treated, &control),
+        horizon,
+    ))
 }

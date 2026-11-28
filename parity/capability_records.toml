@@ -23435,7 +23435,6 @@ routes = [
   { name = "antecedent.joint_panel.PreparedRandomizedSelection.compile", stage = "prepare", status = "supported", claim = "point_only" },
   { name = "antecedent.joint_panel.InstrumentedSelectionRequest.compile", stage = "prepare", status = "supported", claim = "point_only" },
   { name = "antecedent.joint_panel.PreparedJointPanel.with_experiment", stage = "prepare", status = "supported", claim = "point_only" },
-  { name = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence", stage = "evaluate", status = "supported", claim = "point_only" },
   { name = "antecedent.joint_panel.PreparedJointDesign.compile", stage = "prepare", status = "supported", claim = "point_only" },
   { name = "antecedent.joint_panel.PreparedNativeJointDesign.compile", stage = "prepare", status = "supported", claim = "point_only" },
 ]
@@ -28010,4 +28009,238 @@ refusals = [{ code = "not_supported", detail = "estimate.observational_policy_va
 routes = [{ name = "antecedent.CompiledPolicySubsampling.execute", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" }]
 fixtures = [
   { id = "estimate.observational_policy_value.subsampling.truth.1", role = "truth", intent = "Reconstruct the fixed subsamples independently, score their points and hand-calculate both reported basic interval endpoints.", evidence_test = "crates/antecedent/tests/observational_survival_policy_routes.rs", evidence_assertion = "cross_fitted_policy_subsampling_matches_hand_percentiles" },
+]
+
+[[record]]
+id = "decision_evidence.excursion"
+capability = "decision_evidence.excursion"
+status = "not_supported"
+consumer_question = "Joint lagged excursion means and covariance for the declared experiment or policy."
+theorem = "Joint lagged excursion means and covariance under the checked Rust design and identification premises."
+reference = "provenance/estimate.joint_design.toml"
+guarantee = "decision_evidence_excursion"
+graph_class = "The checked native design retained by the decision evidence."
+population_semantics = "The population, regimes and horizon from the native design."
+evidence_family = "Rust known-truth joint design construction."
+provider = "antecedent.decision_evidence.compile_and_evidence_from_joint_excursion"
+estimand = "Joint lagged excursion means and covariance."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["checked native design, outcome data, inference settings and retained evidence scope"]
+wire_changes = ["Independent admission for the final decision evidence and its native prerequisite."]
+compatibility = "The final evidence credits only its own Rust publisher."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact decision evidence product." }]
+routes = [{ name = "antecedent.decision_evidence.compile_and_evidence_from_joint_excursion", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.excursion.truth.1", role = "truth", intent = "Compare the returned means and covariance with the independent exact-rational oracle.", evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs", evidence_assertion = "joint_excursion_matches_independent_rational_oracle" },
+]
+
+[[record]]
+id = "decision_evidence.static_regime"
+capability = "decision_evidence.static_regime"
+status = "not_supported"
+consumer_question = "Whole-history static-regime arm means for the declared experiment or policy."
+theorem = "Whole-history static-regime arm means under the checked Rust design and identification premises."
+reference = "provenance/estimate.joint_design.toml"
+guarantee = "decision_evidence_static_regime"
+graph_class = "The checked native design retained by the decision evidence."
+population_semantics = "The population, regimes and horizon from the native design."
+evidence_family = "Rust known-truth joint design construction."
+provider = "antecedent.decision_evidence.compile_and_evidence_from_joint_static_regime"
+estimand = "Whole-history static-regime arm means."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["checked native design, outcome data, inference settings and retained evidence scope"]
+wire_changes = ["Independent admission for the final decision evidence and its native prerequisite."]
+compatibility = "The final evidence credits only its own Rust publisher."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact decision evidence product." }]
+routes = [{ name = "antecedent.decision_evidence.compile_and_evidence_from_joint_static_regime", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.static_regime.truth.1", role = "truth", intent = "Check the known treatment contrast and verify no joint covariance is reported for the point-only fit.", evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs", evidence_assertion = "observational_whole_regime_reuses_gformula_and_keeps_missing_joint_uncertainty" },
+]
+
+[[record]]
+id = "decision_evidence.static_regime_bootstrap"
+capability = "decision_evidence.static_regime_bootstrap"
+status = "not_supported"
+consumer_question = "Whole-subject bootstrap joint decision evidence for the declared experiment or policy."
+theorem = "Whole-subject bootstrap joint decision evidence under the checked Rust design and identification premises."
+reference = "provenance/estimate.joint_design.toml"
+guarantee = "decision_evidence_static_regime_bootstrap"
+graph_class = "The checked native design retained by the decision evidence."
+population_semantics = "The population, regimes and horizon from the native design."
+evidence_family = "Rust known-truth joint design construction."
+provider = "antecedent.decision_evidence.compile_and_evidence_from_joint_static_regime_bootstrap"
+estimand = "Whole-subject bootstrap joint decision evidence."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["checked native design, outcome data, inference settings and retained evidence scope"]
+wire_changes = ["Independent admission for the final decision evidence and its native prerequisite."]
+compatibility = "The final evidence credits only its own Rust publisher."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact decision evidence product." }]
+routes = [{ name = "antecedent.decision_evidence.compile_and_evidence_from_joint_static_regime_bootstrap", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.static_regime_bootstrap.truth.1", role = "truth", intent = "Verify paired outcomes obey their known scaling and reconstruct the covariance from all returned refits.", evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs", evidence_assertion = "static_regime_bootstrap_refits_outcomes_with_the_same_subject_weights" },
+]
+
+[[record]]
+id = "decision_evidence.matched_pairs"
+capability = "decision_evidence.matched_pairs"
+status = "not_supported"
+consumer_question = "Matched-pair arm means and joint covariance for the declared experiment or policy."
+theorem = "Matched-pair arm means and joint covariance under the checked Rust design and identification premises."
+reference = "provenance/estimate.joint_design.toml"
+guarantee = "decision_evidence_matched_pairs"
+graph_class = "The checked native design retained by the decision evidence."
+population_semantics = "The population, regimes and horizon from the native design."
+evidence_family = "Rust known-truth joint design construction."
+provider = "antecedent.decision_evidence.compile_and_evidence_from_matched_pairs"
+estimand = "Matched-pair arm means and joint covariance."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["checked native design, outcome data, inference settings and retained evidence scope"]
+wire_changes = ["Independent admission for the final decision evidence and its native prerequisite."]
+compatibility = "The final evidence credits only its own Rust publisher."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact decision evidence product." }]
+routes = [{ name = "antecedent.decision_evidence.compile_and_evidence_from_matched_pairs", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.matched_pairs.truth.1", role = "truth", intent = "Compare returned arm means and covariance with an independent rational-arithmetic reference.", evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs", evidence_assertion = "compiled_matched_pair_covariance_matches_rational_oracle" },
+]
+
+[[record]]
+id = "decision_evidence.switchback"
+capability = "decision_evidence.switchback"
+status = "not_supported"
+consumer_question = "Switchback arm means and sequence-cluster covariance for the declared experiment or policy."
+theorem = "Switchback arm means and sequence-cluster covariance under the checked Rust design and identification premises."
+reference = "provenance/estimate.joint_design.toml"
+guarantee = "decision_evidence_switchback"
+graph_class = "The checked native design retained by the decision evidence."
+population_semantics = "The population, regimes and horizon from the native design."
+evidence_family = "Rust known-truth joint design construction."
+provider = "antecedent.decision_evidence.compile_and_evidence_from_joint_switchback"
+estimand = "Switchback arm means and sequence-cluster covariance."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["checked native design, outcome data, inference settings and retained evidence scope"]
+wire_changes = ["Independent admission for the final decision evidence and its native prerequisite."]
+compatibility = "The final evidence credits only its own Rust publisher."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact decision evidence product." }]
+routes = [{ name = "antecedent.decision_evidence.compile_and_evidence_from_joint_switchback", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.switchback.truth.1", role = "truth", intent = "Reconstruct the covariance of both effects using sequence-level scores and their sample cross covariance.", evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs", evidence_assertion = "switchback_uses_independent_sequences_and_preserves_period_identity" },
+]
+
+[[record]]
+id = "decision_evidence.cluster"
+capability = "decision_evidence.cluster"
+status = "not_supported"
+consumer_question = "Cluster-randomized arm means and covariance for the declared experiment or policy."
+theorem = "Cluster-randomized arm means and covariance under the checked Rust design and identification premises."
+reference = "provenance/estimate.joint_design.toml"
+guarantee = "decision_evidence_cluster"
+graph_class = "The checked native design retained by the decision evidence."
+population_semantics = "The population, regimes and horizon from the native design."
+evidence_family = "Rust known-truth joint design construction."
+provider = "antecedent.decision_evidence.compile_and_evidence_from_cluster"
+estimand = "Cluster-randomized arm means and covariance."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["checked native design, outcome data, inference settings and retained evidence scope"]
+wire_changes = ["Independent admission for the final decision evidence and its native prerequisite."]
+compatibility = "The final evidence credits only its own Rust publisher."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact decision evidence product." }]
+routes = [{ name = "antecedent.decision_evidence.compile_and_evidence_from_cluster", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.cluster.truth.1", role = "truth", intent = "Compare returned arm means with hand-calculated outcome totals per arm.", evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs", evidence_assertion = "compiled_cluster_matches_existing_estimator_and_retains_source" },
+]
+
+[[record]]
+id = "decision_evidence.adaptive_regime"
+capability = "decision_evidence.adaptive_regime"
+status = "not_supported"
+consumer_question = "Adaptive-regime arm means and joint covariance for the declared experiment or policy."
+theorem = "Adaptive-regime arm means and joint covariance under the checked Rust design and identification premises."
+reference = "provenance/estimate.joint_design.toml"
+guarantee = "decision_evidence_adaptive_regime"
+graph_class = "The checked native design retained by the decision evidence."
+population_semantics = "The population, regimes and horizon from the native design."
+evidence_family = "Rust known-truth joint design construction."
+provider = "antecedent.decision_evidence.compile_and_evidence_from_adaptive_regime"
+estimand = "Adaptive-regime arm means and joint covariance."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["checked native design, outcome data, inference settings and retained evidence scope"]
+wire_changes = ["Independent admission for the final decision evidence and its native prerequisite."]
+compatibility = "The final evidence credits only its own Rust publisher."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact decision evidence product." }]
+routes = [{ name = "antecedent.decision_evidence.compile_and_evidence_from_adaptive_regime", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.adaptive_regime.truth.1", role = "truth", intent = "Check the exact arm means and compare the joint covariance against an independent rational reference.", evidence_test = "crates/antecedent/tests/decision_evidence_workflow.rs", evidence_assertion = "adaptive_regime_compiler_keeps_history_joint_covariance_and_target" },
+]
+
+[[record]]
+id = "decision_evidence.excursion_panel_bridge"
+capability = "decision_evidence.excursion_panel_bridge"
+status = "not_supported"
+consumer_question = "Model-conditional scalar panel update using one retained excursion component."
+theorem = "Model-conditional scalar panel update using one retained excursion component under an explicit likelihood assumption with verified source and ledger bindings."
+reference = "provenance/decision_evidence.excursion_panel_bridge.toml"
+guarantee = "decision_evidence_excursion_panel_bridge"
+graph_class = "A retained panel posterior and a checked experiment-to-panel translation."
+population_semantics = "The exact panel quantities and retained experiment population declared in the bridge."
+evidence_family = "Rust likelihood-weighting reference under the declared experiment design."
+provider = "antecedent.decision_evidence.condition_panel_on_compiled_excursion"
+estimand = "Model-conditional scalar panel update using one retained excursion component."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["panel law, retained experiment, ledger sources, component and likelihood declaration"]
+wire_changes = ["Separate admission and publication of the model-conditional bridge result."]
+compatibility = "A live bridge requires current evidence for its own result and for its panel update prerequisite."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact bridge product." }]
+routes = [{ name = "antecedent.decision_evidence.condition_panel_on_compiled_excursion", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.excursion_panel_bridge.truth.1", role = "truth", intent = "Reconstruct the declared Gaussian likelihood weights and posterior response means with independent arithmetic.", evidence_test = "crates/antecedent/tests/joint_panel_workflow.rs", evidence_assertion = "compiled_excursion_bridge_preserves_source_and_current_authority", shared_evidence = true },
+]
+
+[[record]]
+id = "decision_evidence.joint_excursion_panel_bridge"
+capability = "decision_evidence.joint_excursion_panel_bridge"
+status = "not_supported"
+consumer_question = "Model-conditional joint panel update using the retained experiment covariance."
+theorem = "Model-conditional joint panel update using the retained experiment covariance under an explicit likelihood assumption with verified source and ledger bindings."
+reference = "provenance/decision_evidence.joint_excursion_panel_bridge.toml"
+guarantee = "decision_evidence_joint_excursion_panel_bridge"
+graph_class = "A retained panel posterior and a checked experiment-to-panel translation."
+population_semantics = "The exact panel quantities and retained experiment population declared in the bridge."
+evidence_family = "Rust likelihood-weighting reference under the declared experiment design."
+provider = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence"
+estimand = "Model-conditional joint panel update using the retained experiment covariance."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["panel law, retained experiment, ledger sources, component and likelihood declaration"]
+wire_changes = ["Separate admission and publication of the model-conditional bridge result."]
+compatibility = "A live bridge requires current evidence for its own result and for its panel update prerequisite."
+search = false
+bounds = { cancellation = true }
+refusals = [{ code = "not_supported", detail = "decision_evidence.publication_not_supported", when = "Current scientific evidence is unavailable for the exact bridge product." }]
+routes = [{ name = "antecedent.decision_evidence.condition_panel_jointly_on_retained_evidence", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "decision_evidence.joint_excursion_panel_bridge.truth.1", role = "truth", intent = "An independent multivariate likelihood oracle for the retained-evidence facade is owed." },
 ]

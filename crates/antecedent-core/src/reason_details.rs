@@ -688,6 +688,7 @@ pub const REASON_DETAILS: &[&str] = &[
     "decision_evidence.incompatible_population",
     "decision_evidence.interference_unspecified",
     "decision_evidence.invalid_declaration",
+    "decision_evidence.publication_not_supported",
     "decision_evidence.resource_limit",
     "decision_evidence.too_many_unknowns",
     "decision_evidence.unsupported_assignment_design",
@@ -3861,6 +3862,7 @@ const DETAIL_CODES: &[(&str, &[&str])] = &[
     ("decision_evidence.incompatible_population", &["decision_evidence_scope_mismatch"]),
     ("decision_evidence.interference_unspecified", &["decision_evidence_design_unsupported"]),
     ("decision_evidence.invalid_declaration", &["decision_evidence_invalid"]),
+    ("decision_evidence.publication_not_supported", &["not_supported"]),
     ("decision_evidence.resource_limit", &["execution_resource_limit"]),
     ("decision_evidence.too_many_unknowns", &["decision_evidence_design_unsupported"]),
     ("decision_evidence.unsupported_assignment_design", &["decision_evidence_design_unsupported"]),
@@ -7909,6 +7911,8 @@ pub mod decision_evidence {
     pub const INTERFERENCE_UNSPECIFIED: &str = "decision_evidence.interference_unspecified";
     /// Detail `decision_evidence.invalid_declaration`.
     pub const INVALID_DECLARATION: &str = "decision_evidence.invalid_declaration";
+    /// Detail `decision_evidence.publication_not_supported`.
+    pub const PUBLICATION_NOT_SUPPORTED: &str = "decision_evidence.publication_not_supported";
     /// Detail `decision_evidence.resource_limit`.
     pub const RESOURCE_LIMIT: &str = "decision_evidence.resource_limit";
     /// Detail `decision_evidence.too_many_unknowns`.

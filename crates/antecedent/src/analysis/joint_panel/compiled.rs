@@ -95,7 +95,8 @@ pub(crate) fn require_release_support(
 pub(crate) enum Entry {
     /// A public call; it is refused inside any lowered dispatch.
     Public,
-    /// Reproduces a serialized law under the release gate without publishing new evidence.
+    /// Recomputes a law under its release gate without publishing. Used by artifact replay and
+    /// by a separately admitted result that depends on this law.
     Replay,
     /// A child of the enclosing program with this identity; it is admitted only inside that
     /// program's dispatch.

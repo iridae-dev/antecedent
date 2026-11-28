@@ -859,6 +859,7 @@ class decision_evidence:  # noqa: N801
     INCOMPATIBLE_POPULATION: Final = "decision_evidence.incompatible_population"
     INTERFERENCE_UNSPECIFIED: Final = "decision_evidence.interference_unspecified"
     INVALID_DECLARATION: Final = "decision_evidence.invalid_declaration"
+    PUBLICATION_NOT_SUPPORTED: Final = "decision_evidence.publication_not_supported"
     RESOURCE_LIMIT: Final = "decision_evidence.resource_limit"
     TOO_MANY_UNKNOWNS: Final = "decision_evidence.too_many_unknowns"
     UNSUPPORTED_ASSIGNMENT_DESIGN: Final = "decision_evidence.unsupported_assignment_design"
@@ -4740,6 +4741,7 @@ ALL: Final[tuple[str, ...]] = (
     "decision_evidence.incompatible_population",
     "decision_evidence.interference_unspecified",
     "decision_evidence.invalid_declaration",
+    "decision_evidence.publication_not_supported",
     "decision_evidence.resource_limit",
     "decision_evidence.too_many_unknowns",
     "decision_evidence.unsupported_assignment_design",
@@ -7920,6 +7922,7 @@ CODES: Final[dict[str, tuple[str, ...]]] = {
     "decision_evidence.incompatible_population": ("decision_evidence_scope_mismatch",),
     "decision_evidence.interference_unspecified": ("decision_evidence_design_unsupported",),
     "decision_evidence.invalid_declaration": ("decision_evidence_invalid",),
+    "decision_evidence.publication_not_supported": ("not_supported",),
     "decision_evidence.resource_limit": ("execution_resource_limit",),
     "decision_evidence.too_many_unknowns": ("decision_evidence_design_unsupported",),
     "decision_evidence.unsupported_assignment_design": ("decision_evidence_design_unsupported",),

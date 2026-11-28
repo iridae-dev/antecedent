@@ -1,8 +1,9 @@
 //! Compiler-owned adaptive-policy evidence for decision composition.
 // SPDX-License-Identifier: MIT OR Apache-2.0
 use super::{
-    Dependence, DesignDetails, DesignRecord, EvidenceRefusal, Exposure, JointExperimentEvidence,
-    OutcomeComponent,
+    Dependence, DesignDetails, DesignRecord, Entry, EvidenceRefusal, Exposure,
+    JointExperimentEvidence, OutcomeComponent, PUBLICATION_NOT_SUPPORTED, SupportKey, UnitId,
+    begin_publication,
 };
 use crate::analysis::joint_panel::designs::{NativeJointDesignResult, PreparedNativeJointDesign};
 use antecedent_estimate::joint_design::compiled::{
@@ -101,11 +102,16 @@ pub fn compile_and_evidence_from_adaptive_regime(
     evidence_id: &str,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<CompiledAdaptiveRegimeEvidence, EvidenceRefusal> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_evidence.adaptive_regime")),
+        PUBLICATION_NOT_SUPPORTED,
+    )?;
     let prepared =
         PreparedNativeJointDesign::compile(JointDesignRecipe::AdaptiveRegime { recipe }, ctx)
             .map_err(super::compiled_decision_refusal)?;
     let source = prepared
-        .execute(JointDesignInference::Frequentist, ctx)
+        .execute_entry(Entry::Replay, JointDesignInference::Frequentist, ctx)
         .map_err(super::compiled_decision_refusal)?;
-    evidence_from_compiled_adaptive_regime(source, evidence_id)
+    publication.finish(evidence_from_compiled_adaptive_regime(source, evidence_id))
 }

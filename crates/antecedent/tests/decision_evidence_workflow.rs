@@ -605,7 +605,8 @@ fn switchback_uses_independent_sequences_and_preserves_period_identity() {
         .into_iter()
         .map(|n| OutcomeComponent { name: n.into(), variable_id: n.into(), units: "u".into() })
         .collect();
-    let ev = evidence_from_joint_switchback(
+    let ctx = antecedent_core::ExecutionContext::for_tests(42);
+    let bound = compile_and_evidence_from_joint_switchback(
         &design,
         &[&y0, &y1],
         &assigned,
@@ -615,8 +616,10 @@ fn switchback_uses_independent_sequences_and_preserves_period_identity() {
         1,
         components,
         Exposure::NoBetweenUnitInterference { assumption_id: "no-interference".into() },
+        &ctx,
     )
     .unwrap();
+    let ev = bound.numerical_evidence();
     assert_eq!(ev.design.treated_units, nseq);
     let Dependence::JointArms { covariance } = &ev.dependence else {
         panic!("joint arms required")
@@ -657,14 +660,14 @@ fn switchback_uses_independent_sequences_and_preserves_period_identity() {
             InputBinding::Measured("value".into()),
         ],
     };
-    assert!(derive(&ev, &req, &q).unwrap().sampling.is_some());
+    assert!(derive(ev, &req, &q).unwrap().sampling.is_some());
     let single = DerivedQuantity {
         name: "frequency-effect".into(),
         units: "u".into(),
         expr: UtilityExpr::Input(0),
         inputs: vec![InputBinding::Measured("frequency".into())],
     };
-    let joint = derive(&ev, &req, &single).unwrap();
+    let joint = derive(ev, &req, &single).unwrap();
     let ids: Vec<&str> = design.design.sequence_ids.iter().map(String::as_str).collect();
     let marginal = antecedent_estimate::switchback::switchback_itt(
         &y0,
@@ -1127,6 +1130,27 @@ fn observational_whole_regime_reuses_gformula_and_keeps_missing_joint_uncertaint
     reason = "the test keeps its existing bounded fixture and exact scientific assertions together"
 )]
 fn joint_excursion_matches_independent_rational_oracle() {
+    #[cfg(all(feature = "development", feature = "evidence-trace"))]
+    let receipts = || {
+        let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
+        let thread = std::thread::current();
+        let name = thread.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter_map(|line| {
+                    let fields: Vec<_> = line.split('\t').take(5).collect();
+                    match fields.as_slice() {
+                        ["unit-return", _, test, "capability", owner] if *test == name => {
+                            Some((*owner).to_owned())
+                        }
+                        _ => None,
+                    }
+                })
+                .collect::<Vec<_>>(),
+        )
+    };
     let units = 32;
     let periods = 4;
     let n = units * periods;
@@ -1155,11 +1179,14 @@ fn joint_excursion_matches_independent_rational_oracle() {
         consistency_assumption_id: "consistency".into(),
     })
     .unwrap();
-    let components = ["y", "z"]
+    let components: Vec<_> = ["y", "z"]
         .into_iter()
         .map(|v| OutcomeComponent { name: v.into(), variable_id: v.into(), units: "u".into() })
         .collect();
-    let evidence = evidence_from_joint_excursion(
+    let ctx = antecedent_core::ExecutionContext::for_tests(42);
+    #[cfg(all(feature = "development", feature = "evidence-trace"))]
+    let before = receipts();
+    let bound = compile_and_evidence_from_joint_excursion(
         &design,
         &[&y, &z],
         &assignments,
@@ -1167,15 +1194,37 @@ fn joint_excursion_matches_independent_rational_oracle() {
         "pop",
         ("on", "off"),
         3,
-        components,
+        components.clone(),
         Exposure::NoBetweenUnitInterference { assumption_id: "isolation".into() },
+        &ctx,
     )
     .unwrap();
+    #[cfg(all(feature = "development", feature = "evidence-trace"))]
+    if let (Some(before), Some(after)) = (before, receipts()) {
+        assert_eq!(&after[before.len()..], &["decision_evidence.excursion"]);
+        assert!(
+            compile_and_evidence_from_joint_excursion(
+                &design,
+                &[&y, &z],
+                &assignments,
+                "study",
+                "pop",
+                ("on", "off"),
+                3,
+                components[..1].to_vec(),
+                Exposure::NoBetweenUnitInterference { assumption_id: "isolation".into() },
+                &ctx,
+            )
+            .is_err()
+        );
+        assert_eq!(receipts(), Some(after));
+    }
+    let evidence = bound.numerical_evidence();
     let expected: serde_json::Value =
         serde_json::from_str(include_str!("oracle_data/joint_excursion_reference.json")).unwrap();
     let means: Vec<_> =
         evidence.treated_means.iter().chain(&evidence.control_means).copied().collect();
-    let Dependence::JointArms { covariance } = evidence.dependence else {
+    let Dependence::JointArms { covariance } = &evidence.dependence else {
         panic!("joint law required")
     };
     for (actual, expected) in means.iter().zip(expected["means"].as_array().unwrap()) {
@@ -1222,7 +1271,6 @@ fn joint_excursion_matches_independent_rational_oracle() {
             isolation: "isolation".into(),
         },
     };
-    let ctx = antecedent_core::ExecutionContext::for_tests(42);
     let prepared = PreparedNativeJointDesign::compile(source.clone(), &ctx).unwrap();
     assert_eq!(prepared.identification().target_kind, "sequential_randomized_lagged_excursion");
     let result = prepared.execute(JointDesignInference::Frequentist, &ctx).unwrap();
@@ -1288,6 +1336,21 @@ fn compiled_cluster_matches_existing_estimator_and_retains_source() {
     };
     let fx = fixture(80);
     let original: Vec<_> = fx.totals.iter().map(Vec::as_slice).collect();
+    let arm_means = |assignment| {
+        fx.totals
+            .iter()
+            .map(|outcome| {
+                outcome
+                    .iter()
+                    .zip(&fx.assigned)
+                    .filter_map(|(total, treated)| (*treated == assignment).then_some(total))
+                    .sum::<f64>()
+                    / (40 * ROWS_PER_CLUSTER) as f64
+            })
+            .collect::<Vec<_>>()
+    };
+    let expected_treated = arm_means(true);
+    let expected_control = arm_means(false);
     let reference = complete_cluster_joint_contrast(&original, &fx.assigned, fx.rows).unwrap();
     let source = JointClusterRecipe {
         population: "active_customers".into(),
@@ -1318,6 +1381,14 @@ fn compiled_cluster_matches_existing_estimator_and_retains_source() {
     let ctx = antecedent_core::ExecutionContext::for_tests(0);
     let bound = compile_and_evidence_from_cluster(source, "exp-shipping-2026q3", &ctx).unwrap();
     let ev = bound.numerical_evidence();
+    for (actual, expected) in ev
+        .treated_means
+        .iter()
+        .chain(&ev.control_means)
+        .zip(expected_treated.iter().chain(&expected_control))
+    {
+        assert!((actual - expected).abs() < 1e-12);
+    }
     assert_eq!(ev.treated_means, reference.treated_means);
     assert_eq!(ev.control_means, reference.control_means);
     let Dependence::Joint { treated, control } = &ev.dependence else {
