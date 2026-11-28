@@ -738,10 +738,7 @@ SCIENTIFIC_TESTS = "parity/scientific_tests.toml"
 SCIENTIFIC_TEST_KINDS = ("known_truth", "reference", "posterior", "simulation", "route_sweep")
 
 
-# Exact Python science comes from producer annotations. Ordinary Python wrapper
-# checks stay in the engineering lane.
-PYTHON_NOT_SCIENTIFIC = ("scientific assertions are Rust tests or exact Python direct producer "
-                         "declarations; ordinary Python wrapper checks run in the engineering lane")
+PYTHON_NOT_SCIENTIFIC = "scientific assertions must exercise the Rust producer in a Rust test"
 
 
 def scientific_test_problems(root: Path) -> list[str]:
@@ -818,6 +815,8 @@ def scientific_rows(claims: list[dict], registered: list[dict] | tuple = ()) -> 
     found = {}
     incomplete, python = [], []
     for row in registered:
+        if not row["evidence_test"].endswith(".rs"):
+            raise ValueError(f"{PYTHON_NOT_SCIENTIFIC}: {row['evidence_test']}")
         entry = found.setdefault(
             (row["evidence_test"], row["evidence_assertion"]),
             {**row, "roles": [], "fixtures": []},
@@ -890,12 +889,11 @@ def calibration_rows(root: Path) -> list[dict]:
 
 
 def all_scientific_rows(root: Path) -> list[dict]:
-    """The deduplicated Rust and exact Python assertions used by the evidence lanes."""
+    """The deduplicated Rust assertions eligible for scientific standing."""
     import gate_support
-    from direct_producers import scientific_rows as direct_scientific_rows
 
     cited = [row for row in gate_support.cited_checks(root.resolve()) if row["evidence_test"].endswith(".rs")]
-    registered = registered_scientific_tests(root) + cited + direct_scientific_rows(root)
+    registered = registered_scientific_tests(root) + cited
     return scientific_rows(claim_rows(root.resolve()), registered)
 
 

@@ -3,10 +3,8 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
 
 from direct_producers import read_claims, scientific_rows
-from evidence_earning import declarations
 from scientific_records import classify
 
 
@@ -70,39 +68,8 @@ class DirectProducerTests(unittest.TestCase):
         )
         self.assertIn("differs from the calls", issues[0])
 
-    def test_passing_neighbor_receipt_cannot_credit_exact_producer(self):
-        claims, issues = self.producer(self.exact)
+    def test_binding_assertions_cannot_establish_scientific_standing(self):
+        _, issues = self.producer(self.exact)
         self.assertEqual(issues, [])
-        unit = next(iter(claims))[1]
-        rows = scientific_rows(self.root)
-        selector = "tests/test_case.py::test_exact"
-        manifest = {"declarations": declarations(rows[0])}
-        record = {
-            selector: {
-                "passed": True,
-                "dependency_manifest": "test-manifest",
-                "fingerprint": "fake",
-            }
-        }
-        with (
-            patch("scientific_records.load_records", return_value=record),
-            patch("evidence_manifests.Checker") as checker,
-        ):
-            checker.return_value.check.side_effect = lambda *_: {
-                "current": True,
-                "reasons": [],
-            }
-            checker.return_value.load.return_value = manifest
-            owed, current = classify(self.root, rows)
-            self.assertFalse(current)
-            self.assertEqual(
-                owed[0]["manifest_reasons"], ["direct_producer_attribution_changed"]
-            )
-            manifest["direct_python"] = {"units": [unit]}
-            owed, current = classify(self.root, rows)
-        self.assertFalse(owed)
-        self.assertEqual(current[0]["selector"], selector)
-
-
-if __name__ == "__main__":
-    unittest.main()
+        with self.assertRaisesRegex(ValueError, "Rust test"):
+            classify(self.root, scientific_rows(self.root))

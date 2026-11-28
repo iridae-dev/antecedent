@@ -29,22 +29,15 @@ class NixCaptureTest(unittest.TestCase):
         earn.assert_called_once()
         self.assertNotIn("backend", earn.call_args.kwargs)
 
-    def test_normal_scientific_run_dispatches_both_languages_with_verified_ledger_bytes(self):
-        rust = {"selector": "toy::lib::toy"}
-        direct = {"selector": "tests/test_toy.py::test_toy", "direct_units": ["direct.toy.estimate"]}
-        def publish(root, rows, *, allowed_outputs):
-            self.assertEqual(rows, [direct])
-            allowed_outputs["parity/scientific_records.toml"] = "a" * 64
-            return 0
+    def test_binding_assertion_is_refused_before_any_earning(self):
+        direct = {"selector": "tests/test_toy.py::test_toy", "evidence_test": "python/tests/test_toy.py"}
         with (patch("evidence_earning.require_compile_environment"),
-              patch.object(scientific_records, "all_scientific_rows", return_value=[rust, direct]),
-              patch.object(scientific_records, "classify", return_value=([rust, direct], [])),
-              patch.object(scientific_records, "cmd_prune"),
-              patch("nix_python_scientific.earn", side_effect=publish),
-              patch.object(scientific_records, "earn_rust", return_value=0) as earn):
-            self.assertEqual(scientific_records.cmd_run(self.root, argparse.Namespace()), 0)
-            self.assertEqual(earn.call_args.args[1], [rust])
-            self.assertEqual(earn.call_args.kwargs["allowed_outputs"], {"parity/scientific_records.toml": "a" * 64})
+              patch.object(scientific_records, "all_scientific_rows", return_value=[direct]),
+              patch.object(scientific_records, "classify", return_value=([direct], [])),
+              patch.object(scientific_records, "earn_rust") as earn,
+              self.assertRaisesRegex(ValueError, "Rust test")):
+            scientific_records.cmd_run(self.root, argparse.Namespace())
+        earn.assert_not_called()
 
     def test_capture_uses_exact_artifact_binary_and_rechecks_before_after(self):
         capture = {"/nix/store/source/crates/toy/src/lib.rs": {1}}

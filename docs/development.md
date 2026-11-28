@@ -256,16 +256,11 @@ bash scripts/test.sh scientific --only PATTERN        # owed rows matching PATTE
 bash scripts/test.sh scientific --all                 # manual: rerun and re-record everything
 python3 scripts/scientific_records.py status          # which assertions are owed
 python3 scripts/scientific_records.py status --check  # exit 1 if any owed; executes nothing (CI)
-python3 scripts/scientific_records.py run-direct --only direct.quasi.estimate_did_direct
-python3 scripts/nix_python_calibration.py --only direct.quasi.estimate_did_direct
 ```
 
-`scientific_records.py run` selects owed Rust and direct Python assertions. The
-engineering lane excludes them (the nextest default filter and the pytest `scientific` marker are
-both derived from the registries). Each owed Rust target is built once with coverage
-instrumentation. Direct Python assertions run by exact selector against the pinned wheel and
-runtime on the reviewed Apple silicon platform. The separate Python calibration command scores
-the actual returned point estimate or decision against the producer's synthetic assay. A scientific pass is
+Rust owns scientific and calibration records. Python binding tests exercise the public API
+in the engineering lane. The scientific runner builds each owed Rust target once with coverage
+instrumentation and runs the selected assertions. Each scientific pass is
 recorded with its dependency manifest, as each target finishes, only while its inputs still match (see
 [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records)).
 The capability, transport, composition, checked-execution and

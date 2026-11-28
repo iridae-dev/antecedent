@@ -23,8 +23,7 @@ Lanes: (none)|all|engineering|scientific|calibration, and the focused lanes
           and calibration tests are not part of it; nothing is measured. Every other
           lane that runs begins with this one in the default run.
   scientific   Run only the scientific assertions that are owed (no record, or the
-               fingerprint of what they depend on changed). Rust targets and direct Python
-               producers use their exact assertions in the reviewed Nix runtimes.
+               fingerprint of what they depend on changed). Rust targets use exact assertions in the reviewed Nix runtime.
                  scientific --only PATTERN   owed rows whose selector, test path or id
                                              contains PATTERN or matches it as a glob
                                              (repeatable); the iteration loop
@@ -36,7 +35,6 @@ Lanes: (none)|all|engineering|scientific|calibration, and the focused lanes
                                              test, or route contains PATTERN or matches
                                              it as a glob (repeatable)
                  calibration --all           every Rust group (manual)
-                 calibration --direct      owed direct Python synthetic assays
   CI and releases run neither scientific nor calibration. They check that every
   record is current: `python3 scripts/scientific_records.py status --check` and
   `python3 scripts/calibration_status.py --check`.
@@ -102,18 +100,17 @@ scientific_args=()
 calibration_args=()
 if [[ "$suite" == scientific || "$suite" == calibration ]]; then
   lane_all=0
-  lane_direct=0
   lane_dry_run=0
   lane_only=()
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --all) lane_all=1 ;;
-      --direct|--dry-run)
+      --dry-run)
         if [[ "$suite" != calibration ]]; then
           echo "$suite accepts --all and --only PATTERN, not '$1'" >&2
           exit 2
         fi
-        if [[ "$1" == --direct ]]; then lane_direct=1; else lane_dry_run=1; fi
+        lane_dry_run=1
         ;;
       --only)
         [[ $# -ge 2 ]] || { echo "--only needs a pattern" >&2; exit 2; }
@@ -132,7 +129,6 @@ if [[ "$suite" == scientific || "$suite" == calibration ]]; then
       exit 2
     fi
     if [[ $lane_all == 1 ]]; then calibration_args+=(--all); else calibration_args+=(--owed); fi
-    if [[ $lane_direct == 1 ]]; then calibration_args+=(--direct); fi
     if [[ $lane_dry_run == 1 ]]; then calibration_args+=(--dry-run); fi
     for pattern in ${lane_only[@]+"${lane_only[@]}"}; do calibration_args+=(--only "$pattern"); done
   fi

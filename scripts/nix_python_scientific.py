@@ -1,4 +1,4 @@
-"""Earn an exact direct-producer assertion on the source-bound Nix Python runtime."""
+"""Exercise an exact binding assertion on the source-bound Nix Python runtime."""
 
 from __future__ import annotations
 
@@ -275,56 +275,3 @@ def prepare_runtime(root: Path) -> tuple[dict, dict]:
     if build["source"]["commit"] != commit:
         raise ValueError("Python runtime build used a different source commit")
     return build, verify_runtime(root, build, {})
-
-
-def earn(root: Path, rows: list[dict], *, allowed_outputs: dict[str, str] | None = None) -> int:
-    from claim_passes import pass_ref, write_pass
-    from direct_producers import claims
-    from scientific_records import (
-        RECORDS,
-        _remember_nix_output,
-        record_passes,
-        withdraw_records,
-    )
-
-    root = root.resolve()
-    build, policy = prepare_runtime(root)
-    commit = build["source"]["commit"]
-    allowed = {} if allowed_outputs is None else allowed_outputs
-    prepared = [(row, earned_manifest(root, row, build, policy)) for row in rows]
-    units = claims(root)
-    withdraw_records(root, rows)
-    if (root / RECORDS).is_file():
-        _remember_nix_output(root, allowed, RECORDS)
-    passed = []
-    for row, manifest in prepared:
-        expected = {
-            unit: [path.rsplit("::", 1)[1] for path in units["direct", unit]["native"]]
-            for unit in row["direct_units"]
-        }
-        try:
-            capture(build, row, expected)
-        except (RuntimeError, ValueError, OSError, subprocess.TimeoutExpired) as error:
-            print(f"FAIL: {row['selector']}: {error}")
-            continue
-        passed.append((row, manifest))
-    if verify_runtime(root, build, allowed) != policy:
-        raise ValueError("Python runtime policy changed during execution")
-    earned = []
-    for row, manifest in passed:
-        if manifest_inputs(Checker(root), row, build) != manifest["inputs"]:
-            raise ValueError("Python evidence inputs changed during execution")
-        ref = pass_ref("scientific", row["selector"])
-        write_pass(root, ref, manifest)
-        earned.append(
-            {
-                **row,
-                "fingerprint": manifest["record"]["fingerprint"],
-                "dependency_manifest": ref,
-            }
-        )
-    record_passes(root, earned, source_state=(commit, False))
-    if (root / RECORDS).is_file():
-        _remember_nix_output(root, allowed, RECORDS)
-    _clean_head(root, allowed)
-    return len(rows) - len(earned)

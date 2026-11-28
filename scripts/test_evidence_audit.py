@@ -926,7 +926,7 @@ class Classification(unittest.TestCase):
             merged, = audit.scientific_rows([claim], audit.registered_scientific_tests(root))
             self.assertEqual(merged["fixtures"], ["conformance/fx", "conformance/other"])
 
-    def test_direct_python_assertions_share_the_scientific_inventory(self):
+    def test_binding_assertions_cannot_enter_the_scientific_inventory(self):
         import scientific_records
 
         direct = {"id": "direct-assay", "evidence_test": "python/tests/test_producer.py",
@@ -940,7 +940,9 @@ class Classification(unittest.TestCase):
             root = self._registry_root(tmp, self.ROW.format(name="slow_truth"))
             rows = audit.all_scientific_rows(root)
             self.assertEqual(scientific_records.all_scientific_rows(root), rows)
-            self.assertEqual([r for r in rows if r.get("direct_units")], [direct])
+            self.assertFalse(any(r.get("direct_units") for r in rows))
+            with self.assertRaisesRegex(ValueError, "Rust test"):
+                audit.scientific_rows([], [direct])
             self.assertEqual([r["libtest_name"] for r in audit.scientific_rust_rows(root)],
                              ["tests::slow_truth"])
 

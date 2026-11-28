@@ -29,10 +29,6 @@ class StubbedDriverBranches(unittest.TestCase):
                 (["--owed"], ["<run>", "<--keep-existing>", "<--passing-only>", "<--owed-completions-from>"]),
                 (["--all"], ["<run>", "<--all>", "<scripts/collect_coverage_records.py>"]),
                 (["--missing-only"], ["<run>", "<--missing-only>", "<--keep-existing>"]),
-                (["--owed", "--only", "direct.fixture.one", "--only=direct.fixture.two", "--dry-run"],
-                 ["<scripts/nix_python_calibration.py>", "<--owed>", "<direct.fixture.one>",
-                  "<direct.fixture.two>", "<--dry-run>"]),
-                (["--direct", "--all"], ["<scripts/nix_python_calibration.py>", "<--all>", "<--replace>"]),
             ]:
                 with self.subTest(options=options):
                     capture.write_text("", encoding="utf-8")
