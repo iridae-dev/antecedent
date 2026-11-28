@@ -119,3 +119,38 @@ class MethodAssertions(unittest.TestCase):
         self.assertEqual(method["state"]["scientific"], "current")
         self.assertEqual(method["state"]["support"], "not_supported")
         self.assertFalse(method["publishes_product"])
+
+    def test_sibling_assertion_cannot_supply_the_fixture_load(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root, source = self.fixture(directory)
+            for name in ("first", "second"):
+                fixture = root / "conformance" / name / "expected.json"
+                fixture.parent.mkdir(parents=True)
+                fixture.write_text('{"oracle":{"kind":"closed_form"}}')
+            (root / source).write_text(
+                '#[test]\nfn first() { let values = shared(); assert!(!values.is_empty()); }\n'
+                '#[test]\nfn second() { let values = load_expected_json(&second_dir()); assert!(values.is_object()); }\n'
+                '#[test]\nfn directory_only() { let path = conformance_dir("second"); assert!(path.is_dir()); }\n'
+                '#[test]\nfn load_path() { let path = PathBuf::new().join("../../conformance/second/expected.json"); let data = std::fs::read_to_string(path); assert!(data.is_ok()); }\n'
+                '#[test]\nfn unused_path() { let path = PathBuf::new().join("../../conformance/second/expected.json"); assert!(path.is_file()); }\n'
+                'fn shared() -> &\'static str { FIRST_FIXTURE }\n'
+                'const FIRST_FIXTURE: &str = include_str!("../../../conformance/first/expected.json");\n'
+                'fn second_dir() -> PathBuf { conformance_dir("second") }\n'
+            )
+            for name in ("first", "second"):
+                other = "first" if name == "second" else "second"
+                row = {"evidence_test": source, "evidence_assertion": name,
+                       "known_truth_fixture": f"conformance/{name}"}
+                self.assertTrue(methods.fixture_names_assertion(root, row))
+                self.assertFalse(methods.fixture_names_assertion(
+                    root, {**row, "known_truth_fixture": f"conformance/{other}"},
+                ))
+                self.assertFalse(methods.fixture_names_assertion(
+                    root, {**row, "evidence_assertion": "directory_only"},
+                ))
+                self.assertFalse(methods.fixture_names_assertion(
+                    root, {**row, "evidence_assertion": "unused_path"},
+                ))
+                self.assertEqual(methods.fixture_names_assertion(
+                    root, {**row, "evidence_assertion": "load_path"},
+                ), name == "second")

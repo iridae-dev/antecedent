@@ -476,3 +476,11 @@ evidence_test = "crates/antecedent/tests/bayesian_design_routes.rs"
 evidence_assertion = "local_ratio_recovers_the_known_ratio_and_withholds_the_interval_when_weak"
 limitations = "Fixed-bandwidth local-linear Gaussian posterior of the fuzzy-jump or regression-kink ratio under independent Normal coefficient priors and a plug-in residual covariance. Continuity, exclusion and, for the jump, monotone compliance stay declared. The posterior mean of a ratio of Normals does not exist, so the median is reported and the credible interval is withheld when the denominator has posterior mass near zero. Unsupported and uncalibrated: no coverage record covers the credible interval."
 notes = "Plan ids bayesian.fuzzy_rd and bayesian.regression_kink. Draws are checked against an independent bivariate Normal ratio computed inside the tests."
+
+[[capabilities]]
+id = "bayesian.adaptive_correlation.integrated_arm_means"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-stats/tests/adaptive_participant_correlation_reference.rs"
+evidence_assertion = "an_estimated_correlation_is_integrated_jointly_with_the_arm_means"
+known_truth_reference = { kind = "independent_reimplementation", source = "crates/antecedent-stats/tests/adaptive_participant_correlation_reference.rs::an_estimated_correlation_is_integrated_jointly_with_the_arm_means", proposition = "Posterior means and standard deviations of three arm means and their shared correlation agree at each look with direct midpoint quadrature over correlation and each arm mean.", tolerance = "Absolute error below 2e-5 against 400 correlation and 8001 arm-mean grid points", limitations = "One fixed partially repeated-participant history." }

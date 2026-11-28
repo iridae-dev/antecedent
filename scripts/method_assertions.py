@@ -8,7 +8,7 @@ from pathlib import Path
 
 from _repo import load_toml
 from _source_cache import source_cache
-from evidence_audit import cited_test_text, claim_rows, fixture_load_problems
+from evidence_audit import claim_rows
 from evidence_fingerprint import locate
 from evidence_kinds import (
     KNOWN_TRUTH_KINDS,
@@ -43,36 +43,98 @@ def exact_selector(root: Path, source: str, name: str) -> str | None:
 
 
 def fixture_names_assertion(root: Path, row: dict) -> bool:
-    """Check complete fixture identities, including relative Rust include paths."""
-    if not fixture_load_problems(root, row):
-        return True
+    """Require an exact source declaration or a reachable load of the named fixture."""
     source, name = row["evidence_test"], row["evidence_assertion"]
     fixture = row["known_truth_fixture"]
     path = root / fixture
-    doc = load_fixture(root, path / "expected.json" if path.is_dir() else path)
+    fixture_path = (path / "expected.json" if path.is_dir() else path).resolve()
+    doc = load_fixture(root, fixture_path)
     oracle = doc.get("oracle", {})
     if oracle.get("executing_assertion") == f"{source}::{name}":
         return True
     for item in oracle.get("reference_review", {}).get("artifacts", []):
+        functions = [item_name for item_name in item.get("items", []) if item_name.startswith("fn ")]
         if (item.get("role") == "assertion_source" and item.get("path") == source
-                and f"fn {name}" in item.get("items", [])):
+                and functions == [f"fn {name}"]):
             return True
+    source_path = root / source
+    masked, declarations = rust_items(source_path)
+    code_items = defaultdict(list)
+    constants = set()
+    for item in declarations:
+        if item.kind in ("fn", "const"):
+            code_items[item.name].append(item)
+        if item.kind == "const":
+            constants.add(item.name)
+    visited = set()
+    reachable = {}
+    todo = [name]
+    while todo:
+        function = todo.pop()
+        if function in visited:
+            continue
+        visited.add(function)
+        matches = code_items[function]
+        if len(matches) != 1:
+            continue
+        body = slice(*matches[0].body)
+        reachable[function] = masked.code[body]
+        tokens = masked.skeleton[body]
+        todo.extend(re.findall(r"(?<![:.])\b([A-Za-z_]\w*)\s*\(", tokens))
+        todo.extend(constants.intersection(re.findall(r"(?<![:.])\b[A-Z_][A-Z_0-9]*\b", tokens)))
+
     stem = fixture.removesuffix("/expected.json").removesuffix(".json")
-    source_text = cited_test_text(root, source)
-    if re.search(r'"(?:\.\./)+' + re.escape(stem) + r'(?:/|\.json")', source_text):
-        return True
-    parent, _, leaf = stem.rpartition("/")
-    joined = (r'\.join\("(?:\.\./)+' + re.escape(parent)
-              + r'"\)\s*\.join\([A-Za-z_]+\)\s*\.join\("expected\.json"\)')
-    if re.search(joined, source_text):
-        masked, declarations = rust_items(root / source)
-        assertion = next(item for item in declarations if item.kind == "fn" and item.name == name)
-        if re.search(r'\bfixture\(\s*"' + re.escape(leaf) + r'"\s*\)',
-                     masked.code[slice(*assertion.body)]):
-            return True
+    crate_dir = root / Path(source).parts[0] / Path(source).parts[1]
+    for body in reachable.values():
+        paths = re.findall(
+            r'(?:include_(?:str|bytes)!|read_to_string|load_expected_json)\s*\(\s*'
+            r'"([^"\n]*conformance/[^"\n]+)"',
+            body,
+        )
+        for bound in re.finditer(
+            r'\blet\s+(\w+)\s*=\s*[^;]+?\.join\(\s*"([^"\n]*conformance/[^"\n]+)"\s*\);',
+            body,
+        ):
+            if re.search(r'\b(?:read_to_string|load_expected_json)\s*\(\s*&?\s*'
+                         + re.escape(bound[1]) + r'\b', body[bound.end():]):
+                paths.append(bound[2])
+        for rel in paths:
+            for base in (root, source_path.parent, crate_dir):
+                candidate = (base / rel).resolve()
+                if candidate == fixture_path or candidate / "expected.json" == fixture_path:
+                    return True
+    directory, _, leaf = stem.rpartition("/")
     if stem.startswith("conformance/"):
-        relative = stem.removeprefix("conformance/")
-        return re.search(r'\bconformance_dir\(\s*"' + re.escape(relative) + r'"\s*\)', source_text) is not None
+        resolver = (
+            r'\bconformance_dir\(\s*"' + re.escape(stem.removeprefix("conformance/")) + r'"\s*\)'
+        )
+        loaders = r'\b(?:read_to_string|load_expected_json)\s*\('
+        for caller, body in reachable.items():
+            if re.search(loaders + r'\s*&?\s*' + resolver, body):
+                return True
+            if not re.search(resolver, body):
+                continue
+            # Most conformance tests isolate fixture_dir() and pass it to
+            # load_expected_json or a file read within the exact test call graph.
+            call = r'\b' + re.escape(caller) + r'\s*\(\s*\)'
+            binding = re.search(r'\blet\s+([A-Za-z_]\w*)\s*=\s*' + resolver, body)
+            if binding and re.search(loaders + r'\s*&?\s*' + re.escape(binding[1]) + r'\b', body):
+                return True
+            if any(re.search(loaders + r'\s*&?\s*' + call, child)
+                   for child in reachable.values()):
+                return True
+    for caller, body in reachable.items():
+        for helper, rel in re.findall(
+            r'\b([A-Za-z_]\w*)\(\s*"([^"\n]+)"\s*\)', body,
+        ):
+            if rel != leaf or helper == caller or helper not in reachable:
+                continue
+            for base in re.findall(
+                r'\.join\("([^"\n]+)"\)\s*\.join\([A-Za-z_]+\)\s*\.join\("expected\.json"\)',
+                reachable[helper],
+            ):
+                if (crate_dir / base).resolve() == (root / directory).resolve():
+                    return True
     return False
 
 
@@ -154,7 +216,8 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
             continue
         if not inline and Path(fixture).suffix in (".rs", ".py"):
             continue
-        if fixture and (fixture_kind_problems(root, row) or not fixture_names_assertion(root, row)):
+        if (fixture and Path(fixture).suffix not in (".rs", ".py")
+                and (fixture_kind_problems(root, row) or not fixture_names_assertion(root, row))):
             continue
         description = inline["proposition"] if inline else (
             row.get("limitations") or f"Proposition checked against {fixture}"

@@ -27,10 +27,10 @@ notes = "Linear Gaussian, discrete, constant batch kernels; Python mechanism_kin
 id = "gcm.model.registry_fit"
 status = "done"
 evidence_kind = "internal_known_truth"
-known_truth_fixture = "conformance/gcm/gaussian_process"
 evidence_test = "crates/antecedent-model/src/registry/mod.rs"
 evidence_assertion = "auto_assign_linear_chain"
-limitations = "Evidence covers auto-assignment on a linear chain; the Gaussian-process fixture is checked by the feature-gated gaussian_process_matches_exact_logdet_oracle."
+known_truth_reference = { kind = "closed_form", source = "crates/antecedent-model/src/registry/mod.rs::auto_assign_linear_chain", proposition = "The selected mechanism on the noiseless generated chain y = 1 + 2x is linear Gaussian with intercept 1 and slope 2.", tolerance = "Absolute 1e-6 on the intercept and slope", limitations = "One two-node noiseless chain under the standard mechanism registry." }
+limitations = "Evidence covers auto-assignment on a linear chain. The feature-gated gaussian_process_matches_exact_logdet_oracle separately checks the Gaussian-process fixture."
 notes = "MechanismRegistry auto-assignment; no silent default"
 
 [[capabilities]]

@@ -121,3 +121,27 @@ evidence_assertion = "rolling_summaries_match_independent_batch_windows"
 known_truth_fixture = "conformance/design_state/rolling_mechanism_diag_match"
 limitations = "Agreement is with Antecedent's own batch recomputation; it does not independently validate the diagnostic's statistical interpretation or calibration."
 notes = "RollingMechanismDiagnostics bounded-window OLS + residual/CUSUM summaries under SuffStatStore; AppendData invalidates without clear; ReplaceData clears"
+
+[[capabilities]]
+id = "design_state.hierarchical_evsi.three_option_grid"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-design/src/choice_evsi.rs"
+evidence_assertion = "hierarchical_evsi_matches_independent_three_option_grid"
+known_truth_reference = { kind = "independent_reimplementation", source = "crates/antecedent-design/src/choice_evsi.rs::hierarchical_evsi_matches_independent_three_option_grid", proposition = "Two candidate hierarchical EVSI values agree with an independent numerical grid for a symmetric three-option prior after seven respondent histories.", tolerance = "Absolute error below 2e-5 per candidate", limitations = "Fixed three-option count histories and the two tested candidate sample sizes." }
+
+[[capabilities]]
+id = "design_state.graph_score.gaussian_bic"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-state/src/graph_score.rs"
+evidence_assertion = "gaussian_bic_matches_closed_form_regression"
+known_truth_reference = { kind = "closed_form", source = "crates/antecedent-state/src/graph_score.rs::gaussian_bic_matches_closed_form_regression", proposition = "Intercept-only and one-parent Gaussian regression scores equal the maximized log likelihood minus the BIC penalty with respectively two and three fitted parameters including the variance.", tolerance = "Absolute error below 1e-9", limitations = "Two fixed local regressions without missing cells." }
+
+[[capabilities]]
+id = "design_state.graph_score.signed_uniform_moments"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-state/src/graph_score.rs"
+evidence_assertion = "signed_uniform_matches_independent_integrated_coefficient_moments"
+known_truth_reference = { kind = "closed_form", source = "crates/antecedent-state/src/graph_score.rs::signed_uniform_matches_independent_integrated_coefficient_moments", proposition = "Exact polynomial integration of signed-uniform coefficient moments gives the three-parent Gaussian marginal log likelihood and is invariant to parent order.", tolerance = "Absolute error below 1e-11 for three parents and 1e-14 for the empty set", limitations = "Three fixed observations with nonorthogonal parents and a fixed prior." }

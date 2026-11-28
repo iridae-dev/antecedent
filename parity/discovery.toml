@@ -574,3 +574,99 @@ Docs: docs/artifacts.md (artifact-first); example: examples/python/discover_then
 Gates: latency_tiers::interactive_refuses_inline_discovery; test_discovery_interactive_guard;
 test_accepted_graph.
 """
+
+[[capabilities]]
+id = "discovery.observed_marginals.two_variable_missing_cell"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/src/observed_marginals_validation.rs"
+evidence_assertion = "observed_score_matches_direct_missing_cell_oracle"
+known_truth_reference = { kind = "independent_reimplementation", source = "crates/antecedent-discovery/src/observed_marginals_validation.rs::observed_score_matches_direct_missing_cell_oracle", proposition = "Independent integration over the missing outcome and coefficient gives the two directed edge probabilities for a fixed two-variable table.", tolerance = "Absolute edge-marginal error below 0.02 at seed 94 and 8192 draws", limitations = "Three rows with one missing outcome and the default prior." }
+
+[[capabilities]]
+id = "discovery.observed_marginals.six_variable_isolates"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/src/observed_marginals_validation.rs"
+evidence_assertion = "six_variable_embedding_matches_direct_missing_cell_oracle"
+known_truth_reference = { kind = "independent_reimplementation", source = "crates/antecedent-discovery/src/observed_marginals_validation.rs::six_variable_embedding_matches_direct_missing_cell_oracle", proposition = "Embedding the same two-variable missing-outcome problem among four isolated nodes preserves its independently integrated edge probabilities and gives zero probability to forbidden edges.", tolerance = "Absolute error below 0.02 for the two permitted directions and exact zero for other directions at seed 831 and 4096 draws", limitations = "Six nodes with a single allowable unordered adjacency." }
+
+[[capabilities]]
+id = "discovery.observed_marginals.six_variable_forests"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/src/observed_marginals_validation.rs"
+evidence_assertion = "observed_score_matches_six_variable_forest_quadrature"
+known_truth_reference = { kind = "enumeration", source = "crates/antecedent-discovery/src/observed_marginals_validation.rs::observed_score_matches_six_variable_forest_quadrature", proposition = "Independent integration over missing outcomes and coefficients in all 16807 directed forests gives a six-node edge-marginal vector and graph log normalizer.", tolerance = "Worst edge error below 0.035 and absolute log-normalizer error below 0.25 at each of three seeds with 16384 draws", limitations = "Nine rows, two missing outcomes, and a one-parent cap." }
+
+[[capabilities]]
+id = "discovery.structure_mcmc.paired_gibbs_conditional"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/src/structure_mcmc.rs"
+evidence_assertion = "paired_move_matches_the_exact_conditional_from_every_four_node_dag"
+known_truth_reference = { kind = "enumeration", source = "crates/antecedent-discovery/src/structure_mcmc.rs::paired_move_matches_the_exact_conditional_from_every_four_node_dag", proposition = "Paired Gibbs parent-set updates reproduce the exact normalized Gaussian-BIC conditional obtained by enumerating the acyclic candidate parent sets for three selected pairs from every four-node DAG.", tolerance = "1500 draws per conditional, under six binomial standard errors with a 0.001 floor, and no unexpected parent set", limitations = "All 543 start DAGs on one 120-row dataset with a uniform prior. The reference shares the target scoring function and checks the transition law." }
+
+[[capabilities]]
+id = "discovery.wide_sampler.restricted_twelve_ring"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/graph_posterior_wide.rs"
+evidence_assertion = "samplers_match_an_exhaustive_reference_on_the_twelve_variable_ring_skeleton"
+known_truth_reference = { kind = "enumeration", source = "crates/antecedent-discovery/tests/graph_posterior_wide.rs::samplers_match_an_exhaustive_reference_on_the_twelve_variable_ring_skeleton", proposition = "Both samplers reproduce the Gaussian-BIC edge marginals from independent enumeration of the twelve candidate adjacencies of a weak-signal collider ring.", tolerance = "Absolute error at most 0.03 plus five edge MCSE per directed cell", limitations = "Twelve variables, 400 rows, coefficient 0.13, seed 77, and a three-parent cap. Off-skeleton pairs are prohibited." }
+
+[[capabilities]]
+id = "discovery.wide_sampler.strong_twelve_colliders"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/graph_posterior_wide.rs"
+evidence_assertion = "strong_signal_concentrates_on_the_true_twelve_variable_structure"
+known_truth_reference = { kind = "closed_form", source = "crates/antecedent-discovery/tests/graph_posterior_wide.rs::strong_signal_concentrates_on_the_true_twelve_variable_structure", proposition = "Both samplers concentrate on the planted adjacencies of four independently generated collider blocks and favor the generating edge direction.", tolerance = "Each planted adjacency at least 0.95, forward probability above reverse, and off-skeleton directed mass below 14", limitations = "Twelve variables, 400 rows, coefficient 0.5, seed 41, and a three-parent cap. The diagnostic gate is disabled for this test." }
+
+[[capabilities]]
+id = "discovery.wide_sampler.interacting_ten_ring"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/graph_posterior_wide.rs"
+evidence_assertion = "published_conditions_clear_the_gate_on_the_interacting_ring_at_ten_variables"
+known_truth_reference = { kind = "closed_form", source = "crates/antecedent-discovery/tests/graph_posterior_wide.rs::published_conditions_clear_the_gate_on_the_interacting_ring_at_ten_variables", proposition = "Both samplers pass the diagnostics gate and recover the planted adjacencies of an interacting ten-variable collider ring.", tolerance = "Each planted adjacency at least 0.95. Between-sampler edge gap at most 0.03 plus five times the sum of their edge MCSEs", limitations = "300 rows, coefficient 0.5, seed 41, and a three-parent cap." }
+
+[[capabilities]]
+id = "discovery.wide_sampler.interacting_twelve_ring"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/graph_posterior_wide.rs"
+evidence_assertion = "published_conditions_clear_the_gate_on_the_interacting_ring_at_twelve_variables"
+known_truth_reference = { kind = "closed_form", source = "crates/antecedent-discovery/tests/graph_posterior_wide.rs::published_conditions_clear_the_gate_on_the_interacting_ring_at_twelve_variables", proposition = "Both samplers pass the diagnostics gate and recover the planted adjacencies of an interacting twelve-variable collider ring.", tolerance = "Each planted adjacency at least 0.95. Between-sampler edge gap at most 0.03 plus five times the sum of their edge MCSEs", limitations = "800 rows, coefficient 1, seed 3, and a three-parent cap." }
+
+[[capabilities]]
+id = "discovery.wide_sampler.unrestricted_ring_exact"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/graph_posterior_wide.rs"
+evidence_assertion = "samplers_agree_with_the_exact_marginals_at_ten_and_twelve_variables"
+known_truth_reference = { kind = "enumeration", source = "crates/antecedent-discovery/tests/graph_posterior_wide.rs::samplers_agree_with_the_exact_marginals_at_ten_and_twelve_variables", proposition = "Both samplers pass their diagnostics gates and reproduce exact Gaussian-BIC DAG edge marginals in two planted interacting collider rings.", tolerance = "Absolute error at most 0.03 plus five edge MCSE per directed cell", limitations = "Two fixed 2000-row tables with ten and twelve variables and a three-parent cap. Order MCMC uses 12000 warmup and 48000 draws per chain." }
+
+[[capabilities]]
+id = "discovery.wide_acceptance.ten_variable_ring"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/wide_structure_posterior_acceptance.rs"
+evidence_assertion = "ten_variable_ring_publishes_a_posterior_with_diagnostics"
+known_truth_reference = { kind = "enumeration", source = "crates/antecedent-discovery/tests/wide_structure_posterior_acceptance.rs::ten_variable_ring_publishes_a_posterior_with_diagnostics", proposition = "Both samplers produce valid diagnosed posterior atoms, recover the planted skeleton of a five-pair ring with coefficient 0.5, and agree with the exact Gaussian-BIC DAG edge marginals. A short schedule is refused.", tolerance = "Each planted adjacency at least 0.95, per-edge error at most 0.03 plus five edge MCSE, R-hat below 1.2, ESS above 10, and edge MCSE at most 0.05", limitations = "One 10-variable, 2000-row table, seed 4867969, at most three parents. Checks the finite design and schedules in the executing assertion." }
+
+[[capabilities]]
+id = "discovery.wide_acceptance.twelve_variable_ring"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/wide_structure_posterior_acceptance.rs"
+evidence_assertion = "twelve_variable_ring_publishes_a_posterior_with_diagnostics"
+known_truth_reference = { kind = "enumeration", source = "crates/antecedent-discovery/tests/wide_structure_posterior_acceptance.rs::twelve_variable_ring_publishes_a_posterior_with_diagnostics", proposition = "Both samplers produce valid diagnosed posterior atoms, recover the planted skeleton of a six-pair ring with coefficient 1, and agree with the exact Gaussian-BIC DAG edge marginals. A short schedule is refused.", tolerance = "Each planted adjacency at least 0.95, per-edge error at most 0.03 plus five edge MCSE, R-hat below 1.2, ESS above 10, and edge MCSE at most 0.05", limitations = "One 12-variable, 2000-row table, seed 5398576, at most three parents. Checks the finite design and schedules in the executing assertion." }
+
+[[capabilities]]
+id = "discovery.wide_acceptance.twelve_variable_colliders"
+status = "done"
+evidence_kind = "internal_known_truth"
+evidence_test = "crates/antecedent-discovery/tests/wide_structure_posterior_acceptance.rs"
+evidence_assertion = "twelve_variable_colliders_publish_a_posterior_with_diagnostics"
+known_truth_reference = { kind = "enumeration", source = "crates/antecedent-discovery/tests/wide_structure_posterior_acceptance.rs::twelve_variable_colliders_publish_a_posterior_with_diagnostics", proposition = "Both samplers produce valid diagnosed posterior atoms, recover the planted skeleton of a four independent collider blocks, and agree with the exact Gaussian-BIC DAG edge marginals. A short schedule is refused.", tolerance = "Each planted adjacency at least 0.95, per-edge error at most 0.03 plus five edge MCSE, R-hat below 1.2, ESS above 10, and edge MCSE at most 0.05", limitations = "One 12-variable, 2000-row table, seed 7573334, at most three parents. Checks the finite design and schedules in the executing assertion." }
