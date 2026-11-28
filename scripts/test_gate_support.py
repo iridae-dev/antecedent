@@ -552,6 +552,20 @@ class ExecutableLinkCurrency(unittest.TestCase):
 
 
 class CitedChecksAreRows(unittest.TestCase):
+    def test_temporal_modality_references_preserve_the_earlier_exact_cell(self):
+        key = "panel_temporal_effect_dag"
+        primary = dict(zip(unit_index.CELL_AXES,
+                           ("PulseEffect", "TemporalDag", "explicit", "Frequentist", "none"),
+                           strict=True))
+        expanded = {**primary, "query": "SustainedEffect", "structure": "accepted",
+                    "inference": "Bayesian", "validation": "full"}
+        for cell, expected in [(primary, "panel_stacked_estimate_with_cluster_se"),
+                               (expanded, "panel_dag_effect_validation_known_truth")]:
+            with self.subTest(cell=cell):
+                binding = unit_index.construction_binding(cell, key)
+                self.assertEqual(binding["exact_check"].rsplit("::", 1)[1], expected)
+        self.assertIsNone(unit_index.construction_binding({**expanded, "query": "ResponseCurve"}, key))
+
     def test_every_rust_check_the_rule_cites_is_a_scientific_row(self):
         """A cited check with no scientific row could never earn its record."""
         import scientific_records

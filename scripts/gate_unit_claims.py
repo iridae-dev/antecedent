@@ -159,10 +159,9 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         }, root=root).items() if kind == "construction" and check is not None
     }
     declared_lowerings = {name for name, _ in LOWERING_ROW.findall(lowering)}
-    for route, (key, check, _, _) in modalities.items():
-        path, _, assertion = check.rpartition("::")
+    for route, (key, _, references) in modalities.items():
         if (route not in declared_lowerings or key not in checked_constructions
-                or gate_support.test_problems(path, assertion)):
+                or any(gate_support.test_problems(*check.rsplit("::", 1)) for check, _ in references)):
             problems.append(f"temporal modality route {route}: {OWED}")
     emitted.update(modalities.keys())
     for name in sorted(declared_lowerings):

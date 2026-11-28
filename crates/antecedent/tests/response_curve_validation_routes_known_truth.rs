@@ -32,12 +32,13 @@ use antecedent::{
     AcceptedGraph, BayesianConfig, CellStatus, EstimatorId, IdentifierId, InferenceMode,
     RefuteSuite, Study, StudyResult,
 };
+use antecedent_contract::DataClassification;
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Lag, ResponseFunctional,
-    ResponseIdentification, ResponseQuery, ResponseValue, TemporalPolicy, TemporalResponseSpec,
-    VariableId,
+    ResponseIdentification, ResponseQuery, ResponseValue, TemporalEffectQuery, TemporalPolicy,
+    TemporalResponseSpec, VariableId,
 };
-use antecedent_data::{PanelData, PanelUnit, TabularData, TimeSeriesData};
+use antecedent_data::{MultiEnvironmentData, PanelData, PanelUnit, TabularData, TimeSeriesData};
 use antecedent_discovery::adjacency_mask::set_edge;
 use antecedent_discovery::{
     GraphPosterior, GraphPosteriorAtomKind, SamplingSummary, temporal_cpdag_from_dbn_masks,
@@ -654,6 +655,88 @@ fn response_curve_validation_panel_known_truth() {
             }
         }
     }
+}
+
+/// The lag-one law gives a contrast of 1.8 for both interventions.
+fn assert_dag_effects(
+    builder: impl Fn() -> antecedent::analysis::StudyBuilder,
+    classification: DataClassification,
+    construction: &str,
+    tolerance: f64,
+    ctx: &ExecutionContext,
+) {
+    for (effect, policy) in [
+        ("PulseEffect", TemporalPolicy::pulse(-1)),
+        ("SustainedEffect", TemporalPolicy::sustained(-1, -1)),
+    ] {
+        let query =
+            TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+                .with_policy(policy)
+                .with_horizon_steps(1)
+                .with_max_history_lag(Some(1));
+        for accepted in [false, true] {
+            let structure = fixed_structure(accepted);
+            for (inference, mode) in
+                [("Frequentist", InferenceMode::Frequentist), ("Bayesian", bayesian())]
+            {
+                for (validation, suite) in [
+                    ("none", RefuteSuite::None),
+                    ("cheap", RefuteSuite::Cheap),
+                    ("full", RefuteSuite::Full),
+                ] {
+                    let cell = format!("{effect}/TemporalDag/{structure}/{inference}/{validation}");
+                    let builder = builder();
+                    let builder = if accepted {
+                        builder.graph(AcceptedGraph::temporal_dag(lag_graph()))
+                    } else {
+                        builder.graph(lag_graph())
+                    };
+                    let builder = builder
+                        .temporal_query(query.clone())
+                        .inference(mode.clone())
+                        .refute(suite)
+                        .bootstrap_replicates(0);
+                    let result = run_retained(builder, &cell, ctx);
+                    let unit = result.unit().expect("the temporal effect has a publishing owner");
+                    assert_eq!(unit.kind(), "construction", "{cell}");
+                    assert_eq!(unit.record_id(), format!("{cell}#{construction}"));
+                    assert_eq!(result.logical_plan.data_classification, classification, "{cell}");
+                    assert_eq!(result.posterior.is_some(), inference == "Bayesian", "{cell}");
+                    assert_eq!(result.refutations.is_empty(), suite == RefuteSuite::None, "{cell}");
+                    let estimate = result.estimate().as_effect().unwrap();
+                    assert!((estimate.ate - 1.8).abs() <= tolerance, "{cell}: {}", estimate.ate);
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn panel_dag_effect_validation_known_truth() {
+    let pin = fixture();
+    let panel = lag_panel(&pin);
+    assert_dag_effects(
+        || Study::panel(panel.clone()),
+        DataClassification::Panel,
+        "panel_temporal_effect_dag",
+        number(&pin, &["curve_absolute_tolerance"]),
+        &ExecutionContext::for_tests(941),
+    );
+}
+
+#[test]
+fn multi_environment_dag_effect_validation_known_truth() {
+    let pin = fixture();
+    let environments =
+        lag_panel(&pin).units().iter().map(|unit| unit.series.clone()).collect::<Vec<_>>();
+    let data = MultiEnvironmentData::try_new(environments).unwrap();
+    assert_dag_effects(
+        || Study::series_multi(data.clone()),
+        DataClassification::MultiEnvironment,
+        "multi_environment_temporal_effect",
+        number(&pin, &["curve_absolute_tolerance"]),
+        &ExecutionContext::for_tests(942),
+    );
 }
 
 /// The front-door ADMG fixture read as a `TemporalAdmg` template (`from_static_contemporaneous`),

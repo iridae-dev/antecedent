@@ -1993,6 +1993,7 @@ fn temporal_modality_route(
 
 /// Each typed lowering owns its own dataset modality on every applicable matrix coordinate.
 /// The final field delimits where the cited assertion actually publishes its reference result.
+/// The first matching reference retains the existing citation where published scopes overlap.
 const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
     (
         RouteCell::MultiEnvTemporalEffect,
@@ -2002,11 +2003,25 @@ const TEMPORAL_MODALITY_CHECKS: &[(RouteCell, &str, &str, &str, &str)] = &[
         "PulseEffect/TemporalDag/explicit/Frequentist/none",
     ),
     (
+        RouteCell::MultiEnvTemporalEffect,
+        "multi_environment_temporal_effect",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::multi_environment_dag_effect_validation_known_truth",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
+    ),
+    (
         RouteCell::PanelTemporalEffectDag,
         "panel_temporal_effect_dag",
         "crates/antecedent/tests/data_modalities.rs::panel_stacked_estimate_with_cluster_se",
         "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
         "PulseEffect/TemporalDag/explicit/Frequentist/none",
+    ),
+    (
+        RouteCell::PanelTemporalEffectDag,
+        "panel_temporal_effect_dag",
+        "crates/antecedent/tests/response_curve_validation_routes_known_truth.rs::panel_dag_effect_validation_known_truth",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/*/*",
+        "PulseEffect|SustainedEffect/TemporalDag/accepted|explicit/Bayesian|Frequentist/none|cheap|full",
     ),
     (
         RouteCell::PanelTemporalEffectClass,

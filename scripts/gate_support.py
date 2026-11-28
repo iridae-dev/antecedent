@@ -499,7 +499,10 @@ def cited_checks(root: Path = ROOT) -> list[dict]:
             found.setdefault((fx["evidence_test"], fx["evidence_assertion"]),
                              {"evidence_test": fx["evidence_test"], "evidence_assertion": fx["evidence_assertion"],
                               "id": f"{RECORDS}::{record['id']}", "fixtures": []})
-    for key, (check, _, _) in unit_index.construction_checks(root).items():
+    checks = [(key, check) for key, (check, _, _) in unit_index.construction_checks(root).items()]
+    checks.extend((key, check) for key, _, references in unit_index.temporal_modality_checks(root).values()
+                  for check, _ in references[1:])
+    for key, check in checks:
         path, _, name = check.rpartition("::")
         found.setdefault((path, name), {"evidence_test": path, "evidence_assertion": name,
                                         "id": f"construction:{key}", "fixtures": []})

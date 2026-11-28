@@ -50,21 +50,28 @@ TEMPORAL_MODALITY_ROW = re.compile(
 CONSTRUCTION_CHECK_OWED = "no independent check executes the exact construction scope"
 CELL_AXES = ("query", "graph_class", "structure", "inference", "validation")
 NOT_MEASURED = "not_measured"
+ModalityReferences = tuple[tuple[str, tuple[str, ...]], ...]
 
 
 @cache
-def temporal_modality_checks(root: Path = ROOT) -> dict[str, tuple[str, str, tuple[str, ...], tuple[str, ...]]]:
-    """Typed lowering -> its construction key, executing assertion and matrix scope."""
+def temporal_modality_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ...], ModalityReferences]]:
+    """Typed lowering -> its construction key, matrix scope and ordered exact references."""
     text = (root / FINISH.relative_to(ROOT)).read_text(encoding="utf-8")
     block = text[text.index("const TEMPORAL_MODALITY_CHECKS"):]
     rows = TEMPORAL_MODALITY_ROW.findall(block[:block.index("];")])
-    checks = {route: (key, test, tuple(scope.split("/")), tuple(reference.split("/")))
-              for route, key, test, scope, reference in rows}
-    if (not checks or len(checks) != len(rows)
-            or any(len(scope) != len(CELL_AXES) or len(reference) != len(CELL_AXES)
-                   for _, _, scope, reference in checks.values())):
+    if not rows:
         raise ValueError("invalid temporal modality check scope in finish.rs")
-    return checks
+    checks = {}
+    for route, key, test, scope, reference in rows:
+        axes = tuple(scope.split("/"))
+        exact = tuple(reference.split("/"))
+        prior_key, prior_axes, references = checks.setdefault(route, (key, axes, []))
+        if (len(axes) != len(CELL_AXES) or len(exact) != len(CELL_AXES)
+                or (key, axes) != (prior_key, prior_axes)
+                or any(owned == exact for _, owned in references)):
+            raise ValueError(f"invalid temporal modality check scope for {route} in finish.rs")
+        references.append((test, exact))
+    return {route: (key, axes, tuple(references)) for route, (key, axes, references) in checks.items()}
 
 
 @cache
@@ -78,10 +85,10 @@ def construction_checks(root: Path = ROOT) -> dict[str, tuple[str, tuple[str, ..
     if not checks or len(checks) != len(rows) or any(len(axes) != len(CELL_AXES)
                                                     for _, axes, _ in checks.values()):
         raise ValueError("invalid construction check scope in finish.rs")
-    for key, test, scope, _ in temporal_modality_checks(root).values():
+    for key, scope, references in temporal_modality_checks(root).values():
         if key in checks:
             raise ValueError(f"duplicate construction key {key}")
-        checks[key] = test, scope, "*"
+        checks[key] = references[0][0], scope, "*"
     return checks
 
 
@@ -91,9 +98,9 @@ def construction_axes_match(cell: dict, axes: tuple[str, ...]) -> bool:
 
 
 @cache
-def temporal_modality_references(root: Path) -> dict[str, tuple[str, tuple[str, ...]]]:
-    return {key: (route, reference)
-            for route, (key, _, _, reference) in temporal_modality_checks(root).items()}
+def temporal_modality_references(root: Path) -> dict[str, tuple[str, ModalityReferences]]:
+    return {key: (route, references)
+            for route, (key, _, references) in temporal_modality_checks(root).items()}
 
 
 def construction_binding(cell: dict, key: str, *, root: Path = ROOT) -> dict | None:
@@ -105,10 +112,13 @@ def construction_binding(cell: dict, key: str, *, root: Path = ROOT) -> dict | N
     if ((method != "*" and method not in cell.get("estimators", []))
             or not construction_axes_match(cell, axes)):
         return None
-    route, reference = temporal_modality_references(root).get(key, (None, axes))
+    route, references = temporal_modality_references(root).get(key, (None, ((check, axes),)))
+    matching = next(((test, reference) for test, reference in references
+                     if construction_axes_match(cell, reference)), None)
+    check, reference = matching or references[0]
     return {"route": route, "scope": axes, "estimator": method,
             "scientific_check_scope": reference, "scientific_assertion": check,
-            "exact_check": check if construction_axes_match(cell, reference) else None}
+            "exact_check": check if matching else None}
 
 
 def construction_units(sources: dict[tuple[str, str], dict], *,
