@@ -38,6 +38,21 @@ class SourceTests(Fixture):
 
 
 class ReceiptTests(unittest.TestCase):
+    def test_point_measurement_requires_matching_producer_and_prescribed_assay(self):
+        test = "python/tests/cases.py::measure"
+        record = {"test": test, "id": "cov.example", "dependency_manifest": "stored"}
+        claims = {("direct", "first"): {"performance": test.split("::")}}
+        receipt = {"schema": "python-direct-v1", "execution": "exact-performance",
+                   "record_id": record["id"], "selector": test.removeprefix("python/"), "units": ["first"]}
+        from unittest.mock import Mock
+        checker = Mock()
+        checker.prior_receipt.return_value = {"direct_python": receipt}
+        self.assertEqual(links.direct_measurement_link(record, claims, checker), {"returned": {"direct\tfirst"}})
+        for field, value in (("units", ["other"]), ("record_id", "another"), ("execution", "exact-assertion")):
+            with patch.dict(receipt, {field: value}):
+                self.assertEqual(links.direct_measurement_link(record, claims, checker), {})
+        self.assertEqual(links.direct_measurement_link(record, {("direct", "first"): {}}, checker), {})
+
     def test_direct_receipt_must_witness_the_exact_current_binding(self):
         selector = "python/tests/test_fixture.py::test_exact"
         claim = {"evidence_test": selector.split("::")[0], "evidence_assertion": "test_exact"}

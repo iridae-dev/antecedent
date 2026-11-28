@@ -589,6 +589,27 @@ def direct_returned_units(records: list[dict], claims: dict) -> dict[str, set[st
     return verified
 
 
+def direct_measurement_link(record: dict, claims: dict, checker) -> dict:
+    """A direct measurement credits only the observed public Python producer."""
+    from evidence_earning import measurement_binding
+    reference = record.get("dependency_manifest")
+    if not reference:
+        return {}
+    try:
+        receipt = checker.prior_receipt(measurement_binding(record), reference)["direct_python"]
+        units = receipt["units"]
+        if (receipt.get("schema") == "python-direct-v1" and receipt.get("execution") == "exact-performance"
+                and receipt.get("record_id") == record["id"]
+                and receipt.get("selector") == record["test"].removeprefix("python/")
+                and isinstance(units, list) and len(units) == 1):
+            claim = claims.get(("direct", units[0]), {})
+            if claim.get("performance") == record["test"].split("::"):
+                return {"returned": {"direct\t" + units[0]}}
+    except (ValueError, OSError, KeyError, TypeError):
+        pass
+    return {}
+
+
 def project(receipts: dict) -> tuple[dict, list[str]]:
     """Deterministically join verified target observations to the current ledger selectors."""
     import evidence_fingerprint as ef
@@ -597,7 +618,8 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
     import direct_producers
     scientific_records = registry("scientific_records")
     science = {row["test"] for row in scientific_records if row.get("passed") is True}
-    direct = direct_returned_units(scientific_records, direct_producers.claims(ROOT))
+    direct_claims = direct_producers.claims(ROOT)
+    direct = direct_returned_units(scientific_records, direct_claims)
     cited: dict[str, set[str]] = defaultdict(set)
     for check, units in cited_units().items():
         path, _, name = check.partition("::")
@@ -628,8 +650,14 @@ def project(receipts: dict) -> tuple[dict, list[str]]:
 
     claimable = claimable_units()
     unadmitted = []
+    python_checker = None
     for row in registry("coverage_records"):
         rid = row["id"]
+        if row["test"].partition("::")[0].endswith(".py"):
+            from evidence_manifests import Checker
+            python_checker = python_checker or Checker(ROOT)
+            records[rid] = direct_measurement_link(row, direct_claims, python_checker)
+            continue
         target, path = coverage_test(row["test"])
         matches = tests.match(target, path)
         entry = {}
@@ -735,7 +763,8 @@ def publish_subset(stored: dict, selected: dict) -> dict:
             rows["passes"][name] = entry
     for record in registry("coverage_records"):
         target, _ = coverage_test(record["test"])
-        if target in selected:
+        if target in selected or (record["test"].partition("::")[0].endswith(".py")
+                                  and fresh["records"][record["id"]].get("returned")):
             rows["records"][record["id"]] = fresh["records"][record["id"]]
     # Global observations must be rebuilt from portable receipts; an earlier site's address
     # cannot identify which target supplied an interval or an unowned return.
