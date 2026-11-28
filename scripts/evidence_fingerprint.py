@@ -258,6 +258,7 @@ def evidence_only(path: Path, data: bytes, drop: tuple[str, ...]) -> str | None:
 
 
 UNIT_ADMISSION_SOURCE = "crates/antecedent-io-core/data/unit_admission.rs"
+MATRIX_ADMISSION_SOURCE = "crates/antecedent/data/matrix_admission.rs"
 _ADMISSION_ROW = re.compile(
     r'^(    NamedUnit \{ id: "[^"\\]+", candidate: (?:true|false)),'
     r' admitted: (?:true|false), missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
@@ -265,9 +266,31 @@ _ADMISSION_ROW = re.compile(
 )
 
 
+GRAPHLESS_ADMISSION_SOURCE = "crates/antecedent-io-core/data/graphless_admission.rs"
+_GRAPHLESS_ADMISSION_ROW = re.compile(
+    r'^(    GraphlessStanding \{ key: \((?:"[^"\\]+", ){3}"[^"\\]+"\),'
+    r' supported: if cfg!\(antecedent_earning_candidate\) \{ (?:true|false) \})'
+    r' else \{ (?:true|false) \}, missing: &\[(?:"(?:[^"\\]|\\.)*"(?:, )?)*\] \},$',
+    re.MULTILINE,
+)
+
+
 def normalized_admission(data: bytes) -> bytes:
     """Ignore derived standing and debt while retaining the named structural candidates."""
-    return _ADMISSION_ROW.sub(r"\1 },", data.decode("utf-8")).encode("utf-8")
+    text = _ADMISSION_ROW.sub(r"\1 },", data.decode("utf-8"))
+    return _GRAPHLESS_ADMISSION_ROW.sub(r"\1 },", text).encode("utf-8")
+
+
+def normalized_matrix_admission(data: bytes) -> bytes:
+    """Exclude derived standing and keep matrix rules, coordinates, and candidate bits."""
+    from render_matrix_admission import STANDING_END, STANDING_START
+
+    start = b"\n" + STANDING_START.encode("utf-8") + b"\n"
+    end = b"\n" + STANDING_END.encode("utf-8") + b"\n"
+    if data.count(start) != 1 or data.count(end) != 1:
+        return data
+    structure, _, standing = data.partition(start)
+    return structure + b"\n" if standing.endswith(end) else data
 
 
 def file_digest(path: Path, root: Path | None = None) -> str:
@@ -280,8 +303,10 @@ def file_digest(path: Path, root: Path | None = None) -> str:
     if root is not None:
         try:
             relative = path.relative_to(root).as_posix()
-            if relative == UNIT_ADMISSION_SOURCE:
+            if relative in (UNIT_ADMISSION_SOURCE, GRAPHLESS_ADMISSION_SOURCE):
                 return _sha("named-structural-admission", normalized_admission(data))
+            if relative == MATRIX_ADMISSION_SOURCE:
+                return _sha("matrix-structural-admission", normalized_matrix_admission(data))
             drop = DERIVED_STATUS_FIELDS.get(relative)
         except ValueError:
             drop = None

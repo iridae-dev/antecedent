@@ -143,11 +143,13 @@ pub const UNIT_STATUS: &str = include_str!(concat!(
     "/unit_support_status.json"
 ));
 
+#[cfg(any(test, antecedent_trace_attribution))]
 #[derive(serde::Deserialize)]
 struct UnitStatusFile {
     graphless: Vec<GraphlessUnitStatus>,
 }
 
+#[cfg(any(test, antecedent_trace_attribution))]
 #[derive(serde::Deserialize)]
 struct GraphlessUnitStatus {
     family: String,
@@ -160,7 +162,10 @@ struct GraphlessUnitStatus {
     missing_evidence: Vec<String>,
 }
 
-type GraphlessKey = (String, String, String, String);
+type GraphlessKey = (&'static str, &'static str, &'static str, &'static str);
+
+#[cfg(not(antecedent_trace_attribution))]
+include!("../data/graphless_admission.rs");
 
 struct GraphlessStanding {
     key: GraphlessKey,
@@ -168,6 +173,7 @@ struct GraphlessStanding {
     missing: &'static [&'static str],
 }
 
+#[cfg(any(test, antecedent_trace_attribution))]
 fn status_rows(status: &str) -> Vec<GraphlessStanding> {
     let Ok(file) = serde_json::from_str::<UnitStatusFile>(status) else {
         return Vec::new();
@@ -189,7 +195,12 @@ fn status_rows(status: &str) -> Vec<GraphlessStanding> {
                 )
             };
             GraphlessStanding {
-                key: (row.family, row.design, row.method, row.inference_claim),
+                key: (
+                    Box::leak(row.family.into_boxed_str()),
+                    Box::leak(row.design.into_boxed_str()),
+                    Box::leak(row.method.into_boxed_str()),
+                    Box::leak(row.inference_claim.into_boxed_str()),
+                ),
                 supported,
                 missing: evidence,
             }
@@ -215,8 +226,13 @@ pub fn admits_snapshot_row(status: &str, candidate: Option<bool>) -> bool {
 }
 
 fn status_table() -> &'static [GraphlessStanding] {
-    static TABLE: std::sync::OnceLock<Vec<GraphlessStanding>> = std::sync::OnceLock::new();
-    TABLE.get_or_init(|| status_rows(UNIT_STATUS))
+    #[cfg(not(antecedent_trace_attribution))]
+    return GRAPHLESS_ADMISSION;
+    #[cfg(antecedent_trace_attribution)]
+    {
+        static TABLE: std::sync::OnceLock<Vec<GraphlessStanding>> = std::sync::OnceLock::new();
+        TABLE.get_or_init(|| status_rows(UNIT_STATUS))
+    }
 }
 
 fn status_of<'a>(
@@ -224,12 +240,7 @@ fn status_of<'a>(
     key: GraphlessSupportKey<'_>,
 ) -> Option<&'a GraphlessStanding> {
     let sought = (key.family, key.design, key.method, key.inference_claim);
-    let index = table
-        .binary_search_by(|row| {
-            let (family, design, method, claim) = &row.key;
-            (family.as_str(), design.as_str(), method.as_str(), claim.as_str()).cmp(&sought)
-        })
-        .ok()?;
+    let index = table.binary_search_by(|row| row.key.cmp(&sought)).ok()?;
     table.get(index)
 }
 
@@ -927,6 +938,20 @@ mod status_tests {
         assert!(!super::admits_snapshot_row("not_supported", None));
         assert!(!super::admits_snapshot_row("supported", None));
         assert!(!super::admits_snapshot_row("invalid", Some(true)));
+    }
+
+    #[cfg(not(antecedent_trace_attribution))]
+    #[test]
+    fn compiled_graphless_admission_matches_the_reviewed_snapshot() {
+        let from_json = status_rows(super::UNIT_STATUS);
+        assert_eq!(from_json.len(), super::GRAPHLESS_ADMISSION.len());
+        for (parsed, generated) in from_json.iter().zip(super::GRAPHLESS_ADMISSION) {
+            assert_eq!(parsed.key, generated.key);
+            assert_eq!(parsed.supported, generated.supported);
+            if !parsed.supported {
+                assert_eq!(parsed.missing, generated.missing);
+            }
+        }
     }
 
     /// A row that release-mode data marks `not_supported` is excluded from admission;

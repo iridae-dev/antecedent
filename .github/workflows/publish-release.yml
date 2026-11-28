@@ -312,7 +312,10 @@ jobs:
           name: verified-crate-support
           path: |
             crates/antecedent/data/support_matrix.json
+            crates/antecedent/data/matrix_admission.rs
             crates/antecedent-io-core/data/unit_support_status.json
+            crates/antecedent-io-core/data/unit_admission.rs
+            crates/antecedent-io-core/data/graphless_admission.rs
           if-no-files-found: error
 
   # Uploaded only after PyPI accepted the wheels; the `release` environment carries the

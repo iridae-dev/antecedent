@@ -555,6 +555,17 @@ class CycleGuardTests(_InputCase):
         self.assertNotEqual(normalized_admission(row), normalized_admission(row.replace(b'candidate: true', b'candidate: false')))
         self.assertNotEqual(normalized_admission(row), normalized_admission(row.replace(b'"fixture"', b'"other"')))
 
+    def test_graphless_fingerprints_keep_assignment_coordinate_and_candidate(self):
+        from evidence_fingerprint import normalized_admission
+
+        row = (b'    GraphlessStanding { key: ("a", "b", "c", "d"),'
+               b' supported: if cfg!(antecedent_earning_candidate) { true }'
+               b' else { false }, missing: &["check"] },')
+        derived = row.replace(b'else { false }, missing: &["check"]', b'else { true }, missing: &[]')
+        self.assertEqual(normalized_admission(row), normalized_admission(derived))
+        self.assertNotEqual(normalized_admission(row),
+                            normalized_admission(row.replace(b'{ true }', b'{ false }')))
+
     def test_status_only_changes_leave_fingerprints_unchanged(self):
         before = self.closure_fp()
         self.coverage["attesting_record_ids"] = []
