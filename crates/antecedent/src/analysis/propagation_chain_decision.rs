@@ -637,19 +637,13 @@ pub fn consume_chain_decision(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ChainDecisionResult, ChainDecisionError> {
-    replay_chain_decision(
-        bytes,
-        expected_program,
-        ctx,
-        |recorded, contract, action_worlds, ctx| {
-            if action_worlds {
-                compile_action_world_chain_decision(recorded, contract, ctx)
-            } else {
-                compile_chain_decision(recorded, contract, ctx)
-            }
-        },
-        ChainDecisionPlan::execute_for_composition,
-    )
+    replay_chain_decision(bytes, expected_program, ctx, |recorded, contract, action_worlds, ctx| {
+        if action_worlds {
+            compile_action_world_chain_decision(recorded, contract, ctx)
+        } else {
+            compile_chain_decision(recorded, contract, ctx)
+        }
+    })
 }
 
 /// Replay an embedded predictive decision without consulting standalone support.
@@ -670,7 +664,6 @@ pub(super) fn consume_chain_decision_within_program(
             }
             compile_chain_decision_within_program(recorded, contract, ctx)
         },
-        ChainDecisionPlan::execute_within_program,
     )
 }
 
@@ -684,10 +677,6 @@ fn replay_chain_decision(
         bool,
         &ExecutionContext,
     ) -> Result<ChainDecisionPlan, ChainDecisionError>,
-    execute: fn(
-        &ChainDecisionPlan,
-        &ExecutionContext,
-    ) -> Result<ChainDecisionResult, ChainDecisionError>,
 ) -> Result<ChainDecisionResult, ChainDecisionError> {
     if bytes.len() > MAX_CHAIN_DECISION_ARTIFACT_BYTES {
         return Err(ChainDecisionError::Coordinate(
@@ -725,7 +714,7 @@ fn replay_chain_decision(
             "chain decision program identity differs from the independently retained identity",
         ));
     }
-    let mut result = execute(&plan, ctx)?;
+    let mut result = plan.execute_within_program(ctx)?;
     if result.chain.identity() != wire.chain_identity
         || decision_result_fingerprint(&result.decision, result.chain.identity())?
             != wire.decision_fingerprint

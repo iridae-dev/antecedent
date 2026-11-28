@@ -46,11 +46,11 @@ _REVIEWED = {
         "Appends one change and returns its compiled declaration",
     ),
     ('propagation_chain.rs', '', 'compile_deferred_propagation_chain'): (
-        "b29b28e730f561425548545c5c568f77225ebb0249d2ad3dcb9bf0ba7434dabf", "prepared",
+        "955cb02129d2cb1e51def0e799aa76df41f72241974f3ecd9dea7e00f5468605", "prepared",
         "Retains the checked declaration and the deferred table for execution-time binding",
     ),
     ('propagation_chain.rs', '', 'compile_propagation_chain'): (
-        "1b85e4914d111114da40e7a321fb146956b197f2c0dbf41dd6910ecc817418c3", "prepared",
+        "4b357b808e75eb9ed66f7c96f6137e31e3c76a7ebc58d088866d119c5dd6642a", "prepared",
         "Rejects unbound deferred tables and lowers the checked chain declaration",
     ),
     ('recalc_dr.rs', 'DrRequest', 'identities'): (
@@ -146,7 +146,12 @@ _CHAIN_REPLAY = (_CHAIN, "", "gate_chain_consume", "5bf18820623335c0f2117ffcf2dc
 _CHAIN_EXECUTE = (
     _CHAIN, "PropagationChainPlan", "execute_within_program", "888010317621c7435c9bc7ae2d0d5aad8008afe95ac2ac3a0d2c48c0945fab79",
 )
-_CHAIN_PREPARE = (_CHAIN, "", "compile_chain", "dcb14d5fe37c3784124240a6993ec31eaec579949088204dda0c9e745bd7edc8")
+_CHAIN_PREPARE = (
+    (_CHAIN, "", "compile_propagation_chain", "ac7f282dd7d7c3b50de3a1d1204e98f18179a9f036d6467475d401006d32dbc9"),
+    (_CHAIN, "", "require_bound_chain", "08cd6f6b1d27ecc7324a4bcff6f0a6d54ee4035524cd95fab4da9d747ce0cefc"),
+    (_CHAIN, "", "reject_chain_builder_reentry", "c4dcdde0727dd645269c83c76fcd3ebcb28953b17545fb040e6589fe149d1941"),
+    (_CHAIN, "", "compile_chain", "ec4009c8b5e4e164d0d8049e65ad8f774088e206bc798bc08f441d29c5c50c81"),
+)
 _CHAIN_CHANGE = (_CHAIN, "PropagationChain", "changed", "30b2e7ed9e10c1961ca23d7e9d8f2c38d9ec901a0abb4f8acd21ca7f0d9c2d5e")
 _RECALC_GATE = ("recalc_receipt.rs", "", "begin_recalc_publication", "0c789eb533450a16da7a226f63b823b9813fda1e9899b71ddfbe4d345bf7459e")
 _DR_RETARGET = ("prepared/retarget.rs", "PreparedStudy", "retarget_retained", "de2fff32f1a011bdfbeb961d5527082ff599bbddeb4dc8cf4a2973a45f604957")
@@ -160,13 +165,13 @@ _TEMPORAL_MEASURED = (
 _DR_PLAN = ("recalc_dr.rs", "DrSession", "plan_ids", "19c58f1dde7882b94d1e5ac88b0292a9bc5104ce477db84f0b0795aec8d53c02")
 
 _REQUIRES = {
-    (_CHAIN, "apply"): (_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
-    (_CHAIN, "reweight"): (_CHAIN_CHANGE, _CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
-    (_CHAIN, "withdraw"): (_CHAIN_CHANGE, _CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
-    (_CHAIN, "seal"): (_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
-    (_CHAIN, "with_change"): (_CHAIN_PREPARE,),
-    (_CHAIN, "compile_propagation_chain"): (_CHAIN_PREPARE,),
-    (_CHAIN, "compile_deferred_propagation_chain"): (_CHAIN_PREPARE,),
+    (_CHAIN, "apply"): (*_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
+    (_CHAIN, "reweight"): (_CHAIN_CHANGE, *_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
+    (_CHAIN, "withdraw"): (_CHAIN_CHANGE, *_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
+    (_CHAIN, "seal"): (*_CHAIN_PREPARE, _CHAIN_GATE, _CHAIN_EXECUTE),
+    (_CHAIN, "with_change"): _CHAIN_PREPARE,
+    (_CHAIN, "compile_propagation_chain"): _CHAIN_PREPARE,
+    (_CHAIN, "compile_deferred_propagation_chain"): _CHAIN_PREPARE,
     (_CHAIN, "consume_propagation_chain"): (_CHAIN_REPLAY,),
     (_CHAIN, "execute_bound"): (_CHAIN_GATE,),
     (_CHAIN, "execute"): (_CHAIN_GATE, _CHAIN_EXECUTE),

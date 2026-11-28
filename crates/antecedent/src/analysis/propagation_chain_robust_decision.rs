@@ -478,13 +478,7 @@ pub fn consume_chain_robust_decision(
     expected_program: Option<SemanticDigest>,
     ctx: &ExecutionContext,
 ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
-    replay_chain_robust_decision(
-        bytes,
-        expected_program,
-        ctx,
-        compile_chain_robust_decision,
-        ChainRobustDecisionPlan::execute,
-    )
+    replay_chain_robust_decision(bytes, expected_program, ctx, compile_chain_robust_decision)
 }
 
 /// Replay an embedded robust decision without consulting standalone support.
@@ -498,7 +492,6 @@ pub(super) fn consume_chain_robust_decision_within_program(
         Some(expected_program),
         ctx,
         compile_chain_robust_decision_within_program,
-        ChainRobustDecisionPlan::execute_within_program,
     )
 }
 
@@ -511,10 +504,6 @@ fn replay_chain_robust_decision(
         DecisionContract,
         &ExecutionContext,
     ) -> Result<ChainRobustDecisionPlan, ChainDecisionError>,
-    execute: fn(
-        &ChainRobustDecisionPlan,
-        &ExecutionContext,
-    ) -> Result<ChainRobustDecisionResult, ChainDecisionError>,
 ) -> Result<ChainRobustDecisionResult, ChainDecisionError> {
     if bytes.len() > MAX_CHAIN_ROBUST_DECISION_BYTES {
         return Err(ChainDecisionError::Coordinate(
@@ -537,7 +526,7 @@ fn replay_chain_robust_decision(
     {
         return Err(ChainDecisionError::Coordinate("robust decision program identity mismatch"));
     }
-    let result = execute(&plan, ctx)?;
+    let result = plan.execute_within_program(ctx)?;
     if result.chain.identity() != wire.chain_identity
         || result_fingerprint(&result) != wire.result_fingerprint
     {
