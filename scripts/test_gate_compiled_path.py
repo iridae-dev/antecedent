@@ -23,6 +23,8 @@ from gate_compiled_path import (
     MANIFEST,
     REGISTRY_FILES,
     ROOT,
+    Snapshots,
+    audited_rust_results,
     bound_form_files,
     compiled_path_problems,
     rust_publication_audit,
@@ -637,6 +639,26 @@ def main() -> None:
                          if row["signature"] == unknown)
         if signature["classification"] != "result_classification_owed":
             failures.append(f"the rust audit omitted a StudyResult publisher: {signature}")
+        path = "antecedent::planted::First::run"
+        append(
+            census, "parity/public_api/antecedent.txt",
+            'pub fn <antecedent::planted::First>::fn run(&self) -> antecedent::StudyResult\n',
+        )
+        source = "crates/antecedent/src/planted.rs"
+        append(census, source,
+               "impl First { fn run(&self) { self.actual() } }\n"
+               "impl Second { fn run(&self) { self.sibling() } }\n")
+        scope = {"path": path, "source": source, "disposition": "computed"}
+        captured, errors = audited_rust_results(
+            census, {"rust_result": [{**scope, "witness": "self.actual()"}]}, Snapshots(census),
+        )
+        if errors or set(captured) != {path}:
+            failures.append(f"the exact Rust impl was refused: {errors}")
+        captured, errors = audited_rust_results(
+            census, {"rust_result": [{**scope, "witness": "self.sibling()"}]}, Snapshots(census),
+        )
+        if not errors or captured:
+            failures.append("a sibling Rust impl supplied the selected publication witness")
         # The positive control: a correct deprecated wrapper is accepted.
         control = Path(scratch) / "control"
         shutil.copytree(base, control)

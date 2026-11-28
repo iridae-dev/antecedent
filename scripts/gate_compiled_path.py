@@ -902,11 +902,59 @@ def candidate_counts(root: Path = ROOT) -> Counter:
     return counts
 
 
+def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tuple[dict, list[str]]:
+    """Bind dynamic publications and consumers to their own actual Rust function body."""
+    from test_evidence import rust_items
+
+    known = {fn.key for fn in snapshots.fns}
+    found = {}
+    problems = []
+    for row in manifest.get("rust_result", []):
+        path, source = row.get("path", ""), row.get("source", "")
+        evidence = row.get("witness", "")
+        source_path = (root / source).resolve()
+        if (path not in known or path in found or not source_path.is_relative_to(root.resolve())
+                or not source_path.is_file() or source_path.suffix != ".rs"
+                or row.get("disposition") not in {"computed", "forwarded", "consumer"}
+                or not isinstance(evidence, str) or not evidence.strip()):
+            problems.append(f"{path}: malformed Rust result attribution")
+            continue
+        masked, items = rust_items(source_path)
+        prefix, _, name = path.rpartition("::")
+        owner = prefix.rsplit("::", 1)[-1]
+        impls = []
+        for match in re.finditer(r"(?m)^\s*impl\b", masked.skeleton):
+            opening = masked.skeleton.find("{", match.end())
+            if opening < 0:
+                continue
+            header = masked.skeleton[match.end():opening].strip()
+            if header.startswith("<"):
+                header = header[_balanced(header, 0, "<", ">") + 1:].strip()
+            subject = re.split(r"\s+where\b", header, maxsplit=1)[0]
+            subject = re.split(r"\s+for\s+", subject)[-1].split("<", 1)[0].strip()
+            impls.append((opening, _balanced(masked.skeleton, opening, "{", "}"),
+                          subject.rsplit("::", 1)[-1]))
+
+        def in_declared_scope(item) -> bool:
+            subjects = [subject for start, end, subject in impls if start < item.start < end]
+            return owner in subjects if owner[:1].isupper() else not subjects
+
+        bodies = [masked.skeleton[slice(*item.body)] for item in items
+                  if item.kind == "fn" and item.name == name and in_declared_scope(item)]
+        if len(bodies) != 1 or "".join(evidence.split()) not in "".join(bodies[0].split()):
+            problems.append(f"{path}: no exact Rust body witnesses {evidence!r} in {source}")
+            continue
+        found[path] = row
+    return found, problems
+
+
 def rust_publication_audit(root: Path = ROOT) -> dict:
     """An exhaustive signature census; unknowns are review debt, never waivers."""
     manifest = load_toml(root / MANIFEST)
     snapshots = Snapshots(root)
     classified = {row["path"]: row for row in manifest.get("row", [])}
+    reviewed, problems = audited_rust_results(root, manifest, snapshots)
+    classified.update(reviewed)
     seeds = set(manifest.get("result_types", {}).get("seed", []))
     # These known output envelopes fall outside the legacy compiler-path seed.
     # An accessor returning an envelope still needs an explicit disposition.
@@ -939,6 +987,8 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
             "disposition": row.get("disposition"),
             "declared_owner": row.get("unit"),
             "compiler_route": row.get("route"),
+            "source": row.get("source"),
+            "witness": row.get("witness"),
         })
     route_owners: dict[str, set[str]] = defaultdict(set)
 
@@ -967,6 +1017,7 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
         "summary": dict(Counter(r["classification"] for r in rows)),
         "signatures": rows,
         "compiler_routes": routes,
+        "problems": problems,
     }
 
 
@@ -985,8 +1036,11 @@ def main(argv: list[str]) -> int:
             for row in audit["signatures"]:
                 if row["classification"] == "result_classification_owed":
                     print(f"OWED {row['signature']} -> {row['returns']}")
+            for problem in audit["problems"]:
+                print(f"FAIL {problem}")
         return int(bool(audit["summary"].get("result_classification_owed"))
-                   or any(not route["owners"] for route in audit["compiler_routes"]))
+                   or any(not route["owners"] for route in audit["compiler_routes"])
+                   or bool(audit["problems"]))
     if "--list" in argv:
         for (section, disposition), count in sorted(candidate_counts().items(), key=str):
             print(f"{section:8} {disposition:15} {count}")

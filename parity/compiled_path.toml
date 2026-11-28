@@ -4997,3 +4997,356 @@ path = "python/antecedent/validation.py::rosenbaum_bounds_vector"
 disposition = "forwarder"
 unit = "MatchedDesignSensitivity"
 direct = true
+
+[[rust_result]]
+path = "antecedent::BatchRetargetReport::simultaneous_interval"
+source = "crates/antecedent/src/analysis/batch_retarget.rs"
+disposition = "computed"
+witness = "publication.returned_interval(band.interval_method())"
+
+[[rust_result]]
+path = "antecedent::PreparedBatch::retarget"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "computed"
+witness = "retarget_family(&self.plans,"
+
+[[rust_result]]
+path = "antecedent::CompletedBatch::retarget"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "forwarded"
+witness = "self.prepared.retarget(&self.scores, request, ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedBatch::estimate_scored"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "forwarded"
+witness = "self.estimate(data, ctx)?"
+
+[[rust_result]]
+path = "antecedent::PreparedBatch::plans"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "consumer"
+witness = "&self.plans"
+
+[[rust_result]]
+path = "antecedent::CompletedBatch::results"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "consumer"
+witness = "&self.results"
+
+[[rust_result]]
+path = "antecedent::CompletedBatch::into_parts"
+source = "crates/antecedent/src/analysis/batch.rs"
+disposition = "consumer"
+witness = "(self.prepared, self.results, self.scores)"
+
+[[rust_result]]
+path = "antecedent::Study::run"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "forwarded"
+witness = "self.run_observed(ctx).result"
+
+[[rust_result]]
+path = "antecedent::Study::execute"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "forwarded"
+witness = "self.execute_shared("
+
+[[rust_result]]
+path = "antecedent::Study::run_observed"
+source = "crates/antecedent/src/analysis/execute/dispatch.rs"
+disposition = "forwarded"
+witness = "self.run_unnamed(ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::estimate"
+source = "crates/antecedent/src/analysis/prepared/estimate.rs"
+disposition = "forwarded"
+witness = "self.estimate_with_shared("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::estimate_retained_observed"
+source = "crates/antecedent/src/analysis/prepared/estimate.rs"
+disposition = "forwarded"
+witness = "self.estimate_retained(ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::estimate_series"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.estimate_series_with_provenance("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::estimate_retained"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.estimate_multi_env("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::refresh_panel"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.commit_refresh("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::refresh_multi_env"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.commit_refresh("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::refresh_series"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "forwarded"
+witness = "self.commit_refresh("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::estimate_panel"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "computed"
+witness = "self.stamp(&input,result,ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::estimate_multi_env"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "computed"
+witness = "self.stamp(&input,result,ctx)"
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::refute"
+source = "crates/antecedent/src/analysis/prepared/lifecycle.rs"
+disposition = "computed"
+witness = "self.stamp_refuted("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::apply_refresh"
+source = "crates/antecedent/src/analysis/contract.rs"
+disposition = "forwarded"
+witness = "self.refresh_in_place("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::apply_retarget"
+source = "crates/antecedent/src/analysis/contract.rs"
+disposition = "forwarded"
+witness = "self.retarget("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::refute_bound"
+source = "crates/antecedent/src/analysis/prepared/info.rs"
+disposition = "forwarded"
+witness = "self.refute("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::reexecute_retarget"
+source = "crates/antecedent/src/analysis/contract/reuse.rs"
+disposition = "forwarded"
+witness = "self.retarget("
+
+[[rust_result]]
+path = "antecedent::PreparedStudy::retarget"
+source = "crates/antecedent/src/analysis/prepared/retarget.rs"
+disposition = "computed"
+witness = "publication.returned()"
+
+[[rust_result]]
+path = "antecedent::PreparedJointResponse::source_identification"
+source = "crates/antecedent/src/analysis/prepared/joint_response.rs"
+disposition = "consumer"
+witness = "&self.source.identification"
+
+[[rust_result]]
+path = "antecedent::CompiledExecution::result"
+source = "crates/antecedent/src/analysis/structure_route.rs"
+disposition = "consumer"
+witness = "&self.result"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_bayesian::BayesianSession::result"
+source = "crates/antecedent/src/analysis/recalc_bayesian.rs"
+disposition = "consumer"
+witness = "live.result.as_ref()"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_design::DesignSession::result"
+source = "crates/antecedent/src/analysis/recalc_design.rs"
+disposition = "consumer"
+witness = "l.result.as_ref()"
+
+[[rust_result]]
+path = "antecedent::analysis::recalc_static::StaticResponseSession::result"
+source = "crates/antecedent/src/analysis/recalc_static.rs"
+disposition = "consumer"
+witness = "live.result.as_ref()"
+
+[[rust_result]]
+path = "antecedent::analysis::api::estimate_with_graph_selection_per_imputation"
+source = "crates/antecedent/src/analysis/imputed_graph_selection.rs"
+disposition = "computed"
+witness = "publication.finish(Ok(result))"
+
+[[rust_result]]
+path = "antecedent::analysis::mechanism_reuse::evaluate_retained_mechanism"
+source = "crates/antecedent/src/analysis/mechanism_reuse.rs"
+disposition = "forwarded"
+witness = "study.run(ctx)"
+
+[[rust_result]]
+path = "antecedent::analysis::events::PreparedEventForecast::count_coverage_candidate"
+source = "crates/antecedent/src/analysis/events/assessment.rs"
+disposition = "computed"
+witness = "publication.returned_interval("
+
+[[rust_result]]
+path = "antecedent::analysis::events::PreparedEventForecast::count_interval"
+source = "crates/antecedent/src/analysis/events/assessment.rs"
+disposition = "computed"
+witness = "publication.returned_interval("
+
+[[rust_result]]
+path = "antecedent::analysis::events::PreparedForecastAssessment::execute"
+source = "crates/antecedent/src/analysis/events/assessment.rs"
+disposition = "computed"
+witness = "publication.finish(Ok(ForecastAssessment"
+
+[[rust_result]]
+path = "antecedent::analysis::horizon_composition::horizon_composition_interval"
+source = "crates/antecedent/src/analysis/horizon_composition.rs"
+disposition = "computed"
+witness = "publication.returned_interval("
+
+[[rust_result]]
+path = "antecedent::analysis::planning::PlanningPlan::execute"
+source = "crates/antecedent/src/analysis/execute/compile_planning.rs"
+disposition = "computed"
+witness = "publication.finish("
+
+[[rust_result]]
+path = "antecedent::analysis::planning::plan_experiment"
+source = "crates/antecedent/src/analysis/planning.rs"
+disposition = "forwarded"
+witness = ".execute(ctx)"
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_cpdag_derivative_pairs"
+source = "crates/antecedent-identify/src/admg_adjustment.rs"
+disposition = "computed"
+witness = "identify_admg_response_adjustment(&admg, query)"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_cpdag_distribution_envelope"
+source = "crates/antecedent-identify/src/generalized.rs"
+disposition = "computed"
+witness = "crate::pag_path_specific::identify_distribution_on(&admg, query, &mut workspace)"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_cpdag_envelope"
+source = "crates/antecedent-identify/src/generalized.rs"
+disposition = "computed"
+witness = "backdoor.identify(&prepared, &cq, &mut workspace)"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_cpdag_path_specific_envelope"
+source = "crates/antecedent-identify/src/generalized.rs"
+disposition = "computed"
+witness = "identifier.identify(&prepared, query, &mut workspace)"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_cpdag_response_envelope"
+source = "crates/antecedent-identify/src/joint_response.rs"
+disposition = "computed"
+witness = "self.cpdag_envelope_with(graph, |dag| self.identify_joint_dag_response(dag, query))"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_cpdag_response_general"
+source = "crates/antecedent-identify/src/response_id.rs"
+disposition = "computed"
+witness = "result = identify_dag_via_id(dag, query)?;"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_cpdag_transport_envelope"
+source = "crates/antecedent-identify/src/class_transport.rs"
+disposition = "computed"
+witness = "identify_member(&admg, selection_targets, query, self.config.context.as_ref())?"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_joint_admg_response"
+source = "crates/antecedent-identify/src/joint_response.rs"
+disposition = "computed"
+witness = "identify_joint_within(graph, graph.nodes(), query,"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_joint_dag_response"
+source = "crates/antecedent-identify/src/joint_response.rs"
+disposition = "forwarded"
+witness = "self.identify_joint_admg_response(&admg, query)"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_pag_derivative_pairs"
+source = "crates/antecedent-identify/src/admg_adjustment.rs"
+disposition = "computed"
+witness = "crate::joint_response::identify_joint_within(&admg, mag.nodes(), surface,"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_pag_distribution_envelope"
+source = "crates/antecedent-identify/src/pag_path_specific.rs"
+disposition = "computed"
+witness = "let result = identify_distribution_on(admg, query, &mut workspace)?;"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_pag_envelope"
+source = "crates/antecedent-identify/src/generalized.rs"
+disposition = "computed"
+witness = "identify_on_mag_completion(completion, MagTarget { t, y, t_d, y_d },"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_pag_path_specific_envelope"
+source = "crates/antecedent-identify/src/pag_path_specific.rs"
+disposition = "computed"
+witness = "self.pag_envelope_with_candidates(pag, |mag| { completions += 1; let found = self.admg_candidates_of_mag(mag)?;"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_pag_response_envelope"
+source = "crates/antecedent-identify/src/joint_response.rs"
+disposition = "computed"
+witness = "identify_joint_within(&admg, mag.nodes(), query,"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_pag_response_general"
+source = "crates/antecedent-identify/src/response_id.rs"
+disposition = "computed"
+witness = "identify_mag_response(mag, query, self.config.max_candidates,"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_pag_transport_envelope"
+source = "crates/antecedent-identify/src/class_transport.rs"
+disposition = "computed"
+witness = "self.pag_envelope_with_candidates(pag, |mag| { completions += 1; let found = self.admg_candidates_of_mag(mag)?;"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_temporal_cpdag_envelope"
+source = "crates/antecedent-identify/src/temporal_generalized.rs"
+disposition = "forwarded"
+witness = "self.compute_temporal_cpdag_envelope(cpdag, query)"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_temporal_pag_envelope"
+source = "crates/antecedent-identify/src/temporal_generalized.rs"
+disposition = "forwarded"
+witness = "self.compute_temporal_pag_envelope(pag, query)"
+
+[[rust_result]]
+path = "antecedent_identify::GeneralizedAdjustmentIdentifier::identify_temporal_pag_path_specific_envelope"
+source = "crates/antecedent-identify/src/temporal_pag_path_specific.rs"
+disposition = "computed"
+witness = "self.window_candidate_results(&marginal, &query, &identifier, &mut workspace,"
+
+[[rust_result]]
+path = "antecedent_identify::TemporalMediationIdentifier::identify"
+source = "crates/antecedent-identify/src/temporal_mediation.rs"
+disposition = "forwarded"
+witness = "self.identify_horizon(template, query, horizon).map(|(id, _)| id)"
+
+[[rust_result]]
+path = "antecedent_identify::TemporalMediationIdentifier::identify_with_horizon"
+source = "crates/antecedent-identify/src/temporal_mediation.rs"
+disposition = "forwarded"
+witness = "self.identify_horizon(template, mediation, horizon_steps)"
