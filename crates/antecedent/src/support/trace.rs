@@ -95,6 +95,19 @@ fn write_route(path: &std::path::Path, route: &str, unit: Option<&UnitRef>, evid
     write_line(path, &line);
 }
 
+/// Publish a product of a unit whose API has no separate compiled route cell.
+pub(crate) fn unit_returned(unit: &UnitRef) {
+    #[cfg(feature = "evidence-trace")]
+    if let Some(path) = std::env::var_os(TRACE_ENV) {
+        write_line(
+            std::path::Path::new(&path),
+            &format!("unit-return\t{}\t{}\t{}", origin(), unit.kind(), unit.record_id()),
+        );
+    }
+    #[cfg(not(feature = "evidence-trace"))]
+    let _ = unit;
+}
+
 /// Record that a result decided by `unit` reported its interval with `method` (`none` for no
 /// interval), so a unit stating it reports none is checked against what it returned.
 pub(crate) fn interval_reported(unit: &UnitRef, method: &str) {

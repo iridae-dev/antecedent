@@ -620,7 +620,7 @@ pub fn execute_bayesian_with_receipt(
     use super::recalc_receipt::{Counter, LawValue, ReceiptRecorder, decide};
     use antecedent_core::recalc::{Boundary, Stage};
     use antecedent_expr::execution_counts::{StaticWork, count_static_work, note_static_work};
-    super::recalc_receipt::require_recalc_unit(
+    let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         "recalculation.bayesian",
         "antecedent.recalc_bayesian.BayesianSession.execute",
@@ -671,7 +671,7 @@ pub fn execute_bayesian_with_receipt(
     });
     session.previous = identities;
     session.boundary = Boundary::InProcess;
-    Ok(BayesianRecalcOutcome { plan, receipt, law, decision })
+    publication.finish(Ok(BayesianRecalcOutcome { plan, receipt, law, decision }))
 }
 
 struct VerifiedBayesianPrior {

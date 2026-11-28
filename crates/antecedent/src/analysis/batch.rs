@@ -1487,8 +1487,8 @@ impl PreparedBatch {
         request: &BatchRetargetRequest,
         ctx: &ExecutionContext,
     ) -> Result<BatchRetargetReport, BatchRetargetError> {
-        crate::support::unit::require_program(
-            ctx,
+        let publication = crate::support::unit::begin_publication(
+            Some(ctx),
             &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
                 "estimate.batch_retarget_covariance",
             )),
@@ -1500,14 +1500,20 @@ impl PreparedBatch {
             message: refusal.message().to_owned(),
             subject: None,
         })?;
-        retarget_family(
+        let report = retarget_family(
             &self.plans,
             &self.queries,
             scores,
             request,
             &self.estimator_fingerprint,
             ctx,
-        )
+        )?;
+        if report.claims.iter().any(|claim| claim.outcome.is_ok())
+            || report.contrasts.iter().any(|contrast| contrast.outcome.is_ok())
+        {
+            publication.returned();
+        }
+        Ok(report)
     }
 }
 

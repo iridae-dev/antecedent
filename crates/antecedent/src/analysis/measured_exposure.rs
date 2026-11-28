@@ -466,7 +466,8 @@ impl PreparedMeasuredExposure {
         } else {
             None
         };
-        let pooling = Study::compile_measured_effect_pool(points, variances, naive, ctx)?;
+        let pooling = Study::compile_measured_effect_pool(points, variances, naive, ctx)
+            .map_err(MeasuredExposureError::Analysis)?;
         let effect = pooling.pool(ctx)?;
         Ok(MeasuredExposureEstimate {
             effect,

@@ -276,7 +276,7 @@ impl CompositeSession {
         providers: &mut BTreeMap<Branch, &mut dyn ExternalMeanProvider>,
         ctx: &ExecutionContext,
     ) -> Result<CompositeOutcome, CompositeError> {
-        super::recalc_receipt::require_recalc_unit(
+        let publication = super::recalc_receipt::begin_recalc_publication(
             Some(ctx),
             "recalculation.composite",
             "antecedent.recalc_composite.CompositeSession.execute",
@@ -360,14 +360,14 @@ impl CompositeSession {
             input_order: request.input_order.clone(),
             branches: request.externals.iter().map(|e| e.branch).collect(),
         });
-        Ok(CompositeOutcome {
+        publication.finish(Ok(CompositeOutcome {
             plan,
             receipt,
             decision,
             previous,
             requested: ids,
             capabilities: cap,
-        })
+        }))
     }
 }
 fn checked_native(

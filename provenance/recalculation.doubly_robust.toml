@@ -39,7 +39,7 @@ record_sha256 = "71f7f3145af76a84452b55f059c565fd2a9b416e00cb62edf279adbdbff499c
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_dr.rs"
 items = ["enum DrEstimator", "fn boundary", "fn data", "fn default", "fn dr_stage", "fn execute_dr_with_receipt", "fn export_predictor_result", "fn export_predictor_result_with_source", "fn export_scores", "fn family", "fn feature_bounds", "fn fitted_effect", "fn graph", "fn identities", "fn is_live", "fn new", "fn plan", "fn plan_ids", "fn predict", "fn prediction_columns", "fn recomputed", "fn resume", "fn score_table", "fn spec", "fn study", "fn supported", "fn validate", "struct DrRequest", "struct DrSession", "struct Live", "type DrStage"]
-sha256 = "db3974a1553050474dcc5a68049eb5cf5e89c17f37f089ac2209d79603ca5135"
+sha256 = "1a49b48b65d5b9255cf4eb462d8b67be96c5b40b775eef8df3bb593e65eba884"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

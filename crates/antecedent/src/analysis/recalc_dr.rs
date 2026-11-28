@@ -518,7 +518,7 @@ pub fn execute_dr_with_receipt(
     request: &DrRequest,
     ctx: &ExecutionContext,
 ) -> Result<RecalcOutcome, RecalcRunError> {
-    super::recalc_receipt::require_recalc_unit(
+    let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         "recalculation.doubly_robust",
         "antecedent.recalc_dr.DrSession.execute",
@@ -586,5 +586,5 @@ pub fn execute_dr_with_receipt(
     session.previous = requested;
     session.boundary = Boundary::InProcess;
     session.input_rows = request.columns.n_rows() as u64;
-    Ok(RecalcOutcome { plan, receipt, law, decision })
+    publication.finish(Ok(RecalcOutcome { plan, receipt, law, decision }))
 }

@@ -22,7 +22,7 @@ record_sha256 = "0f642e624c0e9cc1d99afc59d4fb241bd7ed5478fc12c6a8075bfc5afa89afe
 role = "implementation"
 path = "crates/antecedent/src/analysis/recalc_static.rs"
 items = ["fn base_ids", "fn boundary", "fn changed", "fn contrast", "fn data", "fn default", "fn execute_mz_with_receipt", "fn execute_static_response_with_receipt", "fn export_result", "fn factor_identities", "fn factor_workspace_values", "fn graph_identity", "fn guards", "fn identities", "fn io_error", "fn mz_prepared", "fn names_valid", "fn new", "fn plan", "fn prepared", "fn producing_receipt", "fn record_artifact", "fn record_law", "fn response_means", "fn result", "fn resume", "fn scope_plan", "fn static_law", "fn static_prepared", "fn study", "fn summarize_contrast", "fn supported", "fn validate", "struct MzLive", "struct MzRecalcRequest", "struct MzRecalcSession", "struct StaticLaw", "struct StaticLive", "struct StaticRecalcOutcome", "struct StaticResponseRequest", "struct StaticResponseSession"]
-sha256 = "d1f64d2b3056e1c5efeca912c2e634c8cd7bae2ae2c77cd9017c8e86601b40e0"
+sha256 = "3074fdfbd0da258c4936c000be8e4f94d80b34e54c2badcf37abe7420900032c"
 
 [[non_algorithm_review.artifacts]]
 role = "assertion"

@@ -118,6 +118,8 @@ def observations(path: Path, binary: str, passed: set[str]) -> dict:
                     test.setdefault(field, set()).add("\t".join(args[:2]))
                 elif op == "declare" and len(args) == 2:
                     test.setdefault("declared", set()).add("\t".join(args))
+                elif op == "unit-return" and len(args) == 2:
+                    test.setdefault("returned", set()).add("\t".join(args))
                 elif op == "interval" and len(args) == 3:
                     intervals.setdefault("\t".join(args[:2]), set()).add(args[2])
                 elif op == "record" and len(args) % 2 == 1:

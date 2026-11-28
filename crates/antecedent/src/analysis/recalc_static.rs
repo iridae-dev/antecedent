@@ -580,7 +580,7 @@ pub fn execute_static_response_with_receipt(
     request: &StaticResponseRequest,
     ctx: &ExecutionContext,
 ) -> Result<StaticRecalcOutcome, RecalcRunError> {
-    super::recalc_receipt::require_recalc_unit(
+    let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         "recalculation.static_response",
         "antecedent.recalc_static.StaticResponseSession.execute",
@@ -622,7 +622,7 @@ pub fn execute_static_response_with_receipt(
     });
     session.previous = ids;
     session.boundary = Boundary::InProcess;
-    Ok(StaticRecalcOutcome { plan, receipt, means, contrast: value, decision })
+    publication.finish(Ok(StaticRecalcOutcome { plan, receipt, means, contrast: value, decision }))
 }
 impl MzRecalcRequest {
     /// Complete query/catalog/law and finite assignment identities.
@@ -884,7 +884,7 @@ pub fn execute_mz_with_receipt(
     request: &MzRecalcRequest,
     ctx: &ExecutionContext,
 ) -> Result<StaticRecalcOutcome, RecalcRunError> {
-    super::recalc_receipt::require_recalc_unit(
+    let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         "recalculation.static_response",
         "antecedent.recalc_static.MultiSourceSession.execute",
@@ -955,5 +955,5 @@ pub fn execute_mz_with_receipt(
     });
     session.previous = ids;
     session.boundary = Boundary::InProcess;
-    Ok(StaticRecalcOutcome { plan, receipt, means, contrast: value, decision })
+    publication.finish(Ok(StaticRecalcOutcome { plan, receipt, means, contrast: value, decision }))
 }

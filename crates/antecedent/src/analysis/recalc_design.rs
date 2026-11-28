@@ -454,7 +454,7 @@ pub fn execute_design_with_receipt(
     r: &DesignRequest,
     ctx: &ExecutionContext,
 ) -> Result<RecalcOutcome, DesignRunError> {
-    super::recalc_receipt::require_recalc_unit(
+    let publication = super::recalc_receipt::begin_recalc_publication(
         Some(ctx),
         "recalculation.design_specific",
         "antecedent.recalc_design.DesignSession.execute",
@@ -535,5 +535,5 @@ pub fn execute_design_with_receipt(
     session.live = Some(Live { prepared, result, ctx: fit_ctx, law, decision });
     session.previous = requested;
     session.boundary = Boundary::InProcess;
-    Ok(RecalcOutcome { plan, receipt, law, decision })
+    publication.finish(Ok(RecalcOutcome { plan, receipt, law, decision }))
 }

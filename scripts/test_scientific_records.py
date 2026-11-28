@@ -334,6 +334,7 @@ class CarryForwardTests(Fixture):
                 self.assertIsNone(sr.trace_digest(self.TRACE.replace("a" * 64, value), "m::name"))
         self.assertIsNone(sr.trace_digest(self.TRACE.replace("output-v2", "output"), "m::name"))
         self.assertIsNone(sr.trace_digest(self.TRACE + "route-diagnostic\tsuite\tm::name\tSomeRoute\tmatrix\tbase\n", "m::name"))
+        self.assertIsNone(sr.trace_digest(self.TRACE + "unit-return\tsuite\tm::name\tcapability\texact\n", "m::name"))
         self.assertIsNone(sr.trace_digest(self.TRACE.rsplit("output-v2", 1)[0], "m::name"))
         self.assertIsNone(sr.trace_digest(self.TRACE + "route\tsuite\t\tSomeRoute\t-\t-\n", "m::name"))
         self.assertIsNone(sr.trace_digest(self.TRACE.replace("\tcapability\trefused.unit", ""), "m::name"))

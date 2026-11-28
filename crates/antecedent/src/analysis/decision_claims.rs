@@ -631,8 +631,9 @@ fn build(
     binding: &ScenarioClaimBinding,
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
-) -> Result<ScenarioClaims, ClaimError> {
-    crate::support::unit::require_program_unscoped(
+) -> Result<(ScenarioClaims, crate::support::unit::UnitPublication), ClaimError> {
+    let publication = crate::support::unit::begin_publication(
+        None,
         &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
             "decision.scenario_claims",
         )),
@@ -702,14 +703,15 @@ fn build(
         adapt_finite_scenarios(claims, policy)
     }
     .map_err(ClaimError::Adapter)?;
-    Ok(ScenarioClaims {
+    let claims = ScenarioClaims {
         source,
         adapted,
         atoms: records,
         declared_weights: declared,
         masses: input.masses.clone(),
         residual_mass: input.residual_mass,
-    })
+    };
+    Ok((claims, publication))
 }
 
 /// Convert a scenario-set report into one atom per scenario.
@@ -729,6 +731,16 @@ pub fn scenario_claims(
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioClaims, ClaimError> {
+    let (claims, publication) = prepare_scenario_claims(report, binding, policy, expected)?;
+    publication.finish(Ok(claims))
+}
+
+fn prepare_scenario_claims(
+    report: &ScenarioSetReport,
+    binding: &ScenarioClaimBinding,
+    policy: StructuralPolicy,
+    expected: Option<&ClaimSource>,
+) -> Result<(ScenarioClaims, crate::support::unit::UnitPublication), ClaimError> {
     build(
         &Input {
             kind: ClaimKind::FiniteScenarios,
@@ -758,6 +770,16 @@ pub fn cpdag_claims(
     policy: StructuralPolicy,
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioClaims, ClaimError> {
+    let (claims, publication) = prepare_cpdag_claims(report, binding, policy, expected)?;
+    publication.finish(Ok(claims))
+}
+
+fn prepare_cpdag_claims(
+    report: &CpdagScenarioReport,
+    binding: &ScenarioClaimBinding,
+    policy: StructuralPolicy,
+    expected: Option<&ClaimSource>,
+) -> Result<(ScenarioClaims, crate::support::unit::UnitPublication), ClaimError> {
     let inner = report.report.as_ref();
     let results = inner.map_or(&[][..], |r| r.scenarios.as_slice());
     let aligned = results.len() == report.completions.len()
@@ -824,8 +846,9 @@ pub fn evaluate_scenario_decision(
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioDecision, DecisionFacadeRefusal> {
     check_causal(causal_identification, binding)?;
-    let claims = scenario_claims(report, binding, policy, expected).map_err(|e| e.to_refusal())?;
-    finish(contract, claims)
+    let (claims, publication) = prepare_scenario_claims(report, binding, policy, expected)
+        .map_err(|error| error.to_refusal())?;
+    publication.finish(finish(contract, claims))
 }
 
 /// As [`evaluate_scenario_decision`], over the completions of a CPDAG.
@@ -841,8 +864,9 @@ pub fn evaluate_cpdag_decision(
     expected: Option<&ClaimSource>,
 ) -> Result<ScenarioDecision, DecisionFacadeRefusal> {
     check_causal(causal_identification, binding)?;
-    let claims = cpdag_claims(report, binding, policy, expected).map_err(|e| e.to_refusal())?;
-    finish(contract, claims)
+    let (claims, publication) = prepare_cpdag_claims(report, binding, policy, expected)
+        .map_err(|error| error.to_refusal())?;
+    publication.finish(finish(contract, claims))
 }
 
 /// One interval per action from a lookup of each input's range. Hard

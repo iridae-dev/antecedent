@@ -314,6 +314,35 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
         ("b_standardize".to_owned(), vec!["treat".to_owned()]),
     ];
     let invariant = bound(COST, StructuralPolicy::RequireInvariantBestAction);
+    #[cfg(feature = "evidence-trace")]
+    let publication_count = || {
+        let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
+        let origin = std::thread::current();
+        let name = origin.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let fields: Vec<_> = line.split('\t').collect();
+                    matches!(fields.as_slice(), ["unit-return", _, test, "capability", "decision.scenario_claims"] if *test == name)
+                })
+                .count(),
+        )
+    };
+    #[cfg(feature = "evidence-trace")]
+    if let Some(before) = publication_count() {
+        let mismatched = evaluate_scenario_decision(
+            invariant.decision(),
+            invariant.causal_identification(),
+            &report,
+            &binding(&invariant),
+            StructuralPolicy::Maximin,
+            None,
+        );
+        assert!(mismatched.is_err());
+        assert_eq!(publication_count(), Some(before));
+    }
     let decided = evaluate_scenario_decision(
         invariant.decision(),
         invariant.causal_identification(),
@@ -323,6 +352,10 @@ fn per_scenario_leaders_and_policies_follow_the_hand_derived_utilities() {
         None,
     )
     .unwrap();
+    #[cfg(feature = "evidence-trace")]
+    if let Some(witnesses) = publication_count() {
+        assert!(witnesses > 0);
+    }
     assert_eq!(decided.leaders, leaders);
     assert_eq!(decided.decision.structural.verdict, StructuralVerdict::NoInvariantBest(leaders));
     let range = |id: &str| {

@@ -314,7 +314,8 @@ pub fn horizon_composition_interval(
     coefficients: &[f64],
     operation: PropagationOperation,
 ) -> Result<HorizonCompositionInterval, ExternalRefusal> {
-    crate::support::unit::require_program_unscoped(
+    let publication = crate::support::unit::begin_publication(
+        None,
         &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
             "joint_law.composed_spread_aligned_functional",
         )),
@@ -423,7 +424,7 @@ pub fn horizon_composition_interval(
     if !(standard_error.is_finite() && center.is_finite()) {
         return Err(unreadable());
     }
-    Ok(HorizonCompositionInterval {
+    let output = HorizonCompositionInterval {
         composed,
         center,
         standard_error,
@@ -439,7 +440,9 @@ pub fn horizon_composition_interval(
         rows: u64::try_from(rows).unwrap_or(u64::MAX),
         replicates,
         effective_blocks: block_weights.then_some(*effective_blocks),
-    })
+    };
+    publication.returned_interval(output.construction);
+    Ok(output)
 }
 
 /// Compose the horizons of `draws` by an arbitrary map of one realization's horizon values (a

@@ -258,6 +258,45 @@ pub(crate) fn require_program_unscoped(
     })
 }
 
+/// A standalone product's admitted owner, retained until the output is returned.
+#[must_use = "record the capability's completed output, or drop an unsuccessful run"]
+pub(crate) struct UnitPublication(UnitDecision);
+
+impl UnitPublication {
+    pub(crate) const fn decision(&self) -> &UnitDecision {
+        &self.0
+    }
+
+    pub(crate) fn returned(self) {
+        super::trace::unit_returned(&self.0.unit);
+    }
+
+    pub(crate) fn returned_interval(self, method: &str) {
+        super::trace::interval_reported(&self.0.unit, method);
+        self.returned();
+    }
+
+    pub(crate) fn finish<T, E>(self, result: Result<T, E>) -> Result<T, E> {
+        result.inspect(|_| self.returned())
+    }
+}
+
+/// Begin an operation whose scientific output owns the exact support unit passed here.
+pub(crate) fn begin_publication(
+    ctx: Option<&ExecutionContext>,
+    key: &SupportKey<'_>,
+    entry: &'static str,
+) -> Result<UnitPublication, NotSupported> {
+    let decision = decide(key);
+    match ctx {
+        Some(ctx) => require_decided(ctx, &decision, entry),
+        None => decided_gate(&decision, |missing| {
+            antecedent_core::support_gate::require_supported_unscoped(entry, missing)
+        }),
+    }?;
+    Ok(UnitPublication(decision))
+}
+
 /// [`require_program`] for a unit whose decision the caller already holds: the same release
 /// refusal and development record, read from `decision` instead of decided again.
 ///
@@ -299,11 +338,10 @@ fn decided_gate(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::support::supported_cells;
     use crate::support::units_generated::{self, unit_of};
 
-    /// The status the build embeds for `id`, read from the snapshot directly.
-    fn embedded_status(id: &str) -> Option<String> {
+    /// The status the build embeds for `id`, read directly in its admission profile.
+    fn embedded_status(id: &str) -> Option<bool> {
         let snapshot: serde_json::Value =
             serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS)
                 .expect("the embedded unit status decodes");
@@ -312,7 +350,19 @@ mod tests {
             .expect("capabilities list")
             .iter()
             .find(|unit| unit["id"] == id)
-            .map(|unit| unit["status"].as_str().expect("status text").to_owned())
+            .map(|unit| {
+                let candidate = unit["candidate"].as_bool();
+                if cfg!(antecedent_earning_candidate) {
+                    candidate == Some(true)
+                } else {
+                    unit["status"] == "supported" && candidate != Some(false)
+                }
+            })
+    }
+
+    fn example_cell() -> SupportCell {
+        crate::support::support_cell_from_coordinate("AverageEffect:Dag:explicit:Frequentist:none")
+            .expect("the typed axes define this cell")
     }
 
     fn bound_units() -> [UnitId; 11] {
@@ -338,13 +388,8 @@ mod tests {
                 .unwrap_or_else(|| panic!("{} is not in the embedded status", unit.as_str()));
             let decision = decide(&SupportKey::Unit(unit));
             assert_eq!(decision.unit, UnitRef::Capability(unit));
-            assert_eq!(
-                decision.status == CellStatus::Supported,
-                recorded == "supported",
-                "{}",
-                unit.as_str()
-            );
-            assert_eq!(decision.missing_evidence.is_empty(), recorded == "supported");
+            assert_eq!(decision.status == CellStatus::Supported, recorded, "{}", unit.as_str());
+            assert_eq!(decision.missing_evidence.is_empty(), recorded);
         }
     }
 
@@ -354,8 +399,8 @@ mod tests {
         assert_eq!(unit.as_str(), "mnar_fixed_shift.compiled_candidate");
         let recorded = embedded_status(unit.as_str()).expect("the unit has an embedded status");
         let decision = decide(&SupportKey::Unit(unit));
-        assert_eq!(decision.status == CellStatus::Supported, recorded == "supported");
-        assert_eq!(crate::support::capability_supported(unit.as_str()), recorded == "supported");
+        assert_eq!(decision.status == CellStatus::Supported, recorded);
+        assert_eq!(crate::support::capability_supported(unit.as_str()), recorded);
     }
 
     #[test]
@@ -367,7 +412,7 @@ mod tests {
 
     #[test]
     fn a_matrix_cell_decides_as_classify_does() {
-        let cell = supported_cells().next().expect("the matrix lists a supported cell");
+        let cell = example_cell();
         let decision = decide(&SupportKey::Matrix(cell));
         assert_eq!(decision.status, classify(cell));
         assert_eq!(decision.unit, UnitRef::Matrix(cell));
@@ -393,7 +438,7 @@ mod tests {
 
     #[test]
     fn each_unit_kind_has_the_record_id_of_its_claim_source() {
-        let cell = supported_cells().next().expect("the matrix lists a supported cell");
+        let cell = example_cell();
         let coordinate = crate::support::cell_coordinate(cell).replace(':', "/");
         assert_eq!(UnitRef::Matrix(cell).record_id(), coordinate);
         assert_eq!(UnitRef::Construction { cell, key: "k" }.record_id(), format!("{coordinate}#k"));

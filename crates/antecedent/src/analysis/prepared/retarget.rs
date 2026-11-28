@@ -141,7 +141,25 @@ impl PreparedStudy {
                 failure => CausalError::Resource { message: failure.to_string() },
             });
         }
-        result
+        let mut result = result?;
+        if self.score_table.is_none() {
+            use crate::support::unit::{SupportKey, UnitId, begin_publication};
+            let publication = begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("recalculation.prepared_adjusted")),
+                "antecedent.PreparedStudy.retarget.adjusted_fit",
+            )?;
+            let decision = publication.decision();
+            let status =
+                if result.support_status() == Some(crate::support::CellStatus::NotSupported) {
+                    crate::support::CellStatus::NotSupported
+                } else {
+                    decision.status
+                };
+            result.stamp_support(Some(status), Some(decision.unit.clone()));
+            publication.returned();
+        }
+        Ok(result)
     }
 
     fn retarget_with_bound_execution(
@@ -152,13 +170,7 @@ impl PreparedStudy {
     ) -> Result<StudyResult, CausalError> {
         if self.score_table.is_none() {
             self.require_retarget_support()?;
-            let mut result = self.retarget_adjusted_model(weights, depends_on, ctx)?;
-            result.decide_capability(
-                ctx,
-                "recalculation.prepared_adjusted",
-                "antecedent.PreparedStudy.retarget.adjusted_fit",
-            )?;
-            return Ok(result);
+            return self.retarget_adjusted_model(weights, depends_on, ctx);
         }
         let table = self.retarget_score_table()?;
         let _summary_means = admit_retarget_bytes(

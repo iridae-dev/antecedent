@@ -38,6 +38,20 @@ class SourceTests(Fixture):
 
 
 class ReceiptTests(unittest.TestCase):
+    def test_standalone_return_supplies_only_the_exact_unit_witness(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "standalone.tsv"
+            path.write_text(
+                "unit\tsuite\ttarget\tcapability\texact\tsupported\n"
+                "unit\tsuite\ttarget\tcapability\tneighbor\tsupported\n"
+                "unit-return\tsuite\ttarget\tcapability\texact\n",
+                encoding="utf-8",
+            )
+            report = observations(path, "suite", {"target"})
+        self.assertEqual(report["routes"], {})
+        entry = links.linked(report["tests"]["target"])
+        self.assertEqual(entry["returned"], {"capability\texact"})
+
     def test_diagnostic_return_observes_the_route_without_crediting_its_owner(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "event.tsv"
@@ -140,14 +154,18 @@ class ReceiptTests(unittest.TestCase):
     def test_refreshing_one_target_preserves_unrelated_attachments_as_history(self):
         a, b = "antecedent::a::check", "antecedent::b::check"
         stored = {"units": ["matrix\told"], "passes": {a: {"executed": [0]}, b: {"executed": [0]}},
-                  "records": {}, "intervals": {}, "routes": {}}
+                  "records": {}, "intervals": {"matrix\told": ["bootstrap_se"]}, "routes": {}}
         receipt = {"routes": {}, "intervals": {}, "unowned_routes": []}
         projection = {"schema": 2, "units": ["matrix\tnew"], "about": "test",
                       "passes": {a: {"returned": [0]}, b: {}}, "records": {}, "unadmitted_records": []}
         with patch.object(links, "project", return_value=(projection, [])), \
                 patch.object(links, "registry", return_value=[]):
             merged = links.publish_subset(stored, {"a": receipt})
+            self.assertEqual(links.publish_subset(merged, {"a": receipt}), merged)
         published = links.unpack(merged)
+        self.assertEqual(published["intervals"], {})
+        self.assertEqual(published["historical_observations"]["intervals"],
+                         {"matrix\told": ["bootstrap_se"]})
         self.assertEqual(published["passes"][a], {"returned": [("matrix", "new")]})
         self.assertEqual(published["passes"][b], {"executed": [("matrix", "old")]})
         self.assertEqual(links.current_link_ids(published, links.unpack(projection)), ({a}, set()))
