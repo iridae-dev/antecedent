@@ -13,7 +13,7 @@ use super::cell::{
     CellStatus, SupportCell, SupportGraphClass, SupportInference, SupportQuery, SupportRefusal,
     SupportStructure, SupportValidation,
 };
-use super::matrix_data::{self, Axis, CLOSED_RULES, NA_RULES, NaRule, SUPPORTED, SupportedCell};
+use super::matrix_data::{self, CLOSED_RULES, NA_RULES, NaRule, SUPPORTED, SupportedCell};
 
 fn axis_in(allowed: Option<&[&str]>, value: &str) -> bool {
     allowed.is_none_or(|xs| xs.contains(&value))
@@ -150,19 +150,15 @@ pub fn cell_coordinate(cell: SupportCell) -> String {
     )
 }
 
-/// Reconstruct a cell from [`cell_coordinate`] by interning against supported axes.
+/// Reconstruct the typed cell from [`cell_coordinate`], independently of its evidence status.
 #[must_use]
 pub fn support_cell_from_coordinate(coordinate: &str) -> Option<SupportCell> {
     let mut parts = coordinate.split(':');
-    let query = SupportQuery::parse(matrix_data::intern_axis(Axis::Query, parts.next()?)?)?;
-    let graph_class =
-        SupportGraphClass::parse(matrix_data::intern_axis(Axis::GraphClass, parts.next()?)?)?;
-    let structure =
-        SupportStructure::parse(matrix_data::intern_axis(Axis::Structure, parts.next()?)?)?;
-    let inference =
-        SupportInference::parse(matrix_data::intern_axis(Axis::Inference, parts.next()?)?)?;
-    let validation =
-        SupportValidation::parse(matrix_data::intern_axis(Axis::Validation, parts.next()?)?)?;
+    let query = SupportQuery::parse(parts.next()?)?;
+    let graph_class = SupportGraphClass::parse(parts.next()?)?;
+    let structure = SupportStructure::parse(parts.next()?)?;
+    let inference = SupportInference::parse(parts.next()?)?;
+    let validation = SupportValidation::parse(parts.next()?)?;
     if parts.next().is_some() {
         return None;
     }
@@ -306,5 +302,23 @@ fn refuse_cell(
             Ok(CellStatus::NotSupported)
         }
         CellStatus::Supported => Ok(CellStatus::Supported),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{cell_coordinate, support_cell_from_coordinate};
+
+    #[test]
+    fn typed_coordinates_round_trip_without_published_support() {
+        let raw = "AverageEffect:Dag:explicit:Frequentist:none";
+        assert_eq!(cell_coordinate(support_cell_from_coordinate(raw).unwrap()), raw);
+        for malformed in [
+            "AverageEffect:Dag:explicit:Frequentist",
+            "AverageEffect:Dag:explicit:Frequentist:none:extra",
+            "AverageEffect:Dag:explicit:Frequentist:unknown",
+        ] {
+            assert!(support_cell_from_coordinate(malformed).is_none());
+        }
     }
 }
