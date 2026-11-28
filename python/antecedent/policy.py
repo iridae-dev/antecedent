@@ -19,7 +19,7 @@ from typing import Any
 
 import numpy as np
 
-from . import _deprecation, _direct_status
+from . import _deprecation, _direct_evidence, _direct_status
 from ._columns import coerce_fields, hold_unresolved, resolved, resolved_opt, scalar_or_values
 from ._data import as_columns
 from ._native import evaluate_binary_policy as _evaluate_binary_policy
@@ -239,6 +239,9 @@ class DoublyRobustPolicyEvaluation:
         "nuisance predictions and randomization claims are not independently authenticated",
     )
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -1006,6 +1009,11 @@ def _prediction_ownership(
     return "caller_declared_cross_fitted_excluded_fold_ids"
 
 
+@_direct_evidence.producer(
+    native=("evaluate_binary_policy_doubly_robust",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_doubly_robust_policy.py", "test_doubly_robust_policy_value_recovers_known_truth_and_score_se"),
+)
 def _evaluate_policy_doubly_robust_direct(
     evaluation_data: Any,
     *,

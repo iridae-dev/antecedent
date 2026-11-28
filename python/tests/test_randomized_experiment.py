@@ -665,7 +665,11 @@ def test_switchback_itt_uses_sequence_clustered_native_variance():
     assert (
         estimate.uncertainty == "independent_sequence_cluster_sandwich_standard_error_no_interval"
     )
-    assert estimate.support_status == "unsupported_direct_estimator_utility"
+    assert estimate.direct_evidence is not None
+    if estimate.direct_evidence.support_status == "supported":
+        assert estimate.support_status == "supported"
+    else:
+        assert estimate.support_status == "unsupported_direct_estimator_utility"
     assert "arbitrary within-sequence dependence" in estimate.assumptions[1]
 
 
@@ -905,7 +909,11 @@ def test_multi_covariate_ancova_recovers_known_treatment_and_adjustment_effects(
     assert result.treated_support == result.control_support == 6
     assert result.standard_error == pytest.approx(0.0, abs=1e-12)
     assert result.uncertainty == "hc0_independent_unit_standard_error_no_interval"
-    assert result.support_status == "unsupported_direct_estimator_utility"
+    assert result.direct_evidence is not None
+    if result.direct_evidence.support_status == "supported":
+        assert result.support_status == "supported"
+    else:
+        assert result.support_status == "unsupported_direct_estimator_utility"
 
 
 def test_multi_covariate_ancova_refuses_collinear_and_missing_covariates():

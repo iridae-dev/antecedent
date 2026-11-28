@@ -41,7 +41,11 @@ def test_doubly_robust_policy_value_recovers_known_truth_and_score_se():
     assert result.prediction_ownership == "held_out_disjoint_subject_ids"
     assert result.propensity_min == result.propensity_max == pytest.approx(0.5)
     assert result.uncertainty == "row_score_standard_error_independent_subjects"
-    assert result.support_status == "unsupported_point_utility"
+    assert result.direct_evidence is not None
+    if result.direct_evidence.support_status == "supported":
+        assert result.support_status == "supported"
+    else:
+        assert result.support_status == "unsupported_point_utility"
 
 
 def test_native_doubly_robust_policy_accepts_strided_propensities():

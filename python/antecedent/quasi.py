@@ -24,7 +24,7 @@ from typing import Any, Literal
 
 import numpy as np
 
-from . import _deprecation, _direct_status
+from . import _deprecation, _direct_evidence, _direct_status
 from ._data import as_columns
 from ._native import difference_in_differences as _difference_in_differences
 from ._native import group_time_att as _group_time_att
@@ -107,6 +107,9 @@ class DifferenceInDifferencesEstimate:
         "no_interference",
     )
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -308,6 +311,9 @@ class StaggeredAdoptionEstimate:
         "independent_sampling_clusters",
     )
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     diagnostics: tuple[str, ...] = (
         "comparison_support_counts_reported_per_cohort_period",
         "pretrend_not_tested",
@@ -1220,6 +1226,12 @@ def estimate_did(
     return _estimate_did_direct(data, query, treated=treated, post=post)
 
 
+@_direct_evidence.producer(
+    native=("difference_in_differences",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_quasi_did.py",
+                 "test_native_2x2_did_recovers_known_treatment_effect_and_discloses_scope"),
+)
 def _estimate_did_direct(
     data: Any,
     query: DifferenceInDifferences,
@@ -1297,6 +1309,11 @@ def estimate_group_time_att(
     return _estimate_group_time_att_direct(data, query, cluster=cluster)
 
 
+@_direct_evidence.producer(
+    native=("group_time_att",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_quasi_did.py", "test_native_group_time_att_recovers_staggered_known_effects_and_reports_support"),
+)
 def _estimate_group_time_att_direct(
     data: Any, query: StaggeredAdoption, *, cluster: str | None = None
 ) -> StaggeredAdoptionEstimate:
@@ -1520,6 +1537,9 @@ class CategoricalDidEstimate:
         "no_interference",
     )
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
 
     def contrast(self, level: Any) -> CategoricalDidContrast:
         """The contrast of ``level`` against the reference."""
@@ -1533,6 +1553,12 @@ def _level_key(value: Any) -> Any:
     return value.item() if isinstance(value, np.generic) else value
 
 
+@_direct_evidence.producer(
+    native=(),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_categorical_did_reference.py", "test_categorical_did_exact_reference_cases"),
+    fixtures=("python/tests/fixtures/categorical_did_reference.json",),
+)
 def estimate_categorical_did(
     data: Any,
     query: DifferenceInDifferences | PanelDifferenceInDifferences | AugmentedPanelDiD,

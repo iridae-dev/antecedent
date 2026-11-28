@@ -23,7 +23,11 @@ def test_native_2x2_did_recovers_known_treatment_effect_and_discloses_scope():
     )
     assert result.estimate == pytest.approx(4.0)
     assert result.uncertainty == "point_only"
-    assert result.support_status == "unsupported_point_utility"
+    assert result.direct_evidence is not None
+    if result.direct_evidence.support_status == "supported":
+        assert result.support_status == "supported"
+    else:
+        assert result.support_status == "unsupported_point_utility"
     assert "parallel_untreated_trends" in result.assumptions
 
 
@@ -444,7 +448,11 @@ def test_native_group_time_att_recovers_staggered_known_effects_and_reports_supp
         effect.standard_error == pytest.approx(0.0, abs=1e-9) and effect.clusters >= 4
         for effect in result.effects
     )
-    assert result.support_status == "unsupported_point_utility"
+    assert result.direct_evidence is not None
+    if result.direct_evidence.support_status == "supported":
+        assert result.support_status == "supported"
+    else:
+        assert result.support_status == "unsupported_point_utility"
     assert result.control_group == "never_treated_cohort_0"
     assert "cohort_specific_parallel_untreated_trends" in result.assumptions
     assert "pretrend_not_tested" in result.diagnostics

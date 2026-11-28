@@ -32,7 +32,11 @@ def test_sequential_dr_backward_recursion_known_truth_and_fold_ownership():
     assert result.minimum_censoring_probability == pytest.approx(0.8)
     assert result.fold_ownership == (("s1", 0), ("s2", 1), ("s3", 0))
     assert result.uncertainty == "not_estimated"
-    assert result.support_status == "caller_supplied_sequential_Q_and_probabilities"
+    assert result.direct_evidence is not None
+    if result.direct_evidence.support_status == "supported":
+        assert result.support_status == "supported"
+    else:
+        assert result.support_status == "caller_supplied_sequential_Q_and_probabilities"
     assert result.crossfit_status == "fold_ids_aligned_but_crossfit_not_independently_verified"
     assert any("cross-fitted by subject fold" in item for item in result.assumptions)
 

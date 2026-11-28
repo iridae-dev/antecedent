@@ -4,7 +4,9 @@
     scientific_records.py status [--check]   flagged versus current records; --check exits 1 when any
                                              is flagged and executes nothing (CI and releases)
     scientific_records.py run [--all] [--carry] [--only PATTERN]
-                                             earn the flagged assertions and record their passes
+                                             earn the flagged Rust assertions and record their passes
+    scientific_records.py run-direct [--all] [--only PATTERN]
+                                             earn exact direct Python assertions on reviewed Darwin
     scientific_records.py justify --only PATTERN --reason TEXT [--author NAME]
                                              carry flagged passes forward by a written judgment
 
@@ -16,8 +18,10 @@ flagged: it needs a new run or a written justification. The recorded pass stays 
 
 `run` earns flagged Rust assertions: every flagged test target is built once with coverage
 instrumentation in one Nix derivation, and each assertion then runs exactly, the assertions
-of all targets concurrently. Scientific assertions are Rust tests. A rerun withdraws the old pass first, so a failed or interrupted run never leaves a
-superseded pass standing. `--all` or ANTECEDENT_SCIENTIFIC_ALL=1 reruns everything.
+of all targets concurrently. `run-direct` executes the exact named Python known-truth
+assertion with the source-bound Nix wheel and runtime. Each cited producer must publish
+its result during that assertion. A rerun withdraws the old pass first, so a failed or
+interrupted run never leaves a superseded pass standing. `--all` reruns every selected assertion.
 
 A flagged pass is carried forward by the cheapest sufficient step (ADR 0031). A facade
 assertion with a complete, attributed trace binds its typed `output_digest` to the earned
@@ -134,6 +138,12 @@ def reviewed_fingerprint(checker, selector: str, record: dict, row: dict, fp: Fi
     from evidence_earning import declarations
 
     bound = prior_binding(selector, record)
+    if row.get("direct_units"):
+        receipt = checker.prior_receipt(bound, record.get("dependency_manifest"))
+        if receipt.get("direct_python", {}).get("units") != row["direct_units"]:
+            raise ValueError("prior assertion did not exercise these direct producers")
+        return checker.judgment_fingerprint(bound, record.get("dependency_manifest"),
+                                           context=[declarations(row), row["direct_units"]])
     return checker.judgment_fingerprint(bound, record.get("dependency_manifest"),
                                        context=[fp.fingerprint(row), declarations(row)])
 
@@ -216,9 +226,14 @@ def classify(root: Path, rows: list[dict]) -> tuple[list[dict], list[dict]]:
         if rec and rec.get("passed") is True and rec.get("dependency_manifest"):
             checker = checker or Checker(root)
             status = checker.check(binding("scientific", info["selector"], rec.get("fingerprint")), rec["dependency_manifest"])
-            if status["current"] and checker.load(rec["dependency_manifest"]).get("declarations") != declarations(row):
-                status["current"] = False
-                status["reasons"].append("scientific_declarations_changed")
+            if status["current"]:
+                manifest = checker.load(rec["dependency_manifest"])
+                if manifest.get("declarations") != declarations(row):
+                    status["current"] = False
+                    status["reasons"].append("scientific_declarations_changed")
+                if manifest.get("direct_python", {}).get("units") != row.get("direct_units"):
+                    status["current"] = False
+                    status["reasons"].append("direct_producer_attribution_changed")
             item.update(fingerprint=rec.get("fingerprint"), manifest_reasons=status["reasons"])
             if status["current"]:
                 current.append(item)
@@ -301,8 +316,9 @@ def withdraw_records(root: Path, items: list[dict]) -> None:
 def all_scientific_rows(root: Path) -> list[dict]:
     """The scientific assertions: the same set the engineering filter leaves out."""
     import evidence_audit
+    from direct_producers import scientific_rows
 
-    return evidence_audit.all_scientific_rows(root)
+    return evidence_audit.all_scientific_rows(root) + scientific_rows(root)
 
 
 # --------------------------------------------------------------------------
@@ -525,7 +541,7 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
     print(f"scientific records: building {len(groups)} target(s) in one Nix derivation", flush=True)
     if scientific_targets is None:
         # The cached dependency build covers every scientific target, owed or not.
-        located = (locate(root, row) for row in all_scientific_rows(root))
+        located = (locate(root, row) for row in all_scientific_rows(root) if not row.get("direct_units"))
         scientific_targets = sorted({cargo_target(i["crate"], tuple(i["target"])) for i in located})
     builds = build_committed_targets(root, [cargo_target(c, t) for c, t in groups],
                                      deps_targets=scientific_targets, check_reproducible=check_reproducible,
@@ -636,6 +652,8 @@ def report_status(root: Path, owed: list[dict], current: list[dict], *, check: b
     # Every row must name exactly one test, so a run never builds for a name it cannot find.
     unresolved = []
     for row in rows:
+        if row.get("direct_units"):
+            continue
         try:
             exact_test_name(root, row, locate(root, row))
         except SelectorError as error:
@@ -724,7 +742,7 @@ def cmd_refine(root: Path, args: argparse.Namespace) -> int:
     from evidence_refine import refine_records
     from nix_evidence_source import _clean_head
     _clean_head(root)
-    rows = {locate(root, row)["selector"]: row for row in all_scientific_rows(root)}
+    rows = {locate(root, row)["selector"]: row for row in all_scientific_rows(root) if not row.get("direct_units")}
     records = load_records(root)
     checker = Checker(root)
     work = []
@@ -778,7 +796,7 @@ def matches_only(item: dict, patterns: list[str]) -> bool:
     """Does a row match any `--only` pattern (substring or glob) on its selector, test path or id?"""
     if not patterns:
         return True
-    fields = [str(item.get(k) or "") for k in ("selector", "evidence_test", "id")]
+    fields = [str(item.get(k) or "") for k in ("selector", "evidence_test", "id")] + item.get("direct_units", [])
     return any(
         pattern in field or fnmatch.fnmatchcase(field, pattern) for pattern in patterns for field in fields
     )
@@ -787,7 +805,7 @@ def matches_only(item: dict, patterns: list[str]) -> bool:
 def cmd_run(root: Path, args: argparse.Namespace) -> int:
     from evidence_earning import require_compile_environment
     require_compile_environment(root)
-    rows = all_scientific_rows(root)
+    rows = [row for row in all_scientific_rows(root) if not row.get("direct_units")]
     owed, current = classify(root, rows)
     only = list(getattr(args, "only", None) or [])
     if only and not any(matches_only(i, only) for i in owed + current):
@@ -811,7 +829,7 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
     if not run_items:
         return 0
     # Each target is recorded as soon as it finishes, so an interrupted or partly failing
-    # run keeps every pass it earned. Scientific assertions are Rust tests (evidence_audit).
+    # run keeps every pass it earned.
     failed = earn_rust(root, run_items,
                        check_reproducible=bool(getattr(args, "check_reproducible", False)), previous=previous)
     recorded, status = len(run_items) - failed, int(bool(failed))
@@ -819,6 +837,28 @@ def cmd_run(root: Path, args: argparse.Namespace) -> int:
     # Withdrawn passes leave their evidence behind; nothing reaches it any more.
     cmd_prune(root, args)
     return status
+
+
+def cmd_run_direct(root: Path, args: argparse.Namespace) -> int:
+    from direct_producers import scientific_rows
+    from nix_python_scientific import earn
+
+    owed, current = classify(root, scientific_rows(root))
+    if args.only and not any(matches_only(item, args.only) for item in owed + current):
+        print(f"FAIL: --only {args.only!r} matches no direct Python scientific assertion")
+        return 2
+    selected = [item for item in (owed + current if args.all else owed) if matches_only(item, args.only)]
+    print(f"direct Python scientific records: running {len(selected)} of {len(owed) + len(current)}", flush=True)
+    if not selected:
+        return 0
+    try:
+        failed = earn(root, selected)
+    except (OSError, RuntimeError, ValueError, subprocess.CalledProcessError) as error:
+        print(f"FAIL: {error}")
+        return 1
+    print(f"direct Python scientific records: recorded {len(selected) - failed}; {failed} did not earn")
+    cmd_prune(root, args)
+    return int(bool(failed))
 
 
 def main() -> int:
@@ -844,6 +884,10 @@ def main() -> int:
     )
     run.add_argument("--carry", action="store_true",
                      help="rerun only flagged rows whose record has an output digest a rerun may reproduce")
+    direct = sub.add_parser("run-direct", help="earn exact direct Python assertions in the reviewed Nix runtime")
+    direct.add_argument("--all", action="store_true", help="rerun every direct Python assertion")
+    direct.add_argument("--only", action="append", default=[], metavar="PATTERN",
+                        help="limit by selector, test path or direct unit id (repeatable)")
     justify = sub.add_parser("justify", help="carry flagged passes forward by a written judgment")
     justify.add_argument("--only", action="append", required=True, metavar="PATTERN",
                          help="flagged rows to justify, matched as by run --only (repeatable)")
@@ -851,7 +895,7 @@ def main() -> int:
     justify.add_argument("--author", default="charles")
     args = parser.parse_args()
     try:
-        return {"status": cmd_status, "run": cmd_run, "prune": cmd_prune,
+        return {"status": cmd_status, "run": cmd_run, "run-direct": cmd_run_direct, "prune": cmd_prune,
             "refine": cmd_refine, "justify": cmd_justify}[args.command](REPO_ROOT, args)
     except UnresolvedInput as problem:
         # An input the fingerprint cannot account for owes its record; it is never silently current.

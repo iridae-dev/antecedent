@@ -9,7 +9,7 @@ from typing import Any, Literal, Protocol, cast
 
 import numpy as np
 
-from . import _direct_status
+from . import _direct_evidence, _direct_status
 from ._columns import hold_unresolved, scalar_or_values
 from ._data import as_columns
 from ._deprecation import direct_path_deprecated
@@ -191,6 +191,9 @@ class SaturationEffects:
     spillover: SaturationEffectEstimate
     total: SaturationEffectEstimate
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     uncertainty_semantics: str = "Covariance-free variance bounds cover both randomization stages; no confidence interval or calibration claim is made."
     assumptions: tuple[str, ...] = (
         "Clusters are completely randomized to the declared low/high saturation counts.",
@@ -231,6 +234,9 @@ class ObservationalNetworkExposureEstimate:
         "Supplied exposure probabilities are correctly specified or known.",
     )
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -405,6 +411,9 @@ class InterferenceEstimate:
     pointwise_interval: InterferencePointwiseInterval | None = None
     interval_unavailable_reason: str | None = None
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
 
 
 @dataclass(frozen=True, slots=True)
@@ -499,6 +508,11 @@ def _edge_values(
     return values
 
 
+@_direct_evidence.producer(
+    native=("estimate_network_interference",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_transport_interference_execution.py", "test_randomized_interference_matches_empty_network_difference"),
+)
 def estimate(
     data: Any,
     *,
@@ -646,6 +660,11 @@ def estimate(
     )
 
 
+@_direct_evidence.producer(
+    native=("estimate_saturation_interference",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_saturation_interference.py", "test_two_stage_saturation_recovers_direct_spillover_and_total_effects"),
+)
 def estimate_saturation_effects(
     data: Any,
     *,
@@ -753,6 +772,11 @@ def estimate_saturation_effects(
     )
 
 
+@_direct_evidence.producer(
+    native=("estimate_observational_network_exposure",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_observational_network_exposure.py", "test_observational_network_exposure_recovers_known_contrast_and_cluster_variance"),
+)
 def estimate_observational_network_exposure(
     data: Any,
     *,

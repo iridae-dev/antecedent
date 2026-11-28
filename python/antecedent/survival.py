@@ -21,14 +21,14 @@ See the guide ``docs/guides/designs/survival-outcomes.md`` for the full workflow
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from numbers import Integral, Real
 from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
 
-from . import _deprecation, _direct_status
+from . import _deprecation, _direct_evidence, _direct_status
 from ._columns import coerce_fields
 from ._data import as_columns
 from ._native import randomized_cumulative_incidence_ipcw as _randomized_cumulative_incidence_ipcw
@@ -401,6 +401,9 @@ class IPCWSurvivalEstimate:
     censoring_survival_provenance: str = "caller_supplied_not_fitted_or_verified"
     uncertainty: str = "point_only"
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     assumptions: tuple[str, ...] = (
         "individual_random_assignment",
         "correct_caller_supplied_conditional_censoring_survival",
@@ -443,6 +446,9 @@ class IPCWCumulativeIncidenceEstimate:
     censoring_survival_provenance: str = "caller_supplied_not_fitted_or_verified"
     uncertainty: str = "point_only"
     support_status: str = _direct_status.UNSUPPORTED_POINT_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     assumptions: tuple[str, ...] = (
         "individual_random_assignment",
         "all_event_causes_coded_distinctly",
@@ -629,6 +635,11 @@ def estimate_survival_ipcw(
     )
 
 
+@_direct_evidence.producer(
+    native=("randomized_survival_ipcw",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_survival_ipcw.py", "test_ipcw_survival_known_truth_and_explicit_point_semantics"),
+)
 def _estimate_survival_ipcw_direct(
     data: Any,
     query: SurvivalOutcome,
@@ -787,6 +798,11 @@ def estimate_cumulative_incidence_ipcw(
     )
 
 
+@_direct_evidence.producer(
+    native=("randomized_cumulative_incidence_ipcw",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_survival_ipcw.py", "test_ipcw_competing_risks_known_truth_and_diagnostics"),
+)
 def _estimate_cumulative_incidence_ipcw_direct(
     data: Any,
     query: CompetingRisksOutcome,

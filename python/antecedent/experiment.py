@@ -26,7 +26,7 @@ from typing import Literal
 
 import numpy as np
 
-from . import _deprecation, _direct_status
+from . import _deprecation, _direct_evidence, _direct_status
 from ._columns import coerce_fields, first_seen_codes, hold_unresolved, resolved, scalar_or_values
 from ._native import estimate_ancova_effect as _estimate_ancova_effect
 from ._native import estimate_cuped_effect as _estimate_cuped_effect
@@ -279,6 +279,12 @@ class SwitchbackEffect:
         if not isinstance(self.outcome, str) or not self.outcome.strip():
             raise CausalValueError("outcome must be a non-empty variable name")
 
+    @_direct_evidence.producer(
+        native=("estimate_switchback_effect",),
+        calibration_reason="no_interval_reported",
+        known_truth=("python/tests/test_randomized_experiment.py",
+                     "test_switchback_itt_uses_sequence_clustered_native_variance"),
+    )
     def estimate(self, data: object) -> SwitchbackEstimate:
         """Estimate marginal period ITT with sequence-clustered uncertainty."""
         _deprecation.direct_path_deprecated(
@@ -345,6 +351,9 @@ class SwitchbackEstimate:
     estimand: str = "unit_period_itt"
     uncertainty: str = "independent_sequence_cluster_sandwich_standard_error_no_interval"
     support_status: str = _direct_status.UNSUPPORTED_DIRECT_ESTIMATOR_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     assumptions: tuple[str, ...] = (
         "known marginal randomization probability for every unit-period",
         "independent assignment sequences with arbitrary within-sequence dependence",
@@ -1109,6 +1118,9 @@ class CUPEDEstimate:
     standard_error: float
     uncertainty: str = "asymptotic_independent_unit_standard_error"
     support_status: str = _direct_status.UNSUPPORTED_DIRECT_ESTIMATOR_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     assumptions: tuple[str, ...] = (
         "known independent Bernoulli assignment probabilities",
         "the pre-treatment covariate is measured before assignment",
@@ -1116,6 +1128,11 @@ class CUPEDEstimate:
     )
 
 
+@_direct_evidence.producer(
+    native=("estimate_cuped_effect",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_experiment_noncompliance.py", "test_cuped_adjustment_removes_preassignment_signal_and_reports_se"),
+)
 def estimate_cuped_effect(
     outcomes: Sequence[float],
     covariate: Sequence[float],
@@ -1158,6 +1175,9 @@ class ANCOVAEstimate:
     control_support: int
     uncertainty: str = "hc0_independent_unit_standard_error_no_interval"
     support_status: str = _direct_status.UNSUPPORTED_DIRECT_ESTIMATOR_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     assumptions: tuple[str, ...] = (
         "independent Bernoulli assignment with a common known probability",
         "all adjustment covariates were measured before assignment",
@@ -1166,6 +1186,11 @@ class ANCOVAEstimate:
     )
 
 
+@_direct_evidence.producer(
+    native=("estimate_ancova_effect",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_randomized_experiment.py", "test_multi_covariate_ancova_recovers_known_treatment_and_adjustment_effects"),
+)
 def estimate_ancova_effect(
     data: object,
     *,
@@ -1256,8 +1281,16 @@ class RandomizationTest:
     null: str = "sharp_no_effect"
     uncertainty: str = "exact_randomization_test_under_declared_bernoulli_design"
     support_status: str = _direct_status.UNSUPPORTED_DIRECT_INFERENCE_UTILITY
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
 
 
+@_direct_evidence.producer(
+    native=("exact_randomization_test",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_randomized_experiment.py", "test_exact_randomization_test_enumerates_the_bernoulli_assignment_space"),
+)
 def exact_randomization_test(
     outcomes: Sequence[float], assignment: Sequence[bool], propensity: float | Sequence[float]
 ) -> RandomizationTest:

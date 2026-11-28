@@ -54,6 +54,16 @@ def long_panel(case):
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
 def test_the_two_by_two_contrast_of_every_level_equals_the_exact_cell_mean_reference(case):
+    _check_two_by_two_reference(case)
+
+
+def test_categorical_did_exact_reference_cases():
+    assert CASES
+    for case in CASES:
+        _check_two_by_two_reference(case)
+
+
+def _check_two_by_two_reference(case):
     data = long_panel(case)
     fit = estimate_categorical_did(
         data, DifferenceInDifferences("y", "group", "after"), reference=case["reference"]

@@ -22,7 +22,11 @@ def test_static_sequential_gformula_averages_period_rewards_and_preserves_folds(
     assert result.minimum_censoring_survival == pytest.approx(0.8)
     assert result.fold_ownership == (("s1", 0), ("s2", 1))
     assert result.uncertainty == "not_estimated"
-    assert result.support_status == "caller_supplied_conditional_outcome_predictions"
+    assert result.direct_evidence is not None
+    if result.direct_evidence.support_status == "supported":
+        assert result.support_status == "supported"
+    else:
+        assert result.support_status == "caller_supplied_conditional_outcome_predictions"
     assert result.crossfit_status == "not_claimed"
     assert any("conditional reward predictions" in item for item in result.assumptions)
 

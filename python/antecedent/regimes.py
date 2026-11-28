@@ -17,7 +17,7 @@ from typing import Literal, TypeAlias
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from . import _deprecation, _direct_status, _native
+from . import _deprecation, _direct_evidence, _direct_status, _native
 from ._columns import coerce_fields, hold_unresolved, resolved
 from .errors import CausalValueError
 from .execution import Execution, native_controls, resolve_execution
@@ -772,6 +772,9 @@ class RegimeValue:
     maximum_weight: float
     uncertainty: str = "not_estimated"
     support_status: str = _direct_status.CALLER_SUPPLIED_SEQUENTIAL_PROBABILITIES
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     assumptions: tuple[str, ...] = (
         "consistency for the specified binary treatment history",
         "sequential exchangeability conditional on the supplied pre-decision histories",
@@ -790,6 +793,9 @@ class GFormulaValue:
     fold_ownership: tuple[tuple[str, int], ...]
     uncertainty: str = "not_estimated"
     support_status: str = _direct_status.CALLER_SUPPLIED_CONDITIONAL_OUTCOME_PREDICTIONS
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     crossfit_status: str = "not_claimed"
     assumptions: tuple[str, ...] = (
         "consistency for the specified treatment regime",
@@ -810,6 +816,9 @@ class DoublyRobustRegimeValue:
     fold_ownership: tuple[tuple[str, int], ...]
     uncertainty: str = "not_estimated"
     support_status: str = _direct_status.CALLER_SUPPLIED_SEQUENTIAL_Q_AND_PROBABILITIES
+    direct_evidence: _direct_evidence.DirectEvidence | None = field(
+        default=None, kw_only=True, compare=False
+    )
     crossfit_status: str = "fold_ids_aligned_but_crossfit_not_independently_verified"
     assumptions: tuple[str, ...] = (
         "consistency for the specified treatment regime",
@@ -851,6 +860,11 @@ class MarginalStructuralModelResult:
     )
 
 
+@_direct_evidence.producer(
+    native=("evaluate_longitudinal_regime_value",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_longitudinal_regimes.py", "test_known_truth_static_regime_value_uses_complete_treatment_histories"),
+)
 def _evaluate_regime_value_direct(
     outcomes: ArrayLike,
     treatment_history: ArrayLike,
@@ -947,6 +961,11 @@ def _evaluate_regime_value_direct(
     return RegimeValue(value, ess, matched, max_weight)
 
 
+@_direct_evidence.producer(
+    native=("evaluate_sequential_gformula",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_longitudinal_gformula.py", "test_static_sequential_gformula_averages_period_rewards_and_preserves_folds"),
+)
 def _evaluate_sequential_gformula_direct(
     period_outcome_predictions: ArrayLike,
     treatment_history: ArrayLike,
@@ -1085,6 +1104,11 @@ def _evaluate_sequential_gformula_direct(
     )
 
 
+@_direct_evidence.producer(
+    native=("evaluate_sequential_doubly_robust",),
+    calibration_reason="no_interval_reported",
+    known_truth=("python/tests/test_longitudinal_doubly_robust.py", "test_sequential_dr_backward_recursion_known_truth_and_fold_ownership"),
+)
 def _evaluate_sequential_doubly_robust_direct(
     outcomes: ArrayLike,
     outcome_observed: ArrayLike,

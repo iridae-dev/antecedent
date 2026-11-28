@@ -5650,6 +5650,8 @@ def omitted_defaults() -> dict[str, Any]:
 def build_flavor() -> str:
     """`"release"` or `"development"` (a development build runs `not_supported` routes)."""
 
+def direct_producer_evidence(unit: str) -> tuple[str, str, list[str]] | None: ...
+
 def default_user_threads() -> int:
     """Default product `threads` (`available_parallelism`, capped)."""
 

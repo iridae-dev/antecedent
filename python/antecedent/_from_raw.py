@@ -577,6 +577,11 @@ def _panel_did_from_raw(
             uncertainty=section.uncertainty,
             interval_95=section.interval_95,
             standard_error=section.standard_error if section.interval_95 is not None else None,
+            support_status=(
+                "supported"
+                if section.graphless_support_status == "supported"
+                else "unsupported_point_utility"
+            ),
         )
     if isinstance(query, StaggeredAdoption) and query.event_study:
         intervals = section.event_time_intervals_95
@@ -691,6 +696,9 @@ def _synthetic_control_from_raw(raw: Any) -> SyntheticControlEstimate | None:
         return None
     return SyntheticControlEstimate(
         estimate=section.effect,
+        support_status=(
+            "supported" if raw.evidence_status == "supported" else "unsupported_point_utility"
+        ),
         pre_treatment_rmse=section.pre_treatment_rmse,
         donor_weights=tuple((str(unit), float(weight)) for unit, weight in section.donor_weights),
         placebo_effects=tuple(section.placebo_effects),
@@ -746,6 +754,9 @@ def _synthetic_did_from_raw(raw: Any) -> SyntheticDifferenceInDifferencesEstimat
         return None
     return SyntheticDifferenceInDifferencesEstimate(
         estimate=section.effect,
+        support_status=(
+            "supported" if raw.evidence_status == "supported" else "unsupported_point_utility"
+        ),
         pre_treatment_rmse=section.pre_treatment_rmse,
         donor_weights=tuple((str(unit), float(weight)) for unit, weight in section.donor_weights),
         time_weights=tuple((int(period), float(weight)) for period, weight in section.time_weights),

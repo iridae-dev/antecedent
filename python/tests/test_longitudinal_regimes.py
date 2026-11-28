@@ -22,7 +22,11 @@ def test_known_truth_static_regime_value_uses_complete_treatment_histories():
     assert result.matched_observed_fraction == pytest.approx(0.25)
     assert result.maximum_weight == pytest.approx(4.0)
     assert result.uncertainty == "not_estimated"
-    assert result.support_status == "caller_supplied_sequential_probabilities"
+    assert result.direct_evidence is not None
+    if result.direct_evidence.support_status == "supported":
+        assert result.support_status == "supported"
+    else:
+        assert result.support_status == "caller_supplied_sequential_probabilities"
     assert "sequential exchangeability" in result.assumptions[1]
     assert "sequential positivity" in result.assumptions[2]
 

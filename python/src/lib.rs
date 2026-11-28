@@ -1938,6 +1938,39 @@ fn build_flavor() -> &'static str {
 }
 
 #[pyfunction]
+fn direct_producer_evidence(unit: &str) -> Option<(String, &'static str, Vec<String>)> {
+    #[derive(serde::Deserialize)]
+    struct DirectRow {
+        id: String,
+        status: String,
+        missing_evidence: Vec<String>,
+    }
+    #[derive(serde::Deserialize)]
+    struct Snapshot {
+        #[serde(default)]
+        direct: Vec<DirectRow>,
+    }
+
+    static STATUSES: std::sync::OnceLock<std::collections::HashMap<String, (String, Vec<String>)>> =
+        std::sync::OnceLock::new();
+    let statuses = STATUSES.get_or_init(|| {
+        serde_json::from_str::<Snapshot>(include_str!(
+            "../../crates/antecedent-io-core/data/unit_support_status.json"
+        ))
+        .map(|snapshot| {
+            snapshot
+                .direct
+                .into_iter()
+                .map(|row| (row.id, (row.status, row.missing_evidence)))
+                .collect()
+        })
+        .unwrap_or_default()
+    });
+    let (support, missing) = statuses.get(unit)?;
+    Some((support.clone(), antecedent::support::direct_unit_calibration(unit), missing.clone()))
+}
+
+#[pyfunction]
 fn default_user_threads() -> u32 {
     antecedent::execution::default_user_threads()
 }
@@ -1945,6 +1978,7 @@ fn default_user_threads() -> u32 {
 #[pymodule]
 fn _native(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(build_flavor, m)?)?;
+    m.add_function(wrap_pyfunction!(direct_producer_evidence, m)?)?;
     data_diagnostics_api::register(m)?;
     data_snapshot::register(m)?;
     execution_api::register(m)?;

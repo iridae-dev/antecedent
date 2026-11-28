@@ -368,6 +368,55 @@ def validate(manifest: dict, binding: dict) -> None:
             raise InvalidManifest("fallback boundary must have a tree dependency")
     if "nix_build" in manifest:
         validate_nix_receipt(manifest["nix_build"], binding, inputs)
+    if "direct_python" in manifest:
+        validate_direct_python_receipt(manifest["direct_python"], binding, inputs)
+
+
+def validate_direct_python_receipt(receipt: object, binding: dict, inputs: list[dict]) -> None:
+    """Check the portable identity of a wheel/runtime assertion without running Nix in CI."""
+    from evidence_platforms import DARWIN
+
+    try:
+        if (receipt["schema"] != "python-direct-v1" or receipt["execution"] != "exact-assertion"
+                or binding["kind"] != "scientific" or receipt["selector"] != binding["key"]):
+            raise ValueError("direct Python assertion binding changed")
+        test, assertion = receipt["selector"].split("::", 1)
+        if not test.startswith("tests/") or not test.endswith(".py") or not assertion.isidentifier():
+            raise ValueError("invalid direct Python selector")
+        units = receipt["units"]
+        if (not isinstance(units, list) or not units or units != sorted(set(units))
+                or any(not re.fullmatch(r"direct\.[a-z0-9_]+(?:\.[a-z0-9_]+)+", unit) for unit in units)):
+            raise ValueError("invalid direct Python producer identities")
+        source, wheel, runtime, policy = (receipt[key] for key in ("source", "wheel", "runtime", "policy"))
+        if not re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", source["commit"]):
+            raise ValueError("invalid direct Python source commit")
+        store = r"/nix/store/[0123456789abcdfghijklmnpqrsvwxyz]{32}-"
+        if (not re.fullmatch(store + "antecedent-source", source["store_path"])
+                or any(not re.fullmatch(store + r"[^/]+", item) for item in (wheel["output"], runtime["output"]))
+                or any(not re.fullmatch(store + r"[^/]+\.drv", item) for item in
+                       (wheel["derivation"], runtime["derivation"]))
+                or not re.fullmatch(store + r"[^/]+/bin/python3\.13", runtime["interpreter"])):
+            raise ValueError("invalid direct Python store identity")
+        if any(not re.fullmatch(r"sha256-[A-Za-z0-9+/]{43}=", value) for value in
+               (source["nar_hash"], wheel["output_nar_hash"], runtime["output_nar_hash"])):
+            raise ValueError("invalid direct Python NAR identity")
+        if any(not HEX.fullmatch(value) for value in
+               (wheel["wheel_sha256"], wheel["extension_sha256"], receipt["compiler_graph_sha256"])):
+            raise ValueError("invalid direct Python content identity")
+        if (policy["id"] != DARWIN.policy or policy["target"] != DARWIN.target
+                or policy["source_projection"] not in {"reviewed-safe", "complete-source"}):
+            raise ValueError("invalid direct Python compiler policy")
+        bound = {entry["path"]: entry["digest"] for entry in inputs if entry["kind"] == "evidence_file"}
+        recipes = wheel["recipe_sha256"]
+        if (not isinstance(recipes, dict) or set(recipes) != {
+                "nix/evidence-python-wheel.nix", "nix/evidence-toolchain.nix", "flake.lock"}
+                or any(not HEX.fullmatch(value) or bound.get(path) != value for path, value in recipes.items())
+                or not HEX.fullmatch(runtime["runtime_recipe_sha256"])
+                or bound.get("nix/evidence-python-runtime.nix") != runtime["runtime_recipe_sha256"]
+                or f"python/{test}" not in bound):
+            raise ValueError("direct Python assertion lacks bound recipes or test source")
+    except (KeyError, AttributeError, TypeError, ValueError) as error:
+        raise InvalidManifest("invalid direct Python evidence provenance") from error
 
 
 def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict]) -> None:
@@ -804,6 +853,9 @@ class Checker:
         if receipt := manifest.get("nix_build"):
             platform = receipt_platform(receipt)
             files.update((platform.registry, *platform.recipes, *platform.policy_sources))
+        if manifest.get("direct_python"):
+            from evidence_platforms import DARWIN
+            files.add(DARWIN.registry)
 
         current = []
         for entry in manifest["inputs"]:
@@ -839,6 +891,8 @@ class Checker:
                 reasons.append("analyzer_policy_changed")
             if "nix_build" in manifest:
                 self.recheck_nix(manifest["nix_build"]["policy"])
+            if "direct_python" in manifest:
+                self.recheck_nix(manifest["direct_python"]["policy"])
             names = next((e for e in manifest["inputs"] if e["kind"] == "rust_names"), None)
             for entry in manifest["inputs"]:
                 kind = entry["kind"]
