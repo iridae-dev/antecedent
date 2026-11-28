@@ -1,0 +1,205 @@
+"""Classify Rust execution entries from their compiler-located implementation.
+
+A disposition describes the publication boundary. It never mints evidence.
+Unresolved signatures remain in the release gate's outstanding set.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from functools import lru_cache
+from pathlib import Path
+import re
+
+import _rust_source
+from rust_execution_sources import RustExecutionSources
+
+
+def _method_body(text: str, name: str) -> str | None:
+    syntax = _rust_source.lex(text).kept_skeleton.strip()
+    if not re.search(rf"\bfn\s+{re.escape(name)}\b", syntax) or not syntax.endswith("}"):
+        return None
+    start = syntax.find("{")
+    return syntax[start + 1:-1].strip() if start >= 0 else None
+
+
+def _closed_call(text: str, prefix: str) -> bool:
+    """A complete call in tail position, excluding chained transformations."""
+    if not text.startswith(prefix + "("):
+        return False
+    depth = 1
+    for i in range(len(prefix) + 1, len(text)):
+        if text[i] == "(":
+            depth += 1
+        elif text[i] == ")":
+            depth -= 1
+            if depth == 0:
+                return i == len(text) - 1
+    return False
+
+
+def _handle_field(source: str, owner: str, field: str) -> bool:
+    """Prove the actual receiver type of an inherent publication gate."""
+    owner_name = owner.partition("<")[0].rsplit("::", 1)[-1]
+    if not owner_name:
+        return False
+    declarations = list(re.finditer(rf"\bstruct\s+{re.escape(owner_name)}\b[^{{(;]*([{{(])", source))
+    if len(declarations) != 1:
+        return False
+    decl = declarations[0]
+    rest = source[decl.end():]
+    # Resolve the two known native handle types without accepting arbitrary
+    # local structs or sibling fields that happen to use a matching name.
+    imports = {
+        "ParentDecisionProgram": r"\battached_decision::(?:\{[^}]*\bParentDecisionProgram\b|ParentDecisionProgram\b)",
+        "KernelProgram": r"\bkernel_programs::(?:\{[^}]*\bKernelProgram\b|KernelProgram\b)",
+    }
+    if "::kernel_programs::" in owner:
+        imports["KernelProgram"] += r"|\buse\s+super::\{[^}]*\bKernelProgram\b"
+    types = [name for name, pattern in imports.items()
+             if re.search(pattern, source) and not re.search(rf"\b(?:struct|enum|type)\s+{name}\b", source)]
+    if not types:
+        return False
+    typ = "(?:" + "|".join(types) + ")"
+    if field == "0" and decl[1] == "(":
+        return bool(re.match(rf"\s*(?:pub(?:\([^)]*\))?\s+)?{typ}\s*(?:<[^;()]+>)?\s*,?\s*\)", rest))
+    if decl[1] != "{":
+        return False
+    fields = rest.partition("}")[0]
+    handles = re.findall(rf"(?:^|,)\s*(?:pub(?:\([^)]*\))?\s+)?(\w+)\s*:\s*{typ}\b", fields)
+    return handles == [field]
+
+
+def _top_level_semicolons(body: str) -> list[int] | None:
+    openings = {"(": ")", "{": "}", "[": "]"}
+    stack: list[str] = []
+    semicolons = []
+    for index, token in enumerate(body):
+        if token in openings:
+            stack.append(openings[token])
+        elif token in openings.values():
+            if not stack or token != stack.pop():
+                return None
+        elif token == ";" and not stack:
+            semicolons.append(index)
+    return None if stack else semicolons
+
+
+def _gated_output(body: str, source: str, owner: str) -> str | None:
+    """Recognize a typed gate whose receipt publishes the entire successful return."""
+    matches = list(re.finditer(
+        r"\blet\s+(?P<handle>\w+)\s*=\s*(?:"
+        r"(?P<gate>(?:(?:crate::analysis::|super::)+program_handle::)?gate_program)"
+        r"\s*\(\s*(?P<context>ctx|&\s*\w+)\s*,\s*self\s*,?\s*\)"
+        r"|self\s*\.\s*(?P<field>\w+)\s*\.\s*gate\s*\(\s*ctx\s*,?\s*\))", body))
+    if len(matches) != 1:
+        return None
+    binding = matches[0]
+    preceding = body[:binding.start()]
+    replaced_context = re.search(r"\blet\b[^=;]*\bctx\b[^=;]*=|\bctx\s*=(?!=)", body)
+    successful_early_exit = re.search(r"\breturn\b(?!\s+Err\s*\()", body)
+    if (_top_level_semicolons(preceding) is None or
+            replaced_context or successful_early_exit):
+        return None
+    if re.search(r"\breturn\b", body) and re.search(r"\b(?:fn|let|as|static|const)\s+Err\b", source):
+        return None
+    if field := binding["field"]:
+        if not _handle_field(source, owner, field):
+            return None
+    else:
+        if binding["gate"] == "gate_program" and (
+            not re.search(r"\bprogram_handle::(?:\{[^}]*\bgate_program\b|gate_program\b)", source)
+            or re.search(r"\b(?:fn|let)\s+gate_program\b", source)
+        ):
+            return None
+        if binding["context"] != "ctx":
+            scoped = binding["context"][1:].strip()
+            names = re.findall(rf"\blet\s+(?:mut\s+)?{scoped}\b", preceding)
+            declared = re.search(
+                rf"\blet\s+{scoped}\s*=\s*ctx\.enter_lowered_dispatch\(self\.lowered\.identity\(\)\);",
+                preceding,
+            )
+            if len(names) != 1 or not declared or _top_level_semicolons(preceding[:declared.start()]) is None:
+                return None
+    semicolons = _top_level_semicolons(body)
+    if semicolons is None:
+        return None
+    end = next((index for index in semicolons if index >= binding.end()), -1)
+    if end < 0:
+        return None
+    propagation = re.sub(r"\s+", "", body[binding.end():end])
+    if propagation != "?" and not (propagation.endswith("?") and _closed_call(propagation[:-1], ".map_err")):
+        return None
+    handle = binding["handle"]
+    tail = re.search(rf"\b{handle}\s*\.\s*finish\s*\(", body[end + 1:], flags=re.ASCII)
+    if tail is None:
+        return None
+    start = end + 1 + tail.start()
+    if (_top_level_semicolons(body[:start]) is None
+            or not body[:start].rstrip().endswith((";", "}"))
+            or re.search(rf"\b{handle}\b", body[end + 1:start])
+            or not _closed_call(re.sub(r"\s+", "", body[start:]), handle + ".finish")):
+        return None
+    return "The gated compiler handle publishes the returned result through finish"
+
+
+def _forward(body: str) -> str | None:
+    compact = re.sub(r"\s+", "", body)
+    match = re.match(r"self\.([A-Za-z_]\w*)\(", compact)
+    if not match or not _closed_call(compact, "self." + match[1]):
+        return None
+    if re.search(r"\b(?:return|unsafe)\b", body) or any(c in compact for c in "{};!"):
+        return None
+    return match[1]
+
+
+def classify_execution(root: Path, functions: list, classified: dict) -> dict:
+    from rust_execution_consumers import classify_consumer
+
+    if not functions:
+        return {}
+    index = RustExecutionSources.from_checkout(root)
+    found = {}
+    deferred = {}
+    by_path = defaultdict(set)
+
+    @lru_cache(None)
+    def source_text(source):
+        return _rust_source.lex((root / source).read_text(encoding="utf-8")).kept_skeleton
+
+    for fn in functions:
+        key = (fn.crate, fn.audit_key, fn.params, fn.ret)
+        by_path[fn.audit_key].add(key)
+        definitions = index.resolve(fn.audit_key)
+        if len(definitions) != 1:
+            continue
+        definition = definitions[0]
+        try:
+            body = _method_body(definition.text(root), fn.name)
+        except (ValueError, OSError):
+            continue
+        if body is None:
+            continue
+        witness = classify_consumer(body, fn.params, fn.ret)
+        disposition = "consumer"
+        if not witness:
+            witness = _gated_output(body, source_text(definition.source), fn.impl_owner or "")
+            disposition = "computed"
+        if witness:
+            found[key] = dict(source=definition.source, witness=witness, disposition=disposition)
+        elif fn.owner and (target := _forward(body)):
+            path = fn.audit_key.rsplit("::", 1)[0] + "::" + target
+            deferred[key] = (path, definition.source)
+
+    # Only propagate through a chain terminating in an independently classified
+    # item on the same concrete impl. Cycles and overloaded targets stay owed.
+    changed = True
+    while changed:
+        changed = False
+        for key, (path, source) in list(deferred.items()):
+            target = by_path.get(path, set())
+            if path in classified or (len(target) == 1 and next(iter(target)) in found):
+                found[key] = dict(source=source, witness=f"Returns the result of {path} directly",
+                                  disposition="forwarded")
+                del deferred[key]
+                changed = True
+    return found

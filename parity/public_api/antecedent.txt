@@ -288,6 +288,7 @@
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::CompiledContractDecision>::fn execute_with_evidence(&self, ctx: &antecedent_core::execution::context::ExecutionContext, evidence: core::option::Option<&antecedent_io_core::method_provenance::MethodProvenanceWire>) -> core::result::Result<antecedent_design::decision_eval::DecisionResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::decision_eval::DecisionEvalError>>
 #[doc(hidden)] pub fn <antecedent::analysis::claim_decision_programs::SuppliedClaimSet>::fn adapt(self, policy: antecedent_design::decision_contract::StructuralPolicy) -> core::result::Result<antecedent_design::decision_adapters::AdaptedClaims, antecedent_design::decision_adapters::AdapterError>
 #[doc(hidden)] pub fn <antecedent::analysis::recalc_temporal::TemporalSession>::fn candidate_interval_internal(&self, config: &antecedent_estimate::temporal_dependent_interval::DependentIntervalConfig, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_estimate::temporal_dependent_interval::DependentInterval, antecedent::analysis::recalc_temporal::TemporalRunError>
+#[doc(hidden)] pub fn <antecedent::support::RawNativeProduct>::fn returned(self) -> antecedent::support::RawNativeEvidence
 #[doc(hidden)] pub fn antecedent::analysis::discovered_transport_estimate::discovered_transport_io_failure(error: antecedent_io_core::error::IoError) -> antecedent_identify::discovered_transport::DiscoveredTransportError
 #[doc(hidden)] pub fn antecedent::analysis::file_table::summarize_weighted_gaussian_faulted(file: &antecedent_data::file_source::TableFile, spec: &antecedent::analysis::file_table::GaussianSummarySpec, control: antecedent_io_core::capacity_account::weighted_gaussian_capacity::CapacityControl, options: &antecedent_io_core::capacity_account::weighted_gaussian_capacity::CapacityOptions, ctx: &antecedent_core::execution::context::ExecutionContext, fault: antecedent::analysis::file_table::RowFault) -> core::result::Result<antecedent::analysis::file_table::FileGaussianSummary, antecedent::analysis::file_table::FileTableError>
 #[doc(hidden)] pub fn antecedent::analysis::max_t_critical_value(correlation: &antecedent_estimate::joint_if::JointCovariance, level: f64, seed: u64, draws: u32, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<f64, antecedent::BatchRetargetError>
@@ -301,6 +302,7 @@
 #[doc(hidden)] pub fn antecedent::support::caller_thread() -> std::thread::builder::Builder
 #[doc(hidden)] pub fn antecedent::support::declare_unit(kind: &str, id: &str)
 #[doc(hidden)] pub struct antecedent::analysis::evidence_ledger::PooledIntervalCandidate
+#[doc(hidden)] pub struct antecedent::support::RawNativeEvidence
 #[non_exhaustive] pub enum antecedent::AttributionOutcome
 #[non_exhaustive] pub enum antecedent::CausalError
 #[non_exhaustive] pub enum antecedent::CompileCause
@@ -549,6 +551,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_pa
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::PanelExperimentState [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::PanelJointExperimentResult [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::joint_panel::PreparedJointPanelImputation [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::model_operation::CompiledModelOperation [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::preference_decision::CompiledPreferenceDecision [auto]
@@ -635,6 +638,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::PanelExperimentState [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::PanelJointExperimentResult [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::joint_panel::PreparedJointPanelImputation [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_reuse::RetainedFittedMechanism [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::model_operation::CompiledModelOperation [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::analysis::preference_decision::CompiledPreferenceDecision [auto]
@@ -2050,6 +2054,7 @@ impl core::clone::Clone for antecedent::strategy_table::TemporalDesignShape
 impl core::clone::Clone for antecedent::strategy_table::TemporalPolicyShape
 impl core::clone::Clone for antecedent::strategy_table::UnknownStrategy
 impl core::clone::Clone for antecedent::strategy_table::ValidationTarget
+impl core::clone::Clone for antecedent::support::RawNativeProduct
 impl core::clone::Clone for antecedent::support::UnitId
 impl core::clone::Clone for antecedent::support::UnitRef
 impl core::cmp::Eq for antecedent::ActionConstraint
@@ -5301,6 +5306,7 @@ impl core::marker::Copy for antecedent::strategy_table::TemporalAccept
 impl core::marker::Copy for antecedent::strategy_table::TemporalDesignShape
 impl core::marker::Copy for antecedent::strategy_table::TemporalPolicyShape
 impl core::marker::Copy for antecedent::strategy_table::ValidationTarget
+impl core::marker::Copy for antecedent::support::RawNativeProduct
 impl core::marker::Copy for antecedent::support::UnitId
 impl core::marker::Freeze for antecedent::AcceptedPosterior [auto]
 impl core::marker::Freeze for antecedent::ActionConstraint [auto]
@@ -6784,6 +6790,7 @@ impl core::marker::Freeze for antecedent::strategy_table::TemporalDesignShape [a
 impl core::marker::Freeze for antecedent::strategy_table::TemporalPolicyShape [auto]
 impl core::marker::Freeze for antecedent::strategy_table::UnknownStrategy [auto]
 impl core::marker::Freeze for antecedent::strategy_table::ValidationTarget [auto]
+impl core::marker::Freeze for antecedent::support::RawNativeProduct [auto]
 impl core::marker::Freeze for antecedent::support::UnitId [auto]
 impl core::marker::Freeze for antecedent::support::UnitRef [auto]
 impl core::marker::Send for antecedent::AcceptedGraph [auto]
@@ -8325,6 +8332,7 @@ impl core::marker::Send for antecedent::strategy_table::TemporalDesignShape [aut
 impl core::marker::Send for antecedent::strategy_table::TemporalPolicyShape [auto]
 impl core::marker::Send for antecedent::strategy_table::UnknownStrategy [auto]
 impl core::marker::Send for antecedent::strategy_table::ValidationTarget [auto]
+impl core::marker::Send for antecedent::support::RawNativeProduct [auto]
 impl core::marker::Send for antecedent::support::UnitId [auto]
 impl core::marker::Send for antecedent::support::UnitRef [auto]
 impl core::marker::StructuralPartialEq for antecedent::ActionConstraint
@@ -10582,6 +10590,7 @@ impl core::marker::Sync for antecedent::strategy_table::TemporalDesignShape [aut
 impl core::marker::Sync for antecedent::strategy_table::TemporalPolicyShape [auto]
 impl core::marker::Sync for antecedent::strategy_table::UnknownStrategy [auto]
 impl core::marker::Sync for antecedent::strategy_table::ValidationTarget [auto]
+impl core::marker::Sync for antecedent::support::RawNativeProduct [auto]
 impl core::marker::Sync for antecedent::support::UnitId [auto]
 impl core::marker::Sync for antecedent::support::UnitRef [auto]
 impl core::marker::Unpin for antecedent::AcceptedGraph [auto]
@@ -12123,6 +12132,7 @@ impl core::marker::Unpin for antecedent::strategy_table::TemporalDesignShape [au
 impl core::marker::Unpin for antecedent::strategy_table::TemporalPolicyShape [auto]
 impl core::marker::Unpin for antecedent::strategy_table::UnknownStrategy [auto]
 impl core::marker::Unpin for antecedent::strategy_table::ValidationTarget [auto]
+impl core::marker::Unpin for antecedent::support::RawNativeProduct [auto]
 impl core::marker::Unpin for antecedent::support::UnitId [auto]
 impl core::marker::Unpin for antecedent::support::UnitRef [auto]
 impl core::ops::deref::Deref for antecedent::PreparedStudy
@@ -13120,7 +13130,6 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureError [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mnar_fixed_shift::ExpectedMnarFixedShift [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift [auto]
@@ -13588,6 +13597,7 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::strategy_table::Tem
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::strategy_table::TemporalPolicyShape [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::strategy_table::UnknownStrategy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::strategy_table::ValidationTarget [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent::support::RawNativeProduct [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::support::UnitId [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::support::UnitRef [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::AcceptedGraph [auto]
@@ -14575,7 +14585,6 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exp
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureError [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureEstimate [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::MeasuredExposureRequest [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::measured_exposure::PreparedMeasuredExposure [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mechanism_discrepancy::MechanismDiscrepancyRefusal [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mnar_fixed_shift::ExpectedMnarFixedShift [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::analysis::mnar_fixed_shift::PreparedMnarFixedShift [auto]
@@ -15043,6 +15052,7 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::strategy_table::Tempor
 impl core::panic::unwind_safe::UnwindSafe for antecedent::strategy_table::TemporalPolicyShape [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::strategy_table::UnknownStrategy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::strategy_table::ValidationTarget [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent::support::RawNativeProduct [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::support::UnitId [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::support::UnitRef [auto]
 impl core::str::traits::FromStr for antecedent::ActionReason
@@ -16065,6 +16075,7 @@ pub enum antecedent::strategy_table::ResponseShape
 pub enum antecedent::strategy_table::TemporalDesignShape
 pub enum antecedent::strategy_table::TemporalPolicyShape
 pub enum antecedent::strategy_table::ValidationTarget
+pub enum antecedent::support::RawNativeProduct
 pub enum antecedent::support::UnitRef
 pub field antecedent::ActionConstraint::name: alloc::string::String
 pub field antecedent::ActionConstraint::satisfied: bool
@@ -16301,6 +16312,7 @@ pub field antecedent::ClaimPoint::nuisance_provenance: alloc::string::String
 pub field antecedent::ClaimPoint::propensity_range: core::option::Option<(f64, f64)>
 pub field antecedent::ClaimPoint::reference_df: core::option::Option<f64>
 pub field antecedent::ClaimPoint::std_error: core::option::Option<f64>
+pub field antecedent::ClaimPoint::support_status: antecedent::CellStatus
 pub field antecedent::ClaimPoint::uncertainty_kind: antecedent::UncertaintyKind
 pub field antecedent::ClaimPoint::value: f64
 pub field antecedent::ClaimReport::estimand: alloc::string::String
@@ -16336,6 +16348,7 @@ pub field antecedent::ContinuousErrorInput::replicate_counts: core::option::Opti
 pub field antecedent::ContinuousErrorInput::replicate_values: core::option::Option<alloc::vec::Vec<f64>>
 pub field antecedent::ContinuousErrorInput::spec: antecedent_estimate::measurement::continuous::ContinuousCorrectionSpec
 pub field antecedent::ContrastPoint::std_error: core::option::Option<f64>
+pub field antecedent::ContrastPoint::support_status: antecedent::CellStatus
 pub field antecedent::ContrastPoint::uncertainty_kind: antecedent::UncertaintyKind
 pub field antecedent::ContrastPoint::value: f64
 pub field antecedent::ContrastReport::name: alloc::string::String
@@ -16959,6 +16972,7 @@ pub field antecedent::SimultaneousBand::draws: u32
 pub field antecedent::SimultaneousBand::level: f64
 pub field antecedent::SimultaneousBand::members: alloc::vec::Vec<antecedent::BandMember>
 pub field antecedent::SimultaneousBand::seed: u64
+pub field antecedent::SimultaneousBand::support_status: antecedent::CellStatus
 pub field antecedent::SourceColumn::name: alloc::string::String
 pub field antecedent::SourceColumn::role: antecedent::ConstituentRole
 pub field antecedent::SourceColumn::when: antecedent::TemporalPosition
@@ -20285,6 +20299,11 @@ pub field antecedent::strategy_table::TemporalAccept::plain: &'static [anteceden
 pub field antecedent::strategy_table::UnknownStrategy::expected: &'static [&'static str]
 pub field antecedent::strategy_table::UnknownStrategy::got: alloc::string::String
 pub field antecedent::strategy_table::UnknownStrategy::kind: &'static str
+pub field antecedent::support::RawNativeEvidence::id: &'static str
+pub field antecedent::support::RawNativeEvidence::interval: &'static str
+pub field antecedent::support::RawNativeEvidence::missing: alloc::vec::Vec<&'static str>
+pub field antecedent::support::RawNativeEvidence::performance: antecedent_io_core::unit_calibration::PerformanceEvidence
+pub field antecedent::support::RawNativeEvidence::supported: bool
 pub fn <antecedent::AcceptedGraph>::const fn version(&self) -> u32
 pub fn <antecedent::AcceptedGraph>::fn accept<R: antecedent::IntoAccepted>(review: R) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::AcceptedGraph>::fn admg(g: antecedent_graph::admg::Admg) -> Self
@@ -21265,6 +21284,8 @@ pub fn <antecedent::SharedBatchDesign>::fn apply_to_propensity(&self, problem: &
 pub fn <antecedent::SharedBatchDesign>::fn compile(data: &antecedent_data::dataset::TabularData, adjustment_sets: &[alloc::sync::Arc<[antecedent_core::ids::VariableId]>], n_folds: u32, fold_seed: u64) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::SharedBatchDesign>::fn design_for(&self, adjustment: &[antecedent_core::ids::VariableId], row_index: &[antecedent_data::global_index::GlobalId]) -> core::result::Result<core::option::Option<alloc::vec::Vec<f64>>, antecedent::CausalError>
 pub fn <antecedent::SharedBatchDesign>::fn folds_for(&self, row_index: &[antecedent_data::global_index::GlobalId]) -> core::result::Result<alloc::vec::Vec<u32>, antecedent::CausalError>
+pub fn <antecedent::SimultaneousBand>::const fn evidence_unit(&self) -> antecedent::support::UnitRef
+pub fn <antecedent::SimultaneousBand>::const fn interval_method(&self) -> &'static str
 pub fn <antecedent::SmoothedDoseResult>::const fn estimate(&self) -> &antecedent_estimate::smoothed_dose::SmoothedDoseEstimate
 pub fn <antecedent::SmoothedDoseResult>::const fn wire(&self) -> &antecedent_io::smoothed_dose_artifact::SmoothedDoseArtifactWire
 pub fn <antecedent::SmoothedDoseResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
@@ -21581,6 +21602,7 @@ pub fn <antecedent::StudyResult>::fn mediation(&self) -> core::option::Option<&a
 pub fn <antecedent::StudyResult>::fn mediation_grid(&self) -> core::option::Option<&antecedent_estimate::temporal_mediation::TemporalMediationGrid>
 pub fn <antecedent::StudyResult>::fn method_provenance(&self) -> antecedent_io_core::method_provenance::MethodProvenanceWire
 pub fn <antecedent::StudyResult>::fn panel_did(&self) -> core::option::Option<&antecedent::PanelDidEstimate>
+pub fn <antecedent::StudyResult>::fn performance_evidence(&self) -> antecedent_io_core::unit_calibration::PerformanceEvidence
 pub fn <antecedent::StudyResult>::fn physical_plan(&self) -> &antecedent_contract::plan::PhysicalExecutionPlanRecord
 pub fn <antecedent::StudyResult>::fn policy_value(&self) -> core::option::Option<&antecedent::PolicyValueEstimate>
 pub fn <antecedent::StudyResult>::fn posterior_row(&self) -> core::option::Option<&antecedent::PosteriorRowEstimate>
@@ -22538,6 +22560,7 @@ pub fn <antecedent::analysis::events::AcceptedExcitation>::const fn identity(&se
 pub fn <antecedent::analysis::events::AcceptedExcitation>::fn catalog_parameters(&self) -> core::option::Option<&antecedent::analysis::events::HawkesParameters>
 pub fn <antecedent::analysis::events::AcceptedExcitation>::fn intervened_law(&self, continuation: antecedent::analysis::events::Continuation<'_>, draw: antecedent::analysis::events::ReleaseDraw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::EventLaw, antecedent::analysis::events::EventError>
 pub fn <antecedent::analysis::events::AcceptedExcitation>::fn release_law(&self, continuation: antecedent::analysis::events::Continuation<'_>, action: antecedent::analysis::events::ReleaseAction, draw: antecedent::analysis::events::ReleaseDraw, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent::analysis::events::EventLaw, antecedent::analysis::events::EventError>
+pub fn <antecedent::analysis::events::CountCoverageCandidate>::fn unit(&self) -> antecedent::support::UnitRef
 pub fn <antecedent::analysis::events::EventError>::fn detail(&self) -> core::option::Option<&'static str>
 pub fn <antecedent::analysis::events::EventError>::fn reason_code(&self) -> core::option::Option<&'static str>
 pub fn <antecedent::analysis::events::EventForecastRequest>::fn provider_request_id(&self) -> core::result::Result<alloc::string::String, antecedent::analysis::events::EventError>
@@ -22667,6 +22690,8 @@ pub fn <antecedent::analysis::graph_imputation_transport_decision::CompiledGraph
 pub fn <antecedent::analysis::graph_imputation_transport_decision::CompiledGraphImputationTransportDecision>::fn export(&self, result: &antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionResult, artifact_id: &str, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<alloc::vec::Vec<u8>, antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionError>
 pub fn <antecedent::analysis::graph_imputation_transport_decision::CompiledGraphImputationTransportDecision>::fn lowered(&self) -> &antecedent::planner::lowered::LoweredProgram
 pub fn <antecedent::analysis::graph_imputation_transport_decision::CompiledGraphImputationTransportDecision>::fn plan_view(&self) -> antecedent::planner::PlanView
+pub fn <antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportCalibrationCandidate>::fn admitted_unit(&self) -> core::option::Option<&antecedent::support::UnitRef>
+pub fn <antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportCalibrationCandidate>::fn unit(&self) -> &antecedent::support::UnitRef
 pub fn <antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch>::const fn search(&self) -> &antecedent_design::adaptive_policy_search::PreparedAdaptivePolicySearch
 pub fn <antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch>::fn execute(&self, source: &dyn antecedent_design::adaptive_policy_search::PolicyRolloutSource, ctx: &antecedent_core::execution::context::ExecutionContext) -> core::result::Result<antecedent_design::adaptive_policy_search::AdaptivePolicySearchResult, antecedent::analysis::claim_decision_programs::TerminalError<antecedent_design::adaptive_policy_search::AdaptivePolicySearchError>>
 pub fn <antecedent::analysis::input_decision_programs::CompiledAdaptivePolicySearch>::fn identity(&self) -> antecedent_core::identity::SemanticDigest
@@ -24429,6 +24454,7 @@ pub fn <antecedent::review::PendingGraphReview>::fn graph(&self) -> &antecedent_
 pub fn <antecedent::review::PendingGraphReview>::fn new(review: antecedent_graph::unfold::TemporalGraphReview) -> Self
 pub fn <antecedent::review::PendingGraphReview>::fn require_edge(self, from: antecedent_core::temporal::TemporalNodeKey, to: antecedent_core::temporal::TemporalNodeKey) -> core::result::Result<Self, antecedent::CausalError>
 pub fn <antecedent::strategy_table::GraphScope>::fn allows(self, class: antecedent::GraphClass) -> bool
+pub fn <antecedent::support::RawNativeProduct>::const fn record_id(self) -> &'static str
 pub fn <antecedent::support::UnitId>::const fn as_str(self) -> &'static str
 pub fn <antecedent::support::UnitRef>::const fn kind(&self) -> &'static str
 pub fn <antecedent::support::UnitRef>::fn label(&self) -> alloc::string::String
@@ -25137,6 +25163,7 @@ pub fn antecedent::support::supported_estimators(cell: antecedent::SupportCell) 
 pub fn antecedent::support::supported_neighbors(cell: antecedent::SupportCell) -> alloc::vec::Vec<antecedent_contract::capability::SupportedNeighbor>
 pub fn antecedent::support::supported_route_estimator(cell: antecedent::SupportCell) -> core::option::Option<antecedent::EstimatorId>
 pub fn antecedent::support::unit_calibration(unit: &antecedent::support::UnitRef) -> &'static str
+pub fn antecedent::support::unit_performance_evidence(unit: &antecedent::support::UnitRef) -> antecedent_io_core::unit_calibration::PerformanceEvidence
 pub mod antecedent::accepted
 pub mod antecedent::analysis
 pub mod antecedent::analysis::adaptive_inference
@@ -26508,6 +26535,7 @@ pub struct antecedent::analysis::graph_imputation_mar_transport_decision::MarTra
 pub struct antecedent::analysis::graph_imputation_transport_decision::CompiledGraphImputationTransportDecision
 pub struct antecedent::analysis::graph_imputation_transport_decision::CompiledGraphImputationTransportDecision has private fields
 pub struct antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportCalibrationCandidate
+pub struct antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportCalibrationCandidate has private fields
 pub struct antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionResult
 pub struct antecedent::analysis::graph_imputation_transport_decision::TargetClusterBootstrap
 pub struct antecedent::analysis::graph_imputation_transport_decision::TargetFrameBootstrap
@@ -32319,6 +32347,7 @@ pub use antecedent::support::GraphlessSupportKey = antecedent_io::graphless_supp
 pub use antecedent::support::GraphlessSupportStatus = antecedent_io::graphless_support::GraphlessSupportStatus
 pub use antecedent::support::IntoGraphInput = antecedent::IntoGraphInput
 pub use antecedent::support::NOT_MEASURED = calibration::NOT_MEASURED
+pub use antecedent::support::PerformanceEvidence = calibration::PerformanceEvidence
 pub use antecedent::support::StructureSource = antecedent::StructureSource
 pub use antecedent::support::SupportCell = antecedent::SupportCell
 pub use antecedent::support::SupportGraphClass = antecedent::SupportGraphClass
@@ -34207,6 +34236,21 @@ pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedMultiStep
 pub variant antecedent::strategy_table::TemporalPolicyShape::SustainedOneStep
 pub variant antecedent::strategy_table::ValidationTarget::Any
 pub variant antecedent::strategy_table::ValidationTarget::NoneOnly
+pub variant antecedent::support::RawNativeProduct::Ancova
+pub variant antecedent::support::RawNativeProduct::BinaryPolicyDr
+pub variant antecedent::support::RawNativeProduct::CumulativeIncidenceIpcw
+pub variant antecedent::support::RawNativeProduct::Cuped
+pub variant antecedent::support::RawNativeProduct::DifferenceInDifferences
+pub variant antecedent::support::RawNativeProduct::ExactBernoulliTest
+pub variant antecedent::support::RawNativeProduct::GroupTimeAtt
+pub variant antecedent::support::RawNativeProduct::NetworkInterference
+pub variant antecedent::support::RawNativeProduct::ObservationalExposure
+pub variant antecedent::support::RawNativeProduct::RegimeValue
+pub variant antecedent::support::RawNativeProduct::SaturationInterference
+pub variant antecedent::support::RawNativeProduct::SequentialDr
+pub variant antecedent::support::RawNativeProduct::SequentialGFormula
+pub variant antecedent::support::RawNativeProduct::SurvivalIpcw
+pub variant antecedent::support::RawNativeProduct::Switchback
 pub variant antecedent::support::UnitRef::Capability(antecedent::support::UnitId)
 pub variant antecedent::support::UnitRef::Construction { cell: antecedent::SupportCell, key: &'static str }
 pub variant antecedent::support::UnitRef::Graphless { family: alloc::string::String, design: alloc::string::String, method: alloc::string::String, inference_claim: alloc::string::String }

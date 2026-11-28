@@ -2619,6 +2619,7 @@ impl core::default::Default for antecedent_estimate::experimental_fit::Constrain
 impl core::default::Default for antecedent_estimate::experimental_fit::DisturbanceDivisor
 impl core::default::Default for antecedent_estimate::experimental_fit::ExperimentalFitOptions
 impl core::default::Default for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
+impl core::default::Default for antecedent_estimate::four_cell_did::FourCellDid
 impl core::default::Default for antecedent_estimate::functional_distribution::EmpiricalFactorCache
 impl core::default::Default for antecedent_estimate::history_match::FrequentistHistoryContrast
 impl core::default::Default for antecedent_estimate::joint_bayesian_transport::FailedFitDiagnostics
@@ -4737,6 +4738,10 @@ impl core::marker::Freeze for antecedent_estimate::external_cyclic_fit::External
 impl core::marker::Freeze for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy [auto]
 impl core::marker::Freeze for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2 [auto]
 impl core::marker::Freeze for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells [auto]
+impl core::marker::Freeze for antecedent_estimate::four_cell_did::CategoricalDidGroups [auto]
+impl core::marker::Freeze for antecedent_estimate::four_cell_did::DidLevelPair [auto]
+impl core::marker::Freeze for antecedent_estimate::four_cell_did::FourCellContrast [auto]
+impl core::marker::Freeze for antecedent_estimate::four_cell_did::FourCellDid [auto]
 impl core::marker::Freeze for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure [auto]
 impl core::marker::Freeze for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot [auto]
 impl core::marker::Freeze for antecedent_estimate::functional_distribution::EmpiricalProviderProvenance [auto]
@@ -5865,6 +5870,10 @@ impl core::marker::Send for antecedent_estimate::external_cyclic_fit::ExternalFe
 impl core::marker::Send for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy [auto]
 impl core::marker::Send for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2 [auto]
 impl core::marker::Send for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells [auto]
+impl core::marker::Send for antecedent_estimate::four_cell_did::CategoricalDidGroups [auto]
+impl core::marker::Send for antecedent_estimate::four_cell_did::DidLevelPair [auto]
+impl core::marker::Send for antecedent_estimate::four_cell_did::FourCellContrast [auto]
+impl core::marker::Send for antecedent_estimate::four_cell_did::FourCellDid [auto]
 impl core::marker::Send for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure [auto]
 impl core::marker::Send for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot [auto]
 impl core::marker::Send for antecedent_estimate::functional_distribution::EmpiricalFactorCache [auto]
@@ -7936,6 +7945,10 @@ impl core::marker::Sync for antecedent_estimate::external_cyclic_fit::ExternalFe
 impl core::marker::Sync for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy [auto]
 impl core::marker::Sync for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2 [auto]
 impl core::marker::Sync for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells [auto]
+impl core::marker::Sync for antecedent_estimate::four_cell_did::CategoricalDidGroups [auto]
+impl core::marker::Sync for antecedent_estimate::four_cell_did::DidLevelPair [auto]
+impl core::marker::Sync for antecedent_estimate::four_cell_did::FourCellContrast [auto]
+impl core::marker::Sync for antecedent_estimate::four_cell_did::FourCellDid [auto]
 impl core::marker::Sync for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure [auto]
 impl core::marker::Sync for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot [auto]
 impl core::marker::Sync for antecedent_estimate::functional_distribution::EmpiricalFactorCache [auto]
@@ -9067,6 +9080,10 @@ impl core::marker::Unpin for antecedent_estimate::external_cyclic_fit::ExternalF
 impl core::marker::Unpin for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy [auto]
 impl core::marker::Unpin for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2 [auto]
 impl core::marker::Unpin for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells [auto]
+impl core::marker::Unpin for antecedent_estimate::four_cell_did::CategoricalDidGroups [auto]
+impl core::marker::Unpin for antecedent_estimate::four_cell_did::DidLevelPair [auto]
+impl core::marker::Unpin for antecedent_estimate::four_cell_did::FourCellContrast [auto]
+impl core::marker::Unpin for antecedent_estimate::four_cell_did::FourCellDid [auto]
 impl core::marker::Unpin for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure [auto]
 impl core::marker::Unpin for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot [auto]
 impl core::marker::Unpin for antecedent_estimate::functional_distribution::EmpiricalFactorCache [auto]
@@ -10201,6 +10218,10 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::external_c
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2 [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::four_cell_did::CategoricalDidGroups [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::four_cell_did::DidLevelPair [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::four_cell_did::FourCellContrast [auto]
+impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::four_cell_did::FourCellDid [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent_estimate::functional_distribution::EmpiricalFactorCache [auto]
@@ -11331,6 +11352,10 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::external_cycl
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::external_cyclic_fit::ExternalFitPolicy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2 [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::four_cell_did::CategoricalDidGroups [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::four_cell_did::DidLevelPair [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::four_cell_did::FourCellContrast [auto]
+impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::four_cell_did::FourCellDid [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::frontdoor::CheckedFrontDoorProcedure [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent_estimate::functional_distribution::EmpiricalFactorCache [auto]
@@ -14137,6 +14162,7 @@ pub field antecedent_estimate::FamilyInference::compiled_contrast: core::option:
 pub field antecedent_estimate::FamilyInference::contrast: core::option::Option<(f64, f64)>
 pub field antecedent_estimate::FamilyInference::contrast_interval: core::option::Option<(f64, f64, f64)>
 pub field antecedent_estimate::FamilyInference::contrast_posterior: core::option::Option<antecedent_estimate::score_posterior::ScorePosterior>
+pub field antecedent_estimate::FamilyInference::publication: core::option::Option<(&'static str, &'static str)>
 pub field antecedent_estimate::FamilyInference::simultaneous_interval: core::option::Option<(f64, f64, f64)>
 pub field antecedent_estimate::FoldProvenance::assignment: alloc::vec::Vec<u16>
 pub field antecedent_estimate::FoldProvenance::count: usize
@@ -15969,6 +15995,12 @@ pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2::inter
 pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2::interaction_variance_bound: f64
 pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells::cell_variances: alloc::vec::Vec<f64>
 pub field antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells::contrasts: antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2
+pub field antecedent_estimate::four_cell_did::DidLevelPair::level: usize
+pub field antecedent_estimate::four_cell_did::DidLevelPair::rows: alloc::vec::Vec<usize>
+pub field antecedent_estimate::four_cell_did::DidLevelPair::treated: alloc::vec::Vec<bool>
+pub field antecedent_estimate::four_cell_did::FourCellContrast::counts: [[usize; 2]; 2]
+pub field antecedent_estimate::four_cell_did::FourCellContrast::effect: f64
+pub field antecedent_estimate::four_cell_did::FourCellContrast::means: [[f64; 2]; 2]
 pub field antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot::provenance: antecedent_estimate::functional_distribution::EmpiricalProviderProvenance
 pub field antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot::provider: antecedent_expr::provider::EmpiricalProviderSnapshot
 pub field antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot::requirements: alloc::sync::Arc<[antecedent_expr::program::FactorRequirement]>
@@ -19312,6 +19344,11 @@ pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn identified
 pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn into_law(self) -> antecedent_identify::experimental_recovery::draw::RecoveredCoefficientUncertainty
 pub fn <antecedent_estimate::experimental_fit::RecoveredEstimate>::fn supplied(law: antecedent_identify::experimental_recovery::draw::RecoveredCoefficientUncertainty) -> Self
 pub fn <antecedent_estimate::experimental_fit::SystemStability>::fn weakly_stable(&self) -> bool
+pub fn <antecedent_estimate::four_cell_did::CategoricalDidGroups>::fn new(groups: &[usize], levels: usize, reference: usize) -> core::result::Result<Self, &'static str>
+pub fn <antecedent_estimate::four_cell_did::CategoricalDidGroups>::fn pair(&self, level: usize) -> core::option::Option<antecedent_estimate::four_cell_did::DidLevelPair>
+pub fn <antecedent_estimate::four_cell_did::CategoricalDidGroups>::fn pairs(&self) -> impl core::iter::traits::iterator::Iterator<Item = antecedent_estimate::four_cell_did::DidLevelPair> + '_
+pub fn <antecedent_estimate::four_cell_did::FourCellDid>::fn finish(&self) -> core::result::Result<antecedent_estimate::four_cell_did::FourCellContrast, &'static str>
+pub fn <antecedent_estimate::four_cell_did::FourCellDid>::fn observe(&mut self, value: f64, treated: bool, post: bool) -> core::result::Result<(), &'static str>
 pub fn <antecedent_estimate::functional_distribution::EmpiricalFactorCache>::fn identities(&self) -> alloc::vec::Vec<antecedent_core::recalc::StageIdentity>
 pub fn <antecedent_estimate::functional_distribution::EmpiricalFactorCache>::fn new() -> alloc::sync::Arc<Self>
 pub fn <antecedent_estimate::functional_distribution::EmpiricalFactorCache>::fn scope<R>(self: &alloc::sync::Arc<Self>, work: impl core::ops::function::FnOnce() -> R) -> R
@@ -20496,6 +20533,7 @@ pub mod antecedent_estimate::estimator
 pub mod antecedent_estimate::experimental_fit
 pub mod antecedent_estimate::external_cyclic_fit
 pub mod antecedent_estimate::factorial_bernoulli
+pub mod antecedent_estimate::four_cell_did
 pub mod antecedent_estimate::frontdoor
 pub mod antecedent_estimate::functional_distribution
 pub mod antecedent_estimate::gaussian_linear_posterior
@@ -21107,6 +21145,12 @@ pub struct antecedent_estimate::external_cyclic_fit::ExternalFeedbackFit
 pub struct antecedent_estimate::external_cyclic_fit::ExternalFitPolicy
 pub struct antecedent_estimate::factorial_bernoulli::BernoulliFactorial2x2
 pub struct antecedent_estimate::factorial_bernoulli::BernoulliFactorialCells
+pub struct antecedent_estimate::four_cell_did::CategoricalDidGroups
+pub struct antecedent_estimate::four_cell_did::CategoricalDidGroups has private fields
+pub struct antecedent_estimate::four_cell_did::DidLevelPair
+pub struct antecedent_estimate::four_cell_did::FourCellContrast
+pub struct antecedent_estimate::four_cell_did::FourCellDid
+pub struct antecedent_estimate::four_cell_did::FourCellDid has private fields
 pub struct antecedent_estimate::functional_distribution::EmpiricalDistributionFactorSnapshot
 pub struct antecedent_estimate::functional_distribution::EmpiricalFactorCache
 pub struct antecedent_estimate::functional_distribution::EmpiricalFactorCache has private fields

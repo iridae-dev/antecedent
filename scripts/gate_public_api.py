@@ -560,7 +560,20 @@ def main() -> int:
         if not json_path.exists():
             print(f"missing rustdoc JSON for {name}: {json_path}", file=sys.stderr)
             return 2
-        text = snapshot_text(listing_for(json_path))
+        if name == "antecedent":
+            from rust_execution_sources import INDEX, RustExecutionSources
+
+            document = json.loads(json_path.read_bytes())
+            symbols = RustExecutionSources.from_rustdoc(name, document).render(ROOT)
+            index_path = ROOT / INDEX
+            if args.write:
+                index_path.write_text(symbols, encoding="utf-8")
+            elif not index_path.is_file() or index_path.read_text(encoding="utf-8") != symbols:
+                print(f"{INDEX} is stale; regenerate the facade public API snapshot", file=sys.stderr)
+                failed = True
+            text = snapshot_text(Lister(document).list_all())
+        else:
+            text = snapshot_text(listing_for(json_path))
         snap = SNAPSHOT_DIR / f"{name}.txt"
         if args.write:
             SNAPSHOT_DIR.mkdir(parents=True, exist_ok=True)
