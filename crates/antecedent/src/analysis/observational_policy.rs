@@ -36,7 +36,8 @@ use antecedent_graph::{DSeparationWorkspace, Dag, DenseNodeId};
 use antecedent_io::calibration::{
     CalibrationBasisWire, CalibrationKeyWire, CalibrationScopeWire, capability_interval_slot,
 };
-use antecedent_io::contract_section::CalibrationSlotWire;
+use antecedent_io::contract_section::{CalibrationSlotWire, CalibrationStatus};
+use antecedent_io_core::unit_calibration::LEGACY_WIRE_STATUS;
 use serde::{Deserialize, Serialize};
 
 use super::multi_level_treatment::AdjustmentColumn;
@@ -52,13 +53,35 @@ use crate::planner::lowered::{
 use crate::planner::statistical::{
     FoldPlan, ModelRole, ModelSlot, Realization, ResampleUnit, StatisticalProgram,
 };
-use crate::support::unit::{SupportKey, UnitId, require_program};
+use crate::support::unit::UnitId;
 use crate::support::units_generated;
 
 /// Calibration standing of the reported standard errors: the state of the policy-value unit.
 #[must_use]
 fn observational_policy_calibration() -> &'static str {
     crate::support::unit_calibration(&crate::support::UnitRef::Capability(POLICY_UNIT))
+}
+
+#[derive(Clone, Copy)]
+enum PolicyReadout {
+    Live,
+    Historical,
+}
+
+impl PolicyReadout {
+    fn report_calibration(self) -> &'static str {
+        match self {
+            Self::Live => observational_policy_calibration(),
+            Self::Historical => LEGACY_WIRE_STATUS,
+        }
+    }
+
+    fn interval_slot(self, unit: &str, basis: &CalibrationBasisWire) -> CalibrationSlotWire {
+        match self {
+            Self::Live => capability_interval_slot(unit, basis),
+            Self::Historical => CalibrationSlotWire::not_measured("historical_archive"),
+        }
+    }
 }
 
 /// A declared causally sufficient DAG for the policy's treatment and outcome.
@@ -381,12 +404,9 @@ impl ObservationalPolicyValue {
 
     /// Estimate the declared policy's value under the caller's `ctx`.
     ///
-    /// A graph declaration enters the central compiler before fitting. The
-    /// declaration-only route checks the
-    /// declared support, objective, evaluation scheme and policy origin (a policy learned on
-    /// the scoring rows is refused), the columns and the propensity floor. It does not check
-    /// adjustment columns against a graph only when one is supplied. The
-    /// graph check is conditional on its declared causal sufficiency. The
+    /// The compiler checks the declared support, objective, evaluation scheme,
+    /// policy origin, columns and propensity floor before fitting. A supplied
+    /// graph adds a backdoor check conditional on its declared causal sufficiency. The
     /// cross-fit seed, cancellation and admission pool are `ctx`'s.
     ///
     /// # Errors
@@ -400,9 +420,15 @@ impl ObservationalPolicyValue {
         request: &ObservationalPolicyRequest,
         ctx: &ExecutionContext,
     ) -> Result<ObservationalPolicyReportWire, CausalError> {
-        if request.spec.causal_graph.is_some() && ctx.lowered_dispatch().is_none() {
-            return compile_observational_policy(request.clone(), ctx)?.execute(ctx);
-        }
+        super::supplied_terminal::admit_compile(ctx)?;
+        compile_observational_policy(request.clone(), ctx)?.execute(ctx)
+    }
+
+    fn score(
+        request: &ObservationalPolicyRequest,
+        ctx: &ExecutionContext,
+        readout: PolicyReadout,
+    ) -> Result<ObservationalPolicyReportWire, CausalError> {
         let spec = &request.spec;
         let (support, objective, evaluation) = Self::policy_declarations(spec)?;
         let invalid = |detail: &str, message: &str| {
@@ -496,7 +522,7 @@ impl ObservationalPolicyValue {
             row_index: estimate.row_index.iter().map(|id| id.get()).collect(),
             policy_actions: estimate.policy_actions,
             scores: estimate.scores,
-            calibration: observational_policy_calibration().into(),
+            calibration: readout.report_calibration().into(),
         })
     }
 }
@@ -796,6 +822,14 @@ impl CompiledObservationalPolicy {
         ctx: &ExecutionContext,
     ) -> Result<ObservationalPolicyReportWire, CausalError> {
         let publication = gate_program(ctx, self)?;
+        publication.finish(self.score_retained(ctx, PolicyReadout::Live))
+    }
+
+    fn score_retained(
+        &self,
+        ctx: &ExecutionContext,
+        readout: PolicyReadout,
+    ) -> Result<ObservationalPolicyReportWire, CausalError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(policy_compiler_refusal(
                 "the execution split seed differs from the compiled policy program",
@@ -806,7 +840,7 @@ impl CompiledObservationalPolicy {
             return Err(policy_compiler_refusal("the policy request changed after compilation"));
         }
         let scoped = ctx.enter_lowered_dispatch(self.lowered.identity());
-        publication.finish(ObservationalPolicyValue::evaluate(&self.request, &scoped))
+        ObservationalPolicyValue::score(&self.request, &scoped, readout)
     }
 
     /// Score the held-out learned policy once, then form a separate candidate
@@ -836,7 +870,7 @@ impl CompiledObservationalPolicy {
                 "a calibration candidate requires held-out policy learning",
             ));
         }
-        let report = self.execute(ctx)?;
+        let report = self.score_retained(ctx, PolicyReadout::Live)?;
         if report.evaluation != "held_out"
             || report.evaluation_rows == 0
             || usize::try_from(report.evaluation_rows) != Ok(report.row_index.len())
@@ -935,9 +969,17 @@ impl CompiledObservationalPolicy {
         &self,
         ctx: &ExecutionContext,
     ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
+        let publication = gate_program(ctx, self)?;
+        publication.finish(self.cross_fitted_value_with_readout(ctx, PolicyReadout::Live))
+    }
+
+    fn cross_fitted_value_with_readout(
+        &self,
+        ctx: &ExecutionContext,
+        readout: PolicyReadout,
+    ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
         const LEVEL: f64 = 0.95;
         const Z: f64 = 1.959_963_984_540_054;
-        let publication = gate_program(ctx, self)?;
         let graph = self.request.spec.causal_graph.as_ref().ok_or_else(|| {
             policy_compiler_refusal("a cross-fit candidate requires the graph-checked route")
         })?;
@@ -951,7 +993,7 @@ impl CompiledObservationalPolicy {
                 "a cross-fit candidate requires cross-fitted learning",
             ));
         }
-        let report = self.execute(ctx)?;
+        let report = self.score_retained(ctx, readout)?;
         if report.evaluation != "cross_fitted_learning"
             || report.evaluation_rows == 0
             || usize::try_from(report.evaluation_rows) != Ok(report.row_index.len())
@@ -1025,14 +1067,14 @@ impl CompiledObservationalPolicy {
                 unidentified_mass: 0.0,
             },
         };
-        let slot = capability_interval_slot("estimate.observational_policy_value", &basis);
+        let slot = readout.interval_slot(POLICY_UNIT.as_str(), &basis);
         let interval = CrossFittedPolicyValueInterval {
             lower: report.value - Z * report.se,
             upper: report.value + Z * report.se,
             level: LEVEL,
             calibration: slot.status.as_str().into(),
         };
-        publication.finish(Ok(CrossFittedPolicyValueCandidate { report, interval, basis, slot }))
+        Ok(CrossFittedPolicyValueCandidate { report, interval, basis, slot })
     }
 
     /// Form a separately keyed, unmeasured m-out-of-n subsampling candidate.
@@ -1066,6 +1108,7 @@ impl CompiledObservationalPolicy {
         outer_identity: SemanticDigest,
         legacy_row_count_key: bool,
         ctx: &ExecutionContext,
+        readout: PolicyReadout,
     ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
         let n = self.request.outcome.len();
         if subsample_rows < 20
@@ -1084,8 +1127,9 @@ impl CompiledObservationalPolicy {
                 "invalid complete-row policy subsampling schedule",
             ));
         }
-        let mut candidate = self.cross_fitted_value_candidate(ctx)?;
         let scoped = ctx.enter_lowered_dispatch(outer_identity);
+        let mut candidate =
+            self.cross_fitted_value_with_readout(&scoped, PolicyReadout::Historical)?;
         let mut rng = scoped.rng.stream(0x504F_4C53_5542_5341);
         let mut deviations = Vec::with_capacity(replicates);
         for _ in 0..replicates {
@@ -1120,7 +1164,8 @@ impl CompiledObservationalPolicy {
                         .collect(),
                 );
             }
-            let report = compile_observational_policy(sample, ctx)?.execute(ctx)?;
+            let replicate = compile_observational_policy_as(sample, &scoped, self.digest)?;
+            let report = replicate.score_retained(&scoped, PolicyReadout::Historical)?;
             if report.evaluation_rows != subsample_rows as u64 || !report.value.is_finite() {
                 return Err(policy_compiler_refusal(
                     "policy subsampling replicate lost rows or value",
@@ -1153,8 +1198,7 @@ impl CompiledObservationalPolicy {
         candidate.basis.key.functional =
             format!("{}.{schedule}.replicates_{replicates}", candidate.basis.key.functional);
         candidate.basis.scope.replicates_ok = Some(replicates as u32);
-        candidate.slot =
-            capability_interval_slot("estimate.observational_policy_value", &candidate.basis);
+        candidate.slot = readout.interval_slot(SUBSAMPLING_UNIT, &candidate.basis);
         candidate.interval = CrossFittedPolicyValueInterval {
             lower,
             upper,
@@ -1173,12 +1217,14 @@ impl CompiledObservationalPolicy {
         report: &ObservationalPolicyReportWire,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, CausalError> {
-        if self.execute(ctx)? != *report {
+        let mut replay = self.score_retained(ctx, PolicyReadout::Historical)?;
+        replay.calibration.clone_from(&report.calibration);
+        if policy_report_fingerprint(&replay)? != policy_report_fingerprint(report)? {
             return Err(policy_compiler_refusal(
                 "the policy report differs from its compiled execution",
             ));
         }
-        let report_bytes = antecedent_io::to_cbor(report)?;
+        replay.calibration = LEGACY_WIRE_STATUS.into();
         let checked = self.request.spec.causal_graph.is_some();
         let narrow = policy_feature_indices(&self.request).is_some();
         let wire = CompiledPolicyArtifactWire {
@@ -1200,10 +1246,7 @@ impl CompiledObservationalPolicy {
             request: PolicyRequestWire::from_request(&self.request),
             seed: self.seed,
             lowered_program_identity: *self.lowered.identity().as_bytes(),
-            report_fingerprint: CanonicalWriter::digest_bytes(
-                "antecedent.observational_policy_report.v1",
-                &report_bytes,
-            ),
+            report_fingerprint: policy_report_fingerprint(&replay)?,
         };
         let bytes = antecedent_io::to_cbor(&wire)?;
         if bytes.len() > MAX_POLICY_ARTIFACT_BYTES {
@@ -1239,9 +1282,11 @@ fn compile_observational_policy_as(
         evaluation,
         PolicyEvaluation::Prespecified { origin: PolicyOrigin::LearnedOnEvaluationRows, .. }
     ) {
-        return Err(policy_compiler_refusal(
+        return Err(CausalError::Estimate(EstimationError::refused_detail(
+            antecedent_core::reason_code!("policy_learned_on_evaluation_rows"),
+            antecedent_core::reason_details::policy_value::POLICY_LEARNED_ON_EVALUATION_ROWS,
             "a policy learned on scoring rows needs held-out or cross-fitted evaluation",
-        ));
+        )));
     }
     let rows = request.outcome.len();
     if rows == 0
@@ -1436,8 +1481,7 @@ impl PolicyRequestWire {
 // refuses each entry point by its route id (`parity/capability_records.toml`) while the unit is
 // not supported, and a development build runs it and records the refusal in its context.
 const POLICY_UNIT: UnitId = units_generated::ESTIMATE_OBSERVATIONAL_POLICY_VALUE;
-const SUBSAMPLING_COMPILE_ROUTE: &str = "antecedent.policy.compile_policy_subsampling";
-const SUBSAMPLING_CONSUME_ROUTE: &str = "antecedent.policy.consume_policy_subsampling";
+const SUBSAMPLING_UNIT: &str = "estimate.observational_policy_value.subsampling";
 
 /// Quantile of ascending-sorted Monte Carlo draws at the plotting position
 /// `(B + 1) p`, linearly interpolated between order statistics (Hyndman and
@@ -1508,7 +1552,6 @@ fn compile_policy_subsampling_as(
     ctx: &ExecutionContext,
     version: PolicyDigest,
 ) -> Result<CompiledPolicySubsampling, CausalError> {
-    require_program(ctx, &SupportKey::Unit(POLICY_UNIT), SUBSAMPLING_COMPILE_ROUTE)?;
     let n = request.outcome.len();
     if subsample_rows < 20
         || subsample_rows >= n
@@ -1621,15 +1664,83 @@ fn compile_policy_subsampling_as(
 fn policy_subsampling_fingerprint(
     candidate: &CrossFittedPolicyValueCandidate,
 ) -> Result<[u8; 32], CausalError> {
+    Ok(policy_subsampling_fingerprint_parts(
+        &antecedent_io::to_cbor(&candidate.report)?,
+        &candidate.interval,
+        &candidate.interval.calibration,
+        &antecedent_io::to_cbor(&candidate.basis)?,
+    ))
+}
+
+fn policy_subsampling_fingerprint_parts(
+    report: &[u8],
+    interval: &CrossFittedPolicyValueInterval,
+    calibration: &str,
+    basis: &[u8],
+) -> [u8; 32] {
     let mut writer = CanonicalWriter::new("antecedent.policy_subsampling.result.v1");
     writer
-        .bytes(&antecedent_io::to_cbor(&candidate.report)?)
-        .word(candidate.interval.lower.to_bits())
-        .word(candidate.interval.upper.to_bits())
-        .word(candidate.interval.level.to_bits())
-        .text(&candidate.interval.calibration)
-        .bytes(&antecedent_io::to_cbor(&candidate.basis)?);
-    Ok(writer.finish())
+        .bytes(report)
+        .word(interval.lower.to_bits())
+        .word(interval.upper.to_bits())
+        .word(interval.level.to_bits())
+        .text(calibration)
+        .bytes(basis);
+    writer.finish()
+}
+
+// Older writers included the producer's standing in the digest without
+// carrying it separately. It can authenticate history, but not current standing.
+const RELEASED_POLICY_CALIBRATIONS: [&str; 2] = [LEGACY_WIRE_STATUS, "calibrated"];
+
+fn matches_subsampling_archive(
+    candidate: &mut CrossFittedPolicyValueCandidate,
+    expected: [u8; 32],
+) -> Result<bool, CausalError> {
+    let basis = antecedent_io::to_cbor(&candidate.basis)?;
+    let mut matched = false;
+    for status in RELEASED_POLICY_CALIBRATIONS {
+        candidate.report.calibration = status.into();
+        let report = antecedent_io::to_cbor(&candidate.report)?;
+        if CalibrationStatus::ALL.into_iter().any(|calibration| {
+            policy_subsampling_fingerprint_parts(
+                &report,
+                &candidate.interval,
+                calibration.as_str(),
+                &basis,
+            ) == expected
+        }) {
+            matched = true;
+            break;
+        }
+    }
+    candidate.report.calibration = LEGACY_WIRE_STATUS.into();
+    Ok(matched)
+}
+
+fn policy_report_fingerprint(
+    report: &ObservationalPolicyReportWire,
+) -> Result<[u8; 32], CausalError> {
+    Ok(CanonicalWriter::digest_bytes(
+        "antecedent.observational_policy_report.v1",
+        &antecedent_io::to_cbor(report)?,
+    ))
+}
+
+fn matches_policy_archive(
+    report: &mut ObservationalPolicyReportWire,
+    expected: [u8; 32],
+) -> Result<bool, CausalError> {
+    let mut matched = false;
+    for status in RELEASED_POLICY_CALIBRATIONS {
+        report.calibration = status.into();
+        if policy_report_fingerprint(report)? == expected {
+            matched = true;
+            break;
+        }
+    }
+    report.calibration = LEGACY_WIRE_STATUS.into();
+    Ok(matched)
 }
 
 impl CompiledPolicySubsampling {
@@ -1654,16 +1765,25 @@ impl CompiledPolicySubsampling {
         ctx: &ExecutionContext,
     ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
         let publication = gate_program(ctx, self)?;
+        publication.finish(self.score_retained(ctx, PolicyReadout::Live))
+    }
+
+    fn score_retained(
+        &self,
+        ctx: &ExecutionContext,
+        readout: PolicyReadout,
+    ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
         if ctx.rng.master_seed() != self.seed {
             return Err(policy_compiler_refusal("policy subsampling execution seed changed"));
         }
-        publication.finish(self.policy.cross_fitted_subsampling_candidate(
+        self.policy.cross_fitted_subsampling_candidate(
             self.subsample_rows,
             self.replicates,
             self.lowered.identity(),
             self.legacy_row_count_key,
             ctx,
-        ))
+            readout,
+        )
     }
 
     /// Seal source rows and a freshly verified result for independent replay.
@@ -1675,10 +1795,14 @@ impl CompiledPolicySubsampling {
         result: &CrossFittedPolicyValueCandidate,
         ctx: &ExecutionContext,
     ) -> Result<Vec<u8>, CausalError> {
-        let fingerprint = policy_subsampling_fingerprint(result)?;
-        if fingerprint != policy_subsampling_fingerprint(&self.execute(ctx)?)? {
+        let mut replay = self.score_retained(ctx, PolicyReadout::Historical)?;
+        replay.report.calibration.clone_from(&result.report.calibration);
+        replay.interval.calibration.clone_from(&result.interval.calibration);
+        if policy_subsampling_fingerprint(result)? != policy_subsampling_fingerprint(&replay)? {
             return Err(policy_compiler_refusal("policy subsampling result changed"));
         }
+        replay.report.calibration = LEGACY_WIRE_STATUS.into();
+        replay.interval.calibration = LEGACY_WIRE_STATUS.into();
         let bytes = antecedent_io::to_cbor(&PolicySubsamplingArtifactWire {
             version: 2,
             feature: "cross_fitted_policy_subsampling_v1".into(),
@@ -1687,7 +1811,7 @@ impl CompiledPolicySubsampling {
             replicates: self.replicates,
             seed: self.seed,
             program_identity: *self.lowered.identity().as_bytes(),
-            result_fingerprint: fingerprint,
+            result_fingerprint: policy_subsampling_fingerprint(&replay)?,
         })?;
         if bytes.len() > 80 * 1024 * 1024 {
             return Err(policy_compiler_refusal(
@@ -1707,7 +1831,6 @@ pub fn consume_policy_subsampling(
     expected: SemanticDigest,
     ctx: &ExecutionContext,
 ) -> Result<CrossFittedPolicyValueCandidate, CausalError> {
-    require_program(ctx, &SupportKey::Unit(POLICY_UNIT), SUBSAMPLING_CONSUME_ROUTE)?;
     if bytes.len() > 80 * 1024 * 1024 {
         return Err(policy_compiler_refusal("policy subsampling artifact exceeds its byte bound"));
     }
@@ -1739,8 +1862,8 @@ pub fn consume_policy_subsampling(
         return Err(policy_compiler_refusal("recompiled policy subsampling program differs"));
     }
     plan.legacy_row_count_key = wire.version == 1;
-    let candidate = plan.execute(ctx)?;
-    if policy_subsampling_fingerprint(&candidate)? != wire.result_fingerprint {
+    let mut candidate = plan.score_retained(ctx, PolicyReadout::Historical)?;
+    if !matches_subsampling_archive(&mut candidate, wire.result_fingerprint)? {
         return Err(policy_compiler_refusal("policy subsampling result differs on replay"));
     }
     Ok(candidate)
@@ -1811,12 +1934,8 @@ pub fn consume_compiled_observational_policy(
     {
         return Err(policy_compiler_refusal("compiled policy program identity differs"));
     }
-    let report = plan.execute(ctx)?;
-    let fingerprint = CanonicalWriter::digest_bytes(
-        "antecedent.observational_policy_report.v1",
-        &antecedent_io::to_cbor(&report)?,
-    );
-    if wire.report_fingerprint != fingerprint {
+    let mut report = plan.score_retained(ctx, PolicyReadout::Historical)?;
+    if !matches_policy_archive(&mut report, wire.report_fingerprint)? {
         return Err(policy_compiler_refusal(
             "compiled policy report differs on independent replay",
         ));
@@ -2193,5 +2312,34 @@ mod site_tests {
             changed.interval.lower = lower;
             policy_subsampling_fingerprint(&changed).ok()
         });
+    }
+
+    #[test]
+    fn policy_archives_authenticate_old_standing_without_reissuing_it() {
+        let mut archive = candidate();
+        archive.report.calibration = "calibrated".into();
+        archive.interval.calibration = "outside_measured_scope".into();
+        let report_fingerprint = policy_report_fingerprint(&archive.report).unwrap();
+        let interval_fingerprint = policy_subsampling_fingerprint(&archive).unwrap();
+
+        let mut replay = candidate();
+        replay.interval.calibration = LEGACY_WIRE_STATUS.into();
+        assert!(matches_policy_archive(&mut replay.report, report_fingerprint).unwrap());
+        assert_eq!(replay.report.calibration, LEGACY_WIRE_STATUS);
+        assert!(matches_subsampling_archive(&mut replay, interval_fingerprint).unwrap());
+        assert_eq!(replay.report.calibration, LEGACY_WIRE_STATUS);
+        assert_eq!(replay.interval.calibration, LEGACY_WIRE_STATUS);
+        replay.interval.upper += 1.0;
+        assert!(!matches_subsampling_archive(&mut replay, interval_fingerprint).unwrap());
+    }
+
+    #[test]
+    fn graph_free_policy_cannot_reenter_a_lowered_dispatch() {
+        let mut request = graph_request(0.0);
+        request.spec.causal_graph = None;
+        let ctx = ExecutionContext::for_tests(12)
+            .enter_lowered_dispatch(SemanticDigest::from_bytes([1; 32]));
+        let error = ObservationalPolicyValue::evaluate(&request, &ctx).unwrap_err();
+        assert!(error.to_string().contains("public_builder_reentry"), "{error}");
     }
 }
