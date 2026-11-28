@@ -1935,7 +1935,7 @@ note = "min_target ties need two interventions with no target variable; target v
 name = "interventions"
 class = "set"
 canonical = "sort_by_key min target variable (u32::MAX when none); target variables disjoint across interventions (DuplicateInterventionVariable)"
-concern = "Key is the minimum target only. Disjoint targets make non-empty minima unique, but an intervention with no target variables would all share u32::MAX and keep caller order; validate()/portability appear to make an empty target set impossible, not proven here."
+concern = "ensure_portable calls Intervention::validate first. Each leaf has one target and validation recursively refuses empty sequences. Disjoint validated target sets have distinct minima."
 
 [[sites]]
 id = "core.scientific_target.model.canonical_structural"
@@ -3948,7 +3948,7 @@ checks = ["unit:crates/antecedent-io-core/src/callback_result_artifact.rs::site_
 name = "produces"
 class = "set"
 canonical = "stable sort_by port name; duplicate port names refused by InterfaceContract validation (duplicate_port)"
-concern = "key is the name only; an unvalidated contract with a repeated name keeps caller order (the contract crate's canonical_identity breaks that tie by encoding, this wire does not)"
+concern = "InterfaceContractArtifact::seal validates the contract and refuses duplicate port names. Accepted ports therefore have unique sort keys."
 [[sites.collections]]
 name = "consumes"
 class = "set"
@@ -4008,12 +4008,12 @@ concern = ""
 name = "retained (ParameterRedraw)"
 class = "set"
 canonical = "sort_by variable()"
-concern = "key is the variable only; two retained mechanisms for one variable are not rejected here and would keep caller order"
+concern = "The redraw planner refuses a repeated retained variable before it can seal or replay. Accepted mechanisms therefore have unique sort keys."
 [[sites.collections]]
 name = "retained Table rows (configuration, counts, rows)"
 class = "multiset"
 canonical = "configuration.sort(), counts.sort(), rows.sort() on whole elements, no dedup"
-concern = "duplicate rows/count entries kept; counts are summed by the redraw so a repeated row is a different dataset (intended), but a repeated configuration is not refused here"
+concern = "The stored snapshot retains each row and count occurrence. The redraw planner selects the first row and level count from the canonical sequence for each required configuration and level."
 
 [[sites]]
 id = "io_core.propagation_chain_record.identity.propagation_chain_identity"
