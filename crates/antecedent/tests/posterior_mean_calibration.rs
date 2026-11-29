@@ -26,10 +26,12 @@ use antecedent_estimate::mechanism_discrepancy::{
 };
 use antecedent_estimate::posterior_mean::{
     DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace, ScoreNamespace,
-    categorical_treatment_posterior, dirichlet_posterior_mean, known_variance_posterior,
+    categorical_treatment_posterior, dirichlet_posterior_mean, dirichlet_supported_mean,
+    known_variance_posterior, latent_class_effect_posterior, learned_continuous_score_posterior,
     local_quadratic_posterior, mechanism_coefficient_posterior, normal_mean_posterior,
-    score_contrast_posterior, vector_treatment_posterior,
+    score_contrast_posterior, smoothed_dose_score_posterior, vector_treatment_posterior,
 };
+use antecedent_estimate::vector_treatment::DesignSummary;
 use antecedent_estimate::vector_treatment::{
     TreatmentColumn, VectorCovariance, VectorTreatmentInput,
 };
@@ -524,5 +526,101 @@ fn coefficient_posterior_matches_the_fixture() {
             &[want],
             1e-12,
         );
+    }
+}
+
+fn hand_two_score_mean() -> f64 {
+    let (n, sample_mean, variance) = (2.0, 2.0, 2.0);
+    let weight = (n / variance) / (n / variance + 1.0);
+    weight * sample_mean
+}
+
+fn hand_dirichlet_pair() -> [f64; 2] {
+    [2.0 / 6.0, 4.0 / 6.0]
+}
+
+#[doc = "antecedent-calibration-group 1985 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.bayesian transport.learned_continuous_trial.bayesian.point.1 cov.learned_continuous.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.learned_continuous"]
+#[doc = "antecedent-calibration-assay capability:transport.smoothed_dose_response.bayesian transport.smoothed_dose_response.bayesian.point.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.smoothed_dose"]
+#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects.bayesian estimate.latent_class_effects.bayesian.point.1 cov.latent_class.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.latent_class"]
+#[doc = "antecedent-calibration-assay capability:transport.admg_conditional.bayesian transport.admg_conditional.bayesian.point.1 cov.admg_conditional.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.admg"]
+#[doc = "antecedent-calibration-assay capability:transport.multi_source_limited_experiment.bayesian transport.multi_source_limited_experiment.bayesian.point.1 cov.multi_source.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.multi_source"]
+#[doc = "antecedent-calibration-assay capability:transport.two_step_temporal.bayesian transport.two_step_temporal.bayesian.point.1 cov.two_step.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.two_step"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn transport_posterior_matches_the_fixture() {
+    let scale = PosteriorRequest::IndependentNormal { scale: 1.0 };
+    let want = hand_two_score_mean();
+    let learned = learned_continuous_score_posterior(&[1.0, 3.0], scale).unwrap();
+    score_components(
+        "learned_continuous",
+        "transport.learned_continuous_trial.bayesian.point.1",
+        "scores_1_and_3",
+        "LearnedContinuous",
+        2,
+        &[learned],
+        &[want],
+        1e-12,
+    );
+    let smoothed = smoothed_dose_score_posterior(&[vec![1.0, 3.0]], scale).unwrap();
+    score_components(
+        "smoothed_dose",
+        "transport.smoothed_dose_response.bayesian.point.1",
+        "scores_1_and_3",
+        "SmoothedDose",
+        2,
+        &smoothed,
+        &[want],
+        1e-12,
+    );
+
+    let penalty = 0.9;
+    let det = 4.0 * (14.0 + penalty) - 36.0;
+    let slope = (-6.0 * 10.0 + 4.0 * 19.0) / det;
+    let effects = latent_class_effect_posterior(
+        &[DesignSummary {
+            n_rows: 4,
+            first_treatment: 1,
+            gram: vec![4.0, 6.0, 6.0, 14.0],
+            xty: vec![10.0, 19.0],
+            rss: 1.8,
+        }],
+        scale,
+    )
+    .unwrap();
+    score_components(
+        "latent_class",
+        "estimate.latent_class_effects.bayesian.point.1",
+        "one_class_normal_equations",
+        "LatentClass",
+        4,
+        &effects,
+        &[slope],
+        1e-9,
+    );
+
+    let pair = hand_dirichlet_pair();
+    for (label, product, query, namespace) in [
+        (
+            "admg",
+            "transport.admg_conditional.bayesian.point.1",
+            "AdmgConditional",
+            DirichletNamespace::AdmgConditional,
+        ),
+        (
+            "multi_source",
+            "transport.multi_source_limited_experiment.bayesian.point.1",
+            "MultiSource",
+            DirichletNamespace::MultiSource,
+        ),
+        (
+            "two_step",
+            "transport.two_step_temporal.bayesian.point.1",
+            "TwoStep",
+            DirichletNamespace::TwoStepTemporal,
+        ),
+    ] {
+        let mean = dirichlet_supported_mean(&[1.0, 3.0], scale, namespace).unwrap();
+        score_components(label, product, "weights_1_and_3", query, 2, &mean, &pair, 1e-12);
     }
 }
