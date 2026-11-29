@@ -1,19 +1,6 @@
-//! Repeated-sampling coverage of the circular-block interval the temporal response
-//! g-computation reports on derivative, curve and level queries.
+//! Point accuracy and coverage of the published 95% temporal response band.
+//! CoverageTally scores the returned output of each fixed Rust variant.
 //!
-//! Cells: `AverageDerivative`, `PointDerivative`, `Elasticity`, `SemiElasticity`,
-//! `ResponseJacobian` and `DirectionalDerivative` on a `TemporalDag`, `TemporalCpdag`,
-//! `TemporalPag` (given and as a one-atom graph posterior) and a `TemporalAdmg` (given);
-//! `ResponseCurve` and `InterventionResponse` on a `TemporalDag`, `TemporalCpdag` and
-//! `TemporalPag` (given and as a one-atom graph posterior). All Frequentist, estimator
-//! `temporal.response.gcomp`, interval `circular_block_se`: the joint circular-block
-//! bootstrap of lag-aligned tuples with 199 replicates, published as `estimate ± z·se`
-//! at 0.95. The 0.90 interval is the same construction at the gate level, formed from
-//! the published midpoint and the SE the published half-width states.
-//!
-//! One test measures one (query, graph class, structure family); the validation modes
-//! and the accepted twin of an explicit graph are sibling executions on the same data,
-//! required to report the base interval bit for bit.
 //!
 //! Every law is linear-Gaussian with iid innovations, so the truth of each reported
 //! functional is closed form:
@@ -48,11 +35,13 @@ mod grid_cell;
 
 use std::sync::Arc;
 
-use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study, StudyBuilder, StudyResult};
+use antecedent::StudyResult;
+use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study, StudyBuilder};
+use antecedent_core::ResponseUncertainty;
 use antecedent_core::{
     CausalQuery, ContinuousDomain, DerivativeScale, DerivativeWeighting, ExecutionContext,
-    GridSpec, Intervention, Lag, ResponseFunctional, ResponseQuery, ResponseUncertainty,
-    TemporalPolicy, TemporalResponseSpec, Value, VariableId,
+    GridSpec, Intervention, Lag, ResponseFunctional, ResponseQuery, TemporalPolicy,
+    TemporalResponseSpec, Value, VariableId,
 };
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::adjacency_mask::set_edge as set_class_edge;
@@ -64,9 +53,11 @@ use antecedent_graph::{
     NodeRef, TemporalAdmg, TemporalCpdag, TemporalDag, TemporalPag, ensure_lagged,
 };
 use antecedent_prob::InferenceDiagnostics;
-use common::calibration::{REPORTED_LEVEL, Z95, gaussian, grid_n, stream_seed};
+use common::calibration::{REPORTED_LEVEL, Z95};
+use common::calibration::{gaussian, grid_n, stream_seed};
 use common::reported::{GATE_LEVEL, normal_at, response_normal_pair};
-use grid_cell::{Cell, IntervalPair, Target, measure};
+use grid_cell::{Cell, Target, measure_published_response};
+use grid_cell::{IntervalPair, measure};
 
 const BASE_N: usize = 160;
 const BURN: usize = 10;
@@ -167,6 +158,38 @@ fn summary(label: &str) -> SamplingSummary {
 
 /// `[reported, gate]` intervals of every published coordinate; `n` empty pairs when the
 /// execution publishes neither a scalar interval nor a pointwise band.
+/// Measure one coordinate: `study(replicate seed, structure)` is the replicate's data
+/// under one structure. Each variant is scored independently.
+fn measure_cell(
+    test: &'static str,
+    dgp: &'static str,
+    seed: u64,
+    variants: &'static [Variant],
+    targets: &[Target],
+    query: &ResponseQuery,
+    study: impl Fn(u64, Structure) -> StudyBuilder + Sync,
+) {
+    measure_published_response(
+        Cell { test, dgp, interval: INTERVAL, estimator: ESTIMATOR, variants: variants.len() },
+        targets,
+        |_| targets.iter().map(|target| target.truth).collect(),
+        |rep, variant| {
+            let (structure, suite) = variants[variant];
+            let replicate = stream_seed(seed, rep);
+            let study = study(replicate, structure)
+                .query(CausalQuery::Response(query.clone()))
+                .inference(InferenceMode::Frequentist)
+                .refute(suite)
+                .bootstrap_replicates(BOOT)
+                .build()
+                .unwrap();
+            let result = study.run(&ExecutionContext::for_tests(replicate)).unwrap();
+            Some((study, result))
+        },
+        &(0..targets.len()).collect::<Vec<_>>(),
+    );
+}
+
 fn pairs(result: &StudyResult, n: usize) -> Vec<IntervalPair> {
     let Some(response) = result.response() else {
         return vec![[None, None]; n];
@@ -190,7 +213,7 @@ fn pairs(result: &StudyResult, n: usize) -> Vec<IntervalPair> {
 
 /// Measure one coordinate: `study(replicate seed, structure)` is the replicate's data
 /// under one structure, `variants[0]` the base execution.
-fn measure_cell(
+fn measure_legacy_envelope_cell(
     test: &'static str,
     dgp: &'static str,
     seed: u64,
@@ -706,7 +729,9 @@ fn surface_cell(
         Class::Cpdag => "surface_series_cpdag",
         Class::Pag => "surface_series_pag",
     };
-    measure_cell(test, dgp, seed, variants, &targets, &query, |replicate, structure| {
+    let measure_surface =
+        if matches!(class, Class::Dag) { measure_cell } else { measure_legacy_envelope_cell };
+    measure_surface(test, dgp, seed, variants, &targets, &query, |replicate, structure| {
         surface_study(class, replicate, structure)
     });
 }
@@ -714,6 +739,19 @@ fn surface_cell(
 // ------------------------------------------------------------------------ cells
 
 /// `AverageDerivative` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1043 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_average_derivative_temporal_dag_given() {
@@ -727,6 +765,13 @@ fn gcomp_average_derivative_temporal_dag_given() {
 }
 
 /// `AverageDerivative` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1044 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.frequentist.none.l95.gcomp_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_average_derivative_temporal_dag_graph_posterior() {
@@ -740,6 +785,19 @@ fn gcomp_average_derivative_temporal_dag_graph_posterior() {
 }
 
 /// `AverageDerivative` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1045 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_average_derivative_temporal_cpdag_given() {
@@ -753,6 +811,13 @@ fn gcomp_average_derivative_temporal_cpdag_given() {
 }
 
 /// `AverageDerivative` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1046 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.frequentist.none.l95.gcomp_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_average_derivative_temporal_cpdag_graph_posterior() {
@@ -766,6 +831,19 @@ fn gcomp_average_derivative_temporal_cpdag_graph_posterior() {
 }
 
 /// `AverageDerivative` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1047 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_average_derivative_temporal_pag_given() {
@@ -779,6 +857,13 @@ fn gcomp_average_derivative_temporal_pag_given() {
 }
 
 /// `AverageDerivative` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1048 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.frequentist.none.l95.gcomp_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_average_derivative_temporal_pag_graph_posterior() {
@@ -792,6 +877,19 @@ fn gcomp_average_derivative_temporal_pag_graph_posterior() {
 }
 
 /// `AverageDerivative` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1049 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.frequentist.none.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.frequentist.none.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.frequentist.none.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.frequentist.none.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.frequentist.none.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.frequentist.none.l95.gcomp_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_average_derivative_temporal_admg_given() {
@@ -804,6 +902,19 @@ fn gcomp_average_derivative_temporal_admg_given() {
 }
 
 /// `PointDerivative` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1050 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_point_derivative_temporal_dag_given() {
@@ -817,6 +928,13 @@ fn gcomp_point_derivative_temporal_dag_given() {
 }
 
 /// `PointDerivative` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1051 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.frequentist.none.l95.gcomp_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_point_derivative_temporal_dag_graph_posterior() {
@@ -830,6 +948,19 @@ fn gcomp_point_derivative_temporal_dag_graph_posterior() {
 }
 
 /// `PointDerivative` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1052 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_point_derivative_temporal_cpdag_given() {
@@ -843,6 +974,13 @@ fn gcomp_point_derivative_temporal_cpdag_given() {
 }
 
 /// `PointDerivative` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1053 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.frequentist.none.l95.gcomp_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_point_derivative_temporal_cpdag_graph_posterior() {
@@ -856,6 +994,19 @@ fn gcomp_point_derivative_temporal_cpdag_graph_posterior() {
 }
 
 /// `PointDerivative` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1054 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_point_derivative_temporal_pag_given() {
@@ -869,6 +1020,13 @@ fn gcomp_point_derivative_temporal_pag_given() {
 }
 
 /// `PointDerivative` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1055 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.frequentist.none.l95.gcomp_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_point_derivative_temporal_pag_graph_posterior() {
@@ -882,6 +1040,19 @@ fn gcomp_point_derivative_temporal_pag_graph_posterior() {
 }
 
 /// `PointDerivative` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1056 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.frequentist.none.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.frequentist.none.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.frequentist.none.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.frequentist.none.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.frequentist.none.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.frequentist.none.l95.gcomp_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_point_derivative_temporal_admg_given() {
@@ -894,6 +1065,19 @@ fn gcomp_point_derivative_temporal_admg_given() {
 }
 
 /// `Elasticity` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1057 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_elasticity_temporal_dag_given() {
@@ -907,6 +1091,13 @@ fn gcomp_elasticity_temporal_dag_given() {
 }
 
 /// `Elasticity` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1058 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.frequentist.none.l95.gcomp_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_elasticity_temporal_dag_graph_posterior() {
@@ -920,6 +1111,19 @@ fn gcomp_elasticity_temporal_dag_graph_posterior() {
 }
 
 /// `Elasticity` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1059 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_elasticity_temporal_cpdag_given() {
@@ -933,6 +1137,13 @@ fn gcomp_elasticity_temporal_cpdag_given() {
 }
 
 /// `Elasticity` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1060 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.frequentist.none.l95.gcomp_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_elasticity_temporal_cpdag_graph_posterior() {
@@ -946,6 +1157,19 @@ fn gcomp_elasticity_temporal_cpdag_graph_posterior() {
 }
 
 /// `Elasticity` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1061 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_elasticity_temporal_pag_given() {
@@ -959,6 +1183,13 @@ fn gcomp_elasticity_temporal_pag_given() {
 }
 
 /// `Elasticity` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1062 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.frequentist.none.l95.gcomp_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_elasticity_temporal_pag_graph_posterior() {
@@ -972,6 +1203,19 @@ fn gcomp_elasticity_temporal_pag_graph_posterior() {
 }
 
 /// `Elasticity` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1063 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.frequentist.none.l95.gcomp_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.frequentist.none.l95.gcomp_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.frequentist.none.l95.gcomp_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.frequentist.none.l95.gcomp_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.frequentist.none.l95.gcomp_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.frequentist.none.l95.gcomp_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_elasticity_temporal_admg_given() {
@@ -984,6 +1228,19 @@ fn gcomp_elasticity_temporal_admg_given() {
 }
 
 /// `SemiElasticity` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1064 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_semi_elasticity_temporal_dag_given() {
@@ -997,6 +1254,13 @@ fn gcomp_semi_elasticity_temporal_dag_given() {
 }
 
 /// `SemiElasticity` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1065 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.frequentist.none.l95.gcomp_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_semi_elasticity_temporal_dag_graph_posterior() {
@@ -1010,6 +1274,19 @@ fn gcomp_semi_elasticity_temporal_dag_graph_posterior() {
 }
 
 /// `SemiElasticity` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1066 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_semi_elasticity_temporal_cpdag_given() {
@@ -1023,6 +1300,13 @@ fn gcomp_semi_elasticity_temporal_cpdag_given() {
 }
 
 /// `SemiElasticity` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1067 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.frequentist.none.l95.gcomp_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_semi_elasticity_temporal_cpdag_graph_posterior() {
@@ -1036,6 +1320,19 @@ fn gcomp_semi_elasticity_temporal_cpdag_graph_posterior() {
 }
 
 /// `SemiElasticity` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1068 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_semi_elasticity_temporal_pag_given() {
@@ -1049,6 +1346,13 @@ fn gcomp_semi_elasticity_temporal_pag_given() {
 }
 
 /// `SemiElasticity` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1069 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.frequentist.none.l95.gcomp_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_semi_elasticity_temporal_pag_graph_posterior() {
@@ -1062,6 +1366,19 @@ fn gcomp_semi_elasticity_temporal_pag_graph_posterior() {
 }
 
 /// `SemiElasticity` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1070 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.frequentist.none.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.frequentist.none.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.frequentist.none.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.frequentist.none.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.frequentist.none.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.frequentist.circular_block_se.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.frequentist.none.l95.gcomp_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_semi_elasticity_temporal_admg_given() {
@@ -1074,6 +1391,31 @@ fn gcomp_semi_elasticity_temporal_admg_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1071 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_jacobian_temporal_dag_given() {
@@ -1087,6 +1429,19 @@ fn gcomp_response_jacobian_temporal_dag_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1072 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.frequentist.none.l95.gcomp_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_jacobian_temporal_dag_graph_posterior() {
@@ -1100,6 +1455,31 @@ fn gcomp_response_jacobian_temporal_dag_graph_posterior() {
 }
 
 /// `ResponseJacobian` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1073 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_jacobian_temporal_cpdag_given() {
@@ -1113,6 +1493,19 @@ fn gcomp_response_jacobian_temporal_cpdag_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1074 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.frequentist.none.l95.gcomp_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_jacobian_temporal_cpdag_graph_posterior() {
@@ -1126,6 +1519,31 @@ fn gcomp_response_jacobian_temporal_cpdag_graph_posterior() {
 }
 
 /// `ResponseJacobian` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1075 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_jacobian_temporal_pag_given() {
@@ -1139,6 +1557,19 @@ fn gcomp_response_jacobian_temporal_pag_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1076 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.frequentist.none.l95.gcomp_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_jacobian_temporal_pag_graph_posterior() {
@@ -1152,6 +1583,19 @@ fn gcomp_response_jacobian_temporal_pag_graph_posterior() {
 }
 
 /// `ResponseJacobian` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1077 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.frequentist.none.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.frequentist.none.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.frequentist.none.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.frequentist.none.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.frequentist.none.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.frequentist.circular_block_se.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.frequentist.none.l95.gcomp_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_jacobian_temporal_admg_given() {
@@ -1164,6 +1608,31 @@ fn gcomp_response_jacobian_temporal_admg_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1078 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_given.v2_validation_none.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_directional_derivative_temporal_dag_given() {
@@ -1177,6 +1646,19 @@ fn gcomp_directional_derivative_temporal_dag_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1079 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.frequentist.none.l95.gcomp_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_directional_derivative_temporal_dag_graph_posterior() {
@@ -1190,6 +1672,31 @@ fn gcomp_directional_derivative_temporal_dag_graph_posterior() {
 }
 
 /// `DirectionalDerivative` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1080 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_directional_derivative_temporal_cpdag_given() {
@@ -1203,6 +1710,19 @@ fn gcomp_directional_derivative_temporal_cpdag_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1081 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.frequentist.none.l95.gcomp_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_directional_derivative_temporal_cpdag_graph_posterior() {
@@ -1216,6 +1736,31 @@ fn gcomp_directional_derivative_temporal_cpdag_graph_posterior() {
 }
 
 /// `DirectionalDerivative` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1082 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_given.v2_validation_none.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_directional_derivative_temporal_pag_given() {
@@ -1229,6 +1774,19 @@ fn gcomp_directional_derivative_temporal_pag_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1083 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.frequentist.none.l95.gcomp_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_directional_derivative_temporal_pag_graph_posterior() {
@@ -1242,6 +1800,19 @@ fn gcomp_directional_derivative_temporal_pag_graph_posterior() {
 }
 
 /// `DirectionalDerivative` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1084 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.frequentist.none.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.frequentist.none.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.frequentist.none.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.frequentist.none.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.frequentist.none.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.frequentist.circular_block_se.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.frequentist.none.l95.gcomp_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_directional_derivative_temporal_admg_given() {
@@ -1254,6 +1825,37 @@ fn gcomp_directional_derivative_temporal_admg_given() {
 }
 
 /// `ResponseCurve` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1085 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_given.v2_validation_none.v2_structure_accepted.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_curve_temporal_dag_given() {
@@ -1267,6 +1869,19 @@ fn gcomp_response_curve_temporal_dag_given() {
 }
 
 /// `ResponseCurve` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1086 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.gcomp_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_response_curve_temporal_dag_graph_posterior() {
@@ -1332,6 +1947,17 @@ fn gcomp_response_curve_temporal_pag_graph_posterior() {
 }
 
 /// `InterventionResponse` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1091 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_intervention_response_temporal_dag_given() {
@@ -1345,6 +1971,11 @@ fn gcomp_intervention_response_temporal_dag_given() {
 }
 
 /// `InterventionResponse` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1092 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Frequentist/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.gcomp_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Frequentist/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.gcomp_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gcomp_intervention_response_temporal_dag_graph_posterior() {

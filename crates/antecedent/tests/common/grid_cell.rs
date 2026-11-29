@@ -72,6 +72,13 @@ pub struct ScalarAccuracy {
     pub point: fn(&StudyResult) -> f64,
 }
 
+struct PointAccuracy<'a> {
+    level: f64,
+    tolerance: f64,
+    criterion: &'static str,
+    points: &'a (dyn Fn(&StudyResult) -> Vec<f64> + Sync),
+}
+
 fn reported(study: &Study, result: &StudyResult) -> Reported {
     constructions(&study.inspect().expect("inspect"), result)
 }
@@ -224,7 +231,49 @@ pub fn measure_published_scalar(
         &[[[None; GRID_POINTS]; 2]],
         |_| vec![target.truth],
         0,
-        Some(accuracy),
+        Some(PointAccuracy {
+            level: accuracy.level,
+            tolerance: accuracy.tolerance,
+            criterion: accuracy.criterion,
+            points: &|result| vec![(accuracy.point)(result)],
+        }),
+        true,
+    );
+}
+
+/// Score the published point and interval at every declared coordinate of a response.
+#[track_caller]
+pub fn measure_published_response(
+    cell: Cell,
+    targets: &[Target],
+    truths: impl Fn(u64) -> Vec<f64> + Sync,
+    run: impl Fn(u64, usize) -> Option<(Study, StudyResult)> + Sync,
+    coordinates: &[usize],
+) {
+    use crate::common::reported::{published_response_bounds, response_points};
+
+    let points = |result: &StudyResult| {
+        let values = response_points(result);
+        coordinates.iter().map(|&i| values[i]).collect()
+    };
+    let score = |result: &StudyResult| {
+        let bounds = published_response_bounds(result);
+        coordinates.iter().map(|&i| [Some(bounds[i]), None]).collect()
+    };
+    measure_inner(
+        cell,
+        targets,
+        run,
+        score,
+        &vec![[[None; GRID_POINTS]; 2]; targets.len()],
+        truths,
+        0,
+        Some(PointAccuracy {
+            level: 0.95,
+            tolerance: 0.5,
+            criterion: "absolute_response_error_at_most_0.5",
+            points: &points,
+        }),
         true,
     );
 }
@@ -265,7 +314,7 @@ fn measure_inner(
     measured: &[[[Option<f64>; GRID_POINTS]; 2]],
     truths: impl Fn(u64) -> Vec<f64> + Sync,
     first_recorded: usize,
-    accuracy: Option<ScalarAccuracy>,
+    accuracy: Option<PointAccuracy<'_>>,
     reported_only: bool,
 ) {
     assert!(first_recorded < cell.variants, "{}: some variant is recorded", cell.test);
@@ -305,8 +354,17 @@ fn measure_inner(
                 .unwrap_or_else(|| {
                     panic!("{}: no {} interval was reported", cell.test, cell.interval)
                 });
-            let point = accuracy.map(|a| (a.point)(&result));
-            Some((construction, scope, validation, intervals, truth, point))
+            let points = accuracy.as_ref().map(|a| {
+                let points = (a.points)(&result);
+                assert_eq!(
+                    points.len(),
+                    targets.len(),
+                    "{}: one point per declared target",
+                    cell.test
+                );
+                points
+            });
+            Some((construction, scope, validation, intervals, truth, points))
         });
         for (index, (target, measured)) in targets.iter().zip(measured).enumerate() {
             for (reading, (level, boundary)) in
@@ -338,24 +396,40 @@ fn measure_inner(
                 boundaries.push(*boundary);
             }
         }
-        if let Some(accuracy) = accuracy {
-            let mut tally =
-                CoverageTally::for_record(RecordKey { interval: "none", ..key }, accuracy.level)
-                    .named(format!("{}#v{} [point accuracy]", cell.test, offset + variant));
-            for run in &runs {
-                let Some((construction, scope, validation, _, truth, Some(point))) = run else {
-                    tally.skip();
-                    continue;
-                };
-                let mut construction = construction.clone();
-                construction.interval_method = "none".into();
-                construction.se_kind.clear();
-                construction.functional.push_str(".point_accuracy");
-                construction.reported_level = accuracy.level;
-                tally.bind_validation(&construction, *scope, validation);
-                tally.record_performance(point, (point - truth[0]).abs() <= accuracy.tolerance);
+        if let Some(accuracy) = &accuracy {
+            for (index, target) in targets.iter().enumerate() {
+                let mut tally = CoverageTally::for_record(
+                    RecordKey { interval: "none", ..key },
+                    accuracy.level,
+                )
+                .named(format!(
+                    "{}#v{} [point accuracy]",
+                    cell.test,
+                    offset + variant
+                ));
+                if let Some(label) = &target.label {
+                    tally = tally.labelled(label.clone());
+                }
+                for run in &runs {
+                    let Some((construction, scope, validation, _, truth, Some(points))) = run
+                    else {
+                        tally.skip();
+                        continue;
+                    };
+                    let mut construction = construction.clone();
+                    construction.interval_method = "none".into();
+                    construction.se_kind.clear();
+                    construction.functional.push_str(".point_accuracy");
+                    construction.reported_level = accuracy.level;
+                    tally.bind_validation(&construction, *scope, validation);
+                    let point = points[index];
+                    tally.record_performance(
+                        &point,
+                        (point - truth[index]).abs() <= accuracy.tolerance,
+                    );
+                }
+                point_tallies.push(tally);
             }
-            point_tallies.push(tally);
         }
     }
     gate_at(&tallies, &boundaries);

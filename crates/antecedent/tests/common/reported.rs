@@ -25,7 +25,7 @@
 )]
 
 use antecedent::StudyResult;
-use antecedent_core::ResponseUncertainty;
+use antecedent_core::{ResponseIdentification, ResponseUncertainty, ResponseValue};
 
 use super::calibration::{Z90, normal_interval};
 
@@ -38,6 +38,37 @@ pub use super::calibration::{REPORTED_LEVEL, Z95};
 
 /// Level of the calibration gate.
 pub const GATE_LEVEL: f64 = 0.9;
+
+/// Numerical coordinates of a point-identified response in publication order.
+pub fn response_points(result: &StudyResult) -> &[f64] {
+    let response = result.response().expect("a published response");
+    match &response.estimate {
+        ResponseIdentification::PointIdentified(ResponseValue::Scalar(point)) => {
+            std::slice::from_ref(point)
+        }
+        ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) => mean,
+        ResponseIdentification::PointIdentified(
+            ResponseValue::Jacobian { values, .. } | ResponseValue::Vector(values),
+        ) => values,
+        other => panic!("expected point-identified response coordinates, got {other:?}"),
+    }
+}
+
+/// Marginal intervals as published, in the same order as the point coordinates.
+pub fn published_response_bounds(result: &StudyResult) -> Vec<(f64, f64)> {
+    let response = result.response().expect("a published response");
+    let (level, bounds) = match &response.uncertainty {
+        ResponseUncertainty::Scalar { level, lower, upper, .. } => (*level, vec![(*lower, *upper)]),
+        ResponseUncertainty::PointwiseBand { level, lower, upper, .. } => {
+            assert_eq!(lower.len(), upper.len(), "matching pointwise endpoints");
+            (*level, lower.iter().copied().zip(upper.iter().copied()).collect())
+        }
+        other => panic!("expected a published scalar interval or pointwise band, got {other:?}"),
+    };
+    assert_eq!(level.to_bits(), REPORTED_LEVEL.to_bits(), "the scored level is published");
+    assert_eq!(bounds.len(), response_points(result).len(), "one interval per response coordinate");
+    bounds
+}
 
 /// Replicate count of a test whose tallies are strongly dependent, floored at
 /// `floor` unless the caller set `ANTECEDENT_CALIBRATION_NSIM` explicitly.

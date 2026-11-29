@@ -8,11 +8,9 @@
 //! `TemporalPag` (given and as a one-atom graph posterior). All Bayesian (conjugate,
 //! 400 draws, slope prior scale 8), estimator `response.temporal.bayesian`, interval
 //! `posterior_quantile`: the equal-tailed 0.95 interval of the retained draws of the
-//! functional. The 0.90 interval is re-summarized from the same retained draws.
+//! functional. CoverageTally also scores the returned points independently, using the
+//! published result from each fixed graph and validation variant.
 //!
-//! One test measures one (query, graph class, structure family); the validation modes
-//! and the accepted twin of an explicit graph are sibling executions on the same data,
-//! required to report the base interval bit for bit.
 //!
 //! Every law is linear-Gaussian with iid innovations, so the truth of each reported
 //! functional is closed form. Slopes are sample-independent. A level is not: the
@@ -56,9 +54,8 @@ mod grid_cell;
 
 use std::sync::Arc;
 
-use antecedent::{
-    AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyBuilder, StudyResult,
-};
+use antecedent::StudyResult;
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyBuilder};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, DerivativeScale, DerivativeWeighting, ExecutionContext,
     GridSpec, Intervention, Lag, ResponseFunctional, ResponseQuery, TemporalPolicy,
@@ -76,7 +73,8 @@ use antecedent_graph::{
 use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{gaussian, grid_n, stream_seed};
 use common::reported::response_posterior_pairs;
-use grid_cell::{Cell, IntervalPair, Target, measure, measure_sample_truths};
+use grid_cell::{Cell, Target, measure_published_response};
+use grid_cell::{IntervalPair, measure, measure_sample_truths};
 
 const BASE_N: usize = 160;
 const BURN: usize = 10;
@@ -216,13 +214,59 @@ fn summary(label: &str) -> SamplingSummary {
 
 /// `[reported, gate]` intervals of every published coordinate, re-summarized from the
 /// retained draws; `n` empty pairs when the execution publishes no credible interval.
-fn pairs(result: &StudyResult, n: usize) -> Vec<IntervalPair> {
-    response_posterior_pairs(result).unwrap_or_else(|| vec![[None, None]; n])
-}
-
 /// Each replicate's truths from its replicate seed, for a functional whose true value
 /// depends on the sample; `None` when every target's own truth is sample-independent.
 type SampleTruths<'a> = Option<&'a (dyn Fn(u64) -> Vec<f64> + Sync)>;
+
+/// Measure one coordinate: `study(replicate seed, structure)` is the replicate's data
+/// under one structure. Each variant is scored independently. With `truths`, each
+/// replicate's truths are `truths(replicate seed)`, computed from the data the same
+/// seed regenerates.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "one coordinate's identity, design and execution settings"
+)]
+fn measure_cell(
+    test: &'static str,
+    dgp: &'static str,
+    seed: u64,
+    variants: &'static [Variant],
+    targets: &[Target],
+    truths: SampleTruths<'_>,
+    query: &ResponseQuery,
+    replicates: u32,
+    study: impl Fn(u64, Structure) -> StudyBuilder + Sync,
+) {
+    let cell =
+        Cell { test, dgp, interval: INTERVAL, estimator: ESTIMATOR, variants: variants.len() };
+    let run = |rep: u64, variant: usize| {
+        let (structure, suite) = variants[variant];
+        let replicate = stream_seed(seed, rep);
+        let study = study(replicate, structure)
+            .query(CausalQuery::Response(query.clone()))
+            .inference(bayes())
+            .refute(suite)
+            .bootstrap_replicates(replicates)
+            .build()
+            .unwrap();
+        let result = study.run(&ExecutionContext::for_tests(replicate)).unwrap();
+        Some((study, result))
+    };
+    measure_published_response(
+        cell,
+        targets,
+        |rep| match truths {
+            Some(truth) => truth(stream_seed(seed, rep)),
+            None => targets.iter().map(|target| target.truth).collect(),
+        },
+        run,
+        &(0..targets.len()).collect::<Vec<_>>(),
+    );
+}
+
+fn pairs(result: &StudyResult, n: usize) -> Vec<IntervalPair> {
+    response_posterior_pairs(result).unwrap_or_else(|| vec![[None, None]; n])
+}
 
 /// Measure one coordinate: `study(replicate seed, structure)` is the replicate's data
 /// under one structure, `variants[0]` the base execution. With `truths`, each
@@ -232,7 +276,7 @@ type SampleTruths<'a> = Option<&'a (dyn Fn(u64) -> Vec<f64> + Sync)>;
     clippy::too_many_arguments,
     reason = "one coordinate's identity, design and execution settings"
 )]
-fn measure_cell(
+fn measure_legacy_envelope_cell(
     test: &'static str,
     dgp: &'static str,
     seed: u64,
@@ -813,14 +857,37 @@ fn surface_cell(
         Class::Cpdag => "surface_series_cpdag",
         Class::Pag => "surface_series_pag",
     };
-    measure_cell(test, dgp, seed, variants, &targets, None, &query, 0, |replicate, structure| {
-        surface_study(class, replicate, structure)
-    });
+    let measure_surface =
+        if matches!(class, Class::Dag) { measure_cell } else { measure_legacy_envelope_cell };
+    measure_surface(
+        test,
+        dgp,
+        seed,
+        variants,
+        &targets,
+        None,
+        &query,
+        0,
+        |replicate, structure| surface_study(class, replicate, structure),
+    );
 }
 
 // ------------------------------------------------------------------------ cells
 
 /// `AverageDerivative` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1097 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_average_derivative_temporal_dag_given() {
@@ -834,6 +901,13 @@ fn bayesian_average_derivative_temporal_dag_given() {
 }
 
 /// `AverageDerivative` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1098 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_dag.bayesian.none.l95.bayesian_average_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_average_derivative_temporal_dag_graph_posterior() {
@@ -847,6 +921,19 @@ fn bayesian_average_derivative_temporal_dag_graph_posterior() {
 }
 
 /// `AverageDerivative` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1099 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_average_derivative_temporal_cpdag_given() {
@@ -860,6 +947,13 @@ fn bayesian_average_derivative_temporal_cpdag_given() {
 }
 
 /// `AverageDerivative` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1100 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_cpdag.bayesian.none.l95.bayesian_average_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_average_derivative_temporal_cpdag_graph_posterior() {
@@ -873,6 +967,19 @@ fn bayesian_average_derivative_temporal_cpdag_graph_posterior() {
 }
 
 /// `AverageDerivative` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1101 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_average_derivative_temporal_pag_given() {
@@ -886,6 +993,13 @@ fn bayesian_average_derivative_temporal_pag_given() {
 }
 
 /// `AverageDerivative` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1102 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_pag.bayesian.none.l95.bayesian_average_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_average_derivative_temporal_pag_graph_posterior() {
@@ -899,6 +1013,19 @@ fn bayesian_average_derivative_temporal_pag_graph_posterior() {
 }
 
 /// `AverageDerivative` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1103 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.bayesian.none.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.bayesian.none.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.bayesian.none.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.bayesian.none.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.bayesian.none.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.average_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.average_derivative.temporal_admg.bayesian.none.l95.bayesian_average_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_average_derivative_temporal_admg_given() {
@@ -911,6 +1038,19 @@ fn bayesian_average_derivative_temporal_admg_given() {
 }
 
 /// `PointDerivative` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1104 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_point_derivative_temporal_dag_given() {
@@ -924,6 +1064,13 @@ fn bayesian_point_derivative_temporal_dag_given() {
 }
 
 /// `PointDerivative` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1105 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_dag.bayesian.none.l95.bayesian_point_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_point_derivative_temporal_dag_graph_posterior() {
@@ -937,6 +1084,19 @@ fn bayesian_point_derivative_temporal_dag_graph_posterior() {
 }
 
 /// `PointDerivative` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1106 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_point_derivative_temporal_cpdag_given() {
@@ -950,6 +1110,13 @@ fn bayesian_point_derivative_temporal_cpdag_given() {
 }
 
 /// `PointDerivative` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1107 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_cpdag.bayesian.none.l95.bayesian_point_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_point_derivative_temporal_cpdag_graph_posterior() {
@@ -963,6 +1130,19 @@ fn bayesian_point_derivative_temporal_cpdag_graph_posterior() {
 }
 
 /// `PointDerivative` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1108 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_point_derivative_temporal_pag_given() {
@@ -976,6 +1156,13 @@ fn bayesian_point_derivative_temporal_pag_given() {
 }
 
 /// `PointDerivative` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1109 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_pag.bayesian.none.l95.bayesian_point_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_point_derivative_temporal_pag_graph_posterior() {
@@ -989,6 +1176,19 @@ fn bayesian_point_derivative_temporal_pag_graph_posterior() {
 }
 
 /// `PointDerivative` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1110 grid"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.bayesian.none.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.bayesian.none.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.bayesian.none.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.bayesian.none.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.bayesian.none.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.point_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:PointDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.point_derivative.temporal_admg.bayesian.none.l95.bayesian_point_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_point_derivative_temporal_admg_given() {
@@ -1001,6 +1201,19 @@ fn bayesian_point_derivative_temporal_admg_given() {
 }
 
 /// `Elasticity` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1111 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_elasticity_temporal_dag_given() {
@@ -1014,6 +1227,13 @@ fn bayesian_elasticity_temporal_dag_given() {
 }
 
 /// `Elasticity` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1112 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_dag.bayesian.none.l95.bayesian_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_elasticity_temporal_dag_graph_posterior() {
@@ -1027,6 +1247,19 @@ fn bayesian_elasticity_temporal_dag_graph_posterior() {
 }
 
 /// `Elasticity` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1113 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_elasticity_temporal_cpdag_given() {
@@ -1040,6 +1273,13 @@ fn bayesian_elasticity_temporal_cpdag_given() {
 }
 
 /// `Elasticity` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1114 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_cpdag.bayesian.none.l95.bayesian_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_elasticity_temporal_cpdag_graph_posterior() {
@@ -1053,6 +1293,19 @@ fn bayesian_elasticity_temporal_cpdag_graph_posterior() {
 }
 
 /// `Elasticity` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1115 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_elasticity_temporal_pag_given() {
@@ -1066,6 +1319,13 @@ fn bayesian_elasticity_temporal_pag_given() {
 }
 
 /// `Elasticity` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1116 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_pag.bayesian.none.l95.bayesian_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_elasticity_temporal_pag_graph_posterior() {
@@ -1079,6 +1339,19 @@ fn bayesian_elasticity_temporal_pag_graph_posterior() {
 }
 
 /// `Elasticity` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1117 grid"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.bayesian.none.l95.bayesian_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.bayesian.none.l95.bayesian_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.bayesian.none.l95.bayesian_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.bayesian.none.l95.bayesian_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.bayesian.none.l95.bayesian_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Elasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.elasticity.temporal_admg.bayesian.none.l95.bayesian_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_elasticity_temporal_admg_given() {
@@ -1091,6 +1364,19 @@ fn bayesian_elasticity_temporal_admg_given() {
 }
 
 /// `SemiElasticity` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1118 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_semi_elasticity_temporal_dag_given() {
@@ -1104,6 +1390,13 @@ fn bayesian_semi_elasticity_temporal_dag_given() {
 }
 
 /// `SemiElasticity` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1119 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_dag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_dag.bayesian.none.l95.bayesian_semi_elasticity_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_semi_elasticity_temporal_dag_graph_posterior() {
@@ -1117,6 +1410,19 @@ fn bayesian_semi_elasticity_temporal_dag_graph_posterior() {
 }
 
 /// `SemiElasticity` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1120 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_semi_elasticity_temporal_cpdag_given() {
@@ -1130,6 +1436,13 @@ fn bayesian_semi_elasticity_temporal_cpdag_given() {
 }
 
 /// `SemiElasticity` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1121 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_cpdag.bayesian.none.l95.bayesian_semi_elasticity_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_semi_elasticity_temporal_cpdag_graph_posterior() {
@@ -1143,6 +1456,19 @@ fn bayesian_semi_elasticity_temporal_cpdag_graph_posterior() {
 }
 
 /// `SemiElasticity` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1122 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_semi_elasticity_temporal_pag_given() {
@@ -1156,6 +1482,13 @@ fn bayesian_semi_elasticity_temporal_pag_given() {
 }
 
 /// `SemiElasticity` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1123 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_pag.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_pag.bayesian.none.l95.bayesian_semi_elasticity_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_semi_elasticity_temporal_pag_graph_posterior() {
@@ -1169,6 +1502,19 @@ fn bayesian_semi_elasticity_temporal_pag_graph_posterior() {
 }
 
 /// `SemiElasticity` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1124 grid"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.bayesian.none.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.bayesian.none.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.bayesian.none.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.bayesian.none.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.bayesian.none.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.semi_elasticity.temporal_admg.bayesian.posterior_quantile.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:SemiElasticity/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.semi_elasticity.temporal_admg.bayesian.none.l95.bayesian_semi_elasticity_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_semi_elasticity_temporal_admg_given() {
@@ -1181,6 +1527,31 @@ fn bayesian_semi_elasticity_temporal_admg_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1125 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_jacobian_temporal_dag_given() {
@@ -1194,6 +1565,19 @@ fn bayesian_response_jacobian_temporal_dag_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1126 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_dag.bayesian.none.l95.bayesian_response_jacobian_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_jacobian_temporal_dag_graph_posterior() {
@@ -1207,6 +1591,31 @@ fn bayesian_response_jacobian_temporal_dag_graph_posterior() {
 }
 
 /// `ResponseJacobian` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1127 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_jacobian_temporal_cpdag_given() {
@@ -1220,6 +1629,19 @@ fn bayesian_response_jacobian_temporal_cpdag_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1128 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_cpdag.bayesian.none.l95.bayesian_response_jacobian_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_jacobian_temporal_cpdag_graph_posterior() {
@@ -1233,6 +1655,31 @@ fn bayesian_response_jacobian_temporal_cpdag_graph_posterior() {
 }
 
 /// `ResponseJacobian` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1129 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_full.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_given.v2_validation_none.v2_structure_accepted.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_jacobian_temporal_pag_given() {
@@ -1246,6 +1693,19 @@ fn bayesian_response_jacobian_temporal_pag_given() {
 }
 
 /// `ResponseJacobian` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1130 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_db"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_pag.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_pag.bayesian.none.l95.bayesian_response_jacobian_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.dy_dx"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_jacobian_temporal_pag_graph_posterior() {
@@ -1259,6 +1719,19 @@ fn bayesian_response_jacobian_temporal_pag_graph_posterior() {
 }
 
 /// `ResponseJacobian` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1131 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.bayesian.none.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.bayesian.none.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.bayesian.none.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.bayesian.none.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.bayesian.none.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_jacobian.temporal_admg.bayesian.posterior_quantile.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ResponseJacobian/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_jacobian.temporal_admg.bayesian.none.l95.bayesian_response_jacobian_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_jacobian_temporal_admg_given() {
@@ -1271,6 +1744,31 @@ fn bayesian_response_jacobian_temporal_admg_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1132 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_given.v2_validation_none.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_directional_derivative_temporal_dag_given() {
@@ -1284,6 +1782,19 @@ fn bayesian_directional_derivative_temporal_dag_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1133 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_dag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalDag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_dag.bayesian.none.l95.bayesian_directional_derivative_temporal_dag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_directional_derivative_temporal_dag_graph_posterior() {
@@ -1297,6 +1808,31 @@ fn bayesian_directional_derivative_temporal_dag_graph_posterior() {
 }
 
 /// `DirectionalDerivative` on a `TemporalCpdag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1134 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_given.v2_validation_none.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_directional_derivative_temporal_cpdag_given() {
@@ -1310,6 +1846,19 @@ fn bayesian_directional_derivative_temporal_cpdag_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalCpdag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1135 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_cpdag.bayesian.none.l95.bayesian_directional_derivative_temporal_cpdag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_directional_derivative_temporal_cpdag_graph_posterior() {
@@ -1323,6 +1872,31 @@ fn bayesian_directional_derivative_temporal_cpdag_graph_posterior() {
 }
 
 /// `DirectionalDerivative` on a `TemporalPag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1136 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_cheap.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_full.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.v2_structure_accepted.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_given.v2_validation_none.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_directional_derivative_temporal_pag_given() {
@@ -1336,6 +1910,19 @@ fn bayesian_directional_derivative_temporal_pag_given() {
 }
 
 /// `DirectionalDerivative` on a `TemporalPag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1137 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.v"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_pag.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_pag.bayesian.none.l95.bayesian_directional_derivative_temporal_pag_graph_posterior.v2_validation_none.v2_structure_graph_posterior.y"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_directional_derivative_temporal_pag_graph_posterior() {
@@ -1349,6 +1936,19 @@ fn bayesian_directional_derivative_temporal_pag_graph_posterior() {
 }
 
 /// `DirectionalDerivative` on a `TemporalAdmg` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1138 grid"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.bayesian.none.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.bayesian.none.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.bayesian.none.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.bayesian.none.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.bayesian.none.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.directional_derivative.temporal_admg.bayesian.posterior_quantile.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/TemporalAdmg/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.directional_derivative.temporal_admg.bayesian.none.l95.bayesian_directional_derivative_temporal_admg_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_directional_derivative_temporal_admg_given() {
@@ -1361,6 +1961,37 @@ fn bayesian_directional_derivative_temporal_admg_given() {
 }
 
 /// `ResponseCurve` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1139 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_full.v2_structure_accepted.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_given.v2_validation_none.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_curve_temporal_dag_given() {
@@ -1374,6 +2005,19 @@ fn bayesian_response_curve_temporal_dag_given() {
 }
 
 /// `ResponseCurve` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1140 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.bayesian_response_curve_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_response_curve_temporal_dag_graph_posterior() {
@@ -1439,6 +2083,17 @@ fn bayesian_response_curve_temporal_pag_graph_posterior() {
 }
 
 /// `InterventionResponse` on a `TemporalDag` (explicit and accepted).
+#[doc = "antecedent-calibration-group 1145 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_given.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_intervention_response_temporal_dag_given() {
@@ -1452,6 +2107,11 @@ fn bayesian_intervention_response_temporal_dag_given() {
 }
 
 /// `InterventionResponse` on a `TemporalDag` (one-atom graph posterior).
+#[doc = "antecedent-calibration-group 1146 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/cheap all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/graph_posterior/Bayesian/full all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.bayesian_intervention_response_temporal_dag_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_intervention_response_temporal_dag_graph_posterior() {

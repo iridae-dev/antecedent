@@ -1220,31 +1220,36 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "ad4a1c7a7577ddc8c862d65e8abbe5440aabeacbc44b77582b3fa57fdf835f27",
+      "sha256": "a3335e302bb7fc2a8e9cae7d8a47037a59ef177c868e92f5aa14b280549b0bf4",
       "labelled_calls": [
         {
-          "line": 323,
+          "line": 381,
+          "call": ".labelled(",
+          "argument": "label.clone()"
+        },
+        {
+          "line": 411,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 318,
+          "line": 376,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         },
         {
-          "line": 343,
+          "line": 401,
           "call": "CoverageTally::for_record(",
-          "argument": "RecordKey { interval: \"none\", ..key }, accuracy.level"
+          "argument": "RecordKey { interval: \"none\", ..key },\n                    accuracy.level,"
         }
       ],
       "review": "Shared sibling driver with no hypothesis of its own: the caller hands it the coordinate (test, DGP, interval, estimator, variant count) and a declared target list (label and closed-form truth) before any replicate runs. It makes one record tally per variant, target and level at the two source-fixed levels (reported 0.95 and gate 0.90), so a test asserts at most variants x targets x 2 cells per grid point, all fixed by the caller's source. A label is the target's declared label. The variants are the caller's fixed validation modes and accepted twin; each sibling runs on the first two replicates, must report the base interval bit for bit, and its record is bound from its own execution (runtime match key and validation mode) and scored on those base intervals. No observed coverage chooses a label, target or variant."
     },
     {
       "path": "crates/antecedent/tests/common/reported.rs",
-      "sha256": "6071d31b018f95b423baf743496eb9134a9f552005890921398d034e99c0ef08",
+      "sha256": "a4d242c370f6a937b6b15c47dc2fa313d1b1a4cfabedefad4815d71dff723007",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared per-test reporting wrapper; one source-fixed test execution context, no empirical hypothesis selection."
@@ -1885,6 +1890,13 @@
       "review": "One test per graph-posterior PAG coordinate scoring the identified set the route publishes, at the coordinate's own source-fixed level (0.95 frequentist, 0.90 Bayesian): one tally per fixed validation variant, named by its variant index, each checked to report the base identified set bit for bit; the coordinate list, truths and variants are source-fixed before any replicate runs, never chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/grid_response_calibration.rs",
+      "sha256": "ac80966ee1ec324dabccfb2afb718923f2028043f12a9050af994dee89e98736",
+      "labelled_calls": [],
+      "constructor_calls": [],
+      "review": "The static response tests fix each graph, inference, validation and scored coordinate in Rust. The driver reads the returned points and 95% interval endpoints for every variant and compares them independently with the closed-form truths."
+    },
+    {
       "path": "crates/antecedent/tests/grid_static_calibration.rs",
       "sha256": "ef09b881f033c6a431f3e285156aa6201698aaa9704e353df1fc8dc43969f66d",
       "labelled_calls": [],
@@ -1897,6 +1909,20 @@
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "One test per supported temporal-effect coordinate through the shared sibling driver: the scored targets (labels and closed-form truths) are a caller-declared list handed to the driver before any replicate runs, at most three per test, at the two source-fixed levels; the sibling variants are the fixed validation modes and the accepted twin of the coordinate, never chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/grid_temporal_response_bayesian_calibration.rs",
+      "sha256": "138787c8e4a4b424d9851bdae4df0b67ac0834146e6f8712322cb6f4b545c34f",
+      "labelled_calls": [],
+      "constructor_calls": [],
+      "review": "The Bayesian temporal response tests fix each graph, validation and scored coordinate in Rust. Point-identified studies compare returned points and published 95% intervals independently with the closed-form truths, conditional on the observed adjusters when applicable. Envelope studies retain the existing coverage checks."
+    },
+    {
+      "path": "crates/antecedent/tests/grid_temporal_response_calibration.rs",
+      "sha256": "6d715f582fbba5ab63d74c218ae929d11601a2375af242df2d53d958f17b43f9",
+      "labelled_calls": [],
+      "constructor_calls": [],
+      "review": "The frequentist temporal response tests fix each graph, validation and scored coordinate in Rust. Point-identified studies compare returned points and published 95% intervals independently with the closed-form truths. Envelope studies retain the existing coverage checks."
     },
     {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
