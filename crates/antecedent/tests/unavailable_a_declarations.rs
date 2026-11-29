@@ -97,6 +97,10 @@ fn published_categorical_contrasts_equal_the_group_mean_algebra() {
     let request = categorical_request(CovarianceKindWire::ModelBased);
     let fit = CategoricalTreatment::evaluate(&request).unwrap().report();
 
+    assert_eq!(fit.calibration, "not_measured");
+    assert_eq!(fit.result.level_order, ["a", "b", "c"]);
+    assert_eq!(fit.result.counts.iter().map(|count| count.rows).collect::<Vec<_>>(), [2, 3, 4]);
+
     // Group means are 2, 5 and 9. The within-group residual sum of squares is
     // 2 + 2 + 8 with six residual degrees of freedom.
     for (coefficient, expected) in fit.result.coefficients.iter().zip([3.0, 7.0]) {
@@ -108,6 +112,10 @@ fn published_categorical_contrasts_equal_the_group_mean_algebra() {
     for (actual, expected) in fit.result.covariance.iter().zip(covariance) {
         assert!((actual - expected).abs() < 1e-12);
     }
+    let omnibus = &fit.result.omnibus;
+    // Inverting the 2-by-2 covariance gives b'V^-1 b = 319/9 for b = (3, 7).
+    assert!((omnibus.statistic - 319.0 / 9.0).abs() < 1e-12);
+    assert_eq!(omnibus.degrees_of_freedom, 2);
 }
 
 #[test]

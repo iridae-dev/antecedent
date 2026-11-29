@@ -369,7 +369,11 @@ fn a_single_retarget_reports_the_cluster_summed_se_with_its_reference() {
     };
     assert!(estimate.se_analytic() > iid, "{} vs {iid}", estimate.se_analytic());
     let published = PublishedScalarUncertainty::select(estimate);
-    close(published.critical_value(estimate), student_t_ppf(0.975, 39.0), "t reference");
+    // Inversion of I_{39/(39+t²)}(39/2, 1/2) = .05 gives this 97.5th percentile.
+    let half_width = 2.022_690_920_036_761 * cov(&sums, &sums).sqrt();
+    let (lower, upper) = published.interval(estimate).unwrap();
+    close(lower, theta - half_width, "lower t endpoint");
+    close(upper, theta + half_width, "upper t endpoint");
 }
 
 /// A batch family over a cluster-DML plan reports the cluster-summed joint covariance

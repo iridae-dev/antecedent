@@ -555,6 +555,74 @@ mod dose_grid_route {
         BayesianPosteriorRow::consume(bytes, PosteriorRowConsumeLimits::default())
     }
 
+    #[derive(serde::Deserialize)]
+    struct ExactConjugateMoments {
+        mean: Vec<f64>,
+        cov: Vec<f64>,
+    }
+
+    #[derive(serde::Deserialize)]
+    struct ConjugateCase {
+        name: String,
+        dose: Vec<f64>,
+        outcome: Vec<f64>,
+        lo: f64,
+        hi: f64,
+        scales: Vec<f64>,
+        functional: String,
+        #[serde(default)]
+        grid: Vec<f64>,
+        from: Option<f64>,
+        to: Option<f64>,
+        known_variance: Option<f64>,
+        expected: ExactConjugateMoments,
+    }
+
+    fn check_exact_conjugate_moments_across_the_reference_cases() {
+        let cases: Vec<ConjugateCase> = serde_json::from_str(include_str!(
+            "../../antecedent-estimate/tests/oracle_data/dose_grid_functional_bayesian_reference.json"
+        ))
+        .unwrap();
+        let ctx = ExecutionContext::for_tests(0xD05E);
+        let mut checked = 0;
+        for case in cases {
+            let Some(variance) = case.known_variance else { continue };
+            let request = PosteriorRowRequestWire::DoseGrid(DoseGridPosteriorWire {
+                design: "randomized_dose".into(),
+                functional: DoseFunctionalWire {
+                    kind: case.functional,
+                    from: case.from,
+                    to: case.to,
+                },
+                grid: case.grid,
+                support: (case.lo, case.hi),
+                coefficient_scales: case.scales,
+                residual: ResidualPriorWire::KnownVariance(variance),
+                draws: 256,
+                seed: 7,
+                dose: case.dose,
+                outcome: case.outcome,
+            });
+            let row = BayesianPosteriorRow::evaluate_with_context(request, &ctx)
+                .unwrap_or_else(|error| panic!("{}: {error}", case.name));
+            let published = row.result();
+            let relative_tolerance = if case.name.starts_with("offset") { 1e-5 } else { 1e-8 };
+            for (actual, expected, minimum_scale) in [
+                (published.exact_mean.as_ref().unwrap(), &case.expected.mean, 1e-12_f64),
+                (published.exact_covariance.as_ref().unwrap(), &case.expected.cov, 1e-300),
+            ] {
+                assert_eq!(actual.len(), expected.len(), "{}", case.name);
+                let scale =
+                    expected.iter().fold(minimum_scale, |scale, value| scale.max(value.abs()));
+                for (&got, &want) in actual.iter().zip(expected) {
+                    close(got, want, relative_tolerance * scale, &case.name);
+                }
+            }
+            checked += 1;
+        }
+        assert_eq!(checked, 11);
+    }
+
     #[test]
     fn the_bayesian_dose_grid_route_replays_to_the_conjugate_reference_through_a_fresh_consumer() {
         assert_eq!(ROUTE, DOSE_GRID_POSTERIOR_ESTIMATOR);
@@ -579,7 +647,18 @@ mod dose_grid_route {
                 "derivative",
                 &["derivative(0.5)", "derivative(2)", "derivative(3.5)"],
                 &[0.827_613_84, 0.100_147_42, -0.627_319_00],
-                &[],
+                // Apply (0, 1/2, t), t = (d - 2)/2, to 0.25 * (X'X + diag(s^-2))^-1.
+                &[
+                    0.083_616_850_3,
+                    0.015_526_759_9,
+                    -0.052_563_330_5,
+                    0.015_526_759_9,
+                    0.015_557_910_1,
+                    0.015_589_060_4,
+                    -0.052_563_330_5,
+                    0.015_589_060_4,
+                    0.083_741_451_3,
+                ],
             ),
             ("contrast", &["contrast(1->3)"], &[0.200_294_84], &[0.062_231_64]),
         ];
@@ -596,35 +675,35 @@ mod dose_grid_route {
             assert_eq!(result.calibration, "not_measured");
             // And both equal the independent closed form.
             let exact = result.exact_mean.as_ref().unwrap();
+            assert_eq!(exact.len(), coordinates.len(), "{kind}: exact mean length");
+            assert_eq!(result.mean.len(), coordinates.len(), "{kind}: sampled mean length");
             for (got, want) in exact.iter().zip(mean) {
                 close(*got, *want, 1e-7, kind);
             }
             for (got, want) in result.mean.iter().zip(mean) {
                 close(*got, *want, 0.01, kind);
             }
-            if !covariance.is_empty() {
-                let exact_covariance = result.exact_covariance.as_ref().unwrap();
-                for (got, want) in exact_covariance.iter().zip(covariance) {
-                    close(*got, *want, 1e-7, kind);
-                }
-                let width = coordinates.len();
-                let joint = result.covariance.as_ref().unwrap();
-                for g in 0..width {
-                    for h in 0..width {
-                        let scale = (covariance[g * width + g] * covariance[h * width + h]).sqrt();
-                        close(
-                            joint[g * width + h],
-                            covariance[g * width + h],
-                            0.05 * scale,
-                            "joint covariance",
-                        );
-                    }
-                }
+            let width = coordinates.len();
+            let exact_covariance = result.exact_covariance.as_ref().unwrap();
+            let joint = result.covariance.as_ref().unwrap();
+            assert_eq!(exact_covariance.len(), width * width, "{kind}: exact covariance size");
+            assert_eq!(joint.len(), width * width, "{kind}: sampled covariance size");
+            for (got, want) in exact_covariance.iter().zip(covariance) {
+                close(*got, *want, 1e-7, kind);
             }
-            for g in 0..coordinates.len() {
-                assert!(result.lower[g] < result.mean[g] && result.mean[g] < result.upper[g]);
+            for g in 0..width {
+                let sd = covariance[g * width + g].sqrt();
+                for h in 0..width {
+                    let scale = sd * covariance[h * width + h].sqrt();
+                    close(joint[g * width + h], covariance[g * width + h], 0.05 * scale, kind);
+                }
+                // The empirical 2.5% and 97.5% quantiles each have asymptotic Monte Carlo
+                // standard error about 0.0134 * sd at 40,000 draws.
+                close(result.lower[g], mean[g] - 1.959_963_984_54 * sd, 0.07 * sd, kind);
+                close(result.upper[g], mean[g] + 1.959_963_984_54 * sd, 0.07 * sd, kind);
             }
         }
+        check_exact_conjugate_moments_across_the_reference_cases();
     }
 
     #[test]

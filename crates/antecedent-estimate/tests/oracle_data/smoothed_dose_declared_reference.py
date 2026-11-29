@@ -219,6 +219,9 @@ def main():
     w = weights_for(90)
     cases.append(run("clusters_weighted", data, w, FOLDS.get("clusters_weighted", [g % 3 for g in groups]), 3,
                      [1.0, 2.0, 3.0], 0.5, 2, [], True, {"kind": "cluster", "groups": groups}))
+    cases.append(run("clusters_unweighted", data, [1.0] * 90,
+                     FOLDS.get("clusters_weighted", [g % 3 for g in groups]), 3,
+                     [1.0, 2.0, 3.0], 0.5, 2, [], True, {"kind": "cluster", "groups": groups}))
     # Serial dependence: contiguous-block folds and the Newey-West diagnostic, two lags.
     data = dataset(50, 40, 0.3, interleave=True)
     w = weights_for(90)

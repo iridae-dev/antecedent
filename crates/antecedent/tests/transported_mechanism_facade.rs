@@ -349,8 +349,11 @@ fn the_sealed_artifact_is_the_existing_one_and_replays_to_the_same_bits() {
     else {
         panic!("a Gaussian law was asked for");
     };
-    near(f64::from_bits(*mean_bits), 7.5);
-    near(f64::from_bits(*variance_bits), 36.25);
+    // Under do(X=2), the target M has mean 1.5 + 0.5*2 and variance 2^2.
+    // The carried Y uses intercept -1, X coefficient 0.5, M coefficient 3
+    // and independent innovation variance 0.5^2.
+    near(f64::from_bits(*mean_bits), -1.0 + 0.5 * 2.0 + 3.0 * (1.5 + 0.5 * 2.0));
+    near(f64::from_bits(*variance_bits), 9.0 * 4.0 + 0.25);
 
     let consumed = consume_mechanism_composition_artifact(
         &exported.bytes,

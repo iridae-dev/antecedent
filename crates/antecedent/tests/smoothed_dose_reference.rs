@@ -15,7 +15,7 @@
 
 use std::sync::Arc;
 
-use antecedent::StudyBuilder;
+use antecedent::{PreparedSmoothedDose, StudyBuilder};
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery, SmoothingKernel, VariableId};
 use antecedent_estimate::{DoseBasis, SmoothedDoseInput, SmoothedDoseOptions, TrialSampling};
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
@@ -151,4 +151,167 @@ fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
             &format!("{name} membership minimum"),
         );
     }
+}
+
+fn declared_rows(case: &Value, weighted: bool) -> SmoothedDoseInput {
+    let mut rows = input(case);
+    rows.sampling_weights = weighted.then(|| floats(&case["weights"]));
+    rows.cluster = case["groups"].as_array().map(|groups| {
+        groups.iter().map(|value| u32::try_from(value.as_u64().unwrap()).unwrap()).collect()
+    });
+    rows.serial_lag = case["lag"].as_u64().map(|lag| u32::try_from(lag).unwrap());
+    rows
+}
+
+fn prepare_reference(
+    case: &Value,
+    rows: SmoothedDoseInput,
+    bootstrap: u32,
+    ctx: &ExecutionContext,
+) -> PreparedSmoothedDose {
+    let mut graph = Admg::with_variables(3);
+    for (from, to) in [(0, 2), (1, 2)] {
+        graph.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+    }
+    let diagram = SelectionDiagram::try_new(graph, vec![VariableId::from_raw(0)]).unwrap();
+    let (grid, bandwidth) = if bootstrap == 0 {
+        (floats(&case["grid"]), case["h"].as_f64().unwrap())
+    } else {
+        // The wider window gives every resample substantial dose support.
+        (vec![1.5, 2.5], 0.9)
+    };
+    let query = SmoothedDoseTransportQuery {
+        outcome: VariableId::from_raw(2),
+        dose: VariableId::from_raw(1),
+        source_population: Arc::from("trial"),
+        target_population: Arc::from("target"),
+        grid: grid.into(),
+        bandwidth,
+        kernel: SmoothingKernel::Epanechnikov,
+        dose_support: (0.0, 4.0),
+        density_provenance: Arc::from("known"),
+    };
+    let options = SmoothedDoseOptions {
+        folds: 3,
+        basis: DoseBasis {
+            degree: u8::try_from(case["degree"].as_u64().unwrap()).unwrap(),
+            knots: floats(&case["knots"]),
+            interactions: case["interactions"].as_bool().unwrap(),
+        },
+        min_membership_probability: case["min_membership"].as_f64().unwrap_or(0.02),
+        min_local_ess: 2.0,
+        min_distinct_doses: 2,
+        bootstrap,
+        coverage_level: 0.95,
+        ..SmoothedDoseOptions::default()
+    };
+    StudyBuilder::smoothed_dose_transport(diagram, query, rows, options, Vec::new(), ctx).unwrap()
+}
+
+fn assert_declared_dose(case_name: &str, unit: &str, weighted: bool) {
+    let reference: Value = serde_json::from_str(include_str!(
+        "../../antecedent-estimate/tests/oracle_data/smoothed_dose_declared_reference.json"
+    ))
+    .unwrap();
+    let case = reference["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|case| case["name"] == case_name)
+        .unwrap();
+    let rows = declared_rows(case, weighted);
+    let ctx = ExecutionContext::for_tests(7);
+    let point = prepare_reference(case, rows.clone(), 0, &ctx).estimate(&ctx).unwrap();
+    assert_eq!(point.unit().unwrap().as_str(), unit);
+    let estimate = point.estimate();
+    let folds: Vec<u64> = estimate.folds.assignment.iter().map(|&fold| u64::from(fold)).collect();
+    let expected_folds: Vec<u64> =
+        case["folds"].as_array().unwrap().iter().map(|fold| fold.as_u64().unwrap()).collect();
+    assert_eq!(folds, expected_folds);
+    let expected = case["points"].as_array().unwrap();
+    assert_eq!(estimate.grid.len(), expected.len());
+    for (point, expected) in estimate.grid.iter().zip(expected) {
+        for (actual, field, tolerance) in [
+            (point.dose, "dose", 1e-12),
+            (point.plug_in, "plug_in", 1e-8),
+            (point.augmentation, "augmentation", 1e-7),
+            (point.estimate, "estimate", 1e-8),
+            (point.influence_se_diagnostic, "se", 1e-7),
+            (point.support.effective_sample_size, "kernel_ess", 1e-9),
+        ] {
+            close(actual, expected[field].as_f64().unwrap(), tolerance, field);
+        }
+    }
+
+    // Replicate the fixture with distinct cluster labels so the grouped and serial
+    // bootstrap retain ample units even when some are absent from a draw.
+    let repeat = |values: &[f64]| values.repeat(6);
+    let interval_rows = SmoothedDoseInput {
+        source: rows.source.repeat(6),
+        covariates: rows.covariates.iter().map(|values| repeat(values)).collect(),
+        outcome: repeat(&rows.outcome),
+        dose: repeat(&rows.dose),
+        dose_density: repeat(&rows.dose_density),
+        sampling_weights: rows.sampling_weights.as_deref().map(repeat),
+        cluster: rows.cluster.as_ref().map(|groups| {
+            let stride = groups.iter().max().unwrap() + 1;
+            (0..6).flat_map(|copy| groups.iter().map(move |id| id + copy * stride)).collect()
+        }),
+        ..rows
+    };
+    let result = prepare_reference(case, interval_rows, 199, &ctx).interval(&ctx).unwrap();
+    assert_eq!(result.unit().as_str(), unit);
+    assert_eq!(result.replicates().len(), 199, "{:?}", result.uncertainty_reason());
+    assert_eq!(result.intervals().len(), 2);
+    for (grid, interval) in result.intervals().iter().enumerate() {
+        let mut draws: Vec<f64> =
+            result.replicates().iter().map(|(_, values)| values[grid]).collect();
+        draws.sort_by(f64::total_cmp);
+        let (lower, upper) = interval.expect("the declared bootstrap should produce an interval");
+        // For 199 values, the type-7 quantile indices are 198*.025 = 4.95
+        // and 198*.975 = 193.05, in zero-based order.
+        close(lower, 0.05 * draws[4] + 0.95 * draws[5], 1e-12, "lower percentile");
+        close(upper, 0.95 * draws[193] + 0.05 * draws[194], 1e-12, "upper percentile");
+    }
+}
+
+#[test]
+fn weighted_dose_publication_matches_the_independent_reference() {
+    assert_declared_dose(
+        "weights_only_extreme_weight",
+        "transport.smoothed_dose_response.weighted",
+        true,
+    );
+}
+
+#[test]
+fn clustered_dose_publication_matches_the_independent_reference() {
+    assert_declared_dose(
+        "clusters_unweighted",
+        "transport.smoothed_dose_response.clustered",
+        false,
+    );
+}
+
+#[test]
+fn clustered_weighted_dose_publication_matches_the_independent_reference() {
+    assert_declared_dose(
+        "clusters_weighted",
+        "transport.smoothed_dose_response.clustered_weighted",
+        true,
+    );
+}
+
+#[test]
+fn serial_dose_publication_matches_the_independent_reference() {
+    assert_declared_dose("serial_lag_5_blocks", "transport.smoothed_dose_response.serial", false);
+}
+
+#[test]
+fn serial_weighted_dose_publication_matches_the_independent_reference() {
+    assert_declared_dose(
+        "serial_lag_2_blocks",
+        "transport.smoothed_dose_response.serial_weighted",
+        true,
+    );
 }

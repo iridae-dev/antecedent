@@ -1693,9 +1693,9 @@ mod gaussian_restriction {
     }
 }
 
-#[test]
-fn compiled_excursion_bridge_preserves_source_and_current_authority() {
-    let ctx = cached_context(20_261_029);
+fn panel_for_excursion_bridge(
+    ctx: &ExecutionContext,
+) -> antecedent::PreparedStudy<antecedent::analysis::joint_panel::JointPanelState> {
     let data = fixture::source_lag_zero();
     let sampler = antecedent_estimate::joint_panel::PanelSamplingOptions {
         chains: 2,
@@ -1709,10 +1709,22 @@ fn compiled_excursion_bridge_preserves_source_and_current_authority() {
         &data,
         PanelInference::Bayesian { prior: PanelPrior::default(), sampler },
     );
-    let prepared = Study::prepare_joint_panel(data, request, &ctx).unwrap();
+    Study::prepare_joint_panel(data, request, ctx).unwrap()
+}
+
+#[test]
+fn compiled_excursion_bridge_preserves_source_and_current_authority() {
+    let ctx = cached_context(20_261_029);
+    let prepared = panel_for_excursion_bridge(&ctx);
     let result = prepared.estimate(&ctx).unwrap();
     experiment_chain::verify_compiled_excursion_update(&result, &ctx);
-    experiment_chain::verify_joint_excursion_update(&result, &ctx);
     experiment_chain::verify_joint_pairs_update(&result, &ctx);
     experiment_chain::verify_joint_conditioning(&prepared, &result, &ctx);
+}
+
+#[test]
+fn retained_excursion_bridge_matches_the_independent_bivariate_likelihood() {
+    let ctx = cached_context(20_261_029);
+    let result = panel_for_excursion_bridge(&ctx).estimate(&ctx).unwrap();
+    experiment_chain::verify_joint_excursion_update(&result, &ctx);
 }

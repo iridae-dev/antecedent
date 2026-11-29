@@ -39,6 +39,27 @@ fn covariance(sd: [f64; 2], rho: f64) -> Vec<f64> {
     vec![sd[0] * sd[0], rho * sd[0] * sd[1], rho * sd[0] * sd[1], sd[1] * sd[1]]
 }
 
+fn bivariate_update_reference(
+    predictions: &[Vec<f64>],
+    observed: &[f64],
+    prior_weights: &[f64],
+    covariance: &[f64],
+) -> Vec<f64> {
+    let (v1, c, v2) = (covariance[0], covariance[1], covariance[3]);
+    let determinant = v1 * v2 - c * c;
+    let log_weights: Vec<_> = prior_weights
+        .iter()
+        .enumerate()
+        .map(|(slot, mass)| {
+            let (r1, r2) = (observed[0] - predictions[0][slot], observed[1] - predictions[1][slot]);
+            mass.ln() - 0.5 * (v2 * r1 * r1 - 2.0 * c * r1 * r2 + v1 * r2 * r2) / determinant
+        })
+        .collect();
+    let maximum = log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+    let mass = log_weights.iter().map(|w| (w - maximum).exp()).sum::<f64>();
+    log_weights.iter().map(|w| (w - maximum).exp() / mass).collect()
+}
+
 fn total_variation(a: &[f64], b: &[f64]) -> f64 {
     0.5 * a.iter().zip(b).map(|(x, y)| (x - y).abs()).sum::<f64>()
 }
@@ -111,19 +132,8 @@ pub fn verify_joint_conditioning(
     let count = prior.n_draws();
     let prior_weights =
         prior.metadata().weights.clone().unwrap_or_else(|| vec![1.0 / count as f64; count]);
-    let cov = covariance(sd, 0.8);
-    let (v1, c, v2) = (cov[0], cov[1], cov[3]);
-    let determinant = v1 * v2 - c * c;
-    let log_weights = (0..count)
-        .map(|slot| {
-            let (r1, r2) = (observed[0] - predictions[0][slot], observed[1] - predictions[1][slot]);
-            prior_weights[slot].ln()
-                - 0.5 * (v2 * r1 * r1 - 2.0 * c * r1 * r2 + v1 * r2 * r2) / determinant
-        })
-        .collect::<Vec<_>>();
-    let maximum = log_weights.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-    let mass = log_weights.iter().map(|w| (w - maximum).exp()).sum::<f64>();
-    let reference = log_weights.iter().map(|w| (w - maximum).exp() / mass).collect::<Vec<_>>();
+    let reference =
+        bivariate_update_reference(&predictions, &observed, &prior_weights, &covariance(sd, 0.8));
     let actual = joint.posterior_weights(&ledger).unwrap();
     assert!(
         reference.iter().zip(actual).all(|(a, b)| (a - b).abs() < 1e-9),
@@ -420,6 +430,58 @@ fn pairs_source(
     .into()
 }
 
+fn verify_retained_bivariate_likelihood(
+    original: &JointPanelResult,
+    retained: &RetainedExperiment,
+    fixtures: &[ExperimentFixture],
+    updated: &PanelJointExperimentResult,
+    ledger: &EvidenceLedger,
+) {
+    use antecedent_design::decision_evidence::Dependence;
+
+    let experiment = retained.evidence();
+    let treated = &experiment.treated_means;
+    let control = &experiment.control_means;
+    assert_eq!(experiment.components[0].name, "first");
+    assert_eq!(experiment.components[1].name, "second");
+    let observed = [treated[0] - control[0], treated[1] - control[1]];
+    let Dependence::JointArms { covariance } = &experiment.dependence else {
+        panic!("the excursion supplies a joint covariance of its retained arms");
+    };
+    // Apply the two contrast rows on either side of the retained 4-by-4 arm covariance.
+    let design = [[1.0, 0.0, -1.0, 0.0], [0.0, 1.0, 0.0, -1.0]];
+    let contrast_covariance: Vec<_> = (0..2)
+        .flat_map(|i| {
+            (0..2).map(move |j| {
+                covariance
+                    .iter()
+                    .enumerate()
+                    .map(|(k, cov)| design[i][k / 4] * cov * design[j][k % 4])
+                    .sum::<f64>()
+            })
+        })
+        .collect();
+    assert!(contrast_covariance[1].abs() > 1e-8);
+    let prior = original.numerical_project_law_source(&fixtures[0].update.functional).unwrap();
+    let count = prior.n_draws();
+    let prior_weights =
+        prior.metadata().weights.clone().unwrap_or_else(|| vec![1.0 / count as f64; count]);
+    let predictions: Vec<_> = fixtures.iter().map(|fixture| predicted(original, fixture)).collect();
+    let reference =
+        bivariate_update_reference(&predictions, &observed, &prior_weights, &contrast_covariance);
+    let actual = updated.posterior_weights(ledger).unwrap();
+    assert_eq!(actual.len(), reference.len());
+    assert!(reference.iter().zip(actual).all(|(a, b)| (a - b).abs() < 1e-9));
+    let independent_covariance = [contrast_covariance[0], 0.0, 0.0, contrast_covariance[3]];
+    let independent = bivariate_update_reference(
+        &predictions,
+        &observed,
+        &prior_weights,
+        &independent_covariance,
+    );
+    assert!(total_variation(actual, &independent) > 1e-6);
+}
+
 /// One retained experiment of two outcomes updates a panel together, with the evidence's own
 /// covariance, through the same exact source/target/likelihood checks as a single component.
 #[allow(
@@ -532,6 +594,18 @@ fn verify_retained_update(
         assert!(
             conditional.authorize(ScientificConsumptionScope::IdentifiedCausal, &ledger).is_err()
         );
+        if matches!(retained, RetainedExperiment::Excursion(_)) {
+            verify_retained_bivariate_likelihood(
+                original,
+                retained,
+                &fixtures,
+                updated.result(),
+                &ledger,
+            );
+            let artifact = updated.result().export(&ledger, ctx).unwrap();
+            let replay = PanelJointExperimentResult::replay(&artifact, ctx).unwrap();
+            assert_eq!(replay.weights(), updated.result().posterior_weights(&ledger).unwrap());
+        }
     }
     ledger.withdraw_source(experiment, "withdrawn").unwrap();
     assert!(updated.law_source(0, &ledger).is_err());

@@ -430,6 +430,51 @@ fn root_cause_rank_equals_the_compiled_root_causes_route() {
 }
 
 #[test]
+fn standalone_root_cause_ranking_matches_absolute_scores_and_stable_ties() {
+    use antecedent_attribution::{
+        CacheStats, ChangeAttributionResult, ComponentContribution, ComputeBudget,
+    };
+    use antecedent_core::ComponentId;
+
+    let contributions = [(3, -4.0), (1, 1.0), (2, 4.0), (0, -0.0)];
+    let attribution = ChangeAttributionResult {
+        outcome: v(0),
+        total_change: 1.0,
+        observed_change: None,
+        contributions: contributions
+            .map(|(component, contribution)| ComponentContribution {
+                component: ComponentId::from_raw(component),
+                contribution,
+                stderr: None,
+                ci_low: None,
+                ci_high: None,
+            })
+            .into(),
+        interactions: Arc::from([]),
+        path_breakdown: Arc::from([]),
+        unidentified: Arc::from([]),
+        graph_sensitivity: None,
+        budget: ComputeBudget::default(),
+        monte_carlo_stderr: None,
+        component_mc_stderr: None,
+        cache_stats: CacheStats::default(),
+        fit_uncertainty: None,
+    };
+    let ranks = antecedent::gcm::rank_root_causes(&attribution, &ctx()).unwrap();
+    assert_eq!(ranks.len(), 4);
+    for (rank, (component, score)) in ranks.iter().zip([(3, 4.0_f64), (2, 4.0), (1, 1.0), (0, 0.0)])
+    {
+        assert_eq!(rank.component, ComponentId::from_raw(component));
+        assert_eq!(rank.score.to_bits(), score.to_bits());
+        assert!(rank.graph_std.is_none());
+    }
+
+    let mut invalid = attribution;
+    Arc::make_mut(&mut invalid.contributions)[2].contribution = f64::NAN;
+    assert!(antecedent::gcm::rank_root_causes(&invalid, &ctx()).is_err());
+}
+
+#[test]
 fn path_decompose_equals_the_compiled_paths_route() {
     on_large_stack(|| {
         let (data, graph) = chain();

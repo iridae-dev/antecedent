@@ -140,6 +140,7 @@ fn fixture_worlds_match_off_grid_path_oracle_and_hawkes_composes() {
     // coarse states are 0, 0 and exp(-0.75). The held world is 0, .25, .25.
     let peak = (-0.75_f64).exp();
     let expected = [peak, peak / 2.0, 1.0, 0.25, 0.0, 0.0, 0.0, 0.25];
+    assert_eq!(result.distribution.draws().len(), expected.len());
     for (&value, truth) in result.distribution.draws().iter().zip(expected) {
         assert!((value - truth).abs() < 1e-13);
     }

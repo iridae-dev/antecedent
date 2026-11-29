@@ -7,4 +7,4 @@ copied_tests = false
 papers = []
 implementation_deviations = ["Set of unit-level contrasts over two intervention worlds from one fitted model and shared abduction. Live publication is admitted for the exact Rust result.", "crates/antecedent/src/gcm/counterfactual_engine.rs"]
 upstream_implementations_observed = []
-test_sources = []
+test_sources = ["crates/antecedent/tests/compiled_twins_gcm.rs"]

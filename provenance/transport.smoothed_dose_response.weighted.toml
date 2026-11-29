@@ -7,4 +7,4 @@ copied_tests = false
 papers = []
 implementation_deviations = ["The exact declared sampling design uses a dedicated Rust publisher.", "crates/antecedent/src/analysis/smoothed_dose.rs"]
 upstream_implementations_observed = []
-test_sources = []
+test_sources = ["crates/antecedent/tests/smoothed_dose_reference.rs"]

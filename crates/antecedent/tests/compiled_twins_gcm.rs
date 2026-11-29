@@ -109,6 +109,65 @@ fn counterfactual_contrasts_equal_the_compiled_counterfactual_route() {
 }
 
 #[test]
+fn standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds() {
+    use antecedent_model::{CompiledCausalModel, CompiledMechanismStore, MechanismSlot};
+
+    let (_, graph) = scm();
+    let linear = |intercept, coeffs: &[f64]| MechanismSlot::LinearGaussian {
+        intercept,
+        coeffs: Arc::from(coeffs),
+        sigma: 1.0,
+    };
+    let model =
+        CompiledCausalModel::compile(graph).unwrap().with_mechanisms(CompiledMechanismStore {
+            slots: Arc::from([
+                linear(0.0, &[]),
+                linear(0.0, &[]),
+                linear(1.0, &[2.0, 3.0]),
+                linear(-2.0, &[-1.0, 4.0]),
+            ]),
+        });
+    let x1 = [1.0, -2.0, 3.0];
+    let x2 = [0.0, 1.0, -1.0];
+    let u1 = [0.25, -1.0, 2.0];
+    let u2 = [-0.5, 3.0, 1.0];
+    let y1 = std::array::from_fn::<_, 3, _>(|i| 1.0 + 2.0 * x1[i] + 3.0 * x2[i] + u1[i]);
+    let y2 = std::array::from_fn::<_, 3, _>(|i| -2.0 - x1[i] + 4.0 * x2[i] + u2[i]);
+    let factual = TabularData::from_f64_columns([
+        ("x1", x1.as_slice()),
+        ("x2", x2.as_slice()),
+        ("y1", y1.as_slice()),
+        ("y2", y2.as_slice()),
+    ])
+    .unwrap();
+    let active = [hard(0, 2.0), hard(1, 2.0)];
+    let control = [hard(0, -1.0), hard(1, 1.0)];
+    let result = counterfactual_contrasts(
+        model,
+        &factual,
+        &[v(3), v(2)],
+        (&active, &control),
+        &ExecutionContext::for_tests(31),
+    )
+    .unwrap();
+    assert_eq!(result.exogenous.n_units, 3);
+    assert_eq!(result.exogenous.n_nodes, 4);
+    assert_eq!(result.exogenous.noise.as_ref(), [x1, x2, u1, u2].concat());
+    assert_eq!(result.exogenous.assumed_columns.as_ref(), [false; 4]);
+    assert_eq!(result.contrasts.len(), 2);
+    // Substituting both intervention worlds into the independent structural assignments gives
+    // y2 = (4+u2, 3+u2) and y1 = (11+u1, 2+u1), in active-control order.
+    for (contrast, (outcome, active, control, noise)) in
+        result.contrasts.iter().zip([(v(3), 4.0, 3.0, u2), (v(2), 11.0, 2.0, u1)])
+    {
+        let want = noise.map(|u| (active + u) - (control + u));
+        assert_eq!(contrast.outcome, outcome);
+        assert_eq!(contrast.unit_effects.as_ref(), want);
+        assert_eq!(contrast.mean_ite, want.iter().sum::<f64>() / 3.0);
+    }
+}
+
+#[test]
 fn interventional_mean_equals_the_mean_of_the_compiled_interventional_sample() {
     let (data, graph) = scm();
     let ctx = ExecutionContext::for_tests(0x5EED_0017);

@@ -57,9 +57,11 @@ mod vector {
         let report = VectorTreatment::evaluate_with(&request(), &ExecutionContext::for_tests(0))
             .unwrap()
             .report();
+        assert_eq!(report.calibration, "not_measured");
         let result = report.result;
         close(result.coefficients[0].estimate, 2.75, 1e-9);
         close(result.coefficients[1].estimate, 0.75, 1e-9);
+        assert_eq!(result.covariance.len(), 4);
         for (got, want) in result.covariance.iter().zip([9.0 * S, -3.0 * S, -3.0 * S, 9.0 * S]) {
             close(*got, want, 1e-9);
         }
@@ -137,13 +139,25 @@ mod latent {
         let fit =
             LatentClassEffects::fit_with(&request(11, 0), &ExecutionContext::for_tests(0)).unwrap();
         let report = fit.report().meta;
+        assert_eq!(report.classes.len(), 2);
         let q = &report.classes[0];
         let p = &report.classes[1];
         close(q.effect, -2.0, 1e-8);
         close(q.weight, 0.4, 1e-12);
+        close(q.intercept, 20.0, 1e-8);
+        close(q.covariate_coefficients[0], -0.5, 1e-8);
+        close(q.residual_variance, 0.15625, 1e-8);
+        close(q.effective_n, 16.0, 1e-8);
         close(p.effect, 1.0, 1e-8);
         close(p.weight, 0.6, 1e-12);
+        close(p.intercept, 0.0, 1e-8);
+        close(p.covariate_coefficients[0], 0.5, 1e-8);
+        close(p.residual_variance, 0.15625, 1e-8);
+        close(p.effective_n, 24.0, 1e-8);
         close(report.mixture_average_effect, -0.2, 1e-8);
+        close(report.min_effect_gap, 3.0, 1e-8);
+        close(report.responsibilities.separation, 1.0, 1e-12);
+        assert!(q.effect_se.is_none() && report.mixture_average_se.is_none());
     }
 }
 
@@ -241,6 +255,9 @@ mod mediation {
         close(output.result().natural_direct, direct, 1e-8);
         close(output.result().natural_indirect, indirect, 1e-8);
         close(output.result().total, total, 1e-8);
+        close(output.result().mediator.residual_variance, SIGMA2, 1e-9);
+        close(output.result().mediator.coefficients[1], ALPHA, 1e-9);
+        assert!(output.result().integration_error < 1e-10);
         assert!(output.result().total_interval.is_none());
     }
 }
@@ -359,10 +376,17 @@ mod temporal {
             TemporalCounterfactual::evaluate(&request(), &ExecutionContext::for_tests(7)).unwrap();
         let report = output.report();
         assert_eq!(report.units.len(), NOISE.len());
-        for (row, noise) in report.units.iter().zip(NOISE) {
+        let (mut plus_sum, mut minus_sum) = (0.0, 0.0);
+        for ((row, noise), factual) in report.units.iter().zip(NOISE).zip(FACTUAL_ACTIONS) {
+            close(row.factual_outcome, simulate(noise, factual)[4], 1e-9);
             close(row.plus_outcome, simulate(noise, PLUS)[4], 1e-9);
             close(row.minus_outcome, simulate(noise, MINUS)[4], 1e-9);
+            close(row.plus_outcome - row.minus_outcome, 4.9, 1e-9);
+            plus_sum += simulate(noise, PLUS)[4];
+            minus_sum += simulate(noise, MINUS)[4];
         }
+        close(report.mean_plus, plus_sum / 4.0, 1e-9);
+        close(report.mean_minus, minus_sum / 4.0, 1e-9);
         close(report.mean_contrast, 4.9, 1e-9);
         assert!(report.receipt.shared_by_both_worlds);
     }
@@ -406,8 +430,12 @@ mod dose {
         let result = output.result();
         assert!(result.bias_aware.is_none());
         assert_eq!(result.levels.len(), 4);
-        for (point, expected) in result.levels.iter().zip([1.3125, 1.75, 3.0, 5.8125]) {
+        for (point, (dose, expected)) in
+            result.levels.iter().zip([(0.5, 1.3125), (1.0, 1.75), (2.0, 3.0), (3.5, 5.8125)])
+        {
+            close(point.dose, dose, 1e-12);
             close(point.value, expected, 1e-7);
+            assert_eq!(point.support, "supported");
         }
     }
 }

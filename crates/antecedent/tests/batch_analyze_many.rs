@@ -472,6 +472,72 @@ fn completed_batch_shares_actual_fits_and_retains_final_family_evidence() {
 }
 
 #[test]
+fn batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_references() {
+    use antecedent_kernels::{norm_cdf, norm_pdf, norm_sf};
+
+    let n = 160;
+    let (data, graph) = two_by_two(n, 73);
+    let ctx = ExecutionContext::for_tests(73);
+    let queries = [ate(T1, Y1), ate(T1, Y2)];
+    let completed = deferred_batch(&data, &graph, &queries, &ctx).execute_retained(&ctx).unwrap();
+    let effect = |i: usize| completed.results()[i].estimate().as_effect().unwrap();
+    let influences =
+        [effect(0), effect(1)].map(|effect| effect.scores.influence.as_deref().unwrap());
+    assert!(influences.iter().all(|values| values.len() == n));
+    let n = f64::from(u32::try_from(n).unwrap());
+    let means = influences.map(|column| column.iter().sum::<f64>() / n);
+    let covariance = |i: usize, j: usize| {
+        influences[i]
+            .iter()
+            .zip(influences[j])
+            .map(|(x, y)| (x - means[i]) * (y - means[j]))
+            .sum::<f64>()
+            / (n * (n - 1.0))
+    };
+    let standard_errors = [covariance(0, 0).sqrt(), covariance(1, 1).sqrt()];
+    let rho = covariance(0, 1) / (standard_errors[0] * standard_errors[1]);
+    assert!(rho.abs() > 0.01 && rho.abs() < 0.99, "fixture has a nondegenerate correlation");
+    let residual_sd = (1.0 - rho * rho).sqrt();
+    let raw_pvalues = [0, 1].map(|i| 2.0 * norm_sf(effect(i).ate.abs() / standard_errors[i]));
+    let low_p = usize::from(raw_pvalues[1] < raw_pvalues[0]);
+    let high_p = 1 - low_p;
+    let low_bh = (2.0 * raw_pvalues[low_p]).min(raw_pvalues[high_p]);
+
+    for i in 0..2 {
+        let effect = effect(i);
+        assert_eq!(effect.family.publication.unwrap().0, "estimate.batch_joint_family");
+        let reported = effect.joint.covariance.as_ref().unwrap();
+        assert_eq!(reported.dim, 2);
+        for j in 0..2 {
+            assert!((reported.get(i, j) - covariance(i, j)).abs() < 1e-12);
+        }
+        let (lower, upper, level) = effect.family.simultaneous_interval.unwrap();
+        assert_eq!(level, 0.95);
+        assert!((effect.ate - lower - (upper - effect.ate)).abs() < 1e-12);
+        let critical = (upper - lower) / (2.0 * standard_errors[i]);
+        // Integrate P(-c < Y < c | X=x) over -c < X < c. The product uses a
+        // finite seeded simulation, so compare its cutoff by probability mass.
+        let step = 2.0 * critical / 4096.0;
+        let probability = (0..4096)
+            .map(|k| {
+                let x = -critical + (f64::from(k) + 0.5) * step;
+                let conditional = norm_cdf((critical - rho * x) / residual_sd)
+                    - norm_cdf((-critical - rho * x) / residual_sd);
+                norm_pdf(x) * conditional
+            })
+            .sum::<f64>()
+            * step;
+        assert!((probability - 0.95).abs() < 0.015, "{probability}");
+        let (bh, by) = effect.family.adjusted_p_values.unwrap();
+        let expected_bh = if i == low_p { low_bh } else { raw_pvalues[high_p] };
+        let expected_by = (1.5 * expected_bh).min(1.0);
+        assert!(expected_bh > 0.0);
+        assert!((bh / expected_bh - 1.0).abs() < 1e-10, "{bh} vs {expected_bh}");
+        assert!((by / expected_by - 1.0).abs() < 1e-10, "{by} vs {expected_by}");
+    }
+}
+
+#[test]
 fn completed_batch_data_branches_preserve_earlier_results_scores_and_contracts() {
     use antecedent_core::execution_attempt::observe_with_context;
     let (data, graph) = two_by_two(500, 79);

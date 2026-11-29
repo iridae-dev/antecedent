@@ -7,4 +7,4 @@ copied_tests = false
 papers = []
 implementation_deviations = ["Sealed computation on a fitted and cross-population-bound mechanism model. Live publication is admitted for the exact Rust result.", "crates/antecedent/src/analysis/transported_mechanism.rs"]
 upstream_implementations_observed = []
-test_sources = []
+test_sources = ["crates/antecedent/tests/transported_mechanism_facade.rs"]

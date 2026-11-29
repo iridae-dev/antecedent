@@ -645,6 +645,11 @@ fn graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stac
     let pooled_mean = effect.ate;
     let pooled_sd = effect.uncertainty.analytic.se;
     let pooled_draws = table_draws * IMPUTATIONS as usize;
+    let mean_of_completed_table_points = report.points.iter().sum::<f64>() / f64::from(IMPUTATIONS);
+    assert!(
+        close(pooled_mean, mean_of_completed_table_points, 1e-12),
+        "a uniform mixture of equal-length posteriors gives each table the same weight"
+    );
     let reference = means.iter().sum::<f64>() / means.len() as f64;
     let mc = 8.0 * pooled_sd / (pooled_draws as f64).sqrt();
     assert!((pooled_mean - reference).abs() < mc, "stacked {pooled_mean} against {reference}");
