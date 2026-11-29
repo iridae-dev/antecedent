@@ -1979,6 +1979,45 @@ fn cw_point(
     );
 }
 
+/// Score a frequentist `gcm.fit` point on a fixed table. These cells publish no sampling interval.
+fn gcm_point(
+    test: &'static str,
+    dgp: &'static str,
+    family: u64,
+    truth: f64,
+    tolerance: f64,
+    criterion: &'static str,
+    variants: &[Variant],
+    study: impl Fn(Variant) -> Study + Sync,
+) {
+    measure_published_scalar(
+        Cell {
+            test,
+            dgp,
+            interval: "none",
+            estimator: "gcm.fit",
+            variants: variants.len(),
+        },
+        &Target::new(truth),
+        |rep, variant| {
+            let _ = stream_seed(family, rep);
+            let execution = variants[variant];
+            let study = study(execution);
+            let result = study
+                .run(&ExecutionContext::for_tests(stream_seed(family, rep)))
+                .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
+            (study, result)
+        },
+        |_| vec![[None, None]],
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance,
+            criterion,
+            point: StudyResult::effect,
+        },
+    );
+}
+
 /// One frequentist execution of `design` with no bootstrap replicates.
 fn cw_point_study(test: &str, design: &CwDesign, seed: u64, (via, suite): Variant) -> Study {
     let n = grid_rows(design.base_n);
@@ -2133,6 +2172,199 @@ fn counterfactual_pag_given_frequentist_point() {
         0xFE30_0012,
         &[(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)],
         &cw_side_path_counterfactual(&pin, Structure::Pag(cw_side_path_pag())),
+    );
+}
+
+/// The noiseless `x — y` line. Both DAG completions are scored; the published point is their mean.
+fn cpdag_line() -> (TabularData, Structure, antecedent_core::CausalQuery) {
+    let pin = cw_class_pin();
+    let line = &pin["line"];
+    let rows = line["rows"].as_u64().unwrap();
+    let (intercept, slope) =
+        (line["intercept"].as_f64().unwrap(), line["slope"].as_f64().unwrap());
+    let x: Vec<f64> = (0..rows).map(|i| i as f64 / 20.0 - 2.0).collect();
+    let y: Vec<f64> = x.iter().map(|value| intercept + slope * value).collect();
+    let data = TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
+    let mut graph = Cpdag::with_variables(2);
+    graph.insert_undirected(d(0), d(1)).unwrap();
+    (data, Structure::Cpdag(graph), cw_counterfactual(0, 1))
+}
+
+fn dag_counterfactual(treatment: u32, outcome: u32, active: f64, control: f64) -> antecedent_core::CausalQuery {
+    antecedent_core::CausalQuery::Counterfactual(
+        antecedent_core::CounterfactualQuery::new(
+            v(outcome),
+            std::sync::Arc::from([antecedent_core::Intervention::set(
+                v(treatment),
+                antecedent_core::Value::f64(active),
+            )]),
+        )
+        .with_control_level(control),
+    )
+}
+
+/// `a -> m -> y`, `a -> y` on the staged static-kinds table.
+fn staged_dag_counterfactual() -> (TabularData, Structure, antecedent_core::CausalQuery, f64) {
+    let pin: Value = serde_json::from_str(include_str!(
+        "../../../conformance/estimate/staged_static_kinds/expected.json"
+    ))
+    .unwrap();
+    let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
+    let m: Vec<_> = a.iter().enumerate().map(|(i, a)| 2.0 * a + (i as f64 * 1.13).cos()).collect();
+    let y: Vec<_> = a
+        .iter()
+        .zip(&m)
+        .enumerate()
+        .map(|(i, (a, m))| 3.0 * a + 4.0 * m + 0.1 * (i as f64 * 0.31).sin())
+        .collect();
+    let data = TabularData::from_f64_columns([
+        ("a", a.as_slice()),
+        ("m", m.as_slice()),
+        ("y", y.as_slice()),
+    ])
+    .unwrap();
+    (
+        data,
+        Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
+        dag_counterfactual(0, 2, pin["active"].as_f64().unwrap(), pin["control"].as_f64().unwrap()),
+        pin["counterfactual_mean"].as_f64().unwrap(),
+    )
+}
+
+/// Seeded standard-normal stream matching the cross-world DAG validation table.
+struct ValidationNoise(u64);
+
+impl ValidationNoise {
+    fn next(&mut self) -> f64 {
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        let bits = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11;
+        let uniform = (bits as f64 + 0.5) / (1_u64 << 53) as f64;
+        self.0 ^= self.0 >> 12;
+        self.0 ^= self.0 << 25;
+        self.0 ^= self.0 >> 27;
+        let bits = self.0.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 11;
+        let other = (bits as f64 + 0.5) / (1_u64 << 53) as f64;
+        (-2.0 * uniform.ln()).sqrt() * (2.0 * std::f64::consts::PI * other).cos()
+    }
+}
+
+/// `z -> t -> y`, `z -> y`, slope 2, the validation fixture's mean unit effect 3.
+fn validation_dag_counterfactual() -> (TabularData, Structure, antecedent_core::CausalQuery) {
+    let n = 240_u32;
+    let z: Vec<f64> = (0..n).map(|i| (f64::from(i) * 1.37).sin()).collect();
+    let t: Vec<f64> = (0..n).zip(&z).map(|(i, z)| 0.6 * z + (f64::from(i) * 0.91).cos()).collect();
+    let mut noise = ValidationNoise(20_241_029);
+    let y: Vec<f64> =
+        t.iter().zip(&z).map(|(t, z)| 1.0 + 2.0 * t + z + 0.4 * noise.next()).collect();
+    let data =
+        TabularData::from_f64_columns([("z", z.as_slice()), ("t", t.as_slice()), ("y", y.as_slice())])
+            .unwrap();
+    (
+        data,
+        Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
+        dag_counterfactual(1, 2, 1.5, 0.0),
+    )
+}
+
+fn gcm_given(
+    test: &'static str,
+    dgp: &'static str,
+    family: u64,
+    truth: f64,
+    tolerance: f64,
+    variants: &[Variant],
+    data: TabularData,
+    structure: Structure,
+    query: antecedent_core::CausalQuery,
+) {
+    gcm_point(test, dgp, family, truth, tolerance, "absolute_error_of_the_published_point", variants, |via| {
+        structure
+            .attach(
+                Study::tabular(data.clone())
+                    .query(query.clone())
+                    .inference(InferenceMode::Frequentist)
+                    .refute(via.1)
+                    .bootstrap_replicates(0),
+                via.0,
+            )
+            .build()
+            .unwrap_or_else(|e| panic!("{test} {via:?}: {e}"))
+    });
+}
+
+#[doc = "antecedent-calibration-group 1919 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_given_frequentist_point.v2_validation_full.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn counterfactual_cpdag_given_frequentist_point() {
+    let (data, structure, query) = cpdag_line();
+    gcm_given(
+        "counterfactual_cpdag_given_frequentist_point",
+        "cross_world_class_line",
+        0xFE30_0013,
+        1.0,
+        1e-6,
+        &CW_GIVEN_ALL,
+        data,
+        structure,
+        query,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1920 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_none_frequentist_point.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_none_frequentist_point.v2_validation_none.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn counterfactual_dag_given_none_frequentist_point() {
+    let (data, structure, query, truth) = staged_dag_counterfactual();
+    gcm_given(
+        "counterfactual_dag_given_none_frequentist_point",
+        "staged_static_kinds",
+        0xFE30_0014,
+        truth,
+        0.05,
+        &[(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)],
+        data,
+        structure,
+        query,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1921 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_given_validation_frequentist_point.v2_validation_full.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn counterfactual_dag_given_validation_frequentist_point() {
+    let (data, structure, query) = validation_dag_counterfactual();
+    gcm_given(
+        "counterfactual_dag_given_validation_frequentist_point",
+        "cross_world_dag_validation",
+        0xFE30_0015,
+        3.0,
+        0.05,
+        &[
+            (Explicit, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Full),
+        ],
+        data,
+        structure,
+        query,
     );
 }
 
