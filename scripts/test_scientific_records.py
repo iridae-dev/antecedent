@@ -6,6 +6,7 @@ from __future__ import annotations
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from _repo import ensure_scripts_on_path
 
@@ -308,6 +309,49 @@ class ExecutionCaptureTests(Fixture):
 
     def test_a_failing_test_is_not_captured(self):
         self.assertIsNone(self.run_capture(["crates/top/src/lib.rs"], passed=False))
+
+
+class EarnedPublicationTests(Fixture):
+    def test_nix_publication_trace_names_that_exact_test_and_installed_binary(self):
+        name = "tests::reference"
+        info = {"selector": "antecedent::lib::" + name, "libtest": name}
+        trace = sr.trace_file(self.root, info["selector"])
+        trace.parent.mkdir(parents=True)
+        trace.write_text("unit\ttest\ttests::reference\tcapability\towner\tsupported\n"
+                         "unit-return\ttest\ttests::reference\tcapability\towner\n")
+        result = sr.publication_observations(self.root, info, Path("/nix/store/build/bin/test"))
+        self.assertEqual(result, {"executed": ["capability\towner"], "returned": ["capability\towner"]})
+        with self.assertRaisesRegex(ValueError, "event has no successful test"):
+            sr.publication_observations(self.root, info, Path("/nix/store/build/bin/sibling"))
+
+    def test_only_the_cited_completed_nix_publication_has_standing(self):
+        import unit_index as ui
+        from claim_passes import pass_ref, write_pass
+        from evidence_earning import binding
+
+        selector = "antecedent::example::the_known_answer"
+        ref = pass_ref("scientific", selector)
+        fingerprint = "a" * 64
+        record = {"passed": True, "dependency_manifest": ref, "fingerprint": fingerprint}
+        exact = "capability\texample.exact"
+        sibling = "capability\texample.sibling"
+        wrong = "capability\texample.refused"
+        facts = {"executed": [exact, sibling], "returned": [exact, sibling, wrong]}
+        manifest = {
+            "record": binding("scientific", selector, fingerprint),
+            "nix_build": {"schema": "nix-build-v1", "execution": "exact-binary"},
+            "scientific_publication": facts,
+            "inputs": [],
+        }
+        write_pass(self.root, ref, manifest)
+        with patch.object(ui, "ROOT", self.root), patch.object(sr, "load_records", return_value={selector: record}):
+            self.assertEqual(ui.earned_publication_links({("capability", "example.exact"): {selector}}), {
+                selector: {"returned": [["capability", "example.exact"]]},
+            })
+            self.assertEqual(ui.earned_publication_links({("capability", "example.refused"): {selector}}), {
+                selector: {},
+            })
+            self.assertEqual(ui.earned_publication_links({}), {selector: {}})
 
 
 class CarryForwardTests(Fixture):

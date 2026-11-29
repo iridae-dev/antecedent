@@ -242,6 +242,49 @@ def scientific_state(required: set[str], recorded: set[str], current: set[str],
     return ("flagged" if recorded else "owed"), missing
 
 
+def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[str, dict]:
+    """Credit the claim from its own Nix pass. Empty observations also supersede smoke links."""
+    from claim_passes import pass_ref, read_index
+    from evidence_earning import binding
+    from evidence_links import scientific_link
+    from evidence_objects import Decoded, Store, decode
+    from scientific_records import FACADE, load_records
+
+    cited = defaultdict(set)
+    for (kind, unit), checks in required.items():
+        for check in checks:
+            cited[check].add(f"{kind}\t{unit}")
+    store = Store(ROOT)
+    read = Decoded(store.get)
+    index = read_index(ROOT)
+    links = {}
+    for name, record in load_records(ROOT).items():
+        if not name.startswith(FACADE + "::") or record.get("passed") is not True:
+            continue
+        ref = pass_ref("scientific", name)
+        if record.get("dependency_manifest") != ref or ref not in index:
+            continue
+        try:
+            manifest = json.loads(store.get(index[ref]))
+            if "scientific_publication" not in manifest:
+                continue
+            links[name] = {}
+            identity = decode(manifest["record"], read)
+            build = decode(manifest["nix_build"], read)
+            if (identity != binding("scientific", name, record["fingerprint"])
+                    or build.get("schema") != "nix-build-v1" or build.get("execution") != "exact-binary"):
+                continue
+            facts = decode(manifest["scientific_publication"], read)
+            executed = set(facts.get("executed", ()))
+            facts["returned"] = sorted(set(facts.get("returned", ())) & executed)
+            scoped = scientific_link(facts, cited[name])
+            links[name] = {field: [unit.split("\t", 1) for unit in sorted(scoped[field])]
+                           for field in ("returned", "declared") if scoped.get(field)}
+        except (AttributeError, OSError, TypeError, ValueError, KeyError):
+            continue
+    return links
+
+
 def refused_interval_units(links: dict, units: dict) -> dict[tuple[str, str], str]:
     """Development can publish a diagnostic outside the admitted matrix."""
     from generate_support_matrix_docs import matches
@@ -276,6 +319,23 @@ def publishes_product(kind: str, row: dict | None) -> bool:
     return kind == "capability" and (
         bool(row.get("rust_publication")) or capability_product(row, compiled_capability_publishers())
     )
+
+
+def has_scientific_claim(row: dict | None, *, publishes: bool,
+                         required: set[str]) -> bool:
+    """Typed refusals and a presentation-only operation inventory grant no scientific standing."""
+    if publishes or required or not row:
+        return True
+    if row.get("inference_inventory_disposition") == "no_new_numerical_inference_output_semantic_protocol":
+        return False
+    routes = row.get("routes") or []
+    refusal_witness = any(
+        fixture.get("role") == "negative" and str(fixture.get("evidence_test", "")).endswith(".rs")
+        and selector(fixture["evidence_test"], fixture.get("evidence_assertion", ""))
+        for fixture in row.get("fixtures", ())
+    )
+    return not (row.get("status") == "not_supported" and row.get("closed_question") and routes
+                and all(route.get("status") == "closed" for route in routes) and refusal_witness)
 
 
 def measurement_groups(key: tuple[str, str], claims: dict[str, list[str]]) -> list[str]:
@@ -393,6 +453,11 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         verified_links, _ = el.verified_projection(links)
     current_pass_links, current_record_links = el.current_link_ids(links, verified_links)
     recorded_passes = recorded_scientific_passes() if support else set()
+    scientific_links = links["passes"]
+    if support:
+        earned = earned_publication_links(required)
+        scientific_links = {**scientific_links, **earned}
+        current_pass_links = (current_pass_links - earned.keys()) | {name for name, entry in earned.items() if entry}
     refused = refused_interval_units(links, units)
     traced_science: dict[tuple[str, str], set[str]] = {}
     executed_science: dict[tuple[str, str], set[str]] = {}
@@ -401,7 +466,8 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     for table, half in (("passes", "scientific"), ("records", "calibration")):
         if half == "scientific" and not support:
             continue
-        for ident, entry in links[table].items():
+        entries = scientific_links if half == "scientific" else links[table]
+        for ident, entry in entries.items():
             if half == "scientific" and ident not in recorded_passes:
                 continue
             returned = {tuple(u) for u in entry.get("returned", [])}
@@ -474,7 +540,11 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         valid_measurements = sorted(traced_measurements.get(key, set()) & attesting & eligible)
         current = traced_science.get(key, set()) & current_passes
         executed = executed_science.get(key, set()) & current
-        evidence, owed = scientific_state(required.get(key, set()), unit["scientific"], current, executed)
+        emits_product = publishes_product(kind, row)
+        assertions = required.get(key, set())
+        evidence, owed = scientific_state(assertions, unit["scientific"], current, executed)
+        if not current and not has_scientific_claim(row, publishes=emits_product, required=assertions):
+            evidence = "not_applicable"
         parent = ("matrix", ident.partition("#")[0]) if kind == "construction" else key
         candidate = states.get(key, "not_supported")
         support_status = candidate if support and evidence == "current" else "not_supported"
@@ -486,7 +556,6 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             )
             if parent_evidence != "current":
                 support_status = "not_supported"
-        emits_product = publishes_product(kind, row)
         assays, products, measurement_state = performance_states(
             row, sorted(eligible), returned_measurements.get(key, set()) & eligible,
             set(valid_measurements), emits_product, source_assays=registered_assays.get(key),

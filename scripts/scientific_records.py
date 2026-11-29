@@ -426,6 +426,15 @@ def output_digest(root: Path, info: dict) -> str | None:
     return trace_digest(path.read_text(encoding="utf-8"), info.get("libtest") or info["selector"].split("::", 2)[2])
 
 
+def publication_observations(root: Path, info: dict, binary: Path) -> dict:
+    """The publication events from the exact Nix assertion that just passed."""
+    from evidence_trace_receipts import observations
+
+    path = trace_file(root, info["selector"])
+    facts = observations(path, binary.stem, {info["libtest"]})["tests"][info["libtest"]]
+    return {name: facts[name] for name in ("executed", "declared", "returned") if facts.get(name)}
+
+
 def capture_one(root: Path, binary: str, info: dict, env: dict[str, str], run=subprocess.run,
                 *, llvm_tools: dict[str, str]) -> dict[str, set[int]] | None:
     """Run one Rust assertion's instrumented binary; its executed regions, or `None` on failure.
@@ -489,6 +498,7 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
 
     from evidence_earning import Snapshot, binding, publish_executed, require_compile_environment
     from evidence_platforms import earning_platform, validate_build
+    from nix_artifact_identity import target_binary
     from nix_evidence_build import build_committed_targets
     from nix_evidence_capture import CHECKOUT_LOCK, capture_built_target
     from nix_evidence_source import _clean_head
@@ -597,8 +607,12 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
                     if output:
                         snapshots[selector].manifest["output_digest"] = output
                     try:
+                        if info["crate"] == FACADE:
+                            snapshots[selector].manifest["scientific_publication"] = publication_observations(
+                                root, info, target_binary(built["artifact"]),
+                            )
                         ref = publish_executed(snapshots[selector], built, result["coverage"][selector])
-                    except RuntimeError as error:
+                    except (OSError, ValueError, RuntimeError) as error:
                         print(f"FAIL: {selector}: {error}")
                         failed += 1
                         continue
