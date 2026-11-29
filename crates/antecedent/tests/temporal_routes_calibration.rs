@@ -430,6 +430,47 @@ fn bayesian_sequential_regime_value_posterior_coverage() {
     );
 }
 
+fn run_frequentist_regime(seed: u64) -> Option<Scored> {
+    let (data, query) = regime_trial(grid_n(800), seed);
+    let ctx = ExecutionContext::for_tests(seed);
+    let prepared = Study::tabular(data.clone())
+        .query(CausalQuery::LongitudinalRegime(query))
+        .build()
+        .ok()?
+        .prepare(&ctx)
+        .ok()?;
+    let result = prepared.estimate(&data, &ctx).ok()?;
+    assert_eq!(result.logical_plan.estimator.as_deref(), Some("longitudinal.sequential_dr_regime"));
+    let bounds = result.longitudinal_regime()?.value_interval_95?;
+    let contract = prepared.contract_for_result(&result).expect("execution contract");
+    Some(Scored {
+        interval: (bounds[0], bounds[1]),
+        reported: normal_interval_construction(
+            constructions(&contract, &result),
+            "pointwise_subject_score_conditional_excluded_fold_q_95",
+            "iid",
+        ),
+        truth: REGIME_TRUTH,
+    })
+}
+
+#[doc = "antecedent-calibration-group 1964 grid"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.sequential_dr_regime_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn sequential_dr_regime_interval() {
+    measure(
+        Record {
+            test: "sequential_dr_regime_interval",
+            dgp: "always_treat_regime_value_3_82",
+            query: "LongitudinalRegime",
+            interval: NORMAL_INTERVAL,
+        },
+        0x4E0_0002,
+        run_frequentist_regime,
+    );
+}
+
 // ---------------------------------------------------------------------- policy value
 
 const POLICY_BASE_N: usize = 400;
