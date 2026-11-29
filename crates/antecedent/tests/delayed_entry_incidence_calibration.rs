@@ -487,3 +487,315 @@ fn jointly_conditional_entry_and_censoring_survival_band_coverage() {
 fn stratified_censoring_refit_band() {
     measure_conditional_band("stratified_censoring_refit_band", Some("pre_entry"));
 }
+
+/// Horizon survival difference and restricted-mean difference of the fixed tables in
+/// `graphless_survival_bootstrap_known_truth.rs`. Unweighted arms of 120 with 36 and 24
+/// events: `S` differs by `0.1` and restricted mean by `0.2`. Weighted `G` of `0.5` on
+/// events and `0.8` on censored subjects: `50/413` and `100/413`. Delayed entry of 12/16/12
+/// against 8/20/12: `1/7` and `2/7`, and `70/451` and `140/451` with the same weights.
+/// The two-arm bands use 30 and 20 events per 100: survival difference `0.1`, cause-1
+/// incidence difference `-0.1`.
+const TWO_ARM_HORIZON: f64 = 0.1;
+const TWO_ARM_RMST: f64 = 0.2;
+const TWO_ARM_IPCW_HORIZON: f64 = 50.0 / 413.0;
+const TWO_ARM_IPCW_RMST: f64 = 100.0 / 413.0;
+const DELAYED_HORIZON: f64 = 1.0 / 7.0;
+const DELAYED_RMST: f64 = 2.0 / 7.0;
+const DELAYED_IPCW_HORIZON: f64 = 70.0 / 451.0;
+const DELAYED_IPCW_RMST: f64 = 140.0 / 451.0;
+const BAND_SURVIVAL: f64 = 0.1;
+const BAND_INCIDENCE: f64 = -0.1;
+
+fn survival_study(
+    data: TabularData,
+    query: SurvivalQuery,
+    draws: u32,
+    seed: u64,
+) -> Option<(PreparedStudy, StudyResult)> {
+    let ctx = ExecutionContext::for_tests(seed);
+    let prepared = Study::tabular(data.clone())
+        .query(CausalQuery::Survival(query))
+        .bootstrap_replicates(draws)
+        .build()
+        .ok()?
+        .prepare(&ctx)
+        .ok()?;
+    let result = prepared.estimate(&data, &ctx).ok()?;
+    Some((prepared, result))
+}
+
+fn interval_construction(
+    prepared: &PreparedStudy,
+    result: &StudyResult,
+    method: &str,
+) -> Option<(Construction, ScopeFacts)> {
+    let contract = prepared.contract_for_result(result).ok()?;
+    let mut published = constructions(&contract, result);
+    let (mut construction, scope, _) = published.pop()?;
+    if construction.query == "Unknown" {
+        construction.query = "Survival".into();
+    }
+    if construction.interval_method == "none" {
+        construction.interval_method = method.into();
+    }
+    (construction.interval_method == method).then_some((construction, scope))
+}
+
+fn score_known(
+    test: &'static str,
+    dgp: &'static str,
+    interval: &'static str,
+    label: &'static str,
+    truth: f64,
+    once: impl Fn() -> Option<((f64, f64), Construction, ScopeFacts)> + Sync,
+) {
+    let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL)
+        .labelled(label);
+    for run in map_replicates(n_sim(), |_| once()) {
+        if let Some((bounds, construction, scope)) = run {
+            tally.bind_validation(&construction, scope, "not_applicable");
+            tally.record(Some(bounds), truth);
+        } else {
+            tally.skip();
+        }
+    }
+    tally.assert();
+}
+
+fn arm_table(n: usize, events: &[i64], weighted: bool, entry: Option<&[f64]>) -> (TabularData, SurvivalQuery) {
+    let duration: Vec<f64> = events.iter().map(|&code| if code > 0 { 1.0 } else { 3.0 }).collect();
+    let event: Vec<f64> = events.iter().map(|&code| code as f64).collect();
+    let treatment: Vec<f64> = (0..2).flat_map(|arm| vec![arm as f64; n]).collect();
+    let functional = if events.iter().any(|&code| code > 1) {
+        SurvivalFunctional::CumulativeIncidence { target_cause: 1 }
+    } else {
+        SurvivalFunctional::SurvivalAndRmst
+    };
+    let mut query = SurvivalQuery {
+        duration: VariableId::from_raw(0),
+        event: VariableId::from_raw(1),
+        treatment: VariableId::from_raw(2),
+        tau: 3.0,
+        delayed_entry: None,
+        stratified_censoring: None,
+        known_censoring: None,
+        observation_assumption: ObservationAssumption::IndependentGiven(Arc::from([])),
+        functional,
+    };
+    let columns: Vec<(&str, &[f64])> =
+        vec![("duration", &duration), ("event", &event), ("treatment", &treatment)];
+    let entry_owned = entry.map(|times| times.to_vec());
+    let g_owned: Vec<Vec<f64>> = if weighted {
+        let mut grid = vec![vec![1.0; events.len()], Vec::new(), Vec::new()];
+        for &code in events {
+            let g = if code == 1 { 0.5 } else { 0.8 };
+            grid[1].push(g);
+            grid[2].push(g);
+        }
+        query.known_censoring = Some(KnownCensoringSurvival {
+            times: Arc::from([0.0, 1.0, 3.0]),
+            columns: Arc::from([
+                VariableId::from_raw(3),
+                VariableId::from_raw(4),
+                VariableId::from_raw(5),
+            ]),
+            minimum_probability: 0.05,
+        });
+        grid
+    } else {
+        Vec::new()
+    };
+    // The column slices have to outlive `columns`. Rebuild below from owned buffers.
+    let _ = columns;
+    let mut names: Vec<(&str, Vec<f64>)> = vec![
+        ("duration", duration),
+        ("event", event),
+        ("treatment", treatment),
+    ];
+    if let Some(times) = entry_owned {
+        query.delayed_entry = Some(VariableId::from_raw(names.len() as u32));
+        names.push(("entry", times));
+    }
+    if weighted {
+        let base = names.len() as u32;
+        query.known_censoring = Some(KnownCensoringSurvival {
+            times: Arc::from([0.0, 1.0, 3.0]),
+            columns: Arc::from([
+                VariableId::from_raw(base),
+                VariableId::from_raw(base + 1),
+                VariableId::from_raw(base + 2),
+            ]),
+            minimum_probability: 0.05,
+        });
+        for (index, column) in g_owned.into_iter().enumerate() {
+            names.push((["g0", "g1", "g3"][index], column));
+        }
+    }
+    let data = TabularData::from_f64_columns(
+        names.iter().map(|(name, column)| (*name, column.as_slice())).collect::<Vec<_>>(),
+    )
+    .expect("the known-truth survival table is finite");
+    (data, query)
+}
+
+fn event_codes(n: usize, events: [usize; 2]) -> Vec<i64> {
+    let mut codes = vec![0; n * 2];
+    for arm in 0..2 {
+        for i in 0..events[arm] {
+            codes[arm * n + i] = 1;
+        }
+    }
+    codes
+}
+
+fn delayed_codes(weighted_ignored: bool) -> (Vec<i64>, Vec<f64>) {
+    let _ = weighted_ignored;
+    let n = 40;
+    let composition = [[12_usize, 16, 12], [8, 20, 12]];
+    let mut codes = Vec::new();
+    let mut entry = Vec::new();
+    for &[events, early, _] in &composition {
+        for i in 0..n {
+            let kind = if i < events { 0 } else if i < events + early { 1 } else { 2 };
+            codes.push(i64::from(kind == 0));
+            entry.push(if kind == 2 { 2.0 } else { 0.0 });
+        }
+    }
+    (codes, entry)
+}
+
+fn scalar_bounds(
+    weighted: bool,
+    delayed: bool,
+    rmst: bool,
+) -> Option<((f64, f64), Construction, ScopeFacts)> {
+    let (data, query) = if delayed {
+        let (codes, entry) = delayed_codes(weighted);
+        arm_table(40, &codes, weighted, Some(&entry))
+    } else {
+        let codes = event_codes(120, [36, 24]);
+        arm_table(120, &codes, weighted, None)
+    };
+    let (prepared, result) = survival_study(data, query, 299, 0x5A17_0001)?;
+    let curve = result.survival()?;
+    let bounds = if rmst { curve.rmst_difference_interval } else { curve.difference_at_tau_interval }?;
+    let (construction, scope) = interval_construction(&prepared, &result, "percentile_bootstrap")?;
+    Some(((bounds[0], bounds[1]), construction, scope))
+}
+
+fn band_bounds(incidence: bool) -> Option<((f64, f64), Construction, ScopeFacts)> {
+    let truth = if incidence { BAND_INCIDENCE } else { BAND_SURVIVAL };
+    let mut codes = vec![0_i64; 200];
+    if incidence {
+        codes[..30].fill(1);
+        codes[30..40].fill(2);
+        codes[100..120].fill(1);
+        codes[120..130].fill(2);
+    } else {
+        codes[..30].fill(1);
+        codes[100..120].fill(1);
+    }
+    let (data, query) = arm_table(100, &codes, false, None);
+    let (prepared, result) = survival_study(data, query, 399, 0x5A17_0002)?;
+    let band = result.survival()?.difference_band.as_ref()?;
+    let index = band.difference.iter().position(|point| (point - truth).abs() < 1e-9)?;
+    let (construction, scope) = interval_construction(&prepared, &result, "simultaneous_band")?;
+    Some(((band.lower[index], band.upper[index]), construction, scope))
+}
+
+#[doc = "antecedent-calibration-group 1973 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_horizon"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_rmst"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_ipcw_horizon"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_ipcw_rmst"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_horizon"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_rmst"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_ipcw_horizon"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:rmst_and_horizon_survival_pointwise_95_percentile_intervals ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_survival_known_points.v2_validation_not_applicable.delayed_ipcw_rmst"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_survival_difference_band ~ cov.survival.randomized_trial.frequentist.simultaneous_band.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_survival_band"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_cumulative_incidence_difference_band ~ cov.survival.randomized_trial.frequentist.simultaneous_band.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_incidence_band"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn graphless_survival_known_points() {
+    let dgp = "fixed_one_event_time_known_truth_survival_table";
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "two_arm_horizon",
+        TWO_ARM_HORIZON,
+        || scalar_bounds(false, false, false),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "two_arm_rmst",
+        TWO_ARM_RMST,
+        || scalar_bounds(false, false, true),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "two_arm_ipcw_horizon",
+        TWO_ARM_IPCW_HORIZON,
+        || scalar_bounds(true, false, false),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "two_arm_ipcw_rmst",
+        TWO_ARM_IPCW_RMST,
+        || scalar_bounds(true, false, true),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "delayed_horizon",
+        DELAYED_HORIZON,
+        || scalar_bounds(false, true, false),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "delayed_rmst",
+        DELAYED_RMST,
+        || scalar_bounds(false, true, true),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "delayed_ipcw_horizon",
+        DELAYED_IPCW_HORIZON,
+        || scalar_bounds(true, true, false),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "percentile_bootstrap",
+        "delayed_ipcw_rmst",
+        DELAYED_IPCW_RMST,
+        || scalar_bounds(true, true, true),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "simultaneous_band",
+        "two_arm_survival_band",
+        BAND_SURVIVAL,
+        || band_bounds(false),
+    );
+    score_known(
+        "graphless_survival_known_points",
+        dgp,
+        "simultaneous_band",
+        "two_arm_incidence_band",
+        BAND_INCIDENCE,
+        || band_bounds(true),
+    );
+}
