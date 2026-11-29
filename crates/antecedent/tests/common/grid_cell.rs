@@ -126,7 +126,7 @@ pub fn measure_refusable(
 ) {
     let fixed: Vec<f64> = targets.iter().map(|target| target.truth).collect();
     let measured = vec![[[None; GRID_POINTS]; 2]; targets.len()];
-    measure_inner(cell, targets, run, score, &measured, |_| fixed.clone(), 0, None);
+    measure_inner(cell, targets, run, score, &measured, |_| fixed.clone(), 0, None, false);
 }
 
 /// [`measure`] with named boundaries: `measured[target][level][grid point]` is
@@ -149,6 +149,7 @@ pub fn measure_at(
         |_| fixed.clone(),
         0,
         None,
+        false,
     );
 }
 
@@ -177,6 +178,7 @@ pub fn measure_from_unrecorded_base(
         |_| fixed.clone(),
         1,
         None,
+        false,
     );
 }
 
@@ -201,6 +203,7 @@ pub fn measure_sample_truths(
         truths,
         0,
         None,
+        false,
     );
 }
 
@@ -222,6 +225,30 @@ pub fn measure_published_scalar(
         |_| vec![target.truth],
         0,
         Some(accuracy),
+        true,
+    );
+}
+
+/// Score reported intervals only, retaining the existing variant numbering.
+#[track_caller]
+pub fn measure_reported_from(
+    cell: Cell,
+    targets: &[Target],
+    run: impl Fn(u64, usize) -> (Study, StudyResult) + Sync,
+    score: impl Fn(&StudyResult) -> Vec<IntervalPair> + Sync,
+    first_recorded: usize,
+) {
+    let fixed: Vec<_> = targets.iter().map(|target| target.truth).collect();
+    measure_inner(
+        cell,
+        targets,
+        |rep, variant| Some(run(rep, variant)),
+        score,
+        &vec![[[None; GRID_POINTS]; 2]; targets.len()],
+        |_| fixed.clone(),
+        first_recorded,
+        None,
+        true,
     );
 }
 
@@ -239,6 +266,7 @@ fn measure_inner(
     truths: impl Fn(u64) -> Vec<f64> + Sync,
     first_recorded: usize,
     accuracy: Option<ScalarAccuracy>,
+    reported_only: bool,
 ) {
     assert!(first_recorded < cell.variants, "{}: some variant is recorded", cell.test);
     assert_eq!(targets.len(), measured.len(), "{}: one boundary entry per target", cell.test);
@@ -284,7 +312,7 @@ fn measure_inner(
             for (reading, (level, boundary)) in
                 [REPORTED_LEVEL, GATE_LEVEL].into_iter().zip(measured).enumerate()
             {
-                if accuracy.is_some() && reading != 0 {
+                if reported_only && reading != 0 {
                     continue;
                 }
                 let mut tally = CoverageTally::for_record(key, level);

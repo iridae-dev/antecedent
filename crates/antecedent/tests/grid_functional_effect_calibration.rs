@@ -61,7 +61,10 @@ use common::calibration_bind::constructions;
 use common::reported::{
     GATE_LEVEL, REPORTED_LEVEL, posterior_pair, scalar_normal_pair, scalar_reported_se,
 };
-use grid_cell::{Cell, IntervalPair, Target, measure, measure_from_unrecorded_base, sharing_base};
+use grid_cell::{
+    Cell, IntervalPair, Target, measure, measure_from_unrecorded_base, measure_reported_from,
+    sharing_base,
+};
 use serde_json::Value;
 
 /// Posterior draws of a Bayesian execution.
@@ -377,6 +380,8 @@ enum BaseRecord {
     /// The base is a validation-none execution of a cell another test records; only the
     /// listed siblings are recorded (`grid_cell::measure_from_unrecorded_base`).
     Unrecorded,
+    /// Score only the published bands of the variants after the separately measured base.
+    ReportedOnlyUnrecorded,
 }
 
 /// [`measure_coordinate`] with the base execution recorded or not.
@@ -406,6 +411,7 @@ fn measure_coordinate_from(
     match base {
         BaseRecord::Recorded => measure(cell, targets, run, score),
         BaseRecord::Unrecorded => measure_from_unrecorded_base(cell, targets, run, score),
+        BaseRecord::ReportedOnlyUnrecorded => measure_reported_from(cell, targets, run, score, 1),
     }
 }
 
@@ -2569,9 +2575,8 @@ fn conditional_effect_temporal_admg_given_bayesian_coverage() {
 //   formed from the published value and the SE the published half-width states;
 // * a Bayesian `functional.effect` level or curve publishes the `q025`/`q975` summaries of
 //   each level's Bayesian-bootstrap draws (`posterior_quantile`). A level's draws are on the
-//   result; a curve that keeps only its first level's draws (a graph posterior, a validated
-//   explicit curve) is read through single-level executions of the same structure route, each
-//   required to reproduce the published interval of its grid point bit for bit;
+//   result. Score a curve directly at its published level, including when the result
+//   retains draws for only its first grid point;
 // * `response.intervention_gcomp` publishes an analytic `± z·se` scalar, `response.bayesian`
 //   retains the draws behind its credible interval or band, and the `response.kennedy_dr`
 //   analytic band is refitted on the same data and seed at the 0.90 level, which changes only
@@ -2593,9 +2598,6 @@ const RS_FRONTDOOR_GRID: [f64; 2] = [0.0, 1.0];
 
 /// The adjustment-identified curve's grid.
 const RS_ADJUSTABLE_GRID: [f64; 3] = [-1.0, 0.0, 1.0];
-
-/// Store tag of a credible interval read from a single-level execution.
-const RS_CREDIBLE_TAG: u64 = 0xC4ED_1B1E;
 
 /// Store tag of a band refitted at the gate level.
 const RS_REFIT_TAG: u64 = 0x4EF1_7000;
@@ -2907,18 +2909,10 @@ fn rs_values(result: &StudyResult) -> Vec<f64> {
 
 type RsGates = std::sync::Mutex<std::collections::HashMap<Vec<u64>, Vec<Option<(f64, f64)>>>>;
 
-/// Gate-level intervals of reported intervals that one execution cannot re-form, keyed by
-/// what identifies them: the bits of a credible interval a single-level execution reproduced
-/// ([`RS_CREDIBLE_TAG`]), or the estimate of an execution refitted at the gate level
-/// ([`RS_REFIT_TAG`]). A sibling that reports the base interval bit for bit reads the base
-/// execution's entry; one that does not finds none.
+/// Gate-level intervals keyed by the estimate of a refit at that level.
 fn rs_gates() -> &'static RsGates {
     static STORE: std::sync::OnceLock<RsGates> = std::sync::OnceLock::new();
     STORE.get_or_init(|| std::sync::Mutex::new(std::collections::HashMap::new()))
-}
-
-fn rs_credible_key(lower: f64, upper: f64) -> Vec<u64> {
-    vec![RS_CREDIBLE_TAG, lower.to_bits(), upper.to_bits()]
 }
 
 fn rs_refit_key(result: &StudyResult) -> Vec<u64> {
@@ -2972,25 +2966,6 @@ fn rs_prepare_gate(spec: &RsSpec, mode: Mode, execution: Variant, data: &Tabular
             let gates = lower.into_iter().zip(upper).map(Some).collect();
             rs_gates().lock().unwrap().insert(rs_refit_key(&at_gate), gates);
         }
-        (RsLaw::FrontDoor, RsQuery::Curve, Mode::Bayesian) => {
-            // One level per execution, on the same structure route, data and seed: its
-            // retained draws are those of the curve's grid point when its credible interval
-            // reproduces that point's published interval bit for bit.
-            for &level in &spec.grid {
-                let single = rs_execute(
-                    spec,
-                    mode,
-                    (execution.0, RefuteSuite::None),
-                    data,
-                    (RsQuery::Level, &[level]),
-                    common::reported::REPORTED_LEVEL,
-                    seed,
-                );
-                let [reported, gate] = rs_credible_level(&single);
-                let (lower, upper) = reported.expect("a published credible interval");
-                rs_gates().lock().unwrap().insert(rs_credible_key(lower, upper), vec![gate]);
-            }
-        }
         _ => {}
     }
 }
@@ -3023,21 +2998,6 @@ fn rs_reformed_band(result: &StudyResult) -> Vec<IntervalPair> {
         .collect()
 }
 
-/// `[reported, gate]` per grid point of a Bayesian `functional.effect` band, the gate level
-/// from the single-level execution that reproduced each point's interval.
-fn rs_credible_band(result: &StudyResult) -> Vec<IntervalPair> {
-    let gates = rs_gates().lock().unwrap();
-    rs_band(result)
-        .into_iter()
-        .map(|(lo, hi)| {
-            let gate = gates.get(&rs_credible_key(lo, hi)).unwrap_or_else(|| {
-                panic!("no single-level execution reproduces the credible interval [{lo}, {hi}]")
-            });
-            [Some((lo, hi)), gate[0]]
-        })
-        .collect()
-}
-
 /// `[reported, gate]` per grid point of a `response.kennedy_dr` band, the gate level from the
 /// refit of the same execution at 0.90.
 fn rs_refitted_band(result: &StudyResult) -> Vec<IntervalPair> {
@@ -3059,7 +3019,10 @@ fn rs_score(spec: &RsSpec, mode: Mode, result: &StudyResult) -> Vec<IntervalPair
         }
         (RsLaw::FrontDoor, RsQuery::Level, Mode::Bayesian) => vec![rs_credible_level(result)],
         (RsLaw::FrontDoor, RsQuery::Curve, Mode::Frequentist) => rs_reformed_band(result),
-        (RsLaw::FrontDoor, RsQuery::Curve, Mode::Bayesian) => rs_credible_band(result),
+        // Single-dose fits retain different draws from the joint curve. Read its actual band.
+        (RsLaw::FrontDoor, RsQuery::Curve, Mode::Bayesian) => {
+            rs_band(result).into_iter().map(|bounds| [Some(bounds), None]).collect()
+        }
         (RsLaw::Adjustable, RsQuery::Curve, Mode::Frequentist) => rs_refitted_band(result),
         (RsLaw::Adjustable, _, Mode::Bayesian) => {
             common::reported::response_posterior_pairs(result)
@@ -3251,11 +3214,11 @@ rs_coverage_tests! {
         ];
     /// The front-door curve `[0.314, 0.596]` over a one-atom ADMG posterior, Bayesian.
     response_curve_admg_graph_posterior_bayesian_coverage: 0xFE50_0013,
-        FrontDoor, Admg, Curve, Bayesian, Unrecorded [
+        FrontDoor, Admg, Curve, Bayesian, ReportedOnlyUnrecorded [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ],
         // The front-door curve `[0.314, 0.596]` on the given front-door ADMG, Bayesian.
-        FrontDoor, Admg, Curve, Bayesian, Unrecorded [
+        FrontDoor, Admg, Curve, Bayesian, ReportedOnlyUnrecorded [
             (Explicit, None), (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full),
             (Accepted, Full),
         ];

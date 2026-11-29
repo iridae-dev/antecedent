@@ -1220,22 +1220,22 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "9497e289880a72784e6bdb7ffa19c803413e3c6f9e2609d3beace24e13c18b25",
+      "sha256": "ad4a1c7a7577ddc8c862d65e8abbe5440aabeacbc44b77582b3fa57fdf835f27",
       "labelled_calls": [
         {
-          "line": 295,
+          "line": 323,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 290,
+          "line": 318,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         },
         {
-          "line": 315,
+          "line": 343,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { interval: \"none\", ..key }, accuracy.level"
         }
@@ -1860,11 +1860,11 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_effect_calibration.rs",
-      "sha256": "993c8962cd75196937f22216f610a4512906d44d1df3206b786fef6aca033ae8",
+      "sha256": "f42adfb1c62c4c2733a3e2f8c809f289042ebade54236f03a088565714cc7d41",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 506,
+          "line": 512,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         }
@@ -1890,6 +1890,13 @@
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Static estimator studies use fixed structure and validation variants and source-fixed truths. Typed scalar studies score each variant's published 0.95 interval and its point estimate at a target accuracy of 0.95, with fixed absolute error tolerances of 0.5 outcome units for intervention responses and 0.125 probability units for binary distributions. Other studies use at most three caller-declared targets per variant and two source-fixed coverage levels. No target, variant, label or criterion depends on outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/grid_temporal_effect_calibration.rs",
+      "sha256": "79121da64940e30c0da24cc0414674d77f38a0a3658a2833fdb8a2e5c00ebca2",
+      "labelled_calls": [],
+      "constructor_calls": [],
+      "review": "One test per supported temporal-effect coordinate through the shared sibling driver: the scored targets (labels and closed-form truths) are a caller-declared list handed to the driver before any replicate runs, at most three per test, at the two source-fixed levels; the sibling variants are the fixed validation modes and the accepted twin of the coordinate, never chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
