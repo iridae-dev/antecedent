@@ -26,6 +26,7 @@ mod common;
 
 use std::sync::Arc;
 
+use antecedent::analysis::randomized_adjustment::RandomizedAdjustment;
 use antecedent::{RandomizedEffectQuery, Study, StudyResult};
 use antecedent_core::{CausalRng, ExecutionContext, RandomizationDesign, StreamDomain, VariableId};
 use antecedent_data::TabularData;
@@ -48,6 +49,10 @@ enum Adjustment {
     Score,
     /// ANCOVA on both baseline covariates with the HC0 variance.
     Ancova,
+    /// CUPED with the outcome's baseline coefficient on `x1`, fixed outside the trial.
+    FixedCuped,
+    /// CUPED with the pooled slope of `x1` estimated from the same rows.
+    EstimatedCuped,
 }
 
 /// How a replicate assigns the units.
@@ -157,11 +162,17 @@ fn run_trial(
         }
     };
     let query = match adjustment {
-        Adjustment::Score => query,
+        Adjustment::Score | Adjustment::EstimatedCuped => query,
         Adjustment::Ancova => query.with_ancova(vec![BASELINE_A, BASELINE_B]),
+        Adjustment::FixedCuped => query.with_fixed_cuped(BASELINE_A, 1.2),
     };
-    let study =
-        Study::tabular(data).query(query).build().expect("the trial declares a valid design");
+    let built = Study::tabular(data).query(query);
+    let built = match adjustment {
+        Adjustment::EstimatedCuped => built
+            .randomized_adjustment(RandomizedAdjustment::EstimatedCuped { covariate: BASELINE_A }),
+        _ => built,
+    };
+    let study = built.build().expect("the trial declares a valid design");
     let result = study
         .run(&ExecutionContext::for_tests(seed))
         .expect("the route runs on the simulated trial");
@@ -512,6 +523,36 @@ fn randomized_ancova_two_to_one_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1945 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:fixed_cuped_ht_score:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.fixed_cuped_balanced_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn fixed_cuped_balanced_interval() {
+    measure(
+        "fixed_cuped_balanced_interval",
+        "bernoulli_trial_balanced_known_finite_population_effect",
+        &construction("randomized.fixed_cuped_ht_itt", "influence"),
+        Adjustment::FixedCuped,
+        Assignment::Bernoulli(0.5),
+        138_000,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1946 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:estimated_cuped_ht_score:pointwise_95_normal_interval randomized_itt cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.estimated_cuped_balanced_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn estimated_cuped_balanced_interval() {
+    measure(
+        "estimated_cuped_balanced_interval",
+        "bernoulli_trial_balanced_known_finite_population_effect",
+        &construction("randomized.estimated_cuped_ht_itt", "influence"),
+        Adjustment::EstimatedCuped,
+        Assignment::Bernoulli(0.5),
+        139_000,
+    );
+}
+
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn complete_randomization_neyman_interval() {
@@ -576,7 +617,9 @@ fn measure_small_arm(
 
 fn weak_arm_uncertainty(adjustment: Adjustment) -> &'static str {
     match adjustment {
-        Adjustment::Score => "complete_difference_in_means_hc2_bell_mccaffrey_student_interval",
+        Adjustment::Score | Adjustment::FixedCuped | Adjustment::EstimatedCuped => {
+            "complete_difference_in_means_hc2_bell_mccaffrey_student_interval"
+        }
         Adjustment::Ancova => "bernoulli_ancova_hc2_bell_mccaffrey_student_interval",
     }
 }
