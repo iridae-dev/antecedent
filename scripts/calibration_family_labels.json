@@ -1220,32 +1220,32 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "a3335e302bb7fc2a8e9cae7d8a47037a59ef177c868e92f5aa14b280549b0bf4",
+      "sha256": "24116309654b9827b88108fdbddcf80185a396c150fa5cb0c4b14a10b9511dd0",
       "labelled_calls": [
         {
-          "line": 381,
+          "line": 394,
           "call": ".labelled(",
           "argument": "label.clone()"
         },
         {
-          "line": 411,
+          "line": 424,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 376,
+          "line": 389,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         },
         {
-          "line": 401,
+          "line": 414,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { interval: \"none\", ..key },\n                    accuracy.level,"
         }
       ],
-      "review": "Shared sibling driver with no hypothesis of its own: the caller hands it the coordinate (test, DGP, interval, estimator, variant count) and a declared target list (label and closed-form truth) before any replicate runs. It makes one record tally per variant, target and level at the two source-fixed levels (reported 0.95 and gate 0.90), so a test asserts at most variants x targets x 2 cells per grid point, all fixed by the caller's source. A label is the target's declared label. The variants are the caller's fixed validation modes and accepted twin; each sibling runs on the first two replicates, must report the base interval bit for bit, and its record is bound from its own execution (runtime match key and validation mode) and scored on those base intervals. No observed coverage chooses a label, target or variant."
+      "review": "The shared driver fixes the scorer, target list, labels, and variant order before running replicates. Each variant executes and scores its own result. Published interval and point checks are separate tallies, usually at the published 95% level and a caller-fixed minimum point success rate. Legacy two-level tests may also reconstruct 90% intervals, which cannot receive publication credit."
     },
     {
       "path": "crates/antecedent/tests/common/reported.rs",
@@ -1865,16 +1865,16 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_effect_calibration.rs",
-      "sha256": "7aa3630f2676e266165bbab3ba745e3310f55f2a7d8abf15180839a07875df3f",
+      "sha256": "d05f99cf628c336eafda78cb5e0897673b4569643a5d51f061f80d4abf97cc0c",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 512,
+          "line": 485,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         }
       ],
-      "review": "One test per group of supported functional-effect coordinates that report one interval, through the shared sibling driver: the coordinates sharing a measured base are a source-fixed list, each checked to report the base interval, truth and scope on the first replicates before it is scored on the base; the scored targets (labels and closed-form truths) are a caller-declared list handed to the driver before any replicate runs, at most three per coordinate, at the two source-fixed levels; the sibling variants are the fixed validation modes and the accepted twin of each coordinate, never chosen from outcomes."
+      "review": "Each source-fixed graph, inference and validation variant has one closed-form truth per measured coordinate. The test scores the published scalar or curve points separately from their 95% intervals. Non-point-identified paths score only the published identified set at its own level."
     },
     {
       "path": "crates/antecedent/tests/grid_functional_posterior_calibration.rs",

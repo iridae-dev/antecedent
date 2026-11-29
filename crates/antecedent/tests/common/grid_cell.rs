@@ -250,6 +250,19 @@ pub fn measure_published_response(
     run: impl Fn(u64, usize) -> Option<(Study, StudyResult)> + Sync,
     coordinates: &[usize],
 ) {
+    measure_published_response_from(cell, targets, truths, run, coordinates, 0);
+}
+
+/// Score a response while retaining record slots owned by a separate test.
+#[track_caller]
+pub fn measure_published_response_from(
+    cell: Cell,
+    targets: &[Target],
+    truths: impl Fn(u64) -> Vec<f64> + Sync,
+    run: impl Fn(u64, usize) -> Option<(Study, StudyResult)> + Sync,
+    coordinates: &[usize],
+    first_recorded: usize,
+) {
     use crate::common::reported::{published_response_bounds, response_points};
 
     let points = |result: &StudyResult| {
@@ -267,7 +280,7 @@ pub fn measure_published_response(
         score,
         &vec![[[None; GRID_POINTS]; 2]; targets.len()],
         truths,
-        0,
+        first_recorded,
         Some(PointAccuracy {
             level: 0.95,
             tolerance: 0.5,
