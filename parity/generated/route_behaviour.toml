@@ -172,7 +172,6 @@ refusals = [
 routes = [
   { route = "antecedent_identify.check_cross_world", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent_counterfactual.evaluate_cross_world", stage = "evaluate", status = "supported", claim = "point_only" },
-  { route = "antecedent.cross_world.evaluate_cross_world_effect", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.cross_world.consume_cross_world_artifact", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.python.cross_world.path_specific_effect", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.python.cross_world.consume_cross_world_artifact", stage = "consume", status = "supported", claim = "point_only" },
