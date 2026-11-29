@@ -3546,7 +3546,7 @@
     },
     {
       "path": "crates/antecedent/tests/validated_linear_adjustment_calibration.rs",
-      "sha256": "8987d98dbf8e599f6a473f98908cf64426ecba9b197c00656f72b1a0c8c719d9",
+      "sha256": "12b53a4ed122cfc8a13329bc6a6be472f69d0ed198fb6e357358be53e1958500",
       "labelled_calls": [],
       "constructor_calls": [
         {

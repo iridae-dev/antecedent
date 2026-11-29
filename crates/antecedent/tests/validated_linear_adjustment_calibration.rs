@@ -35,7 +35,8 @@ fn measure(
         REPORTED_LEVEL,
     );
     let mut accuracy =
-        CoverageTally::for_record(RecordKey { test, dgp: DGP, interval: "none" }, POINT_LEVEL);
+        CoverageTally::for_record(RecordKey { test, dgp: DGP, interval: "none" }, POINT_LEVEL)
+            .named(format!("{test} [point accuracy]"));
     let structure = if accepted { "accepted" } else { "explicit" };
     let expected_owner = format!("AverageEffect/Dag/{structure}/Frequentist/{validation}");
     for observed in map_replicates(n_sim(), |replicate| {
