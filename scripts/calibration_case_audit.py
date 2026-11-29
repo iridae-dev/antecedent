@@ -22,7 +22,9 @@ from collect_coverage_records import measurement_owner, study_record_lines
 from evidence_trace_receipts import observations
 
 
-def audited_scores(group: GroupSpec, output: str, trace: Path, binary: Path, replicates: int) -> dict:
+def audited_scores(
+    group: GroupSpec, output: str, trace: Path, binary: Path, replicates: int, point: int = 1,
+) -> dict:
     """Require a completed exact test, its actual return, and its owned scored tally."""
     test, = group.tests
     output = log_lines(output)
@@ -43,7 +45,7 @@ def audited_scores(group: GroupSpec, output: str, trace: Path, binary: Path, rep
         owner = measurement_owner(record)
         exact = (
             owner is not None and owner in returned and facts.get("record_owners", {}).get(assay) == owner
-            and record["test"] == tested and record.get("smoke") is True and record["grid_point"] == 1
+            and record["test"] == tested and record.get("smoke") is True and record["grid_point"] == point
             and record["bound_replicates"] == record["replicates"] == replicates
         )
         rows.append({key: record.get(key) for key in (
@@ -69,9 +71,24 @@ def run_case(root: Path, group: GroupSpec, binary: Path, env: dict[str, str], re
             )
             if completed.returncode:
                 raise ValueError(f"Rust exited {completed.returncode}\n{completed.stdout[-3000:]}")
-            return identity | {"error": None} | audited_scores(group, completed.stdout, trace, binary, replicates)
+            point = int(env.get("ANTECEDENT_CALIBRATION_GRID_POINT", "1"))
+            return identity | {"error": None} | audited_scores(
+                group, completed.stdout, trace, binary, replicates, point,
+            )
         except (OSError, subprocess.TimeoutExpired, ValueError, KeyError, TypeError) as error:
             return identity | {"error": str(error), "rows": []}
+
+
+def declaration_problem(group: GroupSpec, result: dict) -> str | None:
+    expected = set(group.assays)
+    actual = {tuple(row) for row in result["assay_declarations"]}
+    if (expected != actual or len(result["rows"]) != len(expected)):
+        return (
+            f"Rust declarations did not match scored publications. "
+            f"Missing {sorted(expected - actual)}, extra {sorted(actual - expected)}, "
+            f"emitted tallies {len(result['rows'])} of {len(expected)} declared."
+        )
+    return None
 
 
 def main() -> int:
@@ -80,12 +97,17 @@ def main() -> int:
     parser.add_argument("--target", action="append", required=True)
     parser.add_argument("--jobs", type=int, default=4)
     parser.add_argument("--replicates", type=int, default=1)
+    parser.add_argument("--grid-point", type=int, choices=range(3), default=1)
+    parser.add_argument("--check-definitions", action="store_true",
+                        help="check each source-declared assay against its exact scored publication")
     parser.add_argument("--timeout", type=int, default=240)
     args = parser.parse_args()
     if min(args.jobs, args.replicates, args.timeout) < 1:
         parser.error("jobs, replicates and timeout must be positive")
     root = REPO_ROOT
     groups = [group for group in load_groups(root) if group.target in args.target]
+    if args.check_definitions:
+        groups = [group for group in groups if group.assays]
     if {group.target for group in groups} != set(args.target):
         parser.error("every target must have scheduled Rust cases")
     binaries = {}
@@ -105,17 +127,19 @@ def main() -> int:
 
     env = {key: value for key, value in os.environ.items()
            if not key.startswith(("ANTECEDENT_CALIBRATION_", "ANTECEDENT_EVIDENCE_"))}
-    env.update(ANTECEDENT_CALIBRATION_SMOKE="1", ANTECEDENT_CALIBRATION_GRID_POINT="1",
+    env.update(ANTECEDENT_CALIBRATION_SMOKE="1", ANTECEDENT_CALIBRATION_GRID_POINT=str(args.grid_point),
                ANTECEDENT_CALIBRATION_NSIM=str(args.replicates),
                ANTECEDENT_CALIBRATION_THREADS="1", RUST_TEST_THREADS="1")
     failed = False
     with ThreadPoolExecutor(max_workers=args.jobs) as pool:
-        futures = [
-            pool.submit(run_case, root, group, binaries[group.package, group.target], env, args.replicates, args.timeout)
+        futures = {
+            pool.submit(run_case, root, group, binaries[group.package, group.target], env, args.replicates, args.timeout): group
             for group in groups
-        ]
+        }
         for job in as_completed(futures):
             result = job.result()
+            if args.check_definitions and result["error"] is None:
+                result["error"] = declaration_problem(futures[job], result)
             failed |= bool(result["error"])
             print(json.dumps(result, sort_keys=True), flush=True)
     return int(failed)

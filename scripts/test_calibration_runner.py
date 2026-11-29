@@ -5,11 +5,13 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from dataclasses import replace
 from pathlib import Path
 from unittest.mock import patch
 
 import calibration_runner as cr
 from _repo import REPO_ROOT
+from calibration_case_audit import declaration_problem
 
 
 def group(tests=("one",), grid=True, ignored=True, label="suite: one", target="suite", whole=False):
@@ -17,6 +19,19 @@ def group(tests=("one",), grid=True, ignored=True, label="suite: one", target="s
 
 
 class TableTests(unittest.TestCase):
+    def test_audited_declarations_require_every_exact_tally(self):
+        first = ("matrix:one", "band", "cov.one")
+        second = ("matrix:one", "point", "cov.two")
+        declared = replace(group(), assays=(first, second))
+        completed = {"assay_declarations": [list(first), list(second)], "rows": [{}, {}]}
+        self.assertIsNone(declaration_problem(declared, completed))
+        self.assertIn("Missing", declaration_problem(
+            declared, completed | {"assay_declarations": [list(first)]},
+        ))
+        self.assertIn("emitted tallies 3 of 2", declaration_problem(
+            declared, completed | {"rows": [{}, {}, {}]},
+        ))
+
     def test_frozen_build_targets_cover_both_phases_and_preserve_default_selection(self):
         a, b, c = [group(label=name, target=name) for name in ("a", "b", "c")]
         groups = [a, b, c]
