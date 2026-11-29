@@ -7215,9 +7215,6 @@ id = "smoothed-dose-posterior-facade"
 crate = "antecedent"
 cargo_target = "suite_07"
 path = "crates/antecedent/tests/smoothed_dose_posterior_facade.rs"
-calibration_simulation_assertions = [
-    "posterior_covers_the_closed_form_smoothed_target_under_both_designs",
-]
 suite_map_line = "suite_07: refute_validator_not_applicable, repeated_measures_posterior_facade, rollout_artifact, route_evidence_joint_law_propagation, route_evidence_observation_query, sample_split_analysis_facade, sample_split_effect_facade, sample_split_parent_set_effect_facade, sample_split_weighted_acceptance, saturation_interference_route, schema_binding, scientific_bridge_facade, scientific_bridge_interval_facade, selective_discovery_facade, sequential_evaluation_facade, short_series_measurement, smoothed_dose_lifecycle, smoothed_dose_posterior_facade, source_evidence, source_projection, specification_conformance, staged_attribution_transport_interference, staged_bayesian_basis_gcomp, static_class_bounds, statistical_transport_numeric, survival_route, switchback_interval_route, synthetic_control_route, synthetic_did_randomization_route, temporal_admg_route_evidence, temporal_attribution_route_evidence, temporal_class_bayesian_envelope, temporal_class_envelope_numeric_pins, temporal_class_observation, compiled_twins_conditional_temporal"
 gates = ["inventory", "named"]
 

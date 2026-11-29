@@ -303,7 +303,7 @@ def relative_path(value: object) -> str:
     return value
 
 
-def validate(manifest: dict, binding: dict) -> None:
+def validate(manifest: dict, binding: dict, *, prior: bool = False) -> None:
     if (not isinstance(manifest, dict) or type(manifest.get("schema")) is not int
             or manifest["schema"] != SCHEMA):
         raise InvalidManifest("unsupported manifest schema")
@@ -385,8 +385,10 @@ def validate(manifest: dict, binding: dict) -> None:
                 or not re.fullmatch(r"[0-9a-f]{40}", manifest.get("commit", ""))):
             raise InvalidManifest("invalid formal execution receipt")
     if "nix_build" in manifest:
-        validate_nix_receipt(manifest["nix_build"], binding, inputs)
-def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict]) -> None:
+        validate_nix_receipt(manifest["nix_build"], binding, inputs, prior=prior)
+
+
+def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict], *, prior: bool = False) -> None:
     """Validate portable Nix build identity; execution is attested by the earning runner."""
     if not isinstance(receipt, dict) or receipt.get("schema") != "nix-build-v1":
         raise InvalidManifest("Nix build provenance is not yet supported")
@@ -433,8 +435,13 @@ def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict]) -> 
         tracked = {i.get("path"): i.get("digest") for i in inputs if i.get("kind") == "evidence_file"}
         tracked.update({i.get("path"): i.get("raw") for i in inputs if i.get("kind") == "build_recipe"})
         required = dict(artifact["recipe_sha256"])
-        if set(required) != set(platform.recipes):
-            raise ValueError("incomplete recipe identity")
+        recipes = set(platform.recipes)
+        previous_recipes = recipes - {"nix/evidence-discovery.nix"}
+        if set(required) != recipes:
+            if set(required) != previous_recipes:
+                raise ValueError("incomplete recipe identity")
+            if not prior:
+                raise InvalidManifest("Nix build recipe set changed")
         if not required or any(tracked.get(path) != value for path, value in required.items()):
             raise ValueError("unbound recipe or audit registry")
         if "release" in receipt:
@@ -449,6 +456,8 @@ def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict]) -> 
                 raise ValueError("incomplete release recipe identity")
             if any(tracked.get(path) != value for path, value in release["recipe_sha256"].items()):
                 raise ValueError("unbound release recipe")
+    except InvalidManifest:
+        raise
     except (AttributeError, KeyError, TypeError, ValueError):
         raise InvalidManifest("invalid Nix build provenance") from None
 
@@ -801,7 +810,7 @@ class Checker:
     def prior_receipt(self, binding: dict, ref: object) -> dict:
         """Validate a stored pass even when the checkout has moved past its inputs."""
         manifest = self.load(ref)
-        validate(manifest, binding)
+        validate(manifest, binding, prior=True)
         if manifest["analyzer"] not in ANALYZERS:
             raise InvalidManifest("unrecognized prior analyzer policy")
         for entry in manifest["inputs"]:

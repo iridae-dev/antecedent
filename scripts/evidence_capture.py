@@ -88,7 +88,10 @@ def instrumented_run(binary: str, args: list[str], *, cwd: Path, env: dict[str, 
                      text=True, capture_output=True)
         if merged.returncode != 0:
             return 0, output, None, f"profile merge failed\n{merged.stderr[-400:]}"
-        export = run([tools["llvm-cov"], "export", f"-instr-profile={data}", binary],
+        # Attribution reads function code regions only. Keep those regions and omit
+        # the file-level branch and macro expansion reports.
+        export = run([tools["llvm-cov"], "export", "--skip-branches", "--skip-expansions",
+                      f"-instr-profile={data}", binary],
                      text=True, capture_output=True)
         if export.returncode != 0:
             return 0, output, None, f"llvm-cov export failed\n{export.stderr[-400:]}"

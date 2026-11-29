@@ -324,19 +324,6 @@ from evidence_capture import (  # noqa: E402  (shared with calibration)
 )
 
 
-def capture_env(root: Path) -> dict[str, str]:
-    """Build environment for coverage-instrumented test binaries in their own target directory."""
-    rustflags = os.environ.get("RUSTFLAGS", "")
-    return {
-        **os.environ,
-        "CARGO_TARGET_DIR": os.environ.get("ANTECEDENT_CAPTURE_TARGET_DIR", str(root / "target/cov")),
-        "RUSTFLAGS": f"{rustflags} -C instrument-coverage".strip(),
-        "CARGO_PROFILE_TEST_OPT_LEVEL": os.environ.get("CARGO_PROFILE_TEST_OPT_LEVEL", "2"),
-        "CARGO_PROFILE_TEST_DEBUG": os.environ.get("CARGO_PROFILE_TEST_DEBUG", "line-tables-only"),
-        "LLVM_PROFILE_FILE": os.devnull,
-    }
-
-
 class SelectorError(ValueError):
     """A scientific row does not name exactly one test: an infrastructure error, not a failure."""
 
@@ -545,14 +532,14 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
         raise ValueError("unsupported Cargo target")
 
     _clean_head(root, allowed)
-    print(f"scientific records: building {len(groups)} target(s) in one Nix derivation", flush=True)
+    print(f"scientific records: resolving Nix binaries for {len(groups)} target(s)", flush=True)
     if scientific_targets is None:
         # The cached dependency build covers every scientific target, owed or not.
         located = (locate(root, row) for row in all_scientific_rows(root))
         scientific_targets = sorted({cargo_target(i["crate"], tuple(i["target"])) for i in located})
     builds = build_committed_targets(root, [cargo_target(c, t) for c, t in groups],
                                      deps_targets=scientific_targets, check_reproducible=check_reproducible,
-                                     allowed_outputs=allowed)
+                                     allowed_outputs=allowed, reuse_built_targets=True)
     ledger = "parity/scientific_records.toml"
     prepared = []
     for (crate, target), todo in sorted(groups.items()):
@@ -617,8 +604,8 @@ def earn_rust_nix(root: Path, items: list[dict], run=subprocess.run, *,
                         failed += 1
                         continue
                     # The pass and the objects it names are this run's own outputs.
-                    for output in snapshots[selector].outputs:
-                        _remember_nix_output(root, allowed, output)
+                    for path in snapshots[selector].outputs:
+                        _remember_nix_output(root, allowed, path)
                     from claim_passes import pass_ref, read_stored_pass
                     from evidence_manifests import manifest_id
                     if manifest_id(read_stored_pass(root, pass_ref("scientific", selector))) != ref:

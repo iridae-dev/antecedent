@@ -91,7 +91,7 @@ DARWIN = Platform(
     nix_system="aarch64-darwin",
     registry=darwin_policy.REGISTRY,
     recipes=("nix/evidence-target.nix", "nix/evidence-deps.nix", "nix/evidence-common.nix",
-             "nix/evidence-driver.nix", "nix/evidence-toolchain.nix", "flake.lock"),
+             "nix/evidence-driver.nix", "nix/evidence-toolchain.nix", "nix/evidence-discovery.nix", "flake.lock"),
     release_recipes=("nix/calibration-release.nix", "nix/evidence-common.nix",
                      "nix/evidence-toolchain.nix", "flake.lock"),
     toolchain_pins=None,
@@ -103,7 +103,7 @@ DARWIN = Platform(
 LINUX_PINS = "nix/linux/evidence-toolchain.json"
 _LINUX_RECIPES = ("nix/linux/evidence-target.nix", "nix/linux/evidence-deps.nix",
                   "nix/linux/evidence-common.nix", "nix/linux/evidence-driver.nix",
-                  "nix/linux/evidence-toolchain.nix", LINUX_PINS, "flake.lock")
+                  "nix/linux/evidence-toolchain.nix", LINUX_PINS, "nix/evidence-discovery.nix", "flake.lock")
 _LINUX_RELEASE = ("nix/linux/calibration-release.nix", "nix/linux/evidence-common.nix",
                   "nix/linux/evidence-toolchain.nix", LINUX_PINS, "flake.lock")
 _LINUX_SCOPE = ("Scoped source audit of compile-time units built in the Linux Nix sandbox (private "

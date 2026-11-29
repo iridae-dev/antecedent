@@ -194,10 +194,10 @@ class ManifestTests(unittest.TestCase):
                 self.assertIn("manifest_owed:Nix build provenance is not yet supported", result["reasons"])
 
     def test_a_release_binary_is_bound_only_for_a_calibration_measurement(self):
+        from evidence_platforms import DARWIN
+
         nar = "sha256-" + "A" * 43 + "="
-        recipe = {rel: "1" * 64 for rel in ("nix/evidence-target.nix", "nix/evidence-deps.nix",
-                                            "nix/evidence-common.nix", "nix/evidence-driver.nix",
-                                            "nix/evidence-toolchain.nix", "flake.lock")}
+        recipe = {rel: "1" * 64 for rel in DARWIN.recipes}
         release_recipe = {rel: "2" * 64 if rel == "nix/calibration-release.nix" else "1" * 64
                           for rel in ("nix/calibration-release.nix", "nix/evidence-common.nix",
                                       "nix/evidence-toolchain.nix", "flake.lock")}
@@ -219,6 +219,12 @@ class ManifestTests(unittest.TestCase):
                   for rel, digest in {**recipe, **release_recipe}.items()]
         calibration = {"kind": "calibration", "key": "record-id"}
         em.validate_nix_receipt(receipt, calibration, inputs)
+        previous = {**receipt, "artifact": {**artifact, "recipe_sha256": {
+            rel: digest for rel, digest in recipe.items() if rel != "nix/evidence-discovery.nix"
+        }}}
+        em.validate_nix_receipt(previous, calibration, inputs, prior=True)
+        with self.assertRaisesRegex(em.InvalidManifest, "recipe set changed"):
+            em.validate_nix_receipt(previous, calibration, inputs)
         with self.assertRaises(em.InvalidManifest):  # a scientific assertion never runs it
             em.validate_nix_receipt(receipt, {"kind": "scientific", "key": "c::t::x"}, inputs)
         unbound = [i for i in inputs if i["path"] != "nix/calibration-release.nix"]

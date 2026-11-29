@@ -7,6 +7,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import nix_evidence_build as build
+from nix_artifact_identity import ArtifactIdentityError
 
 TOY = [{"crate": "toy", "kind": "lib", "name": "", "features": []}]
 
@@ -161,6 +162,44 @@ class BuildOnlyTest(unittest.TestCase):
         derivation.assert_called_once()
         self.assertEqual(sorted(result), [("a", "lib", ""), ("b", "test", "t")])
         self.assertEqual(result[("b", "test", "t")]["artifact"]["crate"], "b")
+
+    def test_a_scientific_subset_reuses_a_verified_nix_output(self):
+        source = {"commit": "abc", "store_path": "/nix/store/source", "nar_hash": "nar"}
+        artifact = {"source_nar_hash": "nar", "sandbox_verified": False}
+        compiled = [*TOY, {"crate": "other", "kind": "lib", "name": "", "features": []}]
+        with (
+            patch.object(build, "_target_features", return_value=[]),
+            patch.object(build, "earning_platform", return_value=build.PLATFORMS["aarch64-apple-darwin"]),
+            patch.object(build, "require_sandbox"),
+            patch.object(build, "materialize_committed_source", return_value={"commit": "abc"}),
+            patch.object(build, "import_committed_snapshot", return_value=source),
+            patch.object(build, "verify_committed_snapshot"),
+            patch.object(build, "write_deps_source"),
+            patch.object(build, "import_deps_source", return_value="/nix/store/deps"),
+            patch.object(build, "_reproducibility_key", return_value="recipe"),
+            patch.object(build, "_recent_build", return_value=("/nix/store/cached", compiled)),
+            patch.object(build, "_versions", return_value={}),
+            patch.object(build, "_compiler_graph", return_value={}),
+            patch.object(build, "_require_in_place"),
+            patch.object(build, "recheck_artifact"),
+            patch.object(build, "_remember_build"),
+            patch.object(build, "validate_units") as audit_sibling,
+            patch.object(build, "_build", return_value="/nix/store/new") as run_build,
+            patch.object(build, "inspect_artifact", return_value=artifact) as inspect,
+        ):
+            wanted = [("toy", "lib", "")]
+            result = build.build_committed_targets(Path("/repo"), wanted, reuse_built_targets=True)
+            self.assertEqual(list(result), wanted)
+            run_build.assert_not_called()
+            self.assertEqual(inspect.call_args.args[1], "/nix/store/cached")
+            self.assertEqual(inspect.call_args.kwargs["build_targets"], compiled)
+            audit_sibling.assert_called_once()
+            inspect.side_effect = [ArtifactIdentityError("stale hint"), artifact]
+            result = build.build_committed_targets(Path("/repo"), wanted, reuse_built_targets=True)
+            self.assertEqual(list(result), wanted)
+            run_build.assert_called_once()
+            self.assertEqual(inspect.call_args.args[1], "/nix/store/new")
+            self.assertEqual(inspect.call_args.kwargs["build_targets"], TOY)
 
     def test_a_weak_sandbox_refuses_before_the_derivation(self):
         with patch.object(build, "earning_platform", return_value=build.PLATFORMS["aarch64-apple-darwin"]), \

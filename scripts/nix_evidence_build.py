@@ -1,7 +1,7 @@
 """Build committed Rust test targets with the Nix evidence recipe.
 
-One derivation builds every requested target, each with its own Cargo invocation
-over a shared target directory. This build-only step cannot execute a target or
+One derivation builds every requested target in Cargo build groups over a shared
+target directory. This build-only step cannot execute a target or
 publish evidence. Nix daemon policy, host runtime, and portable manifest binding
 are verified by the caller; the result is never authorization to earn a record.
 """
@@ -16,9 +16,10 @@ import tomllib
 from pathlib import Path
 
 from _repo import scientific_target_feature_args
-from evidence_platforms import PLATFORMS, earning_platform, require_sandbox
+from evidence_platforms import PLATFORMS, earning_platform, require_sandbox, validate_units
 from nix_artifact_identity import (
     RECIPE_FILES,
+    canonical_targets,
     _file_hash,
     inspect_artifact,
     recheck_artifact,
@@ -159,11 +160,43 @@ def _require_in_place(directory: Path, source: str) -> None:
         raise ValueError("Nix evidence build did not compile the store source in place")
 
 
+RECENT_BUILD = "target/nix-evidence/recent-build.json"
+
+
+def _recent_build(root: Path, scope: str, wanted: list[dict]) -> tuple[str, list[dict]] | None:
+    """An untrusted hint for reusing an existing, possibly larger Nix result."""
+    try:
+        record = json.loads((root / RECENT_BUILD).read_text(encoding="utf-8"))
+        if record["scope"] != scope:
+            return None
+        output = Path(record["output"])
+        targets = canonical_targets(record["targets"])
+        if output.parent == Path("/nix/store") and output.is_dir() and all(t in targets for t in wanted):
+            return str(output), targets
+    except (OSError, TypeError, ValueError, KeyError):
+        pass
+    return None
+
+
+def _remember_build(root: Path, scope: str, output: str, compiled: list[dict]) -> None:
+    path = root / RECENT_BUILD
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=path.parent) as directory:
+            pending = Path(directory) / "build.json"
+            pending.write_text(json.dumps({"scope": scope, "output": output, "targets": compiled}),
+                               encoding="utf-8")
+            pending.replace(path)
+    except OSError:
+        pass
+
+
 def build_committed_targets(root: Path, targets: list[tuple[str, str, str]], *,
                             deps_targets: list[tuple[str, str, str]] | None = None,
                             check_reproducible: bool = False,
                             allowed_outputs: dict[str, str] | None = None,
                             features: dict[tuple[str, str, str], list[str]] | None = None,
+                            reuse_built_targets: bool = False,
                             ) -> dict[tuple[str, str, str], dict]:
     """Build but never run targets from clean HEAD in one derivation; never attestation.
 
@@ -203,23 +236,57 @@ def build_committed_targets(root: Path, targets: list[tuple[str, str, str]], *,
         verify_committed_snapshot(root, snapshot, commit, allowed_outputs=allowed_outputs)
         write_deps_source(snapshot, Path(tmp) / "deps")
         deps_source = import_deps_source(Path(tmp) / "deps")
-        output = _build(root, source["store_path"], build_targets, deps_source, all_targets,
-                        check_reproducible=check_reproducible, recipes=platform.recipes)
-        tools = _versions(root, Path(output))
-        built = {}
-        for target in build_targets:
-            crate, kind, name, features = target["crate"], target["kind"], target["name"], target["features"]
-            artifact = inspect_artifact(root, output, source["store_path"], crate, kind, name, features,
-                                        build_targets=build_targets, deps_source=deps_source,
-                                        deps_targets=all_targets, recipes=platform.recipes)
-            if artifact["source_nar_hash"] != source["nar_hash"] or artifact["sandbox_verified"] is not False:
-                raise ValueError("Nix artifact source or sandbox status is inconsistent")
-            graph = _compiler_graph(Path(output), crate, kind, name, features)
-            _require_in_place(Path(output) / target_dir(crate, kind, name), source["store_path"])
-            recheck_artifact(root, artifact)
-            built[(crate, kind, name)] = {"source": source, "artifact": artifact, "tools": tools,
-                                          "compiler_graph": graph, "sandbox_verified": False,
-                                          "evidence_authorized": False}
+        def inspect(output: str, compiled: list[dict]) -> dict:
+            tools = _versions(root, Path(output))
+            built = {}
+            for target in build_targets:
+                crate, kind, name, flags = target["crate"], target["kind"], target["name"], target["features"]
+                artifact = inspect_artifact(root, output, source["store_path"], crate, kind, name, flags,
+                                            build_targets=compiled, deps_source=deps_source,
+                                            deps_targets=all_targets, recipes=platform.recipes)
+                if artifact["source_nar_hash"] != source["nar_hash"] or artifact["sandbox_verified"] is not False:
+                    raise ValueError("Nix artifact source or sandbox status is inconsistent")
+                graph = _compiler_graph(Path(output), crate, kind, name, flags)
+                _require_in_place(Path(output) / target_dir(crate, kind, name), source["store_path"])
+                recheck_artifact(root, artifact)
+                built[(crate, kind, name)] = {"source": source, "artifact": artifact, "tools": tools,
+                                              "compiler_graph": graph, "sandbox_verified": False,
+                                              "evidence_authorized": False}
+            return built
+
+        cached = None
+        if reuse_built_targets:
+            recipe_key = _reproducibility_key(root, platform.recipes)
+            scope = hashlib.sha256(json.dumps(
+                [recipe_key, source["store_path"], deps_source, all_targets],
+                sort_keys=True,
+            ).encode()).hexdigest()
+            if not check_reproducible or recipe_key in _reproduced(root):
+                cached = _recent_build(root, scope, build_targets)
+        built = None
+        if cached is not None:
+            try:
+                cached_output, compiled = cached
+                # A sibling target shared the build sandbox and target directory.
+                # Its compile-time dependencies must also pass the current review.
+                inspected = inspect(cached_output, compiled)
+                for target in compiled:
+                    if target not in build_targets:
+                        graph = _compiler_graph(Path(cached_output), target["crate"], target["kind"],
+                                                target["name"], target["features"])
+                        validate_units(root, graph, platform=platform, require_compile_time=False)
+                built = inspected
+                print(f"Reusing verified Nix build for {len(build_targets)} selected target(s)", flush=True)
+            except (ValueError, OSError):
+                # The hint can be stale, collected or outside the review.
+                # Rebuild only the requested targets.
+                pass
+        if built is None:
+            output = _build(root, source["store_path"], build_targets, deps_source, all_targets,
+                            check_reproducible=check_reproducible, recipes=platform.recipes)
+            built = inspect(output, build_targets)
+            if reuse_built_targets:
+                _remember_build(root, scope, output, build_targets)
         verify_committed_snapshot(root, snapshot, commit, allowed_outputs=allowed_outputs)
     return built
 

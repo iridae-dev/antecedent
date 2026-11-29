@@ -1,8 +1,7 @@
 # Nix evidence build boundary
 
-Scientific Rust evidence is earned by `scientific_records.py run`, whose default
-`scientific_records.py run` builds each Cargo target from the clean committed
-`HEAD` in the local Nix sandbox and runs that exact binary. The point of the
+`scientific_records.py run` earns scientific Rust evidence from clean committed
+`HEAD` using the local Nix sandbox and exact test binaries. The point of the
 boundary: a change to code a claim executed (or to anything that can affect
 its build) makes the claim owed again, while an unrelated change leaves it
 current, so CI only checks that records are up to date.
@@ -31,8 +30,11 @@ realises before its first offline build.
   together, so each such group is one `cargo test --no-run`, which links its
   binaries in parallel; targets with different feature sets are never combined,
   since one invocation would unify them. Each target keeps its own executable,
-  metadata and unit graph (from its own invocation) under
-  `targets/<crate>/<kind>/<name>`.
+  metadata and rooted unit graph under `targets/<crate>/<kind>/<name>`.
+  Metadata is shared by qualified feature set. Each Cargo build group resolves
+  one graph, and each target retains its reachable units and dependency edges.
+  A scientific run can reuse a verified local build containing all requested
+  targets for the same committed source, recipes, and dependency selection.
 - The build uses a private scratch tree, the pinned `rustc`,
   a stable `--remap-path-prefix` (so `file!()` and panic locations do not depend
   on the store hash), coverage instrumentation, and the analyzer driver as

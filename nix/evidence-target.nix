@@ -3,12 +3,8 @@
 # commit; this expression does not attest that source identity or that the Nix
 # daemon actually used a sandbox.
 #
-# Each target's metadata and unit graph come from its own invocation, exactly as
-# it would build alone. The build runs one `cargo test --no-run` per package and
-# feature set (`evidence-common.nix`), in sequence over one shared target
-# directory: Cargo reuses every unit whose fingerprint matches, so dependencies
-# compile once per distinct feature set, and a group's binaries link in parallel.
-# Targets with different feature sets are never built by one invocation.
+# Cargo discovery and linking share package and feature groups. Each target keeps
+# its own rooted graph for the policy audit.
 { src, targetsJson, depsSrc, depsTargetsJson }:
 let
   lock = builtins.fromJSON (builtins.readFile ../flake.lock);
@@ -17,7 +13,6 @@ let
   lib = pkgs.lib;
   common = import ./evidence-common.nix { inherit pkgs; };
   rust = common.rust;
-  dir = common.dir;
   targets = builtins.fromJSON targetsJson;
   vendor = common.vendor (builtins.unsafeDiscardStringContext (builtins.readFile (src + "/Cargo.lock")));
   deps = import ./evidence-deps.nix { inherit depsSrc depsTargetsJson; };
@@ -27,17 +22,7 @@ let
     driver = builtins.path { path = src + "/tools/evidence-analyzer/driver.rs"; name = "evidence-driver.rs"; };
   };
   valid = t: (t.kind == "lib" && t.name == "") || (t.kind == "test" && t.name != "");
-  # Metadata resolves from the workspace root rather than from `-p crate`.
-  # Qualify features so an unrelated default member is not selected instead.
-  metadataFeatureArgs = t: if t.features == [] then [] else
-    [ "--features" (builtins.concatStringsSep "," (map (feature: "${t.crate}/${feature}") t.features)) ];
-  step = t: ''
-    mkdir -p "$TMPDIR/${dir t}"
-    ${pkgs.cargo}/bin/cargo ${lib.escapeShellArgs ([ "metadata" "--format-version=1" "--locked" "--offline" ] ++ metadataFeatureArgs t)} > "$TMPDIR/${dir t}/cargo-metadata.json"
-    # Cargo's unit graph is unstable metadata: enable its flag only in this
-    # subprocess. The test build itself never sees RUSTC_BOOTSTRAP.
-    RUSTC_BOOTSTRAP=1 ${pkgs.cargo}/bin/cargo -Z unstable-options ${lib.escapeShellArgs ([ "test" "--unit-graph" "--locked" "--offline" "--no-run" "-p" t.crate ] ++ common.targetArgs t ++ common.featureArgs t)} > "$TMPDIR/${dir t}/cargo-unit-graph.json"
-  '';
+  discover = import ./evidence-discovery.nix { inherit pkgs common targets; };
 in
 assert builtins.isList targets && targets != [];
 assert builtins.all (t: valid t && builtins.isList t.features && builtins.all builtins.isString t.features) targets;
@@ -72,7 +57,7 @@ pkgs.stdenv.mkDerivation {
     mkdir -m 700 "$TMPDIR/compiler-inventory"
     export RUSTC_WORKSPACE_WRAPPER="${driver}/bin/workspace-rustc" ANTECEDENT_SOURCE_ROOT="$PWD"
     export ANTECEDENT_ANALYZER_OUTPUT="$TMPDIR/compiler-inventory"
-    ${lib.concatMapStrings step targets}
+    ${discover}
     ${lib.concatMapStrings (g: common.build g "$TMPDIR") (common.groups targets)}
   '';
   installPhase = ''

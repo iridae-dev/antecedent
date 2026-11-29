@@ -28,7 +28,8 @@ class NixRustEarning(unittest.TestCase):
                 name = row["name"]
                 return {"lang": "rust", "crate": name, "target": ["--lib"], "selector": name + "::lib::test"}
 
-            def build(_, targets, *, deps_targets, check_reproducible, allowed_outputs):
+            def build(_, targets, *, deps_targets, check_reproducible, allowed_outputs, reuse_built_targets):
+                self.assertTrue(reuse_built_targets)
                 self.assertFalse(check_reproducible)
                 self.assertEqual(deps_targets, [("a", "lib", ""), ("b", "lib", "")])
                 seen.append((sorted(targets), dict(allowed_outputs)))
@@ -65,6 +66,7 @@ class NixRustEarning(unittest.TestCase):
                  patch.object(scientific, "Fingerprinter"), \
                  patch.object(scientific, "withdraw_records", side_effect=ledger), \
                  patch.object(scientific, "record_passes", side_effect=ledger) as record, \
+                 patch.object(scientific, "output_digest", return_value="v2:" + "a" * 64), \
                  patch.object(evidence_earning, "Snapshot", Snapshot), \
                  patch.object(evidence_earning, "select_items"), \
                  patch.object(evidence_earning, "require_compile_environment"), \
@@ -84,6 +86,7 @@ class NixRustEarning(unittest.TestCase):
             self.assertEqual(sorted(marks), ["/nix/store/shared/targets/a/lib/lib/bin/test",
                                              "/nix/store/shared/targets/b/lib/lib/bin/test"])
             self.assertEqual(record.call_args.kwargs["source_state"], ("head", False))
+            self.assertEqual(record.call_args.args[1][0]["output_digest"], "v2:" + "a" * 64)
 
     def test_policy_failure_precedes_withdrawal_and_capture(self):
         info = {"lang": "rust", "crate": "a", "target": ["--lib"], "selector": "a::lib::test"}
