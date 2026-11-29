@@ -1386,9 +1386,11 @@ fn interference(
 
 macro_rules! coverage_tests {
     ($(
+        $(#[$attr:meta])*
         $name:ident: $family:literal,
         $($runner:ident($($arg:expr),+ $(,)?) [$(($via:ident, $suite:ident)),+ $(,)?]),+;
     )+) => {$(
+        $(#[$attr])*
         #[test]
         #[ignore = "calibration: run via scripts/measure_calibration.sh"]
         fn $name() {

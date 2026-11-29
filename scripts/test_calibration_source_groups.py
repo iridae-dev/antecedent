@@ -108,6 +108,37 @@ class CalibrationSourceGroups(unittest.TestCase):
                    + DECLARATION + '\n"#;')
         self.assertEqual(source_groups(self.root), {})
 
+    def test_case_tables_supply_both_the_exact_test_and_its_assays(self):
+        from calibration_groups import calibration_test
+
+        self.write(self.source, """
+macro_rules! coverage_tests {
+    ($(
+        $(#[$attr:meta])*
+        $name:ident: $family:literal, $body:expr;
+    )+) => {$(
+        $(#[$attr])*
+        #[test]
+        #[ignore = "calibration"]
+        fn $name() { $body; }
+    )+};
+}
+coverage_tests! {
+    """ + ASSAY + """
+    #[doc = "antecedent-calibration-group 3 grid"]
+    exact_assay: 0x12, { let _ = "extra_test: 0, ();"; };
+    other_assay: 0x13, ();
+}
+""")
+        group = load_groups(self.root)[-1]
+        self.assertEqual(group.tests, ("exact_assay",))
+        self.assertEqual(group.assays, (("capability:fixture.unit", "first_interval", "cov.fixture.first"),))
+        with patch("test_evidence.ROOT", self.root):
+            exact = calibration_test(f"{self.source}::exact_assay", self.root)
+            self.assertEqual(exact.selector, ("calibration-example", "coverage_owner", "exact_assay"))
+            self.assertTrue(exact.ignored)
+            self.assertIsNone(calibration_test(f"{self.source}::extra_test", self.root))
+
     def test_inner_cargo_features_apply_only_at_file_scope(self):
         self.write(self.source, '''#![cfg(all(feature = "target-feature", feature = "test-feature",))]
 mod unrelated {

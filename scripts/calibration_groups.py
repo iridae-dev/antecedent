@@ -324,9 +324,19 @@ def calibration_test(test: str, root: Path = ROOT) -> CalibrationTest | None:
         features.update(test_evidence.rust_test_features(path, function))
         is_ignored = ignored in problems
     else:
+        from calibration_source_groups import case_table_test_attrs
+
         if (args[0] != "--test" or root_file.resolve() != path
-                or test_evidence._file_cfg_disabled(masked, features=True)
-                or (is_ignored := _macro_test(path, function)) is None):
+                or test_evidence._file_cfg_disabled(masked, features=True)):
+            return None
+        case_attrs = case_table_test_attrs(path).get(function)
+        if case_attrs is not None:
+            if test_evidence._disabling_cfg(case_attrs, features=True):
+                return None
+            features.update(feature for attr in case_attrs
+                            for feature in test_evidence._cfg_features(attr))
+            is_ignored = True
+        elif (is_ignored := _macro_test(path, function)) is None:
             return None
         full = function
         features.update(feature for attr in test_evidence.rust_file_attrs(masked)

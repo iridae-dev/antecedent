@@ -923,9 +923,11 @@ fn measure_coordinate(
 
 macro_rules! coverage_tests {
     ($(
+        $(#[$attr:meta])*
         $name:ident: $family:literal,
         $($class:ident, $query:ident, $mode:ident, [$(($via:ident, $suite:ident)),+ $(,)?]),+;
     )+) => {$(
+        $(#[$attr])*
         #[test]
         #[ignore = "calibration: run via scripts/measure_calibration.sh"]
         fn $name() {
