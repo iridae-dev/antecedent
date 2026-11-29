@@ -126,8 +126,18 @@ fn measure(
     design_query: Option<&'static str>,
     runs: &[Option<Replicate>],
 ) {
-    let mut tally =
-        CoverageTally::for_record(RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL);
+    measure_interval(test, dgp, design_query, INTERVAL, runs);
+}
+
+/// [`measure`] for a published interval whose method is not the posterior quantile.
+fn measure_interval(
+    test: &'static str,
+    dgp: &'static str,
+    design_query: Option<&'static str>,
+    interval: &'static str,
+    runs: &[Option<Replicate>],
+) {
+    let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL);
     for run in runs {
         let Some(replicate) = run else {
             tally.skip();
@@ -138,8 +148,8 @@ fn measure(
                 let (construction, scope, _) = replicate
                     .reported
                     .iter()
-                    .find(|(construction, _, _)| construction.interval_method == INTERVAL)
-                    .expect("the execution reports its posterior interval");
+                    .find(|(construction, _, _)| construction.interval_method == interval)
+                    .unwrap_or_else(|| panic!("the execution reports no {interval} interval"));
                 let mut construction = construction.clone();
                 construction.query = query.into();
                 construction.structure = "design".into();
@@ -654,6 +664,93 @@ fn dose_policy_incremental_value_credible_interval() {
         Some("ContinuousDoseResponse"),
         &runs,
     );
+}
+
+/// Quadrature of the kernel-smoothed policy, reference and incremental values in
+/// `continuous_dose.rs`: group intercept plus `sin(4 dose)`, known nonuniform density.
+const KERNEL_DOSE_TRUTH: [f64; 3] =
+    [2.093_884_582_331_400_7, 2.352_416_912_832_5, -0.258_532_330_501_099_4];
+
+fn kernel_response(group_a: bool, dose: f64) -> f64 {
+    (if group_a { 1.0 } else { 2.0 }) + (4.0 * dose).sin()
+}
+
+fn kernel_dose_replicate(n: usize, coordinate: usize, seed: u64) -> Option<Replicate> {
+    let mut noise = gaussian(stream_seed(seed, 0xD0));
+    let (mut dose, mut density, mut outcome, mut groups) =
+        (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    for i in 0..n {
+        let group_a = i < n / 2;
+        let u = unit_uniform(stream_seed(seed, i as u64));
+        let d = if group_a { u.sqrt() } else { 1.0 - u.sqrt() };
+        dose.push(d);
+        density.push(if group_a { 2.0 * d } else { 2.0 * (1.0 - d) });
+        outcome.push(kernel_response(group_a, d) + (0.3 + 0.6 * d) * noise());
+        groups.push(Arc::<str>::from(if group_a { "a" } else { "b" }));
+    }
+    let data = TabularData::from_f64_columns([
+        ("outcome", outcome.as_slice()),
+        ("dose", dose.as_slice()),
+        ("density", density.as_slice()),
+    ])
+    .ok()?;
+    let rule = |doses: [f64; 2]| -> Arc<[(Arc<str>, f64)]> {
+        [(Arc::<str>::from("a"), doses[0]), (Arc::<str>::from("b"), doses[1])].into_iter().collect()
+    };
+    let query = CausalQuery::ContinuousDoseResponse(ContinuousDoseResponseQuery {
+        outcome: v(0),
+        dose: v(1),
+        dose_density: v(2),
+        baseline_groups: groups.into(),
+        target_doses: Arc::from([]),
+        bandwidth: 0.2,
+        min_local_support: 80,
+        density_provenance: Arc::from("known"),
+        fixed_policy: Some(FixedGroupDosePolicy {
+            policy_doses: rule([0.7, 0.3]),
+            reference_doses: rule([0.5, 0.5]),
+        }),
+    });
+    let (result, mut reported) = execute(Study::tabular(data.clone()).query(query), &data, seed)?;
+    assert_eq!(
+        result.logical_plan.estimator.as_deref(),
+        Some("policy.triangular_kernel_inverse_density")
+    );
+    let value = result.continuous_dose_response()?.fixed_policy.as_ref()?;
+    let bounds =
+        [value.policy_interval_95, value.reference_interval_95, value.incremental_interval_95]
+            [coordinate]?;
+    let (construction, _, _) = reported.first_mut()?;
+    construction.interval_method = "analytic_se".into();
+    construction.se_kind =
+        "fixed_group_kernel_smoothed_paired_pointwise_95_normal_intervals".into();
+    construction.dependence = "iid".into();
+    construction.reported_level = REPORTED_LEVEL;
+    Some(Replicate {
+        interval: (bounds[0], bounds[1]),
+        truth: KERNEL_DOSE_TRUTH[coordinate],
+        reported,
+    })
+}
+
+#[doc = "antecedent-calibration-group 1962 grid"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_policy_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_reference_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:inverse_density_kernel_paired_scores:policy_reference_incremental_pointwise_95_normal_intervals ~ cov.continuous_dose_response.randomized_trial.frequentist.analytic_se.l95.kernel_dose_incremental_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn kernel_dose_policy_intervals() {
+    let n = grid_n(1_600);
+    for (coordinate, test, dgp) in [
+        (0, "kernel_dose_policy_interval", "nonuniform_density_kernel_policy_value"),
+        (1, "kernel_dose_reference_interval", "nonuniform_density_kernel_reference_value"),
+        (2, "kernel_dose_incremental_interval", "nonuniform_density_kernel_incremental_value"),
+    ] {
+        let runs = map_replicates(n_sim(), |rep| {
+            kernel_dose_replicate(n, coordinate, grid_seed(0xD05E_0000 + rep))
+        });
+        measure_interval(test, dgp, Some("ContinuousDoseResponse"), "analytic_se", &runs);
+    }
 }
 
 // ------------------------------------------------------------------ cluster Bayesian bootstrap
