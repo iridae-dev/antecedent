@@ -1,4 +1,4 @@
-//! Repeated-sampling coverage of the published linear-adjustment interval on
+//! Repeated-sampling accuracy and coverage of the published linear adjustment on
 //! explicit and accepted DAGs. A missing interval counts as a failed replicate.
 //!
 //! SPDX-License-Identifier: MIT OR Apache-2.0
@@ -16,6 +16,11 @@ use common::calibration::{
 use common::calibration_bind::constructions;
 
 const TRUE_EFFECT: f64 = 1.75;
+// Set before measurement, on the outcome scale of this fixed synthetic study.
+const POINT_TOLERANCE: f64 = 0.5;
+const POINT_LEVEL: f64 = 0.95;
+const DGP: &str = "gaussian_outcome_with_threshold_confounding";
+const POINT_PRODUCT: &str = "all_observed.mean.point_accuracy";
 
 fn measure(
     test: &'static str,
@@ -26,13 +31,11 @@ fn measure(
 ) {
     let rows = grid_n(400);
     let mut tally = CoverageTally::for_record(
-        RecordKey {
-            test,
-            dgp: "gaussian_outcome_with_threshold_confounding",
-            interval: "analytic_se",
-        },
+        RecordKey { test, dgp: DGP, interval: "analytic_se" },
         REPORTED_LEVEL,
     );
+    let mut accuracy =
+        CoverageTally::for_record(RecordKey { test, dgp: DGP, interval: "none" }, POINT_LEVEL);
     let structure = if accepted { "accepted" } else { "explicit" };
     let expected_owner = format!("AverageEffect/Dag/{structure}/Frequentist/{validation}");
     for observed in map_replicates(n_sim(), |replicate| {
@@ -86,20 +89,36 @@ fn measure(
         let published = PublishedScalarUncertainty::select(effect);
         assert_eq!(published.method.as_str(), construction.interval_method);
         assert_eq!(published.level.to_bits(), construction.reported_level.to_bits());
-        Some((construction.clone(), *scope, *bound_validation, published.interval(effect)?))
+        Some((
+            construction.clone(),
+            *scope,
+            *bound_validation,
+            effect.ate,
+            published.interval(effect),
+        ))
     }) {
-        if let Some((construction, scope, validation, interval)) = observed {
-            tally.bind_validation(&construction, scope, validation);
-            tally.record(Some(interval), TRUE_EFFECT);
-        } else {
+        let Some((construction, scope, validation, estimate, interval)) = observed else {
             tally.skip();
-        }
+            accuracy.skip();
+            continue;
+        };
+        tally.bind_validation(&construction, scope, validation);
+        tally.record(interval, TRUE_EFFECT);
+        let mut point = construction;
+        point.interval_method = "none".into();
+        point.se_kind.clear();
+        point.functional = POINT_PRODUCT.into();
+        point.reported_level = POINT_LEVEL;
+        accuracy.bind_validation(&point, scope, validation);
+        accuracy.record_performance(&estimate, (estimate - TRUE_EFFECT).abs() <= POINT_TOLERANCE);
     }
     tally.assert();
+    accuracy.assert_performance("absolute_ate_error_at_most_0.5");
 }
 
 #[doc = "antecedent-calibration-group 1840 grid"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.validated_linear_adjustment_cheap_l95.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.validated_linear_adjustment_cheap_l95.v2_validation_cheap"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn validated_linear_adjustment_cheap_l95() {
@@ -114,6 +133,7 @@ fn validated_linear_adjustment_cheap_l95() {
 
 #[doc = "antecedent-calibration-group 1841 grid"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/full all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.validated_linear_adjustment_full_l95.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.validated_linear_adjustment_full_l95.v2_validation_full"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn validated_linear_adjustment_full_l95() {
@@ -122,6 +142,7 @@ fn validated_linear_adjustment_full_l95() {
 
 #[doc = "antecedent-calibration-group 1842 grid"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_none_l95.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.accepted_linear_adjustment_none_l95.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn accepted_linear_adjustment_none_l95() {
@@ -130,6 +151,7 @@ fn accepted_linear_adjustment_none_l95() {
 
 #[doc = "antecedent-calibration-group 1843 grid"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_cheap_l95.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.accepted_linear_adjustment_cheap_l95.v2_validation_cheap.v2_structure_accepted"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn accepted_linear_adjustment_cheap_l95() {
@@ -138,8 +160,18 @@ fn accepted_linear_adjustment_cheap_l95() {
 
 #[doc = "antecedent-calibration-group 1844 grid"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/full all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_full_l95.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.accepted_linear_adjustment_full_l95.v2_validation_full.v2_structure_accepted"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn accepted_linear_adjustment_full_l95() {
     measure("accepted_linear_adjustment_full_l95", true, "full", RefuteSuite::Full, 0x5022_9a63);
+}
+
+#[doc = "antecedent-calibration-group 1856 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.explicit_linear_adjustment_none_l95.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.explicit_linear_adjustment_none_l95.v2_validation_none"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn explicit_linear_adjustment_none_l95() {
+    measure("explicit_linear_adjustment_none_l95", false, "none", RefuteSuite::None, 0xf303_11a6);
 }

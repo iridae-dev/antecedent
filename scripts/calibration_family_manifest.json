@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "7eb0c02de20a3c5b05ff0191d842ffefb92c7009710f4ddffe8006f382512b77",
+  "gate_sha256": "ce0d7e8223701293066d597a67c5588d56a89ac8b823acbfe86472328a6835b1",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "5c77bc9f26c5a2cde6d743329a190b7c4631bf35f9e4bd073b182cdc8d6962fa",
+  "label_audit_sha256": "31f29a5d7c53654fef5eb07ad3560b8bd56b4c3dbd2ced1d38a28bcbac5f774d",
   "groups": [
     {
       "index": 1,
@@ -9287,8 +9287,23 @@
       "index": 1853,
       "label": "discovered_transport_calibration: discovered_trial_confidence_set_exact_branch_accuracy",
       "grid": false
+    },
+    {
+      "index": 1854,
+      "label": "pooled_structure_and_prior_selection: outcome_prior_selection_uniform_interval_l95",
+      "grid": true
+    },
+    {
+      "index": 1855,
+      "label": "pooled_structure_and_prior_selection: outcome_prior_selection_bias_aware_interval_l95",
+      "grid": true
+    },
+    {
+      "index": 1856,
+      "label": "validated_linear_adjustment_calibration: explicit_linear_adjustment_none_l95",
+      "grid": true
     }
   ],
-  "source_groups_sha256": "a57eb2ac5a6d3333d86e615a8d4abb85055eb84db145d7867c9b3021d1af70bd",
+  "source_groups_sha256": "01776d942528bc7d73c7096233ddaa35b2104a82a8c7417b448664b4cd16c6d9",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

@@ -877,24 +877,27 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
         problems.append(f"{label}: dgp {rec['dgp']} does not resolve")
     role, boundary = str(rec["role"]), bool(rec["boundary"])
     grid = rec["grid"]
+    expected_points = collector.measurement_points(rec)
+    if rec.get("fixed_design") is not None and (rec["fixed_design"] is not True or not rec.get("result_unit")):
+        problems.append(f"{label}: a fixed design requires an exact Rust owner")
     if (
         not isinstance(grid, list)
-        or len(grid) != collector.GRID_POINTS
+        or len(grid) != len(expected_points)
         or not all(isinstance(p, dict) for p in grid)
     ):
         return [
             *problems,
             f"{label}: grid must hold one measurement per sample-size grid point "
-            f"({collector.GRID_POINTS}); re-measure with scripts/measure_calibration.sh",
+            f"{expected_points}; re-measure with scripts/measure_calibration.sh",
         ]
     if any(not collector.grid_fields_valid(p, rec) for p in grid):
         return [
             *problems,
             f"{label}: grid points must carry exactly {', '.join(collector.GRID_ENTRY_FIELDS)}",
         ]
-    if [int(p["point"]) for p in grid] != list(range(collector.GRID_POINTS)):
+    if [int(p["point"]) for p in grid] != expected_points:
         problems.append(
-            f"{label}: grid points must be 0..{collector.GRID_POINTS - 1} in order"
+            f"{label}: expected grid points {expected_points} in order"
         )
     if any(
         int(lo["n_max"]) >= int(hi["n_min"])
@@ -980,7 +983,7 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
         else:
             indices = [int(p["point"]) for p in confirmation]
             if indices != sorted(set(indices)) or not set(indices) <= set(
-                range(len(grid))
+                expected_points
             ):
                 problems.append(
                     f"{label}: confirmation points must be distinct grid points in order"

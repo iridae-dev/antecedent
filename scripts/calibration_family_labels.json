@@ -2464,11 +2464,11 @@
     },
     {
       "path": "crates/antecedent/tests/multilevel_interval_calibration.rs",
-      "sha256": "cf66a85ca7c766968053cc18ea67557f69e33f293e775bbcac99e80fc5f3db5c",
+      "sha256": "81b4e7aa851b89122b424566a3c13e3cd6c7ca96e9e69919ec9e40f3006b6432",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 210,
+          "line": 209,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"multilevel_generalized_propensity_interval\",\n            dgp: \"confounded_three_level_treatment\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
@@ -2599,6 +2599,19 @@
         }
       ],
       "review": "Eight source-fixed difference-in-differences designs (dynamic, group and calendar rollout aggregations, group-time and pre-trend bands, three unbalanced-panel estimators, an augmented panel): each label is the literal name carried by a declared target of the design's fixed target list (summary, each component, band) scored at the reported 0.95 level against a closed-form cell effect; no target, label or level is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/pooled_structure_and_prior_selection.rs",
+      "sha256": "674555ab16fba10590a3a03ed519fb6eac50ba8d6c64be1f49d43b1c1d74db25",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 304,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: design, interval }, REPORTED_LEVEL"
+        }
+      ],
+      "review": "The two source-declared outcome-prior studies use fixed uniform and bias-aware selection protocols, predetermined candidate discounts and a fixed Gaussian data-generating design. They score the two named published intervals separately. Outcomes can drive the prespecified selection procedure but do not choose a hypothesis or label."
     },
     {
       "path": "crates/antecedent/tests/practitioner_scale_calibration.rs",
@@ -2859,22 +2872,22 @@
     },
     {
       "path": "crates/antecedent/tests/sample_split_weighted_effect_calibration.rs",
-      "sha256": "a80722a873c4e2e5b55b72ca9f429a9c53c23a7a7e4355e368f1f37c87be64b5",
+      "sha256": "8d4ad5e8f0e6fe8b3ec86617a517257a7aef5c8ef06eedaaefefc0c346c694d7",
       "labelled_calls": [
         {
-          "line": 259,
+          "line": 288,
           "call": ".labelled(",
           "argument": "ALLOCATION_PROTOCOL"
         },
         {
-          "line": 261,
+          "line": 290,
           "call": ".labelled(",
           "argument": "CURRENT_PROTOCOL"
         }
       ],
       "constructor_calls": [
         {
-          "line": 249,
+          "line": 274,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"weighted_split_effect_interval_calibrated\",\n            dgp: \"crates/antecedent/tests/common/sparse_scm.rs::simulate\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
@@ -2909,11 +2922,11 @@
     },
     {
       "path": "crates/antecedent/tests/smoothed_dose_calibration.rs",
-      "sha256": "e501ab0a7d645000b347be838d96d01984edc30fd7c9bb9a6f62a2e03cf3bc77",
+      "sha256": "4a775e74f1db95a5c3ffcd1c62a7f9f269a0169eb0aa6b880f87aafce0005dec",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 139,
+          "line": 142,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: dgp_name, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -3475,11 +3488,11 @@
     },
     {
       "path": "crates/antecedent/tests/transport_statistical_calibration.rs",
-      "sha256": "478fbdb258e843a26623d5371a5d82d346d1fca72a4c6518e2abfdb1b3a883ad",
+      "sha256": "9db4be69323b6e0233a1aa39ff8231f3a184239ddcae9b186da7c40524b9a29a",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 38,
+          "line": 40,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL"
         }
@@ -3533,16 +3546,21 @@
     },
     {
       "path": "crates/antecedent/tests/validated_linear_adjustment_calibration.rs",
-      "sha256": "d7824d6661c50f5a8a0b622cdb41fa277f716a041045296c7653896d1aadca8c",
+      "sha256": "8987d98dbf8e599f6a473f98908cf64426ecba9b197c00656f72b1a0c8c719d9",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 28,
+          "line": 33,
           "call": "CoverageTally::for_record(",
-          "argument": "RecordKey {\n            test,\n            dgp: \"gaussian_outcome_with_threshold_confounding\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
+          "argument": "RecordKey { test, dgp: DGP, interval: \"analytic_se\" },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 38,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: DGP, interval: \"none\" }, POINT_LEVEL"
         }
       ],
-      "review": "Five fixed matrix cells on one prespecified threshold-confounded Gaussian regression law, drawn on distinct streams. Each 200/400/800-row replicate refits the published 0.95 linear-adjustment interval through its own explicit or accepted DAG and validation suite and scores it against the known effect 1.75. The graph route, suite, target, level, stream and receipt identities are fixed by the test declarations."
+      "review": "Six source-fixed explicit or accepted DAG and validation variants share a Gaussian threshold-confounding study with true ATE 1.75. Each scores the reported 0.95 interval and a separate point accuracy criterion of absolute error at most 0.5. Case labels, the 200/400/800 sample grid, truth and cutoffs are fixed in source before measurement."
     },
     {
       "path": "crates/antecedent/tests/weighted_interval_calibration.rs",

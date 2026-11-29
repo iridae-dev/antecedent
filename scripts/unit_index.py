@@ -297,6 +297,40 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
     return links
 
 
+def earned_calibration_links(records: dict[str, dict], definitions: dict[str, dict]) -> dict[str, dict]:
+    """Credit a source-declared product from its exact, scored Nix publication."""
+    from claim_passes import pass_ref
+    from collect_coverage_records import measurement_points
+    from evidence_earning import measurement_binding
+    from evidence_manifests import Checker
+
+    wanted = records.keys() & definitions.keys()
+    if not wanted:
+        return {}
+    checker = Checker(ROOT)
+    links = {}
+    for rid in wanted:
+        record, definition = records[rid], definitions[rid]
+        ref = pass_ref("calibration", rid)
+        if record.get("dependency_manifest") != ref:
+            continue
+        try:
+            receipt = checker.prior_receipt(measurement_binding(record), ref)
+            build = receipt["nix_build"]
+            artifact = build["artifact"]
+            target = [artifact["crate"], artifact["target_kind"], artifact["target_name"]]
+            required = {key: definition[key] for key in ("unit", "product", "test", "target", "points")}
+            if ("release" not in build or receipt.get("calibration_publication") != required
+                    or target != definition["target"] or record.get("result_unit") != definition["unit"]
+                    or record["functional"] != definition["product"] or record["test"] != definition["test"]
+                    or measurement_points(record) != definition["points"]):
+                continue
+            links[rid] = {"returned": [definition["unit"]]}
+        except (KeyError, TypeError, ValueError, OSError):
+            continue
+    return links
+
+
 def refused_interval_units(links: dict, units: dict) -> dict[tuple[str, str], str]:
     """Development can publish a diagnostic outside the admitted matrix."""
     from generate_support_matrix_docs import matches
@@ -428,6 +462,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
           ledger_current: set[str] | None = None, include_method_scopes: bool = True) -> dict:
     import calibration_status as cs
     from calibration_source_groups import source_groups
+    from collect_coverage_records import source_assays
     import evidence_baseline as eb
     import evidence_links as el
     import evidence_residue as er
@@ -471,6 +506,11 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         earned = earned_publication_links(required)
         scientific_links = {**scientific_links, **earned}
         current_pass_links = {name for name, entry in earned.items() if entry}
+    coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
+    definitions = source_assays(ROOT)
+    earned_measurements = earned_calibration_links(coverage, definitions)
+    calibration_links = {**links["records"], **earned_measurements}
+    current_record_links = (current_record_links - definitions.keys()) | earned_measurements.keys()
     refused = refused_interval_units(links, units)
     traced_science: dict[tuple[str, str], set[str]] = {}
     executed_science: dict[tuple[str, str], set[str]] = {}
@@ -479,7 +519,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
     for table, half in (("passes", "scientific"), ("records", "calibration")):
         if half == "scientific" and not support:
             continue
-        entries = scientific_links if half == "scientific" else links[table]
+        entries = scientific_links if half == "scientific" else calibration_links
         for ident, entry in entries.items():
             if half == "scientific" and ident not in recorded_passes:
                 continue
@@ -497,7 +537,6 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         returned_measurements.setdefault(key, set()).add(ident)
                         if ident in current_record_links:
                             traced_measurements.setdefault(key, set()).add(ident)
-    coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
     measurement_claims = read("parity/calibration_obligations.toml").get("claims", {})
     baseline = {(item["kind"], item["id"]): item for item in eb.load()["items"]}
     for res in er.load_resolutions():

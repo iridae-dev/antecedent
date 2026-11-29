@@ -25,7 +25,7 @@ class TableTests(unittest.TestCase):
         for tasks in (first, second, first + second):
             self.assertEqual(cr.build_target_selection(groups, tasks, planned), [a.build_target, b.build_target])
         self.assertEqual(cr.build_target_selection(groups, first, None), [a.build_target])
-        self.assertEqual(cr.build_target_selection(groups, first + second, None), [g.build_target for g in groups])
+        self.assertEqual(cr.build_target_selection(groups, first + second, None), [a.build_target, b.build_target])
         with patch.dict(cr.os.environ, {"ANTECEDENT_CALIBRATION_BUILD_GROUPS": planned}):
             self.assertEqual(cr.build_target_selection(groups, first, None), [a.build_target, b.build_target])
         for invalid in ('["a"]', '["absent"]', '"a"', '[2]'):

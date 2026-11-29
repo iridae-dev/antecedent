@@ -100,6 +100,22 @@ def load_groups(root: Path) -> list[GroupSpec]:
             for i, r in slots if r is not None]
 
 
+def build_features(root: Path, groups: list[GroupSpec]) -> dict[tuple[str, str, str], list[str]]:
+    """The exact features of each binary, including the evidence build's defaults."""
+    from _repo import scientific_target_feature_args
+
+    required = collections.defaultdict(set)
+    for group in groups:
+        required[group.build_target].update(group.features)
+    for (package, kind, target), features in required.items():
+        args = ["--lib"] if kind == "lib" else ["--test", target]
+        manifest = root / "crates" / package / "Cargo.toml"
+        flags = scientific_target_feature_args(manifest, args)
+        if flags:
+            features.update(flags[1].split(","))
+    return {target: sorted(features) for target, features in required.items()}
+
+
 @dataclass(frozen=True)
 class Acceptance:
     """The replicate minima `parity/acceptance_manifest.toml` binds to calibration tests."""
@@ -197,8 +213,29 @@ def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> st
             seen.add(rid)
     except (KeyError, TypeError, ValueError) as error:
         return f"invalid source-declared measurement receipt: {error}"
-    if missing := expected.keys() - seen:
+    if (missing := expected.keys() - seen) and not _RECHECK.search(output):
         return f"source-declared calibration assays did not return: {sorted(missing)}"
+    return None
+
+
+def source_publication_problem(group: GroupSpec, trace: Path, binary: Path, output: str) -> str | None:
+    """The exact scoring process must return the Rust publisher it claims to score."""
+    from collect_coverage_records import study_record_lines
+    from evidence_trace_receipts import observations
+
+    test, = group.tests
+    try:
+        facts = observations(trace, binary.stem, {test})["tests"][test]
+        returned = set(facts.get("returned", ()))
+        for owner, _, assay in group.assays:
+            key = owner.replace(":", "\t", 1)
+            if key not in returned:
+                return f"{assay}: the exact scoring test did not return {owner}"
+            if any(row["id"] == assay for row in study_record_lines(log_lines(output))):
+                if facts.get("record_owners", {}).get(assay) != key:
+                    return f"{assay}: scored tally has no matching publication receipt"
+    except (OSError, ValueError, KeyError) as error:
+        return str(error)
     return None
 
 
@@ -241,10 +278,23 @@ def measure(spec: dict) -> dict:
             return instrumented_run(spec["binary"], args, cwd=Path(spec["cwd"]), env=env,
                                     tools=spec["tools"], merge_output=True)
         import subprocess
-        done = subprocess.run([release, *args], cwd=spec["cwd"], env=env, text=True,
-                              stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-        return done.returncode, done.stdout or "", {}, None
+        import tempfile
+
+        with tempfile.TemporaryDirectory(prefix="antecedent-calibration-trace-") as scratch:
+            trace = Path(scratch) / "returned.tsv"
+            if group.assays and not spec["smoke"]:
+                env = {**env, "ANTECEDENT_EVIDENCE_TRACE": str(trace)}
+            done = subprocess.run([release, *args], cwd=spec["cwd"], env=env, text=True,
+                                  stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            output = done.stdout or ""
+            if done.returncode == 0 and group.assays and not spec["smoke"]:
+                if problem := source_publication_problem(group, trace, Path(release), output):
+                    return 1, _without_assay_records(log_lines(output)), {}, problem
+            return done.returncode, output, {}, None
+
     stem = Path(spec["stem"])
+    publication = stem.with_name(stem.name + ".publication.json")
+    publication.unlink(missing_ok=True)
     log, tallies = stem.with_name(stem.name + ".log"), stem.with_name(stem.name + ".tallies.jsonl")
     recheck_log = stem.with_name(stem.name + ".recheck.log")
     recheck_tallies = stem.with_name(stem.name + ".recheck.tallies.jsonl")
@@ -276,7 +326,7 @@ def measure(spec: dict) -> dict:
     else:
         status, output, regions, problem = measured_run(libtest_args(group), env)
         first_seconds = time.monotonic() - started
-    problems = []
+    problems = [problem] if problem is not None else []
     if status == 0 and passed_tests(output) < 1:
         problems.append(f"no test ran for this group (renamed or filtered away): {log}")
         status = 1
@@ -345,6 +395,11 @@ def measure(spec: dict) -> dict:
             problems.append(f"the coverage slice of {log} ran no test or could not be read: {problem}")
             status = 1
         coverage = [regions or {}]
+    if release is not None and status == 0 and group.assays and not spec["smoke"]:
+        publication.write_text(json.dumps({
+            "sha": spec["sha"], "binary": release, "test": group.tests[0],
+            "assays": [list(assay) for assay in group.assays],
+        }), encoding="utf-8")
     return {"status": status, "rechecked": rechecked, "problems": problems,
             "coverage": merge_coverage(*coverage)}
 
@@ -440,7 +495,7 @@ def build_target_selection(
     if shared_groups is None:
         shared_groups = os.environ.get("ANTECEDENT_CALIBRATION_BUILD_GROUPS")
     if shared_groups is None:
-        return sorted(requested if len(requested) == 1 else set(by_label.values()) | requested)
+        return sorted(requested)
     labels = json.loads(shared_groups)
     if not isinstance(labels, list) or not all(isinstance(label, str) and label in by_label for label in labels):
         raise ValueError("shared calibration build groups must be a JSON list of registered group labels")
@@ -481,17 +536,12 @@ def execute(root: Path, tasks: list[Task], *, env: dict[str, str], log_dir: Path
         from calibration_preflight import validate_inherited
         validate_inherited(decision_context, calibration_family.current_config(root))
     sha, _ = _clean_head(root)
-    # A focused repair needs only its target. Keep the full dependency target set
-    # so it can reuse the normal suite's dependency build and resolved features.
-    # Multi-target measurements retain the shared build used across suite runs.
+    # Plan and build only the selected target set. A caller can request an
+    # explicit shared build for several consecutive runs of the same source.
     groups = load_groups(root)
-    specs = {g.build_target: g for g in (*groups, *(t.group for t in tasks))}
     targets = build_target_selection(groups, tasks, env.get("ANTECEDENT_CALIBRATION_BUILD_GROUPS"))
-    required = collections.defaultdict(set)
-    for g in (*groups, *(t.group for t in tasks)):
-        required[g.build_target].update(g.features)
-    features = {target: sorted(names) for target, names in required.items() if names}
-    built = build_committed_targets(root, targets, deps_targets=sorted(specs), features=features)
+    features = build_features(root, [*groups, *(t.group for t in tasks)])
+    built = build_committed_targets(root, targets, features=features)
     for record in built.values():
         validate_build(root, record)
     if release:

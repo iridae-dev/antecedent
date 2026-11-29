@@ -176,6 +176,7 @@ OPTIONAL_FIELDS = (
     "validation_schema",
     "validation",
     "result_unit",
+    "fixed_design",
     "decision_protocol",
     "one_sided",
     "conservative_point",
@@ -373,6 +374,28 @@ def required_records_at(sha: str) -> dict[str, list[str]]:
     }
 
 
+def source_assays(root: Path, sha: str | None = None) -> dict[str, dict]:
+    """The source-declared owner, product and protocol of each exact Rust assay."""
+    from calibration_source_groups import source_groups
+
+    return {
+        rid: {
+            "unit": unit.split(":", 1), "product": product,
+            "test": f"{group['source']}::{group['tests'][0]}",
+            "target": [group["package"], "test", group["target"]],
+            "group": group["label"].translate(str.maketrans(" /:", "___")),
+            "points": list(range(GRID_POINTS)) if group["grid"] else [1],
+        }
+        for group in source_groups(root, sha).values()
+        for unit, product, rid in group.get("assays", ())
+    }
+
+
+def measurement_points(record: dict) -> list[int]:
+    """The persisted schedule. Only a source-owned assay can collect a fixed design."""
+    return [1] if record.get("fixed_design") is True else list(range(GRID_POINTS))
+
+
 def record_lines(
     logs: list[Path],
     smoke: bool = False,
@@ -380,6 +403,7 @@ def record_lines(
     confirmation: bool = False,
     *,
     required_records: dict[str, list[str]] | None = None,
+    assays: dict[str, dict] | None = None,
 ) -> dict[str, dict[int, dict]]:
     """`calibration-record` payloads by record id and grid point.
 
@@ -391,12 +415,18 @@ def record_lines(
     first run's lines of every other test stand."""
     by_name = {log.name: log for log in logs}
     required_records = required_records or {}
+    assays = assays or {}
     missing: dict[str, dict[str, set[int]]] = {}
+    declared_by_group: dict[str, dict[str, set[int]]] = {}
+    for rid, assay in assays.items():
+        declared_by_group.setdefault(assay["group"], {})[rid] = set(assay["points"])
     out: dict[str, dict[int, dict]] = {}
     for log in sorted(logs):
         group = calibration_log_group(log)
-        if group in required_records and group not in missing:
-            missing[group] = {rid: set(range(GRID_POINTS)) for rid in required_records[group]}
+        if group not in missing:
+            missing[group] = {rid: set(range(GRID_POINTS)) for rid in required_records.get(group, ())}
+            if not confirmation:
+                missing[group].update(declared_by_group.get(group, {}))
         recheck = log.name.endswith(".recheck.log")
         superseded: set[str] | None = None
         if not recheck:
@@ -447,6 +477,12 @@ def record_lines(
                 )
             validate_point_decision(payload)
             point = int(payload["grid_point"])
+            if assay := assays.get(rid):
+                if (group != assay["group"] or point not in assay["points"]
+                        or payload.get("test") != assay["test"]
+                        or payload.get("result_unit") != assay["unit"]
+                        or payload.get("functional") != assay["product"]):
+                    raise ValueError(f"{log.name}: {rid} differs from its defining Rust assay")
             if not 0 <= point < GRID_POINTS:
                 raise SystemExit(f"{log.name}: record {rid} at grid point {point}")
             seen = out.setdefault(rid, {}).get(point)
@@ -649,20 +685,23 @@ def attach_confirmation(rid: str, record: dict, points: dict[int, dict]) -> None
         record["confirmed_passing_range"] = recovered
 
 
-def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False) -> dict:
+def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False, fixed: bool = False) -> dict:
     """One registry row from a record's per-point payloads.
 
     The row's scope spans the points; it is a boundary when any point is, and
     its `observed` / `mcse` / `replicates` are the governing point's: the
     lowest-coverage failing point when one failed, otherwise the lowest-coverage
     point."""
-    missing = [k for k in range(GRID_POINTS) if k not in points]
+    expected = [1] if fixed else list(range(GRID_POINTS))
+    missing = [k for k in expected if k not in points]
     if missing:
         raise SystemExit(
             f"record {rid} was not measured at grid point(s) {missing}: a record's range must "
             "span every point of its sample-size grid; run its group at every point"
         )
-    ordered = [points[k] for k in range(GRID_POINTS)]
+    if set(points) != set(expected):
+        raise ValueError(f"{rid}: unexpected measurement points")
+    ordered = [points[k] for k in expected]
     first = ordered[0]
     configs = [
         {key: p["decision_protocol"][key] for key in coverage_decision.CONFIG_FIELDS}
@@ -754,6 +793,8 @@ def merge_grid(rid: str, points: dict[int, dict], *, smoke: bool = False) -> dic
     failing = [p for p in ordered if p["boundary"]]
     governing = min(failing or ordered, key=lambda p: (float(p["observed"]), int(p["grid_point"])))
     record = {key: value for key, value in first.items() if key not in POINT_FIELDS}
+    if fixed:
+        record["fixed_design"] = True
     owners = [measurement_owner(p) for p in ordered]
     if owners[0] is not None and len(set(owners)) == 1:
         record["result_unit"] = first["result_unit"]
@@ -819,12 +860,17 @@ def merged_records(
     sha: str | None = None,
     *,
     required_records: dict[str, list[str]] | None = None,
+    assays: dict[str, dict] | None = None,
 ) -> dict[str, dict]:
     """Every record the logs measured, merged over its grid points, with the
     independent confirmation of each boundary record that has one."""
     measured = [log for log in logs if not is_confirmation_log(log)]
-    points_by_record = record_lines(measured, smoke, sha, required_records=required_records)
-    records = {rid: merge_grid(rid, points, smoke=smoke) for rid, points in points_by_record.items()}
+    assays = assays or {}
+    points_by_record = record_lines(measured, smoke, sha, required_records=required_records, assays=assays)
+    records = {
+        rid: merge_grid(rid, points, smoke=smoke, fixed=assays.get(rid, {}).get("points") == [1])
+        for rid, points in points_by_record.items()
+    }
     confirmations = record_lines(
         [log for log in logs if is_confirmation_log(log)], smoke, sha, confirmation=True
     )
@@ -1041,6 +1087,7 @@ def completed_owed_logs(log_dir: Path, sha: str, offset: int) -> list[Path]:
 def passing_group_logs(logs: list[Path], sha: str) -> list[Path]:
     """Harvest only complete passing groups; never recover selected grid points."""
     required_records = required_records_at(sha)
+    assays = source_assays(ROOT, sha)
     by_group: dict[str, list[Path]] = {}
     for log in logs:
         by_group.setdefault(calibration_log_group(log), []).append(log)
@@ -1056,7 +1103,7 @@ def passing_group_logs(logs: list[Path], sha: str) -> list[Path]:
             reasons.append("no first-pass log")
         try:
             check_logs(members, sha)
-            merged_records(members, sha=sha, required_records=required_records)
+            merged_records(members, sha=sha, required_records=required_records, assays=assays)
         except (SystemExit, ValueError, KeyError) as error:
             reasons.append(str(error))
         if reasons:
@@ -1134,6 +1181,7 @@ def load_records(
         smoke,
         None if smoke or not verify_logs else sha,
         required_records=None if smoke else required_records_at(sha),
+        assays=source_assays(ROOT, None if smoke else sha),
     )
     # A pass/fail-only re-run (the record-less groups) measures no record but still
     # refreshes the group ledger; --keep-not_measured keeps every existing record.
@@ -1211,6 +1259,7 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
                 if line.startswith("calibration-record "):
                     rid = json.loads(line.partition(" ")[2])["id"]
                     runs.setdefault(rid, set()).add(stem)
+    definitions = source_assays(ROOT, sha)
     import evidence_objects
     # Each record's manifest is independent and content-addressed, so records are bound in
     # parallel: workers forked after the first record share its warm source scans, build
@@ -1230,22 +1279,43 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
         snapshot = Snapshot(ROOT, coverage_row(rec['test'], rec.get('dgp', '')),
                             measurement_binding(rec), fp, nix_build=built, allowed_outputs={})
         snapshot.verify_commit(sha)
+        if assay := definitions.get(rid):
+            if (rec.get("result_unit") != assay["unit"] or rec["functional"] != assay["product"]
+                    or rec["test"] != assay["test"] or measurement_points(rec) != assay["points"]):
+                raise ValueError(f"{rid}: measurement differs from its defining Rust assay")
+            release = built.get("release")
+            if release is None:
+                raise ValueError(f"{rid}: source-owned calibration requires the exact release measurement")
+            binary = str(Path(release["output"]) / release["binary"])
+            for stem in runs[rid]:
+                witness = json.loads((log_dir / f"{stem}.publication.json").read_text(encoding="utf-8"))
+                if (witness["sha"] != sha or witness["binary"] != binary
+                        or witness["test"] != assay["test"].rsplit("::", 1)[1]
+                        or [":".join(assay["unit"]), assay["product"], rid] not in witness["assays"]):
+                    raise ValueError(f"{rid}: calibration publication witness differs from its exact run")
+            snapshot.manifest["calibration_publication"] = {
+                key: assay[key] for key in ("unit", "product", "test", "target", "points")
+            }
         from claim_passes import pass_ref
         publish_executed(snapshot, built, coverage)
         return rid, pass_ref("calibration", rid), list(stored_writes)
 
-    evidence_objects.write = recording_write
+    if missing := sorted(rid for rid in definitions.keys() & records.keys() if not fingerprints.get(rid)):
+        raise ValueError(f"source-owned calibration has unresolved dependencies: {missing}")
     todo = [rid for rid in records if fingerprints.get(rid)]
     for rid in todo:
         records[rid]["fingerprint"] = fingerprints[rid]
-    results = [bind(todo[0])] if todo else []
-    if len(todo) > 1:
-        import multiprocessing
-        global _BIND
-        _BIND = bind
-        with multiprocessing.get_context("fork").Pool(os.cpu_count() or 4) as pool:
-            results += pool.map(_bind_forked, todo[1:], chunksize=4)
-    evidence_objects.write = real_write
+    evidence_objects.write = recording_write
+    try:
+        results = [bind(todo[0])] if todo else []
+        if len(todo) > 1:
+            import multiprocessing
+            global _BIND
+            _BIND = bind
+            with multiprocessing.get_context("fork").Pool(min(len(todo), os.cpu_count() or 4)) as pool:
+                results += pool.map(_bind_forked, todo[1:], chunksize=4)
+    finally:
+        evidence_objects.write = real_write
     for rid, ref, writes in results:
         records[rid]['dependency_manifest'] = ref
         for objects in writes:

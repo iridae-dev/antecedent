@@ -14,7 +14,7 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 from _repo import scientific_target_feature_args
 from calibration_groups import calibration_test
-from calibration_runner import load_groups
+from calibration_runner import build_features, load_groups
 from calibration_status import load_records
 from scientific_records import all_scientific_rows, locate, rust_execution_info
 from test_evidence import rust_items, rust_test_declaration_problems, rust_test_features
@@ -54,6 +54,7 @@ def science_selectors(root: Path) -> dict:
 def assay_selectors(root: Path, records: list[dict]) -> dict:
     groups_by_target = defaultdict(list)
     groups = load_groups(root)
+    flags = build_features(root, groups)
     for group in groups:
         groups_by_target[group.package, group.target].append(group)
     result = {}
@@ -73,7 +74,7 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
             result[record["id"]] = {
                 "package": package,
                 "target_args": ["--lib"] if target == "lib" else ["--test", target],
-                "features": list(group.features),
+                "features": flags[group.build_target],
                 "libtest": full,
                 "ignored": group.ignored,
                 "group": group.label,
@@ -94,7 +95,7 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
                 raise ValueError(f"{assay}: source declaration differs from its recorded measurement")
             result[assay] = {
                 "package": group.package, "target_args": ["--test", group.target],
-                "features": list(group.features), "libtest": test,
+                "features": flags[group.build_target], "libtest": test,
                 "ignored": group.ignored, "group": group.label, "grid": group.grid,
                 "declared_unit": unit, "declared_product": product,
             }

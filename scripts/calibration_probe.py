@@ -125,7 +125,8 @@ def stored_prefixes(record: dict) -> list[int]:
     if not isinstance(table, dict):
         return []
     common: set[int] | None = None
-    for point in GRID_POINTS:
+    from collect_coverage_records import measurement_points
+    for point in measurement_points(record):
         digests = table.get(f"p{point}")
         if not isinstance(digests, dict):
             return []
@@ -169,7 +170,8 @@ def compare(record: dict, observed: dict[int, dict[str, str]], k: int) -> list[s
     to the shortest prefix that shows it."""
     problems = []
     table = record.get("probe") or {}
-    for point in GRID_POINTS:
+    from collect_coverage_records import measurement_points
+    for point in measurement_points(record):
         stored = table.get(f"p{point}")
         if not isinstance(stored, dict) or str(k) not in stored:
             problems.append(f"grid point {point}: no stored digest for the first {k} replicates")
@@ -390,6 +392,7 @@ def tasks_for(probes: list[Probe], groups: list) -> tuple[list[Task], list[str]]
     """Gate (group, grid point) jobs covering the planned probes, each run at the
     longest `k` any of its records needs, and the ids of records no group measures."""
     import calibration_groups
+    from collect_coverage_records import measurement_points
 
     tasks: dict[tuple[int, int], Task] = {}
     unmatched = []
@@ -405,7 +408,7 @@ def tasks_for(probes: list[Probe], groups: list) -> tuple[list[Task], list[str]]
             unmatched.append(str(rec["id"]))
             continue
         for group in chosen:
-            for point in GRID_POINTS:
+            for point in measurement_points(rec):
                 task = tasks.setdefault((group.index, point), Task(group, point, probe.k))
                 task.k = max(task.k, probe.k)
                 task.records.append(rec)
