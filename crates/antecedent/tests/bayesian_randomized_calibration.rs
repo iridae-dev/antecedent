@@ -930,3 +930,103 @@ fn the_stated_truths_are_the_ones_the_generators_imply() {
     let mean_difference = treated.iter().zip(&control).map(|(t, c)| t - c).sum::<f64>() / 300.0;
     assert!((mean_difference - truth).abs() < 1e-12);
 }
+
+/// Shrinkage target asserted by `supported_ipow_posterior_recovers_the_causal_target_and_declared_prior_update`
+/// at `pseudo_units = 5`: `2 * 64 / (64 + 5)`.
+const IPOW_TRUTH: f64 = 2.0 * 64.0 / 69.0;
+
+fn ipow_replicate(complete: bool) -> Option<Replicate> {
+    let mut y = Vec::new();
+    let mut z = Vec::new();
+    let mut assigned = Vec::new();
+    for unit in 0..64 {
+        let baseline = usize::from(unit >= 32);
+        for arm in 0..2 {
+            let count = if arm == baseline { 24 } else { 8 };
+            let seen = unit % 32 < count;
+            let centre = 1.0 + 2.0 * arm as f64 + 5.0 * baseline as f64;
+            let noise = if unit % 2 == 0 { -1.0 } else { 1.0 };
+            y.push(if seen { centre + noise } else { f64::NAN });
+            z.push(baseline as f64);
+            assigned.push(arm == 1);
+        }
+    }
+    let data =
+        TabularData::from_f64_columns([("outcome", y.as_slice()), ("z", z.as_slice())]).ok()?;
+    let design = if complete {
+        RandomizationDesign::Complete { treated_units: 64 }
+    } else {
+        RandomizationDesign::Bernoulli
+    };
+    let query = RandomizedEffectQuery::with_design(
+        design,
+        v(0),
+        assigned,
+        vec![0.5; 128],
+        labels(128, "unit"),
+        labels(128, "outcome"),
+        ("control", "treated"),
+    );
+    let missing = antecedent_data::MissingDeclaration::new(
+        antecedent_data::MissingPolicy::InverseProbabilityOfObservation,
+    )
+    .with_covariates(vec![v(1)]);
+    let builder = Study::tabular(data.clone())
+        .query(query)
+        .inference(arm_inference(ArmOutcomeModel::Gaussian(ArmNormalPrior {
+            mean: 0.0,
+            pseudo_units: 5.0,
+            variance_shape: 2.0,
+            variance_scale: 1.0,
+        })))
+        .estimator(EstimatorId::BayesianRandomizedSuperpopulation)
+        .missing(missing);
+    let (result, reported) = execute(builder, &data, 0xB1A6)?;
+    Some(Replicate { interval: posterior_interval(&result, 0)?, truth: IPOW_TRUTH, reported })
+}
+
+fn measure_ipow(label: &'static str, runs: &[Option<Replicate>]) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "graphless_ipow_shrinkage",
+            dgp: "post_stratified_gaussian_ipow_pseudo_units_5",
+            interval: INTERVAL,
+        },
+        REPORTED_LEVEL,
+    )
+    .labelled(label);
+    for run in runs {
+        let Some(replicate) = run else {
+            tally.skip();
+            continue;
+        };
+        let (construction, scope, _) = replicate
+            .reported
+            .iter()
+            .find(|(construction, _, _)| {
+                construction.interval_method == INTERVAL || construction.interval_method == "none"
+            })
+            .unwrap_or_else(|| panic!("the execution reports no {INTERVAL} interval"));
+        let mut construction = construction.clone();
+        if construction.interval_method == "none" {
+            construction.interval_method = INTERVAL.into();
+        }
+        construction.query = "RandomizedEffect".into();
+        construction.structure = "design".into();
+        tally.bind_validation(&construction, *scope, "not_applicable");
+        tally.record(Some(replicate.interval), replicate.truth);
+    }
+    tally.assert();
+}
+
+#[doc = "antecedent-calibration-group 1976 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:bernoulli:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.graphless_ipow_shrinkage.v2_validation_not_applicable.bernoulli"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:gaussian_ipow_modular_posterior:conditional_pseudo_posterior_pointwise_95_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.graphless_ipow_shrinkage.v2_validation_not_applicable.complete"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn graphless_ipow_shrinkage() {
+    let runs = map_replicates(n_sim(), |_| ipow_replicate(false));
+    measure_ipow("bernoulli", &runs);
+    let runs = map_replicates(n_sim(), |_| ipow_replicate(true));
+    measure_ipow("complete", &runs);
+}
