@@ -579,7 +579,7 @@ mod choice {
         ChoiceInferenceSession::prepare(study()).expect("complete study")
     }
 
-    fn binary_study(repeated: bool, loss_threshold: f64) -> ChoiceInferenceSession {
+    pub(super) fn binary_study(repeated: bool, loss_threshold: f64) -> ChoiceInferenceSession {
         let mut declaration = study();
         declaration.option_labels.truncate(2);
         declaration.initial_prior.truncate(2);
@@ -606,6 +606,102 @@ mod choice {
             ended_by_rule: false,
         });
         ChoiceInferenceSession::prepare(declaration).expect("complete binary study")
+    }
+
+    /// The scalars the live fixtures already name, read from the public session routes.
+    #[cfg(feature = "development")]
+    pub(super) fn published_choice_points() -> [(&'static str, Option<&'static str>, f64, f64); 7] {
+        let pooled = binary_study(false, 0.05)
+            .analyse(&ChoiceRequest::Posterior { look: 1 }, &ctx())
+            .expect("pooled posterior")
+            .result
+            .values[1];
+        let stop = binary_study(false, 0.05)
+            .analyse(&ChoiceRequest::Stopping { look: 1 }, &ctx())
+            .expect("pooled stopping")
+            .result
+            .values[3];
+        let hierarchical = binary_study(true, 0.75)
+            .analyse(
+                &ChoiceRequest::Hierarchical {
+                    look: 1,
+                    shapes: vec![1.0; 2],
+                    log_concentration_mean: 5.0_f64.ln(),
+                    log_concentration_sd: 1.0,
+                },
+                &ctx(),
+            )
+            .expect("hierarchical posterior")
+            .result
+            .values[0];
+        let hierarchical_stop = binary_study(true, 0.75)
+            .analyse(
+                &ChoiceRequest::HierarchicalStopping {
+                    look: 1,
+                    shapes: vec![1.0; 2],
+                    log_concentration_mean: 5.0_f64.ln(),
+                    log_concentration_sd: 1.0,
+                },
+                &ctx(),
+            )
+            .expect("hierarchical stopping")
+            .result
+            .values[1];
+        let enrolled = binary_study(false, 0.05)
+            .operating_characteristics(&ChoiceKernel::Fixed { theta: vec![0.5; 2] }, &ctx())
+            .expect("operating characteristics")
+            .expected_enrolled;
+        let mut declaration = binary_study(false, 0.01).contract().declaration().clone();
+        declaration.respondents[1].counts = vec![0, 1];
+        let evsi = ChoiceInferenceSession::prepare(declaration)
+            .expect("split first look")
+            .rank_studies(
+                0,
+                &[1.0, 1.0],
+                &[StudyCandidate { label: "one".into(), observations: 1, cost: 0.02 }],
+                17,
+                &ctx(),
+            )
+            .expect("pooled study ranking")[0]
+            .evsi;
+        let hierarchical_evsi = binary_study(true, 0.75)
+            .rank_hierarchical_studies(
+                &ChoiceRequest::Hierarchical {
+                    look: 1,
+                    shapes: vec![1.0; 2],
+                    log_concentration_mean: 5.0_f64.ln(),
+                    log_concentration_sd: 1.0,
+                },
+                &[1.0, 0.0],
+                &[StudyCandidate { label: "one".into(), observations: 1, cost: 0.02 }],
+                &ctx(),
+            )
+            .expect("hierarchical study ranking")[0]
+            .evsi;
+        [
+            ("pooled_posterior", None, 5.0 / 7.0, pooled),
+            ("pooled_stopping", None, 1.0, stop),
+            ("hierarchical_posterior", None, 0.5, hierarchical),
+            ("hierarchical_stopping", None, 0.5, hierarchical_stop),
+            (
+                "operating_characteristics",
+                Some("choice_inference.operating_characteristics.product.1"),
+                3.5,
+                enrolled,
+            ),
+            (
+                "pooled_study_ranking",
+                Some("choice_inference.pooled_study_ranking.product.1"),
+                0.1,
+                evsi,
+            ),
+            (
+                "hierarchical_study_ranking",
+                Some("choice_inference.hierarchical_study_ranking.product.1"),
+                0.0,
+                hierarchical_evsi,
+            ),
+        ]
     }
 
     fn close(actual: f64, expected: f64) {
@@ -948,5 +1044,66 @@ mod temporal {
         // 0.3 * 0.33 + 0.7 * 0.46, enumerated from the SCM tables.
         assert!((scalar.point - 0.421).abs() < 1e-12, "point {}", scalar.point);
         assert!(scalar.lower < 0.421 && 0.421 < scalar.upper);
+    }
+}
+
+#[cfg(feature = "calibration-internal")]
+#[path = "common/calibration.rs"]
+mod calibration;
+
+#[cfg(all(feature = "calibration-internal", feature = "development"))]
+fn score_choice_point(label: &'static str, product: Option<&'static str>, truth: f64, point: f64) {
+    use calibration::{CoverageTally, RecordKey, map_replicates, n_sim};
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: "choice_point_table", dgp: label, interval: "none" },
+        calibration::REPORTED_LEVEL,
+    )
+    .labelled(label);
+    tally = tally.for_product(product.unwrap_or("point_accuracy"));
+    for value in map_replicates(n_sim(), move |_| point) {
+        tally.bind_validation(
+            &calibration::Construction {
+                query: "Choice".to_owned(),
+                graph_class: "NotApplicable".to_owned(),
+                structure: "fixed".to_owned(),
+                modality: "exact".to_owned(),
+                inference: "Bayesian".to_owned(),
+                estimator: String::new(),
+                interval_method: "none".to_owned(),
+                se_kind: String::new(),
+                dependence: "iid".to_owned(),
+                posterior: String::new(),
+                functional: "point_accuracy".to_owned(),
+                identification: "point".to_owned(),
+                reported_level: calibration::REPORTED_LEVEL,
+                unit: None,
+            },
+            calibration::ScopeFacts {
+                row_count: 1,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record_performance(&value, (value - truth).abs() < 1e-6);
+    }
+    tally.assert_performance("fixture point");
+}
+
+#[cfg(all(feature = "calibration-internal", feature = "development"))]
+#[doc = "antecedent-calibration-group 1967 grid"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.pooled_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_posterior"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.pooled_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_stopping"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_posterior point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_posterior"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_stopping point_accuracy cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_stopping"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.operating_characteristics choice_inference.operating_characteristics.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.operating_characteristics"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.pooled_study_ranking choice_inference.pooled_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_study_ranking"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_study_ranking choice_inference.hierarchical_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_study_ranking"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn choice_point_table() {
+    for (label, product, truth, point) in choice::published_choice_points() {
+        score_choice_point(label, product, truth, point);
     }
 }
