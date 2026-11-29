@@ -1220,19 +1220,24 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "936cda5f5fb0363e77afeceeff3f6e6252009d903569a1f42ce1997238ad2d5d",
+      "sha256": "9497e289880a72784e6bdb7ffa19c803413e3c6f9e2609d3beace24e13c18b25",
       "labelled_calls": [
         {
-          "line": 252,
+          "line": 295,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 247,
+          "line": 290,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
+        },
+        {
+          "line": 315,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { interval: \"none\", ..key }, accuracy.level"
         }
       ],
       "review": "Shared sibling driver with no hypothesis of its own: the caller hands it the coordinate (test, DGP, interval, estimator, variant count) and a declared target list (label and closed-form truth) before any replicate runs. It makes one record tally per variant, target and level at the two source-fixed levels (reported 0.95 and gate 0.90), so a test asserts at most variants x targets x 2 cells per grid point, all fixed by the caller's source. A label is the target's declared label. The variants are the caller's fixed validation modes and accepted twin; each sibling runs on the first two replicates, must report the base interval bit for bit, and its record is bound from its own execution (runtime match key and validation mode) and scored on those base intervals. No observed coverage chooses a label, target or variant."

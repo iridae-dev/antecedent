@@ -10,6 +10,7 @@ from unittest.mock import patch
 import calibration_family as family
 from calibration_runner import load_groups, source_assay_problem, source_publication_problem
 from calibration_source_groups import source_groups
+from collect_coverage_records import active_measurements, source_assays
 from earning_plan import assay_selectors, plan
 
 
@@ -173,6 +174,17 @@ mod unrelated {
         self.assertIn("scored tally", source_publication_problem(group, trace, Path("test"), output))
         trace.write_text(f"{owner}\nunit-return\t{event.replace('fixture.unit', 'fixture.sibling')}\n")
         self.assertIn("did not return", source_publication_problem(group, trace, Path("test"), output))
+
+    def test_migrated_test_schedules_only_its_declared_assays(self):
+        self.write(self.source, ASSAY + DECLARATION)
+        test = f"{self.source}::exact_assay"
+        retained = {"test": test, "id": "cov.fixture.first", "functional": "first_interval"}
+        superseded = {"test": test, "id": "cov.fixture.old"}
+        unrelated = {"test": f"{self.source}::unrelated", "id": "cov.fixture.unrelated"}
+        definitions = source_assays(self.root)
+        self.assertEqual(active_measurements([retained, superseded, unrelated], definitions),
+                         [retained, unrelated])
+        self.assertEqual(set(assay_selectors(self.root, [retained, superseded])), {retained["id"]})
 
     def test_invalid_or_overlapping_declarations_refuse(self):
         cases = [

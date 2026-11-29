@@ -63,6 +63,15 @@ pub struct Cell {
 
 type Reported = Vec<(Construction, ScopeFacts, &'static str)>;
 
+/// A scalar accuracy criterion fixed before the study is run.
+#[derive(Clone, Copy)]
+pub struct ScalarAccuracy {
+    pub level: f64,
+    pub tolerance: f64,
+    pub criterion: &'static str,
+    pub point: fn(&StudyResult) -> f64,
+}
+
 fn reported(study: &Study, result: &StudyResult) -> Reported {
     constructions(&study.inspect().expect("inspect"), result)
 }
@@ -117,7 +126,7 @@ pub fn measure_refusable(
 ) {
     let fixed: Vec<f64> = targets.iter().map(|target| target.truth).collect();
     let measured = vec![[[None; GRID_POINTS]; 2]; targets.len()];
-    measure_inner(cell, targets, run, score, &measured, |_| fixed.clone(), 0);
+    measure_inner(cell, targets, run, score, &measured, |_| fixed.clone(), 0, None);
 }
 
 /// [`measure`] with named boundaries: `measured[target][level][grid point]` is
@@ -139,6 +148,7 @@ pub fn measure_at(
         measured,
         |_| fixed.clone(),
         0,
+        None,
     );
 }
 
@@ -166,6 +176,7 @@ pub fn measure_from_unrecorded_base(
         &measured,
         |_| fixed.clone(),
         1,
+        None,
     );
 }
 
@@ -189,10 +200,36 @@ pub fn measure_sample_truths(
         &measured,
         truths,
         0,
+        None,
+    );
+}
+
+/// Score the result's own scalar point and reported interval independently.
+#[track_caller]
+pub fn measure_published_scalar(
+    cell: Cell,
+    target: &Target,
+    run: impl Fn(u64, usize) -> (Study, StudyResult) + Sync,
+    score: impl Fn(&StudyResult) -> Vec<IntervalPair> + Sync,
+    accuracy: ScalarAccuracy,
+) {
+    measure_inner(
+        cell,
+        std::slice::from_ref(target),
+        |rep, variant| Some(run(rep, variant)),
+        score,
+        &[[[None; GRID_POINTS]; 2]],
+        |_| vec![target.truth],
+        0,
+        Some(accuracy),
     );
 }
 
 #[track_caller]
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the shared grid driver keeps its scoring inputs explicit"
+)]
 fn measure_inner(
     cell: Cell,
     targets: &[Target],
@@ -201,6 +238,7 @@ fn measure_inner(
     measured: &[[[Option<f64>; GRID_POINTS]; 2]],
     truths: impl Fn(u64) -> Vec<f64> + Sync,
     first_recorded: usize,
+    accuracy: Option<ScalarAccuracy>,
 ) {
     assert!(first_recorded < cell.variants, "{}: some variant is recorded", cell.test);
     assert_eq!(targets.len(), measured.len(), "{}: one boundary entry per target", cell.test);
@@ -214,6 +252,7 @@ fn measure_inner(
     let key = RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval };
     let mut tallies = Vec::new();
     let mut boundaries = Vec::new();
+    let mut point_tallies = Vec::new();
     for variant in first_recorded..cell.variants {
         let runs = map_replicates(n_sim(), |rep| {
             let truth = truths(rep);
@@ -238,12 +277,16 @@ fn measure_inner(
                 .unwrap_or_else(|| {
                     panic!("{}: no {} interval was reported", cell.test, cell.interval)
                 });
-            Some((construction, scope, validation, intervals, truth))
+            let point = accuracy.map(|a| (a.point)(&result));
+            Some((construction, scope, validation, intervals, truth, point))
         });
         for (index, (target, measured)) in targets.iter().zip(measured).enumerate() {
             for (reading, (level, boundary)) in
                 [REPORTED_LEVEL, GATE_LEVEL].into_iter().zip(measured).enumerate()
             {
+                if accuracy.is_some() && reading != 0 {
+                    continue;
+                }
                 let mut tally = CoverageTally::for_record(key, level);
                 if offset + variant > 0 {
                     tally = tally.named(format!("{}#v{}", cell.test, offset + variant));
@@ -252,7 +295,7 @@ fn measure_inner(
                     tally = tally.labelled(label.clone());
                 }
                 for run in &runs {
-                    let Some((construction, scope, validation, intervals, truth)) = run else {
+                    let Some((construction, scope, validation, intervals, truth, _)) = run else {
                         tally.skip();
                         continue;
                     };
@@ -267,6 +310,30 @@ fn measure_inner(
                 boundaries.push(*boundary);
             }
         }
+        if let Some(accuracy) = accuracy {
+            let mut tally =
+                CoverageTally::for_record(RecordKey { interval: "none", ..key }, accuracy.level)
+                    .named(format!("{}#v{} [point accuracy]", cell.test, offset + variant));
+            for run in &runs {
+                let Some((construction, scope, validation, _, truth, Some(point))) = run else {
+                    tally.skip();
+                    continue;
+                };
+                let mut construction = construction.clone();
+                construction.interval_method = "none".into();
+                construction.se_kind.clear();
+                construction.functional.push_str(".point_accuracy");
+                construction.reported_level = accuracy.level;
+                tally.bind_validation(&construction, *scope, validation);
+                tally.record_performance(point, (point - truth[0]).abs() <= accuracy.tolerance);
+            }
+            point_tallies.push(tally);
+        }
     }
     gate_at(&tallies, &boundaries);
+    if let Some(accuracy) = accuracy {
+        for tally in point_tallies {
+            tally.assert_performance(accuracy.criterion);
+        }
+    }
 }

@@ -462,7 +462,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
           ledger_current: set[str] | None = None, include_method_scopes: bool = True) -> dict:
     import calibration_status as cs
     from calibration_source_groups import source_groups
-    from collect_coverage_records import source_assays
+    from collect_coverage_records import active_measurements, source_assays
     import evidence_baseline as eb
     import evidence_links as el
     import evidence_residue as er
@@ -508,9 +508,10 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         current_pass_links = {name for name, entry in earned.items() if entry}
     coverage = {str(r["id"]): r for r in read("parity/coverage_records.toml").get("record", [])}
     definitions = source_assays(ROOT)
+    active = {record["id"] for record in active_measurements(list(coverage.values()), definitions)}
     earned_measurements = earned_calibration_links(coverage, definitions)
     calibration_links = {**links["records"], **earned_measurements}
-    current_record_links = (current_record_links - definitions.keys()) | earned_measurements.keys()
+    current_record_links = ((current_record_links & active) - definitions.keys()) | earned_measurements.keys()
     refused = refused_interval_units(links, units)
     traced_science: dict[tuple[str, str], set[str]] = {}
     executed_science: dict[tuple[str, str], set[str]] = {}
@@ -533,7 +534,7 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
                         traced_science.setdefault(key, set()).add(ident)
                         if key in returned or key in decided and not publishes_product(kind, sources.get(key)):
                             executed_science.setdefault(key, set()).add(ident)
-                    elif half == "calibration" and key in returned:
+                    elif half == "calibration" and key in returned and ident in active:
                         returned_measurements.setdefault(key, set()).add(ident)
                         if ident in current_record_links:
                             traced_measurements.setdefault(key, set()).add(ident)

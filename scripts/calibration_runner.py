@@ -227,13 +227,14 @@ def source_publication_problem(group: GroupSpec, trace: Path, binary: Path, outp
     try:
         facts = observations(trace, binary.stem, {test})["tests"][test]
         returned = set(facts.get("returned", ()))
+        emitted = {row["id"] for row in study_record_lines(log_lines(output))}
+        scored_owners = facts.get("record_owners", {})
         for owner, _, assay in group.assays:
             key = owner.replace(":", "\t", 1)
             if key not in returned:
                 return f"{assay}: the exact scoring test did not return {owner}"
-            if any(row["id"] == assay for row in study_record_lines(log_lines(output))):
-                if facts.get("record_owners", {}).get(assay) != key:
-                    return f"{assay}: scored tally has no matching publication receipt"
+            if assay in emitted and scored_owners.get(assay) != key:
+                return f"{assay}: scored tally has no matching publication receipt"
     except (OSError, ValueError, KeyError) as error:
         return str(error)
     return None

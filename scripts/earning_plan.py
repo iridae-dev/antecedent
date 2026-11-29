@@ -69,7 +69,7 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
         exact = [g for g in matching if full in (g.tests or ())]
         if not exact:
             exact = [g for g in matching if g.tests is None]
-        if len(exact) == 1:
+        if len(exact) == 1 and not exact[0].assays:
             group = exact[0]
             result[record["id"]] = {
                 "package": package,

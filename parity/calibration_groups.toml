@@ -9773,15 +9773,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "grid_static_calibration: intervention_response_dag_frequentist_given_primary"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_dag_frequentist_given_primary"]
-ignored = true
-grid = true
-
-[[group]]
 label = "grid_static_calibration: intervention_response_dag_frequentist_given_cell_aipw"
 package = "antecedent"
 target = "grid_static_calibration"
@@ -10043,15 +10034,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "grid_static_calibration: intervention_response_cpdag_frequentist_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_cpdag_frequentist_given"]
-ignored = true
-grid = true
-
-[[group]]
 label = "grid_static_calibration: mean_curve_cpdag_bayesian_given"
 package = "antecedent"
 target = "grid_static_calibration"
@@ -10066,24 +10048,6 @@ package = "antecedent"
 target = "grid_static_calibration"
 features = ["calibration-internal"]
 tests = ["mean_curve_pag_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_cpdag_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_cpdag_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_pag_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_pag_bayesian_given"]
 ignored = true
 grid = true
 
@@ -10210,15 +10174,6 @@ package = "antecedent"
 target = "grid_static_calibration"
 features = ["calibration-internal"]
 tests = ["mean_curve_dag_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_dag_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_dag_bayesian_given"]
 ignored = true
 grid = true
 
@@ -10399,15 +10354,6 @@ package = "antecedent"
 target = "grid_static_calibration"
 features = ["calibration-internal"]
 tests = ["intervention_response_dag_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_pag_frequentist_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_pag_frequentist_given"]
 ignored = true
 grid = true
 

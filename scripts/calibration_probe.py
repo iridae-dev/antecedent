@@ -565,12 +565,12 @@ def judge(
 def select_records(ids: list[str]) -> list[dict]:
     import calibration_status as status
 
-    records = status.load_records()
+    records = status.active_records(ROOT)
     if ids:
         by_id = {str(r["id"]): r for r in records}
         missing = [i for i in ids if i not in by_id]
         if missing:
-            raise SystemExit(f"no such coverage record(s): {', '.join(missing)}")
+            raise SystemExit(f"no active coverage record(s): {', '.join(missing)}")
         return [by_id[i] for i in ids]
     verdicts = status.classify(
         records,

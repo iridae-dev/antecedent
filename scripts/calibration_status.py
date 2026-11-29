@@ -214,10 +214,18 @@ def classify(
     return out
 
 
-def current_ids(root: Path = ROOT, *, records: list[dict] | None = None) -> list[str]:
-    """Ids of the records that are current in the tree at `root`: the set the runtime snapshot carries."""
+def active_records(root: Path = ROOT, records: list[dict] | None = None) -> list[dict]:
+    """Current-protocol records, including those still owed."""
+    from collect_coverage_records import active_measurements, source_assays
+
     if records is None:
         records = load_records(root / "parity" / "coverage_records.toml")
+    return active_measurements(records, source_assays(root))
+
+
+def current_ids(root: Path = ROOT, *, records: list[dict] | None = None) -> list[str]:
+    """Ids of the records that are current in the tree at `root`: the set the runtime snapshot carries."""
+    records = active_records(root, records)
     statuses = classify(
         records,
         load_attestations(root / "parity" / "calibration_probe_attestations.toml"),
@@ -556,7 +564,7 @@ def ledger_items(rows: list[dict], records: list[dict]) -> list[dict]:
 def current_owed() -> tuple[list[dict], dict[str, Status], dict[str, int]]:
     import calibration_groups as runner
 
-    records = load_records()
+    records = active_records()
     attestations = load_attestations()
     fingerprints = tree_fingerprints(records)
     statuses = classify(records, attestations, fingerprints)

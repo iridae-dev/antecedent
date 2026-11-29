@@ -4,9 +4,9 @@
 //!
 //! One test measures one coordinate: a query, a graph class, an inference mode, an
 //! estimator and a structure family (a given graph or tiered background, or a graph
-//! posterior). The validation modes and, for a given graph, its accepted twin are sibling
-//! executions of that coordinate: the driver measures the first listed execution on every
-//! replicate and requires every sibling to report its interval bit for bit.
+//! posterior). Each validation and structure variant executes and is scored on every
+//! replicate. The source-owned scalar response studies score the published point and
+//! interval independently.
 //!
 //! Every law has a closed-form population truth:
 //!
@@ -72,7 +72,8 @@ use antecedent::{
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ConditionalEffectQuery, ContinuousDomain, ExecutionContext,
     GridSpec, Intervention, InterventionalDistributionQuery, MediationContrast, MediationQuery,
-    OutcomeFunctional, ResponseFunctional, ResponseQuery, Value, VariableId,
+    OutcomeFunctional, ResponseFunctional, ResponseIdentification, ResponseQuery, ResponseValue,
+    Value, VariableId,
 };
 use antecedent_data::{TableView, TabularData};
 use antecedent_discovery::adjacency_mask::{
@@ -97,7 +98,10 @@ use common::reported::{
 use common::static_dgp::{
     bernoulli, distribution_data, linear_ate_data, response_data, sigmoid, table, uniform,
 };
-use grid_cell::{Cell, IntervalPair, Target, measure, measure_sample_truths};
+use grid_cell::{
+    Cell, IntervalPair, ScalarAccuracy, Target, measure, measure_published_scalar,
+    measure_sample_truths,
+};
 
 /// Posterior draws of a Bayesian execution.
 const DRAWS: usize = 400;
@@ -1856,9 +1860,23 @@ fn execute(
     (study, result)
 }
 
-/// Measure one coordinate: the first variant on every replicate, its siblings on the
-/// driver's sibling replicates.
-fn measure_coordinate(test: &'static str, family: u64, design: &Design, variants: &[Variant]) {
+fn response_point(result: &StudyResult) -> f64 {
+    let response = result.response().expect("the study published a response");
+    let ResponseIdentification::PointIdentified(ResponseValue::Scalar(point)) = response.estimate
+    else {
+        panic!("the response study requires a point-identified scalar");
+    };
+    point
+}
+
+/// Measure each variant of one coordinate over the same synthetic replicate sequence.
+fn measure_coordinate(
+    test: &'static str,
+    family: u64,
+    design: &Design,
+    variants: &[Variant],
+    accuracy: Option<ScalarAccuracy>,
+) {
     let cell = Cell {
         test,
         dgp: design.dgp,
@@ -1904,6 +1922,14 @@ fn measure_coordinate(test: &'static str, family: u64, design: &Design, variants
         }
         (study, result)
     };
+    if let Some(accuracy) = accuracy {
+        let [target] = design.targets.as_slice() else {
+            panic!("the scalar response study requires a single truth");
+        };
+        assert!(design.sample_truth.is_none(), "the scalar response truth is fixed");
+        measure_published_scalar(cell, target, run, design.score, accuracy);
+        return;
+    }
     match design.sample_truth {
         Some(truth) => measure_sample_truths(
             cell,
@@ -1929,6 +1955,7 @@ macro_rules! coverage_tests {
                 $family,
                 &$design,
                 &[$(($via, RefuteSuite::$suite)),+],
+                None,
             );
         }
     )+};
@@ -1938,9 +1965,205 @@ use Class::TemporalAdmg as OnTemporalAdmg;
 use Class::{Admg as OnAdmg, Cpdag as OnCpdag, Dag as OnDag, Pag as OnPag};
 use Mode::{Bayesian, Frequentist};
 
+const RESPONSE_ACCURACY: ScalarAccuracy = ScalarAccuracy {
+    level: 0.95,
+    tolerance: 0.5,
+    criterion: "absolute_response_error_at_most_0.5",
+    point: response_point,
+};
+
 /// A requested estimator and the name the plan reports for it.
 const fn by(id: EstimatorId, name: &'static str) -> (EstimatorId, &'static str) {
     (id, name)
+}
+
+#[doc = "antecedent-calibration-group 1169 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Frequentist/none all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Frequentist/cheap all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Frequentist/cheap all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Frequentist/full all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Frequentist/full all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_given_primary.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_dag_frequentist_given_primary() {
+    measure_coordinate(
+        "intervention_response_dag_frequentist_given_primary",
+        0x57A7_0013,
+        &intervention_response(OnDag, Frequentist, false),
+        &[
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Full),
+            (Explicit, RefuteSuite::None),
+        ],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1199 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Frequentist/none all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Frequentist/cheap all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Frequentist/full all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Frequentist/cheap all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Frequentist/full all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_given.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_cpdag_frequentist_given() {
+    measure_coordinate(
+        "intervention_response_cpdag_frequentist_given",
+        0x57A7_0031,
+        &intervention_response(OnCpdag, Frequentist, false),
+        &[
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+            (Explicit, RefuteSuite::None),
+        ],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1202 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Bayesian/none all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Bayesian/full all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Bayesian/full all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/explicit/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_given.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_cpdag_bayesian_given() {
+    measure_coordinate(
+        "intervention_response_cpdag_bayesian_given",
+        0x57A7_0034,
+        &intervention_response(OnCpdag, Bayesian, false),
+        &[
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+            (Explicit, RefuteSuite::None),
+        ],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1203 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Bayesian/none all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Bayesian/cheap all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Bayesian/full all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Bayesian/cheap all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Bayesian/full all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_given.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_pag_bayesian_given() {
+    measure_coordinate(
+        "intervention_response_pag_bayesian_given",
+        0x57A7_0035,
+        &intervention_response(OnPag, Bayesian, false),
+        &[
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+            (Explicit, RefuteSuite::None),
+        ],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1218 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Bayesian/cheap all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Bayesian/full all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Bayesian/cheap all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Bayesian/full all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/explicit/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_given.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_dag_bayesian_given() {
+    measure_coordinate(
+        "intervention_response_dag_bayesian_given",
+        0x57A7_0044,
+        &intervention_response(OnDag, Bayesian, false),
+        &[
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+            (Explicit, RefuteSuite::None),
+        ],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1239 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Frequentist/cheap all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Frequentist/full all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Frequentist/cheap all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Frequentist/full all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/explicit/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_given.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_pag_frequentist_given() {
+    measure_coordinate(
+        "intervention_response_pag_frequentist_given",
+        0x57A7_0059,
+        &intervention_response(OnPag, Frequentist, false),
+        &[
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+            (Explicit, RefuteSuite::None),
+        ],
+        Some(RESPONSE_ACCURACY),
+    );
 }
 
 coverage_tests! {
@@ -1980,8 +2203,6 @@ coverage_tests! {
         [(Accepted, None)];
     conditional_effect_dag_frequentist_given: 0x57A7_0012, conditional_effect(OnDag, Frequentist),
         [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    intervention_response_dag_frequentist_given_primary: 0x57A7_0013, intervention_response(OnDag, Frequentist, false),
-        [(Accepted, None), (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full)];
     intervention_response_dag_frequentist_given_cell_aipw: 0x57A7_0014, cell_response(),
         [(Accepted, None), (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full)];
     average_effect_dag_bayesian_given_primary: 0x57A7_0015, average_effect(OnDag, Bayesian, None),
@@ -2040,15 +2261,9 @@ coverage_tests! {
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     average_effect_cpdag_bayesian_given: 0x57A7_0030, average_effect(OnCpdag, Bayesian, None),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
-    intervention_response_cpdag_frequentist_given: 0x57A7_0031, intervention_response(OnCpdag, Frequentist, false),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
     mean_curve_cpdag_bayesian_given: 0x57A7_0032, mean_curve(OnCpdag, false),
         [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
     mean_curve_pag_bayesian_given: 0x57A7_0033, mean_curve(OnPag, false),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    intervention_response_cpdag_bayesian_given: 0x57A7_0034, intervention_response(OnCpdag, Bayesian, false),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    intervention_response_pag_bayesian_given: 0x57A7_0035, intervention_response(OnPag, Bayesian, false),
         [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
     average_effect_dag_frequentist_graph_posterior: 0x57A7_0036, average_effect(OnDag, Frequentist, None),
         [(Posterior, Cheap), (Posterior, Full)];
@@ -2077,8 +2292,6 @@ coverage_tests! {
     conditional_effect_pag_bayesian_given: 0x57A7_0042, conditional_effect(OnPag, Bayesian),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     mean_curve_dag_bayesian_given: 0x57A7_0043, mean_curve(OnDag, false),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    intervention_response_dag_bayesian_given: 0x57A7_0044, intervention_response(OnDag, Bayesian, false),
         [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
     mediation_dag_frequentist_given: 0x57A7_0045, mediation(Frequentist),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
@@ -2120,8 +2333,6 @@ coverage_tests! {
         [(Explicit, None)];
     intervention_response_dag_bayesian_graph_posterior: 0x57A7_0058, intervention_response(OnDag, Bayesian, true),
         [(Posterior, Cheap), (Posterior, Full)];
-    intervention_response_pag_frequentist_given: 0x57A7_0059, intervention_response(OnPag, Frequentist, false),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
     mean_curve_cpdag_bayesian_graph_posterior: 0x57A7_005A, mean_curve(OnCpdag, true),
         [(Posterior, Cheap), (Posterior, Full)];
     mean_curve_pag_bayesian_graph_posterior: 0x57A7_005B, mean_curve(OnPag, true),

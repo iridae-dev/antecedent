@@ -391,6 +391,13 @@ def source_assays(root: Path, sha: str | None = None) -> dict[str, dict]:
     }
 
 
+def active_measurements(records: list[dict], assays: dict[str, dict]) -> list[dict]:
+    """Keep superseded measurements readable without scheduling or crediting them."""
+    migrated_tests = {assay["test"] for assay in assays.values()}
+    return [record for record in records
+            if record["test"] not in migrated_tests or record["id"] in assays]
+
+
 def measurement_points(record: dict) -> list[int]:
     """The persisted schedule. Only a source-owned assay can collect a fixed design."""
     return [1] if record.get("fixed_design") is True else list(range(GRID_POINTS))
