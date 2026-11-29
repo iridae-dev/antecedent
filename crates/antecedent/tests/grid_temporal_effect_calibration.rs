@@ -201,6 +201,14 @@ const GIVEN_WITHOUT_EXPLICIT_UNVALIDATED: &[Variant] = &[
     (Structure::Accepted, RefuteSuite::Full),
 ];
 
+/// A given graph with no refuter suite, explicit and accepted.
+const GIVEN_UNVALIDATED: &[Variant] = &[
+    (Structure::Explicit, RefuteSuite::None),
+    (Structure::Accepted, RefuteSuite::None),
+];
+
+const ACCEPTED_UNVALIDATED: &[Variant] = &[(Structure::Accepted, RefuteSuite::None)];
+
 /// A given graph under the validating modes only.
 const GIVEN_VALIDATED: &[Variant] = &[
     (Structure::Explicit, RefuteSuite::Cheap),
@@ -3674,6 +3682,44 @@ fn sustained_effect_temporal_dag_bayesian_given_white_innovation() {
         "bayesian.temporal.white_innovation_linear",
         GIVEN_WITHOUT_ACCEPTED_UNVALIDATED,
         0x7EE_109,
+    );
+}
+
+/// `PulseEffect` on a `TemporalDag`, Bayesian, with no refuter suite. The validating modes are
+/// measured by `pulse_effect_temporal_dag_bayesian_given_white_innovation`.
+#[doc = "antecedent-calibration-group 1923 grid"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated.v2_validation_none.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated() {
+    measure_route(
+        "pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated",
+        (Family::Pulse, Class::Dag, Mode::Bayesian, Route::White),
+        "bayesian.temporal.white_innovation_linear",
+        GIVEN_UNVALIDATED,
+        0x7EE_118,
+    );
+}
+
+/// `SustainedEffect` on a `TemporalDag`, Bayesian, accepted structure, with no refuter suite.
+/// The explicit twin is measured by `sustained_effect_temporal_dag_bayesian_given_white_innovation`.
+#[doc = "antecedent-calibration-group 1924 grid"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated.v2_validation_none.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated() {
+    measure_route(
+        "sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated",
+        (Family::SustainedStep, Class::Dag, Mode::Bayesian, Route::White),
+        "bayesian.temporal.white_innovation_linear",
+        ACCEPTED_UNVALIDATED,
+        0x7EE_119,
     );
 }
 
