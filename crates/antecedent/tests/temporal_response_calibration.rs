@@ -54,7 +54,7 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
+use antecedent::{AcceptedGraph, BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, ContinuousDomain, ExecutionContext, GridSpec, Intervention, Lag,
     MechanismOverride, ObservationAssumption, ObservationSpec, ResponseFunctional, ResponseQuery,
@@ -1279,40 +1279,48 @@ fn run_joint_horizon_study(
     graph: impl antecedent::IntoGraphInput,
     query: ResponseQuery,
     inference: InferenceMode,
+    suite: RefuteSuite,
     seed: u64,
 ) -> (Study, StudyResult) {
     let study = Study::series(data)
         .graph(graph)
         .query(CausalQuery::Response(query))
         .inference(inference)
-        .refute(RefuteSuite::None)
+        .refute(suite)
         .bootstrap_replicates(0)
         .retain_joint_horizons(true)
         .build()
         .unwrap_or_else(|e| panic!("joint horizon study: {e}"));
-    let result = study.run(&ExecutionContext::for_tests(seed)).unwrap_or_else(|e| {
-        panic!("joint horizon study: {e}")
-    });
+    let result = study
+        .run(&ExecutionContext::for_tests(seed))
+        .unwrap_or_else(|e| panic!("joint horizon study: {e}"));
     (study, result)
 }
 
-fn joint_horizon_intervention_coverage(test: &'static str, seed_base: u64) -> Vec<CoverageTally> {
-    let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
+fn joint_horizon_coverage<G>(
+    test: &'static str,
+    graph: G,
+    query: ResponseQuery,
+    labels: &[String],
+    truth: &[f64],
+    suite: RefuteSuite,
+    seed_base: u64,
+) -> Vec<CoverageTally>
+where
+    G: antecedent::IntoGraphInput + Clone + Sync,
+{
     let mut tallies =
-        SurfaceTallies::for_record(test, "dose_horizon_series", BAYESIAN_POINTWISE, None, &labels);
-    let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
+        SurfaceTallies::for_record(test, "dose_horizon_series", BAYESIAN_POINTWISE, None, labels);
     let runs = map_replicates(n_sim(), |s| {
         let (study, result) = run_joint_horizon_study(
             dose_horizon_series(0.0, seed_base + s),
-            dose_horizon_dag(),
-            intervention_query(
-                Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
-                &HORIZONS,
-            ),
+            graph.clone(),
+            query.clone(),
             bayes(),
+            suite,
             seed_base + s,
         );
-        let response = result.response().expect("joint horizon intervention path");
+        let response = result.response().expect("joint horizon path");
         assert!(
             diagnostic(response, "response.joint_horizon.layout").is_some(),
             "the block-weight posterior did not replace the conjugate fits"
@@ -1320,9 +1328,23 @@ fn joint_horizon_intervention_coverage(test: &'static str, seed_base: u64) -> Ve
         (study, result)
     });
     for (study, result) in &runs {
-        tallies.record_bound(study, result, &truth);
+        tallies.record_bound(study, result, truth);
     }
     tallies.all()
+}
+
+fn joint_horizon_intervention_coverage(test: &'static str, seed_base: u64) -> Vec<CoverageTally> {
+    let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
+    let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
+    joint_horizon_coverage(
+        test,
+        dose_horizon_dag(),
+        intervention_query(Intervention::set(VariableId::from_raw(0), Value::f64(1.0)), &HORIZONS),
+        &labels,
+        &truth,
+        RefuteSuite::None,
+        seed_base,
+    )
 }
 
 #[doc = "antecedent-calibration-group 1925 grid"]
@@ -1339,6 +1361,278 @@ fn bayesian_temporal_dag_intervention_response_joint_horizon_coverage() {
             196_000,
         ),
         &[[None, None, None], [None, None, None], [None, None, None]],
+    );
+}
+
+const JOINT_INTERVENTION_UNMEASURED: [[Option<f64>; 3]; 3] =
+    [[None, None, None], [None, None, None], [None, None, None]];
+
+fn assert_joint_intervention(
+    test: &'static str,
+    accepted: bool,
+    suite: RefuteSuite,
+    seed: u64,
+) {
+    let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
+    let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
+    let dag = dose_horizon_dag();
+    let tallies = if accepted {
+        joint_horizon_coverage(
+            test,
+            AcceptedGraph::from(dag),
+            intervention_query(
+                Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
+                &HORIZONS,
+            ),
+            &labels,
+            &truth,
+            suite,
+            seed,
+        )
+    } else {
+        joint_horizon_coverage(
+            test,
+            dag,
+            intervention_query(
+                Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
+                &HORIZONS,
+            ),
+            &labels,
+            &truth,
+            suite,
+            seed,
+        )
+    };
+    assert_all_at(&tallies, &JOINT_INTERVENTION_UNMEASURED);
+}
+
+#[doc = "antecedent-calibration-group 1926 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_accepted_none.v2_validation_none.v2_structure_accepted.set_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_accepted_none.v2_validation_none.v2_structure_accepted.set_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_accepted_none.v2_validation_none.v2_structure_accepted.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_intervention_accepted_none() {
+    assert_joint_intervention(
+        "joint_horizon_intervention_accepted_none",
+        true,
+        RefuteSuite::None,
+        197_000,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1927 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_explicit_cheap.v2_validation_cheap.set_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_explicit_cheap.v2_validation_cheap.set_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_explicit_cheap.v2_validation_cheap.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_intervention_explicit_cheap() {
+    assert_joint_intervention(
+        "joint_horizon_intervention_explicit_cheap",
+        false,
+        RefuteSuite::Cheap,
+        197_100,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1928 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_explicit_full.v2_validation_full.set_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_explicit_full.v2_validation_full.set_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_explicit_full.v2_validation_full.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_intervention_explicit_full() {
+    assert_joint_intervention(
+        "joint_horizon_intervention_explicit_full",
+        false,
+        RefuteSuite::Full,
+        197_200,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1929 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_accepted_cheap.v2_validation_cheap.v2_structure_accepted.set_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_accepted_cheap.v2_validation_cheap.v2_structure_accepted.set_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_accepted_cheap.v2_validation_cheap.v2_structure_accepted.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_intervention_accepted_cheap() {
+    assert_joint_intervention(
+        "joint_horizon_intervention_accepted_cheap",
+        true,
+        RefuteSuite::Cheap,
+        197_300,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1930 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_accepted_full.v2_validation_full.v2_structure_accepted.set_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_intervention_accepted_full.v2_validation_full.v2_structure_accepted.set_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_intervention_accepted_full.v2_validation_full.v2_structure_accepted.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_intervention_accepted_full() {
+    assert_joint_intervention(
+        "joint_horizon_intervention_accepted_full",
+        true,
+        RefuteSuite::Full,
+        197_400,
+    );
+}
+
+const JOINT_CURVE_UNMEASURED: [[Option<f64>; 3]; 7] = [[None; 3]; 7];
+
+fn assert_joint_curve(test: &'static str, accepted: bool, suite: RefuteSuite, seed: u64) {
+    let labels = cell_labels(&DOSES, &HORIZONS);
+    let truth = curve_truth();
+    let dag = dose_horizon_dag();
+    let tallies = if accepted {
+        joint_horizon_coverage(
+            test,
+            AcceptedGraph::from(dag),
+            curve_query(&DOSES, &HORIZONS),
+            &labels,
+            &truth,
+            suite,
+            seed,
+        )
+    } else {
+        joint_horizon_coverage(
+            test,
+            dag,
+            curve_query(&DOSES, &HORIZONS),
+            &labels,
+            &truth,
+            suite,
+            seed,
+        )
+    };
+    assert_all_at(&tallies, &JOINT_CURVE_UNMEASURED);
+}
+
+#[doc = "antecedent-calibration-group 1931 grid"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.a_0_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.a_0_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.a_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.a_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.a__1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.a__1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_none.v2_validation_none.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_response_curve_explicit_none() {
+    assert_joint_curve(
+        "joint_horizon_response_curve_explicit_none",
+        false,
+        RefuteSuite::None,
+        198_000,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1932 grid"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.a_0_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.a_0_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.a_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.a_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.a__1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.a__1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_cheap.v2_validation_cheap.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_response_curve_explicit_cheap() {
+    assert_joint_curve(
+        "joint_horizon_response_curve_explicit_cheap",
+        false,
+        RefuteSuite::Cheap,
+        198_100,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1933 grid"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.a_0_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.a_0_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.a_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.a_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.a__1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.a__1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_explicit_full.v2_validation_full.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_response_curve_explicit_full() {
+    assert_joint_curve(
+        "joint_horizon_response_curve_explicit_full",
+        false,
+        RefuteSuite::Full,
+        198_200,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1934 grid"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.a_0_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.a_0_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.a_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.a_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.a__1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.a__1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_none.v2_validation_none.v2_structure_accepted.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_response_curve_accepted_none() {
+    assert_joint_curve(
+        "joint_horizon_response_curve_accepted_none",
+        true,
+        RefuteSuite::None,
+        198_300,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1935 grid"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.a_0_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.a_0_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.a_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.a_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.a__1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.a__1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_cheap.v2_validation_cheap.v2_structure_accepted.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_response_curve_accepted_cheap() {
+    assert_joint_curve(
+        "joint_horizon_response_curve_accepted_cheap",
+        true,
+        RefuteSuite::Cheap,
+        198_400,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1936 grid"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.a_0_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.a_0_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.a_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.a_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.a__1_h_1"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.posterior_quantile.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.a__1_h_2"]
+#[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.response_curve.temporal_dag.bayesian.simultaneous_band.l95.joint_horizon_response_curve_accepted_full.v2_validation_full.v2_structure_accepted.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn joint_horizon_response_curve_accepted_full() {
+    assert_joint_curve(
+        "joint_horizon_response_curve_accepted_full",
+        true,
+        RefuteSuite::Full,
+        198_500,
     );
 }
 
