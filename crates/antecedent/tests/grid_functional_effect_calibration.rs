@@ -2368,6 +2368,66 @@ fn counterfactual_dag_given_validation_frequentist_point() {
     );
 }
 
+/// The three-atom Dag posterior of the cross-world counterfactual fixture: the identifying
+/// chain, the graph that drops the treatment edge, and a cyclic atom.
+fn dag_mixture_posterior() -> GraphPosterior {
+    GraphPosterior::from_atoms(
+        3,
+        vec![0.5, 0.3, 0.2],
+        vec![
+            directed_mask(3, &[(0, 1), (0, 2), (1, 2)]),
+            directed_mask(3, &[(0, 2), (1, 2)]),
+            directed_mask(3, &[(0, 1), (1, 2), (2, 0)]),
+        ],
+        vec![0.0; 9],
+        vec![0.0; 9],
+        SamplingSummary {
+            ess: 1.0,
+            diagnostics: InferenceDiagnostics::analytic("x"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
+    .with_atom_kind(GraphPosteriorAtomKind::Dag)
+}
+
+#[doc = "antecedent-calibration-group 1922 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_graph_posterior_frequentist_point.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_graph_posterior_frequentist_point.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_dag_graph_posterior_frequentist_point.v2_validation_full.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn counterfactual_dag_graph_posterior_frequentist_point() {
+    let pin: Value = serde_json::from_str(include_str!(
+        "../../../conformance/estimate/cross_world_counterfactual_posterior/expected.json"
+    ))
+    .unwrap();
+    let (data, _, query) = validation_dag_counterfactual();
+    let graphs = dag_mixture_posterior();
+    gcm_point(
+        "counterfactual_dag_graph_posterior_frequentist_point",
+        "cross_world_counterfactual_posterior",
+        0xFE30_0016,
+        pin["gaussian"]["expected"].as_f64().unwrap(),
+        pin["gaussian"]["tolerance"].as_f64().unwrap(),
+        "absolute_error_of_the_published_point",
+        &CW_POSTERIOR_ALL,
+        move |via| {
+            Study::tabular(data.clone())
+                .graph_posterior(graphs.clone())
+                .query(query.clone())
+                .inference(InferenceMode::Frequentist)
+                .refute(via.1)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap_or_else(|e| {
+                    panic!("counterfactual_dag_graph_posterior_frequentist_point {via:?}: {e}")
+                })
+        },
+    );
+}
+
 #[doc = "antecedent-calibration-group 819 grid"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
