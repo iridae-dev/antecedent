@@ -101,6 +101,15 @@ class OwedSelectionTest(unittest.TestCase):
         self.assertEqual(selection.reasons[3], "1 interval route(s) with no record")
         self.assertEqual(selection.owed_records, 2)
 
+    def test_owed_assay_can_be_selected_by_its_id_before_a_record_exists(self):
+        group = groups.Group(1, "example: measure", False, True, required_records=("cov.first",))
+        item = {"kind": "coverage", "id": "coverage:example: measure", "claim": "",
+                "detail": "missing coverage: cov.first", "groups": [group.label]}
+        with patch("calibration_status.current_owed", return_value=([item], {}, {})):
+            self.assertEqual(groups.select_owed([group], ["cov.first"]).groups, [group])
+            with self.assertRaisesRegex(SystemExit, "matches no owed"):
+                groups.select_owed([group], ["cov.sibling"])
+
     def test_nothing_owed_selects_nothing_not_even_the_pass_fail_gates(self):
         self.assertEqual(self.select([]).groups, [])
 

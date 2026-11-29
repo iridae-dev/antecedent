@@ -349,6 +349,12 @@ def measures_current_protocol(group: Group, record: dict) -> bool:
         if (selector is None or selector[:2] != (spec.package, spec.target)
                 or (spec.tests is not None and selector[2] not in spec.tests)):
             return False
+        if spec.assays:
+            return any(
+                record.get("id") == assay and record.get("functional") == product
+                and record.get("result_unit") == owner.split(":", 1)
+                for owner, product, assay in spec.assays
+            )
     elif not measures(group.head, group.test_filter, record):
         return False
     if group.head == "evidence_synthesis_calibration" and group.test_filter.startswith(
@@ -623,7 +629,9 @@ def select_owed(groups: list[Group], only: list[str] | None = None) -> Selection
             if len(routes) < len(routed):
                 why.append(f"{len(routed) - len(routes)} open ledger row(s) with no record")
         if only:
-            names = [group.label]
+            names = [group.label, *group.required_records]
+            if group.spec:
+                names.extend(owner for owner, _, _ in group.spec.assays)
             if item:
                 names.extend((item["id"], item["claim"]))
             names += [rid for rid in owing] + [str(records[rid].get("test", "")) for rid in owing]
