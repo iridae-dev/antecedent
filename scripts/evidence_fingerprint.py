@@ -67,7 +67,6 @@ from _repo import cargo_target_feature_args, scientific_target_feature_args, tes
 
 SKIP_DIRS = {"__pycache__", "target", ".venv", "node_modules", ".git", ".pytest_cache"}
 TEXT_SUFFIXES = {".py", ".pyi", ".rs", ".toml", ".json", ".txt", ".csv", ".cfg", ".ini", ".md", ".yaml", ".yml", ".lock"}
-SHARED_TEST_FILES = ("common.rs", "support.rs", "helpers.rs", "mod.rs")
 
 # Salt of every fingerprint: raising it owes every stored record.
 FINGERPRINT_VERSION = 3
@@ -681,6 +680,16 @@ def scan_rust_text(
         name, ident = m.group(1), m.group(2)
         if name is not None:
             out.env.add(name)
+        elif (ident == "antecedent::support::TRACE_ENV"
+              or ident == "crate::support::TRACE_ENV" and crate_dir == root / "crates/antecedent"):
+            declaration = root / "crates/antecedent/src/support/trace.rs"
+            if declaration.is_file():
+                provider = _str_consts(declaration.read_text(encoding="utf-8")).get("TRACE_ENV")
+                if provider:
+                    out.files.add(declaration)
+                    out.env.add(provider)
+                    continue
+            out.dynamic.append(f"{where(m.start())}: unresolved trace environment name {ident}")
         elif ident.split("::")[-1] in consts:
             out.env.add(consts[ident.split("::")[-1]])
         else:
@@ -1279,10 +1288,14 @@ class Fingerprinter:
         tests = r / "crates" / crate / "tests"
         if test_rel.startswith(f"crates/{crate}/tests/"):
             stem = Path(test_rel).parts[3].removesuffix(".rs")
-            files += list(tests.glob("suite_*.rs"))
-            # Shared helper modules: any subdirectory and conventional helper files.
-            files += [tests / n for n in SHARED_TEST_FILES]
-            files += [f for d in sorted(tests.iterdir()) if d.is_dir() and d.name != stem for f in tree_files(d)]
+            name, _ = test_target(crate, stem, r)
+            manifest = _repo.load_toml(self.crate_dir(crate) / "Cargo.toml")
+            target = next((entry for entry in manifest.get("test", []) if entry["name"] == name), {})
+            files.append(self.crate_dir(crate) / target.get("path", f"tests/{name}.rs"))
+            # Preserve conservative shared-data fallback. Only this target and its
+            # declared modules can introduce Rust reads or environment dependencies.
+            files.extend(f for d in sorted(tests.iterdir()) if d.is_dir() and d.name != stem
+                         for f in tree_files(d) if f.suffix != ".rs")
         return [f for f in files if f.is_file()]
 
     def rust_test_side(self, row: dict, crate: str) -> tuple[str, Scan]:

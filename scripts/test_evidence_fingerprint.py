@@ -58,6 +58,29 @@ class _TreeCase(unittest.TestCase):
 
 
 class SharedFingerprintTests(_TreeCase):
+    def test_only_the_selected_integration_target_contributes_rust_reads(self):
+        self.write("crates/top/tests/suite_99.rs",
+                   'fn context() { std::env::var_os(dynamic_name); }\n')
+        before = self.fingerprint()
+        self.write("crates/top/tests/suite_99.rs",
+                   'fn context() { std::env::var_os(a_different_name); }\n')
+        self.assertEqual(before, self.fingerprint())
+
+    def test_the_trace_environment_name_binds_its_actual_rust_declaration(self):
+        provider = self.root / "crates/antecedent/src/support/trace.rs"
+        self.write(str(provider.relative_to(self.root)),
+                   'pub const TRACE_ENV: &str = "ANTECEDENT_EVIDENCE_TRACE";\n')
+        path = self.root / "crates/top/tests/cov.rs"
+        scan, _ = ef.scan_rust_text(path, 'std::env::var_os(antecedent::support::TRACE_ENV);',
+                                   self.root, self.root / "crates/top")
+        self.assertEqual(scan.dynamic, [])
+        self.assertEqual(scan.env, {"ANTECEDENT_EVIDENCE_TRACE"})
+        self.assertIn(provider, scan.files)
+        scan, _ = ef.scan_rust_text(provider, 'std::env::var_os(crate::support::TRACE_ENV);',
+                                   self.root, self.root / "crates/antecedent")
+        self.assertEqual(scan.dynamic, [])
+        self.assertEqual(scan.env, {"ANTECEDENT_EVIDENCE_TRACE"})
+
     def test_scientific_records_use_the_same_fingerprinter(self):
         self.assertIs(sr.Fingerprinter, ef.Fingerprinter)
         self.assertIs(sr.locate, ef.locate)
