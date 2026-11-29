@@ -14,6 +14,10 @@
 //!   history only;
 //! * the Bayesian-bootstrap posterior of a fixed binary policy's incremental value under known
 //!   randomized assignment (independent score draws, so the target is the population value);
+//! * the frequentist row-score intervals of the fixed randomized policy-value routes (binary IPW,
+//!   held-out AIPW, cross-fitted AIPW, frozen-rank uplift, and multi-action value and CATE),
+//!   scored against the finite-population means of the potential outcomes the route's own
+//!   outcome formulas use;
 //! * the Newey-West fixed-b period interval of the within-period history match, scored against
 //!   the population mean effect on the treated (the interval's sampling units are the periods, so
 //!   its target is the expected matched contrast, not the effect on the units one sample
@@ -39,7 +43,8 @@ use std::sync::Arc;
 use antecedent::{BayesianConfig, EstimatorId, InferenceMode, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, ExecutionContext, HistoryMatchQuery, LongitudinalRegimeMethod,
-    LongitudinalRegimeQuery, PolicyValueQuery, SequentialContrastQuery, VariableId,
+    LongitudinalRegimeQuery, MultiActionPolicyInputs, PolicyValueQuery, SequentialContrastQuery,
+    VariableId,
 };
 use antecedent_data::TabularData;
 use common::calibration::{
@@ -115,31 +120,67 @@ struct Record {
     interval: &'static str,
 }
 
+/// One labelled interval inside a replicate that publishes several.
+struct Slot {
+    label: Option<&'static str>,
+    product: Option<&'static str>,
+}
+
+/// The runtime constructions of one replicate and one `(interval, truth)` per [`Slot`].
+struct Batch {
+    reported: Reported,
+    pieces: Vec<((f64, f64), f64)>,
+}
+
 /// Score `run` over the replicates against the record's interval method; a replicate that
 /// publishes no interval is a skip, never a free pass.
 fn measure(record: Record, seed: u64, run: impl Fn(u64) -> Option<Scored> + Sync) {
+    measure_slots(record, seed, &[Slot { label: None, product: None }], move |rep| {
+        run(rep).map(|scored| Batch {
+            reported: scored.reported,
+            pieces: vec![(scored.interval, scored.truth)],
+        })
+    });
+}
+
+/// [`measure`] for one execution that publishes several intervals. Each slot is its own record.
+fn measure_slots(
+    record: Record,
+    seed: u64,
+    slots: &[Slot],
+    run: impl Fn(u64) -> Option<Batch> + Sync,
+) {
     let Record { test, dgp, query, interval } = record;
-    let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL);
-    // Each grid point draws its own replicate data.
     let runs = map_replicates(n_sim(), |rep| run(grid_seed(stream_seed(seed, rep))));
-    for scored in runs {
-        let Some(scored) = scored else {
-            tally.skip();
-            continue;
-        };
-        let (construction, scope, _) = scored
-            .reported
-            .iter()
-            .find(|(construction, _, _)| construction.interval_method == interval)
-            .unwrap_or_else(|| panic!("the execution reported no {interval} interval"));
-        // A design route has no graph and runs no validation suite.
-        let mut construction = construction.clone();
-        construction.query = query.into();
-        construction.structure = "design".into();
-        tally.bind_validation(&construction, *scope, "not_applicable");
-        tally.record(Some(scored.interval), scored.truth);
+    for (index, slot) in slots.iter().enumerate() {
+        let mut tally =
+            CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL);
+        if let Some(label) = slot.label {
+            tally = tally.labelled(label);
+        }
+        if let Some(product) = slot.product {
+            tally = tally.for_product(product);
+        }
+        for batch in &runs {
+            let Some(batch) = batch else {
+                tally.skip();
+                continue;
+            };
+            let (interval_bounds, truth) = batch.pieces[index];
+            let (construction, scope, _) = batch
+                .reported
+                .iter()
+                .find(|(construction, _, _)| construction.interval_method == interval)
+                .unwrap_or_else(|| panic!("the execution reported no {interval} interval"));
+            // A design route has no graph and runs no validation suite.
+            let mut construction = construction.clone();
+            construction.query = query.into();
+            construction.structure = "design".into();
+            tally.bind_validation(&construction, *scope, "not_applicable");
+            tally.record(Some(interval_bounds), truth);
+        }
+        tally.assert();
     }
-    tally.assert();
 }
 
 // ------------------------------------------------------------ sequential contrast
@@ -641,5 +682,483 @@ fn bayesian_period_history_outcome_model_posterior_coverage() {
         },
         0x480_0002,
         run_history_outcome_model,
+    );
+}
+
+// ------------------------------------------------------- frequentist policy value
+
+/// Control and treated arm means of the constant-effect binary laws: `Y(a) = 1 + 2 a`.
+const ARM_MEAN: [f64; 2] = [1.0, 3.0];
+
+/// Action means of the multi-action law, control then A then B.
+const ACTION_MEAN: [f64; 3] = [1.0, 2.0, 4.0];
+
+const VALUE_SLOTS: [Slot; 2] = [
+    Slot { label: Some("policy"), product: Some("policy_value") },
+    Slot { label: Some("incremental"), product: Some("incremental_value") },
+];
+
+fn bernoulli(n: usize, seed: u64) -> Vec<bool> {
+    let mut draw = uniform(seed, 0xB401);
+    (0..n).map(|_| draw() < 0.5).collect()
+}
+
+fn arm_outcomes(assignment: &[bool]) -> Vec<f64> {
+    assignment.iter().map(|&treated| ARM_MEAN[usize::from(treated)]).collect()
+}
+
+/// Policy that treats every third row, and the finite-population policy and incremental values
+/// of `Y(a) = 1 + 2 a` against treating no one.
+fn every_third(n: usize) -> (Vec<bool>, f64, f64) {
+    let actions = (0..n).map(|i| i % 3 == 0).collect::<Vec<_>>();
+    let policy = actions.iter().map(|&treat| ARM_MEAN[usize::from(treat)]).sum::<f64>() / n as f64;
+    (actions, policy, policy - ARM_MEAN[0])
+}
+
+fn subject_ids(n: usize) -> Vec<Arc<str>> {
+    (0..n).map(|i| Arc::<str>::from(format!("subject-{i}"))).collect()
+}
+
+fn binary_query(
+    assignment: Vec<bool>,
+    actions: Vec<bool>,
+    mu0: Vec<f64>,
+    mu1: Vec<f64>,
+    disjoint: bool,
+    crossfit: bool,
+) -> PolicyValueQuery {
+    let n = assignment.len();
+    PolicyValueQuery {
+        outcome: VariableId::from_raw(0),
+        assignment: assignment.into(),
+        propensity: Arc::from([0.5]),
+        actions: actions.into(),
+        reference: Arc::from(vec![false; n]),
+        mu0: mu0.into(),
+        mu1: mu1.into(),
+        costs: Arc::from([0.0]),
+        reference_costs: Arc::from([0.0]),
+        evaluation_subject_ids: subject_ids(n).into(),
+        disjoint_training_subjects: disjoint,
+        crossfit_fold_ownership_valid: crossfit,
+        global_constraints_present: false,
+        multi_action: None,
+        uplift_bins: Arc::from([]),
+        uplift_bin_count: 0,
+        uplift_training_subject_ids: Arc::from([]),
+        regret: None,
+    }
+}
+
+fn execute_policy(
+    data: TabularData,
+    query: PolicyValueQuery,
+    seed: u64,
+    estimator: &str,
+    unit: &str,
+) -> Option<(antecedent::PolicyValueEstimate, Reported)> {
+    let ctx = ExecutionContext::for_tests(seed);
+    let prepared = Study::tabular(data.clone())
+        .query(CausalQuery::PolicyValue(query))
+        .build()
+        .ok()?
+        .prepare(&ctx)
+        .ok()?;
+    let result = prepared.estimate(&data, &ctx).ok()?;
+    assert_eq!(result.logical_plan.estimator.as_deref(), Some(estimator));
+    assert_eq!(
+        result.unit().map(|found| format!("{}:{}", found.kind(), found.record_id())).as_deref(),
+        Some(unit)
+    );
+    let contract = prepared.contract_for_result(&result).expect("execution contract");
+    let value = result.policy_value()?.clone();
+    Some((value, constructions(&contract, &result)))
+}
+
+fn value_batch(
+    value: &antecedent::PolicyValueEstimate,
+    reported: Reported,
+    policy: f64,
+    incremental: f64,
+    extra: Vec<((f64, f64), f64)>,
+) -> Option<Batch> {
+    let policy_interval = value.policy_interval_95?;
+    let incremental_interval = value.incremental_interval_95?;
+    let se_kind = match value.uncertainty.as_ref() {
+        "ipw_row_score_standard_error_independent_subjects" => {
+            "ipw_row_score_standard_error_independent_subjects"
+        }
+        "row_score_standard_error_independent_subjects" => {
+            "row_score_standard_error_independent_subjects"
+        }
+        "multi_action_ipw_row_score_standard_error_independent_subjects" => {
+            "multi_action_ipw_row_score_standard_error_independent_subjects"
+        }
+        other => panic!("the policy route published an unexpected uncertainty {other}"),
+    };
+    let mut pieces = vec![
+        ((policy_interval[0], policy_interval[1]), policy),
+        ((incremental_interval[0], incremental_interval[1]), incremental),
+    ];
+    pieces.extend(extra);
+    Some(Batch { reported: normal_interval_construction(reported, se_kind, "iid"), pieces })
+}
+
+fn crossfit_means(assignment: &[bool], outcomes: &[f64]) -> Option<(Vec<f64>, Vec<f64>)> {
+    const FOLDS: usize = 5;
+    let n = outcomes.len();
+    let mut mu0 = vec![0.0; n];
+    let mut mu1 = vec![0.0; n];
+    for held in 0..FOLDS {
+        let (mut treated_sum, mut treated_n, mut control_sum, mut control_n) =
+            (0.0, 0_usize, 0.0, 0_usize);
+        for i in 0..n {
+            if i % FOLDS == held {
+                continue;
+            }
+            if assignment[i] {
+                treated_sum += outcomes[i];
+                treated_n += 1;
+            } else {
+                control_sum += outcomes[i];
+                control_n += 1;
+            }
+        }
+        if treated_n == 0 || control_n == 0 {
+            return None;
+        }
+        let (treated_mean, control_mean) =
+            (treated_sum / treated_n as f64, control_sum / control_n as f64);
+        for i in 0..n {
+            if i % FOLDS == held {
+                mu1[i] = treated_mean;
+                mu0[i] = control_mean;
+            }
+        }
+    }
+    Some((mu0, mu1))
+}
+
+fn binary_value_batch(
+    n: usize,
+    seed: u64,
+    estimator: &str,
+    unit: &str,
+    nuisance: Nuisance,
+) -> Option<Batch> {
+    let assignment = bernoulli(n, seed);
+    let (actions, policy, incremental) = every_third(n);
+    let outcomes = arm_outcomes(&assignment);
+    let (mu0, mu1, disjoint, crossfit) = match nuisance {
+        Nuisance::Ipw => (Vec::new(), Vec::new(), false, false),
+        Nuisance::HeldOut => (vec![ARM_MEAN[0]; n], vec![ARM_MEAN[1]; n], true, false),
+        Nuisance::Crossfit => {
+            let (mu0, mu1) = crossfit_means(&assignment, &outcomes)?;
+            (mu0, mu1, false, true)
+        }
+    };
+    let data = TabularData::from_f64_columns([("outcome", outcomes.as_slice())]).ok()?;
+    let query = binary_query(assignment, actions, mu0, mu1, disjoint, crossfit);
+    let (value, reported) = execute_policy(data, query, seed, estimator, unit)?;
+    value_batch(&value, reported, policy, incremental, Vec::new())
+}
+
+#[derive(Clone, Copy)]
+enum Nuisance {
+    Ipw,
+    HeldOut,
+    Crossfit,
+}
+
+fn record(test: &'static str, dgp: &'static str) -> Record {
+    Record { test, dgp, query: "PolicyValue", interval: NORMAL_INTERVAL }
+}
+
+#[doc = "antecedent-calibration-group 1947 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.incremental"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn binary_ipw_policy_intervals() {
+    let n = grid_n(300);
+    measure_slots(
+        record("binary_ipw_policy_intervals", "constant_arm_means_every_third_row"),
+        0xB40_0001,
+        &VALUE_SLOTS,
+        move |seed| {
+            binary_value_batch(
+                n,
+                seed,
+                "randomized.ipw_policy",
+                "graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals",
+                Nuisance::Ipw,
+            )
+        },
+    );
+}
+
+#[doc = "antecedent-calibration-group 1948 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_policy_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_policy_intervals.v2_validation_not_applicable.incremental"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn held_out_aipw_policy_intervals() {
+    let n = grid_n(600);
+    measure_slots(
+        record("held_out_aipw_policy_intervals", "constant_arm_means_every_third_row"),
+        0xB40_0002,
+        &VALUE_SLOTS,
+        move |seed| {
+            binary_value_batch(
+                n,
+                seed,
+                "randomized.dr_policy",
+                "graphless:policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals",
+                Nuisance::HeldOut,
+            )
+        },
+    );
+}
+
+#[doc = "antecedent-calibration-group 1949 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.incremental"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn crossfit_aipw_policy_intervals() {
+    let n = grid_n(600);
+    measure_slots(
+        record("crossfit_aipw_policy_intervals", "constant_arm_means_every_third_row"),
+        0xB40_0003,
+        &VALUE_SLOTS,
+        move |seed| {
+            binary_value_batch(
+                n,
+                seed,
+                "randomized.dr_policy",
+                "graphless:policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals",
+                Nuisance::Crossfit,
+            )
+        },
+    );
+}
+
+/// First half has treatment effect 2, second half effect 0.5, both on a control mean of 1.
+/// The policy treats the first half. Bin contrasts stay 2 and 0.5 at every even `n`.
+fn uplift_law(n: usize, seed: u64, aipw: bool) -> Option<Batch> {
+    let assignment = bernoulli(n, seed);
+    let bins = (0..n).map(|i| usize::from(i >= n / 2)).collect::<Vec<_>>();
+    let actions = (0..n).map(|i| i < n / 2).collect::<Vec<_>>();
+    let outcomes = assignment
+        .iter()
+        .zip(&bins)
+        .map(|(&treated, &bin)| 1.0 + if treated { if bin == 0 { 2.0 } else { 0.5 } } else { 0.0 })
+        .collect::<Vec<_>>();
+    let policy = actions.iter().map(|&treat| if treat { 3.0 } else { 1.0 }).sum::<f64>() / n as f64;
+    let (mu0, mu1) = if aipw {
+        (
+            (0..n).map(|_| 1.0).collect::<Vec<_>>(),
+            bins.iter().map(|&bin| if bin == 0 { 3.0 } else { 1.5 }).collect::<Vec<_>>(),
+        )
+    } else {
+        (Vec::new(), Vec::new())
+    };
+    let mut query = binary_query(assignment, actions, mu0, mu1, aipw, false);
+    query.uplift_bins = bins.into();
+    query.uplift_bin_count = 2;
+    query.uplift_training_subject_ids = Arc::from([Arc::<str>::from("rank-train")]);
+    let data = TabularData::from_f64_columns([("outcome", outcomes.as_slice())]).ok()?;
+    let (estimator, unit) = if aipw {
+        (
+            "randomized.dr_policy",
+            "graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals",
+        )
+    } else {
+        (
+            "randomized.ipw_policy",
+            "graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals",
+        )
+    };
+    let (value, reported) = execute_policy(data, query, seed, estimator, unit)?;
+    let bins = &value.uplift_bins;
+    if bins.len() != 2 {
+        return None;
+    }
+    let extra = [2.0, 0.5]
+        .into_iter()
+        .enumerate()
+        .map(|(index, truth)| {
+            let bounds = bins[index].interval_95?;
+            Some(((bounds[0], bounds[1]), truth))
+        })
+        .collect::<Option<Vec<_>>>()?;
+    value_batch(&value, reported, policy, policy - 1.0, extra)
+}
+
+const UPLIFT_SLOTS: [Slot; 4] = [
+    Slot { label: Some("policy"), product: Some("policy_value") },
+    Slot { label: Some("incremental"), product: Some("incremental_value") },
+    Slot { label: Some("bin_0"), product: Some("uplift_bin") },
+    Slot { label: Some("bin_1"), product: Some("uplift_bin") },
+];
+
+#[doc = "antecedent-calibration-group 1950 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.incremental"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_0"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_1"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn binary_ipw_uplift_intervals() {
+    let n = grid_n(1_200);
+    measure_slots(
+        record("binary_ipw_uplift_intervals", "two_bin_effects_2_and_0_5"),
+        0xB40_0004,
+        &UPLIFT_SLOTS,
+        move |seed| uplift_law(n, seed, false),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1951 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.incremental"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_0"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_1"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn held_out_aipw_uplift_intervals() {
+    let n = grid_n(1_200);
+    measure_slots(
+        record("held_out_aipw_uplift_intervals", "two_bin_effects_2_and_0_5"),
+        0xB40_0005,
+        &UPLIFT_SLOTS,
+        move |seed| uplift_law(n, seed, true),
+    );
+}
+
+fn repeating_actions(n: usize) -> Vec<usize> {
+    (0..n).map(|i| [0_usize, 0, 0, 1, 1, 1, 2, 2, 2][i % 9]).collect()
+}
+
+fn multi_law(n: usize, seed: u64, cate: bool) -> Option<Batch> {
+    let mut draw = uniform(seed, 0xB402);
+    let assignment = (0..n)
+        .map(|_| {
+            let u = draw();
+            if u < 1.0 / 3.0 {
+                0
+            } else if u < 2.0 / 3.0 {
+                1
+            } else {
+                2
+            }
+        })
+        .collect::<Vec<_>>();
+    let actions = repeating_actions(n);
+    let outcomes = assignment.iter().map(|&action| ACTION_MEAN[action]).collect::<Vec<_>>();
+    let policy = actions.iter().map(|&action| ACTION_MEAN[action]).sum::<f64>() / n as f64;
+    let groups = if cate { vec![Arc::<str>::from("g0"); n] } else { Vec::new() };
+    let query = PolicyValueQuery {
+        outcome: VariableId::from_raw(0),
+        assignment: Arc::from([]),
+        propensity: Arc::from([]),
+        actions: Arc::from([]),
+        reference: Arc::from([]),
+        mu0: Arc::from([]),
+        mu1: Arc::from([]),
+        costs: Arc::from([]),
+        reference_costs: Arc::from([]),
+        evaluation_subject_ids: subject_ids(n).into(),
+        disjoint_training_subjects: false,
+        crossfit_fold_ownership_valid: false,
+        global_constraints_present: false,
+        multi_action: Some(MultiActionPolicyInputs {
+            action_labels: ["control", "A", "B"].map(Arc::<str>::from).into(),
+            assignment: assignment.into(),
+            actions: actions.into(),
+            reference: vec![0; n].into(),
+            propensities: vec![1.0 / 3.0; n * 3].into(),
+            available: vec![true; n * 3].into(),
+            costs: [0.0; 3].into(),
+            reference_costs: [0.0; 3].into(),
+            capacities: [n; 3].into(),
+            reference_capacities: [n; 3].into(),
+            budget: None,
+            reference_budget: None,
+            cate_groups: groups.into(),
+        }),
+        uplift_bins: Arc::from([]),
+        uplift_bin_count: 0,
+        uplift_training_subject_ids: Arc::from([]),
+        regret: None,
+    };
+    let data = TabularData::from_f64_columns([("outcome", outcomes.as_slice())]).ok()?;
+    let (estimator, unit) = if cate {
+        (
+            "randomized.multi_action_ipw_policy",
+            "graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals",
+        )
+    } else {
+        (
+            "randomized.multi_action_ipw_policy",
+            "graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals",
+        )
+    };
+    let (value, reported) = execute_policy(data, query, seed, estimator, unit)?;
+    let extra = if cate {
+        let truths = [1.0, 3.0];
+        value
+            .multi_action_cate
+            .iter()
+            .zip(truths)
+            .enumerate()
+            .map(|(index, (point, truth))| {
+                assert_eq!(point.action, ["A", "B"][index]);
+                let bounds = point.interval_95?;
+                Some(((bounds[0], bounds[1]), truth))
+            })
+            .collect::<Option<Vec<_>>>()?
+    } else {
+        Vec::new()
+    };
+    value_batch(&value, reported, policy, policy - ACTION_MEAN[0], extra)
+}
+
+const CATE_SLOTS: [Slot; 4] = [
+    Slot { label: Some("policy"), product: Some("policy_value") },
+    Slot { label: Some("incremental"), product: Some("incremental_value") },
+    Slot { label: Some("action_a"), product: Some("multi_action_cate") },
+    Slot { label: Some("action_b"), product: Some("multi_action_cate") },
+];
+
+#[doc = "antecedent-calibration-group 1952 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_ipw_policy_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_ipw_policy_intervals.v2_validation_not_applicable.incremental"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn multi_action_ipw_policy_intervals() {
+    let n = grid_n(648);
+    measure_slots(
+        record("multi_action_ipw_policy_intervals", "action_means_1_2_4_repeating_policy"),
+        0xB40_0006,
+        &VALUE_SLOTS,
+        move |seed| multi_law(n, seed, false),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1953 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.policy"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.incremental"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals multi_action_cate cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.action_a"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals multi_action_cate cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.action_b"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn multi_action_cate_intervals() {
+    let n = grid_n(648);
+    measure_slots(
+        record("multi_action_cate_intervals", "action_means_1_2_4_one_group"),
+        0xB40_0007,
+        &CATE_SLOTS,
+        move |seed| multi_law(n, seed, true),
     );
 }
