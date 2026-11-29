@@ -360,11 +360,18 @@ def publishes_product(kind: str, row: dict | None) -> bool:
         return False
     if kind in ("matrix", "graphless"):
         return True
+    if kind != "capability":
+        return False
     from gate_support import capability_product, compiled_capability_publishers
 
-    return kind == "capability" and (
-        bool(row.get("rust_publication")) or capability_product(row, compiled_capability_publishers())
-    )
+    publishers = compiled_capability_publishers()
+    # Compiler ownership and an explicit Rust publication still owe a check.
+    if row.get("rust_publication") or row.get("id") in publishers:
+        return True
+    # A supported contract with no inference output publishes no estimand.
+    if row.get("inference_claim") == "none" and not row.get("inference_outputs"):
+        return False
+    return capability_product(row, publishers)
 
 
 def has_scientific_claim(row: dict | None, *, publishes: bool,
