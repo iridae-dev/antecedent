@@ -508,6 +508,15 @@ commit. It then works in four steps:
    keep their own `calibration_sha` and `fingerprint`.
 4. It prints the calibration status of the result.
 
+Source-owned tests declare an exact Rust publisher, product, and record in
+`antecedent-calibration-assay` attributes. A group declared `once` measures one
+fixed sample design. A `grid` group measures all three sizes. The same test can
+score a returned point and interval separately from one synthetic replicate.
+The full score runs on the optimized Nix-built test executable and records
+which Rust publisher returned. The instrumented Nix companion supplies
+dependency coverage. The collector binds the scored publication to the record,
+so reading its standing needs no separate attribution run.
+
 Commit `parity/coverage_records.toml` and the files the collector regenerates,
 then push. A normal run that fails its calibration band stops before collection.
 Missing-only and explicitly filtered runs harvest complete passing groups with

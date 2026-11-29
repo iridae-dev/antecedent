@@ -124,7 +124,8 @@ class PassingGroupHarvestTest(unittest.TestCase):
             wrong_sha = [log("wrong.log", measured="b" * 40)]
             unfinished = log("unfinished.log")
             unfinished.write_text("test t ... calibration-recheck t: extend\n" + unfinished.read_text(encoding="utf-8"), encoding="utf-8")
-            with patch.object(collector, "required_records_at", return_value={}):
+            with (patch.object(collector, "required_records_at", return_value={}),
+                  patch.object(collector, "source_assays", return_value={})):
                 self.assertEqual(
                     collector.passing_group_logs(
                         complete + failed + incomplete + wrong_sha + [unfinished], sha
@@ -145,6 +146,7 @@ class PassingGroupHarvestTest(unittest.TestCase):
                 logs.append(log)
             with (
                 patch.object(collector, "required_records_at", return_value={}),
+                patch.object(collector, "source_assays", return_value={}),
                 patch.object(collector, "merged_records", side_effect=SystemExit("duplicate record id")),
             ):
                 self.assertEqual(collector.passing_group_logs(logs, sha), [])
@@ -234,6 +236,28 @@ class RequiredGroupRecordsTest(unittest.TestCase):
                 bound = collector.load_records(measured_sha, log_dir, selected_logs=logs)
                 self.assertEqual(set(bound), {reported, sibling})
                 self.assertTrue(all(record["calibration_sha"] == measured_sha for record in bound.values()))
+
+
+class FixedDesignCollectionTest(unittest.TestCase):
+    def test_fixed_design_requires_an_exact_source_assay(self):
+        rid = "cov.trial.v2_validation_none"
+        definition = {"group": "test", "unit": ["capability", "fixture"],
+                      "product": "fixture", "test": "crates/example/tests/study.rs::trial",
+                      "points": [1]}
+        payload = _point(1, .95, "named_boundary", id=rid, boundary=True,
+                         result_unit=definition["unit"], functional=definition["product"],
+                         test=definition["test"], bound_replicates=400)
+        payload["replicates"] = 400
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "test.log"
+            path.write_text("calibration-record " + json.dumps(payload) + "\n")
+            with self.assertRaisesRegex(SystemExit, "not measured at grid"):
+                collector.merged_records([path])
+            record = collector.merged_records([path], assays={rid: definition})[rid]
+            self.assertEqual(collector.measurement_points(record), [1])
+            self.assertEqual(record["result_unit"], definition["unit"])
+            with self.assertRaisesRegex(ValueError, "defining Rust assay"):
+                collector.merged_records([path], assays={rid: {**definition, "product": "sibling"}})
 
 
 class AppendAttestedRecordsTest(unittest.TestCase):
@@ -592,6 +616,7 @@ class FingerprintStampTest(unittest.TestCase):
             patch('evidence_earning.Snapshot') as snapshot,
             patch('evidence_earning.publish_executed', return_value='d' * 64) as publish,
             patch('calibration_runner.record_runs', return_value={"a": {"g.p0"}}),
+            patch.object(collector, "source_assays", return_value={}),
             patch('calibration_runner.run_evidence', return_value=({"artifact": {}}, {"src": {(1, 1)}})) as runs,
             patch.object(collector.calibration_status, "tree_fingerprinter"),
             patch.object(

@@ -318,7 +318,7 @@ CoverageTally::for_record(key.with_dgp("a(b)"), level(0.95)).labelled("a\\\"b");
             for name in ("crates", "scripts", "parity"):
                 (root / name).mkdir()
             (root / family.GATE_PATH).write_text(
-                '[[group]]\nlabel = "alpha"\ngrid = false\n\n[[group]]\nlabel = "beta"\ngrid = true\n',
+                '[[group]]\nlabel = "alpha"\npackage = "fixture"\ntarget = "alpha"\nignored = true\ngrid = false\n\n[[group]]\nlabel = "beta"\npackage = "fixture"\ntarget = "beta"\nignored = true\ngrid = true\n',
                 encoding="utf-8",
             )
             (root / family.ACCEPTANCE_PATH).write_text("", encoding="utf-8")

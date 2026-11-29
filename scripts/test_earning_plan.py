@@ -44,12 +44,21 @@ internal = []
             GroupSpec(2, "not-ignored", "fixture", "trial", ("experimental",), ("exact",), False, True),
             GroupSpec(3, "exact", "fixture", "trial", ("experimental",), ("exact",), True, True),
         ]
-        with patch("earning_plan.calibration_test", return_value=definition), patch(
-            "earning_plan.load_groups", return_value=groups,
-        ):
-            selected = assay_selectors(Path("."), [{"id": "cov.exact", "test": "source.rs::exact"}])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = root / "crates" / "fixture" / "Cargo.toml"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(
+                '[package.metadata.scientific-test-features]\ntrial = ["trace"]\n'
+                '[features]\nexperimental = []\ntrace = []\n',
+                encoding="utf-8",
+            )
+            with patch("earning_plan.calibration_test", return_value=definition), patch(
+                "earning_plan.load_groups", return_value=groups,
+            ):
+                selected = assay_selectors(root, [{"id": "cov.exact", "test": "source.rs::exact"}])
         self.assertEqual(selected["cov.exact"]["group"], "exact")
-        self.assertEqual(selected["cov.exact"]["features"], ["experimental"])
+        self.assertEqual(selected["cov.exact"]["features"], ["experimental", "trace"])
         self.assertTrue(selected["cov.exact"]["ignored"])
 
     def test_inner_file_features_are_required_without_inheriting_nested_attributes(self):

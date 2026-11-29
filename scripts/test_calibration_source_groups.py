@@ -8,7 +8,7 @@ import unittest
 from unittest.mock import patch
 
 import calibration_family as family
-from calibration_runner import load_groups, source_assay_problem
+from calibration_runner import load_groups, source_assay_problem, source_publication_problem
 from calibration_source_groups import source_groups
 from earning_plan import assay_selectors, plan
 
@@ -159,6 +159,20 @@ mod unrelated {
         self.assertIsNotNone(source_assay_problem(group, "", 1))
         with self.assertRaisesRegex(ValueError, "unknown publishing units"):
             plan({"units": []}, {}, selectors)
+
+    def test_exact_scoring_trace_requires_both_the_return_and_the_tally(self):
+        self.write(self.source, ASSAY + DECLARATION)
+        group = load_groups(self.root)[-1]
+        trace = self.root / "returns.tsv"
+        event = "test\texact_assay\tcapability\tfixture.unit"
+        owner = "record-owner\ttest\texact_assay\tcov.fixture.first\tcapability\tfixture.unit"
+        output = 'calibration-record {"id":"cov.fixture.first"}\n'
+        trace.write_text(f"unit-return\t{event}\n{owner}\n")
+        self.assertIsNone(source_publication_problem(group, trace, Path("/nix/store/example/bin/test"), output))
+        trace.write_text(f"unit-return\t{event}\n")
+        self.assertIn("scored tally", source_publication_problem(group, trace, Path("test"), output))
+        trace.write_text(f"{owner}\nunit-return\t{event.replace('fixture.unit', 'fixture.sibling')}\n")
+        self.assertIn("did not return", source_publication_problem(group, trace, Path("test"), output))
 
     def test_invalid_or_overlapping_declarations_refuse(self):
         cases = [
