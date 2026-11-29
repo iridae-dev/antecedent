@@ -260,6 +260,27 @@ class FixedDesignCollectionTest(unittest.TestCase):
                 collector.merged_records([path], assays={rid: {**definition, "product": "sibling"}})
 
 
+    def test_fixed_design_validates_only_its_own_probe_point(self):
+        payload = _point(
+            1, 1.0, "one_sided",
+            interval_method="none", graph_class="Admg", inference="Frequentist",
+            structure="fixed", modality="tabular", estimator="fixture",
+            se_kind="", dependence="iid", posterior="", functional="point",
+            identification="point", one_sided={"side": "lower", "target": "point accuracy"},
+            test="crates/example/tests/study.rs::t", dgp="crates/example/tests/study.rs::dgp",
+            result_unit=["capability", "fixture"], prefix_digests={"10": "a" * 32},
+        )
+        payload["id"] = payload["id"].replace("percentile_bootstrap", "none")
+        record = collector.merge_grid(payload["id"], {1: payload}, fixed=True)
+        record["calibration_sha"] = "a" * 40
+        check = lambda: collector.calibration_status.record_shape_problems(
+            record, collector, Path("."), resolves=lambda *args: True,
+        )
+        self.assertFalse(any("probe must" in problem for problem in check()))
+        record["probe"]["p0"] = {"10": "b" * 32}
+        self.assertTrue(any("probe must" in problem for problem in check()))
+
+
 class AppendAttestedRecordsTest(unittest.TestCase):
     def test_owed_run_refreshes_stale_ids_and_retains_current_siblings(self):
         existing = {rid: {"id": rid} for rid in ("current", "by_probe", "owed")}

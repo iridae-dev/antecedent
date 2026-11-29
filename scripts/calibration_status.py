@@ -941,7 +941,7 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
         table = rec["probe"]
         if not (
             isinstance(table, dict)
-            and sorted(table) == ["p0", "p1", "p2"]
+            and sorted(table) == [f"p{point}" for point in expected_points]
             and all(
                 isinstance(digests, dict)
                 and digests
@@ -957,7 +957,7 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
         ):
             problems.append(
                 f"{label}: probe must hold prefix digests ({', '.join(map(str, collector.DIGEST_PREFIXES))}) "
-                "for grid points p0, p1 and p2"
+                f"for measured points {expected_points}"
             )
     confirmation = rec.get("confirmation")
     stated_range = rec.get("confirmed_passing_range")
