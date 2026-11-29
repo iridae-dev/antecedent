@@ -12,7 +12,6 @@ mod common;
 
 use std::sync::Arc;
 
-use antecedent::support::CellStatus;
 use antecedent::{PreparedStudy, Study, StudyResult};
 use antecedent_core::{
     CausalQuery, ExecutionContext, KnownCensoringSurvival, ObservationAssumption,
@@ -412,63 +411,59 @@ fn delayed_entry_difference_bands() {
 #[path = "common/conditional_survival_fixture.rs"]
 mod conditional_survival_fixture;
 
-#[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
-fn jointly_conditional_entry_and_censoring_survival_band_coverage() {
+const STRATIFIED_REFIT_BAND: &str = concat!(
+    "difference_band+entry=standardized+censoring=stratified_refit+endpoint=survival",
+    "+tau=4008000000000000+population=3fe0000000000000/3fe0000000000000+floor=3fa999999999999a"
+);
+
+fn conditional_survival_band(seed: u64) -> Option<((f64, f64), f64, Construction, ScopeFacts)> {
     use conditional_survival_fixture as fixture;
+    let data = fixture::table(&fixture::sampled(
+        grid_n(2 * fixture::MIN_ARM),
+        true,
+        true,
+        uniform(seed, 0xED0F),
+    ));
+    let ctx = ExecutionContext::for_tests(seed);
+    let prepared = Study::tabular(data.clone())
+        .query(CausalQuery::Survival(fixture::query(true)))
+        .bootstrap_replicates(fixture::DRAWS)
+        .build()
+        .ok()?
+        .prepare(&ctx)
+        .ok()?;
+    let result = prepared.estimate(&data, &ctx).ok()?;
+    let band = result.survival()?.difference_band.as_ref()?;
+    if band.times.as_ref() != [0.0, 1.0, 2.0, 3.0] {
+        return None;
+    }
+    let slack = |(lower, upper, truth): (f64, f64, f64)| (truth - lower).min(upper - truth);
+    let (lower, upper, truth) = band
+        .times
+        .iter()
+        .zip(&*band.lower)
+        .zip(&*band.upper)
+        .map(|((&time, &lower), &upper)| (lower, upper, fixture::truth(1, time) - fixture::truth(0, time)))
+        .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
+    let (construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
+    assert_eq!(scope.replicates_ok, Some(fixture::DRAWS));
+    assert_eq!(construction.functional, STRATIFIED_REFIT_BAND);
+    Some(((lower, upper), truth, construction, scope))
+}
+
+fn measure_conditional_band(test: &'static str, label: Option<&'static str>) {
     let mut tally = CoverageTally::for_record(
         RecordKey {
-            test: "jointly_conditional_entry_and_censoring_survival_band_coverage",
+            test,
             dgp: "binary_baseline_entry_and_conditional_loss_pre_entry_survival_source",
             interval: "simultaneous_band",
         },
         REPORTED_LEVEL,
     );
-    let run = |rep| -> Option<((f64, f64), f64, Construction, ScopeFacts)> {
-        let seed = 0xD3E7_0000 + rep;
-        let data = fixture::table(&fixture::sampled(
-            grid_n(2 * fixture::MIN_ARM),
-            true,
-            true,
-            uniform(seed, 0xED0F),
-        ));
-        let ctx = ExecutionContext::for_tests(seed);
-        let prepared = Study::tabular(data.clone())
-            .query(CausalQuery::Survival(fixture::query(true)))
-            .bootstrap_replicates(fixture::DRAWS)
-            .build()
-            .ok()?
-            .prepare(&ctx)
-            .ok()?;
-        let result = prepared.estimate(&data, &ctx).ok()?;
-        let band = result.survival()?.difference_band.as_ref()?;
-        if band.support_status != Some(CellStatus::Supported)
-            || band.times.as_ref() != [0.0, 1.0, 2.0, 3.0]
-        {
-            return None;
-        }
-        let slack = |(lower, upper, truth): (f64, f64, f64)| (truth - lower).min(upper - truth);
-        let (lower, upper, truth) = band
-            .times
-            .iter()
-            .zip(&*band.lower)
-            .zip(&*band.upper)
-            .map(|((&time, &lower), &upper)| {
-                (lower, upper, fixture::truth(1, time) - fixture::truth(0, time))
-            })
-            .min_by(|&left, &right| slack(left).total_cmp(&slack(right)))?;
-        let (construction, scope) = published_construction(&prepared, &result, "simultaneous_band");
-        assert_eq!(scope.replicates_ok, Some(fixture::DRAWS));
-        assert_eq!(
-            construction.functional,
-            concat!(
-                "difference_band+entry=standardized+censoring=stratified_refit+endpoint=survival",
-                "+tau=4008000000000000+population=3fe0000000000000/3fe0000000000000+floor=3fa999999999999a"
-            )
-        );
-        Some(((lower, upper), truth, construction, scope))
-    };
-    for run in map_replicates(n_sim(), run) {
+    if let Some(label) = label {
+        tally = tally.labelled(label).for_product(STRATIFIED_REFIT_BAND);
+    }
+    for run in map_replicates(n_sim(), |rep| conditional_survival_band(0xD3E7_0000 + rep)) {
         if let Some((interval, truth, construction, scope)) = run {
             tally.bind_validation(&construction, scope, "not_applicable");
             tally.record(Some(interval), truth);
@@ -477,4 +472,18 @@ fn jointly_conditional_entry_and_censoring_survival_band_coverage() {
         }
     }
     tally.assert();
+}
+
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn jointly_conditional_entry_and_censoring_survival_band_coverage() {
+    measure_conditional_band("jointly_conditional_entry_and_censoring_survival_band_coverage", None);
+}
+
+#[doc = "antecedent-calibration-group 1972 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band ~difference_band%2Bentry%3Dstandardized%2Bcensoring%3Dstratified_refit%2Bendpoint%3Dsurvival%2Btau%3D4008000000000000%2Bpopulation%3D3fe0000000000000%2F3fe0000000000000%2Bfloor%3D3fa999999999999a cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn stratified_censoring_refit_band() {
+    measure_conditional_band("stratified_censoring_refit_band", Some("pre_entry"));
 }
