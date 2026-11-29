@@ -173,6 +173,8 @@ fn score(
     dgp: &'static str,
     truth: f64,
     results: Vec<(Option<(f64, f64)>, CalibrationBasis)>,
+    label: &'static str,
+    product: Option<&'static str>,
 ) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },
@@ -180,6 +182,12 @@ fn score(
     )
     .measures("capability", "joint_law.composed_interval")
     .measures("capability", "joint_law.composed_interval_check");
+    if !label.is_empty() {
+        tally = tally.labelled(label);
+    }
+    if let Some(product) = product {
+        tally = tally.for_product(product);
+    }
     for (interval, basis) in results {
         bind_basis(&mut tally, &basis);
         tally.record(interval, truth);
@@ -189,7 +197,13 @@ fn score(
 
 /// Two estimates from shared rows, the covariance of the estimates estimated
 /// from the same rows.
-fn shared_rows_design(test: &'static str, dgp: &'static str, law: Law) {
+fn shared_rows_design(
+    test: &'static str,
+    dgp: &'static str,
+    law: Law,
+    label: &'static str,
+    product: Option<&'static str>,
+) {
     let n = grid_n(400);
     let results = map_replicates(n_sim(), |replicate| {
         let seed = grid_seed(0x91_0000 + replicate);
@@ -206,11 +220,17 @@ fn shared_rows_design(test: &'static str, dgp: &'static str, law: Law) {
         .expect("claim");
         reading(&claim, n)
     });
-    score(test, dgp, law.truth(), results);
+    score(test, dgp, law.truth(), results, label, product);
 }
 
 /// Two independent samples with distinct evidence and a diagonal covariance.
-fn independent_samples_design(test: &'static str, dgp: &'static str, law: Law) {
+fn independent_samples_design(
+    test: &'static str,
+    dgp: &'static str,
+    law: Law,
+    label: &'static str,
+    product: Option<&'static str>,
+) {
     let n = grid_n(400);
     let results = map_replicates(n_sim(), |replicate| {
         let seed = grid_seed(0x92_0000 + replicate);
@@ -228,11 +248,17 @@ fn independent_samples_design(test: &'static str, dgp: &'static str, law: Law) {
         .expect("claim");
         reading(&claim, n)
     });
-    score(test, dgp, law.truth(), results);
+    score(test, dgp, law.truth(), results, label, product);
 }
 
 /// Aligned bootstrap draws of the two estimates.
-fn aligned_bootstrap_design(test: &'static str, dgp: &'static str, law: Law) {
+fn aligned_bootstrap_design(
+    test: &'static str,
+    dgp: &'static str,
+    law: Law,
+    label: &'static str,
+    product: Option<&'static str>,
+) {
     let n = grid_n(400);
     let results = map_replicates(n_sim(), |replicate| {
         let seed = grid_seed(0x93_0000 + replicate);
@@ -262,7 +288,7 @@ fn aligned_bootstrap_design(test: &'static str, dgp: &'static str, law: Law) {
         .expect("claim");
         reading(&claim, n)
     });
-    score(test, dgp, law.truth(), results);
+    score(test, dgp, law.truth(), results, label, product);
 }
 
 #[doc = "antecedent-calibration-group 661 grid"]
@@ -274,6 +300,8 @@ fn composed_contrast_shared_rows_gaussian_positive_correlation_l95() {
         "composed_contrast_shared_rows_gaussian_positive_correlation_l95",
         "bivariate_normal_rho_0.6_sample_means_covariance_estimated_from_rows",
         Law::Gaussian { rho: 0.6 },
+        "",
+        None,
     );
 }
 
@@ -286,6 +314,8 @@ fn composed_contrast_shared_rows_gaussian_negative_correlation_l95() {
         "composed_contrast_shared_rows_gaussian_negative_correlation_l95",
         "bivariate_normal_rho_-0.5_sample_means_covariance_estimated_from_rows",
         Law::Gaussian { rho: -0.5 },
+        "",
+        None,
     );
 }
 
@@ -298,6 +328,8 @@ fn composed_contrast_shared_rows_skewed_pair_l95() {
         "composed_contrast_shared_rows_skewed_pair_l95",
         "exponential_pair_shared_evidence_sample_means_covariance_estimated_from_rows",
         Law::Skewed,
+        "",
+        None,
     );
 }
 
@@ -310,6 +342,8 @@ fn composed_contrast_independent_samples_gaussian_l95() {
         "composed_contrast_independent_samples_gaussian_l95",
         "two_independent_normal_samples_sample_means_diagonal_covariance",
         Law::Gaussian { rho: 0.0 },
+        "",
+        None,
     );
 }
 
@@ -322,6 +356,8 @@ fn composed_contrast_aligned_bootstrap_gaussian_l95() {
         "composed_contrast_aligned_bootstrap_gaussian_l95",
         "bivariate_normal_rho_0.6_aligned_bootstrap_draws_of_the_sample_means",
         Law::Gaussian { rho: 0.6 },
+        "",
+        None,
     );
 }
 
@@ -334,6 +370,8 @@ fn composed_contrast_aligned_bootstrap_skewed_pair_l95() {
         "composed_contrast_aligned_bootstrap_skewed_pair_l95",
         "exponential_pair_shared_evidence_aligned_bootstrap_draws_of_the_sample_means",
         Law::Skewed,
+        "",
+        None,
     );
 }
 
@@ -369,4 +407,62 @@ fn a_violated_declared_independence_under_covers_and_emits_no_record() {
     assert_measured(tally.rate() < 0.9, || {
         format!("a violated independence declaration under-covers: {}", tally.rate())
     });
+}
+
+const LINEAR_CONTRAST: &str = "joint_law.composed_interval.linear_contrast";
+
+#[cfg(feature = "development")]
+#[doc = "antecedent-calibration-group 1980 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_positive"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_negative"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.shared_rows_skewed"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.independent_gaussian"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_gaussian"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval joint_law.composed_interval.linear_contrast cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_interval_linear_contrast_covers_the_law.v2_validation_not_applicable.bootstrap_skewed"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn composed_interval_linear_contrast_covers_the_law() {
+    let test = "composed_interval_linear_contrast_covers_the_law";
+    shared_rows_design(
+        test,
+        "bivariate_normal_rho_0.6_sample_means_covariance_estimated_from_rows",
+        Law::Gaussian { rho: 0.6 },
+        "shared_rows_positive",
+        Some(LINEAR_CONTRAST),
+    );
+    shared_rows_design(
+        test,
+        "bivariate_normal_rho_-0.5_sample_means_covariance_estimated_from_rows",
+        Law::Gaussian { rho: -0.5 },
+        "shared_rows_negative",
+        Some(LINEAR_CONTRAST),
+    );
+    shared_rows_design(
+        test,
+        "exponential_pair_shared_evidence_sample_means_covariance_estimated_from_rows",
+        Law::Skewed,
+        "shared_rows_skewed",
+        Some(LINEAR_CONTRAST),
+    );
+    independent_samples_design(
+        test,
+        "two_independent_normal_samples_sample_means_diagonal_covariance",
+        Law::Gaussian { rho: 0.0 },
+        "independent_gaussian",
+        Some(LINEAR_CONTRAST),
+    );
+    aligned_bootstrap_design(
+        test,
+        "bivariate_normal_rho_0.6_aligned_bootstrap_draws_of_the_sample_means",
+        Law::Gaussian { rho: 0.6 },
+        "bootstrap_gaussian",
+        Some(LINEAR_CONTRAST),
+    );
+    aligned_bootstrap_design(
+        test,
+        "exponential_pair_shared_evidence_aligned_bootstrap_draws_of_the_sample_means",
+        Law::Skewed,
+        "bootstrap_skewed",
+        Some(LINEAR_CONTRAST),
+    );
 }
