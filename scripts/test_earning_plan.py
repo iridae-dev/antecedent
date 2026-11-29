@@ -18,14 +18,24 @@ class EarningPlanTests(unittest.TestCase):
             source.parent.mkdir()
             source.write_text('#[test]\n#[ignore = "science"]\nfn exact() { assert!(true); }\n')
             row = {"evidence_test": "tests/example.rs", "evidence_assertion": "exact"}
-            info = {"crate": "example", "target": ["--test", "example"], "libtest": "exact"}
+            info = {"crate": "antecedent", "target": ["--test", "example"], "libtest": "exact"}
+            manifest = root / "crates" / "antecedent" / "Cargo.toml"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text('''[package.metadata.scientific-test-features]
+example = ["internal"]
+
+[features]
+development = []
+evidence-trace = []
+internal = []
+''')
             with patch("earning_plan.all_scientific_rows", return_value=[row]), \
                  patch("earning_plan.locate", return_value={"selector": "example::example::exact"}), \
-                 patch("earning_plan.rust_execution_info", return_value=info), \
-                 patch("earning_plan.cargo_target_feature_args", return_value=[]):
+                 patch("earning_plan.rust_execution_info", return_value=info):
                 selector = science_selectors(root)["example::example::exact"]
             self.assertTrue(selector["ignored"])
             self.assertEqual(selector["libtest"], "exact")
+            self.assertEqual(selector["features"], ["development", "evidence-trace", "internal"])
 
     def test_recorded_assay_requires_the_same_features_and_ignore_mode(self):
         definition = CalibrationTest(("fixture", "trial", "exact"), ("experimental",), True)

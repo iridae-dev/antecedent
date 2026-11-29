@@ -12,7 +12,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from _repo import REPO_ROOT as ROOT
-from _repo import cargo_target_feature_args
+from _repo import scientific_target_feature_args
 from calibration_groups import calibration_test
 from calibration_runner import load_groups
 from calibration_status import load_records
@@ -34,9 +34,10 @@ def science_selectors(root: Path) -> dict:
         except ValueError:
             continue
         cargo = root / "crates" / exact["crate"] / "Cargo.toml"
-        extra = cargo_target_feature_args(cargo, exact["target"])
-        target_features = extra[1].split(",") if extra else []
-        features = sorted(set(target_features) | set(rust_test_features(path, name)))
+        extra = scientific_target_feature_args(cargo, exact["target"])
+        features = sorted(set(extra[1].split(","))) if extra else []
+        if not set(rust_test_features(path, name)).issubset(features):
+            continue
         declaration = next(item for item in rust_items(path)[1]
                            if item.kind == "fn" and item.name == name)
         item = {
