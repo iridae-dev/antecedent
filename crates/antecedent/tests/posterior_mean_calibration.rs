@@ -8,16 +8,31 @@
 
 mod common;
 
+use antecedent_contract::{QuantityRole, ScientificQuantity};
+use antecedent_design::decision_contract::{
+    ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
+    StructuralPolicy, UtilityExpr,
+};
+use antecedent_design::decision_eval::evaluate_functional;
+use antecedent_design::inverse_query::{
+    Comparison, ForwardClaim, ForwardEvidence, GridScope, InverseConstraint, InverseQuery,
+    SelectionRule, evaluate_inverse_query,
+};
 use antecedent_estimate::categorical_treatment::{
     CategoricalTreatmentInput, CategoricalTreatmentSpec, LevelScale,
 };
 use antecedent_estimate::posterior_mean::{
-    LocalQuadraticNamespace, PosteriorRequest, categorical_treatment_posterior,
-    local_quadratic_posterior, vector_treatment_posterior,
+    DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, categorical_treatment_posterior,
+    dirichlet_posterior_mean, local_quadratic_posterior, vector_treatment_posterior,
 };
 use antecedent_estimate::vector_treatment::{
     TreatmentColumn, VectorCovariance, VectorTreatmentInput,
 };
+use antecedent_io::distribution_artifact::{
+    DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
+    DistributionProvenance, DistributionTrust, DrawAlignment,
+};
+use antecedent_io::quantity_wire::DistributionMeaningWire;
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
 };
@@ -187,5 +202,172 @@ fn posterior_mean_matches_the_fixture() {
         &[level, derivative],
         &[17.0, 2.0],
         0.05,
+    );
+}
+
+fn decision_quantity(regime: &str) -> ScientificQuantity {
+    ScientificQuantity {
+        variable_id: "y".into(),
+        variable_name: "y".into(),
+        role: QuantityRole::Outcome,
+        units: "units".into(),
+        population_id: "target".into(),
+        regime_id: regime.into(),
+        horizon: 0,
+        functional_id: "outcome".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    }
+}
+
+fn decision_law(weights: &[f64]) -> DistributionArtifact {
+    let columns = [decision_quantity("do(a=A)"), decision_quantity("do(a=B)")];
+    let identity = DistributionIdentity::new(
+        DistributionMeaningWire::InterventionalPredictive,
+        &columns,
+        DrawAlignment::Joint,
+        DistributionProvenance {
+            source_id: "enumerated".into(),
+            provider_id: "exact-law".into(),
+            rng_id: "deterministic_exact".into(),
+            snapshot_id: "enumeration-1".into(),
+            causal_contract_id: "checked-contract".into(),
+        },
+    )
+    .unwrap();
+    DistributionArtifact::new(
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [2, 2],
+            weights: Some(weights.to_vec()),
+            supported: None,
+            calibration: DistributionCalibration::Exact,
+            trust: DistributionTrust::Unverified,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        },
+        vec![0.0, 1.0, 2.0, 1.0],
+    )
+    .unwrap()
+}
+
+fn decision_contract() -> DecisionContract {
+    DecisionContract {
+        actions: vec![
+            DecisionAction {
+                id: "Y".into(),
+                kind: ActionKind::Intervention,
+                inputs: vec![decision_quantity("do(a=A)")],
+                utility: UtilityExpr::Input(0),
+            },
+            DecisionAction {
+                id: "ref".into(),
+                kind: ActionKind::Intervention,
+                inputs: vec![decision_quantity("do(a=B)")],
+                utility: UtilityExpr::Input(0),
+            },
+        ],
+        utility_units: "units".into(),
+        criterion: DecisionCriterion::PosteriorExpectedUtility,
+        constraints: vec![],
+        target_population: "target".into(),
+        horizon: 0,
+        structural_policy: StructuralPolicy::ReportOnly,
+    }
+}
+
+fn decision_expectation(weights: &[f64]) -> f64 {
+    evaluate_functional(
+        &decision_contract(),
+        "Y",
+        DecisionFunctional::Expectation,
+        &decision_law(weights),
+    )
+    .unwrap()
+    .value
+}
+
+fn selected_actions(weights: &[f64]) -> Vec<f64> {
+    let evidence = ForwardEvidence {
+        point: Some(ForwardClaim::Law(Box::new(decision_law(weights)))),
+        ..ForwardEvidence::default()
+    };
+    let query = InverseQuery {
+        contract: decision_contract(),
+        grid_order: vec!["Y".into(), "ref".into()],
+        grid_scope: GridScope::FiniteEnumeration,
+        constraints: vec![InverseConstraint::TargetMean {
+            target: 1.0,
+            comparison: Comparison::AtLeast,
+        }],
+        selection: SelectionRule::FirstInGridOrder,
+        tolerance: 1e-12,
+        max_evaluations: None,
+    };
+    evaluate_inverse_query(&query, &evidence)
+        .unwrap()
+        .actions
+        .into_iter()
+        .filter(|action| action.point.is_some())
+        .map(|action| match action.id.as_str() {
+            "Y" => 1.0,
+            "ref" => 2.0,
+            _ => 0.0,
+        })
+        .collect()
+}
+
+fn tiny_dirichlet(namespace: DirichletNamespace) -> Vec<f64> {
+    dirichlet_posterior_mean(
+        &[1.0, 3.0],
+        PosteriorRequest::IndependentNormal { scale: 1e-8 },
+        namespace,
+    )
+    .unwrap()
+}
+
+#[doc = "antecedent-calibration-group 1982 grid"]
+#[doc = "antecedent-calibration-assay capability:decision.functionals.bayesian decision.functionals.bayesian.point.1 cov.decision_functional.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.functionals"]
+#[doc = "antecedent-calibration-assay capability:decision.functional_inverse.bayesian decision.functional_inverse.bayesian.point.1 cov.functional_inverse.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.functional_inverse"]
+#[doc = "antecedent-calibration-assay capability:decision.finite_action_inverse.bayesian decision.finite_action_inverse.bayesian.point.1 cov.finite_action_inverse.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.finite_action"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn decision_posterior_matches_the_fixture() {
+    let weights = &[1.0, 3.0];
+    let raw_actions = selected_actions(weights);
+    let functional = tiny_dirichlet(DirichletNamespace::Decision);
+    score_components(
+        "functionals",
+        "decision.functionals.bayesian.point.1",
+        "weights_1_3_tiny_dirichlet",
+        "DecisionFunctional",
+        2,
+        &[decision_expectation(&functional)],
+        &[1.5],
+        1e-6,
+    );
+    let inverse = tiny_dirichlet(DirichletNamespace::FunctionalInverse);
+    score_components(
+        "functional_inverse",
+        "decision.functional_inverse.bayesian.point.1",
+        "weights_1_3_tiny_dirichlet",
+        "FunctionalInverse",
+        2,
+        &selected_actions(&inverse),
+        &raw_actions,
+        0.0,
+    );
+    let finite = tiny_dirichlet(DirichletNamespace::FiniteActionInverse);
+    score_components(
+        "finite_action",
+        "decision.finite_action_inverse.bayesian.point.1",
+        "weights_1_3_tiny_dirichlet",
+        "FiniteActionInverse",
+        2,
+        &selected_actions(&finite),
+        &raw_actions,
+        0.0,
     );
 }
