@@ -1527,3 +1527,94 @@ fn one_sided_tot_influence_interval() {
         0xCACE_0002,
     );
 }
+
+/// Independent-sequence switchback on the coverage fixture's law: equal schedules, probability
+/// one half, direct effect 0.7. The base is 60 sequences so every grid point keeps at least 30.
+const SWITCHBACK_EFFECT: f64 = 0.7;
+
+fn switchback_trial(sequences: usize, seed: u64) -> Option<Scored> {
+    const PERIODS: usize = 24;
+    let n = sequences * PERIODS;
+    let mut rng = CausalRng::from_seed(seed);
+    let mut outcome = Vec::with_capacity(n);
+    let mut assigned = Vec::with_capacity(n);
+    let mut sequences_of = Vec::with_capacity(n);
+    let mut periods = Vec::with_capacity(n);
+    let mut rows = Vec::with_capacity(n);
+    for sequence in 0..sequences {
+        let sequence_shock = 1.4 * (rng.next_f64() - 0.5);
+        let sequence_trend = 0.4 * (rng.next_f64() - 0.5);
+        let id = Arc::<str>::from(format!("sequence-{sequence}"));
+        for period in 0..PERIODS {
+            let treated = rng.next_f64() < 0.5;
+            let base = sequence_shock
+                + sequence_trend * period as f64 / PERIODS as f64
+                + 0.2 * (rng.next_f64() - 0.5);
+            outcome.push(base + if treated { SWITCHBACK_EFFECT } else { 0.0 });
+            assigned.push(treated);
+            sequences_of.push(id.clone());
+            periods.push(Arc::<str>::from(format!("period-{period}")));
+            rows.push(Arc::<str>::from(format!("row-{sequence}-{period}")));
+        }
+    }
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::Switchback { periods: periods.into() },
+        OUTCOME,
+        assigned,
+        vec![0.5; n],
+        sequences_of,
+        rows,
+        ("off", "on"),
+    );
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let study = Study::tabular(data).query(query).build().ok()?;
+    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+    assert_eq!(result.logical_plan.estimator.as_deref(), Some("randomized.switchback_ht_itt"));
+    let interval = result.randomized_effect()?.interval_95?;
+    let (mut construction, scope, _) =
+        constructions(&study.inspect().ok()?, &result).into_iter().next()?;
+    construction.query = "RandomizedEffect".into();
+    construction.structure = "design".into();
+    construction.interval_method = INTERVAL.into();
+    construction.se_kind = String::new();
+    construction.dependence = "cluster".into();
+    construction.reported_level = REPORTED_LEVEL;
+    Some(Scored {
+        interval: (interval[0], interval[1]),
+        truth: SWITCHBACK_EFFECT,
+        construction,
+        scope,
+        validation: "not_applicable",
+    })
+}
+
+fn measure_switchback() {
+    let sequences = grid_n(60);
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "switchback_student_interval",
+            dgp: "independent_sequences_probability_one_half_effect_0_7",
+            interval: INTERVAL,
+        },
+        REPORTED_LEVEL,
+    );
+    let runs =
+        map_replicates(n_sim(), |rep| switchback_trial(sequences, grid_seed(0x5B_AC00 + rep)));
+    for run in runs {
+        let Some(scored) = run else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(&scored.construction, scored.scope, scored.validation);
+        tally.record(Some(scored.interval), scored.truth);
+    }
+    tally.assert();
+}
+
+#[doc = "antecedent-calibration-group 1944 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:switchback:independent_sequence_ht_score:pointwise_95_student_interval ~ cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.switchback_student_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn switchback_student_interval() {
+    measure_switchback();
+}
