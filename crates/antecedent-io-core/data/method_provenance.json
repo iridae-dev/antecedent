@@ -208,6 +208,21 @@
   "composition.chain_robust_decision": [
    "composition.chain_robust_decision"
   ],
+  "composition.checked_study_claim": [
+   "composition.checked_study_claim"
+  ],
+  "composition.flagship_mixed": [
+   "composition.flagship_mixed"
+  ],
+  "composition.flagship_period_update": [
+   "composition.flagship_period_update"
+  ],
+  "composition.flagship_prior_update": [
+   "composition.flagship_prior_update"
+  ],
+  "composition.flagship_utility_update": [
+   "composition.flagship_utility_update"
+  ],
   "composition.language_parity": [
    "composition.language_parity"
   ],
@@ -268,6 +283,15 @@
   "composition_verification.revalidated_interval": [
    "composition_verification.revalidated_interval"
   ],
+  "counterfactual.admg_exact_evaluation": [
+   "counterfactual.admg_exact_evaluation"
+  ],
+  "counterfactual.dag_edge_effect": [
+   "counterfactual.dag_edge_effect"
+  ],
+  "counterfactual.gcm_contrast_set": [
+   "counterfactual.gcm_contrast_set"
+  ],
   "counterfactual.temporal_fixed_population": [
    "counterfactual.temporal_fixed_population"
   ],
@@ -301,6 +325,9 @@
   "cross_world_execution.transported_row": [
    "cross_world_execution.transported_row"
   ],
+  "cross_world_execution.whole_path_spread": [
+   "cross_world_execution.whole_path_spread"
+  ],
   "cyclic.action_world_decisions": [
    "cyclic.action_world_decisions"
   ],
@@ -312,6 +339,18 @@
   ],
   "cyclic.general_systems": [
    "cyclic.general_systems"
+  ],
+  "data.diagnostics": [
+   "data.diagnostics"
+  ],
+  "data.diagnostics_batch": [
+   "data.diagnostics_batch"
+  ],
+  "data.diagnostics_prepared": [
+   "data.diagnostics_prepared"
+  ],
+  "data.file_weighted_gaussian": [
+   "data.file_weighted_gaussian"
   ],
   "decision.admissibility": [
    "decision.admissibility"
@@ -405,6 +444,9 @@
   ],
   "design.adaptive_policy_search": [
    "design.adaptive_policy_search"
+  ],
+  "design.caller_repair_ranking": [
+   "design.caller_repair_ranking"
   ],
   "design.conditional_study_ranking": [
    "design.conditional_study_ranking"
@@ -555,6 +597,9 @@
   "estimate.dose_grid_functional.bayesian": [
    "estimate.dose_grid_functional.bayesian"
   ],
+  "estimate.finite_discrete_contrast": [
+   "estimate.finite_discrete_contrast"
+  ],
   "estimate.generalized_propensity_aipw": [
    "estimate.generalized_propensity_aipw"
   ],
@@ -612,6 +657,9 @@
   "estimate.randomized_quantile": [
    "estimate.randomized_quantile"
   ],
+  "estimate.recipe_logistic_standardization": [
+   "estimate.recipe_logistic_standardization"
+  ],
   "estimate.sampling_weights": [
    "estimate.sampling_weights"
   ],
@@ -620,6 +668,9 @@
   ],
   "estimate.tier_diagnostics": [
    "estimate.tier_diagnostics"
+  ],
+  "estimate.trajectory_survival": [
+   "estimate.trajectory_survival"
   ],
   "estimate.uncertainty": [
    "estimate.uncertainty"
@@ -707,6 +758,12 @@
   ],
   "gcm.model.intervention_programs": [
    "design.compiled_program_search"
+  ],
+  "gcm.prepared_policy_value": [
+   "gcm.prepared_policy_value"
+  ],
+  "gcm.root_cause_ranking": [
+   "gcm.root_cause_ranking"
   ],
   "gcm.simulate.mechanism_refit": [
    "gcm.simulate.mechanism_refit"
@@ -1090,6 +1147,9 @@
   "predictive_assessment.score_interval": [
    "predictive_assessment.score_interval"
   ],
+  "predictive_assessment.sealed_report": [
+   "predictive_assessment.sealed_report"
+  ],
   "preference_decision.certified": [
    "preference_decision.certified"
   ],
@@ -1107,6 +1167,9 @@
   ],
   "prior.external_composition": [
    "prior.external_composition"
+  ],
+  "prior.outcome_alpha_selection": [
+   "prior.outcome_alpha_selection"
   ],
   "provider_callback.consumers": [
    "provider_callback.consumers"
@@ -1153,6 +1216,9 @@
   "recalculation.frozen_scores": [
    "recalculation.frozen_scores"
   ],
+  "recalculation.joint_bayesian_candidate": [
+   "recalculation.joint_bayesian_candidate"
+  ],
   "recalculation.native_execution_attempts": [
    "recalculation.native_execution_attempts"
   ],
@@ -1185,6 +1251,9 @@
   ],
   "recovery.sampled_observation": [
    "recovery.sampled_observation"
+  ],
+  "response.joint_linear_worlds": [
+   "response.joint_linear_worlds"
   ],
   "scientific_bridge.distribution_bridges": [
    "scientific_bridge.distribution_bridges"
@@ -1233,6 +1302,57 @@
   ],
   "sensitivity.missing_outcome_departure": [
    "sensitivity.missing_outcome_departure"
+  ],
+  "sensitivity.retained_empirical_msm": [
+   "sensitivity.retained_empirical_msm"
+  ],
+  "sensitivity.retained_evalue": [
+   "sensitivity.retained_evalue"
+  ],
+  "sensitivity.retained_evalue_posterior": [
+   "sensitivity.retained_evalue_posterior"
+  ],
+  "sensitivity.retained_mediation_component_evalue": [
+   "sensitivity.retained_mediation_component_evalue"
+  ],
+  "sensitivity.retained_mediation_component_evalue_posterior": [
+   "sensitivity.retained_mediation_component_evalue_posterior"
+  ],
+  "sensitivity.retained_mediation_component_ovb": [
+   "sensitivity.retained_mediation_component_ovb"
+  ],
+  "sensitivity.retained_mediation_component_ovb_posterior": [
+   "sensitivity.retained_mediation_component_ovb_posterior"
+  ],
+  "sensitivity.retained_mediation_correlation": [
+   "sensitivity.retained_mediation_correlation"
+  ],
+  "sensitivity.retained_mediation_correlation_posterior": [
+   "sensitivity.retained_mediation_correlation_posterior"
+  ],
+  "sensitivity.retained_mediation_path_ovb": [
+   "sensitivity.retained_mediation_path_ovb"
+  ],
+  "sensitivity.retained_msm_parameters_evalue": [
+   "sensitivity.retained_msm_parameters_evalue"
+  ],
+  "sensitivity.retained_msm_parameters_evalue_posterior": [
+   "sensitivity.retained_msm_parameters_evalue_posterior"
+  ],
+  "sensitivity.retained_msm_parameters_ovb": [
+   "sensitivity.retained_msm_parameters_ovb"
+  ],
+  "sensitivity.retained_msm_parameters_ovb_posterior": [
+   "sensitivity.retained_msm_parameters_ovb_posterior"
+  ],
+  "sensitivity.retained_msm_parameters_refit_ovb": [
+   "sensitivity.retained_msm_parameters_refit_ovb"
+  ],
+  "sensitivity.retained_omitted_variable_bias": [
+   "sensitivity.retained_omitted_variable_bias"
+  ],
+  "sensitivity.retained_omitted_variable_bias_posterior": [
+   "sensitivity.retained_omitted_variable_bias_posterior"
   ],
   "sensitivity.source_lineage": [
    "sensitivity.source_lineage"
@@ -1360,6 +1480,9 @@
   "transport.fitted_linear_gaussian_mechanism": [
    "transport.fitted_linear_gaussian_mechanism"
   ],
+  "transport.fitted_mechanism_query": [
+   "transport.fitted_mechanism_query"
+  ],
   "transport.grid_empirical": [
    "transport.grid_empirical"
   ],
@@ -1423,6 +1546,24 @@
   "transport.smoothed_dose_response.bayesian": [
    "transport.smoothed_dose_response.bayesian"
   ],
+  "transport.smoothed_dose_response.clustered": [
+   "transport.smoothed_dose_response.clustered"
+  ],
+  "transport.smoothed_dose_response.clustered_weighted": [
+   "transport.smoothed_dose_response.clustered_weighted"
+  ],
+  "transport.smoothed_dose_response.outcome_posterior": [
+   "transport.smoothed_dose_response.outcome_posterior"
+  ],
+  "transport.smoothed_dose_response.serial": [
+   "transport.smoothed_dose_response.serial"
+  ],
+  "transport.smoothed_dose_response.serial_weighted": [
+   "transport.smoothed_dose_response.serial_weighted"
+  ],
+  "transport.smoothed_dose_response.weighted": [
+   "transport.smoothed_dose_response.weighted"
+  ],
   "transport.statistical_empirical_support_posterior": [
    "transport.statistical_empirical_support_posterior"
   ],
@@ -1473,6 +1614,21 @@
   ],
   "validate.discovery_stability": [
    "validate.discovery_stability"
+  ],
+  "validate.staleness_artifact": [
+   "validate.staleness_artifact"
+  ],
+  "validate.staleness_baseline": [
+   "validate.staleness_baseline"
+  ],
+  "validate.staleness_prepared": [
+   "validate.staleness_prepared"
+  ],
+  "validate.target_refutation": [
+   "validate.target_refutation"
+  ],
+  "validate.target_refutation_retained": [
+   "validate.target_refutation_retained"
   ]
  },
  "estimator": {
@@ -2674,6 +2830,61 @@
   },
   {
    "deviations": [
+    "Finite point contrast or aggregate across the declared worlds. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/checked_claim_composition.rs"
+   ],
+   "digest": "200416104138c14ac3acf58bbe532596ad18d8ce6489dde8cfd63b0807c1c663",
+   "id": "composition.checked_study_claim",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Mixed decision mean, variance, and affine expected utilities under the fixture's declared dependence. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/flagship_mixed.rs"
+   ],
+   "digest": "0f841c0e7a90c79540865403815d1837bb71678ddff2eabfce2b5e4a881d26e5",
+   "id": "composition.flagship_mixed",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Updated affine decision and temporal mechanism refit/reuse counts. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/flagship_mixed.rs"
+   ],
+   "digest": "5ca09c375bdb00126e2a50a2a023ae403125406d99c85938c36e1a10d57211fb",
+   "id": "composition.flagship_period_update",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Updated affine decision and native posterior refit/reuse counts. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/flagship_mixed.rs"
+   ],
+   "digest": "b27b9909b9b92877eaec758f270f7a29918be78eff7311b1c70580a687c51962",
+   "id": "composition.flagship_prior_update",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Updated affine decision moments and per-stage utility replay counts. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/flagship_mixed.rs"
+   ],
+   "digest": "bf4c8b215bcf693168eb2e75b8d2199319f538533c27562cd5c39a45cc92854a",
+   "id": "composition.flagship_utility_update",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Checks that the aligned joint law built on either surface is read on the other with identical values and identities and the same refusal details. It adds no numerics and grants no interval, calibration or causal claim."
    ],
    "digest": "e6401292ebec640de918c0b0452e99c32c510efe3b199425188f6ac72f2b4262",
@@ -3023,6 +3234,39 @@
   },
   {
    "deviations": [
+    "Finite-law probability and effect of treatment on the treated under the checked counterfactual derivation. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/counterfactual_id/mod.rs"
+   ],
+   "digest": "783b05b40aa95e82eaa41a617488a2d7b71e9d6b19e1ce2d201ec4d54a372fbd",
+   "id": "counterfactual.admg_exact_evaluation",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "DAG edge contrast under a single fitted and coupled abduction-action-prediction calculation. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/cross_world/mod.rs"
+   ],
+   "digest": "0a37579cf85fd866e5af7b333a4414a7ff0773fc8e7b23630fa087f99ac048e2",
+   "id": "counterfactual.dag_edge_effect",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Set of unit-level contrasts over two intervention worlds from one fitted model and shared abduction. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/gcm/counterfactual_engine.rs"
+   ],
+   "digest": "44b5366b7c157bb233230148bd3f1698c28929171a68ed56ce0abcfa371b19a7",
+   "id": "counterfactual.gcm_contrast_set",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Derived from this construction, not the exact procedure analysed in the book: the abduction-action-prediction steps are applied exactly to one fixed, fully observed, Markovian two-slice DAG L0 -> A0 -> L1 -> A1 -> Y with additive-noise linear mechanisms, where the exogenous history of a unit is recovered exactly as a residual (an invertible model). No integration over an exogenous posterior is needed or performed, and no latent confounding, non-additive or non-invertible mechanism is supported.",
     "The Gaussian family is never used numerically; an optional per-node noise halfwidth declares a bounded noise support so a factual history outside it is a refusing witness (refuting_history), not a probability statement.",
     "Horizon 2, at most 100000 units and exactly two named action histories (worlds); the estimand is per-unit outcomes and the sample mean contrast. Point-only: no interval and no sampling uncertainty in the supplied mechanism fit.",
@@ -3291,6 +3535,17 @@
    "sources": []
   },
   {
+   "deviations": [
+    "Whole-path spread of the checked finite-world result under declared unit sampling. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/cross_world_execution.rs"
+   ],
+   "digest": "b56ed5ecfbac0e819f0f0d3fb202b3c2d1b6057b8b4ba70980e47258311561f8",
+   "id": "cross_world_execution.whole_path_spread",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
    "covered_by": [
     "cyclic.general_systems",
     "prob.mcmc_diagnostics",
@@ -3538,6 +3793,52 @@
      "year": 1958
     }
    ]
+  },
+  {
+   "deviations": [
+    "Independent descriptive design specified in docs/guides/data-diagnostics.md; no test of scientific validity or calibration guarantee is claimed.",
+    "Population standardized third and fourth central moments, with scale normalization to avoid overflow; moments are absent when undefined.",
+    "Evenly spaced deterministic sample indices floor(i*n/k), not random sampling. Full counts and sample measurements have separate coverage.",
+    "Review thresholds are declared heuristic policy, independently configurable; existing facade preflight findings retain their original interpretation."
+   ],
+   "digest": "153009d75cf6fc564306a3ef2ad308d12017ed5522c26c841b651c859d7992c6",
+   "id": "data.diagnostics",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The shared Rust profile is reused only for compatible table and policy inputs. Per-member contexts bind each exact query. Publication requires an ordered sequence of table-backed reports.",
+    "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/data-diagnostics.md."
+   ],
+   "digest": "ba42d301a2942c99697ff67f6b16dd87d74d856b34561310a04ef8a87de41ab6",
+   "id": "data.diagnostics_batch",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The diagnostic engine profiles the retained table and binds the study's exact query roles and treatment contrasts without fitting an estimator.",
+    "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/data-diagnostics.md."
+   ],
+   "digest": "aa8f0be58c8d02ec95902877e27b4073ed58b57e15f9d7975da33c79dfa80826",
+   "id": "data.diagnostics_prepared",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Weighted Gaussian sufficient statistics and coefficients on the checked two-pass file cohort. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/file_table.rs"
+   ],
+   "digest": "7b5d53176ccd925a381628b1f6b11fc76611bc2565cbae6b1b34f80bf4a66670",
+   "id": "data.file_weighted_gaussian",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -4173,6 +4474,17 @@
   },
   {
    "deviations": [
+    "The bounded search evaluates subsets with the caller's family and ranks its accepted subsets by the declared objective. Sufficiency is conditional on the caller's checker.",
+    "crates/antecedent/src/analysis/repair.rs"
+   ],
+   "digest": "08dfb7bd2b2f59346e3fb377d195db248091aa20b3a86a6f2b18a904e2e27466",
+   "id": "design.caller_repair_ranking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Independent deterministic exhaustive finite-set comparison and bounded coordinate pattern search; the existing decision functional engine evaluates every mean/law objective and hard risk constraint.",
     "Operational bounds, scheduled control costs, budget and linear restrictions remain hard feasibility conditions. No objective penalty stands in for feasibility.",
     "Finite exhaustion certifies only the declared candidate set under its supplied retained law. Sampling-based selected-decision reliability is not measured; no population or continuous global optimum is implied.",
@@ -4482,7 +4794,7 @@
    ],
    "digest": "387e1a17428a4d15ecaec25548af3ec5e1911b6059c3faf35d5e5d8ef37850c8",
    "id": "design.proposal_arrival",
-   "review": "non_algorithm_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -6806,6 +7118,17 @@
   },
   {
    "deviations": [
+    "Empirical plug-in and posterior contrast over the checked binary table and supplied joint draws. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/finite_discrete.rs"
+   ],
+   "digest": "ef8fb85ab9a7bc61a0009f0b4fa89f312eb4aa44535a331aa14c2a0de307d86b",
+   "id": "estimate.finite_discrete_contrast",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Evaluates the front-door functional as E[g(M) | T=a] with g(m) = sum_t' E[Y | m, t'] P(t'), averaging over the empirical mediator law of each contrasted arm; no mediator density or propensity model is fitted.",
     "The treatment must be discrete (at most 32 observed levels) and both contrasted levels must be observed; a continuous treatment is refused.",
     "E[Y | M, T] is either saturated (cell means over observed joint mediator values; refused when a mediator value seen under a contrasted arm is absent from another arm) or, for continuous mediators, a separate OLS of Y on the mediators within each arm, which leaves treatment-mediator interaction free but assumes within-arm linearity and additivity in the mediators. The variant used is recorded on the result.",
@@ -8989,6 +9312,17 @@
   },
   {
    "deviations": [
+    "Logistic plug-in contrast under the declared covariate standardization. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/recipe_glm.rs"
+   ],
+   "digest": "c82c997a462f82b3086da6fdcce479186ed95c9cf09660eae93000db9f2e2760",
+   "id": "estimate.recipe_logistic_standardization",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Linear additive Gaussian regression with posterior coefficient projection at each intervention level, standardized over fixed observed covariates. Supports one treatment and complete observations.",
     "Pointwise equal-tail credible intervals only, with empirical support diagnostics. No doubly robust, nonlinear, superpopulation-covariate, simultaneous-band, derivative or stochastic-policy claim. This is a separate response.bayesian estimator, not Kennedy DR with a Bayesian label.",
     "A point-derivative posterior on the log-outcome or log-log (elasticity) scale is restricted to draws whose fitted response is positive, where that scale is defined: draws with a non-positive fitted response are dropped and their share is reported in the response.derivative_posterior_positive_response diagnostic, and the scale refuses when the dropped share exceeds either tail of the credible interval ((1 - level) / 2), where the restriction rather than the data would place an end of the interval."
@@ -9849,6 +10183,17 @@
   },
   {
    "deviations": [
+    "Active minus control horizon survival and unit-period restricted mean under the supplied weights. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent-estimate/src/trajectory_survival.rs"
+   ],
+   "digest": "f858dde2f8993afdfd54503f75136f263475da358ad5fc371581e35528ed0640",
+   "id": "estimate.trajectory_survival",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Only the empirical trial outcome law is resampled: the trial and target sample sizes, target rows, supplied selection odds, and supplied treatment probabilities are held fixed, so uncertainty from fitting either probability model or from sampling the target is not propagated.",
     "The inverse-odds (IOW) estimator only; the paper's doubly robust DR1 estimator is not resampled on this route.",
     "Requires the Dahabreh-compatible identification certificate anew, at least two draws, and observed trial units in both treatment arms; binary treatment contrasts only.",
@@ -10635,6 +10980,28 @@
      "year": 2023
     }
    ]
+  },
+  {
+   "deviations": [
+    "Monte Carlo policy outcome mean under the retained compiled policy and model binding. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/gcm/policy_value.rs"
+   ],
+   "digest": "e8309d4cfecf9b617b1b8ec604b35f226b02e7e029c1afa62662ff1a8b4d97bc",
+   "id": "gcm.prepared_policy_value",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Root-cause rank of a retained change attribution under the declared ranking rule. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/gcm/attribution_routes.rs"
+   ],
+   "digest": "651909d1ffb355777c031a80dfc653f2dfa7fc2598c1eda431f908d7bd0bb79d",
+   "id": "gcm.root_cause_ranking",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -12784,6 +13151,17 @@
   },
   {
    "deviations": [
+    "Checked predictive scores and diagnostics under the declared law and validation evidence. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/predictive_assessment.rs"
+   ],
+   "digest": "cab1ef436d9bf94b14b6692d7bf802c2ddc077cf112d2b31b27d3c7a004fafb2",
+   "id": "predictive_assessment.sealed_report",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Outward rounding is obtained by computing each end with round-to-nearest and moving it one representable step outward (next_down / next_up), not by switching the rounding mode; exp and ln are moved two steps, which assumes the platform library functions err by less than that. Weighted sums are widened further by 2 (n + 1) eps times the sum of magnitudes so that any summation order is enclosed.",
     "When the model has a linear form, the parameter-free parts are enclosed once per draw and combined affinely with the parameter intervals, and expectation margins combine the expected parts first, which removes the dependency between actions that share a parameter; otherwise the natural interval extension of the expression is used.",
     "The certified quantities are those of the decision layer, not of the cited works: expectations, threshold probabilities P(U >= t), weighted empirical quantiles, largest per-draw regret and expected regret of actions whose attributes are causal quantities under a supplied law. A box is certified for an action only when its enclosures prove it better than every admissible rival by more than the tie tolerance on the whole box. Necessarily best and possibly best are read from certified boxes; worst-case regret over the set is enclosed, its upper end over every kept box and its lower end over boxes wholly inside the relations and their centre points.",
@@ -13337,6 +13715,18 @@
   },
   {
    "deviations": [
+    "Uses the in-tree Gaussian power-prior selector with complete outcome and named design rows and the mean design vector as the prediction functional.",
+    "The standalone method publishes the exact outcome-prior selection. Building a study resolves the same prior within that study's preparation.",
+    "The selection-valid reported interval uses the declared discrepancy-aware construction or the uniform construction. The fixed-alpha sensitivity intervals have their original conditional interpretation."
+   ],
+   "digest": "eea243bcb9d509582b40411fd9354b1a45197dd55a093496c0f5a0e5243ab474",
+   "id": "prior.outcome_alpha_selection",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Coefficient covariance uses the conjugate scale convention beta|sigma2 ~ N(m0, sigma2 V0), including dense correlated V0 priors; the supplied coefficient variances are V0, not unconditional beta variances.",
     "Nonnegative weights enter the Gaussian log likelihood as powers: the NIG shape increment is sum(weights)/2. This is not automatically a calibrated sampling-variance treatment for arbitrary survey or precision weights.",
     "An absolute coefficient-scale marker is converted to V0 using known residual variance when supplied, otherwise a target-data weighted least-squares residual-variance plug-in with positive-row-count minus coefficient-count degrees of freedom. The latter makes the prior data-dependent; ordinary conjugate formulas conditional on the plug-in do not account for its uncertainty.",
@@ -13714,6 +14104,17 @@
   },
   {
    "deviations": [
+    "Checks the fixed-DAG transport question and configured Gaussian likelihood and priors, reuses identical retained stages, and commits the verified actual-work receipt before returning the candidate projection.",
+    "Sampling performance for this operation is unmeasured. See docs/recalculation-capabilities.md."
+   ],
+   "digest": "645df2ed00424d0b61491feea378a259fd4e9e50b26dd092f6d06ae9a3b6f912",
+   "id": "recalculation.joint_bayesian_candidate",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Actual original source RAII lifecycle guards and propagated joined-worker counters, including original Python interrupt dispatch and resolved learner workers; no parallel numerical engine or scientific authority.",
     "Distinct primitive/model operation levels are not summed as fits; original errors and successful receipt wire remain unchanged."
    ],
@@ -13899,6 +14300,17 @@
      "title": "Bootstrap Methods: Another Look at the Jackknife"
     }
    ]
+  },
+  {
+   "deviations": [
+    "Joint linear response of the compiled worlds with shared covariance. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/prepared/joint_response.rs"
+   ],
+   "digest": "8e710af783c8b437e6176ea2681b115feac25630229b61705502ec9045766905",
+   "id": "response.joint_linear_worlds",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -14229,7 +14641,7 @@
    ],
    "digest": "24cd1c6390307bbf778b1bf607134797ae674b1cb1a7427799082f82d1f0a99f",
    "id": "sensitivity.longitudinal_joint",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": [
     {
@@ -14424,6 +14836,193 @@
      "title": "Sensitivity analysis for clinical trials with missing continuous outcome data using controlled multiple imputation: a practical guide"
     }
    ]
+  },
+  {
+   "deviations": [
+    "Extrema of the binary-treatment stratified marginal-sensitivity model on empirical adjustment strata from the checked retained observations.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "3c99121f0e7af3d88c606bcfdf25a173a0413c5d4abda1685019c5572bf1eff4",
+   "id": "sensitivity.retained_empirical_msm",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "E-values and confounding strength of continuous retained effect coordinates standardized by their residual outcome scales.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "4737e56b12891d60701603238ccd347d259ce982d31b10f810849892a4ca665a",
+   "id": "sensitivity.retained_evalue",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "E-value sensitivity of Gaussian fitted-effect posterior draws using the residual outcome scale from the same draw.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "c4211bc0c90ec6fef8cb0a9f5558b658eeb38c8d5954e4ad7ff9e4c342ba22d0",
+   "id": "sensitivity.retained_evalue_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Vector E-value sensitivity of retained mediation effects in their respective standardized outcome scales.",
+    "crates/antecedent/src/analysis/sensitivity_range/vector.rs"
+   ],
+   "digest": "ba2ee2b2a465974a6269eac7661baf7a739b81bfedc58eb9e4dddeae64b2e0c0",
+   "id": "sensitivity.retained_mediation_component_evalue",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "E-values of a mediation component standardized on aligned draws from the retained linear working model's reference posterior.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "68b0a74be5c58562dd9c10949b90cd07391a4571936ab23f6d6c4effc0481d0f",
+   "id": "sensitivity.retained_mediation_component_evalue_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Vector partial-R² sensitivity of the retained mediator–outcome coefficients, read as mediation components.",
+    "crates/antecedent/src/analysis/sensitivity_range/vector.rs"
+   ],
+   "digest": "7c72bf16eb768ad3a260fe2b3f6f9d4ae27903c131634544d8a1e4b314bc1c5c",
+   "id": "sensitivity.retained_mediation_component_ovb",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Partial-R² sensitivity of mediator–outcome coefficient draws from the retained linear working model's reference posterior.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "758bc0d7880831d998bd3e1130ccf2252cf62d5a9c9cad1ec63f79f05420a211",
+   "id": "sensitivity.retained_mediation_component_ovb_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Indirect and direct mediation components under declared mediator–outcome residual correlation in the retained linear working model.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "3160f3f764b13f58e6b620748c5b0a353e107efa549be6863db2c61b78f07362",
+   "id": "sensitivity.retained_mediation_correlation",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Mediation sensitivity to mediator–outcome residual correlation under the retained linear working model's reference posterior.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "16a0a7ea9c8b444d91dc1696d9095be1e0d23d458767a064bb8df6958f68d4cb",
+   "id": "sensitivity.retained_mediation_correlation_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Partial-R² sensitivity of a named path of the retained linear mediation fits.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "c75a34fbbecb783fe814e3a0d15dc2552bffdb30135915df7c0325a1e34407b6",
+   "id": "sensitivity.retained_mediation_path_ovb",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "E-values of longitudinal model period parameters standardized by the fitted weighted residual scale.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "747eed66b4332db8a4bf27de929dd167d0f1b9d3c88c4702e4cf63f8cca40b95",
+   "id": "sensitivity.retained_msm_parameters_evalue",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "E-values of aligned posterior draws of stabilized-weight longitudinal period parameters and residual scales.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "a009f0eb40756128ae09f9f6616d219a7dfa1d2d2a3e90ef9856eeef8d1e1675",
+   "id": "sensitivity.retained_msm_parameters_evalue_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Partial-R² sensitivity of longitudinal model period parameters under its retained stabilized weights.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "07fb4166ab2fce73c3850ba6815c69d076c07e186f4cd98f0112c095ecc9df2c",
+   "id": "sensitivity.retained_msm_parameters_ovb",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Partial-R² sensitivity of longitudinal period parameter draws and their treatment and outcome residual scales.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "84a597ddec7f34568b65eaefd37788a7dcce92685941b4d24a135f8446f4d83c",
+   "id": "sensitivity.retained_msm_parameters_ovb_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Partial-R² sensitivity of the longitudinal period parameters with unit bootstrap refits of the stabilized-weight models.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "2908230b21da699d0e7fa02879df767ccab8933bb10748ac26610599c74953e1",
+   "id": "sensitivity.retained_msm_parameters_refit_ovb",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Partial-R² sensitivity of treatment coefficients in checked retained linear-adjustment fits, with benchmarks on the scalar route.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "b3c2bfcd1d0889950c3c65cb040ee02bdea08f0d4b139dde239180751e777003",
+   "id": "sensitivity.retained_omitted_variable_bias",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Partial-R² sensitivity of retained Gaussian fitted-effect draws with their draw-specific outcome scale and checked residual treatment scale.",
+    "crates/antecedent/src/analysis/sensitivity_range.rs"
+   ],
+   "digest": "10a14e8e49cc5e9ae0eaab87d7f885220c903e575c3efd7585b6b52d92c226cc",
+   "id": "sensitivity.retained_omitted_variable_bias_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
   },
   {
    "deviations": [
@@ -15175,6 +15774,17 @@
   },
   {
    "deviations": [
+    "Sealed computation on a fitted and cross-population-bound mechanism model. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent/src/analysis/transported_mechanism.rs"
+   ],
+   "digest": "3b89356eff7c3b90306fa57a594d59fba0481f2aec73310c10819f0be7896014",
+   "id": "transport.fitted_mechanism_query",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "The empirical grid retains provider-specific point, bootstrap and posterior outputs where requested. The hand-counted point reference does not establish interval coverage or validate alternate providers.",
     "Standalone Rust publication boundary: crates/antecedent/src/analysis/transport_grid.rs."
    ],
@@ -15545,7 +16155,73 @@
    ],
    "digest": "f53ace616e436263b516eb627c372a057134f340726233e69934586e03e0f2e1",
    "id": "transport.smoothed_dose_response.bayesian",
-   "review": "non_algorithm_review",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The exact declared sampling design uses a dedicated Rust publisher.",
+    "crates/antecedent/src/analysis/smoothed_dose.rs"
+   ],
+   "digest": "b173b98822d59c978f257a4e8d519e3ebc52d96843e2b79952c4f72536c0e401",
+   "id": "transport.smoothed_dose_response.clustered",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The exact declared sampling design uses a dedicated Rust publisher.",
+    "crates/antecedent/src/analysis/smoothed_dose.rs"
+   ],
+   "digest": "61efc18ca9407b045bfd0f5ea2c3ce303a45a7cbaaa9d50a315469671b71e1ed",
+   "id": "transport.smoothed_dose_response.clustered_weighted",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Joint model-conditional posterior of the fixed-bandwidth Epanechnikov-smoothed outcome mean standardized over the observed target covariates. Live publication is admitted for the exact Rust result.",
+    "crates/antecedent-estimate/src/smoothed_dose_posterior.rs"
+   ],
+   "digest": "fce55120c40008a46c71ebeee17b3aabe5073afcb04c1356110e1a81b1e3a566",
+   "id": "transport.smoothed_dose_response.outcome_posterior",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The exact declared sampling design uses a dedicated Rust publisher.",
+    "crates/antecedent/src/analysis/smoothed_dose.rs"
+   ],
+   "digest": "a9b31b25b21049cc2e91dd69b70304add60e693586602fe8b02f94640ef008cf",
+   "id": "transport.smoothed_dose_response.serial",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The exact declared sampling design uses a dedicated Rust publisher.",
+    "crates/antecedent/src/analysis/smoothed_dose.rs"
+   ],
+   "digest": "f5e2d8e2a0d0c9543b9ee2de316ff634f721a336c3a4965cff316a4f24089fd5",
+   "id": "transport.smoothed_dose_response.serial_weighted",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "The exact declared sampling design uses a dedicated Rust publisher.",
+    "crates/antecedent/src/analysis/smoothed_dose.rs"
+   ],
+   "digest": "eb04b12f1b043595fd4c25cd4691239ee61bd8550156603e4de3d2c92bcf2f5b",
+   "id": "transport.smoothed_dose_response.weighted",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -15959,6 +16635,39 @@
   },
   {
    "deviations": [
+    "Verifies and retains the admitted baseline while computing an independent comparison under the bound policy and scientific roles.",
+    "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/staleness.md."
+   ],
+   "digest": "7d5652a096c204d217187051e0c85099884a669a2046151a8bb702efa1e0756b",
+   "id": "validate.staleness_artifact",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Builds the row, treatment and column profiles required for a later drift comparison and seals them under the retained scientific roles and policy.",
+    "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/staleness.md."
+   ],
+   "digest": "d1fd77bd9353f64d757bcef066ff0ca27a69f33a79a913fa7f05458cf816e990",
+   "id": "validate.staleness_baseline",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Builds a profile of the retained table, compares the new table under the declared policy and derives the recommendation and affected dependencies.",
+    "Descriptive diagnostic under the declared policy, with unmeasured sampling performance. See docs/guides/staleness.md."
+   ],
+   "digest": "0c648667547712c319c5f2a37408a712d8e0fb4a1200a19e0e9aba16031ade12",
+   "id": "validate.staleness_prepared",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "The implementing module is crates/antecedent-validate/src/target_native/mod.rs. It states: A claim about a conditional effect, a response derivative, a temporal effect, a mediation decomposition, a vector of intervention-world values or a joint contrast is not certified by that number.",
     "Its pass threshold has no measured error rate."
    ],
@@ -15968,6 +16677,28 @@
    "scope_limits": [
     "not covered by the method review: the plan catalogue, certification and refusal logic, the refit engine (engine"
    ],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Binds the actual execution snapshot and lowered program to the target and refits the producing scientific target over the declared perturbations. Certifies only completed checks against that same target.",
+    "Sampling performance for this operation is unmeasured. See docs/guides/target-native-validation.md."
+   ],
+   "digest": "e451f04d5beee791fb9725f801793bf3f56daa0722d0fdeba0cdbdd1132f4703",
+   "id": "validate.target_refutation",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
+    "Reads the exact retained data modality and executes checked target refits and certification against the verified producing program.",
+    "Sampling performance for this operation is unmeasured. See docs/guides/target-native-validation.md."
+   ],
+   "digest": "f5a8fed697249a65d36bd8c37a279b69becc97aab53b6bf9fbcf030eb04583eb",
+   "id": "validate.target_refutation_retained",
+   "review": "none",
+   "scope_limits": [],
    "sources": []
   },
   {

@@ -3129,7 +3129,8 @@
       "id": "cross_world_execution.sampled_and_interval_readings",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent-counterfactual::suite_01::cross_world_execution::probability_of_necessity_is_the_abduced_posterior_mass: current scientific execution link owed"
+        "flagged: antecedent-counterfactual::suite_01::cross_world_execution::probability_of_necessity_is_the_abduced_posterior_mass: current scientific execution link owed",
+        "flagged: antecedent::suite_08::whole_path_account_facade::the_measured_interval_endpoints_equal_the_hand_closed_form: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4921,6 +4922,430 @@
         "flagged: antecedent::suite_07::sample_split_analysis_facade::clustered_split_uses_grouped_scores_under_either_public_request: current scientific execution link owed"
       ],
       "candidate": true
+    },
+    {
+      "id": "data.file_weighted_gaussian",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::file_table_capacity::a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "counterfactual.admg_exact_evaluation",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_03::counterfactual_id_lifecycle::prepare_once_and_evaluate_every_law_against_the_enumerated_truth: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "counterfactual.dag_edge_effect",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::cross_world::tests::the_closed_form_recomputation_matches_the_structural_truth: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "cross_world_execution.whole_path_spread",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_08::whole_path_account_facade::the_account_is_the_enumerated_spread_bound_to_its_execution: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "response.joint_linear_worlds",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::prepared::joint_response::joint_gaussian_compiles_without_fit_executes_shared_fit_and_retargets_after_builder_disposal: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "estimate.recipe_logistic_standardization",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::recipe_glm::the_recipe_fit_recovers_the_two_by_two_log_odds_and_risk_difference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "gcm.root_cause_ranking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: gcm.root_cause_ranking.exact.truth: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "counterfactual.gcm_contrast_set",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: counterfactual.gcm_contrast_set.exact.truth: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "gcm.prepared_policy_value",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_06::policy_python_parity::a_prepared_policy_setting_the_outcome_returns_the_exact_set_value: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "predictive_assessment.sealed_report",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_06::predictive_assessment_facade::a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.flagship_mixed",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::flagship_shared_parameter::each_policy_reloads_the_decision_variance_its_posterior_correlation_implies: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.flagship_utility_update",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::flagship_mixed::utility_update_matches_the_affine_moments_without_refitting: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.flagship_prior_update",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::flagship_mixed::prior_update_matches_a_fresh_cost_fit_and_reuses_identification: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.flagship_period_update",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::flagship_mixed::period_update_matches_the_enumerated_effect_and_keeps_the_cost: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "data.diagnostics",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::data_diagnostics::standalone_diagnostic_recovers_population_moments_from_five_values: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "data.diagnostics_prepared",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::data_diagnostics::prepared_diagnostic_recovers_the_declared_arm_counts_and_roles: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "data.diagnostics_batch",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_11::data_diagnostics::batch_diagnostic_keeps_member_order_and_distinct_arm_counts: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "validate.staleness_baseline",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::staleness_facade::prepared_baseline_seals_exact_row_counts_and_covariate_moments: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "validate.staleness_prepared",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::staleness_facade::the_retained_data_is_reused: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "validate.staleness_artifact",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::staleness_facade::exported_baseline_detects_an_added_column_after_the_producer_is_gone: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.smoothed_dose_response.outcome_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: transport.smoothed_dose_response.outcome_posterior.closed_form.truth: crates/antecedent/tests/smoothed_dose_posterior_facade.rs::posterior_covers_the_closed_form_smoothed_target_under_both_designs is a calibration simulation"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "estimate.finite_discrete_contrast",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::analysis::finite_discrete::the_facade_entry_reports_the_plug_in_and_the_posterior_of_a_supplied_table: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.fitted_mechanism_query",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: transport.fitted_mechanism_query.exact.truth: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "validate.target_refutation",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_13::target_native_validation::a_derivative_target_is_refuted_by_refits_of_its_own_program: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "validate.target_refutation_retained",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "recalculation.joint_bayesian_candidate",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::recalc_joint_bayesian::actual_checked_joint_posterior_retention_and_independent_replay: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "estimate.trajectory_survival",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_06::posterior_boundaries_facade::trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts: current scientific execution link owed",
+        "flagged: antecedent::suite_06::posterior_boundaries_facade::trajectory_bootstrap_interval_matches_the_binomial_standard_error: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "composition.checked_study_claim",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_10::checked_claim_synthesis::prepared_claims_synthesize_checked_contrast_and_weighted_aggregate: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "prior.outcome_alpha_selection",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::pooled_structure_and_prior_selection::the_study_selection_equals_the_selection_run_by_hand_on_the_same_design: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_evalue",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::evalue_is_the_closed_form_of_the_standardized_effect: current scientific execution link owed",
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_vector_evalue_and_ovb_equal_the_direct_vector_ranges: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_omitted_variable_bias",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap: current scientific execution link owed",
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_vector_evalue_and_ovb_equal_the_direct_vector_ranges: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_mediation_correlation",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::compiled_mediation_components_and_paths_equal_the_direct_vector_ranges: current scientific execution link owed",
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::indirect_effect_at_zero_correlation_is_the_product_of_coefficients: current scientific execution link owed",
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_vector_mediation_ranges_equal_the_direct_component_ranges: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_mediation_path_ovb",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::compiled_mediation_components_and_paths_equal_the_direct_vector_ranges: current scientific execution link owed",
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_vector_mediation_ranges_equal_the_direct_component_ranges: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_mediation_component_evalue",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_vector_mediation_ranges_equal_the_direct_component_ranges: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_mediation_component_ovb",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_vector_mediation_ranges_equal_the_direct_component_ranges: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_empirical_msm",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::compiled_marginal_sensitivity_equals_the_direct_bounds_on_the_empirical_strata: current scientific execution link owed",
+        "flagged: antecedent::compiled_twins_sensitivity_ranges::marginal_sensitivity_at_lambda_one_is_the_stratified_contrast: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_evalue_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_posterior_evalue_and_ovb_read_the_studys_own_draws: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_omitted_variable_bias_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_posterior_evalue_and_ovb_read_the_studys_own_draws: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_mediation_correlation_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_mediation_component_evalue_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_mediation_component_ovb_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_msm_parameters_ovb",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_msm_parameters_evalue",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_msm_parameters_refit_ovb",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_twins_sensitivity_vectors::compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_msm_parameters_evalue_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_msm_posterior_sensitivity::compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws: current scientific execution link owed",
+        "flagged: antecedent::compiled_msm_posterior_sensitivity::the_msm_posterior_is_the_conjugate_weighted_least_squares_posterior: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "sensitivity.retained_msm_parameters_ovb_posterior",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::compiled_msm_posterior_sensitivity::compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "design.caller_repair_ranking",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::suite_09::z_transport_repair::public_obligations_drive_z_transport_repair_and_preserve_proof_leaves: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "transport.smoothed_dose_response.weighted",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: transport.smoothed_dose_response.weighted.facade.truth: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "transport.smoothed_dose_response.clustered",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: transport.smoothed_dose_response.clustered.facade.truth: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "transport.smoothed_dose_response.clustered_weighted",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: transport.smoothed_dose_response.clustered_weighted.facade.truth: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "transport.smoothed_dose_response.serial",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: transport.smoothed_dose_response.serial.facade.truth: no cited test"
+      ],
+      "candidate": false
+    },
+    {
+      "id": "transport.smoothed_dose_response.serial_weighted",
+      "status": "not_supported",
+      "missing_evidence": [
+        "no independent check: transport.smoothed_dose_response.serial_weighted.facade.truth: no cited test"
+      ],
+      "candidate": false
     },
     {
       "id": "raw_native.difference_in_differences",
@@ -6939,6 +7364,11 @@
     "capability:composition.bundle": "owed",
     "capability:composition.chain_decision": "owed",
     "capability:composition.chain_robust_decision": "owed",
+    "capability:composition.checked_study_claim": "owed",
+    "capability:composition.flagship_mixed": "owed",
+    "capability:composition.flagship_period_update": "owed",
+    "capability:composition.flagship_prior_update": "owed",
+    "capability:composition.flagship_utility_update": "owed",
     "capability:composition.language_parity": "owed",
     "capability:composition.multi_source": "owed",
     "capability:composition.native_authority": "owed",
@@ -6958,6 +7388,9 @@
     "capability:composition.structured_refusals": "owed",
     "capability:composition.verifiers": "owed",
     "capability:composition_verification.claim_revalidation": "owed",
+    "capability:counterfactual.admg_exact_evaluation": "owed",
+    "capability:counterfactual.dag_edge_effect": "owed",
+    "capability:counterfactual.gcm_contrast_set": "owed",
     "capability:counterfactual.path_specific_edge": "owed",
     "capability:counterfactual.temporal_fixed_population": "owed",
     "capability:counterfactual.transport_general": "owed",
@@ -6968,10 +7401,15 @@
     "capability:cross_world_execution.finite_markovian_scm": "owed",
     "capability:cross_world_execution.sampled_and_interval_readings": "flagged",
     "capability:cross_world_execution.temporal_selective": "owed",
+    "capability:cross_world_execution.whole_path_spread": "owed",
     "capability:cyclic.action_world_decisions": "flagged",
     "capability:cyclic.component_posterior_decisions": "owed",
     "capability:cyclic.external_mechanisms": "owed",
     "capability:cyclic.general_systems": "owed",
+    "capability:data.diagnostics": "owed",
+    "capability:data.diagnostics_batch": "owed",
+    "capability:data.diagnostics_prepared": "owed",
+    "capability:data.file_weighted_gaussian": "owed",
     "capability:decision.admissibility": "owed",
     "capability:decision.compiled_joint_scenarios": "owed",
     "capability:decision.contract": "owed",
@@ -7007,6 +7445,7 @@
     "capability:decision_reliability.selection_aware_evaluation": "owed",
     "capability:decision_reliability.selection_corrected_interval": "owed",
     "capability:design.adaptive_policy_search": "owed",
+    "capability:design.caller_repair_ranking": "owed",
     "capability:design.conditional_study_ranking": "owed",
     "capability:design.contract_bound_ranking": "owed",
     "capability:design.evidence_obligations": "owed",
@@ -7057,6 +7496,7 @@
     "capability:estimate.dose_grid_functional.bayesian": "owed",
     "capability:estimate.dose_grid_posterior": "flagged",
     "capability:estimate.factorized_joint_cells": "owed",
+    "capability:estimate.finite_discrete_contrast": "owed",
     "capability:estimate.generalized_propensity_aipw": "flagged",
     "capability:estimate.graph_selection_per_imputation": "owed",
     "capability:estimate.joint_cells_caller_learners": "owed",
@@ -7077,10 +7517,12 @@
     "capability:estimate.quadratic_dose.bayesian": "owed",
     "capability:estimate.randomized_missing_outcomes": "owed",
     "capability:estimate.randomized_quantile": "owed",
+    "capability:estimate.recipe_logistic_standardization": "owed",
     "capability:estimate.response_gam_derivative": "flagged",
     "capability:estimate.sampling_weights": "owed",
     "capability:estimate.temporal_linear_prediction": "owed",
     "capability:estimate.tier_diagnostics": "owed",
+    "capability:estimate.trajectory_survival": "owed",
     "capability:estimate.uncertainty": "flagged",
     "capability:estimate.vector_treatment": "owed",
     "capability:estimate.vector_treatment.bayesian": "owed",
@@ -7110,6 +7552,8 @@
     "capability:gcm.attribution.intrinsic_influence": "flagged",
     "capability:gcm.model.graph_falsification": "owed",
     "capability:gcm.model.mechanism_selection": "owed",
+    "capability:gcm.prepared_policy_value": "owed",
+    "capability:gcm.root_cause_ranking": "owed",
     "capability:gcm.simulate.mechanism_refit": "flagged",
     "capability:graph_imputation.compiled_candidate": "flagged",
     "capability:graph_imputation.compiled_decision": "owed",
@@ -7171,12 +7615,14 @@
     "capability:predictive_assessment.proper_scores": "owed",
     "capability:predictive_assessment.score_differences": "owed",
     "capability:predictive_assessment.score_interval": "flagged",
+    "capability:predictive_assessment.sealed_report": "owed",
     "capability:preference_decision.certified": "owed",
     "capability:preference_decision.exact": "owed",
     "capability:preference_learning.choice_model": "owed",
     "capability:preference_learning.compatible_set": "owed",
     "capability:prior.composed_named_coordinates": "flagged",
     "capability:prior.external_composition": "owed",
+    "capability:prior.outcome_alpha_selection": "owed",
     "capability:provider_callback.consumers": "owed",
     "capability:provider_callback.law_posterior_protocol": "owed",
     "capability:provider_callback.portable_result": "owed",
@@ -7204,6 +7650,7 @@
     "capability:recalculation.doubly_robust": "owed",
     "capability:recalculation.frozen_scores": "owed",
     "capability:recalculation.frozen_scores_artifact": "owed",
+    "capability:recalculation.joint_bayesian_candidate": "owed",
     "capability:recalculation.native_execution_attempts": "owed",
     "capability:recalculation.prepared_adjusted": "flagged",
     "capability:recalculation.prepared_score_retarget": "owed",
@@ -7216,6 +7663,7 @@
     "capability:recovery.chain_observation": "owed",
     "capability:recovery.chain_observation.bayesian": "owed",
     "capability:recovery.sampled_observation": "flagged",
+    "capability:response.joint_linear_worlds": "owed",
     "capability:scientific_bridge.distribution_bridges": "owed",
     "capability:scientific_bridge.interval": "flagged",
     "capability:scientific_bridge.typed_bridges": "owed",
@@ -7232,6 +7680,23 @@
     "capability:sensitivity.mechanism_discrepancy": "owed",
     "capability:sensitivity.mechanism_discrepancy.bayesian": "owed",
     "capability:sensitivity.missing_outcome_departure": "owed",
+    "capability:sensitivity.retained_empirical_msm": "owed",
+    "capability:sensitivity.retained_evalue": "owed",
+    "capability:sensitivity.retained_evalue_posterior": "owed",
+    "capability:sensitivity.retained_mediation_component_evalue": "owed",
+    "capability:sensitivity.retained_mediation_component_evalue_posterior": "owed",
+    "capability:sensitivity.retained_mediation_component_ovb": "owed",
+    "capability:sensitivity.retained_mediation_component_ovb_posterior": "owed",
+    "capability:sensitivity.retained_mediation_correlation": "owed",
+    "capability:sensitivity.retained_mediation_correlation_posterior": "owed",
+    "capability:sensitivity.retained_mediation_path_ovb": "owed",
+    "capability:sensitivity.retained_msm_parameters_evalue": "owed",
+    "capability:sensitivity.retained_msm_parameters_evalue_posterior": "owed",
+    "capability:sensitivity.retained_msm_parameters_ovb": "owed",
+    "capability:sensitivity.retained_msm_parameters_ovb_posterior": "owed",
+    "capability:sensitivity.retained_msm_parameters_refit_ovb": "owed",
+    "capability:sensitivity.retained_omitted_variable_bias": "owed",
+    "capability:sensitivity.retained_omitted_variable_bias_posterior": "owed",
     "capability:sensitivity.source_lineage": "owed",
     "capability:sensitivity.supplied_estimate_evalue": "owed",
     "capability:sequential_evaluation.policy_evaluation": "flagged",
@@ -7265,6 +7730,7 @@
     "capability:transport.exact_law": "owed",
     "capability:transport.finite_scenario_envelope": "owed",
     "capability:transport.fitted_linear_gaussian_mechanism": "flagged",
+    "capability:transport.fitted_mechanism_query": "owed",
     "capability:transport.grid_empirical": "owed",
     "capability:transport.grid_exact": "owed",
     "capability:transport.handoff_artifact": "owed",
@@ -7294,6 +7760,12 @@
     "capability:transport.smoothed_dose_caller_learners": "owed",
     "capability:transport.smoothed_dose_response": "flagged",
     "capability:transport.smoothed_dose_response.bayesian": "owed",
+    "capability:transport.smoothed_dose_response.clustered": "owed",
+    "capability:transport.smoothed_dose_response.clustered_weighted": "owed",
+    "capability:transport.smoothed_dose_response.outcome_posterior": "owed",
+    "capability:transport.smoothed_dose_response.serial": "owed",
+    "capability:transport.smoothed_dose_response.serial_weighted": "owed",
+    "capability:transport.smoothed_dose_response.weighted": "owed",
     "capability:transport.statistical_empirical_support_posterior": "owed",
     "capability:transport.statistical_learned_categorical": "owed",
     "capability:transport.statistical_plugin": "owed",
@@ -7320,6 +7792,11 @@
     "capability:transport.z_transport.independent_components": "owed",
     "capability:transport.z_transport.intervention_factorized_components": "owed",
     "capability:validate.discovery_stability": "owed",
+    "capability:validate.staleness_artifact": "owed",
+    "capability:validate.staleness_baseline": "owed",
+    "capability:validate.staleness_prepared": "owed",
+    "capability:validate.target_refutation": "owed",
+    "capability:validate.target_refutation_retained": "owed",
     "construction:AnomalyAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval": "flagged",
     "construction:AnomalyAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval": "flagged",
     "construction:AnomalyAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval": "flagged",
@@ -11062,6 +11539,10 @@
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_crps_mean_l95.v2_validation_not_applicable": "owed",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_heavy_tailed_truth_boundary_l95.v2_validation_not_applicable": "owed",
       "cov.predictive_score_interval.not_applicable.frequentist.student_t_iid.l95.iid_log_score_mean_l95.v2_validation_not_applicable": "owed"
+    },
+    "capability:prior.outcome_alpha_selection": {
+      "cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.outcome_prior_selection_bias_aware_interval_l95.v2_validation_not_applicable": "owed",
+      "cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.outcome_prior_selection_uniform_interval_l95.v2_validation_not_applicable": "owed"
     },
     "capability:recalculation.temporal": {
       "cov.temporal_transport.selection_admg.frequentist.bootstrap_basic.l95.temporal_checked_effect_basic_l95.v2_validation_not_applicable": "owed",

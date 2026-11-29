@@ -446,7 +446,6 @@ refusals = [
 routes = [
   { route = "antecedent_identify.decide_counterfactual_id", stage = "identify", status = "supported", claim = "none" },
   { route = "antecedent.counterfactual_id.prepare_counterfactual_id", stage = "prepare", status = "supported", claim = "none" },
-  { route = "antecedent.PreparedCounterfactualId.evaluate", stage = "evaluate", status = "supported", claim = "point_only" },
   { route = "antecedent.counterfactual_id.consume_counterfactual_id_artifact", stage = "consume", status = "supported", claim = "point_only" },
   { route = "antecedent.python.counterfactual_id.prepare_effect_on_treated", stage = "prepare", status = "supported", claim = "none" },
   { route = "antecedent.python.counterfactual_id.PreparedEffectOnTreated.evaluate", stage = "evaluate", status = "supported", claim = "point_only" },
@@ -10032,4 +10031,380 @@ id = "discovery.sample_split_analysis_effect_cluster"
 status = "not_supported"
 routes = [
   { route = "antecedent.sample_split_analysis.SplitDiscovery.estimate_analysis_effect_cluster", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "data.file_weighted_gaussian"
+status = "not_supported"
+routes = [
+  { route = "antecedent.file_table.summarize_weighted_gaussian", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "counterfactual.admg_exact_evaluation"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedCounterfactualId.evaluate", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "counterfactual.dag_edge_effect"
+status = "not_supported"
+routes = [
+  { route = "antecedent.cross_world.evaluate_cross_world_effect", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "cross_world_execution.whole_path_spread"
+status = "not_supported"
+routes = [
+  { route = "antecedent.CrossWorldExecution.whole_path_uncertainty", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "response.joint_linear_worlds"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedJointResponse.execute", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "estimate.recipe_logistic_standardization"
+status = "not_supported"
+routes = [
+  { route = "antecedent.recipe_glm.logistic_standardized_effect", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "gcm.root_cause_ranking"
+status = "not_supported"
+routes = [
+  { route = "antecedent.gcm.rank_root_causes", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "counterfactual.gcm_contrast_set"
+status = "not_supported"
+routes = [
+  { route = "antecedent.gcm.counterfactual_contrasts", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "gcm.prepared_policy_value"
+status = "not_supported"
+routes = [
+  { route = "antecedent.gcm.PreparedPolicy.value", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "predictive_assessment.sealed_report"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedPredictiveAssessment.assess", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.flagship_mixed"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.FlagshipWorkflow.execute_with_policy", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.flagship_utility_update"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.FlagshipWorkflow.utility_only", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.flagship_prior_update"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.FlagshipWorkflow.prior_change", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.flagship_period_update"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.FlagshipWorkflow.period_change", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "data.diagnostics"
+status = "not_supported"
+routes = [
+  { route = "antecedent.diagnose_data", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "data.diagnostics_prepared"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.diagnose_data", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "data.diagnostics_batch"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedBatch.diagnose_data", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "validate.staleness_baseline"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.staleness_baseline", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "validate.staleness_prepared"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.staleness", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "validate.staleness_artifact"
+status = "not_supported"
+routes = [
+  { route = "antecedent.assess_artifact_staleness", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.outcome_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedSmoothedDose.posterior_with_context", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedSmoothedDose.posterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "estimate.finite_discrete_contrast"
+status = "not_supported"
+routes = [
+  { route = "antecedent.finite_discrete_contrast", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.fitted_mechanism_query"
+status = "not_supported"
+routes = [
+  { route = "antecedent.TransportedMechanismComposition.export", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "validate.target_refutation"
+status = "not_supported"
+routes = [
+  { route = "antecedent.refute_prepared_target", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "validate.target_refutation_retained"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.refute_retained_target", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "recalculation.joint_bayesian_candidate"
+status = "not_supported"
+routes = [
+  { route = "antecedent.execute_joint_bayesian_with_receipt", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "estimate.trajectory_survival"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.posterior_boundaries.trajectory_survival_contrast", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.analysis.posterior_boundaries.trajectory_survival_bootstrap", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "composition.checked_study_claim"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.compose_checked_study_claims", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "prior.outcome_alpha_selection"
+status = "not_supported"
+routes = [
+  { route = "antecedent.OutcomePriorSelection.resolve", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "interval" },
+]
+
+[[record]]
+id = "sensitivity.retained_evalue"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.EValue", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.EValue", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_omitted_variable_bias"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.OmittedVariableBias", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.OmittedVariableBias", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_mediation_correlation"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.Mediation", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedStudy.sensitivity_range.MediationComponent", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationComponent", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_mediation_path_ovb"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MediationPath", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationPath", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_mediation_component_evalue"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationComponentEValue", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_mediation_component_ovb"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationComponentOvb", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_empirical_msm"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MarginalSensitivity", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_evalue_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.EValuePosterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_omitted_variable_bias_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.OmittedVariableBiasPosterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_mediation_correlation_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MediationPosterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_mediation_component_evalue_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MediationComponentEValuePosterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_mediation_component_ovb_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MediationComponentOvbPosterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_ovb"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MsmParameters", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_evalue"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MsmParameterEValue", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_refit_ovb"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MsmParametersRefittingWeights", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_evalue_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MsmParameterEValuePosterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_ovb_posterior"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedStudy.sensitivity_range.MsmParametersOvbPosterior", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "design.caller_repair_ranking"
+status = "not_supported"
+routes = [
+  { route = "antecedent.analysis.repair.repair_contract", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.weighted"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedSmoothedDose.estimate.weighted", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedSmoothedDose.interval.weighted", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.clustered"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedSmoothedDose.estimate.clustered", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedSmoothedDose.interval.clustered", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.clustered_weighted"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedSmoothedDose.estimate.clustered_weighted", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedSmoothedDose.interval.clustered_weighted", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.serial"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedSmoothedDose.estimate.serial", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedSmoothedDose.interval.serial", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.serial_weighted"
+status = "not_supported"
+routes = [
+  { route = "antecedent.PreparedSmoothedDose.estimate.serial_weighted", stage = "evaluate", status = "closed", reason_code = "not_supported", claim = "none" },
+  { route = "antecedent.PreparedSmoothedDose.interval.serial_weighted", stage = "uncertainty", status = "closed", reason_code = "not_supported", claim = "none" },
 ]
