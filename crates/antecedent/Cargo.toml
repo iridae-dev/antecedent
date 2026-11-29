@@ -1767,6 +1767,10 @@ path = "tests/transport_exact_calibration.rs"
 name = "assessed_bridge_posterior_decision_reference"
 path = "tests/assessed_bridge_posterior_decision_reference.rs"
 
+[[test]]
+name = "posterior_mean_calibration"
+path = "tests/posterior_mean_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
