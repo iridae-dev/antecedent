@@ -1274,6 +1274,74 @@ fn bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage() {
     );
 }
 
+fn run_joint_horizon_study(
+    data: TimeSeriesData,
+    graph: impl antecedent::IntoGraphInput,
+    query: ResponseQuery,
+    inference: InferenceMode,
+    seed: u64,
+) -> (Study, StudyResult) {
+    let study = Study::series(data)
+        .graph(graph)
+        .query(CausalQuery::Response(query))
+        .inference(inference)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .retain_joint_horizons(true)
+        .build()
+        .unwrap_or_else(|e| panic!("joint horizon study: {e}"));
+    let result = study.run(&ExecutionContext::for_tests(seed)).unwrap_or_else(|e| {
+        panic!("joint horizon study: {e}")
+    });
+    (study, result)
+}
+
+fn joint_horizon_intervention_coverage(test: &'static str, seed_base: u64) -> Vec<CoverageTally> {
+    let labels: Vec<String> = HORIZONS.iter().map(|h| format!("set=1,h={h}")).collect();
+    let mut tallies =
+        SurfaceTallies::for_record(test, "dose_horizon_series", BAYESIAN_POINTWISE, None, &labels);
+    let truth: Vec<f64> = BETA.iter().map(|b| 1.0 + b).collect();
+    let runs = map_replicates(n_sim(), |s| {
+        let (study, result) = run_joint_horizon_study(
+            dose_horizon_series(0.0, seed_base + s),
+            dose_horizon_dag(),
+            intervention_query(
+                Intervention::set(VariableId::from_raw(0), Value::f64(1.0)),
+                &HORIZONS,
+            ),
+            bayes(),
+            seed_base + s,
+        );
+        let response = result.response().expect("joint horizon intervention path");
+        assert!(
+            diagnostic(response, "response.joint_horizon.layout").is_some(),
+            "the block-weight posterior did not replace the conjugate fits"
+        );
+        (study, result)
+    });
+    for (study, result) in &runs {
+        tallies.record_bound(study, result, &truth);
+    }
+    tallies.all()
+}
+
+#[doc = "antecedent-calibration-group 1925 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_joint_horizon_coverage.v2_validation_none.set_1_h_1"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_joint_horizon_coverage.v2_validation_none.set_1_h_2"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/none#joint_horizon_block_weight_posterior ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.bayesian_temporal_dag_intervention_response_joint_horizon_coverage.v2_validation_none.simultaneous"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn bayesian_temporal_dag_intervention_response_joint_horizon_coverage() {
+    assert_all_at(
+        &joint_horizon_intervention_coverage(
+            "bayesian_temporal_dag_intervention_response_joint_horizon_coverage",
+            196_000,
+        ),
+        &[[None, None, None], [None, None, None], [None, None, None]],
+    );
+}
+
 /// Simultaneous over-coverage at grid points 1 and 2 (0.974 / 0.968).
 const BAYES_INTERVENTION_AR1_MEASURED: [[Option<f64>; 3]; 3] =
     [[None, None, None], [None, None, None], [Some(0.965), Some(0.974), Some(0.968)]];
