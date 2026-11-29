@@ -1995,9 +1995,10 @@
       "id": "estimate.categorical_treatment",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture"
+        "flagged: antecedent::unavailable_a_declarations::published_categorical_contrasts_equal_the_group_mean_algebra: current scientific execution link owed",
+        "flagged: antecedent::unavailable_a_declarations::the_categorical_request_has_no_weight_cluster_or_lag_field_and_no_cluster_robust_covariance: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "estimate.compact_runtime_export",

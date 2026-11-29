@@ -93,6 +93,24 @@ fn categorical(
 }
 
 #[test]
+fn published_categorical_contrasts_equal_the_group_mean_algebra() {
+    let request = categorical_request(CovarianceKindWire::ModelBased);
+    let fit = CategoricalTreatment::evaluate(&request).unwrap().report();
+
+    // Group means are 2, 5 and 9. The within-group residual sum of squares is
+    // 2 + 2 + 8 with six residual degrees of freedom.
+    for (coefficient, expected) in fit.result.coefficients.iter().zip([3.0, 7.0]) {
+        assert!((coefficient.estimate - expected).abs() < 1e-12);
+    }
+    assert_eq!(fit.result.coefficients.len(), 2);
+    let covariance = [5.0 / 3.0, 1.0, 1.0, 1.5];
+    assert_eq!(fit.result.covariance.len(), covariance.len());
+    for (actual, expected) in fit.result.covariance.iter().zip(covariance) {
+        assert!((actual - expected).abs() < 1e-12);
+    }
+}
+
+#[test]
 fn the_categorical_request_has_no_weight_cluster_or_lag_field_and_no_cluster_robust_covariance() {
     // Weighted group means are the known answer of the dummy regression: with weights `w`,
     // b_l = ybar_l(w) - ybar_a(w), and under HC0 the variance of a weighted group mean is
