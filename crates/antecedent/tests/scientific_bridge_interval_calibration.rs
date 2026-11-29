@@ -587,6 +587,60 @@ fn shared_evidence_trial_bridge_percentile_interval_l95() {
     );
 }
 
+fn affine_contract() -> BridgeContract {
+    BridgeContract {
+        kind: BridgeKind::PreferenceRealizedBehavior,
+        source: BridgeEndpoint {
+            quantity: quantity("survey:intent", "probability", "uptake", "panel", "observational"),
+            class: QuantityClass::StatedPreference,
+        },
+        target: BridgeEndpoint {
+            quantity: quantity(
+                "behavior:uptake",
+                "probability",
+                "uptake",
+                "panel",
+                "observational",
+            ),
+            class: QuantityClass::RealizedBehavior,
+        },
+        source_value: ValueKind::Mean,
+        target_value: ValueKind::Mean,
+        evidence_scope: BridgeScope {
+            population_id: "panel".into(),
+            regime_id: "observational".into(),
+        },
+        mapping: BridgeMapping::Affine { intercept: 0.1, slope: 0.6 },
+        assumptions: vec![BridgeAssumption {
+            id: "linkage".into(),
+            kind: AssumptionKind::BehavioralLinkage,
+            statement: "stated intent maps to uptake by the declared line".into(),
+            evidence: Some("linkage-study:2023".into()),
+        }],
+        transport: None,
+        mapping_uncertainty: None,
+        source_dependence: None,
+        estimand_bridge: None,
+    }
+}
+
+#[doc = "antecedent-calibration-group 1979 grid"]
+#[doc = "antecedent-calibration-assay capability:scientific_bridge.interval scientific_bridge.interval.exact_transform cov.bridged_claim_interval.not_applicable.frequentist.normal_exact_transform.l95.affine_bridge_interval_contains_the_fixture_value.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn affine_bridge_interval_contains_the_fixture_value() {
+    // `an_affine_map_transforms_the_declared_source_interval_exactly`: 0.1 + 0.6 * 0.5.
+    run(
+        "affine_bridge_interval_contains_the_fixture_value",
+        "affine_0_1_plus_0_6_x_of_0_5_se_0_05",
+        "normal_exact_transform",
+        0x6b30_0000,
+        |_| score_contract(&affine_contract(), 0.5, "probability", 0.05, 0.4, ""),
+        false,
+        Some("scientific_bridge.interval.exact_transform"),
+    );
+}
+
 #[doc = "antecedent-calibration-group 1835 grid"]
 #[doc = "antecedent-calibration-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
 #[test]
