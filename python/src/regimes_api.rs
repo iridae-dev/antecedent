@@ -131,13 +131,14 @@ fn evaluate_longitudinal_regime_value(
             },
             &d,
         )
-        .map_err(crate::direct_publication::map_error(|message| {
-            crate::value_err(if message.as_ref().contains("no observed subjects") {
-                "no observed trajectories followed the requested regime"
-            } else {
-                message.as_ref()
-            })
-        }))
+        .map_err(|error| match error {
+            antecedent::support::raw_native::RawNativeError::Evaluation(message)
+                if message.as_ref().contains("no observed subjects") =>
+            {
+                crate::value_err("no observed trajectories followed the requested regime")
+            }
+            error => crate::direct_publication::map_error(crate::value_err)(error),
+        })
     })?;
     let summary = crate::direct_publication::capture(returned);
     Ok((
