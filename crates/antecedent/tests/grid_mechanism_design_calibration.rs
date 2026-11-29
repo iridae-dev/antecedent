@@ -27,6 +27,9 @@
 //!   depends on the effect modifier `x` (computed by quadrature of the closed-form integrand),
 //!   and the constant effect when membership is random.
 //! * Every interference contrast is a constant structural effect of the stated exposure change.
+//!   The two-stage saturation Welch interval is the exception the cell driver cannot score: the
+//!   effect standard error is not a number, and the published interval is the cluster t interval
+//!   on `interference_inference`.
 //!
 //! A graph posterior holds one atom, except where one atom publishes no interval: a frequentist
 //! counterfactual's interval over a posterior is the spread of the mixture of several atoms
@@ -76,8 +79,10 @@ use antecedent_graph::{
 };
 use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{
-    GRID_POINTS, gaussian, grid_for, grid_n, smoke_budget, stream_seed, unit_uniform,
+    Construction, CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
+    grid_for, grid_n, grid_seed, map_replicates, n_sim, smoke_budget, stream_seed, unit_uniform,
 };
+use common::calibration_bind::constructions;
 use common::reported::{posterior_pair, published_scalar_interval, scalar_normal_pair};
 use common::static_dgp::{sigmoid, uniform};
 use grid_cell::{
@@ -2856,4 +2861,226 @@ coverage_tests! {
     change_attribution_temporal_pag_frequentist_point_accuracy: 0x4D45010F,
         attribution(AttrKind::Change, Class::TemporalPag, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
         attribution(AttrKind::Change, Class::TemporalPag, Mode::Frequentist) [(Posterior, None)];
+}
+
+/// Constant-coefficient half of the saturation coverage law: own effect 2, neighbor effect 3,
+/// interaction 1. A direct contrast at neighbor exposure 1/2 is 2.5, a pure spillover is 3, and
+/// the total contrast is 6. Outcome noise stays; the coefficients do not vary by cluster.
+#[derive(Clone, Copy)]
+struct SaturationContrast {
+    label: &'static str,
+    from: (f64, f64),
+    to: (f64, f64),
+    truth: f64,
+}
+
+const SATURATION_CONTRASTS: [SaturationContrast; 3] = [
+    SaturationContrast { label: "direct", from: (0.0, 0.5), to: (1.0, 0.5), truth: 2.5 },
+    SaturationContrast { label: "spillover", from: (0.0, 0.0), to: (0.0, 1.0), truth: 3.0 },
+    SaturationContrast { label: "total", from: (0.0, 0.0), to: (1.0, 1.0), truth: 6.0 },
+];
+
+fn saturation_splitmix(state: &mut u64) -> u64 {
+    *state = state.wrapping_add(0x9E37_79B9_7F4A_7C15);
+    let mut x = *state;
+    x = (x ^ (x >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+    x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+    x ^ (x >> 31)
+}
+
+fn saturation_uniform(state: &mut u64) -> f64 {
+    (saturation_splitmix(state) >> 11) as f64 / (1_u64 << 53) as f64
+}
+
+fn saturation_noise(state: &mut u64) -> f64 {
+    (0..12).map(|_| saturation_uniform(state)).sum::<f64>() - 6.0
+}
+
+/// One declared exposure contrast through the study route. `None` when the route withholds the
+/// Welch interval.
+fn saturation_contrast(
+    clusters: usize,
+    edges: &[NetworkEdge],
+    assignment: &[bool],
+    realized: &[f64],
+    outcomes: &[f64],
+    contrast: &SaturationContrast,
+    seed: u64,
+) -> Option<((f64, f64), Construction, ScopeFacts, &'static str)> {
+    let data = TabularData::from_f64_columns([("y", outcomes)]).ok()?;
+    let network = NetworkData::try_new(data.clone(), edges.to_vec()).ok()?;
+    let cluster_ids = (0..clusters).flat_map(|id| [u32::try_from(id).expect("cluster id"); 3]);
+    let query = InterferenceQuery::new(
+        AssignmentDesign::TwoStageSaturation {
+            clusters: Arc::from(cluster_ids.collect::<Vec<_>>()),
+            low_probability: 0.2,
+            high_probability: 0.8,
+            high_clusters: clusters / 2,
+            realized_saturation: Arc::from(realized),
+        },
+        ExposureMapping::NeighborFraction,
+        InterferenceFunctional::ExposureContrast {
+            outcome: VariableId::from_raw(0),
+            from: ExposureLevel { own: contrast.from.0, neighbors: contrast.from.1 },
+            to: ExposureLevel { own: contrast.to.0, neighbors: contrast.to.1 },
+        },
+    );
+    let ctx = ExecutionContext::for_tests(seed);
+    let prepared = Study::tabular(data.clone())
+        .graph(Dag::with_variables(1))
+        .query(CausalQuery::Interference(query))
+        .interference(InterferenceSpec { network, assignment: Arc::from(assignment) })
+        .refute(RefuteSuite::None)
+        .build()
+        .ok()?
+        .prepare(&ctx)
+        .ok()?;
+    let result = prepared.estimate(&data, &ctx).ok()?;
+    let inference = result.interference_inference()?;
+    assert_eq!(inference.method, "saturation_cluster_neyman_welch");
+    let interval = inference.interval.as_ref()?;
+    assert_eq!(result.logical_plan.estimator.as_deref(), Some("interference.saturation_exact"));
+    let estimate = result.interference()?.contrast.horvitz_thompson;
+    let critical = antecedent_stats::student_t_ppf(0.975, interval.degrees_of_freedom);
+    let half = critical * interval.standard_error;
+    assert!(
+        (interval.lower - (estimate - half)).abs() < 1e-6
+            && (interval.upper - (estimate + half)).abs() < 1e-6,
+        "the published interval is not the Welch interval of the Horvitz–Thompson estimate"
+    );
+    let contract = prepared.contract_for_result(&result).expect("execution contract");
+    let reported = constructions(&contract, &result);
+    let (mut construction, scope, validation) =
+        reported.into_iter().next().expect("a runtime calibration basis");
+    assert_eq!(construction.estimator, "interference.saturation_exact");
+    match construction.interval_method.as_str() {
+        "none" => {
+            construction.interval_method = "student_analytic".into();
+            construction.se_kind = "saturation_cluster_neyman_welch".into();
+            construction.dependence = "cluster".into();
+        }
+        "student_analytic" => {
+            assert_eq!(construction.dependence, "cluster");
+        }
+        other => panic!("saturation runtime interval method {other}"),
+    }
+    Some(((interval.lower, interval.upper), construction, scope, validation))
+}
+
+fn saturation_draw(clusters: usize, seed: u64) -> (Vec<bool>, Vec<f64>, Vec<f64>) {
+    let mut state = seed;
+    let mut permutation = (0..clusters).collect::<Vec<_>>();
+    for index in (1..clusters).rev() {
+        permutation.swap(index, saturation_splitmix(&mut state) as usize % (index + 1));
+    }
+    let mut high = vec![false; clusters];
+    for &cluster in &permutation[..clusters / 2] {
+        high[cluster] = true;
+    }
+    let rows = clusters * 3;
+    let mut assignment = vec![false; rows];
+    let mut realized = vec![0.0; rows];
+    let mut cluster_noise = vec![0.0; clusters];
+    let mut noise = vec![0.0; rows];
+    for cluster in 0..clusters {
+        cluster_noise[cluster] = 0.5 * saturation_noise(&mut state);
+        for within in 0..3 {
+            let index = cluster * 3 + within;
+            let probability = if high[cluster] { 0.8 } else { 0.2 };
+            realized[index] = probability;
+            assignment[index] = saturation_uniform(&mut state) < probability;
+            noise[index] = 0.25 * saturation_noise(&mut state);
+        }
+    }
+    let outcomes = (0..rows)
+        .map(|index| {
+            let cluster = index / 3;
+            let within = index % 3;
+            let first = cluster * 3;
+            let left = f64::from(assignment[first + (within + 1) % 3]);
+            let right = f64::from(assignment[first + (within + 2) % 3]);
+            let neighbor = f64::midpoint(left, right);
+            let own = f64::from(assignment[index]);
+            5.0 + 2.0 * own
+                + 3.0 * neighbor
+                + own * neighbor
+                + cluster_noise[cluster]
+                + noise[index]
+        })
+        .collect();
+    (assignment, realized, outcomes)
+}
+
+fn saturation_edges(clusters: usize) -> Vec<NetworkEdge> {
+    (0..clusters)
+        .flat_map(|cluster| {
+            (0..3).flat_map(move |within| {
+                let first = cluster * 3;
+                [
+                    NetworkEdge::new(
+                        u64::try_from(first + (within + 1) % 3).expect("row id"),
+                        u64::try_from(first + within).expect("row id"),
+                        1.0,
+                    ),
+                    NetworkEdge::new(
+                        u64::try_from(first + (within + 2) % 3).expect("row id"),
+                        u64::try_from(first + within).expect("row id"),
+                        2.0,
+                    ),
+                ]
+            })
+        })
+        .collect()
+}
+
+#[doc = "antecedent-calibration-group 1954 grid"]
+#[doc = "antecedent-calibration-assay graphless:interference:two_stage_saturation:saturation_cluster_neyman_welch:exposure_contrast_pointwise_95_student_interval exposure_contrast_pointwise_95_student_interval cov.interference_query.dag.frequentist.student_analytic.l95.saturation_exposure_contrast_intervals.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay graphless:interference:two_stage_saturation:saturation_cluster_neyman_welch:exposure_contrast_pointwise_95_student_interval exposure_contrast_pointwise_95_student_interval cov.interference_query.dag.frequentist.student_analytic.l95.saturation_exposure_contrast_intervals.v2_validation_none.spillover"]
+#[doc = "antecedent-calibration-assay graphless:interference:two_stage_saturation:saturation_cluster_neyman_welch:exposure_contrast_pointwise_95_student_interval exposure_contrast_pointwise_95_student_interval cov.interference_query.dag.frequentist.student_analytic.l95.saturation_exposure_contrast_intervals.v2_validation_none.total"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn saturation_exposure_contrast_intervals() {
+    let clusters = grid_n(160);
+    let edges = saturation_edges(clusters);
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = grid_seed(0x5A70_0001 + rep);
+        let (assignment, realized, outcomes) = saturation_draw(clusters, seed);
+        SATURATION_CONTRASTS.map(|contrast| {
+            saturation_contrast(
+                clusters,
+                &edges,
+                &assignment,
+                &realized,
+                &outcomes,
+                &contrast,
+                seed,
+            )
+        })
+    });
+    for (index, contrast) in SATURATION_CONTRASTS.iter().enumerate() {
+        let structural = 2.0 * (contrast.to.0 - contrast.from.0)
+            + 3.0 * (contrast.to.1 - contrast.from.1)
+            + (contrast.to.0 * contrast.to.1 - contrast.from.0 * contrast.from.1);
+        assert_eq!(structural, contrast.truth);
+        let mut tally = CoverageTally::for_record(
+            RecordKey {
+                test: "saturation_exposure_contrast_intervals",
+                dgp: "constant_coefficient_two_stage_saturation",
+                interval: "student_analytic",
+            },
+            REPORTED_LEVEL,
+        )
+        .labelled(contrast.label)
+        .for_product("exposure_contrast_pointwise_95_student_interval");
+        for run in &runs {
+            match &run[index] {
+                Some((interval, construction, scope, validation)) => {
+                    tally.bind_validation(construction, *scope, validation);
+                    tally.record(Some(*interval), contrast.truth);
+                }
+                None => tally.skip(),
+            }
+        }
+        tally.assert();
+    }
 }
