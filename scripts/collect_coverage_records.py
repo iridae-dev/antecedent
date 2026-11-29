@@ -425,6 +425,7 @@ def record_lines(
     assays = assays or {}
     missing: dict[str, dict[str, set[int]]] = {}
     declared_by_group: dict[str, dict[str, set[int]]] = {}
+    migrated_tests = {assay["test"] for assay in assays.values()}
     for rid, assay in assays.items():
         declared_by_group.setdefault(assay["group"], {})[rid] = set(assay["points"])
     out: dict[str, dict[int, dict]] = {}
@@ -490,6 +491,8 @@ def record_lines(
                         or payload.get("result_unit") != assay["unit"]
                         or payload.get("functional") != assay["product"]):
                     raise ValueError(f"{log.name}: {rid} differs from its defining Rust assay")
+            elif group in declared_by_group or payload["test"] in migrated_tests:
+                raise ValueError(f"{log.name}: {rid} is not a declared assay of this migrated Rust test")
             if not 0 <= point < GRID_POINTS:
                 raise SystemExit(f"{log.name}: record {rid} at grid point {point}")
             seen = out.setdefault(rid, {}).get(point)

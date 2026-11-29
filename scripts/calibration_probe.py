@@ -400,7 +400,10 @@ def tasks_for(probes: list[Probe], groups: list) -> tuple[list[Task], list[str]]
         if probe.k is None:
             continue
         rec = probe.record
-        found = [g for g in groups if calibration_groups.measures(g.head, g.test_filter, rec)]
+        found = [g for g in groups if (
+            calibration_groups.measures_current_protocol(g, rec) if g.spec and g.spec.assays
+            else calibration_groups.measures(g.head, g.test_filter, rec)
+        )]
         fn = str(rec["test"]).rpartition("::")[2]
         exact = [g for g in found if g.label.partition(": ")[2] == fn]
         chosen = exact or found

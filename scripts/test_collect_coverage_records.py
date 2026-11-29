@@ -258,6 +258,10 @@ class FixedDesignCollectionTest(unittest.TestCase):
             self.assertEqual(record["result_unit"], definition["unit"])
             with self.assertRaisesRegex(ValueError, "defining Rust assay"):
                 collector.merged_records([path], assays={rid: {**definition, "product": "sibling"}})
+            foreign = {**payload, "id": "cov.legacy.v2_validation_none"}
+            path.write_text("calibration-record " + json.dumps(foreign) + "\n")
+            with self.assertRaisesRegex(ValueError, "not a declared assay"):
+                collector.merged_records([path], assays={rid: definition})
 
 
     def test_fixed_design_validates_only_its_own_probe_point(self):

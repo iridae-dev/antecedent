@@ -588,7 +588,7 @@ class ExecutableLinkCurrency(unittest.TestCase):
         source = ("graphless", "design:kind:source")
         migrated = ("graphless", "design:kind:successor")
         claim = {"calibration_reason": "no_interval_reported"}
-        record = {"id": "cov.point", "interval_method": "none"}
+        record = {"id": "cov.point", "interval_method": "none", "test": "crates/c/tests/t.rs::point"}
         resolution = {"kind": "same", "units": [":".join(migrated)], "evidence": "record:cov.point"}
         links = {"passes": {}, "records": {"cov.point": {"returned": [list(source)]}},
                  "unadmitted_records": []}
