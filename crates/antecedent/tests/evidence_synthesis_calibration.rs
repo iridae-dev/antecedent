@@ -38,7 +38,11 @@ mod common;
 
 use antecedent::analysis::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
 use antecedent::{BetweenStudy, PoolingDeclaration, PoolingRequest, StudyBuilder, StudySummary};
-use antecedent_core::ExecutionContext;
+use antecedent_core::{CancellationToken, ExecutionContext};
+use antecedent_stats::{
+    ValueFunctional, aligned_functional_mean, fixed_effect_inverse_variance,
+    linear_combination_moments, mixture_moments, random_effects_dersimonian_laird,
+};
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
 };
@@ -576,5 +580,132 @@ fn pooled_random_effects_homogeneous_thirty_studies() {
         "pooled_random_effects_homogeneous_thirty_studies",
         "homogeneous_gaussian_studies_unequal_scale_random_effects",
         0x5e40_0000 + 0x50000,
+    );
+}
+
+/// Point against the constant the existing fixture already asserts.
+fn score_known_point(
+    label: &'static str,
+    product: &'static str,
+    dgp: &'static str,
+    query: &'static str,
+    returned: f64,
+    truth: f64,
+    rows: u64,
+) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: "known_point_matches_the_fixture", dgp, interval: "none" },
+        LEVEL,
+    )
+    .labelled(label)
+    .for_product(product);
+    let construction = Construction {
+        query: query.into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: None,
+    };
+    let scope = ScopeFacts {
+        row_count: rows,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for _ in map_replicates(n_sim(), |_| ()) {
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record_performance(&returned, (returned - truth).abs() <= 1e-12);
+    }
+    tally.assert_performance("absolute_error_of_the_published_point_at_most_1e-12");
+}
+
+#[doc = "antecedent-calibration-group 1978 grid"]
+#[doc = "antecedent-calibration-assay capability:evidence_ledger.equal_study_gaussian evidence_ledger.equal_study_gaussian.product.1 cov.study_mean.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.equal_study_gaussian"]
+#[doc = "antecedent-calibration-assay capability:evidence_ledger.statistical_pooling evidence_ledger.statistical_pooling.point.1 cov.fixed_effect.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.inverse_variance"]
+#[doc = "antecedent-calibration-assay capability:evidence_ledger.random_effects evidence_ledger.random_effects.point.1 cov.random_effects.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.dersimonian_laird"]
+#[doc = "antecedent-calibration-assay capability:joint_law.linear_moment_propagation joint_law.linear_moment_propagation.values.1 cov.linear_contrast.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.linear_contrast"]
+#[doc = "antecedent-calibration-assay capability:joint_law.known_weight_mixture joint_law.known_weight_mixture.values.1 cov.mixture.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.known_weight_mixture"]
+#[doc = "antecedent-calibration-assay capability:joint_law.aligned_nonlinear_functional joint_law.aligned_nonlinear_functional.values.1 cov.aligned_functional.not_applicable.frequentist.none.l95.known_point_matches_the_fixture.v2_validation_not_applicable.aligned_product"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn known_point_matches_the_fixture() {
+    let gaussian = antecedent_stats::synthesis::equal_study_gaussian(&[1.0, 4.0, 7.0]).unwrap();
+    score_known_point(
+        "equal_study_gaussian",
+        "evidence_ledger.equal_study_gaussian.product.1",
+        "studies_1_4_7_unweighted_mean",
+        "StudyMean",
+        gaussian.estimate,
+        4.0,
+        3,
+    );
+    let pooled = fixed_effect_inverse_variance(&[1.0, 3.0], &[1.0, 4.0]).unwrap();
+    score_known_point(
+        "inverse_variance",
+        "evidence_ledger.statistical_pooling.point.1",
+        "two_study_inverse_variance",
+        "FixedEffect",
+        pooled.estimate,
+        1.4,
+        2,
+    );
+    let random = random_effects_dersimonian_laird(&[0.0, 3.0], &[1.0, 1.0]).unwrap();
+    score_known_point(
+        "dersimonian_laird",
+        "evidence_ledger.random_effects.point.1",
+        "two_study_equal_variance",
+        "RandomEffects",
+        random.estimate,
+        1.5,
+        2,
+    );
+    let contrast =
+        linear_combination_moments(&[1.0, -1.0], &[5.0, 2.0], &[4.0, 3.0, 3.0, 9.0]).unwrap();
+    score_known_point(
+        "linear_contrast",
+        "joint_law.linear_moment_propagation.values.1",
+        "contrast_mean_sx2_4_sy2_9_cov_3",
+        "LinearContrast",
+        contrast.mean,
+        3.0,
+        2,
+    );
+    let mixture = mixture_moments(&[0.25, 0.75], &[0.0, 4.0], &[1.0, 4.0]).unwrap();
+    score_known_point(
+        "known_weight_mixture",
+        "joint_law.known_weight_mixture.values.1",
+        "weights_0.25_0.75_components_0_and_4",
+        "Mixture",
+        mixture.mean,
+        3.0,
+        2,
+    );
+    let (mut xs, mut ys) = (Vec::new(), Vec::new());
+    for (i, count) in [1, 4, 3, 2].into_iter().enumerate() {
+        for _ in 0..count {
+            xs.push([0.0, 0.0, 1.0, 1.0][i]);
+            ys.push([0.0, 2.0, 0.0, 2.0][i]);
+        }
+    }
+    let product =
+        aligned_functional_mean(&xs, &ys, ValueFunctional::Product, &CancellationToken::new())
+            .unwrap();
+    score_known_point(
+        "aligned_product",
+        "joint_law.aligned_nonlinear_functional.values.1",
+        "ten_row_joint_law_product",
+        "AlignedFunctional",
+        product,
+        0.4,
+        10,
     );
 }
