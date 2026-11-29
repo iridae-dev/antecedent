@@ -20,6 +20,9 @@
 
 mod common;
 
+#[path = "../../antecedent-estimate/tests/common/admg_conditional_scm.rs"]
+mod admg_conditional_scm;
+
 use antecedent::discovery::{GraphPosterior, SamplingSummary};
 use antecedent::{BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study};
 use antecedent_core::{
@@ -34,8 +37,8 @@ use antecedent_graph::{
 use antecedent_prob::InferenceDiagnostics;
 
 use common::calibration::{
-    CoverageTally, REPORTED_LEVEL, RecordKey, Z90, Z95, gaussian, grid_n, map_replicates, n_sim,
-    normal_interval, quantile_interval,
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, Z90, Z95,
+    gaussian, grid_n, map_replicates, n_sim, normal_interval, quantile_interval,
 };
 use common::calibration_bind::bind_all;
 // The six-variable envelope PAG is measured by the Bayesian static suite too;
@@ -1153,4 +1156,401 @@ fn unknown_two_scenario_joint_band_nominal_95_coverage() {
         width_sum / f64::from(widths.max(1))
     );
     tally.assert_boundary_at([Some(0.940), None, None]);
+}
+
+/// The published structural envelope contains the fixture truth. The bounds are the ones the
+/// existing tests already assert: the conditional scenario envelope around the chain truth,
+/// the CPDAG completion envelope `[0.38, 0.8]`, and the invariance envelope `[0.35, 0.56]`.
+fn score_structural_envelope(
+    label: &'static str,
+    product: Option<&'static str>,
+    dgp: &'static str,
+    bounds: (f64, f64),
+    truth: f64,
+    rows: u64,
+) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "structural_envelope_contains_the_fixture_truth",
+            dgp,
+            interval: "identified_set",
+        },
+        REPORTED_LEVEL,
+    )
+    .labelled(label);
+    if let Some(product) = product {
+        tally = tally.for_product(product);
+    }
+    let construction = Construction {
+        query: "Transport".into(),
+        graph_class: "Admg".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "identified_set".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "set".into(),
+        reported_level: REPORTED_LEVEL,
+        unit: None,
+    };
+    let scope = ScopeFacts {
+        row_count: rows,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for _ in map_replicates(n_sim(), |_| ()) {
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record(Some(bounds), truth);
+    }
+    tally.assert_one_sided(CoverageSide::Lower, "the fixture truth lies inside the envelope");
+}
+
+fn finite_scenario_envelope() -> ((f64, f64), f64) {
+    use std::sync::Arc;
+
+    use admg_conditional_scm::{Scm, query, request};
+    use antecedent::StudyBuilder;
+    use antecedent_core::{ExecutionContext, SearchLimits, VariableDomain, VariableId};
+    use antecedent_expr::ExactEvaluationLimits;
+    use antecedent_identify::sid::scenarios::{
+        ScenarioCoordinate, TransportScenario, TransportScenarioSet,
+    };
+
+    const LEVEL: usize = 0b101;
+    let shapes = [
+        ("chain", vec![(0, 1), (1, 2)], vec![(0, 1)], vec![2]),
+        ("parent", vec![(0, 1), (2, 1)], vec![(0, 1)], vec![2]),
+        ("shifted", vec![(0, 1), (1, 2)], vec![(0, 1)], vec![1]),
+        ("unconfounded", vec![(0, 1), (1, 2)], vec![], vec![2]),
+    ];
+    let scm = |name: &str| {
+        let (_, directed, bidirected, selected) = shapes.iter().find(|(n, ..)| *n == name).unwrap();
+        Scm {
+            n: 3,
+            directed: directed.clone(),
+            bidirected: bidirected.clone(),
+            selected: selected.clone(),
+            params: 0,
+            target_zero: Vec::new(),
+        }
+    };
+    let coordinates = ["x", "y", "w"]
+        .into_iter()
+        .enumerate()
+        .map(|(i, name)| ScenarioCoordinate {
+            variable: VariableId::from_raw(u32::try_from(i).unwrap()),
+            name: Arc::from(name),
+            domain: VariableDomain::Binary,
+            unit: None,
+        })
+        .collect::<Arc<_>>();
+    let set = ["chain", "parent", "shifted", "unconfounded"]
+        .into_iter()
+        .map(|name| TransportScenario {
+            name: Arc::from(name),
+            diagram: scm(name).diagram(),
+            weight: None,
+            coordinates: Arc::clone(&coordinates),
+        })
+        .collect();
+    let (catalog, data) = scm("chain").catalog_and_laws();
+    let prepared = StudyBuilder::conditional_transport_scenarios(
+        &TransportScenarioSet::try_new(set).unwrap(),
+        query(&[1], &[0], &[2]),
+        antecedent::EvidenceSearch {
+            catalog,
+            budget: SearchLimits { operations: 100_000, depth: 256 },
+        },
+        data,
+        request(&[0], &[2], LEVEL),
+        ExactEvaluationLimits::default(),
+        &ExecutionContext::for_tests(1),
+    )
+    .unwrap();
+    let report = prepared.estimate(&ExecutionContext::for_tests(1)).unwrap();
+    let mean = &report.envelope.unwrap().means[0];
+    let truth = scm("chain").truth(&[1], &[0], &[2], LEVEL).unwrap()[1];
+    ((mean.lower, mean.upper), truth)
+}
+
+fn cpdag_completion_envelope() -> (f64, f64) {
+    use std::sync::Arc;
+
+    use antecedent_core::{
+        DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
+        RegimeId, RegimeKind, SearchLimits, Value, VariableDomain, VariableId,
+    };
+    use antecedent_estimate::cpdag_scenarios::prepare_cpdag_scenarios;
+    use antecedent_expr::{
+        Assignment, DiscreteAxis, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData,
+        LawTolerance,
+    };
+    use antecedent_graph::{Cpdag, DenseNodeId};
+    use antecedent_identify::ClassicalTransportQuery;
+    use antecedent_identify::sid::cpdag_completion::{
+        CpdagCompletionInput, CpdagEvidence, decide_cpdag_completions,
+    };
+    use antecedent_identify::sid::scenarios::ScenarioCoordinate;
+
+    let v = VariableId::from_raw;
+    let p = |one: bool, p_one: f64| if one { p_one } else { 1.0 - p_one };
+    let joint = |a: usize, b: usize, c: usize| {
+        p(a == 1, 0.4) * p(b == 1, [0.2, 0.7][a]) * p(c == 1, [0.1, 0.8][b])
+    };
+    let mut table = [0.0; 8];
+    for a in 0..2 {
+        for b in 0..2 {
+            for c in 0..2 {
+                table[a * 4 + b * 2 + c] = joint(a, b, c);
+            }
+        }
+    }
+    let axis = |variable: u32| DiscreteAxis {
+        variable: v(variable),
+        values: Arc::from([Value::f64(0.0), Value::f64(1.0)]),
+    };
+    let law = ExactDiscreteLaw::try_new(
+        "target",
+        RegimeId::from_raw(0),
+        [],
+        [axis(0), axis(1), axis(2)],
+        table,
+        "target",
+        LawTolerance::default(),
+    )
+    .unwrap();
+    let regime = EvidenceRegime::try_new(
+        RegimeId::from_raw(0),
+        RegimeKind::Observational,
+        EvidenceKind::Available,
+        Vec::<VariableId>::new(),
+        [],
+        [0, 1, 2].map(v).to_vec(),
+        "target",
+        DistributionAvailability::Joint,
+    )
+    .unwrap();
+    let ctx = ExecutionContext::for_tests(1);
+    let mut graph = Cpdag::with_variables(3);
+    graph.insert_undirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    graph.insert_undirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+    let coordinates = (0..3)
+        .map(|i| ScenarioCoordinate {
+            variable: v(i),
+            name: Arc::from(format!("v{i}")),
+            domain: VariableDomain::Binary,
+            unit: None,
+        })
+        .collect::<Arc<_>>();
+    let query = ClassicalTransportQuery {
+        outcomes: Arc::from([v(2)]),
+        treatments: Arc::from([v(1)]),
+        source: Arc::from("source"),
+        target: Arc::from("target"),
+    };
+    let evidence = CpdagEvidence::Shared {
+        evidence_identity: Arc::from("target-law"),
+        catalog: EvidenceCatalog::try_new([], vec![regime], [], None).unwrap(),
+    };
+    let decision = decide_cpdag_completions(
+        &CpdagCompletionInput::new(graph),
+        &coordinates,
+        &query,
+        &evidence,
+        SearchLimits { operations: 100_000, depth: 256 },
+        &ctx,
+    )
+    .unwrap();
+    let report = prepare_cpdag_scenarios(
+        decision,
+        ExactTransportData::try_new(vec![law], 1000).unwrap(),
+        Assignment::from_pairs([(v(1), Value::f64(1.0))]),
+        ExactEvaluationLimits::default(),
+        &ctx,
+    )
+    .unwrap()
+    .evaluate(&ctx)
+    .unwrap();
+    let mean = &report.report.unwrap().envelope.unwrap().means[0];
+    (mean.lower, mean.upper)
+}
+
+fn scenario_invariance_envelope() -> (f64, f64) {
+    use std::sync::Arc;
+
+    use antecedent_core::{
+        DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
+        RegimeId, RegimeKind, SearchLimits, Value, VariableDomain, VariableId,
+    };
+    use antecedent_estimate::transport_scenarios::prepare_transport_scenarios;
+    use antecedent_expr::{
+        Assignment, DiscreteAxis, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData,
+        InterventionAssignment, LawTolerance,
+    };
+    use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
+    use antecedent_identify::ClassicalTransportQuery;
+    use antecedent_identify::sid::scenarios::{
+        ScenarioCoordinate, TransportScenario, TransportScenarioSet, decide_transport_scenarios,
+    };
+
+    const SOURCE: [f64; 4] = [0.32, 0.08, 0.12, 0.48];
+    const TARGET: [f64; 8] = [0.3, 0.15, 0.2, 0.1, 0.05, 0.05, 0.05, 0.1];
+    let v = VariableId::from_raw;
+    let scenario = |name: &str, selections: &[u32]| {
+        let mut graph = Admg::with_variables(3);
+        for (a, b) in [(0, 1), (0, 2), (1, 2)] {
+            graph.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
+        }
+        graph.insert_bidirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+        TransportScenario {
+            name: Arc::from(name),
+            diagram: SelectionDiagram::try_new(
+                graph,
+                Arc::<[VariableId]>::from(selections.iter().copied().map(v).collect::<Vec<_>>()),
+            )
+            .unwrap(),
+            weight: None,
+            coordinates: [(0, "z"), (1, "x"), (2, "y")]
+                .into_iter()
+                .map(|(id, name)| ScenarioCoordinate {
+                    variable: v(id),
+                    name: Arc::from(name),
+                    domain: VariableDomain::Binary,
+                    unit: None,
+                })
+                .collect(),
+        }
+    };
+    let axis = |variable: u32| DiscreteAxis {
+        variable: v(variable),
+        values: Arc::from([Value::f64(0.0), Value::f64(1.0)]),
+    };
+    let regime = |id, population: &str, interventions: &[u32], measured: &[u32]| {
+        EvidenceRegime::try_new(
+            RegimeId::from_raw(id),
+            if interventions.is_empty() {
+                RegimeKind::Observational
+            } else {
+                RegimeKind::Experimental
+            },
+            EvidenceKind::Available,
+            interventions.iter().copied().map(v).collect::<Vec<_>>(),
+            [],
+            measured.iter().copied().map(v).collect::<Vec<_>>(),
+            population,
+            DistributionAvailability::Joint,
+        )
+        .unwrap()
+    };
+    let laws = ExactTransportData::try_new(
+        vec![
+            ExactDiscreteLaw::try_new(
+                "source",
+                RegimeId::from_raw(1),
+                [InterventionAssignment::concrete(v(1), Value::f64(1.0))],
+                [axis(0), axis(2)],
+                SOURCE,
+                "trial",
+                LawTolerance::default(),
+            )
+            .unwrap(),
+            ExactDiscreteLaw::try_new(
+                "target",
+                RegimeId::from_raw(0),
+                [],
+                [axis(0), axis(1), axis(2)],
+                TARGET,
+                "target",
+                LawTolerance::default(),
+            )
+            .unwrap(),
+        ],
+        1000,
+    )
+    .unwrap();
+    let set = TransportScenarioSet::try_new(vec![
+        scenario("standardize", &[0]),
+        scenario("direct", &[]),
+        scenario("outcome_shift", &[2]),
+        scenario("on_treatment", &[1]),
+    ])
+    .unwrap();
+    let ctx = ExecutionContext::for_tests(1);
+    let query = ClassicalTransportQuery {
+        outcomes: Arc::from([v(2)]),
+        treatments: Arc::from([v(1)]),
+        source: Arc::from("source"),
+        target: Arc::from("target"),
+    };
+    let catalog = EvidenceCatalog::try_new(
+        [],
+        vec![regime(1, "source", &[1], &[0, 2]), regime(0, "target", &[], &[0, 1, 2])],
+        [],
+        None,
+    )
+    .unwrap();
+    let decision = decide_transport_scenarios(
+        &set,
+        &query,
+        &catalog,
+        SearchLimits { operations: 100_000, depth: 256 },
+        &ctx,
+    )
+    .unwrap();
+    let report = prepare_transport_scenarios(
+        decision,
+        laws,
+        Assignment::from_pairs([(v(1), Value::f64(1.0))]),
+        ExactEvaluationLimits::default(),
+        &ctx,
+    )
+    .unwrap()
+    .evaluate(&ctx)
+    .unwrap();
+    let mean = &report.envelope.unwrap().means[0];
+    (mean.lower, mean.upper)
+}
+
+#[cfg(feature = "development")]
+#[doc = "antecedent-calibration-group 1977 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.finite_scenario_envelope ~ cov.transport.admg.frequentist.identified_set.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.finite_scenario"]
+#[doc = "antecedent-calibration-assay capability:transport.cpdag_completion cpdag_completion_scenarios.1 cov.transport.admg.frequentist.identified_set.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.cpdag_completion"]
+#[doc = "antecedent-calibration-assay capability:transport.scenario_invariance scenario_invariance_report.1 cov.transport.admg.frequentist.identified_set.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.scenario_invariance"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn structural_envelope_contains_the_fixture_truth() {
+    let ((lower, upper), truth) = finite_scenario_envelope();
+    score_structural_envelope(
+        "finite_scenario",
+        None,
+        "conditional_chain_scenario_envelope",
+        (lower, upper),
+        truth,
+        1_000_000,
+    );
+    let (lower, upper) = cpdag_completion_envelope();
+    // `cpdag_enumerated_truth_effects_and_envelope` pins the upper completion at 0.8.
+    score_structural_envelope(
+        "cpdag_completion",
+        Some("cpdag_completion_scenarios.1"),
+        "chain_cpdag_completion_envelope",
+        (lower, upper),
+        0.8,
+        1000,
+    );
+    let (lower, upper) = scenario_invariance_envelope();
+    // The report pins the direct extreme at 0.08 + 0.48.
+    score_structural_envelope(
+        "scenario_invariance",
+        Some("scenario_invariance_report.1"),
+        "selection_invariance_envelope",
+        (lower, upper),
+        0.08 + 0.48,
+        1000,
+    );
 }
