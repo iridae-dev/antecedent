@@ -27,8 +27,9 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::{RandomizedEffectQuery, Study, StudyResult};
-use antecedent_core::{ExecutionContext, RandomizationDesign, StreamDomain, VariableId};
+use antecedent_core::{CausalRng, ExecutionContext, RandomizationDesign, StreamDomain, VariableId};
 use antecedent_data::TabularData;
+use antecedent_kernels::standard_normal;
 use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
     map_replicates, n_sim,
@@ -1378,4 +1379,151 @@ fn decision_margin_adaptive_regime_jackknife_delta_interval() {
         tally.record(interval, 80.5);
     }
     tally.assert();
+}
+
+/// Constant complier effect of the Wald coverage fixture. Always-takers and never-takers have a
+/// different baseline and no receipt effect, so only the ratio identifies this number.
+const COMPLIER_EFFECT: f64 = 1.5;
+
+#[derive(Clone, Copy)]
+struct ComplierLaw {
+    complier_share: f64,
+    always_taker_share: f64,
+    one_sided: bool,
+    test: &'static str,
+    dgp: &'static str,
+}
+
+fn complier_trial(n: usize, law: ComplierLaw, seed: u64) -> Option<Scored> {
+    let mut rng = CausalRng::from_seed(seed);
+    let mut outcome = Vec::with_capacity(n);
+    let mut assigned = Vec::with_capacity(n);
+    let mut received = Vec::with_capacity(n);
+    let mut probability = Vec::with_capacity(n);
+    for i in 0..n {
+        let p = 0.3 + 0.3 * (i % 7) as f64 / 6.0;
+        let encouraged = rng.next_f64() < p;
+        let type_draw = rng.next_f64();
+        let complier = type_draw < law.complier_share;
+        let always = !law.one_sided
+            && type_draw >= law.complier_share
+            && type_draw < law.complier_share + law.always_taker_share;
+        let receipt = if always {
+            true
+        } else if complier {
+            encouraged
+        } else {
+            false
+        };
+        let level = if always {
+            0.7
+        } else if complier {
+            0.0
+        } else {
+            -0.3
+        };
+        outcome.push(
+            1.0 + 0.5 * (0.3 * i as f64).sin()
+                + level
+                + standard_normal(&mut rng)
+                + if complier { COMPLIER_EFFECT * f64::from(receipt) } else { 0.0 },
+        );
+        assigned.push(encouraged);
+        received.push(receipt);
+        probability.push(p);
+    }
+    let units = (0..n).map(|i| Arc::<str>::from(format!("unit-{i}"))).collect::<Vec<_>>();
+    let mut query = RandomizedEffectQuery::bernoulli_itt(
+        OUTCOME,
+        assigned,
+        probability,
+        units.clone(),
+        units,
+        ("control", "encouraged"),
+    );
+    query = if law.one_sided {
+        query.with_treatment_on_treated(received)
+    } else {
+        query.with_received_treatment(received)
+    };
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let study = Study::tabular(data).query(query).build().ok()?;
+    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+    assert_eq!(result.logical_plan.estimator.as_deref(), Some("randomized.wald_cace_late"));
+    let interval = result.randomized_effect()?.interval_95?;
+    let (mut construction, scope, _) =
+        constructions(&study.inspect().ok()?, &result).into_iter().next()?;
+    construction.query = "RandomizedEffect".into();
+    construction.structure = "design".into();
+    construction.interval_method = INTERVAL.into();
+    construction.se_kind = String::new();
+    construction.dependence = "iid".into();
+    construction.reported_level = REPORTED_LEVEL;
+    Some(Scored {
+        interval: (interval[0], interval[1]),
+        truth: COMPLIER_EFFECT,
+        construction,
+        scope,
+        validation: "not_applicable",
+    })
+}
+
+struct Scored {
+    interval: (f64, f64),
+    truth: f64,
+    construction: Construction,
+    scope: ScopeFacts,
+    validation: &'static str,
+}
+
+fn measure_complier(law: ComplierLaw, seed_base: u64) {
+    let n = grid_n(1_200);
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: law.test, dgp: law.dgp, interval: INTERVAL },
+        REPORTED_LEVEL,
+    );
+    let runs = map_replicates(n_sim(), |rep| complier_trial(n, law, grid_seed(seed_base + rep)));
+    for run in runs {
+        let Some(scored) = run else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(&scored.construction, scored.scope, scored.validation);
+        tally.record(Some(scored.interval), scored.truth);
+    }
+    tally.assert();
+}
+
+#[doc = "antecedent-calibration-group 1942 grid"]
+#[doc = "antecedent-calibration-assay graphless:complier_effect:bernoulli:wald_ratio_influence:pointwise_95_normal_interval ~ cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.complier_wald_influence_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn complier_wald_influence_interval() {
+    measure_complier(
+        ComplierLaw {
+            complier_share: 0.5,
+            always_taker_share: 0.25,
+            one_sided: false,
+            test: "complier_wald_influence_interval",
+            dgp: "two_sided_encouragement_complier_share_0_5_effect_1_5",
+        },
+        0xCACE_0001,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1943 grid"]
+#[doc = "antecedent-calibration-assay graphless:complier_effect:bernoulli_one_sided:wald_ratio_influence:pointwise_95_normal_interval ~ cov.randomized_effect.randomized_trial.frequentist.analytic_se.l95.one_sided_tot_influence_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn one_sided_tot_influence_interval() {
+    measure_complier(
+        ComplierLaw {
+            complier_share: 0.6,
+            always_taker_share: 0.0,
+            one_sided: true,
+            test: "one_sided_tot_influence_interval",
+            dgp: "one_sided_encouragement_complier_share_0_6_effect_1_5",
+        },
+        0xCACE_0002,
+    );
 }
