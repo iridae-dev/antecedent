@@ -158,7 +158,7 @@ impl StudyResult {
         reason = "the primary-interval choice is one ordered precedence list (cluster and panel intervals, response bands, a withheld unknown-orientation band, the identified set); splitting it would hide the ranking"
     )]
     #[must_use]
-    pub fn primary_interval_binding(&self, bayesian: bool) -> IntervalBinding {
+    pub fn primary_interval_binding(&self, _bayesian: bool) -> IntervalBinding {
         use antecedent_core::{IntervalMethod as M, ResponseUncertainty as U};
         if let Some(curve) = self.survival()
             && curve.has_delayed_entry
@@ -189,17 +189,23 @@ impl StudyResult {
             self.base_dependence()
         };
         if let Some(response) = self.response() {
-            // A Bayesian response publishes credible bands; the draws behind a
-            // band are in the referenced posterior artifact, not on the result.
-            let posterior = bayesian || self.posterior.is_some();
+            // The uncertainty payload names its own interpretation. An aggregate
+            // can publish a confidence band even after Bayesian component fits.
             let mut binding = match &response.uncertainty {
                 U::None => return IntervalBinding::none(base),
                 U::Posterior { .. } => {
                     IntervalBinding::new(M::PosteriorQuantile, REPORTED_SE_INTERVAL_LEVEL, base)
                 }
-                U::Scalar { level, .. } | U::PointwiseBand { level, .. } if posterior => {
-                    IntervalBinding::new(M::PosteriorQuantile, *level, base)
+                U::Scalar {
+                    level,
+                    interpretation: antecedent_core::IntervalInterpretation::Credible,
+                    ..
                 }
+                | U::PointwiseBand {
+                    level,
+                    interpretation: antecedent_core::IntervalInterpretation::Credible,
+                    ..
+                } => IntervalBinding::new(M::PosteriorQuantile, *level, base),
                 U::Scalar { level, .. } | U::PointwiseBand { level, .. } => self
                     .bootstrap_response_band(response, *level)
                     .or_else(|| temporal_response_band(response, *level))

@@ -1163,6 +1163,30 @@ fn panel_response_band_is_the_between_unit_t_interval() {
         assert!(has("estimate.temporal_response.panel.between_unit_band"));
         assert_eq!(has("estimate.temporal_response.panel.bootstrap_not_used"), boot > 0);
     }
+
+    // Bayesian unit fits still produce a between-unit sampling confidence band.
+    let study = Study::panel(panel(units))
+        .graph(lagged_ty_dag())
+        .query(CausalQuery::Response(curve_query(vec![1])))
+        .inference(InferenceMode::Bayesian(antecedent::BayesianConfig::conjugate().n_draws(40)))
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let result = study.run(&ExecutionContext::for_tests(2)).unwrap();
+    assert!(matches!(
+        result.response().unwrap().uncertainty,
+        antecedent_core::ResponseUncertainty::PointwiseBand {
+            interpretation: antecedent_core::IntervalInterpretation::Confidence,
+            ..
+        }
+    ));
+    let interval = result.interval().as_ref().expect("the panel publishes a band");
+    assert_eq!(interval.method, antecedent_core::IntervalMethod::AnalyticSe);
+    assert_eq!(interval.posterior_draws, None);
+    let basis = result.calibration_bases(&study.inspect().unwrap()).unwrap();
+    assert_eq!(basis[0].key.interval_method, "analytic_se");
+    assert_eq!(basis[0].scope.posterior_draws, None);
 }
 
 #[test]
