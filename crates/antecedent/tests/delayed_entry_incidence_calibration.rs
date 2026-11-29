@@ -186,10 +186,23 @@ fn replicate(fixed_known: bool, seed: u64) -> Option<((f64, f64), Construction, 
 }
 
 fn measure(test: &'static str, dgp: &'static str, fixed_known: bool, seed: u64) {
+    measure_labelled(test, dgp, fixed_known, seed, None);
+}
+
+fn measure_labelled(
+    test: &'static str,
+    dgp: &'static str,
+    fixed_known: bool,
+    seed: u64,
+    label: Option<&str>,
+) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp, interval: "percentile_bootstrap" },
         REPORTED_LEVEL,
     );
+    if let Some(label) = label {
+        tally = tally.labelled(label);
+    }
     for run in map_replicates(n_sim(), |rep| replicate(fixed_known, seed + rep)) {
         if let Some((interval, construction, scope)) = run {
             tally.bind_validation(&construction, scope, "not_applicable");
@@ -201,8 +214,6 @@ fn measure(test: &'static str, dgp: &'static str, fixed_known: bool, seed: u64) 
     tally.assert();
 }
 
-#[doc = "antecedent-calibration-group 1965 grid"]
-#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_unweighted_incidence_percentile_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn delayed_entry_unweighted_incidence_percentile_coverage() {
@@ -214,8 +225,6 @@ fn delayed_entry_unweighted_incidence_percentile_coverage() {
     );
 }
 
-#[doc = "antecedent-calibration-group 1966 grid"]
-#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_fixed_known_incidence_percentile_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn delayed_entry_fixed_known_incidence_percentile_coverage() {
@@ -224,6 +233,28 @@ fn delayed_entry_fixed_known_incidence_percentile_coverage() {
         "independent_delayed_entry_two_cause_fixed_known_stratified_censoring",
         true,
         0xD3E2_0000,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1965 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn delayed_entry_incidence_contrasts() {
+    measure_labelled(
+        "delayed_entry_incidence_contrasts",
+        "independent_delayed_entry_two_cause_administrative_censoring",
+        false,
+        0xD3E1_0000,
+        Some("product_limit"),
+    );
+    measure_labelled(
+        "delayed_entry_incidence_contrasts",
+        "independent_delayed_entry_two_cause_fixed_known_stratified_censoring",
+        true,
+        0xD3E2_0000,
+        Some("fixed_known"),
     );
 }
 
