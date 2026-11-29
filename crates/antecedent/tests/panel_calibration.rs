@@ -56,6 +56,8 @@ fn panel_pulse_study(
     (study, result)
 }
 
+#[doc = "antecedent-calibration-group 1908 grid"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_cluster_se_ar09_nominal_95_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn panel_pulse_cluster_se_ar09_nominal_95_coverage() {
@@ -85,6 +87,8 @@ fn panel_pulse_cluster_se_ar09_nominal_95_coverage() {
     analytic.assert();
 }
 
+#[doc = "antecedent-calibration-group 1909 grid"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.bootstrap_se.l95.panel_pulse_unit_bootstrap_ar09_nominal_95_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn panel_pulse_unit_bootstrap_ar09_nominal_95_coverage() {

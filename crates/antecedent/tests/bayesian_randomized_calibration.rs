@@ -230,6 +230,8 @@ fn arm_replicate(
     Some(Replicate { interval: posterior_interval(&result, 0)?, truth, reported })
 }
 
+#[doc = "antecedent-calibration-group 1306 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:gaussian_arm_finite_population_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.finite_population_gaussian_arms_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn finite_population_gaussian_arms_credible_interval() {
@@ -250,6 +252,8 @@ fn finite_population_gaussian_arms_credible_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1307 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:gaussian_arm_superpopulation_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.superpopulation_gaussian_arms_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn superpopulation_gaussian_arms_credible_interval() {
@@ -282,6 +286,8 @@ fn superpopulation_gaussian_arms_credible_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1308 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:complete:bernoulli_arm_superpopulation_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.superpopulation_bernoulli_arms_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn superpopulation_bernoulli_arms_credible_interval() {
@@ -369,6 +375,8 @@ fn switchback_replicate(sequences: usize, seed: u64) -> Option<Replicate> {
     })
 }
 
+#[doc = "antecedent-calibration-group 1309 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:switchback:compound_symmetric_gaussian_sequence_posterior:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.switchback_direct_effect_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn switchback_direct_effect_credible_interval() {
@@ -426,6 +434,8 @@ fn complier_replicate(n: usize, seed: u64) -> Option<Replicate> {
     })
 }
 
+#[doc = "antecedent-calibration-group 1310 grid"]
+#[doc = "antecedent-calibration-assay graphless:complier_effect:bernoulli:bayesian_bootstrap_wald_ratio:pointwise_95_posterior_quantiles ~ cov.randomized_effect.randomized_trial.bayesian.posterior_quantile.l95.complier_effect_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn complier_effect_credible_interval() {
@@ -504,6 +514,8 @@ fn survival_replicate(n: usize, coordinate: usize, seed: u64) -> Option<Replicat
     })
 }
 
+#[doc = "antecedent-calibration-group 1311 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles ~ cov.survival.randomized_trial.bayesian.posterior_quantile.l95.piecewise_survival_difference_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn piecewise_survival_difference_credible_interval() {
@@ -518,6 +530,8 @@ fn piecewise_survival_difference_credible_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1312 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:piecewise_exponential_gamma_posterior:rmst_and_horizon_survival_pointwise_95_posterior_quantiles ~ cov.survival.randomized_trial.bayesian.posterior_quantile.l95.piecewise_restricted_mean_difference_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn piecewise_restricted_mean_difference_credible_interval() {
@@ -612,6 +626,8 @@ fn dose_replicate(n: usize, coordinate: usize, seed: u64) -> Option<Replicate> {
     })
 }
 
+#[doc = "antecedent-calibration-group 1313 grid"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:quadratic_group_dose_conjugate_posterior:policy_reference_incremental_pointwise_95_posterior_quantiles ~ cov.continuous_dose_response.randomized_trial.bayesian.posterior_quantile.l95.dose_policy_value_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn dose_policy_value_credible_interval() {
@@ -625,6 +641,8 @@ fn dose_policy_value_credible_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1314 grid"]
+#[doc = "antecedent-calibration-assay graphless:continuous_dose_policy:fixed_group_kernel:quadratic_group_dose_conjugate_posterior:policy_reference_incremental_pointwise_95_posterior_quantiles ~ cov.continuous_dose_response.randomized_trial.bayesian.posterior_quantile.l95.dose_policy_incremental_value_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn dose_policy_incremental_value_credible_interval() {
@@ -688,6 +706,8 @@ fn cluster_replicate(clusters: usize, seed: u64) -> Option<Replicate> {
     })
 }
 
+#[doc = "antecedent-calibration-group 1315 grid"]
+#[doc = "antecedent-calibration-assay graphless:interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles ~ cov.interference_query.dag.bayesian.posterior_quantile.l95.cluster_bayesian_bootstrap_small_cluster_credible_interval.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn cluster_bayesian_bootstrap_small_cluster_credible_interval() {
@@ -759,6 +779,8 @@ fn gcomp_replicate(n: usize, population: TargetPopulation, seed: u64) -> Option<
     Some(Replicate { interval: posterior_interval(&result, column)?, truth, reported })
 }
 
+#[doc = "antecedent-calibration-group 1316 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none treated.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.gcomp_effect_on_the_treated_credible_interval.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn gcomp_effect_on_the_treated_credible_interval() {
@@ -774,6 +796,8 @@ fn gcomp_effect_on_the_treated_credible_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1317 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none untreated.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.gcomp_effect_on_the_untreated_credible_interval.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn gcomp_effect_on_the_untreated_credible_interval() {

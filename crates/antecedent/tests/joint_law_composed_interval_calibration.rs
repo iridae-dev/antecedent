@@ -265,6 +265,8 @@ fn aligned_bootstrap_design(test: &'static str, dgp: &'static str, law: Law) {
     score(test, dgp, law.truth(), results);
 }
 
+#[doc = "antecedent-calibration-group 661 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_gaussian_positive_correlation_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn composed_contrast_shared_rows_gaussian_positive_correlation_l95() {
@@ -275,6 +277,8 @@ fn composed_contrast_shared_rows_gaussian_positive_correlation_l95() {
     );
 }
 
+#[doc = "antecedent-calibration-group 662 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_gaussian_negative_correlation_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn composed_contrast_shared_rows_gaussian_negative_correlation_l95() {
@@ -285,6 +289,8 @@ fn composed_contrast_shared_rows_gaussian_negative_correlation_l95() {
     );
 }
 
+#[doc = "antecedent-calibration-group 663 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_shared_rows_skewed_pair_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn composed_contrast_shared_rows_skewed_pair_l95() {
@@ -295,6 +301,8 @@ fn composed_contrast_shared_rows_skewed_pair_l95() {
     );
 }
 
+#[doc = "antecedent-calibration-group 664 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Clinear_moments%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_independent_samples_gaussian_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn composed_contrast_independent_samples_gaussian_l95() {
@@ -305,6 +313,8 @@ fn composed_contrast_independent_samples_gaussian_l95() {
     );
 }
 
+#[doc = "antecedent-calibration-group 665 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_bootstrap_gaussian_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn composed_contrast_aligned_bootstrap_gaussian_l95() {
@@ -315,6 +325,8 @@ fn composed_contrast_aligned_bootstrap_gaussian_l95() {
     );
 }
 
+#[doc = "antecedent-calibration-group 666 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_bootstrap_skewed_pair_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn composed_contrast_aligned_bootstrap_skewed_pair_l95() {

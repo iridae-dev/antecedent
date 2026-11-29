@@ -188,6 +188,9 @@ const INTERFERENCE_CELL: Cell =
 /// estimator's likelihood is this exact model (residual variance fixed to 1),
 /// so with a diffuse prior and a large ring the credible interval is
 /// frequency-calibrated.
+#[doc = "antecedent-calibration-group 555 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/none ~ cov.interference_query.dag.bayesian.posterior_quantile.l90.interference_query_dag_bayesian_neighbor_count_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/none ~ cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_query_dag_bayesian_neighbor_count_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interference_query_dag_bayesian_neighbor_count_nominal_coverage() {
@@ -351,6 +354,9 @@ fn transport_truth_frozen(target: &[Individual]) -> f64 {
 /// conditional effect the truth above computes exactly; the Bayesian bootstrap
 /// captures exactly the trial-sampling uncertainty it conditions on, so
 /// `posterior_quantile` coverage is nominal.
+#[doc = "antecedent-calibration-group 556 grid"]
+#[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/none ~ cov.transport_query.admg.bayesian.posterior_quantile.l90.transport_query_admg_bayesian_bootstrap_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/none ~ cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_query_admg_bayesian_bootstrap_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn transport_query_admg_bayesian_bootstrap_nominal_coverage() {

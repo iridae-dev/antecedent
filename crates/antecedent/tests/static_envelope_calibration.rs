@@ -267,6 +267,9 @@ fn run_ate_coverage(
     reported.emit();
 }
 
+#[doc = "antecedent-calibration-group 395 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l90.static_cpdag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.static_cpdag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_cpdag_ate_envelope_frequentist_nominal_90_coverage() {
@@ -284,6 +287,9 @@ fn static_cpdag_ate_envelope_frequentist_nominal_90_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 396 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l90.static_cpdag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.static_cpdag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_cpdag_ate_envelope_bayesian_nominal_90_coverage() {
@@ -340,6 +346,9 @@ fn pag_data(n: usize, seed: u64) -> TabularData {
 const PAG_TOTAL_SHIFT: f64 = 0.9 * KAPPA;
 const PAG_TRUTH: f64 = (4.0 * B + 2.0 * (B + PAG_TOTAL_SHIFT)) / 6.0;
 
+#[doc = "antecedent-calibration-group 397 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l90.static_pag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.static_pag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_pag_ate_envelope_frequentist_nominal_90_coverage() {
@@ -368,6 +377,9 @@ fn static_pag_ate_envelope_frequentist_nominal_90_coverage() {
 /// (four completions adjust `{z}` at slope `B = 1`, two adjust nothing at slope
 /// `B + 0.9·KAPPA`, one unidentified completion excluded), with the analytic-SE
 /// interval (`bootstrap_replicates(0)`).
+#[doc = "antecedent-calibration-group 398 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l90.average_effect_pag_frequentist_envelope_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_envelope_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn average_effect_pag_frequentist_envelope_nominal_coverage() {
@@ -388,6 +400,9 @@ fn average_effect_pag_frequentist_envelope_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 399 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l90.static_pag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.static_pag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_pag_ate_envelope_bayesian_nominal_90_coverage() {
@@ -534,6 +549,9 @@ fn run_conditional_coverage(
     reported.emit();
 }
 
+#[doc = "antecedent-calibration-group 400 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l90.conditional_effect_dag_frequentist_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_dag_frequentist_nominal_90_coverage() {
@@ -553,6 +571,9 @@ fn conditional_effect_dag_frequentist_nominal_90_coverage() {
 
 /// Small-subgroup regime: `P(x = 1) = 0.08` at `n = 300` (about 24 rows in the
 /// modifier stratum), so the interaction coefficient is poorly determined.
+#[doc = "antecedent-calibration-group 401 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l90.conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage() {
@@ -570,6 +591,9 @@ fn conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 402 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l90.conditional_effect_dag_bayesian_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_dag_bayesian_nominal_90_coverage() {
@@ -593,6 +617,9 @@ fn conditional_effect_dag_bayesian_nominal_90_coverage() {
 /// adjusts nothing (`B + KAPPA + G p`).
 const CONDITIONAL_CPDAG_TRUTH: f64 = B + G * 0.5 + 0.5 * KAPPA;
 
+#[doc = "antecedent-calibration-group 403 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l90.conditional_effect_cpdag_frequentist_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_cpdag_frequentist_nominal_90_coverage() {
@@ -610,6 +637,9 @@ fn conditional_effect_cpdag_frequentist_nominal_90_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 404 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l90.conditional_effect_cpdag_bayesian_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_cpdag_bayesian_nominal_90_coverage() {
@@ -630,6 +660,9 @@ fn conditional_effect_cpdag_bayesian_nominal_90_coverage() {
 /// Pag: four completions at `B + G p`, two at `B + 0.9·KAPPA + G p`.
 const CONDITIONAL_PAG_TRUTH: f64 = B + G * 0.5 + 2.0 * PAG_TOTAL_SHIFT / 6.0;
 
+#[doc = "antecedent-calibration-group 405 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l90.conditional_effect_pag_frequentist_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_pag_frequentist_nominal_90_coverage() {
@@ -647,6 +680,9 @@ fn conditional_effect_pag_frequentist_nominal_90_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 406 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l90.conditional_effect_pag_bayesian_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_pag_bayesian_nominal_90_coverage() {
@@ -799,6 +835,9 @@ fn agreeing_pag_data(n: usize, seed: u64, modifier: bool) -> TabularData {
     .unwrap()
 }
 
+#[doc = "antecedent-calibration-group 407 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l90.average_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn average_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
@@ -816,6 +855,9 @@ fn average_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 408 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l90.average_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn average_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
@@ -833,6 +875,9 @@ fn average_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 409 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l90.average_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn average_effect_pag_graph_posterior_frequentist_nominal_coverage() {
@@ -850,6 +895,9 @@ fn average_effect_pag_graph_posterior_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 410 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l90.average_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn average_effect_pag_graph_posterior_bayesian_nominal_coverage() {
@@ -867,6 +915,9 @@ fn average_effect_pag_graph_posterior_bayesian_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 411 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l90.conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
@@ -886,6 +937,9 @@ fn conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 412 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l90.conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
@@ -905,6 +959,9 @@ fn conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 413 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l90.conditional_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_pag_graph_posterior_frequentist_nominal_coverage() {
@@ -922,6 +979,9 @@ fn conditional_effect_pag_graph_posterior_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 414 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l90.conditional_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn conditional_effect_pag_graph_posterior_bayesian_nominal_coverage() {
@@ -966,6 +1026,9 @@ fn codetermined_data(n: usize, seed: u64) -> TabularData {
     .unwrap()
 }
 
+#[doc = "antecedent-calibration-group 415 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Frequentist/none all_observed.mean cov.average_effect.co_determined.frequentist.analytic_se.l90.codetermined_aipw_closure_nominal_90_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Frequentist/none all_observed.mean cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn codetermined_aipw_closure_nominal_90_coverage() {

@@ -331,6 +331,9 @@ fn bayesian_coverage(conditional: bool, test: &'static str) {
     reported.emit();
 }
 
+#[doc = "antecedent-calibration-group 299 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l90.static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage() {
@@ -341,6 +344,9 @@ fn static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 300 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l90.static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage() {
@@ -351,12 +357,18 @@ fn static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 301 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.static_graph_posterior_bayesian_ate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.static_graph_posterior_bayesian_ate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_graph_posterior_bayesian_ate_bma_nominal_90_coverage() {
     bayesian_coverage(false, "static_graph_posterior_bayesian_ate_bma_nominal_90_coverage");
 }
 
+#[doc = "antecedent-calibration-group 302 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l90.static_graph_posterior_bayesian_cate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.static_graph_posterior_bayesian_cate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn static_graph_posterior_bayesian_cate_bma_nominal_90_coverage() {

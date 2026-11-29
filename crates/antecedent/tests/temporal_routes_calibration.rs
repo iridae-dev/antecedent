@@ -236,6 +236,8 @@ fn run_sequential_contrast(seed: u64, bayesian_inference: bool) -> Option<Scored
 }
 
 /// The cross-fit Wald interval of the sequential contrast.
+#[doc = "antecedent-calibration-group 1404 grid"]
+#[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval ~ cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn sequential_crossfit_contrast_wald_interval_coverage() {
@@ -252,6 +254,8 @@ fn sequential_crossfit_contrast_wald_interval_coverage() {
 }
 
 /// The modular Bayesian-bootstrap posterior of the sequential contrast.
+#[doc = "antecedent-calibration-group 1405 grid"]
+#[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.sequential_contrast.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_crossfit_contrast_posterior_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_sequential_crossfit_contrast_posterior_coverage() {
@@ -351,6 +355,8 @@ fn run_regime(seed: u64) -> Option<Scored> {
 }
 
 /// The Bayesian-bootstrap posterior of the sequential doubly robust regime value.
+#[doc = "antecedent-calibration-group 1406 grid"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_bayesian_bootstrap:conditional_q_pointwise_95_posterior_quantiles ~ cov.longitudinal_regime.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_regime_value_posterior_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_sequential_regime_value_posterior_coverage() {
@@ -434,6 +440,8 @@ fn run_policy(seed: u64) -> Option<Scored> {
 }
 
 /// The Bayesian-bootstrap posterior of the incremental value of a fixed binary policy.
+#[doc = "antecedent-calibration-group 1407 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores_bayesian_bootstrap:incremental_pointwise_95_posterior_quantiles ~ cov.policy_value.randomized_trial.bayesian.posterior_quantile.l95.bayesian_binary_policy_value_posterior_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_binary_policy_value_posterior_coverage() {
@@ -557,6 +565,8 @@ fn run_history_match(seed: u64, truth: f64) -> Option<Scored> {
 }
 
 /// The Newey-West fixed-b period interval of the within-period history match.
+#[doc = "antecedent-calibration-group 1408 grid"]
+#[doc = "antecedent-calibration-assay graphless:history_match:within_period_nearest_history:period_newey_west_fixed_b:pointwise_95_fixed_b_interval ~ cov.history_match.randomized_trial.frequentist.analytic_se.l95.period_history_contrast_period_interval_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn period_history_contrast_period_interval_coverage() {
@@ -617,6 +627,8 @@ fn run_history_outcome_model(seed: u64) -> Option<Scored> {
 }
 
 /// The posterior of the within-period history outcome model's effect on the treated.
+#[doc = "antecedent-calibration-group 1409 grid"]
+#[doc = "antecedent-calibration-assay graphless:history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles ~ cov.history_match.randomized_trial.bayesian.posterior_quantile.l95.bayesian_period_history_outcome_model_posterior_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_period_history_outcome_model_posterior_coverage() {

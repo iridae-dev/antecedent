@@ -427,6 +427,8 @@ const TIME_JUMP_AR2: Cell = Cell {
 
 /// A sharp discontinuity in time under AR(2) errors, which the first-order prewhitening
 /// leaves dependent; only the blocks carry the rest.
+#[doc = "antecedent-calibration-group 1719 grid"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.bootstrap_se.l95.temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_fuzzy_rd_block_bootstrap_interval_covers_the_jump_under_ar2_errors() {
@@ -444,6 +446,8 @@ const TIME_KINK_AR2: Cell = Cell {
 };
 
 /// A kink in time under AR(2) errors at the declared bandwidth.
+#[doc = "antecedent-calibration-group 1720 grid"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bootstrap:pointwise_95_student_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.bootstrap_se.l95.temporal_regression_kink_block_bootstrap_interval_covers_the_slope_ratio_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_regression_kink_block_bootstrap_interval_covers_the_slope_ratio_under_ar2_errors() {
@@ -572,6 +576,9 @@ fn bayesian_temporal_fuzzy_step_block_posterior_covers_the_local_ratio() {
 
 /// A sharp discontinuity in time under AR(2) errors at the declared bandwidth: the block
 /// Bayesian bootstrap with the autoregressive order chosen from the data.
+#[doc = "antecedent-calibration-group 1721 grid"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_fuzzy_jump:local_quadratic_cubic_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors() {
@@ -587,6 +594,9 @@ fn bayesian_temporal_fuzzy_rd_block_posterior_covers_the_jump_under_ar2_errors()
 }
 
 /// A kink in time under AR(2) errors at the declared bandwidth.
+#[doc = "antecedent-calibration-group 1722 grid"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l90.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio_under_ar2_errors.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:temporal_regression_kink:local_quartic_slope_rbc_prewhitened_block_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.local_polynomial_ratio.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio_under_ar2_errors.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio_under_ar2_errors() {

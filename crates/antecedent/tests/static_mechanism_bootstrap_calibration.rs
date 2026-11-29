@@ -240,12 +240,38 @@ fn anomaly_attribution(test: &'static str, family: u64) {
 
 // ===================================================================== tests
 
+#[doc = "antecedent-calibration-group 1503 grid"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l90.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l90.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l90.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l90.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l90.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l90.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn counterfactual_dag_explicit_frequentist_bootstrap_coverage() {
     counterfactual("counterfactual_dag_explicit_frequentist_bootstrap_coverage", 0x5342_0001);
 }
 
+#[doc = "antecedent-calibration-group 1504 grid"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/accepted/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/accepted/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/cheap#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/full#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage() {

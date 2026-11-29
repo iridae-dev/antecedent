@@ -221,6 +221,9 @@ fn empirical_reference_posterior_is_non_degenerate() {
     );
 }
 
+#[doc = "antecedent-calibration-group 551 grid"]
+#[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/none ~ cov.anomaly_attribution.dag.bayesian.posterior_quantile.l90.anomaly_attribution_dag_bayesian_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/none ~ cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn anomaly_attribution_dag_bayesian_nominal_coverage() {

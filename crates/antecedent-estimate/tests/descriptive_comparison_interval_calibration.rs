@@ -106,6 +106,8 @@ fn measure(test: &'static str, scale: ReportingScale, functional: &str, truth: f
     tally.assert();
 }
 
+#[doc = "antecedent-calibration-group 790 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.descriptive_comparison risk_difference cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_risk_difference_delta_method_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn descriptive_risk_difference_delta_method_interval() {
@@ -117,6 +119,8 @@ fn descriptive_risk_difference_delta_method_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 791 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.descriptive_comparison log_risk_ratio cov.descriptive_comparison.not_applicable.frequentist.delta_method_wald.l95.descriptive_log_risk_ratio_delta_method_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn descriptive_log_risk_ratio_delta_method_interval() {

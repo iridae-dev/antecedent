@@ -214,6 +214,8 @@ fn run_crossfit_regime(seed: u64) -> Option<Published> {
 
 /// The Bayesian-bootstrap posterior of the sequential doubly robust regime value with Q
 /// predictions fitted on the other folds of the same sample.
+#[doc = "antecedent-calibration-group 1505 grid"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_bayesian_bootstrap:conditional_q_pointwise_95_posterior_quantiles ~ cov.longitudinal_regime.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_regime_value_fitted_crossfit_posterior_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_sequential_regime_value_fitted_crossfit_posterior_coverage() {

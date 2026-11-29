@@ -329,14 +329,20 @@ impl super::super::Study {
         let data = multi
             .environment(0)
             .map_err(|e| CausalError::Compile { message: format!("multi-env: {e}") })?;
-        compile_logical_temporal_effect_classified(
+        let mut plan = compile_logical_temporal_effect_classified(
             data,
             graph,
             q,
             self.declared.split,
             false,
             DataClassification::MultiEnvironment,
-        )
+        )?;
+        // The pooled fit is the panel Bayesian g-computation. Name that estimator,
+        // as the panel DAG plan does; the classified default is the frequentist adjustment.
+        if self.settings.inference.is_bayesian() {
+            plan.record.estimator = Some(Arc::from(EstimatorId::BayesianTemporalGcomp.as_str()));
+        }
+        Ok(plan)
     }
 
     pub(super) fn compile_logical_panel_response_dag(

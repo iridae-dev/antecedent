@@ -401,6 +401,8 @@ fn composed_linear_gaussian_mechanisms_first_order_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 794 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.fitted_linear_gaussian_mechanism mean_contrast_do_x_2 cov.transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.transported_linear_gaussian_mechanisms_first_order_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn transported_linear_gaussian_mechanisms_first_order_interval() {

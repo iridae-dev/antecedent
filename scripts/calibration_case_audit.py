@@ -53,7 +53,7 @@ def audited_scores(
             "id", "result_unit", "functional", "interval_method", "nominal", "role", "query",
             "graph_class", "inference", "structure", "validation", "estimator", "dgp",
         )} | {"exact": exact, "product": product})
-        if exact and product and record.get("role") != "named_boundary":
+        if exact and product is not None and record.get("role") != "named_boundary":
             kind, unit = record["result_unit"]
             declarations.append((f"{kind}:{unit}", product, assay))
     return {"returned": sorted(returned), "rows": rows, "assay_declarations": sorted(declarations)}

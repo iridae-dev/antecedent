@@ -398,6 +398,9 @@ fn rollout_calendar_aggregation_intervals_and_band() {
 
 /// The bands of the simple aggregate's other blocks: the six post-adoption group-time cells
 /// (`3 * (period - cohort)`) and the pre-adoption contrasts (zero).
+#[doc = "antecedent-calibration-group 1590 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.group_time"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.pre_trend"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn rollout_group_time_and_pre_trend_simultaneous_bands() {

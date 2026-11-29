@@ -61,6 +61,9 @@ fn run(data: &TabularData, accepted: bool, seed: u64) -> (Study, antecedent::Stu
     (study, result)
 }
 
+#[doc = "antecedent-calibration-group 505 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Frequentist/none all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l90.interventional_distribution_admg_frontdoor_frequentist_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Frequentist/none all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.interventional_distribution_admg_frontdoor_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_admg_frontdoor_frequentist_nominal_coverage() {
@@ -98,6 +101,9 @@ fn interventional_distribution_admg_frontdoor_frequentist_nominal_coverage() {
     gate(&tallies, &[None, None]);
 }
 
+#[doc = "antecedent-calibration-group 506 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Frequentist/none all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l90.interventional_distribution_admg_frontdoor_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Frequentist/none all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.interventional_distribution_admg_frontdoor_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_admg_frontdoor_frequentist_accepted_nominal_coverage() {

@@ -165,6 +165,9 @@ const CHANGE_CELL: Cell = Cell { estimator: "gcm.attribution.bayesian", dgp: "ch
 /// A1 = 5.0`. The Bayesian bootstrap of a difference of two independent-
 /// population means is first-order Normal, so `posterior_quantile` coverage is
 /// asymptotically calibrated (n ≥ 600 per population).
+#[doc = "antecedent-calibration-group 554 grid"]
+#[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/none ~ cov.change_attribution.dag.bayesian.posterior_quantile.l90.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/none ~ cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage() {

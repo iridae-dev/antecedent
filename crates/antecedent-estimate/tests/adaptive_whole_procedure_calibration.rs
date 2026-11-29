@@ -701,90 +701,135 @@ fn run_indexed(index: usize, id: &str) {
     run_case(case);
 }
 
+#[doc = "antecedent-calibration-group 57 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_null_effects_600.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_null_effects_600.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_null_effects_600() {
     run_indexed(0, "adaptive_full_procedure_null_effects_600");
 }
 
+#[doc = "antecedent-calibration-group 58 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_null_effects_1200.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_null_effects_1200.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_null_effects_1200() {
     run_indexed(1, "adaptive_full_procedure_null_effects_1200");
 }
 
+#[doc = "antecedent-calibration-group 59 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_null_effects_2400.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_null_effects_2400.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_null_effects_2400() {
     run_indexed(2, "adaptive_full_procedure_null_effects_2400");
 }
 
+#[doc = "antecedent-calibration-group 60 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_near_ties_600.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_near_ties_600.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_near_ties_600() {
     run_indexed(3, "adaptive_full_procedure_near_ties_600");
 }
 
+#[doc = "antecedent-calibration-group 61 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_near_ties_1200.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_near_ties_1200.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_near_ties_1200() {
     run_indexed(4, "adaptive_full_procedure_near_ties_1200");
 }
 
+#[doc = "antecedent-calibration-group 62 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_near_ties_2400.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_near_ties_2400.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_near_ties_2400() {
     run_indexed(5, "adaptive_full_procedure_near_ties_2400");
 }
 
+#[doc = "antecedent-calibration-group 63 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_separated_effects_600.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_separated_effects_600.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_separated_effects_600() {
     run_indexed(6, "adaptive_full_procedure_separated_effects_600");
 }
 
+#[doc = "antecedent-calibration-group 64 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_separated_effects_1200.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_separated_effects_1200.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_separated_effects_1200() {
     run_indexed(7, "adaptive_full_procedure_separated_effects_1200");
 }
 
+#[doc = "antecedent-calibration-group 65 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_separated_effects_2400.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_separated_effects_2400.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_separated_effects_2400() {
     run_indexed(8, "adaptive_full_procedure_separated_effects_2400");
 }
 
+#[doc = "antecedent-calibration-group 66 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_strong_correlation_600.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_strong_correlation_600.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_strong_correlation_600() {
     run_indexed(9, "adaptive_full_procedure_strong_correlation_600");
 }
 
+#[doc = "antecedent-calibration-group 67 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_strong_correlation_1200.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_strong_correlation_1200.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_strong_correlation_1200() {
     run_indexed(10, "adaptive_full_procedure_strong_correlation_1200");
 }
 
+#[doc = "antecedent-calibration-group 68 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_strong_correlation_2400.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_strong_correlation_2400.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_strong_correlation_2400() {
     run_indexed(11, "adaptive_full_procedure_strong_correlation_2400");
 }
 
+#[doc = "antecedent-calibration-group 69 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_misleading_priors_600.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_misleading_priors_600.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_misleading_priors_600() {
     run_indexed(12, "adaptive_full_procedure_misleading_priors_600");
 }
 
+#[doc = "antecedent-calibration-group 70 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_misleading_priors_1200.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_misleading_priors_1200.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_misleading_priors_1200() {
     run_indexed(13, "adaptive_full_procedure_misleading_priors_1200");
 }
 
+#[doc = "antecedent-calibration-group 71 grid"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_contrast:selected_treatment_minus_control cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_misleading_priors_2400.v2_validation_not_applicable.selected_contrast"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.participant_family arm_mean:every_arm_simultaneous cov.adaptive_experiment_contrast.not_applicable.frequentist.confidence_sequence.l95.adaptive_full_procedure_misleading_priors_2400.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn adaptive_full_procedure_misleading_priors_2400() {

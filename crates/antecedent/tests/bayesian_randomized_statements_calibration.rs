@@ -300,6 +300,8 @@ fn cluster_replicate(clusters: usize, seed: u64) -> Option<Replicate> {
 const LARGER_SMALL_ARMS: SampleGrid =
     SampleGrid { name: "cluster_arms_25_to_49", factors: [(25, 49), (37, 49), (1, 1)] };
 
+#[doc = "antecedent-calibration-group 1539 grid"]
+#[doc = "antecedent-calibration-assay graphless:interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles ~ cov.interference_query.dag.bayesian.posterior_quantile.l95.cluster_bayesian_bootstrap_larger_small_arm_credible_interval.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn cluster_bayesian_bootstrap_larger_small_arm_credible_interval() {

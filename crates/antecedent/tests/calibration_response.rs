@@ -302,6 +302,9 @@ const GP_BAYES_CELL: Cell = Cell {
 /// uses a single posterior atom: multi-atom Bayesian aggregate intervals are
 /// withheld by the runtime, so treating graph dispersion as a sampling band
 /// would measure the wrong object.
+#[doc = "antecedent-calibration-group 484 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l90.intervention_response_dag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_dag_graph_posterior_bayesian_nominal_coverage() {
@@ -714,6 +717,17 @@ fn cpdag_gp_freq_curve_truth(a: f64) -> f64 {
 /// [`GRID`]. The band's five coordinates move together, so this measures at
 /// [`PRECISION_N_SIM`] replicates. The reported 0.95 band and the facade's own
 /// 0.90 band come from two runs of the same data and seed.
+#[doc = "antecedent-calibration-group 493 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l90.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l90.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l90.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l90.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l90.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.cpdag.frequentist.analytic_se.l95.response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage() {
@@ -899,6 +913,17 @@ fn dag_curve_cell(estimator: &'static str, interval_method: &'static str) -> Cel
     }
 }
 
+#[doc = "antecedent-calibration-group 494 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l90.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l90.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l90.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l90.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l90.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage() {
@@ -913,6 +938,17 @@ fn response_curve_dag_graph_posterior_bayesian_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 495 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l90.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l90.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l90.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l90.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l90.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.dag.frequentist.analytic_se.l95.response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage() {
@@ -927,6 +963,17 @@ fn response_curve_dag_graph_posterior_frequentist_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 496 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage() {
@@ -942,6 +989,17 @@ fn response_curve_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 497 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_pag_graph_posterior_bayesian_pointwise_nominal_coverage() {
@@ -968,6 +1026,17 @@ const PAG_GP_FREQ_CELL: Cell = Cell {
     n: 500,
 };
 
+#[doc = "antecedent-calibration-group 498 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l90.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l90.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l90.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l90.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l90.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_pag_graph_posterior_frequentist_pointwise_nominal_coverage() {
@@ -1185,6 +1254,17 @@ fn intervention_response_pag_bayesian_nominal_coverage() {
     class_level_coverage("intervention_response_pag_bayesian_nominal_coverage", &pag_case());
 }
 
+#[doc = "antecedent-calibration-group 489 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l90.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.response_curve_cpdag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_cpdag_bayesian_pointwise_nominal_coverage() {
@@ -1199,6 +1279,17 @@ fn response_curve_cpdag_bayesian_pointwise_nominal_coverage() {
 // defining boundaries from earlier finite-Monte-Carlo coverage misses.
 const CPDAG_CURVE_MEASURED: [[Option<f64>; 3]; 10] = [[None; 3]; 10];
 
+#[doc = "antecedent-calibration-group 490 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l90.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.response_curve_pag_bayesian_pointwise_nominal_coverage.v2_validation_none.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_pag_bayesian_pointwise_nominal_coverage() {
@@ -1274,6 +1365,9 @@ fn run_codetermined(data: TabularData, seed: u64) -> Option<(Study, StudyResult)
 
 /// `cell.aipw` joint cell mean on the `CoDetermined` closure, the study default
 /// for a same-tier joint intervention.
+#[doc = "antecedent-calibration-group 491 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l90.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_codetermined_frequentist_nominal_coverage() {

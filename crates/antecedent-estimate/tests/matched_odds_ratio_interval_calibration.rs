@@ -81,6 +81,8 @@ fn construction() -> Construction {
     }
 }
 
+#[doc = "antecedent-calibration-group 789 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.matched_case_control_odds_ratio log_conditional_odds_ratio cov.matched_odds_ratio.not_applicable.frequentist.wald_normal.l95.matched_pairs_conditional_odds_ratio_wald_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn matched_pairs_conditional_odds_ratio_wald_interval() {

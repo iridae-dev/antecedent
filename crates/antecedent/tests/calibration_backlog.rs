@@ -308,6 +308,13 @@ fn intervention_response_admg_bayesian_publishes_posterior_quantile() {
     same_interval(|accepted, suite| run_intervention(n, accepted, suite, seed), intervals);
 }
 
+#[doc = "antecedent-calibration-group 507 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.total"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage.v2_validation_none.total"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage() {
@@ -319,6 +326,13 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_confounded_nominal_coverage
     );
 }
 
+#[doc = "antecedent-calibration-group 508 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.total"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage.v2_validation_none.total"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_coverage() {
@@ -330,6 +344,13 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_unconfounded_nominal_covera
     );
 }
 
+#[doc = "antecedent-calibration-group 509 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l90.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.total"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.total"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage() {
@@ -346,6 +367,9 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_accepted_nominal_coverage()
     );
 }
 
+#[doc = "antecedent-calibration-group 510 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l90.intervention_response_admg_bayesian_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l95.intervention_response_admg_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_admg_bayesian_nominal_coverage() {
@@ -380,6 +404,9 @@ fn intervention_response_admg_bayesian_nominal_coverage() {
     gate(&tallies, &[None, None]);
 }
 
+#[doc = "antecedent-calibration-group 511 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/accepted/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l90.intervention_response_admg_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/accepted/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l95.intervention_response_admg_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_admg_bayesian_accepted_nominal_coverage() {
@@ -606,6 +633,8 @@ fn intervention_response_pag_frequentist_nominal_coverage() {
     gate(&[tally], &[None]);
 }
 
+#[doc = "antecedent-calibration-group 513 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/accepted/Frequentist/none all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_pag_frequentist_accepted_nominal_coverage() {
@@ -639,6 +668,12 @@ fn intervention_response_pag_frequentist_accepted_nominal_coverage() {
     gate(&[tally], &[None]);
 }
 
+#[doc = "antecedent-calibration-group 514 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_pointwise_nominal_coverage.v2_validation_none.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_pointwise_nominal_coverage.v2_validation_none.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_pointwise_nominal_coverage.v2_validation_none.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_pag_frequentist_pointwise_nominal_coverage() {
@@ -686,6 +721,12 @@ fn response_curve_pag_frequentist_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 515 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a__0_5"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.pag.frequentist.analytic_se.l95.response_curve_pag_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a__1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_pag_frequentist_accepted_pointwise_nominal_coverage() {
@@ -732,6 +773,9 @@ fn response_curve_pag_frequentist_accepted_pointwise_nominal_coverage() {
     gate(&tallies, &[None; 5]);
 }
 
+#[doc = "antecedent-calibration-group 516 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.admg.bayesian.posterior_quantile.l95.response_curve_admg_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.admg.bayesian.posterior_quantile.l95.response_curve_admg_bayesian_pointwise_nominal_coverage.v2_validation_none.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_admg_bayesian_pointwise_nominal_coverage() {
@@ -770,6 +814,9 @@ fn response_curve_admg_bayesian_pointwise_nominal_coverage() {
     gate(&tallies, &[None; 2]);
 }
 
+#[doc = "antecedent-calibration-group 517 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.admg.bayesian.posterior_quantile.l95.response_curve_admg_bayesian_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.admg.bayesian.posterior_quantile.l95.response_curve_admg_bayesian_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_admg_bayesian_accepted_pointwise_nominal_coverage() {
@@ -1002,6 +1049,8 @@ fn admg_rc_freq_coverage(
     gate_at(&tallies, &measured);
 }
 
+#[doc = "antecedent-calibration-group 518 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/explicit/Frequentist/none all_observed.mean.complete cov.intervention_response.admg.frequentist.bootstrap_se.l95.intervention_response_admg_frequentist_nominal_coverage.v2_validation_none.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_admg_frequentist_nominal_coverage() {
@@ -1013,6 +1062,8 @@ fn intervention_response_admg_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 519 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/accepted/Frequentist/none all_observed.mean.complete cov.intervention_response.admg.frequentist.bootstrap_se.l95.intervention_response_admg_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_admg_frequentist_accepted_nominal_coverage() {
@@ -1024,6 +1075,8 @@ fn intervention_response_admg_frequentist_accepted_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 520 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/graph_posterior/Frequentist/none all_observed.mean.complete cov.intervention_response.admg.frequentist.bootstrap_se.l95.intervention_response_admg_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_admg_graph_posterior_frequentist_nominal_coverage() {
@@ -1037,6 +1090,9 @@ fn intervention_response_admg_graph_posterior_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 521 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.admg.frequentist.bootstrap_se.l95.response_curve_admg_frequentist_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/explicit/Frequentist/none all_observed.mean.complete cov.response_curve.admg.frequentist.bootstrap_se.l95.response_curve_admg_frequentist_pointwise_nominal_coverage.v2_validation_none.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_admg_frequentist_pointwise_nominal_coverage() {
@@ -1048,6 +1104,9 @@ fn response_curve_admg_frequentist_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 522 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.admg.frequentist.bootstrap_se.l95.response_curve_admg_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/accepted/Frequentist/none all_observed.mean.complete cov.response_curve.admg.frequentist.bootstrap_se.l95.response_curve_admg_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_admg_frequentist_accepted_pointwise_nominal_coverage() {
@@ -1059,6 +1118,9 @@ fn response_curve_admg_frequentist_accepted_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 523 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.admg.frequentist.bootstrap_se.l95.response_curve_admg_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/graph_posterior/Frequentist/none all_observed.mean.complete cov.response_curve.admg.frequentist.bootstrap_se.l95.response_curve_admg_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_admg_graph_posterior_frequentist_pointwise_nominal_coverage() {
@@ -1100,6 +1162,9 @@ fn run_admg_curve_gp_bayes(n: usize, seed: u64) -> Option<(Study, StudyResult)> 
     Some((study, result))
 }
 
+#[doc = "antecedent-calibration-group 524 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l90.intervention_response_admg_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Admg/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.admg.bayesian.posterior_quantile.l95.intervention_response_admg_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_admg_graph_posterior_bayesian_nominal_coverage() {
@@ -1130,6 +1195,9 @@ fn intervention_response_admg_graph_posterior_bayesian_nominal_coverage() {
     gate(&tallies, &[None, None]);
 }
 
+#[doc = "antecedent-calibration-group 525 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.admg.bayesian.posterior_quantile.l95.response_curve_admg_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/Admg/graph_posterior/Bayesian/none all_observed.mean.complete cov.response_curve.admg.bayesian.posterior_quantile.l95.response_curve_admg_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_admg_graph_posterior_bayesian_pointwise_nominal_coverage() {
@@ -1237,6 +1305,8 @@ fn average_effect_unknown_publishes_simultaneous_band() {
     );
 }
 
+#[doc = "antecedent-calibration-group 526 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Frequentist/none all_observed.mean cov.average_effect.unknown.frequentist.simultaneous_band.l95.average_effect_unknown_frequentist_joint_band_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn average_effect_unknown_frequentist_joint_band_nominal_coverage() {
@@ -1756,6 +1826,8 @@ fn record_temporal_band(
     }
 }
 
+#[doc = "antecedent-calibration-group 527 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_intervention_response_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_intervention_response_frequentist_nominal_coverage() {
@@ -1778,6 +1850,8 @@ fn temporal_cpdag_intervention_response_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 528 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_cpdag_intervention_response_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_intervention_response_bayesian_nominal_coverage() {
@@ -1802,6 +1876,9 @@ fn temporal_cpdag_intervention_response_bayesian_nominal_coverage() {
 
 const TEMPORAL_DOSES: [f64; 2] = [0.0, 1.0];
 
+#[doc = "antecedent-calibration-group 529 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_response_curve_frequentist_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_response_curve_frequentist_pointwise_nominal_coverage.v2_validation_none.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_response_curve_frequentist_pointwise_nominal_coverage() {
@@ -1818,6 +1895,9 @@ fn temporal_cpdag_response_curve_frequentist_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 530 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_cpdag_response_curve_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_cpdag_response_curve_bayesian_pointwise_nominal_coverage.v2_validation_none.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_response_curve_bayesian_pointwise_nominal_coverage() {
@@ -1843,6 +1923,8 @@ fn accepted_temporal_cpdag() -> AcceptedGraph {
     AcceptedGraph::temporal_cpdag(agreeing_temporal_cpdag()).unwrap()
 }
 
+#[doc = "antecedent-calibration-group 531 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_intervention_response_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_intervention_response_frequentist_accepted_nominal_coverage() {
@@ -1865,6 +1947,8 @@ fn temporal_cpdag_intervention_response_frequentist_accepted_nominal_coverage() 
     );
 }
 
+#[doc = "antecedent-calibration-group 532 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_cpdag_intervention_response_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_intervention_response_bayesian_accepted_nominal_coverage() {
@@ -1887,6 +1971,9 @@ fn temporal_cpdag_intervention_response_bayesian_accepted_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 533 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_response_curve_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_response_curve_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_response_curve_frequentist_accepted_pointwise_nominal_coverage() {
@@ -1903,6 +1990,9 @@ fn temporal_cpdag_response_curve_frequentist_accepted_pointwise_nominal_coverage
     );
 }
 
+#[doc = "antecedent-calibration-group 534 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_cpdag_response_curve_bayesian_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_cpdag_response_curve_bayesian_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_response_curve_bayesian_accepted_pointwise_nominal_coverage() {
@@ -1928,6 +2018,8 @@ fn accepted_temporal_pag() -> AcceptedGraph {
     AcceptedGraph::temporal_pag(agreeing_temporal_pag())
 }
 
+#[doc = "antecedent-calibration-group 535 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.circular_block_se.l95.temporal_pag_intervention_response_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_intervention_response_frequentist_nominal_coverage() {
@@ -1950,6 +2042,8 @@ fn temporal_pag_intervention_response_frequentist_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 536 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.posterior_quantile.l95.temporal_pag_intervention_response_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_intervention_response_bayesian_nominal_coverage() {
@@ -1972,6 +2066,9 @@ fn temporal_pag_intervention_response_bayesian_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 537 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.temporal_pag_response_curve_frequentist_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.temporal_pag_response_curve_frequentist_pointwise_nominal_coverage.v2_validation_none.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_response_curve_frequentist_pointwise_nominal_coverage() {
@@ -1988,6 +2085,9 @@ fn temporal_pag_response_curve_frequentist_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 538 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.temporal_pag_response_curve_bayesian_pointwise_nominal_coverage.v2_validation_none.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/explicit/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.temporal_pag_response_curve_bayesian_pointwise_nominal_coverage.v2_validation_none.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_response_curve_bayesian_pointwise_nominal_coverage() {
@@ -2004,6 +2104,8 @@ fn temporal_pag_response_curve_bayesian_pointwise_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 539 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.circular_block_se.l95.temporal_pag_intervention_response_frequentist_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_intervention_response_frequentist_accepted_nominal_coverage() {
@@ -2026,6 +2128,8 @@ fn temporal_pag_intervention_response_frequentist_accepted_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 540 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.posterior_quantile.l95.temporal_pag_intervention_response_bayesian_accepted_nominal_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_intervention_response_bayesian_accepted_nominal_coverage() {
@@ -2048,6 +2152,9 @@ fn temporal_pag_intervention_response_bayesian_accepted_nominal_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 541 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.temporal_pag_response_curve_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.temporal_pag_response_curve_frequentist_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_response_curve_frequentist_accepted_pointwise_nominal_coverage() {
@@ -2064,6 +2171,9 @@ fn temporal_pag_response_curve_frequentist_accepted_pointwise_nominal_coverage()
     );
 }
 
+#[doc = "antecedent-calibration-group 542 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.temporal_pag_response_curve_bayesian_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/accepted/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.temporal_pag_response_curve_bayesian_accepted_pointwise_nominal_coverage.v2_validation_none.v2_structure_accepted.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_pag_response_curve_bayesian_accepted_pointwise_nominal_coverage() {
@@ -2090,6 +2200,8 @@ fn temporal_pag_response_curve_bayesian_accepted_pointwise_nominal_coverage() {
 // graphs.
 // ---------------------------------------------------------------------------
 
+#[doc = "antecedent-calibration-group 543 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.circular_block_se.l95.intervention_response_temporal_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_temporal_cpdag_graph_posterior_frequentist_nominal_coverage() {
@@ -2113,6 +2225,8 @@ fn intervention_response_temporal_cpdag_graph_posterior_frequentist_nominal_cove
     );
 }
 
+#[doc = "antecedent-calibration-group 544 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.posterior_quantile.l95.intervention_response_temporal_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_temporal_cpdag_graph_posterior_bayesian_nominal_coverage() {
@@ -2136,6 +2250,8 @@ fn intervention_response_temporal_cpdag_graph_posterior_bayesian_nominal_coverag
     );
 }
 
+#[doc = "antecedent-calibration-group 545 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.circular_block_se.l95.intervention_response_temporal_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_temporal_pag_graph_posterior_frequentist_nominal_coverage() {
@@ -2159,6 +2275,8 @@ fn intervention_response_temporal_pag_graph_posterior_frequentist_nominal_covera
     );
 }
 
+#[doc = "antecedent-calibration-group 546 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.posterior_quantile.l95.intervention_response_temporal_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn intervention_response_temporal_pag_graph_posterior_bayesian_nominal_coverage() {
@@ -2182,6 +2300,9 @@ fn intervention_response_temporal_pag_graph_posterior_bayesian_nominal_coverage(
     );
 }
 
+#[doc = "antecedent-calibration-group 547 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.response_curve_temporal_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.circular_block_se.l95.response_curve_temporal_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_temporal_cpdag_graph_posterior_frequentist_pointwise_nominal_coverage() {
@@ -2205,6 +2326,9 @@ fn response_curve_temporal_cpdag_graph_posterior_frequentist_pointwise_nominal_c
     );
 }
 
+#[doc = "antecedent-calibration-group 548 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.response_curve_temporal_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalCpdag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.posterior_quantile.l95.response_curve_temporal_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_temporal_cpdag_graph_posterior_bayesian_pointwise_nominal_coverage() {
@@ -2228,6 +2352,9 @@ fn response_curve_temporal_cpdag_graph_posterior_bayesian_pointwise_nominal_cove
     );
 }
 
+#[doc = "antecedent-calibration-group 549 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.response_curve_temporal_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.circular_block_se.l95.response_curve_temporal_pag_graph_posterior_frequentist_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_temporal_pag_graph_posterior_frequentist_pointwise_nominal_coverage() {
@@ -2251,6 +2378,9 @@ fn response_curve_temporal_pag_graph_posterior_frequentist_pointwise_nominal_cov
     );
 }
 
+#[doc = "antecedent-calibration-group 550 grid"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.response_curve_temporal_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_0"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalPag/graph_posterior/Bayesian/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.posterior_quantile.l95.response_curve_temporal_pag_graph_posterior_bayesian_pointwise_nominal_coverage.v2_validation_none.v2_structure_graph_posterior.a_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn response_curve_temporal_pag_graph_posterior_bayesian_pointwise_nominal_coverage() {

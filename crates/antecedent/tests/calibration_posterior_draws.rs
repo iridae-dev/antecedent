@@ -131,24 +131,32 @@ fn coverage_at_draws(test: &'static str, draws: usize, salt: u64) {
     assert!(power >= MIN_POWER, "{draws} draws: power {power} against no effect");
 }
 
+#[doc = "antecedent-calibration-group 598 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.posterior_draws_2000_rows_1000_l95.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn posterior_draws_2000_rows_1000_l95() {
     coverage_at_draws("posterior_draws_2000_rows_1000_l95", 2000, 3_272_793);
 }
 
+#[doc = "antecedent-calibration-group 599 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.posterior_draws_3000_rows_1000_l95.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn posterior_draws_3000_rows_1000_l95() {
     coverage_at_draws("posterior_draws_3000_rows_1000_l95", 3000, 1_520_647);
 }
 
+#[doc = "antecedent-calibration-group 600 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.posterior_draws_4000_rows_1000_l95.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn posterior_draws_4000_rows_1000_l95() {
     coverage_at_draws("posterior_draws_4000_rows_1000_l95", 4000, 5_482_399);
 }
 
+#[doc = "antecedent-calibration-group 601 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.posterior_draws_8000_rows_1000_l95.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn posterior_draws_8000_rows_1000_l95() {

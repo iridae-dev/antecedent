@@ -189,6 +189,8 @@ const SEED_SOURCE_COUNTS: u64 = 0x5C01_1201;
 
 /// The exceedance probability of a cell under the Beta prior it was drawn from
 /// (`AssociationEstimator::count_prior`, `Association.exceedance`).
+#[doc = "antecedent-calibration-group 1776 grid"]
+#[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_beta_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn association_exceedance_beta_stated_prior_posterior_equal_tailed_l95() {
@@ -201,6 +203,8 @@ fn association_exceedance_beta_stated_prior_posterior_equal_tailed_l95() {
 }
 
 /// The Poisson rate of a count cell under the Gamma prior it was drawn from.
+#[doc = "antecedent-calibration-group 1777 grid"]
+#[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior poisson_rate cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95() {
@@ -215,6 +219,8 @@ fn association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95() {
 /// The exceedance probability of a cell under a Beta prior built from the counts of a source
 /// (`Bayesian.prior_from_count`): 12 successes of 40 source trials at full discount on a
 /// `Beta(1, 1)` base, `Beta(13, 29)`, which the truth is drawn from.
+#[doc = "antecedent-calibration-group 1778 grid"]
+#[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior exceedance_probability cov.association.randomized_trial.bayesian.posterior_equal_tailed.l95.association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95() {
@@ -329,6 +335,8 @@ fn beta_selected(trials: usize, theta: f64, bound: Option<f64>, seed: u64) -> Op
 
 /// With no declared bound the reported interval is the uniform interval, which covers at the
 /// nominal level at a truth far from the source proportion.
+#[doc = "antecedent-calibration-group 1779 grid"]
+#[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_beta_binomial_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn select_alpha_prior_beta_binomial_uniform_interval_l95() {
@@ -352,6 +360,8 @@ fn select_alpha_prior_beta_binomial_uniform_interval_l95() {
 }
 
 /// With a declared bound of 0.05 the bias-aware interval covers at a truth inside it.
+#[doc = "antecedent-calibration-group 1780 grid"]
+#[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior binomial_proportion cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_beta_binomial_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn select_alpha_prior_beta_binomial_bias_aware_interval_l95() {
@@ -392,6 +402,8 @@ fn gamma_selected(rows: usize, lambda: f64, bound: Option<f64>, seed: u64) -> Op
 
 /// With no declared bound the reported interval is the uniform interval, which covers at the
 /// nominal level at a rate far from the source rate.
+#[doc = "antecedent-calibration-group 1781 grid"]
+#[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_gamma_poisson_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn select_alpha_prior_gamma_poisson_uniform_interval_l95() {
@@ -415,6 +427,8 @@ fn select_alpha_prior_gamma_poisson_uniform_interval_l95() {
 }
 
 /// With a declared bound of 0.2 the bias-aware interval covers at a rate inside it.
+#[doc = "antecedent-calibration-group 1782 grid"]
+#[doc = "antecedent-calibration-assay capability:association.conjugate_count_posterior poisson_rate cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_gamma_poisson_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn select_alpha_prior_gamma_poisson_bias_aware_interval_l95() {
@@ -492,6 +506,8 @@ fn linear_selected(
 
 /// With no declared bound the reported interval is the uniform interval, which covers at the
 /// nominal level with the source displaced four standard errors.
+#[doc = "antecedent-calibration-group 1783 grid"]
+#[doc = "antecedent-calibration-assay capability:prior.composed_named_coordinates coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.select_alpha_prior_linear_uniform_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn select_alpha_prior_linear_uniform_interval_l95() {
@@ -516,6 +532,8 @@ fn select_alpha_prior_linear_uniform_interval_l95() {
 
 /// With a declared bound of one target standard error the bias-aware interval covers with the
 /// source displaced half a standard error.
+#[doc = "antecedent-calibration-group 1784 grid"]
+#[doc = "antecedent-calibration-assay capability:prior.composed_named_coordinates coefficient_effect cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.select_alpha_prior_linear_bias_aware_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn select_alpha_prior_linear_bias_aware_interval_l95() {

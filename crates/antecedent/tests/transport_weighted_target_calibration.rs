@@ -137,6 +137,10 @@ fn assert_coverage_over(
     }
 }
 
+#[doc = "antecedent-calibration-group 1747 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.gaussian_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_03"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.gaussian_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_06"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.gaussian_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_1"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn gaussian_kernel_transported_estimate_covers_across_bandwidths() {
@@ -148,6 +152,10 @@ fn gaussian_kernel_transported_estimate_covers_across_bandwidths() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1748 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.epanechnikov_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_06"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.epanechnikov_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_12"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.epanechnikov_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_25"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn epanechnikov_kernel_transported_estimate_covers_across_bandwidths() {
@@ -159,6 +167,10 @@ fn epanechnikov_kernel_transported_estimate_covers_across_bandwidths() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1751 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.tricube_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_06"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.tricube_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_12"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.tricube_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_25"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn tricube_kernel_transported_estimate_covers_across_bandwidths() {

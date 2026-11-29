@@ -204,6 +204,13 @@ fn mediation_coverage(test: &'static str, label: &str, kappa: f64, seed_base: u6
 
 /// Mediator–outcome confounding through `z[t-1] -> w[t-1] -> y`
 /// (`kappa = MED_KAPPA`) that does not confound `t -> y`.
+#[doc = "antecedent-calibration-group 569 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa_direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa_direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa_total"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_confounded_nominal_coverage.v2_validation_none.kappa_med_kappa_total"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_mediation_frequentist_confounded_nominal_coverage() {
@@ -216,6 +223,13 @@ fn temporal_cpdag_mediation_frequentist_confounded_nominal_coverage() {
 }
 
 /// The same class without mediator–outcome confounding (`kappa = 0`).
+#[doc = "antecedent-calibration-group 570 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0_direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0_direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l90.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0_total"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage.v2_validation_none.kappa_0_total"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage() {
@@ -231,6 +245,9 @@ fn temporal_cpdag_mediation_frequentist_unconfounded_nominal_coverage() {
 const DEFAULT_PULSE: Scenario = Scenario { label: "iid n=160", rho: 0.0, n: N, seed: 0x110_0450 };
 
 /// The facade's default Bayesian `PulseEffect` on a `TemporalDag`.
+#[doc = "antecedent-calibration-group 571 grid"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l90.pulse_effect_temporal_dag_bayesian_default_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn pulse_effect_temporal_dag_bayesian_default_nominal_coverage() {
@@ -279,6 +296,9 @@ const AR_PULSE_N: usize = 240;
 /// (`temporal.parent_adjustment`) and fitted by the temporal linear adjustment
 /// under its circular-block SE at the Study's default replicates. The accepted
 /// structure is checked to report the same interval on the first replicate.
+#[doc = "antecedent-calibration-group 572 grid"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn pulse_effect_temporal_dag_autoregressive_parent_adjustment_nominal_coverage() {

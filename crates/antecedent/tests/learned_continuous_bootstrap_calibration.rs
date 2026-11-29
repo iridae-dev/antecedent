@@ -117,6 +117,8 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
     tally.assert();
 }
 
+#[doc = "antecedent-calibration-group 787 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial target_mean_contrast cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
@@ -127,6 +129,8 @@ fn learned_trial_aipw_nested_cohort_joint_bootstrap_mean_contrast() {
     );
 }
 
+#[doc = "antecedent-calibration-group 788 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial target_mean_contrast cov.classical_transport.admg.frequentist.percentile_bootstrap.l95.learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn learned_trial_aipw_independent_samples_joint_bootstrap_mean_contrast() {

@@ -350,10 +350,14 @@ fn run(
     base: u64,
     replicate: impl Fn(u64) -> Option<Scored> + Sync,
     boundary: bool,
+    product: Option<&'static str>,
 ) {
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp, interval: interval_method }, LEVEL)
             .measures("capability", "scientific_bridge.interval");
+    if let Some(product) = product {
+        tally = tally.for_product(product);
+    }
     let scored = map_replicates(n_sim(), |r| replicate(stream_seed(grid_seed(base), r)));
     for outcome in scored {
         match outcome {
@@ -382,6 +386,7 @@ fn surrogate_trial_level_prediction_interval_l95() {
         0x6b00_0000,
         |seed| trial_level_replicate(trials, seed),
         false,
+        None,
     );
 }
 
@@ -396,6 +401,7 @@ fn latent_measured_correction_prevalence_0_2_l95() {
         0x6c00_0000,
         |seed| correction_replicate(units, 0.2, "", seed),
         false,
+        None,
     );
 }
 
@@ -410,6 +416,7 @@ fn latent_measured_correction_prevalence_0_5_l95() {
         0x6d00_0000,
         |seed| correction_replicate(units, 0.5, "", seed),
         false,
+        None,
     );
 }
 
@@ -424,6 +431,7 @@ fn latent_measured_correction_low_prevalence_boundary_l95() {
         0x6e00_0000,
         |seed| correction_replicate(units, 0.02, ";boundary=low_prevalence", seed),
         true,
+        None,
     );
 }
 
@@ -562,6 +570,8 @@ fn trial_bridge_scoring_binds_independent_source_truth_and_scope() {
     }
 }
 
+#[doc = "antecedent-calibration-group 1834 grid"]
+#[doc = "antecedent-calibration-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.shared_evidence_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn shared_evidence_trial_bridge_percentile_interval_l95() {
@@ -573,9 +583,12 @@ fn shared_evidence_trial_bridge_percentile_interval_l95() {
         0x6b10_0000,
         |seed| score_trial_bootstrap(true, n, seed),
         false,
+        Some("scientific_bridge.interval.trial_refit_interval"),
     );
 }
 
+#[doc = "antecedent-calibration-group 1835 grid"]
+#[doc = "antecedent-calibration-assay capability:scientific_bridge.interval scientific_bridge.interval.trial_refit_interval cov.trial_bridge_percentile_interval.not_applicable.frequentist.trial_pairs_percentile_type7.l95.independent_studies_trial_bridge_percentile_interval_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run only at the final measurement step"]
 fn independent_studies_trial_bridge_percentile_interval_l95() {
@@ -587,5 +600,6 @@ fn independent_studies_trial_bridge_percentile_interval_l95() {
         0x6b20_0000,
         |seed| score_trial_bootstrap(false, n, seed),
         false,
+        Some("scientific_bridge.interval.trial_refit_interval"),
     );
 }

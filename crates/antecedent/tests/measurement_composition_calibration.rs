@@ -1164,6 +1164,8 @@ fn posterior_composition(test: &'static str, dgp: &'static str, law: Law) {
     tally.assert();
 }
 
+#[doc = "antecedent-calibration-group 1354 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_gaussian_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn composed_contrast_aligned_posterior_gaussian_l95() {
@@ -1174,6 +1176,8 @@ fn composed_contrast_aligned_posterior_gaussian_l95() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1355 grid"]
+#[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_skewed_pair_l95.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn composed_contrast_aligned_posterior_skewed_pair_l95() {

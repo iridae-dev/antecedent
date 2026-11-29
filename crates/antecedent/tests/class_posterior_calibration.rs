@@ -127,6 +127,9 @@ fn assert_shape(result: &StudyResult) {
     );
 }
 
+#[doc = "antecedent-calibration-group 604 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l90.class_posterior_frequentist_ate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.class_posterior_frequentist_ate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn class_posterior_frequentist_ate_joint_if_nominal_90_coverage() {

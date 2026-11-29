@@ -658,6 +658,8 @@ fn every_route_scores_its_named_coordinate_near_the_known_truth() {
 
 // ------------------------------------------------------------- frequentist
 
+#[doc = "antecedent-calibration-group 1305 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_excursion_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_two_arm_excursion_interval() {
@@ -670,6 +672,8 @@ fn temporal_design_two_arm_excursion_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1322 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_contrast_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_multi_arm_contrast_interval() {
@@ -682,6 +686,8 @@ fn temporal_design_multi_arm_contrast_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1324 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_step_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_categorical_step_interval() {
@@ -694,6 +700,8 @@ fn temporal_design_categorical_step_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1326 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_main_effect_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_factorial_main_effect_interval() {
@@ -706,6 +714,8 @@ fn temporal_design_factorial_main_effect_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1328 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_direct_effect_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_interference_direct_effect_interval() {
@@ -718,6 +728,8 @@ fn temporal_design_interference_direct_effect_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1330 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_continuous_dose_contrast_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_continuous_dose_contrast_interval() {
@@ -730,6 +742,8 @@ fn temporal_design_continuous_dose_contrast_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1332 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_curve_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_smoothed_dose_curve_interval() {
@@ -742,6 +756,8 @@ fn temporal_design_smoothed_dose_curve_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1334 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_local_quadratic_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_dose_grid_local_quadratic_interval() {
@@ -754,6 +770,8 @@ fn temporal_design_dose_grid_local_quadratic_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1336 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_quantile_effect_bootstrap_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_quantile_effect_bootstrap_interval() {
@@ -766,6 +784,8 @@ fn temporal_design_quantile_effect_bootstrap_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1338 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:regime_survival:whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models:pointwise_95_percentile_interval temporal_design.regime_survival cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_regime_survival_bootstrap_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_regime_survival_bootstrap_interval() {
@@ -780,6 +800,8 @@ fn temporal_design_regime_survival_bootstrap_interval() {
 
 // ---------------------------------------------------------------- Bayesian
 
+#[doc = "antecedent-calibration-group 1321 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles temporal_design.two_arm cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_two_arm_excursion_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_two_arm_excursion_interval() {
@@ -792,6 +814,8 @@ fn bayesian_temporal_design_two_arm_excursion_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1323 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles temporal_design.multi_arm cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_multi_arm_contrast_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_multi_arm_contrast_interval() {
@@ -804,6 +828,8 @@ fn bayesian_temporal_design_multi_arm_contrast_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1325 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles temporal_design.categorical cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_categorical_step_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_categorical_step_interval() {
@@ -816,6 +842,8 @@ fn bayesian_temporal_design_categorical_step_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1327 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles temporal_design.factorial cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_factorial_main_effect_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_factorial_main_effect_interval() {
@@ -828,6 +856,8 @@ fn bayesian_temporal_design_factorial_main_effect_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1329 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles temporal_design.interference cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_interference_direct_effect_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_interference_direct_effect_interval() {
@@ -840,6 +870,8 @@ fn bayesian_temporal_design_interference_direct_effect_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1331 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:continuous_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles temporal_design.dose cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_continuous_dose_contrast_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_continuous_dose_contrast_interval() {
@@ -852,6 +884,8 @@ fn bayesian_temporal_design_continuous_dose_contrast_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1333 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:bayesian_bootstrap_over_clusters:pointwise_95_posterior_quantiles temporal_design.dose cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_smoothed_dose_curve_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_smoothed_dose_curve_interval() {
@@ -864,6 +898,8 @@ fn bayesian_temporal_design_smoothed_dose_curve_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1335 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:bayesian_bootstrap_local_quadratic_projection:pointwise_95_posterior_quantiles temporal_design.dose cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_dose_grid_local_quadratic_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_dose_grid_local_quadratic_interval() {
@@ -876,6 +912,8 @@ fn bayesian_temporal_design_dose_grid_local_quadratic_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1337 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:quantile:bayesian_bootstrap_over_units_weighted_quantile:pointwise_95_posterior_quantiles temporal_design.two_arm cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_quantile_effect_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_quantile_effect_interval() {
@@ -888,6 +926,8 @@ fn bayesian_temporal_design_quantile_effect_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1339 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:regime_survival:joint_likelihood_parametric_g_formula_posterior:pointwise_95_posterior_quantiles temporal_design.regime_survival cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_regime_survival_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_regime_survival_interval() {

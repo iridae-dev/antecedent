@@ -377,6 +377,9 @@ fn practitioner_aipw_cluster_interval() {
 /// practitioner study, with the type-7 quantile interval of its draws. A request for fewer draws is
 /// raised to 1,000 (`LAPLACE_MIN_DRAWS`), so it is this construction at this draw count. About
 /// 30 minutes.
+#[doc = "antecedent-calibration-group 767 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.practitioner_bayesian_laplace_interval.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.practitioner_bayesian_laplace_interval.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_bayesian_laplace_interval() {
@@ -434,6 +437,9 @@ fn rank_pair(result: &StudyResult) -> [Option<(f64, f64)>; 2] {
 /// (`laplace.gaussian_identity.prior_scale=10.rank_quantile_interval`), whose expected posterior
 /// mass is 0.95 at every count where the type-7 interval's is 0.921. Practitioner scale. About
 /// 30 minutes.
+#[doc = "antecedent-calibration-group 768 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.practitioner_bayesian_laplace_64_draw_interval.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.practitioner_bayesian_laplace_64_draw_interval.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_bayesian_laplace_64_draw_interval() {
@@ -457,6 +463,9 @@ fn practitioner_bayesian_laplace_64_draw_interval() {
 
 /// The same 64-draw construction on the ordinary small-sample grid (250, 500 and 1,000 rows of
 /// `static_dgp::linear_ate_data`, as the default Laplace record). About 3 minutes.
+#[doc = "antecedent-calibration-group 769 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.small_sample_bayesian_laplace_64_draw_interval.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.small_sample_bayesian_laplace_64_draw_interval.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn small_sample_bayesian_laplace_64_draw_interval() {
@@ -529,6 +538,9 @@ fn class_posterior() -> GraphPosterior {
 /// The CPDAG class graph posterior of `class_posterior_calibration` (two identified atoms that
 /// share an empty adjustment) at practitioner scale: independent fair `T` and `Z`,
 /// `Y = 2T + 2Z ± 0.2`, joint influence-function standard error. About 6 minutes.
+#[doc = "antecedent-calibration-group 770 grid"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l90.practitioner_class_posterior_interval.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.practitioner_class_posterior_interval.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_class_posterior_interval() {
@@ -640,6 +652,9 @@ fn temporal_coverage(test: &'static str, query: &antecedent_core::TemporalEffect
 }
 
 /// Pulse effect at horizon 1 on 320 to 4,160 steps. About 25 minutes.
+#[doc = "antecedent-calibration-group 771 grid"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_pulse_h1_interval.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_pulse_h1_interval.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_temporal_pulse_h1_interval() {
@@ -647,6 +662,9 @@ fn practitioner_temporal_pulse_h1_interval() {
 }
 
 /// Pulse effect at horizon 2 (propagated through an intermediate). About 25 minutes.
+#[doc = "antecedent-calibration-group 772 grid"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_pulse_h2_interval.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h2.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_pulse_h2_interval.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_temporal_pulse_h2_interval() {
@@ -658,6 +676,9 @@ fn practitioner_temporal_pulse_h2_interval() {
 }
 
 /// Single-step sustained effect. About 25 minutes.
+#[doc = "antecedent-calibration-group 773 grid"]
+#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_sustained_interval.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Frequentist/none sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_sustained_interval.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_temporal_sustained_interval() {
@@ -666,6 +687,9 @@ fn practitioner_temporal_sustained_interval() {
 
 /// Default Bayesian `PulseEffect` on a `TemporalDag` (Laplace, 1,000 draws, prior scale 10) at
 /// 320 to 4,160 steps, iid residuals as `calibration_temporal`'s default design. About 20 minutes.
+#[doc = "antecedent-calibration-group 774 grid"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l90.practitioner_temporal_bayesian_pulse_interval.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.practitioner_temporal_bayesian_pulse_interval.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_temporal_bayesian_pulse_interval() {
@@ -710,6 +734,13 @@ const CONTRASTS: [(&str, MediationContrast, f64); 3] = [
 /// and one run seed, so they share the block replicate; each tally scores one functional against
 /// its own truth and is judged on its own marginal coverage, never combined into a joint claim.
 /// About 45 minutes.
+#[doc = "antecedent-calibration-group 775 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_mediation_interval.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_mediation_interval.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_mediation_interval.v2_validation_none.mediated"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_mediation_interval.v2_validation_none.mediated"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l90.practitioner_temporal_mediation_interval.v2_validation_none.total"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Frequentist/none total.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.practitioner_temporal_mediation_interval.v2_validation_none.total"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_temporal_mediation_interval() {
@@ -810,6 +841,13 @@ fn practitioner_temporal_mediation_interval() {
 /// its own labelled record, scored against its own truth on its own marginal coverage; the three
 /// executions of a replicate share one simulated series and are never combined into a joint
 /// claim. About 40 minutes.
+#[doc = "antecedent-calibration-group 776 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l90.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none direct.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.direct"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l90.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.mediated"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.mediated"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l90.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.total"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/explicit/Bayesian/none total.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.practitioner_temporal_bayesian_mediation_interval.v2_validation_none.total"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn practitioner_temporal_bayesian_mediation_interval() {

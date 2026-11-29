@@ -899,6 +899,13 @@ fn persistent_treatment_tallies(
 /// the short-series threshold (6.4 / 10.4 / 15.7 effective rows at the 10th / 50th /
 /// 90th percentile against 15), so the warning fires on most replicates: a covering
 /// band that reads short is warned, not silenced.
+#[doc = "antecedent-calibration-group 1904 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.shift_shift_0_5_h_1"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.shift_simultaneous"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.curve_a_0_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.curve_a_1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.curve_a__1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage.v2_validation_none.curve_simultaneous"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage() {
@@ -927,6 +934,13 @@ const AR1_TREATMENT_SHIFT_MEASURED: [[Option<f64>; 3]; 2] =
 
 /// The same design on 400 rows (about 21 effective rows for the shift level). Recorded,
 /// not gated.
+#[doc = "antecedent-calibration-group 1905 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.shift_shift_0_5_h_1"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.shift_simultaneous"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.curve_a_0_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.curve_a_1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.curve_a__1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n400_boundary.v2_validation_none.curve_simultaneous"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_n400_boundary() {
@@ -943,6 +957,13 @@ fn frequentist_temporal_dag_response_ar1_treatment_n400_boundary() {
 
 /// The same design on 1000 rows (about 53 effective rows for the shift level).
 /// Recorded, not gated.
+#[doc = "antecedent-calibration-group 1906 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.shift_shift_0_5_h_1"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.shift_simultaneous"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.curve_a_0_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.curve_a_1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.curve_a__1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n1000_boundary.v2_validation_none.curve_simultaneous"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_n1000_boundary() {
@@ -965,6 +986,13 @@ fn frequentist_temporal_dag_response_ar1_treatment_n1000_boundary() {
 /// the shared 15-row threshold, the rate is near 79%, and 70% is the largest multiple
 /// of 10 that a 400-replicate draw at that rate clears by more than four standard
 /// errors. The dose curve is recorded.
+#[doc = "antecedent-calibration-group 1907 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.shift_shift_0_5_h_1"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.shift_simultaneous"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.curve_a_0_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.curve_a_1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.circular_block_se.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.curve_a__1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:ResponseCurve/TemporalDag/explicit/Frequentist/none all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.simultaneous_band.l95.frequentist_temporal_dag_response_ar1_treatment_n100_boundary.v2_validation_none.curve_simultaneous"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn frequentist_temporal_dag_response_ar1_treatment_n100_boundary() {
@@ -1204,6 +1232,10 @@ fn bayesian_intervention_coverage(
     tallies.all()
 }
 
+#[doc = "antecedent-calibration-group 1910 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage.v2_validation_none.set_1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage.v2_validation_none.set_1_h_2"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage.v2_validation_none.simultaneous"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage() {
@@ -1225,6 +1257,10 @@ const BAYES_INTERVENTION_IID_MEASURED: [[Option<f64>; 3]; 3] =
 /// (`response.temporal_bayesian.tempering`), so serially dependent residuals are inside
 /// the cell's stated generalized-posterior assumption. Before the tempering this cell was
 /// a recorded misspecification probe.
+#[doc = "antecedent-calibration-group 1911 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage.v2_validation_none.set_1_h_1"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.posterior_quantile.l95.bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage.v2_validation_none.set_1_h_2"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/TemporalDag/explicit/Bayesian/none ~all_observed.mean.complete.pulse.h1%2C2 cov.intervention_response.temporal_dag.bayesian.simultaneous_band.l95.bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage.v2_validation_none.simultaneous"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage() {

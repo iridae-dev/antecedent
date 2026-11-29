@@ -215,6 +215,9 @@ fn construction() -> Construction {
     }
 }
 
+#[cfg(feature = "development")]
+#[doc = "antecedent-calibration-group 795 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.typed_mechanism_interval mean_contrast_do_x_0_5 cov.typed_transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.typed_transported_poisson_mechanism_first_order_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn typed_transported_poisson_mechanism_first_order_interval() {
@@ -228,7 +231,8 @@ fn typed_transported_poisson_mechanism_first_order_interval() {
         },
         REPORTED_LEVEL,
     )
-    .measures("capability", "transport.typed_mechanism_transport");
+    .measures("capability", "transport.typed_mechanism_interval")
+    .for_product("mean_contrast_do_x_0_5");
     let runs = map_replicates(n_sim(), |rep| interval(n, grid_seed(SEED_BASE + rep)));
     for run in runs {
         let Some(band) = run else {

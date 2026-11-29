@@ -3568,8 +3568,16 @@ coverage_tests! {
     #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Frequentist/none natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_given.v2_validation_none.v2_structure_accepted"]
     mediation_dag_frequentist_given: 0x57A7_0045, mediation(Frequentist),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::mediation();
+    #[doc = "antecedent-calibration-group 1220 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Bayesian/none all_observed.mean cov.average_effect.co_determined.bayesian.posterior_quantile.l90.average_effect_codetermined_tier_bayesian_given.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Bayesian/none all_observed.mean cov.average_effect.co_determined.bayesian.posterior_quantile.l95.average_effect_codetermined_tier_bayesian_given.v2_validation_none"]
     average_effect_codetermined_tier_bayesian_given: 0x57A7_0046, codetermined_effect(),
         [(Explicit, None)];
+    #[doc = "antecedent-calibration-group 1221 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l90.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_0"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l90.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_1"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_0"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Unknown/explicit/Bayesian/none all_observed.mean cov.average_effect.unknown.bayesian.simultaneous_band.l95.average_effect_undecided_tier_bayesian_given.v2_validation_none.scenario_1"]
     average_effect_undecided_tier_bayesian_given: 0x57A7_0047, undecided_tier_effect(),
         [(Explicit, None)];
     #[doc = "antecedent-calibration-group 1223 grid"]

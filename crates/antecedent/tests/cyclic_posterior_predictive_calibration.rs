@@ -143,6 +143,8 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
     Some((candidate.interval, future_wishlists, candidate.basis))
 }
 
+#[doc = "antecedent-calibration-group 1796 grid whole"]
+#[doc = "antecedent-calibration-assay capability:cyclic.action_world_decisions population_outcome:world=0:scope=a31803346faf8aa4946d1276b029354745035675276c3a2569d95032c70ea7df cov.outcome_prediction.cyclic.bayesian.nearest_rank_95.l95.cyclic_posterior_population_outcome_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn cyclic_posterior_population_outcome_l95() {

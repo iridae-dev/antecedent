@@ -430,6 +430,10 @@ fn med_pag_posterior(test: &'static str, family: u64, mode: Mode) {
     );
 }
 
+#[doc = "antecedent-calibration-group 1771 grid"]
+#[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Frequentist/cheap natural_direct.all_observed cov.mediation_effect.pag.frequentist.identified_set.l95.mediation_effect_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Frequentist/full natural_direct.all_observed cov.mediation_effect.pag.frequentist.identified_set.l95.mediation_effect_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Frequentist/none natural_direct.all_observed cov.mediation_effect.pag.frequentist.identified_set.l95.mediation_effect_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn mediation_effect_pag_graph_posterior_frequentist_coverage() {
@@ -440,6 +444,10 @@ fn mediation_effect_pag_graph_posterior_frequentist_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1772 grid"]
+#[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Bayesian/cheap natural_direct.all_observed cov.mediation_effect.pag.bayesian.identified_set.l90.mediation_effect_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Bayesian/full natural_direct.all_observed cov.mediation_effect.pag.bayesian.identified_set.l90.mediation_effect_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Bayesian/none natural_direct.all_observed cov.mediation_effect.pag.bayesian.identified_set.l90.mediation_effect_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn mediation_effect_pag_graph_posterior_bayesian_coverage() {
@@ -486,6 +494,10 @@ fn cw_population(pin: &Value, name: &str) -> Population {
     Population::from_cells(&names, cells)
 }
 
+#[doc = "antecedent-calibration-group 1773 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Bayesian/cheap natural_direct_shared_exogenous cov.nested_counterfactual_effect.pag.bayesian.identified_set.l90.nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Bayesian/full natural_direct_shared_exogenous cov.nested_counterfactual_effect.pag.bayesian.identified_set.l90.nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.pag.bayesian.identified_set.l90.nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage() {
@@ -618,6 +630,10 @@ fn tw_pag_posterior(test: &'static str, family: u64, mode: Mode) {
     );
 }
 
+#[doc = "antecedent-calibration-group 1774 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Frequentist/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.frequentist.identified_set.l95.temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Frequentist/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.frequentist.identified_set.l95.temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Frequentist/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.frequentist.identified_set.l95.temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage() {
@@ -628,6 +644,10 @@ fn temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage()
     );
 }
 
+#[doc = "antecedent-calibration-group 1775 grid"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Bayesian/cheap natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Bayesian/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Bayesian/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage() {

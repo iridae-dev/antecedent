@@ -861,6 +861,9 @@ fn local_quadratic(
 }
 // The other coordinates of each design, on the panels of the first group.
 
+#[doc = "antecedent-calibration-group 1595 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_arm_mean_intervals.v2_validation_not_applicable.control_mean"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:two_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_two_arm_arm_mean_intervals.v2_validation_not_applicable.treated_mean"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_two_arm_arm_mean_intervals() {
@@ -877,6 +880,11 @@ fn temporal_design_two_arm_arm_mean_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, CLUSTER_RATIO, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1596 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.contrast_high_low"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_high"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_low"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_multi_arm_other_coordinate_intervals.v2_validation_not_applicable.mean_mid"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_multi_arm_other_coordinate_intervals() {
@@ -893,6 +901,12 @@ fn temporal_design_multi_arm_other_coordinate_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, CLUSTER_RATIO, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1597 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_high_low"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.contrast_mid_low"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.mean_high"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.mean_low"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_categorical_other_coordinate_intervals.v2_validation_not_applicable.mean_mid"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_categorical_other_coordinate_intervals() {
@@ -909,6 +923,13 @@ fn temporal_design_categorical_other_coordinate_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, CLUSTER_RATIO, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1598 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.interaction"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.main_effect_second"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_00"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_01"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_10"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_factorial_other_coordinate_intervals.v2_validation_not_applicable.mean_cell_11"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_factorial_other_coordinate_intervals() {
@@ -932,6 +953,13 @@ fn temporal_design_factorial_other_coordinate_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, CLUSTER_RATIO, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1599 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.mean_own0_peers0"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.mean_own0_peers1"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.mean_own1_peers0"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.mean_own1_peers1"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.spillover_effect"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_interference_other_coordinate_intervals.v2_validation_not_applicable.total_effect"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_interference_other_coordinate_intervals() {
@@ -955,6 +983,9 @@ fn temporal_design_interference_other_coordinate_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, CLUSTER_RATIO, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1600 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_continuous_dose_response_intervals.v2_validation_not_applicable.smoothed_response_0_8"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:continuous_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_continuous_dose_response_intervals.v2_validation_not_applicable.smoothed_response_1_2"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_continuous_dose_response_intervals() {
@@ -973,6 +1004,9 @@ fn temporal_design_continuous_dose_response_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, CLUSTER_RATIO, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1601 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_0_5"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_smoothed_dose_other_grid_intervals.v2_validation_not_applicable.smoothed_response_1_5"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_smoothed_dose_other_grid_intervals() {
@@ -991,6 +1025,9 @@ fn temporal_design_smoothed_dose_other_grid_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, CLUSTER_RATIO, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1602 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_0_5"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.analytic_se.l95.temporal_design_dose_grid_other_level_intervals.v2_validation_not_applicable.level_1_5"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_dose_grid_other_level_intervals() {
@@ -1006,6 +1043,9 @@ fn temporal_design_dose_grid_other_level_intervals() {
     measurement.conclude(&measurement.pointwise(&runs, BIAS_AWARE, &targets), None);
 }
 
+#[doc = "antecedent-calibration-group 1603 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_quantile_arm_median_bootstrap_intervals.v2_validation_not_applicable.control_quantile"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:quantile:whole_procedure_cluster_bootstrap_percentile:pointwise_95_percentile_interval temporal_design.two_arm cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_quantile_arm_median_bootstrap_intervals.v2_validation_not_applicable.treated_quantile"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_quantile_arm_median_bootstrap_intervals() {
@@ -1023,6 +1063,8 @@ fn temporal_design_quantile_arm_median_bootstrap_intervals() {
 }
 // Simultaneous bands: joint coverage of every band coordinate.
 
+#[doc = "antecedent-calibration-group 1604 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_multi_arm_contrast_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_multi_arm_contrast_band() {
@@ -1037,6 +1079,8 @@ fn temporal_design_multi_arm_contrast_band() {
     measurement.conclude(&[measurement.band(&runs, SUP_T, &MULTI_ARM_CONTRASTS)], None);
 }
 
+#[doc = "antecedent-calibration-group 1605 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_categorical_contrast_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_categorical_contrast_band() {
@@ -1051,6 +1095,8 @@ fn temporal_design_categorical_contrast_band() {
     measurement.conclude(&[measurement.band(&runs, SUP_T, &MULTI_ARM_CONTRASTS)], None);
 }
 
+#[doc = "antecedent-calibration-group 1606 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_factorial_effect_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_factorial_effect_band() {
@@ -1065,6 +1111,8 @@ fn temporal_design_factorial_effect_band() {
     measurement.conclude(&[measurement.band(&runs, SUP_T, &factorial_effects())], None);
 }
 
+#[doc = "antecedent-calibration-group 1607 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_interference_effect_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_interference_effect_band() {
@@ -1079,6 +1127,8 @@ fn temporal_design_interference_effect_band() {
     measurement.conclude(&[measurement.band(&runs, SUP_T, &interference_effects())], None);
 }
 
+#[doc = "antecedent-calibration-group 1608 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:smoothed_dose:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_smoothed_dose_curve_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_smoothed_dose_curve_band() {
@@ -1094,6 +1144,8 @@ fn temporal_design_smoothed_dose_curve_band() {
     measurement.conclude(&[measurement.band(&runs, SUP_T, &targets)], None);
 }
 
+#[doc = "antecedent-calibration-group 1609 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:dose_grid:cluster_robust_local_quadratic_bias_aware:pointwise_95_normal_interval temporal_design.dose cov.temporal_design.randomized_trial.frequentist.simultaneous_band.l95.temporal_design_dose_grid_level_band.v2_validation_not_applicable.band"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_dose_grid_level_band() {
@@ -1116,6 +1168,8 @@ fn temporal_design_dose_grid_level_band() {
 /// What a Holm record covers.
 const HOLM_TARGET: &str = "no family contrast rejected at 0.05 when every family contrast is zero";
 
+#[doc = "antecedent-calibration-group 1610 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:multi_arm:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.multi_arm cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_multi_arm_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_multi_arm_holm_family_error() {
@@ -1130,6 +1184,8 @@ fn temporal_design_multi_arm_holm_family_error() {
     measurement.conclude(&[measurement.holm(&runs, 2)], Some(HOLM_TARGET));
 }
 
+#[doc = "antecedent-calibration-group 1611 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:categorical:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.categorical cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_categorical_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_categorical_holm_family_error() {
@@ -1144,6 +1200,8 @@ fn temporal_design_categorical_holm_family_error() {
     measurement.conclude(&[measurement.holm(&runs, 2)], Some(HOLM_TARGET));
 }
 
+#[doc = "antecedent-calibration-group 1612 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:factorial:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.factorial cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_factorial_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_factorial_holm_family_error() {
@@ -1158,6 +1216,8 @@ fn temporal_design_factorial_holm_family_error() {
     measurement.conclude(&[measurement.holm(&runs, 3)], Some(HOLM_TARGET));
 }
 
+#[doc = "antecedent-calibration-group 1613 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:interference:cluster_robust_ratio_normal:pointwise_95_normal_interval temporal_design.interference cov.temporal_design.randomized_trial.frequentist.holm_adjusted_p.l95.temporal_design_interference_holm_family_error.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_interference_holm_family_error() {

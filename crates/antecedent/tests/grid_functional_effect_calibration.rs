@@ -52,8 +52,8 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag, TemporalAdmg, TemporalPag};
 use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{
-    Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, grid_for, grid_n,
-    map_replicates, n_sim, smoke_budget, stream_seed, uniform,
+    Construction, CoverageSide,     CoverageTally, RecordKey, ScopeFacts, gaussian, grid_for, grid_n, map_replicates, n_sim,
+    smoke_budget, stream_seed, uniform,
 };
 use common::calibration_bind::constructions;
 use common::reported::REPORTED_LEVEL;
@@ -1941,6 +1941,61 @@ fn cw_measure(
     );
 }
 
+/// Score the frequentist point these cells publish. The support row lists
+/// `interval = ["none"]`: a bootstrap request is a different procedure, so the
+/// study asks for no replicates and the record is the point, not a coverage interval.
+fn cw_point(
+    test: &'static str,
+    dgp: &'static str,
+    family: u64,
+    variants: &[Variant],
+    design: &CwDesign,
+) {
+    measure_published_scalar(
+        Cell {
+            test,
+            dgp,
+            interval: "none",
+            estimator: FUNCTIONAL,
+            variants: variants.len(),
+        },
+        &Target::new(design.truth),
+        |rep, variant| {
+            let seed = stream_seed(family, rep);
+            let execution = variants[variant];
+            let study = cw_point_study(test, design, seed, execution);
+            let result = study
+                .run(&ExecutionContext::for_tests(seed))
+                .unwrap_or_else(|e| panic!("{test} {execution:?}: {e}"));
+            (study, result)
+        },
+        |_| vec![[None, None]],
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance: 0.15,
+            criterion: "absolute_binary_outcome_effect_error_at_most_0.15",
+            point: StudyResult::effect,
+        },
+    );
+}
+
+/// One frequentist execution of `design` with no bootstrap replicates.
+fn cw_point_study(test: &str, design: &CwDesign, seed: u64, (via, suite): Variant) -> Study {
+    let n = grid_rows(design.base_n);
+    design
+        .structure
+        .attach(
+            Study::tabular(design.population.sample(n, seed))
+                .query(design.query.clone())
+                .inference(InferenceMode::Frequentist)
+                .refute(suite)
+                .bootstrap_replicates(0),
+            via,
+        )
+        .build()
+        .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"))
+}
+
 /// One execution of `design` on `grid_n(design.base_n)` rows drawn with `seed`.
 fn cw_study(test: &str, design: &CwDesign, mode: Mode, seed: u64, (via, suite): Variant) -> Study {
     let n = grid_rows(design.base_n);
@@ -2021,6 +2076,91 @@ fn counterfactual_admg_graph_posterior_frequentist_coverage() {
     });
 }
 
+/// Frequentist given-graph counterfactuals whose support row reports no interval.
+#[doc = "antecedent-calibration-group 1916 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_given_frequentist_point.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_given_frequentist_point.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_given_frequentist_point.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_given_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_given_frequentist_point.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_given_frequentist_point.v2_validation_full.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn counterfactual_admg_given_frequentist_point() {
+    let pin = cw_class_pin();
+    cw_point(
+        "counterfactual_admg_given_frequentist_point",
+        "cross_world_front_door_admg",
+        0xFE30_0010,
+        &CW_GIVEN_ALL,
+        &cw_front_door_counterfactual(&pin, Structure::Admg(cw_front_door_admg())),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1917 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_temporal_admg_given_frequentist_point.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_temporal_admg_given_frequentist_point.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_temporal_admg_given_frequentist_point.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_temporal_admg_given_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_temporal_admg_given_frequentist_point.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_temporal_admg_given_frequentist_point.v2_validation_full.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn counterfactual_temporal_admg_given_frequentist_point() {
+    let pin = cw_class_pin();
+    cw_point(
+        "counterfactual_temporal_admg_given_frequentist_point",
+        "cross_world_front_door_temporal_admg",
+        0xFE30_0011,
+        &CW_GIVEN_ALL,
+        &cw_front_door_counterfactual(&pin, Structure::ContemporaneousAdmg(cw_front_door_admg())),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1918 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_given_frequentist_point.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_given_frequentist_point.v2_validation_none.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn counterfactual_pag_given_frequentist_point() {
+    let pin = cw_class_pin();
+    cw_point(
+        "counterfactual_pag_given_frequentist_point",
+        "cross_world_side_path_pag",
+        0xFE30_0012,
+        &[(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)],
+        &cw_side_path_counterfactual(&pin, Structure::Pag(cw_side_path_pag())),
+    );
+}
+
+#[doc = "antecedent-calibration-group 819 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/accepted/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/explicit/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/full ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Bayesian/none ~ cov.counterfactual.admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_admg_graph_posterior_bayesian_coverage() {
@@ -2117,6 +2257,19 @@ fn counterfactual_pag_graph_posterior_bayesian_coverage() {
     });
 }
 
+#[doc = "antecedent-calibration-group 822 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/accepted/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/cheap ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/full ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l90.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/explicit/Bayesian/none ~ cov.counterfactual.temporal_admg.bayesian.posterior_quantile.l95.counterfactual_temporal_admg_given_bayesian_coverage.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_admg_given_bayesian_coverage() {
@@ -2321,6 +2474,341 @@ fn nested_counterfactual_effect_cpdag_graph_posterior_bayesian_coverage() {
                 Mode::Bayesian,
                 &CW_GIVEN_ALL,
                 &cw_two_mediators_direct(&pin, Structure::Cpdag(cw_two_mediators_cpdag())),
+            );
+        }
+    });
+}
+
+/// Frequentist natural direct effect on an ADMG. The cell publishes the plug-in
+/// point and no interval (`interval = ["none"]` on the support row). The row is
+/// staged, so the study runs on a development build, which executes the route
+/// and records the refusal the release build would make.
+#[doc = "antecedent-calibration-group 1897 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/explicit/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/explicit/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/accepted/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/explicit/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/accepted/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/graph_posterior/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Admg/graph_posterior/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.admg.frequentist.none.l95.nested_counterfactual_effect_admg_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn nested_counterfactual_effect_admg_frequentist_coverage() {
+    sharing_base(|| {
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_admg_frequentist_coverage",
+                "cross_world_front_door_mediator_admg",
+                0xFE30_0011,
+                &CW_GIVEN_ALL,
+                &cw_front_door_direct(&pin, Structure::Admg(cw_mediator_admg())),
+            );
+        }
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_admg_frequentist_coverage",
+                "cross_world_front_door_mediator_admg_atom",
+                0xFE30_0011,
+                &CW_POSTERIOR_ALL,
+                &cw_front_door_direct(&pin, Structure::Admg(cw_mediator_admg())),
+            );
+        }
+    });
+}
+
+/// Orthonormal centred columns, orthogonal to centred `t` and to each other.
+/// The direct-effect route was checked on this design (`cross_world_dag_validation`).
+fn linear_nested_noise(seed: u64, t: &[f64]) -> (Vec<f64>, Vec<f64>) {
+    let n = t.len();
+    let dot = |a: &[f64], b: &[f64]| a.iter().zip(b).map(|(x, y)| x * y).sum::<f64>();
+    let center = |v: &mut [f64]| {
+        let mean = v.iter().sum::<f64>() / v.len() as f64;
+        for x in v.iter_mut() {
+            *x -= mean;
+        }
+    };
+    let mut tc = t.to_vec();
+    center(&mut tc);
+    let mut noise = gaussian(seed);
+    let mut a: Vec<f64> = (0..n).map(|_| noise()).collect();
+    center(&mut a);
+    let k = dot(&a, &tc) / dot(&tc, &tc);
+    a.iter_mut().zip(&tc).for_each(|(x, y)| *x -= k * y);
+    let mut b: Vec<f64> = (0..n).map(|_| noise()).collect();
+    center(&mut b);
+    let kt = dot(&b, &tc) / dot(&tc, &tc);
+    let ka = dot(&b, &a) / dot(&a, &a);
+    for i in 0..n {
+        b[i] -= kt * tc[i] + ka * a[i];
+    }
+    let unit = |v: &mut [f64]| {
+        let rms = (dot(v, v) / v.len() as f64).sqrt();
+        for x in v.iter_mut() {
+            *x /= rms;
+        }
+    };
+    unit(&mut a);
+    unit(&mut b);
+    (a, b)
+}
+
+/// Columns `t, m, y`: `m = 0.8 t + 0.5 a`, `y = 0.3 t + 1.2 m + 0.5 b`.
+/// The natural direct effect is the outcome slope on `t`, 0.3.
+fn linear_nested_table(seed: u64, n: usize) -> TabularData {
+    let t: Vec<f64> = (0..n).map(|i| (i % 2) as f64 + 0.3 * (i as f64 * 0.91).sin()).collect();
+    let (a, b) = linear_nested_noise(seed, &t);
+    let m: Vec<f64> = t.iter().zip(&a).map(|(t, a)| 0.8 * t + 0.5 * a).collect();
+    let y: Vec<f64> = (0..n).map(|i| 0.3 * t[i] + 1.2 * m[i] + 0.5 * b[i]).collect();
+    TabularData::from_f64_columns([("t", t.as_slice()), ("m", m.as_slice()), ("y", y.as_slice())])
+        .unwrap()
+}
+
+/// The structural direct effect pinned by `cross_world_dag_validation`.
+fn linear_nested_truth() -> f64 {
+    let pin: Value = serde_json::from_str(include_str!(
+        "../../../conformance/estimate/cross_world_dag_validation/expected.json"
+    ))
+    .unwrap();
+    pin["nested"]["structural_direct_effect"].as_f64().unwrap()
+}
+
+/// Score the given-DAG natural direct effect. The support row names
+/// `mediation.linear` and `interval = ["none"]` for both inference modes: the
+/// frequentist point and the conjugate posterior mean, with no sampling interval.
+fn linear_nested_point(
+    test: &'static str,
+    dgp: &'static str,
+    family: u64,
+    bayesian: bool,
+    variants: &[Variant],
+) {
+    let truth = linear_nested_truth();
+    measure_published_scalar(
+        Cell {
+            test,
+            dgp,
+            interval: "none",
+            estimator: "mediation.linear",
+            variants: variants.len(),
+        },
+        &Target::new(truth),
+        |rep, variant| {
+            let seed = stream_seed(family, rep);
+            let (via, suite) = variants[variant];
+            let graph = Structure::dag(3, &[(0, 1), (0, 2), (1, 2)]);
+            let inference = if bayesian {
+                InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(smoke_budget(64, 40)))
+            } else {
+                InferenceMode::Frequentist
+            };
+            let builder = Study::tabular(linear_nested_table(seed, grid_rows(1_200)))
+                .query(cw_nested(0, 1, 2))
+                .inference(inference)
+                .refute(suite)
+                .bootstrap_replicates(0);
+            let builder = match via {
+                Explicit => builder.graph(graph),
+                Accepted => builder.graph(AcceptedGraph::from(graph)),
+                Posterior => panic!("{test}: the linear route has no posterior cell here"),
+            };
+            let study = builder.build().unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+            let result = study
+                .run(&ExecutionContext::for_tests(seed))
+                .unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"));
+            (study, result)
+        },
+        |_| vec![[None, None]],
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance: 0.05,
+            criterion: "absolute_linear_direct_effect_error_at_most_0.05",
+            point: StudyResult::effect,
+        },
+    );
+}
+
+/// A DAG posterior admits no full validation cell. The given-graph frequentist
+/// cells publish `mediation.linear` on a linear-Gaussian law, not this plug-in,
+/// so this study scores only the posterior atoms' point.
+#[doc = "antecedent-calibration-group 1901 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/graph_posterior/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn nested_counterfactual_effect_dag_frequentist_coverage() {
+    let pin = cw_class_pin();
+    cw_point(
+        "nested_counterfactual_effect_dag_frequentist_coverage",
+        "cross_world_front_door_mediator_dag_atom",
+        0xFE30_0012,
+        &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
+        &cw_front_door_direct(
+            &pin,
+            Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
+        ),
+    );
+}
+
+/// Given-DAG natural direct effect under `mediation.linear`. The row publishes
+/// the plug-in point and no interval, on the explicit graph and its accepted twin.
+#[doc = "antecedent-calibration-group 1902 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/explicit/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_linear_frequentist_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_linear_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/explicit/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_linear_frequentist_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/accepted/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_linear_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/explicit/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_linear_frequentist_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/accepted/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.frequentist.none.l95.nested_counterfactual_effect_dag_linear_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn nested_counterfactual_effect_dag_linear_frequentist_coverage() {
+    linear_nested_point(
+        "nested_counterfactual_effect_dag_linear_frequentist_coverage",
+        "linear_gaussian_mediation_direct_effect",
+        0xFE30_0016,
+        false,
+        &CW_GIVEN_ALL,
+    );
+}
+
+/// Conjugate posterior mean of the same direct effect. The Bayesian row likewise
+/// publishes no sampling interval.
+#[doc = "antecedent-calibration-group 1903 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/explicit/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_linear_bayesian_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/accepted/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_linear_bayesian_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/explicit/Bayesian/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_linear_bayesian_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/accepted/Bayesian/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_linear_bayesian_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/explicit/Bayesian/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_linear_bayesian_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Dag/accepted/Bayesian/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.dag.bayesian.none.l95.nested_counterfactual_effect_dag_linear_bayesian_coverage.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn nested_counterfactual_effect_dag_linear_bayesian_coverage() {
+    linear_nested_point(
+        "nested_counterfactual_effect_dag_linear_bayesian_coverage",
+        "linear_gaussian_mediation_direct_effect",
+        0xFE30_0017,
+        true,
+        &CW_GIVEN_ALL,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1898 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/explicit/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/explicit/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/accepted/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/explicit/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/accepted/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/graph_posterior/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Cpdag/graph_posterior/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.cpdag.frequentist.none.l95.nested_counterfactual_effect_cpdag_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn nested_counterfactual_effect_cpdag_frequentist_coverage() {
+    sharing_base(|| {
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_cpdag_frequentist_coverage",
+                "cross_world_two_mediators_cpdag",
+                0xFE30_0013,
+                &CW_GIVEN_ALL,
+                &cw_two_mediators_direct(&pin, Structure::Cpdag(cw_two_mediators_cpdag())),
+            );
+        }
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_cpdag_frequentist_coverage",
+                "cross_world_two_mediators_cpdag_atom",
+                0xFE30_0013,
+                &CW_POSTERIOR_ALL,
+                &cw_two_mediators_direct(&pin, Structure::Cpdag(cw_two_mediators_cpdag())),
+            );
+        }
+    });
+}
+
+#[doc = "antecedent-calibration-group 1899 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/explicit/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/explicit/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/accepted/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/explicit/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/accepted/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/graph_posterior/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalAdmg/graph_posterior/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_admg.frequentist.none.l95.nested_counterfactual_effect_temporal_admg_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn nested_counterfactual_effect_temporal_admg_frequentist_coverage() {
+    sharing_base(|| {
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_temporal_admg_frequentist_coverage",
+                "cross_world_front_door_mediator_temporal_admg",
+                0xFE30_0014,
+                &CW_GIVEN_ALL,
+                &cw_front_door_direct(&pin, Structure::ContemporaneousAdmg(cw_mediator_admg())),
+            );
+        }
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_temporal_admg_frequentist_coverage",
+                "cross_world_front_door_mediator_temporal_admg_atom",
+                0xFE30_0014,
+                &CW_POSTERIOR_ALL,
+                &cw_front_door_direct(&pin, Structure::ContemporaneousAdmg(cw_mediator_admg())),
+            );
+        }
+    });
+}
+
+/// Frequentist natural direct effect on a PAG. The support row publishes one
+/// functional and no interval, including a one-atom posterior of that PAG.
+/// The row is staged, so the study runs on a development build.
+#[doc = "antecedent-calibration-group 1900 grid"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/explicit/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/explicit/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/accepted/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/explicit/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/accepted/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Frequentist/cheap natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Frequentist/full natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.pag.frequentist.none.l95.nested_counterfactual_effect_pag_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn nested_counterfactual_effect_pag_frequentist_coverage() {
+    sharing_base(|| {
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_pag_frequentist_coverage",
+                "cross_world_mediated_two_parents_pag",
+                0xFE30_0015,
+                &CW_GIVEN_ALL,
+                &cw_mediated_direct(&pin, Structure::Pag(cw_mediated_pag())),
+            );
+        }
+        {
+            let pin = cw_class_pin();
+            cw_point(
+                "nested_counterfactual_effect_pag_frequentist_coverage",
+                "cross_world_mediated_two_parents_pag_atom",
+                0xFE30_0015,
+                &CW_POSTERIOR_ALL,
+                &cw_mediated_direct(&pin, Structure::Pag(cw_mediated_pag())),
             );
         }
     });
@@ -2602,6 +3090,37 @@ fn ae_measure(
                 .query(design.query.clone())
                 .inference(mode.inference())
                 .refute(suite);
+            let builder = if design.general_id {
+                builder.identifier(antecedent::IdentifierId::GeneralId)
+            } else {
+                builder
+            };
+            builder.build().unwrap_or_else(|e| panic!("{test} {via:?} {suite:?}: {e}"))
+        },
+    );
+}
+
+/// The same coordinate where the support row reports no interval: the plug-in point only.
+fn ae_point(test: &'static str, family: u64, design: &AeDesign, variants: &[Variant]) {
+    measure_coordinate(
+        &Coordinate {
+            test,
+            dgp: design.dgp,
+            family,
+            estimator: design.estimator,
+            interval: "none",
+            variants,
+        },
+        Target::new(design.truth),
+        |seed, (via, suite)| {
+            let data = (design.data)(grid_rows(design.base_n), seed);
+            let builder = design
+                .structure
+                .attach(Study::tabular(data), via)
+                .query(design.query.clone())
+                .inference(InferenceMode::Frequentist)
+                .refute(suite)
+                .bootstrap_replicates(0);
             let builder = if design.general_id {
                 builder.identifier(antecedent::IdentifierId::GeneralId)
             } else {
@@ -2894,6 +3413,96 @@ fn conditional_effect_admg_given_frequentist_coverage() {
         &ae_conditional_design(false, false),
         Mode::Frequentist,
         &[(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)],
+    );
+}
+
+/// Frequentist conditional-effect cells whose support row reports no interval.
+/// Those rows are staged, so a development build records the point the release build refuses.
+#[doc = "antecedent-calibration-group 1912 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Admg/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.admg.frequentist.none.l95.conditional_effect_admg_given_frequentist_point.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Admg/explicit/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.admg.frequentist.none.l95.conditional_effect_admg_given_frequentist_point.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Admg/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.admg.frequentist.none.l95.conditional_effect_admg_given_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Admg/accepted/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.admg.frequentist.none.l95.conditional_effect_admg_given_frequentist_point.v2_validation_full.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn conditional_effect_admg_given_frequentist_point() {
+    ae_point(
+        "conditional_effect_admg_given_frequentist_point",
+        0xFE40_0014,
+        &ae_conditional_design(false, false),
+        &[
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+    );
+}
+
+#[doc = "antecedent-calibration-group 1913 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Admg/graph_posterior/Frequentist/none all_observed.mean.point_accuracy cov.conditional_effect.admg.frequentist.none.l95.conditional_effect_admg_graph_posterior_frequentist_point.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Admg/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.admg.frequentist.none.l95.conditional_effect_admg_graph_posterior_frequentist_point.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Admg/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.admg.frequentist.none.l95.conditional_effect_admg_graph_posterior_frequentist_point.v2_validation_full.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn conditional_effect_admg_graph_posterior_frequentist_point() {
+    ae_point(
+        "conditional_effect_admg_graph_posterior_frequentist_point",
+        0xFE40_0015,
+        &ae_conditional_design(false, true),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+    );
+}
+
+#[doc = "antecedent-calibration-group 1914 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/explicit/Frequentist/none all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_given_frequentist_point.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/accepted/Frequentist/none all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_given_frequentist_point.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_given_frequentist_point.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_given_frequentist_point.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/explicit/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_given_frequentist_point.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/accepted/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_given_frequentist_point.v2_validation_full.v2_structure_accepted"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn conditional_effect_temporal_admg_given_frequentist_point() {
+    ae_point(
+        "conditional_effect_temporal_admg_given_frequentist_point",
+        0xFE40_0016,
+        &ae_conditional_design(true, false),
+        &[
+            (Explicit, RefuteSuite::None),
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Full),
+        ],
+    );
+}
+
+#[doc = "antecedent-calibration-group 1915 grid"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/graph_posterior/Frequentist/none all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_graph_posterior_frequentist_point.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_graph_posterior_frequentist_point.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:ConditionalEffect/TemporalAdmg/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.temporal_admg.frequentist.none.l95.conditional_effect_temporal_admg_graph_posterior_frequentist_point.v2_validation_full.v2_structure_graph_posterior"]
+#[cfg(feature = "development")]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn conditional_effect_temporal_admg_graph_posterior_frequentist_point() {
+    ae_point(
+        "conditional_effect_temporal_admg_graph_posterior_frequentist_point",
+        0xFE40_0017,
+        &ae_conditional_design(true, true),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
     );
 }
 

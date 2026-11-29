@@ -16,13 +16,13 @@ use antecedent_core::{
     TemporalPolicy, Value,
 };
 use antecedent_data::{MultiEnvironmentData, TimeSeriesData};
-use antecedent_graph::{Endpoint, MarkedEdge, MiddleMark, TemporalCpdag, TemporalPag};
+use antecedent_graph::{TemporalCpdag, TemporalPag};
 use common::calibration::{
     CoverageTally, REPORTED_LEVEL, RecordKey, grid_n, map_replicates, n_sim, stream_seed,
 };
 use common::calibration_bind::constructions;
 use common::panel_dgp::{
-    T, UnitSpec, Y, curve_query, lagged_ty_dag, panel, pulse_query, unit_series,
+    T, UnitSpec, Y, Z, curve_query, lagged_ty_dag, panel, pulse_query, unit_series,
 };
 use common::reported::published_scalar_interval;
 use grid_cell::{
@@ -166,18 +166,18 @@ impl FixedGraph {
                 }
             }
             Self::Pag => {
+                // A lone directed edge is not visible, so the class identifier
+                // reports no identified mass. Contemporaneous `z → t` and `z → y`
+                // make `t@1 → y` visible. This generator's outcome does not depend
+                // on `z`, so the lagged treatment effect stays `TRUTH`.
                 let mut graph = TemporalPag::empty();
-                let a = graph.add_lagged(T, Lag::from_raw(1)).unwrap();
-                let b = graph.add_lagged(Y, Lag::CONTEMPORANEOUS).unwrap();
-                graph
-                    .insert_marked(MarkedEdge {
-                        a,
-                        b,
-                        at_a: Endpoint::Tail,
-                        at_b: Endpoint::Arrow,
-                        middle: MiddleMark::Empty,
-                    })
-                    .unwrap();
+                let t0 = graph.add_lagged(T, Lag::CONTEMPORANEOUS).unwrap();
+                let t1 = graph.add_lagged(T, Lag::from_raw(1)).unwrap();
+                let y0 = graph.add_lagged(Y, Lag::CONTEMPORANEOUS).unwrap();
+                let z0 = graph.add_lagged(Z, Lag::CONTEMPORANEOUS).unwrap();
+                graph.insert_directed(t1, y0).unwrap();
+                graph.insert_directed(z0, t0).unwrap();
+                graph.insert_directed(z0, y0).unwrap();
                 if accepted {
                     builder.graph(AcceptedGraph::from(graph))
                 } else {

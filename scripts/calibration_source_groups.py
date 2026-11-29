@@ -10,7 +10,9 @@ Cargo manifest. These declarations are visible to planning immediately.
 Use `#[doc = "antecedent-calibration-assay capability:unit.name product_name cov.record.id"]`
 on the same test to declare each prospective assay. The product name must
 match the Rust assay's scored product, which defaults to the functional in its
-runtime match key when the assay gives no distinct name.
+runtime match key when the assay gives no distinct name. A product that is
+empty or contains a character outside the token alphabet is written `~` plus
+percent-encoding.
 Formal measurement still requires the normal frozen-family and label review.
 """
 
@@ -22,6 +24,7 @@ import tomllib
 from collections import Counter
 from functools import cache
 from pathlib import Path, PurePosixPath
+from urllib.parse import quote, unquote
 
 from test_evidence import (
     _FEATURE_ONLY_CFG, _FN, _attrs_before, _cfg_features, _match_bracket, mask_rust,
@@ -34,10 +37,21 @@ Assay = tuple[str, str, str]
 _DOC = re.compile(r'#\[\s*doc\s*=\s*"((?:' + MARKER + "|" + ASSAY_MARKER + r')[^"\n]*)"\s*\]')
 _MARKERS = re.compile(MARKER + "|" + ASSAY_MARKER)
 _DECLARATION = re.compile(MARKER + r" ([1-9][0-9]*) (once|grid)( whole)?")
+_PRODUCT = r"(?:[\w.+=:-]+|~(?:%[0-9A-Fa-f]{2}|[A-Za-z0-9._~-])*)"
 _ASSAY = re.compile(
     ASSAY_MARKER
-    + r" ((?:matrix|construction|graphless|capability):[\w.:/#-]+) ([\w.+=:-]+) (cov\.[\w.+:-]+)"
+    + r" ((?:matrix|construction|graphless|capability):[\w.:/#-]+) ("
+    + _PRODUCT
+    + r") (cov\.[\w.+:-]+)"
 )
+_LEGAL_PRODUCT = re.compile(r"[\w.+=:-]+\Z")
+
+
+def product_token(product: str) -> str:
+    """Spell a scored product as one declaration token. `~` introduces percent-encoding."""
+    if _LEGAL_PRODUCT.fullmatch(product):
+        return product
+    return "~" + quote(product, safe="")
 _TEST = re.compile(r"#\[\s*test\s*\]")
 _IGNORE = re.compile(r"#\[\s*ignore\b")
 _CFG = re.compile(r"#\s*!?\[\s*cfg(?:_attr)?\b")
@@ -112,6 +126,79 @@ def case_table_test_attrs(path: Path) -> dict[str, list[str]]:
     return {name: attrs for name, attrs in cases if names[name] == 1}
 
 
+_PAREN_MACROS = (
+    "effect_gate",
+    "effect_boundary_gate",
+    "mediation_gate",
+    "frequentist_dbn_ar1",
+    "frequentist_pag_gate",
+)
+_ARROW_MACROS = ("dag_coverage", "mediation_coverage")
+_PAREN_CALL = re.compile(r"\b(" + "|".join(_PAREN_MACROS) + r")!\s*\(")
+_ARROW_CALL = re.compile(r"\b(" + "|".join(_ARROW_MACROS) + r")!\s*\{")
+
+
+def _calibration_attrs(attrs: list[str]) -> bool:
+    return any(attr.startswith("#[") and _MARKERS.search(attr) for attr in attrs)
+
+
+def invocation_tests(masked) -> list[tuple[str, list[str]]]:
+    """A calibration doc directly above a one-test macro call names that test."""
+    source = masked.skeleton
+    result = []
+    depth = cursor = 0
+    for call in _PAREN_CALL.finditer(source):
+        for token in _DELIMITERS.finditer(source, cursor, call.start()):
+            depth += 1 if token[0] in "([{" else -1
+        cursor = call.start()
+        if depth:
+            continue
+        attrs = _attrs_before(source, masked.code, call.start())
+        if not _calibration_attrs(attrs):
+            continue
+        name = re.match(r"\s*([A-Za-z_]\w*)\s*,", source[call.end():])
+        if name is None:
+            raise ValueError(f"{call[1]}: calibration declaration has no test name")
+        result.append((name[1], ["#[test]", "#[ignore]", *attrs]))
+    return result
+
+
+def arrow_macro_tests(masked) -> list[tuple[str, list[str]]]:
+    """Attribute-forwarding `name =>` calibration macros."""
+    source = masked.skeleton
+    result = []
+    depth = cursor = 0
+    for call in _ARROW_CALL.finditer(source):
+        for token in _DELIMITERS.finditer(source, cursor, call.start()):
+            depth += 1 if token[0] in "([{" else -1
+        cursor = call.start()
+        if depth or _attrs_before(source, masked.code, call.start()):
+            continue
+        close = _match_bracket(source, call.end() - 1)
+        pos = call.end()
+        while pos < close:
+            pos += re.match(r"\s*", source[pos:close]).end()
+            if pos == close:
+                break
+            attrs = []
+            while source.startswith("#[", pos):
+                stop = _match_bracket(source, pos + 1) + 1
+                attrs.append(masked.code[pos:stop])
+                pos = stop + re.match(r"\s*", source[stop:close]).end()
+            arm = re.match(r"([A-Za-z_]\w*)\s*=>", source[pos:close])
+            if arm is None:
+                raise ValueError(f"{call[1]}: unsupported calibration arm")
+            if _calibration_attrs(attrs):
+                result.append((arm[1], ["#[test]", "#[ignore]", *attrs]))
+            pos += arm.end()
+            while pos < close and source[pos] != ";":
+                pos = _match_bracket(source, pos) + 1 if source[pos] in "([{" else pos + 1
+            if pos == close:
+                raise ValueError(f"{arm[1]}: calibration arm missing its semicolon")
+            pos += 1
+    return result
+
+
 def _paths(root: Path, sha: str | None) -> list[str]:
     if sha is None and not (root / ".git").exists():
         return sorted(path.relative_to(root).as_posix()
@@ -139,7 +226,7 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
     source = masked.skeleton
     file_cfgs = rust_file_attrs(masked)
     cursor = depth = 0
-    tests = case_table_tests(masked)
+    tests = [*case_table_tests(masked), *invocation_tests(masked), *arrow_macro_tests(masked)]
     for function in _FN.finditer(source):
         for token in _DELIMITERS.finditer(source, cursor, function.start()):
             depth += 1 if token[0] in "([{" else -1
@@ -170,7 +257,10 @@ def _annotations(text: str, path: str) -> list[tuple[int, str, bool, bool, set[s
             if item.startswith(ASSAY_MARKER):
                 if not (assay := _ASSAY.fullmatch(item)):
                     raise ValueError(f"{definition}: invalid typed calibration assay declaration")
-                assays.append(assay.groups())
+                unit, product, assay_id = assay.groups()
+                if product.startswith("~"):
+                    product = unquote(product[1:])
+                assays.append((unit, product, assay_id))
         features = set()
         for attr in (*file_cfgs, *attrs):
             if _FEATURE_ONLY_CFG.fullmatch(re.sub(r"\s+", "", attr)):

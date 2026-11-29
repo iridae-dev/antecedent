@@ -224,6 +224,8 @@ fn rollout_interval(
 
 /// Callaway-Sant'Anna group-time contrasts against not-yet-treated units, simple aggregate,
 /// multiplier refit.
+#[doc = "antecedent-calibration-group 1420 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_callaway_santanna_not_yet_treated_multiplier_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn rollout_callaway_santanna_not_yet_treated_multiplier_interval() {
@@ -247,6 +249,8 @@ fn rollout_callaway_santanna_not_yet_treated_multiplier_interval() {
 
 /// Callaway-Sant'Anna group-time contrasts against never-treated units, simple aggregate,
 /// whole-cluster bootstrap refit.
+#[doc = "antecedent-calibration-group 1421 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_never_treated_cluster_bootstrap_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_callaway_santanna_never_treated_bootstrap_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn rollout_callaway_santanna_never_treated_bootstrap_interval() {
@@ -270,6 +274,8 @@ fn rollout_callaway_santanna_never_treated_bootstrap_interval() {
 
 /// Sun-Abraham interaction-weighted contrasts against never-treated units, simple aggregate,
 /// multiplier refit.
+#[doc = "antecedent-calibration-group 1422 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn rollout_sun_abraham_multiplier_interval() {
@@ -289,6 +295,8 @@ fn rollout_sun_abraham_multiplier_interval() {
 }
 
 /// Untreated two-way fixed-effects imputation, simple aggregate, multiplier refit.
+#[doc = "antecedent-calibration-group 1423 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:imputation_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_imputation_multiplier_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn rollout_imputation_multiplier_interval() {
@@ -350,6 +358,8 @@ fn adjusted_interval(nuisance: DidNuisanceMethod, seed_base: u64, rep: u64) -> O
 
 /// Outcome regression of the untreated change on the covariate, multiplier refit of the
 /// nuisance fit and the 2x2.
+#[doc = "antecedent-calibration-group 1424 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:covariate_adjusted_two_period:outcome_regression_cluster_multiplier_refit:pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_outcome_regression_multiplier_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn covariate_adjusted_outcome_regression_multiplier_interval() {
@@ -363,6 +373,8 @@ fn covariate_adjusted_outcome_regression_multiplier_interval() {
 
 /// Inverse-probability weighting of the untreated change by the logistic cohort propensity,
 /// multiplier refit.
+#[doc = "antecedent-calibration-group 1425 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:covariate_adjusted_two_period:inverse_probability_weighting_cluster_multiplier_refit:pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_inverse_probability_multiplier_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn covariate_adjusted_inverse_probability_multiplier_interval() {
@@ -375,6 +387,8 @@ fn covariate_adjusted_inverse_probability_multiplier_interval() {
 }
 
 /// The doubly robust combination of both nuisance fits, multiplier refit.
+#[doc = "antecedent-calibration-group 1426 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:covariate_adjusted_two_period:doubly_robust_cluster_multiplier_refit:pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.covariate_adjusted_doubly_robust_multiplier_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn covariate_adjusted_doubly_robust_multiplier_interval() {
@@ -434,6 +448,8 @@ fn augmented_interval(rep: u64) -> Option<Scored> {
     resampled(&study, &result, interval, AUGMENTED_TRUTH, None)
 }
 
+#[doc = "antecedent-calibration-group 1427 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:augmented_panel:whole_cluster_bootstrap_supplied_nuisance_held_fixed:pointwise_95_normal_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.augmented_panel_true_nuisance_bootstrap_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn augmented_panel_true_nuisance_bootstrap_interval() {
@@ -469,6 +485,8 @@ fn bayesian_rollout_interval(rep: u64) -> Option<Scored> {
     posterior(&study, &result, (lower, upper), ROLLOUT_TRUTH)
 }
 
+#[doc = "antecedent-calibration-group 1428 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:bayesian_bootstrap_callaway_santanna_not_yet_treated:simple_aggregate_pointwise_95_posterior_quantiles ~ cov.panel_did.randomized_trial.bayesian.posterior_quantile.l95.bayesian_rollout_bootstrap_credible_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_rollout_bootstrap_credible_interval() {
@@ -516,6 +534,8 @@ fn bayesian_two_period_interval(rep: u64) -> Option<Scored> {
     posterior(&study, &result, interval, TWO_PERIOD_TRUTH)
 }
 
+#[doc = "antecedent-calibration-group 1429 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:panel_2x2:normal_inverse_gamma_change_score_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.panel_did.randomized_trial.bayesian.posterior_quantile.l95.bayesian_two_period_posterior_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_two_period_posterior_interval() {

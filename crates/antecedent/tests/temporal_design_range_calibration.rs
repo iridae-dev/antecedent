@@ -212,6 +212,8 @@ fn measure(test: &'static str, horizon: u32, bayesian: bool, seed_base: u64) {
     tally.assert();
 }
 
+#[doc = "antecedent-calibration-group 1527 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:regime_survival:whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models:pointwise_95_percentile_interval temporal_design.regime_survival cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_regime_survival_horizon_one_bootstrap_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_regime_survival_horizon_one_bootstrap_interval() {
@@ -223,6 +225,8 @@ fn temporal_design_regime_survival_horizon_one_bootstrap_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1528 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:regime_survival:whole_procedure_subject_bootstrap_refitting_hazard_and_confounder_transition_models:pointwise_95_percentile_interval temporal_design.regime_survival cov.temporal_design.randomized_trial.frequentist.percentile_bootstrap.l95.temporal_design_regime_survival_horizon_two_bootstrap_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn temporal_design_regime_survival_horizon_two_bootstrap_interval() {
@@ -234,12 +238,16 @@ fn temporal_design_regime_survival_horizon_two_bootstrap_interval() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1529 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:regime_survival:joint_likelihood_parametric_g_formula_posterior:pointwise_95_posterior_quantiles temporal_design.regime_survival cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_regime_survival_horizon_one_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_regime_survival_horizon_one_interval() {
     measure("bayesian_temporal_design_regime_survival_horizon_one_interval", 1, true, 0x7D23_0000);
 }
 
+#[doc = "antecedent-calibration-group 1530 grid"]
+#[doc = "antecedent-calibration-assay graphless:temporal_design:regime_survival:joint_likelihood_parametric_g_formula_posterior:pointwise_95_posterior_quantiles temporal_design.regime_survival cov.temporal_design.randomized_trial.bayesian.posterior_quantile.l95.bayesian_temporal_design_regime_survival_horizon_two_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_temporal_design_regime_survival_horizon_two_interval() {

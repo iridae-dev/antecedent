@@ -81,6 +81,8 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
     Some(((candidate.result.union_lower, candidate.result.union_upper - 1.0), 1.0, candidate.basis))
 }
 
+#[doc = "antecedent-calibration-group 1798 grid whole"]
+#[doc = "antecedent-calibration-assay capability:composition.sampling_assumption_union joint_set_endpoints:cluster_template=1fe77a2085cea7688bd3b6688a5a673aa434d7e3aa114329692edaed4133e7a6:replicates=200 cov.identified_set.none.frequentist.bonferroni_basic_cluster_bootstrap.l95.cluster_sampling_assumption_union_joint_endpoints_l95.v2_validation_none"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn cluster_sampling_assumption_union_joint_endpoints_l95() {

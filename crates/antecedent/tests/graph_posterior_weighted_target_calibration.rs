@@ -271,6 +271,10 @@ fn assert_posterior_coverage_over(test: &'static str, centre: f64, bandwidths: &
     }
 }
 
+#[doc = "antecedent-calibration-group 1770 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_0_5"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_1"]
+#[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_2"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn graph_posterior_weighted_target_credible_interval_covers_across_bandwidths() {

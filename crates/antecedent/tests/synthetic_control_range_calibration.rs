@@ -212,6 +212,8 @@ fn measure_predictive(test: &'static str, post: usize, path: Path, seed_base: u6
     });
 }
 
+#[doc = "antecedent-calibration-group 1510 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_average_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_synthetic_control_predictive_path_one_post_period_average_interval() {
@@ -223,6 +225,8 @@ fn bayesian_synthetic_control_predictive_path_one_post_period_average_interval()
     );
 }
 
+#[doc = "antecedent-calibration-group 1511 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_one_post_period_period_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_synthetic_control_predictive_path_one_post_period_period_interval() {
@@ -234,6 +238,8 @@ fn bayesian_synthetic_control_predictive_path_one_post_period_period_interval() 
     );
 }
 
+#[doc = "antecedent-calibration-group 1512 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D3 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_three_post_periods_average_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_synthetic_control_predictive_path_three_post_periods_average_interval() {
@@ -245,6 +251,8 @@ fn bayesian_synthetic_control_predictive_path_three_post_periods_average_interva
     );
 }
 
+#[doc = "antecedent-calibration-group 1513 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D3 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_three_post_periods_first_period_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_synthetic_control_predictive_path_three_post_periods_first_period_interval() {
@@ -256,6 +264,8 @@ fn bayesian_synthetic_control_predictive_path_three_post_periods_first_period_in
     );
 }
 
+#[doc = "antecedent-calibration-group 1514 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D3 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_three_post_periods_last_period_interval.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn bayesian_synthetic_control_predictive_path_three_post_periods_last_period_interval() {
@@ -348,6 +358,8 @@ fn measure_conformal(test: &'static str, post: usize, set: ConformalSet, seed_ba
     });
 }
 
+#[doc = "antecedent-calibration-group 1515 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets ~ cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_one_post_period_period_set.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn conformal_synthetic_control_one_post_period_period_set() {
@@ -359,6 +371,8 @@ fn conformal_synthetic_control_one_post_period_period_set() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1516 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets ~ cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_one_post_period_constant_effect_set.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn conformal_synthetic_control_one_post_period_constant_effect_set() {
@@ -370,6 +384,8 @@ fn conformal_synthetic_control_one_post_period_constant_effect_set() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1517 grid"]
+#[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets ~ cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_three_post_periods_first_period_set.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn conformal_synthetic_control_three_post_periods_first_period_set() {
