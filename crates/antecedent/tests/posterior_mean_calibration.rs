@@ -21,10 +21,14 @@ use antecedent_design::inverse_query::{
 use antecedent_estimate::categorical_treatment::{
     CategoricalTreatmentInput, CategoricalTreatmentSpec, LevelScale,
 };
+use antecedent_estimate::mechanism_discrepancy::{
+    MechanismMeasurement, ParentSpec, PopulationSample, summarize_population,
+};
 use antecedent_estimate::posterior_mean::{
-    DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace,
+    DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace, ScoreNamespace,
     categorical_treatment_posterior, dirichlet_posterior_mean, known_variance_posterior,
-    local_quadratic_posterior, normal_mean_posterior, vector_treatment_posterior,
+    local_quadratic_posterior, mechanism_coefficient_posterior, normal_mean_posterior,
+    score_contrast_posterior, vector_treatment_posterior,
 };
 use antecedent_estimate::vector_treatment::{
     TreatmentColumn, VectorCovariance, VectorTreatmentInput,
@@ -434,4 +438,91 @@ fn scalar_posterior_matches_the_fixture() {
         &[0.3],
         1e-5,
     );
+}
+
+fn shrunk_score_contrast(namespace: ScoreNamespace) -> f64 {
+    let control = [0.0, 1.0, 0.5];
+    let treated = [1.0, 2.0, 2.5];
+    score_contrast_posterior(
+        &control,
+        &treated,
+        PosteriorRequest::IndependentNormal { scale: 1.0 },
+        namespace,
+    )
+    .unwrap()
+}
+
+fn hand_shrunk_contrast() -> f64 {
+    let contrast = [1.0, 1.0, 2.0];
+    let mean = 4.0 / 3.0;
+    let variance = contrast.iter().map(|value| (value - mean) * (value - mean)).sum::<f64>() / 2.0;
+    let weight = (3.0 / variance) / (3.0 / variance + 1.0);
+    weight * mean
+}
+
+#[doc = "antecedent-calibration-group 1984 grid"]
+#[doc = "antecedent-calibration-assay capability:sensitivity.mechanism_discrepancy.bayesian sensitivity.mechanism_discrepancy.bayesian.point.1 cov.mechanism_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.mechanism"]
+#[doc = "antecedent-calibration-assay capability:estimate.penalized_propensity_aipw.bayesian estimate.penalized_propensity_aipw.bayesian.point.1 cov.penalized_score.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.penalized"]
+#[doc = "antecedent-calibration-assay capability:estimate.clustered_dml_aipw.bayesian estimate.clustered_dml_aipw.bayesian.point.1 cov.clustered_score.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.clustered"]
+#[doc = "antecedent-calibration-assay capability:estimate.batch_retarget_covariance.bayesian estimate.batch_retarget_covariance.bayesian.point.1 cov.batch_retarget_score.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.batch_retarget"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn coefficient_posterior_matches_the_fixture() {
+    let source = PopulationSample {
+        label: "source".into(),
+        measurement: MechanismMeasurement {
+            node: "V".into(),
+            node_unit: "mg".into(),
+            parents: vec![ParentSpec { name: "x".into(), unit: "cm".into() }],
+            protocol_id: "protocol-1".into(),
+        },
+        outcome: vec![1.0, 3.0, 2.0, 4.0],
+        parent_values: vec![vec![0.0, 1.0, 2.0, 3.0]],
+        unit_ids: vec![],
+    };
+    let summary = summarize_population(&source).unwrap();
+    let coefficients = mechanism_coefficient_posterior(&summary, wide_prior()).unwrap();
+    score_components(
+        "mechanism",
+        "sensitivity.mechanism_discrepancy.bayesian.point.1",
+        "one_parent_ols_y_1_3_2_4",
+        "MechanismCoefficient",
+        4,
+        &coefficients,
+        &[1.3, 0.8],
+        1e-9,
+    );
+
+    let want = hand_shrunk_contrast();
+    for (label, product, query, namespace) in [
+        (
+            "penalized",
+            "estimate.penalized_propensity_aipw.bayesian.point.1",
+            "PenalizedScore",
+            ScoreNamespace::Penalized,
+        ),
+        (
+            "clustered",
+            "estimate.clustered_dml_aipw.bayesian.point.1",
+            "ClusteredScore",
+            ScoreNamespace::Clustered,
+        ),
+        (
+            "batch_retarget",
+            "estimate.batch_retarget_covariance.bayesian.point.1",
+            "BatchRetargetScore",
+            ScoreNamespace::BatchRetarget,
+        ),
+    ] {
+        score_components(
+            label,
+            product,
+            "scores_0_1_0_5_against_1_2_2_5",
+            query,
+            3,
+            &[shrunk_score_contrast(namespace)],
+            &[want],
+            1e-12,
+        );
+    }
 }
