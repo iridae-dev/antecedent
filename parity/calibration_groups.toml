@@ -9611,15 +9611,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "grid_static_calibration: intervention_response_dag_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_dag_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
 label = "grid_static_calibration: average_effect_dag_frequentist_given_primary"
 package = "antecedent"
 target = "grid_static_calibration"
@@ -10106,15 +10097,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "grid_static_calibration: distribution_dag_frequentist_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_dag_frequentist_given"]
-ignored = true
-grid = true
-
-[[group]]
 label = "grid_static_calibration: conditional_effect_dag_bayesian_given_primary"
 package = "antecedent"
 target = "grid_static_calibration"
@@ -10205,15 +10187,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "grid_static_calibration: distribution_dag_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_dag_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
 label = "grid_static_calibration: mediation_dag_bayesian_given"
 package = "antecedent"
 target = "grid_static_calibration"
@@ -10241,15 +10214,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "grid_static_calibration: distribution_admg_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_admg_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
 label = "grid_static_calibration: conditional_effect_cpdag_frequentist_graph_posterior"
 package = "antecedent"
 target = "grid_static_calibration"
@@ -10264,24 +10228,6 @@ package = "antecedent"
 target = "grid_static_calibration"
 features = ["calibration-internal"]
 tests = ["conditional_effect_cpdag_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_cpdag_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_cpdag_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_cpdag_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_cpdag_bayesian_graph_posterior"]
 ignored = true
 grid = true
 
@@ -10304,60 +10250,6 @@ ignored = true
 grid = true
 
 [[group]]
-label = "grid_static_calibration: intervention_response_pag_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_pag_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_pag_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_pag_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_temporal_admg_frequentist_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_temporal_admg_frequentist_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_temporal_admg_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_temporal_admg_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_codetermined_tier_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_codetermined_tier_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_dag_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_dag_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
 label = "grid_static_calibration: mean_curve_cpdag_bayesian_graph_posterior"
 package = "antecedent"
 target = "grid_static_calibration"
@@ -10372,141 +10264,6 @@ package = "antecedent"
 target = "grid_static_calibration"
 features = ["calibration-internal"]
 tests = ["mean_curve_pag_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_cpdag_frequentist_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_cpdag_frequentist_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_cpdag_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_cpdag_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_pag_frequentist_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_pag_frequentist_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_pag_bayesian_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_pag_bayesian_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_admg_frequentist_given"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_admg_frequentist_given"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_dag_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_dag_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_dag_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_dag_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_admg_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_admg_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_admg_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_admg_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_temporal_admg_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_temporal_admg_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_temporal_admg_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_temporal_admg_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_cpdag_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_cpdag_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_cpdag_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_cpdag_bayesian_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_pag_frequentist_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_pag_frequentist_graph_posterior"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: distribution_pag_bayesian_graph_posterior"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["distribution_pag_bayesian_graph_posterior"]
 ignored = true
 grid = true
 
@@ -10894,51 +10651,6 @@ package = "antecedent"
 target = "grid_mechanism_design_calibration"
 features = ["calibration-internal"]
 tests = ["interference_temporal_admg_graph_posterior_cluster_neyman_coverage"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_dag_frequentist_graph_posterior_full_validation"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_dag_frequentist_graph_posterior_full_validation"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_cpdag_frequentist_graph_posterior_full_validation"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_cpdag_frequentist_graph_posterior_full_validation"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_cpdag_bayesian_graph_posterior_full_validation"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_cpdag_bayesian_graph_posterior_full_validation"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_pag_frequentist_graph_posterior_full_validation"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_pag_frequentist_graph_posterior_full_validation"]
-ignored = true
-grid = true
-
-[[group]]
-label = "grid_static_calibration: intervention_response_pag_bayesian_graph_posterior_full_validation"
-package = "antecedent"
-target = "grid_static_calibration"
-features = ["calibration-internal"]
-tests = ["intervention_response_pag_bayesian_graph_posterior_full_validation"]
 ignored = true
 grid = true
 

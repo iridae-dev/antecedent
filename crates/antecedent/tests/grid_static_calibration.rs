@@ -6,7 +6,8 @@
 //! estimator and a structure family (a given graph or tiered background, or a graph
 //! posterior). Each validation and structure variant executes and is scored on every
 //! replicate. The source-owned scalar response studies score the published point and
-//! interval independently.
+//! interval independently. The shared grid driver owns `CoverageTally`; this file
+//! fixes each study's truth, product and scoring criterion before any replicate runs.
 //!
 //! Every law has a closed-form population truth:
 //!
@@ -1869,6 +1870,10 @@ fn response_point(result: &StudyResult) -> f64 {
     point
 }
 
+fn distribution_point(result: &StudyResult) -> f64 {
+    result.distribution().expect("the study published a binary distribution").mean
+}
+
 /// Measure each variant of one coordinate over the same synthetic replicate sequence.
 fn measure_coordinate(
     test: &'static str,
@@ -1970,6 +1975,13 @@ const RESPONSE_ACCURACY: ScalarAccuracy = ScalarAccuracy {
     tolerance: 0.5,
     criterion: "absolute_response_error_at_most_0.5",
     point: response_point,
+};
+
+const DISTRIBUTION_ACCURACY: ScalarAccuracy = ScalarAccuracy {
+    level: 0.95,
+    tolerance: 0.125,
+    criterion: "absolute_probability_error_at_most_0.125",
+    point: distribution_point,
 };
 
 /// A requested estimator and the name the plan reports for it.
@@ -2166,9 +2178,734 @@ fn intervention_response_pag_frequentist_given() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1151 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Frequentist/none all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_dag_frequentist_graph_posterior() {
+    measure_coordinate(
+        "intervention_response_dag_frequentist_graph_posterior",
+        0x57A7_0001,
+        &intervention_response(OnDag, Frequentist, true),
+        &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1210 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Frequentist/cheap all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Frequentist/full all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Frequentist/none all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Frequentist/cheap all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Frequentist/full all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_dag_frequentist_given() {
+    measure_coordinate(
+        "distribution_dag_frequentist_given",
+        0x57A7_003C,
+        &distribution(OnDag, Frequentist),
+        &[
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::None),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1222 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/cheap all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/full all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Bayesian/cheap all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Bayesian/full all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_dag_bayesian_given() {
+    measure_coordinate(
+        "distribution_dag_bayesian_given",
+        0x57A7_0048,
+        &distribution(OnDag, Bayesian),
+        &[
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::None),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1226 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Bayesian/none all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Bayesian/cheap all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Bayesian/full all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Bayesian/cheap all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Bayesian/full all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_admg_bayesian_given() {
+    measure_coordinate(
+        "distribution_admg_bayesian_given",
+        0x57A7_004C,
+        &distribution(OnAdmg, Bayesian),
+        &[
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1229 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_cpdag_frequentist_graph_posterior() {
+    measure_coordinate(
+        "intervention_response_cpdag_frequentist_graph_posterior",
+        0x57A7_004F,
+        &intervention_response(OnCpdag, Frequentist, true),
+        &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1230 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_cpdag_bayesian_graph_posterior() {
+    measure_coordinate(
+        "intervention_response_cpdag_bayesian_graph_posterior",
+        0x57A7_0050,
+        &intervention_response(OnCpdag, Bayesian, true),
+        &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1233 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Frequentist/none all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Frequentist/none all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Frequentist/cheap all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Frequentist/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_pag_frequentist_graph_posterior() {
+    measure_coordinate(
+        "intervention_response_pag_frequentist_graph_posterior",
+        0x57A7_0053,
+        &intervention_response(OnPag, Frequentist, true),
+        &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1234 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Bayesian/none all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_pag_bayesian_graph_posterior() {
+    measure_coordinate(
+        "intervention_response_pag_bayesian_graph_posterior",
+        0x57A7_0054,
+        &intervention_response(OnPag, Bayesian, true),
+        &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1235 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Frequentist/none all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Frequentist/none all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Frequentist/cheap all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Frequentist/full all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Frequentist/cheap all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Frequentist/full all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_temporal_admg_frequentist_given() {
+    measure_coordinate(
+        "distribution_temporal_admg_frequentist_given",
+        0x57A7_0055,
+        &distribution(OnTemporalAdmg, Frequentist),
+        &[
+            (Explicit, RefuteSuite::None),
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1236 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Bayesian/none all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Bayesian/none all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Bayesian/cheap all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Bayesian/full all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Bayesian/cheap all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Bayesian/full all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_temporal_admg_bayesian_given() {
+    measure_coordinate(
+        "distribution_temporal_admg_bayesian_given",
+        0x57A7_0056,
+        &distribution(OnTemporalAdmg, Bayesian),
+        &[
+            (Explicit, RefuteSuite::None),
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1237 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/none all_observed.mean.complete cov.intervention_response.co_determined.bayesian.posterior_quantile.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/CoDetermined/explicit/Bayesian/none all_observed.mean.complete.point_accuracy cov.intervention_response.co_determined.bayesian.none.l95.intervention_response_codetermined_tier_bayesian_given.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_codetermined_tier_bayesian_given() {
+    measure_coordinate(
+        "intervention_response_codetermined_tier_bayesian_given",
+        0x57A7_0057,
+        &codetermined_response(),
+        &[(Explicit, RefuteSuite::None)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1238 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/full all_observed.mean.complete cov.intervention_response.dag.bayesian.posterior_quantile.l95.intervention_response_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.dag.bayesian.none.l95.intervention_response_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_dag_bayesian_graph_posterior() {
+    measure_coordinate(
+        "intervention_response_dag_bayesian_graph_posterior",
+        0x57A7_0058,
+        &intervention_response(OnDag, Bayesian, true),
+        &[(Posterior, RefuteSuite::Cheap), (Posterior, RefuteSuite::Full)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1242 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Frequentist/none all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Frequentist/none all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Frequentist/cheap all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Frequentist/full all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Frequentist/cheap all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Frequentist/full all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_cpdag_frequentist_given() {
+    measure_coordinate(
+        "distribution_cpdag_frequentist_given",
+        0x57A7_005C,
+        &distribution(OnCpdag, Frequentist),
+        &[
+            (Explicit, RefuteSuite::None),
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1243 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Bayesian/none all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Bayesian/none all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Bayesian/cheap all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Bayesian/full all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Bayesian/cheap all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Bayesian/full all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_cpdag_bayesian_given() {
+    measure_coordinate(
+        "distribution_cpdag_bayesian_given",
+        0x57A7_005D,
+        &distribution(OnCpdag, Bayesian),
+        &[
+            (Explicit, RefuteSuite::None),
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1244 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Frequentist/none all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Frequentist/none all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Frequentist/cheap all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Frequentist/full all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Frequentist/cheap all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Frequentist/full all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_pag_frequentist_given() {
+    measure_coordinate(
+        "distribution_pag_frequentist_given",
+        0x57A7_005E,
+        &distribution(OnPag, Frequentist),
+        &[
+            (Explicit, RefuteSuite::None),
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1245 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Bayesian/none all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_given.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Bayesian/none all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Bayesian/cheap all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Bayesian/full all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Bayesian/cheap all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Bayesian/full all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_pag_bayesian_given() {
+    measure_coordinate(
+        "distribution_pag_bayesian_given",
+        0x57A7_005F,
+        &distribution(OnPag, Bayesian),
+        &[
+            (Explicit, RefuteSuite::None),
+            (Accepted, RefuteSuite::None),
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1246 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Frequentist/cheap all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_given.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Frequentist/full all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_given.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Frequentist/cheap all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Frequentist/full all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_given.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_admg_frequentist_given() {
+    measure_coordinate(
+        "distribution_admg_frequentist_given",
+        0x57A7_0060,
+        &distribution(OnAdmg, Frequentist),
+        &[
+            (Explicit, RefuteSuite::Cheap),
+            (Explicit, RefuteSuite::Full),
+            (Accepted, RefuteSuite::Cheap),
+            (Accepted, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1247 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.dag.frequentist.bootstrap_se.l95.distribution_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.dag.frequentist.none.l95.distribution_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_dag_frequentist_graph_posterior() {
+    measure_coordinate(
+        "distribution_dag_frequentist_graph_posterior",
+        0x57A7_0061,
+        &distribution(OnDag, Frequentist),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1248 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.distribution_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.dag.bayesian.none.l95.distribution_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_dag_bayesian_graph_posterior() {
+    measure_coordinate(
+        "distribution_dag_bayesian_graph_posterior",
+        0x57A7_0062,
+        &distribution(OnDag, Bayesian),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1249 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.admg.frequentist.bootstrap_se.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.admg.frequentist.none.l95.distribution_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_admg_frequentist_graph_posterior() {
+    measure_coordinate(
+        "distribution_admg_frequentist_graph_posterior",
+        0x57A7_0063,
+        &distribution(OnAdmg, Frequentist),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1250 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.distribution_admg_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.admg.bayesian.none.l95.distribution_admg_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_admg_bayesian_graph_posterior() {
+    measure_coordinate(
+        "distribution_admg_bayesian_graph_posterior",
+        0x57A7_0064,
+        &distribution(OnAdmg, Bayesian),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1251 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.temporal_admg.frequentist.bootstrap_se.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_admg.frequentist.none.l95.distribution_temporal_admg_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_temporal_admg_frequentist_graph_posterior() {
+    measure_coordinate(
+        "distribution_temporal_admg_frequentist_graph_posterior",
+        0x57A7_0065,
+        &distribution(OnTemporalAdmg, Frequentist),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1252 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.temporal_admg.bayesian.posterior_quantile.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalAdmg/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_admg.bayesian.none.l95.distribution_temporal_admg_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_temporal_admg_bayesian_graph_posterior() {
+    measure_coordinate(
+        "distribution_temporal_admg_bayesian_graph_posterior",
+        0x57A7_0066,
+        &distribution(OnTemporalAdmg, Bayesian),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1253 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.cpdag.frequentist.bootstrap_se.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.cpdag.frequentist.none.l95.distribution_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_cpdag_frequentist_graph_posterior() {
+    measure_coordinate(
+        "distribution_cpdag_frequentist_graph_posterior",
+        0x57A7_0067,
+        &distribution(OnCpdag, Frequentist),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1254 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.cpdag.bayesian.posterior_quantile.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Cpdag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.cpdag.bayesian.none.l95.distribution_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_cpdag_bayesian_graph_posterior() {
+    measure_coordinate(
+        "distribution_cpdag_bayesian_graph_posterior",
+        0x57A7_0068,
+        &distribution(OnCpdag, Bayesian),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1255 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.pag.frequentist.bootstrap_se.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.pag.frequentist.none.l95.distribution_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_pag_frequentist_graph_posterior() {
+    measure_coordinate(
+        "distribution_pag_frequentist_graph_posterior",
+        0x57A7_0069,
+        &distribution(OnPag, Frequentist),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1256 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.pag.bayesian.posterior_quantile.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Pag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.pag.bayesian.none.l95.distribution_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn distribution_pag_bayesian_graph_posterior() {
+    measure_coordinate(
+        "distribution_pag_bayesian_graph_posterior",
+        0x57A7_006A,
+        &distribution(OnPag, Bayesian),
+        &[
+            (Posterior, RefuteSuite::None),
+            (Posterior, RefuteSuite::Cheap),
+            (Posterior, RefuteSuite::Full),
+        ],
+        Some(DISTRIBUTION_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1300 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Frequentist/full all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_dag_frequentist_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Dag/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.dag.frequentist.none.l95.intervention_response_dag_frequentist_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_dag_frequentist_graph_posterior_full_validation() {
+    measure_coordinate(
+        "intervention_response_dag_frequentist_graph_posterior_full_validation",
+        0x57A7_0070,
+        &intervention_response(OnDag, Frequentist, true),
+        &[(Posterior, RefuteSuite::Full)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1301 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/full all_observed.mean.complete cov.intervention_response.cpdag.frequentist.analytic_se.l95.intervention_response_cpdag_frequentist_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.frequentist.none.l95.intervention_response_cpdag_frequentist_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_cpdag_frequentist_graph_posterior_full_validation() {
+    measure_coordinate(
+        "intervention_response_cpdag_frequentist_graph_posterior_full_validation",
+        0x57A7_0071,
+        &intervention_response(OnCpdag, Frequentist, true),
+        &[(Posterior, RefuteSuite::Full)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1302 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete cov.intervention_response.cpdag.bayesian.posterior_quantile.l95.intervention_response_cpdag_bayesian_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.cpdag.bayesian.none.l95.intervention_response_cpdag_bayesian_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_cpdag_bayesian_graph_posterior_full_validation() {
+    measure_coordinate(
+        "intervention_response_cpdag_bayesian_graph_posterior_full_validation",
+        0x57A7_0072,
+        &intervention_response(OnCpdag, Bayesian, true),
+        &[(Posterior, RefuteSuite::Full)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1303 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Frequentist/full all_observed.mean.complete cov.intervention_response.pag.frequentist.analytic_se.l95.intervention_response_pag_frequentist_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Frequentist/full all_observed.mean.complete.point_accuracy cov.intervention_response.pag.frequentist.none.l95.intervention_response_pag_frequentist_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_pag_frequentist_graph_posterior_full_validation() {
+    measure_coordinate(
+        "intervention_response_pag_frequentist_graph_posterior_full_validation",
+        0x57A7_0073,
+        &intervention_response(OnPag, Frequentist, true),
+        &[(Posterior, RefuteSuite::Full)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1304 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Bayesian/full all_observed.mean.complete cov.intervention_response.pag.bayesian.posterior_quantile.l95.intervention_response_pag_bayesian_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionResponse/Pag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.intervention_response.pag.bayesian.none.l95.intervention_response_pag_bayesian_graph_posterior_full_validation.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+fn intervention_response_pag_bayesian_graph_posterior_full_validation() {
+    measure_coordinate(
+        "intervention_response_pag_bayesian_graph_posterior_full_validation",
+        0x57A7_0074,
+        &intervention_response(OnPag, Bayesian, true),
+        &[(Posterior, RefuteSuite::Full)],
+        Some(RESPONSE_ACCURACY),
+    );
+}
+
 coverage_tests! {
-    intervention_response_dag_frequentist_graph_posterior: 0x57A7_0001, intervention_response(OnDag, Frequentist, true),
-        [(Posterior, None), (Posterior, Cheap)];
     average_effect_dag_frequentist_given_primary: 0x57A7_0002, average_effect(OnDag, Frequentist, None),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     average_effect_dag_frequentist_given_aipw: 0x57A7_0003, average_effect(OnDag, Frequentist, Some(by(EstimatorId::Aipw, "aipw"))),
@@ -2277,8 +3014,6 @@ coverage_tests! {
         [(Posterior, Cheap), (Posterior, Full)];
     average_effect_pag_bayesian_graph_posterior: 0x57A7_003B, average_effect(OnPag, Bayesian, None),
         [(Posterior, Cheap), (Posterior, Full)];
-    distribution_dag_frequentist_given: 0x57A7_003C, distribution(OnDag, Frequentist),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     conditional_effect_dag_bayesian_given_primary: 0x57A7_003D, conditional_effect(OnDag, Bayesian),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     conditional_effect_dag_bayesian_given_bayesian_basis_gcomp: 0x57A7_003E, conditional_basis(),
@@ -2299,74 +3034,24 @@ coverage_tests! {
         [(Explicit, None)];
     average_effect_undecided_tier_bayesian_given: 0x57A7_0047, undecided_tier_effect(),
         [(Explicit, None)];
-    distribution_dag_bayesian_given: 0x57A7_0048, distribution(OnDag, Bayesian),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     mediation_dag_bayesian_given: 0x57A7_0049, mediation(Bayesian),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     conditional_effect_dag_frequentist_graph_posterior: 0x57A7_004A, conditional_effect(OnDag, Frequentist),
         [(Posterior, Cheap), (Posterior, Full)];
     conditional_effect_dag_bayesian_graph_posterior: 0x57A7_004B, conditional_effect(OnDag, Bayesian),
         [(Posterior, Cheap), (Posterior, Full)];
-    distribution_admg_bayesian_given: 0x57A7_004C, distribution(OnAdmg, Bayesian),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
     conditional_effect_cpdag_frequentist_graph_posterior: 0x57A7_004D, conditional_effect(OnCpdag, Frequentist),
         [(Posterior, Cheap), (Posterior, Full)];
     conditional_effect_cpdag_bayesian_graph_posterior: 0x57A7_004E, conditional_effect(OnCpdag, Bayesian),
         [(Posterior, Cheap), (Posterior, Full)];
-    intervention_response_cpdag_frequentist_graph_posterior: 0x57A7_004F, intervention_response(OnCpdag, Frequentist, true),
-        [(Posterior, None), (Posterior, Cheap)];
-    intervention_response_cpdag_bayesian_graph_posterior: 0x57A7_0050, intervention_response(OnCpdag, Bayesian, true),
-        [(Posterior, None), (Posterior, Cheap)];
     conditional_effect_pag_frequentist_graph_posterior: 0x57A7_0051, conditional_effect(OnPag, Frequentist),
         [(Posterior, Cheap), (Posterior, Full)];
     conditional_effect_pag_bayesian_graph_posterior: 0x57A7_0052, conditional_effect(OnPag, Bayesian),
-        [(Posterior, Cheap), (Posterior, Full)];
-    intervention_response_pag_frequentist_graph_posterior: 0x57A7_0053, intervention_response(OnPag, Frequentist, true),
-        [(Posterior, None), (Posterior, Cheap)];
-    intervention_response_pag_bayesian_graph_posterior: 0x57A7_0054, intervention_response(OnPag, Bayesian, true),
-        [(Posterior, None), (Posterior, Cheap)];
-    distribution_temporal_admg_frequentist_given: 0x57A7_0055, distribution(OnTemporalAdmg, Frequentist),
-        [(Explicit, None), (Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    distribution_temporal_admg_bayesian_given: 0x57A7_0056, distribution(OnTemporalAdmg, Bayesian),
-        [(Explicit, None), (Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    intervention_response_codetermined_tier_bayesian_given: 0x57A7_0057, codetermined_response(),
-        [(Explicit, None)];
-    intervention_response_dag_bayesian_graph_posterior: 0x57A7_0058, intervention_response(OnDag, Bayesian, true),
         [(Posterior, Cheap), (Posterior, Full)];
     mean_curve_cpdag_bayesian_graph_posterior: 0x57A7_005A, mean_curve(OnCpdag, true),
         [(Posterior, Cheap), (Posterior, Full)];
     mean_curve_pag_bayesian_graph_posterior: 0x57A7_005B, mean_curve(OnPag, true),
         [(Posterior, Cheap), (Posterior, Full)];
-    distribution_cpdag_frequentist_given: 0x57A7_005C, distribution(OnCpdag, Frequentist),
-        [(Explicit, None), (Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    distribution_cpdag_bayesian_given: 0x57A7_005D, distribution(OnCpdag, Bayesian),
-        [(Explicit, None), (Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    distribution_pag_frequentist_given: 0x57A7_005E, distribution(OnPag, Frequentist),
-        [(Explicit, None), (Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    distribution_pag_bayesian_given: 0x57A7_005F, distribution(OnPag, Bayesian),
-        [(Explicit, None), (Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    distribution_admg_frequentist_given: 0x57A7_0060, distribution(OnAdmg, Frequentist),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
-    distribution_dag_frequentist_graph_posterior: 0x57A7_0061, distribution(OnDag, Frequentist),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_dag_bayesian_graph_posterior: 0x57A7_0062, distribution(OnDag, Bayesian),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_admg_frequentist_graph_posterior: 0x57A7_0063, distribution(OnAdmg, Frequentist),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_admg_bayesian_graph_posterior: 0x57A7_0064, distribution(OnAdmg, Bayesian),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_temporal_admg_frequentist_graph_posterior: 0x57A7_0065, distribution(OnTemporalAdmg, Frequentist),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_temporal_admg_bayesian_graph_posterior: 0x57A7_0066, distribution(OnTemporalAdmg, Bayesian),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_cpdag_frequentist_graph_posterior: 0x57A7_0067, distribution(OnCpdag, Frequentist),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_cpdag_bayesian_graph_posterior: 0x57A7_0068, distribution(OnCpdag, Bayesian),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_pag_frequentist_graph_posterior: 0x57A7_0069, distribution(OnPag, Frequentist),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
-    distribution_pag_bayesian_graph_posterior: 0x57A7_006A, distribution(OnPag, Bayesian),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
     mediation_dag_frequentist_graph_posterior: 0x57A7_006B, mediation(Frequentist),
         [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
     mediation_dag_bayesian_graph_posterior: 0x57A7_006C, mediation(Bayesian),
@@ -2377,19 +3062,4 @@ coverage_tests! {
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     average_effect_dag_bayesian_given_functional_effect: 0x57A7_006F, functional_effect(Bayesian),
         [(Accepted, None)];
-}
-
-// The graph-posterior intervention response under a full validation: the whole-procedure
-// stability check reruns the posterior, so each coordinate is measured on its own.
-coverage_tests! {
-    intervention_response_dag_frequentist_graph_posterior_full_validation: 0x57A7_0070, intervention_response(OnDag, Frequentist, true),
-        [(Posterior, Full)];
-    intervention_response_cpdag_frequentist_graph_posterior_full_validation: 0x57A7_0071, intervention_response(OnCpdag, Frequentist, true),
-        [(Posterior, Full)];
-    intervention_response_cpdag_bayesian_graph_posterior_full_validation: 0x57A7_0072, intervention_response(OnCpdag, Bayesian, true),
-        [(Posterior, Full)];
-    intervention_response_pag_frequentist_graph_posterior_full_validation: 0x57A7_0073, intervention_response(OnPag, Frequentist, true),
-        [(Posterior, Full)];
-    intervention_response_pag_bayesian_graph_posterior_full_validation: 0x57A7_0074, intervention_response(OnPag, Bayesian, true),
-        [(Posterior, Full)];
 }

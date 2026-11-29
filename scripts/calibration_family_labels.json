@@ -1885,6 +1885,13 @@
       "review": "One test per graph-posterior PAG coordinate scoring the identified set the route publishes, at the coordinate's own source-fixed level (0.95 frequentist, 0.90 Bayesian): one tally per fixed validation variant, named by its variant index, each checked to report the base identified set bit for bit; the coordinate list, truths and variants are source-fixed before any replicate runs, never chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/grid_static_calibration.rs",
+      "sha256": "ef09b881f033c6a431f3e285156aa6201698aaa9704e353df1fc8dc43969f66d",
+      "labelled_calls": [],
+      "constructor_calls": [],
+      "review": "Static estimator studies use fixed structure and validation variants and source-fixed truths. Typed scalar studies score each variant's published 0.95 interval and its point estimate at a target accuracy of 0.95, with fixed absolute error tolerances of 0.5 outcome units for intervention responses and 0.125 probability units for binary distributions. Other studies use at most three caller-declared targets per variant and two source-fixed coverage levels. No target, variant, label or criterion depends on outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
       "sha256": "0a08ba87da9cb536568f1abb0c89c28b1dc0a505ef94f924e4a9a735e8333026",
       "labelled_calls": [],
