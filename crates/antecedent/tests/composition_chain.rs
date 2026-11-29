@@ -55,7 +55,10 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::calibration::{gaussian, uniform};
+use common::calibration::{
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
+    map_replicates, n_sim, uniform,
+};
 
 const ROWS: usize = 4_000;
 const VALIDATION_ROWS: usize = 800;
@@ -425,4 +428,84 @@ fn the_chain_recovers_the_closed_form_population_effect_and_names_every_stage() 
         );
         assert!(chain.provenance.statements().len() >= 6);
     });
+}
+
+fn pooled_effect_interval() -> (f64, f64, f64) {
+    let planted = plant(2_026);
+    let truth = closed_form_truth(&planted);
+    let measured = StudyBuilder::measured_exposure(
+        &declaration(&planted),
+        columns(&planted),
+        MeasuredExposureRequest {
+            exposure: "x".into(),
+            outcome: "y".into(),
+            covariates: vec!["z".into()],
+            draws: DRAWS,
+            seed: 31,
+        },
+        &ctx(31),
+    )
+    .unwrap();
+    let spec = DiscoverySpec::exact_dag_posterior(structure_params());
+    let selection = prior_selection();
+    let chain = measured
+        .estimate_over_structures(&spec, &three(), &ctx(32), |table, accepted| {
+            Study::tabular(table.clone())
+                .accepted_graph_posterior(accepted.clone())
+                .estimator(AipwAte::new().with_bootstrap_replicates(0))
+                .outcome_prior_selection(selection.clone())
+                .refute(RefuteSuite::None)
+                .weighted_target(target())
+                .query(AverageEffectQuery::binary_ate(v(X), v(Y)))
+                .build()?
+                .run(&ctx(33))
+        })
+        .unwrap();
+    let (lower, upper) = chain.effect.interval(REPORTED_LEVEL);
+    (truth, lower, upper)
+}
+
+#[cfg(feature = "development")]
+#[doc = "antecedent-calibration-group 1970 grid"]
+#[doc = "antecedent-calibration-assay capability:discovery.pooled_imputation_posterior ~ cov.average_effect.dag.bayesian.student_analytic.l95.pooled_imputation_posterior_interval.v2_validation_not_applicable.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn pooled_imputation_posterior_interval() {
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "pooled_imputation_posterior_interval",
+            dgp: "kernel_weighted_effect",
+            interval: "student_analytic",
+        },
+        REPORTED_LEVEL,
+    );
+    for (truth, lower, upper) in map_replicates(n_sim(), |_| pooled_effect_interval()) {
+        tally.bind_validation(
+            &Construction {
+                query: "AverageEffect".into(),
+                graph_class: "Dag".into(),
+                structure: "graph_posterior".into(),
+                modality: "tabular".into(),
+                inference: "Bayesian".into(),
+                estimator: String::new(),
+                interval_method: "student_analytic".into(),
+                se_kind: String::new(),
+                dependence: "iid".into(),
+                posterior: String::new(),
+                functional: String::new(),
+                identification: "point".into(),
+                reported_level: REPORTED_LEVEL,
+                unit: None,
+            },
+            ScopeFacts {
+                row_count: ROWS as u64,
+                replicates_ok: None,
+                posterior_draws: Some(DRAWS as u32),
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record(Some((lower, upper)), truth);
+    }
+    tally.assert_one_sided(CoverageSide::Lower, "closed-form effect inside the pooled interval");
 }

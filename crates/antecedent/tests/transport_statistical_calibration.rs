@@ -26,8 +26,8 @@ use antecedent_identify::{
     identify_classical_transport,
 };
 use common::calibration::{
-    Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
-    n_sim, stream_seed, unit_uniform,
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n,
+    map_replicates, n_sim, stream_seed, unit_uniform,
 };
 
 const INTERVAL: &str = "percentile_bootstrap";
@@ -542,4 +542,101 @@ fn recursive_frontdoor_nominal_coverage() {
         );
     }
     tally.assert();
+}
+
+fn fixed_count_sample(counts: [usize; 4]) -> RegimeSample {
+    let mut x = Vec::new();
+    let mut y = Vec::new();
+    for (xv, yv, n) in [(0.0, 0.0, counts[0]), (0.0, 1.0, counts[1]), (1.0, 0.0, counts[2]), (1.0, 1.0, counts[3])]
+    {
+        x.extend(std::iter::repeat_n(Some(xv), n));
+        y.extend(std::iter::repeat_n(Some(yv), n));
+    }
+    sample("target", RegimeId::from_raw(0), "obs", Vec::new(), BTreeMap::from([(v(0), x), (v(1), y)]))
+}
+
+fn posterior_mean_interval(estimator: EmpiricalTableEstimator) -> (f64, f64) {
+    let (diagram, functional, request) = target_observational_xy();
+    let ctx = ExecutionContext::for_tests(251);
+    let result = StudyBuilder::statistical_transport(
+        diagram,
+        functional,
+        StatisticalTransportInput { supplied: Vec::new(), samples: vec![fixed_count_sample([20, 0, 10, 1])] },
+        request,
+        ExactEvaluationLimits::default(),
+        EmpiricalTableOptions {
+            estimator,
+            posterior_draws: 2048,
+            bootstrap_replicates: 0,
+            ..EmpiricalTableOptions::default()
+        },
+        &ctx,
+    )
+    .unwrap()
+    .estimate_retained(&ctx)
+    .expect("bayesian transport posterior")
+    .bayesian_estimate()
+    .expect("equal-tail posterior")
+    .mean_intervals
+    .iter()
+    .find(|(variable, _, _)| *variable == v(1))
+    .map(|(_, lower, upper)| (*lower, *upper))
+    .expect("outcome mean interval");
+    result
+}
+
+fn score_posterior(label: &'static str, truth: f64, run: fn() -> (f64, f64)) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: "statistical_posterior_table", dgp: label, interval: "posterior_quantile" },
+        REPORTED_LEVEL,
+    )
+    .labelled(label);
+    for (lower, upper) in map_replicates(n_sim(), move |_| run()) {
+        tally.bind_validation(
+            &Construction {
+                query: "ClassicalTransport".into(),
+                graph_class: "Admg".into(),
+                structure: "fixed".into(),
+                modality: "tabular".into(),
+                inference: "Bayesian".into(),
+                estimator: String::new(),
+                interval_method: "posterior_quantile".into(),
+                se_kind: String::new(),
+                dependence: "iid".into(),
+                posterior: String::new(),
+                functional: String::new(),
+                identification: "point".into(),
+                reported_level: REPORTED_LEVEL,
+                unit: None,
+            },
+            ScopeFacts {
+                row_count: 31,
+                replicates_ok: None,
+                posterior_draws: Some(2048),
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record(Some((lower, upper)), truth);
+    }
+    tally.assert_one_sided(CoverageSide::Lower, "dirichlet posterior mean inside the equal-tail interval");
+}
+
+#[cfg(feature = "development")]
+#[doc = "antecedent-calibration-group 1969 grid"]
+#[doc = "antecedent-calibration-assay capability:transport.statistical_empirical_support_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.empirical_support"]
+#[doc = "antecedent-calibration-assay capability:transport.statistical_state_space_posterior ~ cov.classical_transport.admg.bayesian.posterior_quantile.l95.statistical_posterior_table.v2_validation_not_applicable.state_space"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn statistical_posterior_table() {
+    score_posterior(
+        "empirical_support",
+        1.0 / 11.0,
+        || posterior_mean_interval(EmpiricalTableEstimator::EmpiricalSupportBayesianBootstrap),
+    );
+    score_posterior(
+        "state_space",
+        2.0 / 13.0,
+        || posterior_mean_interval(EmpiricalTableEstimator::StateSpaceDirichlet),
+    );
 }
