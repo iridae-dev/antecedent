@@ -171,9 +171,6 @@ fn replicate(fixed_known: bool, seed: u64) -> Option<((f64, f64), Construction, 
         .prepare(&ctx)
         .ok()?;
     let result = prepared.estimate(&data, &ctx).ok()?;
-    if result.support_status() != Some(CellStatus::Supported) {
-        return None;
-    }
     let curve = result.survival()?;
     let [lower, upper] = curve.difference_at_tau_interval?;
     let (construction, scope) = published_construction(&prepared, &result, "percentile_bootstrap");
@@ -204,6 +201,8 @@ fn measure(test: &'static str, dgp: &'static str, fixed_known: bool, seed: u64) 
     tally.assert();
 }
 
+#[doc = "antecedent-calibration-group 1965 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_unweighted_incidence_percentile_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn delayed_entry_unweighted_incidence_percentile_coverage() {
@@ -215,6 +214,8 @@ fn delayed_entry_unweighted_incidence_percentile_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 1966 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_fixed_known_incidence_percentile_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn delayed_entry_fixed_known_incidence_percentile_coverage() {
