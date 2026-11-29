@@ -216,6 +216,26 @@ mod count_fitted {
         assert!((scalar.lower - lower).abs() < 6e-3, "lower {} vs {lower}", scalar.lower);
         assert!((scalar.upper - upper).abs() < 3e-4, "upper {} vs {upper}", scalar.upper);
     }
+
+    pub(super) fn published_count_fitted_interval() -> (f64, f64) {
+        let node = CountFittedNodeWire {
+            name: "Y".into(),
+            levels: levels(),
+            parents: vec![],
+            counts: Some(vec![0, 39]),
+            declared_bits: None,
+        };
+        let observation = CountFittedObservation::new(vec![node], 39, "Y", "1", &[], Some(11))
+            .unwrap()
+            .with_draws(20_000)
+            .unwrap();
+        let run = Study::compile_count_fitted_interval(observation, 0.95)
+            .unwrap()
+            .execute(&ctx())
+            .expect("count-fitted interval");
+        let scalar = &run.measured.report().scalars[0];
+        (scalar.lower, scalar.upper)
+    }
 }
 
 mod cohort_mean {
@@ -358,6 +378,19 @@ mod cohort_mean {
         let (below, above) = (scalar.point - scalar.lower, scalar.upper - scalar.point);
         assert!(below > 0.0 && (below - above).abs() < 1e-12, "{below} vs {above}");
         assert!(scalar.lower < truth && truth < scalar.upper);
+    }
+
+    pub(super) fn published_cohort_interval() -> (f64, f64, f64) {
+        let (x, t, y) = data(200);
+        let native = native_fit(&x, &t, &y);
+        let cohort = cohort_x(&x);
+        let truth = cohort.iter().map(|&xi| effect(xi)).sum::<f64>() / cohort.len() as f64;
+        let run = Study::compile_cohort_interval(native.clone(), source_of(&native, &cohort), 0.95)
+            .unwrap()
+            .execute(&ctx())
+            .expect("cohort interval");
+        let scalar = &run.measured.report().scalars[0];
+        (truth, scalar.lower, scalar.upper)
     }
 }
 
@@ -527,6 +560,27 @@ mod adaptive {
         let (lower, upper) = (beta_quantile(a, b, tail), beta_quantile(a, b, 1.0 - tail));
         assert!((scalar.lower - lower).abs() < 1e-7, "lower {} vs {lower}", scalar.lower);
         assert!((scalar.upper - upper).abs() < 1e-7, "upper {} vs {upper}", scalar.upper);
+    }
+
+    pub(super) fn published_thompson_interval() -> (f64, f64, f64) {
+        let declaration = thompson_trial([0.3, 0.5], 200, &[100, 200], 5);
+        let (mut successes, mut failures) = (0_u32, 0_u32);
+        for (arm, outcome) in declaration.assigned_arm.iter().zip(&declaration.outcomes) {
+            if *arm == 1 {
+                if outcome[0] > 0.5 {
+                    successes += 1;
+                } else {
+                    failures += 1;
+                }
+            }
+        }
+        let (a, b) = (1 + successes, 1 + failures);
+        let run = Study::compile_adaptive_interval(&session(declaration), posterior(), "thompson")
+            .unwrap()
+            .execute(&ctx())
+            .expect("thompson interval");
+        let scalar = &run.measured.report().scalars[0];
+        (f64::from(a) / f64::from(a + b), scalar.lower, scalar.upper)
     }
 }
 
@@ -893,6 +947,19 @@ mod choice {
         assert!((scalar.lower - lower).abs() < 1e-7, "lower {} vs {lower}", scalar.lower);
         assert!((scalar.upper - upper).abs() < 1e-7, "upper {} vs {upper}", scalar.upper);
     }
+
+    pub(super) fn published_choice_share_interval() -> (f64, f64) {
+        let run = Study::compile_choice_interval(
+            &session(),
+            ChoiceRequest::Posterior { look: 0 },
+            "c",
+        )
+        .unwrap()
+        .execute(&ctx())
+        .expect("choice share interval");
+        let scalar = &run.measured.report().scalars[0];
+        (scalar.lower, scalar.upper)
+    }
 }
 
 /// The exact-count dynamic SCM panel of the estimator tests.
@@ -1045,6 +1112,21 @@ mod temporal {
         assert!((scalar.point - 0.421).abs() < 1e-12, "point {}", scalar.point);
         assert!(scalar.lower < 0.421 && 0.421 < scalar.upper);
     }
+
+    pub(super) fn published_temporal_interval() -> (f64, f64) {
+        let run = Study::compile_temporal_dependent_interval(request())
+            .unwrap()
+            .execute(&ctx())
+            .expect("temporal interval");
+        let scalar = run
+            .measured
+            .report()
+            .scalars
+            .iter()
+            .find(|scalar| scalar.name == "response")
+            .expect("response scalar");
+        (scalar.lower, scalar.upper)
+    }
 }
 
 #[cfg(feature = "calibration-internal")]
@@ -1105,5 +1187,136 @@ fn score_choice_point(label: &'static str, product: Option<&'static str>, truth:
 fn choice_point_table() {
     for (label, product, truth, point) in choice::published_choice_points() {
         score_choice_point(label, product, truth, point);
+    }
+}
+
+#[cfg(all(feature = "calibration-internal", feature = "development"))]
+struct IntervalRow {
+    label: &'static str,
+    product: Option<&'static str>,
+    query: &'static str,
+    inference: &'static str,
+    method: &'static str,
+    run: fn() -> (f64, f64, f64),
+}
+
+#[cfg(all(feature = "calibration-internal", feature = "development"))]
+fn score_interval(row: &IntervalRow) {
+    use calibration::{CoverageSide, CoverageTally, RecordKey, map_replicates, n_sim};
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: "compiled_interval_table", dgp: row.label, interval: row.method },
+        calibration::REPORTED_LEVEL,
+    )
+    .labelled(row.label);
+    if let Some(product) = row.product {
+        tally = tally.for_product(product);
+    }
+    let run = row.run;
+    for (truth, lower, upper) in map_replicates(n_sim(), move |_| run()) {
+        tally.bind_validation(
+            &calibration::Construction {
+                query: row.query.to_owned(),
+                graph_class: "NotApplicable".to_owned(),
+                structure: "fixed".to_owned(),
+                modality: "exact".to_owned(),
+                inference: row.inference.to_owned(),
+                estimator: String::new(),
+                interval_method: row.method.to_owned(),
+                se_kind: String::new(),
+                dependence: "iid".to_owned(),
+                posterior: String::new(),
+                functional: String::new(),
+                identification: "point".to_owned(),
+                reported_level: calibration::REPORTED_LEVEL,
+                unit: None,
+            },
+            calibration::ScopeFacts {
+                row_count: 1,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record(Some((lower, upper)), truth);
+    }
+    tally.assert_one_sided(CoverageSide::Lower, "fixture truth inside the published interval");
+}
+
+#[cfg(all(feature = "calibration-internal", feature = "development"))]
+#[doc = "antecedent-calibration-group 1968 grid"]
+#[doc = "antecedent-calibration-assay capability:observation_query.calibrated_probability observation_query.calibrated_probability.count_fitted_posterior_interval.1 cov.observation_conditional_probability.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.count_fitted"]
+#[doc = "antecedent-calibration-assay capability:cohort_decision.interval cohort_decision.interval.student_t_hc3.1 cov.cohort_mean.not_applicable.frequentist.student_analytic.l95.compiled_interval_table.v2_validation_not_applicable.cohort_mean"]
+#[doc = "antecedent-calibration-assay capability:adaptive_inference.unsupported_guarantees adaptive_inference.unsupported_guarantees.thompson_credible_interval cov.adaptive.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.thompson"]
+#[doc = "antecedent-calibration-assay capability:choice_inference.interval_candidates ~ cov.choice.not_applicable.bayesian.posterior_quantile.l95.compiled_interval_table.v2_validation_not_applicable.choice_share"]
+#[doc = "antecedent-calibration-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized cov.temporal_response.not_applicable.frequentist.bootstrap_studentized.l95.compiled_interval_table.v2_validation_not_applicable.temporal_response"]
+#[doc = "antecedent-calibration-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized.measured_scalar cov.temporal_response.not_applicable.frequentist.bootstrap_studentized.l95.compiled_interval_table.v2_validation_not_applicable.temporal_measured_scalar"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn compiled_interval_table() {
+    fn count_fitted() -> (f64, f64, f64) {
+        let (lower, upper) = count_fitted::published_count_fitted_interval();
+        (40.0 / 41.0, lower, upper)
+    }
+    fn choice_share() -> (f64, f64, f64) {
+        let (lower, upper) = choice::published_choice_share_interval();
+        (5.0 / 9.0, lower, upper)
+    }
+    fn temporal() -> (f64, f64, f64) {
+        let (lower, upper) = temporal::published_temporal_interval();
+        (0.421, lower, upper)
+    }
+    let rows = [
+        IntervalRow {
+            label: "count_fitted",
+            product: Some("observation_query.calibrated_probability.count_fitted_posterior_interval.1"),
+            query: "ObservationConditionalProbability",
+            inference: "Bayesian",
+            method: "posterior_quantile",
+            run: count_fitted,
+        },
+        IntervalRow {
+            label: "cohort_mean",
+            product: Some("cohort_decision.interval.student_t_hc3.1"),
+            query: "CohortMean",
+            inference: "Frequentist",
+            method: "student_analytic",
+            run: cohort_mean::published_cohort_interval,
+        },
+        IntervalRow {
+            label: "thompson",
+            product: Some("adaptive_inference.unsupported_guarantees.thompson_credible_interval"),
+            query: "Adaptive",
+            inference: "Bayesian",
+            method: "posterior_quantile",
+            run: adaptive::published_thompson_interval,
+        },
+        IntervalRow {
+            label: "choice_share",
+            product: None,
+            query: "Choice",
+            inference: "Bayesian",
+            method: "posterior_quantile",
+            run: choice_share,
+        },
+        IntervalRow {
+            label: "temporal_response",
+            product: Some("dependent_temporal_interval.studentized"),
+            query: "TemporalResponse",
+            inference: "Frequentist",
+            method: "bootstrap_studentized",
+            run: temporal,
+        },
+        IntervalRow {
+            label: "temporal_measured_scalar",
+            product: Some("dependent_temporal_interval.studentized.measured_scalar"),
+            query: "TemporalResponse",
+            inference: "Frequentist",
+            method: "bootstrap_studentized",
+            run: temporal,
+        },
+    ];
+    for row in &rows {
+        score_interval(row);
     }
 }
