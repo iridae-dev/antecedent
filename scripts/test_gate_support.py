@@ -609,6 +609,29 @@ class ExecutableLinkCurrency(unittest.TestCase):
         self.assertEqual(index[migrated]["calibration_current"], [])
         self.assertEqual(index[migrated]["state"]["calibration_evidence"], "flagged")
 
+    def test_migrated_selector_cannot_grant_current_credit_through_smoke(self):
+        key = ("matrix", "InterventionResponse/Dag/explicit/Frequentist/none")
+        cell = dict(zip(gate_support.CELL_AXES, key[1].split("/"), strict=True))
+        test = "crates/c/tests/t.rs::response"
+        old = {"id": "cov.old", "interval_method": "analytic_se", "test": test}
+        links = {"passes": {}, "records": {old["id"]: {"returned": [list(key)]}}}
+        definition = {"cov.new": {"test": test}}
+        rust_group = {"assays": [(":".join(key), "response", "cov.new")], "label": "t: response"}
+        with (
+            patch("evidence_residue.claim_sources", return_value={key: cell}),
+            patch("evidence_residue.load_resolutions", return_value=[]),
+            patch("evidence_baseline.load", return_value={"items": []}),
+            patch("collect_coverage_records.source_assays", return_value=definition),
+            patch("calibration_source_groups.source_groups", return_value={1: rust_group}),
+            patch.object(unit_index, "read", return_value={"record": [old]}),
+        ):
+            data = unit_index.build(support=False, attesting_ids=[old["id"]],
+                                    links=links, verified_links=links)
+        unit = unit_index.resolve(data)[key]
+        self.assertEqual(unit["calibration"], [old["id"]])
+        self.assertEqual(unit["calibration_current"], [])
+        self.assertEqual(unit["performance_assays"], {"cov.new": "owed"})
+
 
 
 class CitedChecksAreRows(unittest.TestCase):
