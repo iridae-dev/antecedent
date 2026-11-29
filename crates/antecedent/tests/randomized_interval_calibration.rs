@@ -1711,9 +1711,23 @@ fn run_query(
     estimator: &str,
     estimator_id: Option<EstimatorId>,
 ) -> (antecedent::RandomizedEffectEstimate, Vec<(Construction, ScopeFacts, &'static str)>) {
+    run_query_adjusted(data, query, seed, estimator, estimator_id, None)
+}
+
+fn run_query_adjusted(
+    data: TabularData,
+    query: RandomizedEffectQuery,
+    seed: u64,
+    estimator: &str,
+    estimator_id: Option<EstimatorId>,
+    adjustment: Option<RandomizedAdjustment>,
+) -> (antecedent::RandomizedEffectEstimate, Vec<(Construction, ScopeFacts, &'static str)>) {
     let mut builder = Study::tabular(data.clone()).query(query);
     if let Some(estimator_id) = estimator_id {
         builder = builder.estimator(estimator_id);
+    }
+    if let Some(adjustment) = adjustment {
+        builder = builder.randomized_adjustment(adjustment);
     }
     let ctx = ExecutionContext::for_tests(seed);
     let prepared = builder
@@ -2056,6 +2070,76 @@ fn multi_arm_draw(seed: u64) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts
     ))
 }
 
+/// Ten copies of the six clusters in
+/// `estimated_cluster_total_slope_is_not_the_fixed_coefficient_identity`.
+/// The unrepeated six average to 94/35 and publish no interval. Thirty clusters
+/// per arm is the route's gate, and on this repetition the published contrast
+/// averages to 1606/413.
+const ESTIMATED_CLUSTER_CONTRAST: f64 = 1606.0 / 413.0;
+
+fn cluster_estimated_cuped_draw(
+    seed: u64,
+) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+    const COPIES: usize = 10;
+    const TYPES: [(f64, f64, f64); 6] = [
+        (0.0, 1.0, 1.0),
+        (0.0, 1.2, 1.2),
+        (1.0, 1.1, 3.1),
+        (1.0, 0.9, 2.9),
+        (5.0, 2.0, 12.0),
+        (5.0, 2.4, 12.4),
+    ];
+    let clusters = TYPES.len() * COPIES;
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xC1E0);
+    let mut order = (0..clusters).collect::<Vec<_>>();
+    let keys = (0..clusters).map(|_| rng.next_f64()).collect::<Vec<_>>();
+    order.sort_by(|&a, &b| keys[a].total_cmp(&keys[b]));
+    let mut treated = vec![false; clusters];
+    for &cluster in &order[..clusters / 2] {
+        treated[cluster] = true;
+    }
+    let prediction = (0..clusters).map(|i| TYPES[i / COPIES].0).collect::<Vec<_>>();
+    let outcome = (0..clusters)
+        .map(|i| {
+            let (_, y0, y1) = TYPES[i / COPIES];
+            if treated[i] { y1 } else { y0 }
+        })
+        .collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([
+        ("outcome", outcome.as_slice()),
+        ("prediction", prediction.as_slice()),
+    ])
+    .ok()?;
+    let ids = (0..clusters).map(|i| Arc::<str>::from(format!("cluster-{i}"))).collect::<Vec<_>>();
+    let rows = (0..clusters).map(|i| Arc::<str>::from(format!("row-{i}"))).collect::<Vec<_>>();
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::Cluster { treated_clusters: clusters / 2 },
+        OUTCOME,
+        treated,
+        vec![0.5; clusters],
+        ids,
+        rows,
+        ("control", "treated"),
+    );
+    let (fit, reported) = run_query_adjusted(
+        data,
+        query,
+        seed,
+        "randomized.cluster_estimated_cuped_itt",
+        None,
+        Some(RandomizedAdjustment::ClusterTotalCupac { covariate: BASELINE_A }),
+    );
+    Some((
+        vec![Slot {
+            label: "",
+            product: "pointwise_95_normal_interval",
+            interval: fit.interval_95.map(|bounds| (bounds[0], bounds[1])),
+            truth: ESTIMATED_CLUSTER_CONTRAST,
+        }],
+        reported,
+    ))
+}
+
 #[doc = "antecedent-calibration-group 1955 grid"]
 #[doc = "antecedent-calibration-assay graphless:randomized_effect:cluster:neyman_unit_weighted_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_neyman_interval.v2_validation_unknown"]
 #[test]
@@ -2079,6 +2163,19 @@ fn cluster_fixed_cuped_interval() {
         "complete_cluster_per_row_effect_1_4_fixed_slope_1_5",
         0xC140_0002,
         cluster_fixed_cuped_draw,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1963 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:cluster:estimated_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_estimated_cuped_interval.v2_validation_unknown"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn cluster_estimated_cuped_interval() {
+    measure_slots(
+        "cluster_estimated_cuped_interval",
+        "identity_table_ten_copies_contrast_1606_413",
+        0xC140_0003,
+        cluster_estimated_cuped_draw,
     );
 }
 
