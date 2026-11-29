@@ -22,8 +22,9 @@ use antecedent_estimate::categorical_treatment::{
     CategoricalTreatmentInput, CategoricalTreatmentSpec, LevelScale,
 };
 use antecedent_estimate::posterior_mean::{
-    DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, categorical_treatment_posterior,
-    dirichlet_posterior_mean, local_quadratic_posterior, vector_treatment_posterior,
+    DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace,
+    categorical_treatment_posterior, dirichlet_posterior_mean, known_variance_posterior,
+    local_quadratic_posterior, normal_mean_posterior, vector_treatment_posterior,
 };
 use antecedent_estimate::vector_treatment::{
     TreatmentColumn, VectorCovariance, VectorTreatmentInput,
@@ -33,6 +34,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
+use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, msm_dirichlet_posterior};
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
 };
@@ -369,5 +371,67 @@ fn decision_posterior_matches_the_fixture() {
         &selected_actions(&finite),
         &raw_actions,
         0.0,
+    );
+}
+
+fn wide_prior() -> PosteriorRequest {
+    PosteriorRequest::IndependentNormal { scale: 1.0e6 }
+}
+
+fn tiny_prior() -> PosteriorRequest {
+    PosteriorRequest::IndependentNormal { scale: 1.0e-8 }
+}
+
+fn msm_stratum(mass: f64, propensity: f64, treated: f64, control: f64) -> MsmStratum {
+    let law =
+        |rate: f64| MsmOutcomeLaw { values: vec![0.0, 1.0], probabilities: vec![1.0 - rate, rate] };
+    MsmStratum { mass, propensity, treated: law(treated), control: law(control) }
+}
+
+#[doc = "antecedent-calibration-group 1983 grid"]
+#[doc = "antecedent-calibration-assay capability:temporal.new_period_refresh.bayesian temporal.new_period_refresh.bayesian.point.1 cov.refresh_mean.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.refresh"]
+#[doc = "antecedent-calibration-assay capability:temporal.effect_constancy.bayesian temporal.effect_constancy.bayesian.point.1 cov.constancy_contrast.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.constancy"]
+#[doc = "antecedent-calibration-assay capability:sensitivity.marginal_structural_model.bayesian sensitivity.marginal_structural_model.bayesian.point.1 cov.msm_ate.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.msm"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn scalar_posterior_matches_the_fixture() {
+    let refreshed =
+        normal_mean_posterior(&[3.0, 5.0, 10.0], wide_prior(), ScalarNamespace::Refresh).unwrap();
+    score_components(
+        "refresh",
+        "temporal.new_period_refresh.bayesian.point.1",
+        "new_period_outcomes_3_5_10",
+        "RefreshMean",
+        3,
+        &[refreshed],
+        &[6.0],
+        1e-6,
+    );
+    let contrast =
+        known_variance_posterior(-1.0, 0.5, wide_prior(), ScalarNamespace::Constancy).unwrap();
+    score_components(
+        "constancy",
+        "temporal.effect_constancy.bayesian.point.1",
+        "partitions_1_and_2_se_0_5",
+        "ConstancyContrast",
+        2,
+        &[contrast],
+        &[-1.0],
+        1e-6,
+    );
+    let ate = msm_dirichlet_posterior(
+        &[msm_stratum(0.5, 0.5, 0.8, 0.4), msm_stratum(0.5, 0.25, 0.5, 0.3)],
+        tiny_prior(),
+    )
+    .unwrap();
+    score_components(
+        "msm",
+        "sensitivity.marginal_structural_model.bayesian.point.1",
+        "two_stratum_binary_outcome",
+        "MsmAte",
+        2,
+        &[ate],
+        &[0.3],
+        1e-5,
     );
 }
