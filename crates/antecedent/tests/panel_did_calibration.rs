@@ -546,3 +546,177 @@ fn bayesian_two_period_posterior_interval() {
         bayesian_two_period_interval,
     );
 }
+
+/// The CR1 routes publish a normal interval from the cluster sandwich, not a resample.
+const CLUSTER_NORMAL: &str = "analytic_se";
+const CLUSTER_TRUTH: f64 = 2.0;
+
+fn cluster_scored(
+    study: &Study,
+    result: &StudyResult,
+    interval: [f64; 2],
+    truth: f64,
+) -> Option<Scored> {
+    let (mut construction, scope, _) =
+        constructions(&study.inspect().ok()?, result).into_iter().next()?;
+    construction.query = QUERY.into();
+    construction.structure = "design".into();
+    construction.interval_method = CLUSTER_NORMAL.into();
+    construction.se_kind = String::new();
+    construction.dependence = "cluster".into();
+    construction.reported_level = REPORTED_LEVEL;
+    Some(Scored {
+        interval: (interval[0], interval[1]),
+        truth,
+        construction,
+        scope,
+        validation: NO_VALIDATION,
+    })
+}
+
+fn panel_change_score_interval(seed: u64) -> Option<Scored> {
+    let clusters_per_arm = 30;
+    let mut subjects = Vec::new();
+    let mut clusters = Vec::new();
+    let mut treated = Vec::new();
+    let mut post = Vec::new();
+    let mut baseline = Vec::new();
+    for cluster in 0..2 * clusters_per_arm {
+        let active = cluster >= clusters_per_arm;
+        for subject in 0..2 {
+            for after in [false, true] {
+                subjects.push(Arc::<str>::from(format!("subject-{cluster}-{subject}")));
+                clusters.push(Arc::<str>::from(format!("cluster-{cluster}")));
+                treated.push(active);
+                post.push(after);
+                baseline.push(cluster as f64 * 0.01 + subject as f64 * 0.1);
+            }
+        }
+    }
+    let mut rng = CausalRng::from_seed(seed);
+    let mut outcome = baseline;
+    for cluster in 0..2 * clusters_per_arm {
+        let cluster_shock = standard_normal(&mut rng);
+        for subject in 0..2 {
+            let row = (cluster * 2 + subject) * 2;
+            outcome[row + 1] +=
+                0.5 + if treated[row] { CLUSTER_TRUTH } else { 0.0 } + cluster_shock
+                    + 0.5 * standard_normal(&mut rng);
+        }
+    }
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let query = PanelDidQuery::new(OUTCOME, treated, post, subjects, clusters);
+    let study = Study::tabular(data).query(query).build().ok()?;
+    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+    let interval = result.panel_did()?.interval_95?;
+    cluster_scored(&study, &result, interval, CLUSTER_TRUTH)
+}
+
+fn repeated_cross_section_interval(seed: u64) -> Option<Scored> {
+    let rows_per_cell = 40;
+    let mut treated = Vec::new();
+    let mut post = Vec::new();
+    let mut subjects = Vec::new();
+    let mut clusters = Vec::new();
+    for group in [false, true] {
+        for after in [false, true] {
+            for row in 0..rows_per_cell {
+                treated.push(group);
+                post.push(after);
+                subjects.push(Arc::<str>::from(format!("subject-{group}-{after}-{row}")));
+                clusters.push(Arc::<str>::from(format!("cluster-{group}-{after}-{row}")));
+            }
+        }
+    }
+    let mut rng = CausalRng::from_seed(seed);
+    let outcome: Vec<f64> = treated
+        .iter()
+        .zip(&post)
+        .map(|(&active, &after)| {
+            f64::from(active) + 0.5 * f64::from(after)
+                + CLUSTER_TRUTH * f64::from(active && after)
+                + standard_normal(&mut rng)
+        })
+        .collect();
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let query = PanelDidQuery::repeated_cross_section(OUTCOME, treated, post, subjects, clusters);
+    let study = Study::tabular(data).query(query).build().ok()?;
+    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+    let interval = result.panel_did()?.interval_95?;
+    cluster_scored(&study, &result, interval, CLUSTER_TRUTH)
+}
+
+fn staggered_event_study_interval(seed: u64) -> Option<Scored> {
+    let clusters_per_group = 24;
+    let mut subjects = Vec::new();
+    let mut clusters = Vec::new();
+    let mut periods = Vec::new();
+    let mut cohorts = Vec::new();
+    for (group, cohort) in [("control", 0_i64), ("treated", 3)] {
+        for cluster in 0..clusters_per_group {
+            let id = Arc::<str>::from(format!("{group}-{cluster}"));
+            for period in 1..=4_i64 {
+                subjects.push(id.clone());
+                clusters.push(id.clone());
+                periods.push(period);
+                cohorts.push(cohort);
+            }
+        }
+    }
+    let mut rng = CausalRng::from_seed(seed);
+    let outcome: Vec<f64> = periods
+        .iter()
+        .zip(&cohorts)
+        .map(|(&period, &cohort)| {
+            0.5 * period as f64
+                + if cohort == 3 && period >= 3 { CLUSTER_TRUTH } else { 0.0 }
+                + standard_normal(&mut rng)
+        })
+        .collect();
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let query =
+        PanelDidQuery::staggered_event_study(OUTCOME, subjects, clusters, periods, cohorts);
+    let study = Study::tabular(data).query(query).build().ok()?;
+    let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+    let interval = result.panel_did()?.interval_95?;
+    cluster_scored(&study, &result, interval, CLUSTER_TRUTH)
+}
+
+#[doc = "antecedent-calibration-group 1937 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:panel_2x2:cluster_change_scores_cr1:pointwise_95_normal_interval ~ cov.panel_did.randomized_trial.frequentist.analytic_se.l95.panel_2x2_cluster_change_score_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn panel_2x2_cluster_change_score_interval() {
+    measure(
+        "panel_2x2_cluster_change_score_interval",
+        "two_period_panel_parallel_trends_effect_2",
+        CLUSTER_NORMAL,
+        panel_change_score_interval,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1938 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:repeated_cross_section_2x2:four_cell_cluster_scores_cr1:pointwise_95_normal_interval ~ cov.panel_did.randomized_trial.frequentist.analytic_se.l95.repeated_cross_section_cluster_score_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn repeated_cross_section_cluster_score_interval() {
+    measure(
+        "repeated_cross_section_cluster_score_interval",
+        "repeated_cross_section_parallel_trends_effect_2",
+        CLUSTER_NORMAL,
+        repeated_cross_section_interval,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1939 grid"]
+#[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_event_study:never_treated_event_study_cluster_cr1:post_adoption_event_time_pointwise_95_normal_intervals ~ cov.panel_did.randomized_trial.frequentist.analytic_se.l95.staggered_event_study_cluster_score_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn staggered_event_study_cluster_score_interval() {
+    measure(
+        "staggered_event_study_cluster_score_interval",
+        "never_treated_event_study_parallel_trends_effect_2",
+        CLUSTER_NORMAL,
+        staggered_event_study_interval,
+    );
+}
