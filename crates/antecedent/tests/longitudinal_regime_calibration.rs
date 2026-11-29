@@ -21,6 +21,7 @@ const PERIODS: usize = 4;
 const TRUTH: f64 = 6.0;
 
 fn draw(
+    periods: usize,
     subjects: usize,
     p: f64,
     c: f64,
@@ -29,7 +30,7 @@ fn draw(
     let mut action_draw = uniform(seed, 101);
     let mut censor_draw = uniform(seed, 102);
     let mut noise_draw = gaussian(seed ^ 0x67);
-    let cells = subjects * PERIODS;
+    let cells = subjects * periods;
     let mut outcomes = Vec::with_capacity(subjects);
     let mut treatment = Vec::with_capacity(cells);
     let mut observation = Vec::with_capacity(cells);
@@ -40,7 +41,7 @@ fn draw(
     for &fold in &folds[..] {
         let mut at_risk = true;
         let mut treated_periods = 0;
-        for t in 0..PERIODS {
+        for t in 0..periods {
             let treated = action_draw() < p;
             treated_periods += u32::from(treated);
             let retained = censor_draw() < c;
@@ -65,7 +66,7 @@ fn draw(
         q_predictions: Some(predictions.into()),
         observation_history: Some(observation.into()),
         prediction_fold_ids: Some(folds.clone()),
-        periods: PERIODS,
+        periods,
         treatment_history: treatment.into(),
         regime_actions: vec![true; cells].into(),
         treatment_probabilities: vec![p; cells].into(),
@@ -105,7 +106,7 @@ fn run(
 fn four_period_sequential_dr_coverage() {
     let subjects = grid_n(4_800);
     let datasets = map_replicates(n_sim(), |seed| {
-        let (data, mut query, _) = draw(subjects, 0.5, 0.95, seed ^ 0x4911_0000);
+        let (data, mut query, _) = draw(PERIODS, subjects, 0.5, 0.95, seed ^ 0x4911_0000);
         query.calibration_design = Some(LongitudinalCalibrationDesign::FourPeriodSequentialDr);
         let (prepared, result) = run(&data, query, seed).unwrap();
         let bounds = result.longitudinal_regime().unwrap().value_interval_95;
@@ -155,7 +156,7 @@ fn four_period_sequential_dr_coverage_and_publication() {
         let mut max_matches = 0;
         for replicate in 0..replicates {
             let seed = replicate ^ 0x4912_0000;
-            let (data, query, matches) = draw(subjects, p, c, seed);
+            let (data, query, matches) = draw(PERIODS, subjects, p, c, seed);
             let observed = query.outcome_observed.iter().filter(|&&on| on).count();
             let (_, result) = run(&data, query, seed).unwrap();
             let bounds = result.longitudinal_regime().unwrap().value_interval_95;
@@ -186,7 +187,11 @@ fn four_period_sequential_dr_coverage_and_publication() {
     }
 }
 
-fn fitted_q_coverage(test: &'static str, external_training_fold: Option<u32>) {
+fn fitted_q_coverage(
+    test: &'static str,
+    external_training_fold: Option<u32>,
+    label: Option<&'static str>,
+) {
     let subjects = grid_n(800);
     let datasets = map_replicates(n_sim(), |seed| {
         let seed = seed ^ 0x4913_0000;
@@ -268,6 +273,9 @@ fn fitted_q_coverage(test: &'static str, external_training_fold: Option<u32>) {
         },
         REPORTED_LEVEL,
     );
+    if let Some(label) = label {
+        coverage = coverage.labelled(label);
+    }
     for dataset in datasets {
         if let Some((bounds, reported)) = dataset {
             bind_reported(&mut coverage, &reported);
@@ -282,11 +290,253 @@ fn fitted_q_coverage(test: &'static str, external_training_fold: Option<u32>) {
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn two_period_fitted_q_internal_crossfit_coverage() {
-    fitted_q_coverage("two_period_fitted_q_internal_crossfit_coverage", None);
+    fitted_q_coverage("two_period_fitted_q_internal_crossfit_coverage", None, None);
 }
 
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn two_period_fitted_q_external_split_coverage() {
-    fitted_q_coverage("two_period_fitted_q_external_split_coverage", Some(0));
+    fitted_q_coverage("two_period_fitted_q_external_split_coverage", Some(0), None);
+}
+
+fn score_sequential(
+    test: &'static str,
+    label: &'static str,
+    periods: usize,
+    truth: f64,
+    subjects: usize,
+    four_period_design: bool,
+) {
+    let runs = map_replicates(n_sim(), |seed| {
+        let (data, mut query, _) = draw(periods, subjects, 0.5, 0.95, seed ^ 0x4914_0000);
+        if four_period_design {
+            query.calibration_design = Some(LongitudinalCalibrationDesign::FourPeriodSequentialDr);
+        }
+        let (prepared, result) = run(&data, query, seed).ok()?;
+        let bounds = result.longitudinal_regime()?.value_interval_95;
+        let contract = prepared.contract_for_result(&result).ok()?;
+        Some((bounds, common::calibration_bind::constructions(&contract, &result)))
+    });
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test,
+            dgp: "always_treat_additive_gaussian_regime",
+            interval: "analytic_se",
+        },
+        REPORTED_LEVEL,
+    )
+    .labelled(label);
+    for run in runs {
+        if let Some((bounds, mut reported)) = run {
+            if let Some([lo, hi]) = bounds {
+                if let Some((construction, scope, _)) = reported.first_mut() {
+                    if construction.interval_method == "none" {
+                        construction.interval_method = "analytic_se".into();
+                    }
+                    if construction.query == "Unknown" {
+                        construction.query = "LongitudinalRegime".into();
+                    }
+                    tally.bind_validation(construction, *scope, "not_applicable");
+                }
+                tally.record(Some((lo, hi)), truth);
+            } else {
+                tally.skip();
+            }
+        } else {
+            tally.skip();
+        }
+    }
+    tally.assert();
+}
+
+/// Fixed known Q whose paired period rewards average to exactly 5, the value
+/// `fixed_known_q_g_formula_value_standard_error_and_interval_match_the_hand_computation` asserts.
+fn g_formula_five(test: &'static str) {
+    let subjects = 400;
+    let runs = map_replicates(n_sim(), |_| {
+        let predictions = (0..subjects)
+            .flat_map(|subject| {
+                let x = if subject % 2 == 0 { -1.0 } else { 1.0 };
+                [2.0 + 0.3 * x, 3.0 + 0.2 * x]
+            })
+            .collect::<Vec<_>>();
+        let query = LongitudinalRegimeQuery {
+            calibration_design: None,
+            outcome: VariableId::from_raw(0),
+            method: LongitudinalRegimeMethod::GFormula,
+            period_outcome_predictions: Some(predictions.into()),
+            known_fixed_outcome_predictions: true,
+            stabilizing_numerator_probabilities: None,
+            q_predictions: None,
+            observation_history: None,
+            prediction_fold_ids: None,
+            periods: 2,
+            treatment_history: vec![false; subjects * 2].into(),
+            regime_actions: vec![true; subjects * 2].into(),
+            treatment_probabilities: vec![0.5; subjects * 2].into(),
+            censoring_probabilities: vec![1.0; subjects * 2].into(),
+            outcome_observed: vec![true; subjects].into(),
+            subject_ids: (0..subjects).map(|i| Arc::from(format!("gf-{i}"))).collect(),
+            fold_ids: vec![0; subjects].into(),
+            excluded_fold_predictions: false,
+            probabilities_known_by_design: true,
+            minimum_probability: 0.01,
+            rule_id: None,
+            rule_version: None,
+            rule_provenance: None,
+        };
+        let outcome = vec![0.0; subjects];
+        let data = TabularData::from_f64_columns([("y", outcome.as_slice())]).unwrap();
+        let (prepared, result) = run(&data, query, 271).ok()?;
+        let fit = result.longitudinal_regime()?;
+        let bounds = fit.value_interval_95?;
+        let contract = prepared.contract_for_result(&result).ok()?;
+        let mut reported = common::calibration_bind::constructions(&contract, &result);
+        if let Some((construction, _, _)) = reported.first_mut() {
+            if construction.interval_method == "none" {
+                construction.interval_method = "analytic_se".into();
+            }
+            if construction.query == "Unknown" {
+                construction.query = "LongitudinalRegime".into();
+            }
+        }
+        Some((bounds, reported))
+    });
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test,
+            dgp: "mirrored_fixed_known_q_regime_value_5",
+            interval: "analytic_se",
+        },
+        REPORTED_LEVEL,
+    )
+    .labelled("g_formula");
+    for run in runs {
+        if let Some((bounds, mut reported)) = run {
+            if let Some((construction, scope, _)) = reported.first_mut() {
+                tally.bind_validation(construction, *scope, "not_applicable");
+            }
+            tally.record(Some((bounds[0], bounds[1])), 5.0);
+        } else {
+            tally.skip();
+        }
+    }
+    tally.assert();
+}
+
+/// The additive specification the retained MSM test solves exactly: intercept 1, period effects 2 and 3.
+fn msm_coefficients(test: &'static str) {
+    let n = 300;
+    let treatment = (0..n)
+        .flat_map(|i| match i % 4 {
+            0 => [false, false],
+            1 => [false, true],
+            2 => [true, false],
+            _ => [true, true],
+        })
+        .collect::<Vec<_>>();
+    let y = (0..n)
+        .map(|i| 1.0 + 2.0 * f64::from(treatment[2 * i]) + 3.0 * f64::from(treatment[2 * i + 1]))
+        .collect::<Vec<_>>();
+    let runs = map_replicates(n_sim(), |_| {
+        let query = LongitudinalRegimeQuery {
+            calibration_design: None,
+            outcome: VariableId::from_raw(0),
+            method: LongitudinalRegimeMethod::MarginalStructuralModel,
+            period_outcome_predictions: None,
+            known_fixed_outcome_predictions: false,
+            stabilizing_numerator_probabilities: Some(Arc::from([0.5; 2])),
+            q_predictions: None,
+            observation_history: None,
+            prediction_fold_ids: None,
+            periods: 2,
+            treatment_history: treatment.clone().into(),
+            regime_actions: vec![false; n * 2].into(),
+            treatment_probabilities: vec![0.5; n * 2].into(),
+            censoring_probabilities: vec![1.0; n * 2].into(),
+            outcome_observed: vec![true; n].into(),
+            subject_ids: (0..n).map(|i| Arc::from(format!("msm-{i}"))).collect(),
+            fold_ids: (0..n).map(|i| u32::try_from(i % 5).unwrap()).collect(),
+            excluded_fold_predictions: false,
+            probabilities_known_by_design: true,
+            minimum_probability: 0.01,
+            rule_id: None,
+            rule_version: None,
+            rule_provenance: None,
+        };
+        let data = TabularData::from_f64_columns([("outcome", y.as_slice())]).unwrap();
+        let (prepared, result) = run(&data, query, 287).ok()?;
+        let fit = result.longitudinal_regime()?;
+        let intercept = fit.value_interval_95?;
+        let periods = fit.period_intervals_95.as_ref()?;
+        let contract = prepared.contract_for_result(&result).ok()?;
+        let mut reported = common::calibration_bind::constructions(&contract, &result);
+        if let Some((construction, _, _)) = reported.first_mut() {
+            if construction.interval_method == "none" {
+                construction.interval_method = "analytic_se".into();
+            }
+            if construction.query == "Unknown" {
+                construction.query = "LongitudinalRegime".into();
+            }
+        }
+        Some((intercept, [periods[0], periods[1]], reported))
+    });
+    for (label, truth, pick) in [
+        ("intercept", 1.0, 0_u8),
+        ("period_1", 2.0, 1_u8),
+        ("period_2", 3.0, 2_u8),
+    ] {
+        let mut tally = CoverageTally::for_record(
+            RecordKey {
+                test,
+                dgp: "balanced_factorial_additive_msm",
+                interval: "analytic_se",
+            },
+            REPORTED_LEVEL,
+        )
+        .labelled(label);
+        for run in &runs {
+            if let Some((intercept, periods, reported)) = run {
+                if let Some((construction, scope, _)) = reported.first() {
+                    tally.bind_validation(construction, *scope, "not_applicable");
+                }
+                let bounds = match pick {
+                    0 => *intercept,
+                    1 => periods[0],
+                    _ => periods[1],
+                };
+                tally.record(Some((bounds[0], bounds[1])), truth);
+            } else {
+                tally.skip();
+            }
+        }
+        tally.assert();
+    }
+}
+
+#[doc = "antecedent-calibration-group 1974 grid"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_four_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval fixed_all_treated_h4_fair_coin_censor_survival_095_external_q_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_regime_known_values.v2_validation_not_applicable.four_period"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_three_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_regime_known_values.v2_validation_not_applicable.three_period"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_two_period:fixed_known_q_g_formula_scores:conditional_q_pointwise_95_normal_interval ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_regime_known_values.v2_validation_not_applicable.g_formula"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_additive_msm:stabilized_ipw_cr1_scores:intercept_and_period_effects_pointwise_95_normal_intervals ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_regime_known_values.v2_validation_not_applicable.intercept"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_additive_msm:stabilized_ipw_cr1_scores:intercept_and_period_effects_pointwise_95_normal_intervals ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_regime_known_values.v2_validation_not_applicable.period_1"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_additive_msm:stabilized_ipw_cr1_scores:intercept_and_period_effects_pointwise_95_normal_intervals ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_regime_known_values.v2_validation_not_applicable.period_2"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_regime_known_values.v2_validation_not_applicable.fitted_internal"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:fitted_q_binary_baseline_h2_external_split_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval fitted_q_binary_baseline_h2_external_split_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_regime_known_values.v2_validation_not_applicable.fitted_external"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn graphless_regime_known_values() {
+    score_sequential(
+        "graphless_regime_known_values",
+        "four_period",
+        4,
+        TRUTH,
+        grid_n(4_800),
+        true,
+    );
+    score_sequential("graphless_regime_known_values", "three_period", 3, 5.0, grid_n(800), false);
+    g_formula_five("graphless_regime_known_values");
+    msm_coefficients("graphless_regime_known_values");
+    fitted_q_coverage("graphless_regime_known_values", None, Some("fitted_internal"));
+    fitted_q_coverage("graphless_regime_known_values", Some(0), Some("fitted_external"));
 }
