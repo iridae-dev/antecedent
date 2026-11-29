@@ -7,7 +7,8 @@
 //!
 //! * the robust bias-corrected HC0 delta interval of independent rows, at the MSE-optimal plug-in
 //!   bandwidth and at a declared bandwidth with the density and balance diagnostics (read from the
-//!   rollout payload's overall effect);
+//!   rollout payload's overall effect), and at a prespecified bandwidth (read from the local-ratio
+//!   payload);
 //! * the within-side moving-block bootstrap Student-t interval of a discontinuity or kink in
 //!   time under serially dependent errors (read from the same payload);
 //! * the fixed-bandwidth Bayesian local-linear posterior of the jump or kink ratio, on data drawn
@@ -574,5 +575,121 @@ fn bayesian_temporal_regression_kink_block_posterior_covers_the_slope_ratio() {
     measure_posterior(cell, TREATMENT, 0x1D_0104, TEMPORAL_DRAWS, |seed| {
         let (data, query, _) = time_kink_rows(seed);
         (data, query)
+    });
+}
+
+/// One replicate of the fixed-bandwidth local ratio. A withheld interval or a weak-first-stage
+/// refusal publishes nothing.
+fn score_fixed_bandwidth(
+    cell: Cell,
+    data: TabularData,
+    query: LocalPolynomialRatioQuery,
+    seed: u64,
+    first: bool,
+) -> Option<Scored> {
+    let (study, result) = run_study(data, query, None, seed, first)?;
+    if first {
+        assert_eq!(result.logical_plan.estimator.as_deref(), Some(cell.estimator));
+    }
+    let fit = result.local_polynomial_ratio()?;
+    let interval = match (fit.ci_lower, fit.ci_upper) {
+        (Some(lower), Some(upper)) => Some([lower, upper]),
+        _ => None,
+    };
+    let (mut construction, scope, _) =
+        constructions(&study.inspect().ok()?, &result).into_iter().next()?;
+    construction.query = QUERY.into();
+    construction.structure = "design".into();
+    construction.interval_method = cell.interval.into();
+    construction.se_kind = String::new();
+    construction.dependence = cell.dependence.into();
+    construction.reported_level = REPORTED_LEVEL;
+    Some(Scored { interval, construction, scope, validation: NO_VALIDATION })
+}
+
+fn measure_fixed_bandwidth(
+    cell: Cell,
+    truth: f64,
+    seed_base: u64,
+    build: impl Fn(u64) -> (TabularData, LocalPolynomialRatioQuery) + Sync,
+) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval },
+        REPORTED_LEVEL,
+    );
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = stream_seed(seed_base, rep);
+        let (data, query) = build(seed);
+        score_fixed_bandwidth(cell, data, query, seed, rep == 0)
+    });
+    for run in runs {
+        let Some(Scored { interval: Some([lower, upper]), construction, scope, validation }) = run
+        else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(&construction, scope, validation);
+        tally.record(Some((lower, upper)), truth);
+    }
+    tally.assert();
+}
+
+/// Fixed-bandwidth kink on the same law as the 1,200-point support check: dose noise `0.1`,
+/// bandwidth `1`, ratio `2`.
+fn fixed_kink_rows(seed: u64) -> (TabularData, f64) {
+    let n = grid_n(1_200);
+    let half = n as f64 / 2.0 + 0.5;
+    let running: Vec<f64> = (1..=n).map(|i| -1.0 + i as f64 / half).collect();
+    let mut dose_noise = gaussian(stream_seed(seed, 0x5C));
+    let mut noise = gaussian(stream_seed(seed, 0x5D));
+    let treatment: Vec<f64> =
+        running.iter().map(|&x| 1.0 + 0.2 * x + 3.0 * x.max(0.0) + 0.1 * dose_noise()).collect();
+    let outcome: Vec<f64> = running
+        .iter()
+        .zip(&treatment)
+        .map(|(&x, &t)| {
+            0.7 + 0.5 * x + 0.3 * x * x + 0.1 * x.powi(3) + TREATMENT * t + 0.5 * noise()
+        })
+        .collect();
+    (tabular(&running, &treatment, &outcome), TREATMENT)
+}
+
+const FUZZY_FIXED: Cell = Cell {
+    test: "fuzzy_rd_fixed_bandwidth_rbc_interval_covers_the_local_ratio",
+    dgp: "fuzzy_rows_bandwidth_0_5",
+    estimator: "quasi.fuzzy_rd.bias_corrected_local_polynomial",
+    interval: "analytic_se",
+    dependence: "iid",
+};
+
+/// Fuzzy jump at the prespecified bandwidth 0.5: the HC0 delta interval against the local ratio 2.
+#[doc = "antecedent-calibration-group 1940 grid"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:fuzzy_jump:local_quadratic_cubic_rbc_hc0_delta:pointwise_95_normal_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.analytic_se.l95.fuzzy_rd_fixed_bandwidth_rbc_interval_covers_the_local_ratio.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn fuzzy_rd_fixed_bandwidth_rbc_interval_covers_the_local_ratio() {
+    measure_fixed_bandwidth(FUZZY_FIXED, TREATMENT, 0x1D_0005, |seed| {
+        let (data, _) = fuzzy_rows(seed);
+        (data, query(0.0, 0.5, false, None))
+    });
+}
+
+const KINK_FIXED: Cell = Cell {
+    test: "regression_kink_fixed_bandwidth_rbc_interval_covers_the_slope_ratio",
+    dgp: "fixed_kink_rows_bandwidth_1",
+    estimator: "quasi.regression_kink.bias_corrected_local_polynomial",
+    interval: "analytic_se",
+    dependence: "iid",
+};
+
+/// Regression kink at the prespecified bandwidth 1: the HC0 delta interval against the slope ratio 2.
+#[doc = "antecedent-calibration-group 1941 grid"]
+#[doc = "antecedent-calibration-assay graphless:local_polynomial_ratio:regression_kink:local_quartic_slope_rbc_hc0_delta:pointwise_95_normal_interval ~ cov.local_polynomial_ratio.randomized_trial.frequentist.analytic_se.l95.regression_kink_fixed_bandwidth_rbc_interval_covers_the_slope_ratio.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn regression_kink_fixed_bandwidth_rbc_interval_covers_the_slope_ratio() {
+    measure_fixed_bandwidth(KINK_FIXED, TREATMENT, 0x1D_0006, |seed| {
+        let (data, _) = fixed_kink_rows(seed);
+        (data, query(0.0, 1.0, true, None))
     });
 }
