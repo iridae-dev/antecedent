@@ -26,11 +26,13 @@ use antecedent_estimate::mechanism_discrepancy::{
 };
 use antecedent_estimate::posterior_mean::{
     DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace, ScoreNamespace,
-    categorical_treatment_posterior, dirichlet_posterior_mean, dirichlet_supported_mean,
-    known_variance_posterior, latent_class_effect_posterior, learned_continuous_score_posterior,
-    local_quadratic_posterior, mechanism_coefficient_posterior, normal_mean_posterior,
-    score_contrast_posterior, smoothed_dose_score_posterior, vector_treatment_posterior,
+    categorical_treatment_posterior, covariance_entry_posterior, dirichlet_posterior_mean,
+    dirichlet_supported_mean, known_variance_posterior, latent_class_effect_posterior,
+    learned_continuous_score_posterior, local_quadratic_posterior, mechanism_coefficient_posterior,
+    mediation_coefficient_posterior, normal_mean_posterior, score_contrast_posterior,
+    smoothed_dose_score_posterior, vector_treatment_posterior,
 };
+use antecedent_estimate::scenario_covariance::covariance_estimator_moments;
 use antecedent_estimate::vector_treatment::DesignSummary;
 use antecedent_estimate::vector_treatment::{
     TreatmentColumn, VectorCovariance, VectorTreatmentInput,
@@ -623,4 +625,74 @@ fn transport_posterior_matches_the_fixture() {
         let mean = dirichlet_supported_mean(&[1.0, 3.0], scale, namespace).unwrap();
         score_components(label, product, "weights_1_and_3", query, 2, &mean, &pair, 1e-12);
     }
+}
+
+fn ridge_pair() -> [f64; 2] {
+    let penalty = 0.9;
+    let det = 4.0 * (14.0 + penalty) - 36.0;
+    let beta0 = ((14.0 + penalty) * 10.0 - 6.0 * 19.0) / det;
+    let beta1 = (-6.0 * 10.0 + 4.0 * 19.0) / det;
+    [beta0, beta1]
+}
+
+#[doc = "antecedent-calibration-group 1986 grid"]
+#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation.bayesian estimate.nonlinear_mediation.bayesian.point.1 cov.mediation_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.mediation"]
+#[doc = "antecedent-calibration-assay capability:transport.shared_scenario_covariance.bayesian transport.shared_scenario_covariance.bayesian.point.1 cov.scenario_covariance.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.covariance"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn equation_posterior_matches_the_fixture() {
+    let design = DesignSummary {
+        n_rows: 4,
+        first_treatment: 1,
+        gram: vec![4.0, 6.0, 6.0, 14.0],
+        xty: vec![10.0, 19.0],
+        rss: 1.8,
+    };
+    let (mediator, outcome) = mediation_coefficient_posterior(
+        &design,
+        &design,
+        PosteriorRequest::IndependentNormal { scale: 1.0 },
+    )
+    .unwrap();
+    let beta = ridge_pair();
+    let mut returned = mediator;
+    returned.extend(outcome);
+    score_components(
+        "mediation",
+        "estimate.nonlinear_mediation.bayesian.point.1",
+        "shared_normal_equations",
+        "MediationCoefficient",
+        4,
+        &returned,
+        &[beta[0], beta[1], beta[0], beta[1]],
+        1e-9,
+    );
+
+    let replicates = [0.0, 0.0, 1.0, 1.0, 3.0, 3.0];
+    let (covariance, variance) =
+        covariance_estimator_moments(&replicates, &[1.0, 1.0, 1.0], 2, 1.0, 3).unwrap();
+    let dev = [-4.0 / 3.0, -1.0 / 3.0, 5.0 / 3.0];
+    let products: Vec<f64> = dev.iter().map(|d| d * d).collect();
+    let moment = products.iter().sum::<f64>() / 3.0;
+    let kappa =
+        products.iter().map(|product| (product - moment) * (product - moment)).sum::<f64>() / 3.0;
+    let sampling_variance = kappa / 3.0;
+    let weight = (1.0 / sampling_variance) / (1.0 / sampling_variance + 1.0);
+    let posterior = covariance_entry_posterior(
+        &covariance,
+        &variance,
+        PosteriorRequest::IndependentNormal { scale: 1.0 },
+    )
+    .unwrap();
+    let want = vec![weight * moment; posterior.len()];
+    score_components(
+        "covariance",
+        "transport.shared_scenario_covariance.bayesian.point.1",
+        "paired_replicates_0_1_3",
+        "ScenarioCovariance",
+        3,
+        &posterior,
+        &want,
+        1e-12,
+    );
 }
