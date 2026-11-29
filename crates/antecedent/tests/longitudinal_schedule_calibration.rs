@@ -212,3 +212,91 @@ fn learned_longitudinal_schedule_tied_optima_coverage() {
         &[2, 3],
     );
 }
+
+fn score_fixed_contrasts(test: &'static str, label: &'static str, means: [f64; 4]) {
+    let subjects = grid_n(800);
+    let observations = map_replicates(n_sim(), |seed| {
+        let (prepared, result) = evaluate(
+            subjects,
+            means,
+            LongitudinalScheduleTarget::Contrasts { reference: 0, contrasts: 0b1110 },
+            LongitudinalCalibrationDesign::FixedScheduleFamily,
+            seed ^ 0x5319_1021,
+        )?;
+        let family = result.longitudinal_regime().unwrap().schedule_family.as_ref().unwrap();
+        let statistic = family
+            .contrasts
+            .iter()
+            .map(|contrast| {
+                let truth = means[contrast.schedule as usize] - means[contrast.reference as usize];
+                ((contrast.difference - truth) / contrast.standard_error).abs()
+            })
+            .fold(0.0_f64, f64::max);
+        let reported = constructions(&prepared.contract_for_result(&result).unwrap(), &result);
+        Some((family.critical_value, statistic, reported))
+    });
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test,
+            dgp: "fixed_h2_schedule_means_1_2_3_10",
+            interval: "simultaneous_band",
+        },
+        REPORTED_LEVEL,
+    )
+    .labelled(label);
+    for observation in observations {
+        if let Some((critical, statistic, reported)) = observation {
+            bind_reported(&mut tally, &reported);
+            tally.record(Some((0.0, critical)), statistic);
+        } else {
+            tally.skip();
+        }
+    }
+    tally.assert();
+}
+
+fn score_selected(test: &'static str, label: &'static str, means: [f64; 4], tied: bool) {
+    let subjects = grid_n(800);
+    let observations = map_replicates(n_sim(), |seed| {
+        let (prepared, result) = evaluate(
+            subjects,
+            means,
+            LongitudinalScheduleTarget::Learn { training_fold: 0 },
+            if tied {
+                LongitudinalCalibrationDesign::LearnedScheduleTiedOptima
+            } else {
+                LongitudinalCalibrationDesign::LearnedScheduleUniqueOptimum
+            },
+            seed ^ 0x5320_1021,
+        )?;
+        let fit = result.longitudinal_regime().unwrap();
+        let reported = constructions(&prepared.contract_for_result(&result).unwrap(), &result);
+        Some((fit.value_interval_95.unwrap(), reported))
+    });
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "learned_h2_selected_schedule_value_10", interval: "analytic_se" },
+        REPORTED_LEVEL,
+    )
+    .labelled(label);
+    for observation in observations {
+        if let Some(([lower, upper], reported)) = observation {
+            bind_reported(&mut tally, &reported);
+            tally.record(Some((lower, upper)), 10.0);
+        } else {
+            tally.skip();
+        }
+    }
+    tally.assert();
+}
+
+#[doc = "antecedent-calibration-group 1975 grid"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:fixed_h2_four_schedules_vs_never_treat_gaussian_v1:paired_schedule_score_max_t:simultaneous_95_fixed_schedule_contrasts fixed_h2_four_schedules_vs_never_treat_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.simultaneous_band.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.fixed"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:learned_h2_four_schedules_unique_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set learned_h2_four_schedules_selected_value_unique_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.unique"]
+#[doc = "antecedent-calibration-assay graphless:longitudinal_regime:learned_h2_four_schedules_tied_gaussian_v1:held_out_schedule_value_and_paired_score_max_t:pointwise_95_selected_value_and_simultaneous_95_optimum_set learned_h2_four_schedules_selected_value_tied_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.graphless_schedule_known_contrasts.v2_validation_not_applicable.tied"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn graphless_schedule_known_contrasts() {
+    score_fixed_contrasts("graphless_schedule_known_contrasts", "fixed", [1.0, 2.0, 3.0, 10.0]);
+    score_selected("graphless_schedule_known_contrasts", "unique", [1.0, 2.0, 3.0, 10.0], false);
+    score_selected("graphless_schedule_known_contrasts", "tied", [1.0, 2.0, 10.0, 10.0], true);
+}
