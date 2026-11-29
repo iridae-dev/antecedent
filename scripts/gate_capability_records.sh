@@ -76,7 +76,7 @@ for registry in parity/capability_records.toml; do
   # Resolution only: the cited tests run in the engineering lane, and the cited
   # scientific ones through scripts/scientific_records.py run (owed only).
   echo "== capability evidence: cited fixtures and refusals resolve to exact tests =="
-  python3 scripts/run_evidence_rows.py "$ROOT" "$EVIDENCE" "$ROOT" fixture_evidence gate_capability_records --static
+  python3 scripts/run_evidence_rows.py "$ROOT" "$EVIDENCE" fixture_evidence gate_capability_records
 done
 if [[ -n "${ANTECEDENT_RC_RECEIPTS:-}" ]]; then
   cp "$EVIDENCE" "$ANTECEDENT_RC_RECEIPTS/capabilities.toml"

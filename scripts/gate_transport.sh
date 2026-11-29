@@ -60,10 +60,10 @@ echo "== transport stage and fixture-family contracts =="
 python3 scripts/gate_support.py --transport "$REGISTRY"
 
 echo "== Fixture families: positive and counterexample rows =="
-python3 scripts/run_evidence_rows.py "$ROOT" "$REGISTRY" "$ROOT" fixture_evidence gate_transport --static
+python3 scripts/run_evidence_rows.py "$ROOT" "$REGISTRY" fixture_evidence gate_transport
 
 echo "== supported stage routes: consuming evidence assertions =="
-python3 scripts/run_evidence_rows.py "$ROOT" "$REGISTRY" "$ROOT" routes gate_transport --static
+python3 scripts/run_evidence_rows.py "$ROOT" "$REGISTRY" routes gate_transport
 
 echo "revision: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
 echo "gate_transport: ok"

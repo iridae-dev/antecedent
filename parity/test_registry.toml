@@ -24371,13 +24371,6 @@ path = "scripts/test_nix_compile_time_inventory.py"
 gates = ["inventory"]
 
 [[test]]
-id = "scripts-test-nix-evidence-adapter"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_nix_evidence_adapter.py"
-gates = ["inventory"]
-
-[[test]]
 id = "scripts-test-nix-evidence-build"
 crate = "scripts"
 cargo_target = "script"
@@ -24424,20 +24417,6 @@ id = "scripts-test-nix-python-engineering-fixture"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_nix_python_engineering_fixture.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-nix-python-evidence-build"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_nix_python_evidence_build.py"
-gates = ["inventory"]
-
-[[test]]
-id = "scripts-test-nix-python-evidence-identity"
-crate = "scripts"
-cargo_target = "script"
-path = "scripts/test_nix_python_evidence_identity.py"
 gates = ["inventory"]
 
 [[test]]

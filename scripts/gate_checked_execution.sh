@@ -29,4 +29,4 @@ EVIDENCE="$(mktemp)"
 trap 'rm -f "$EVIDENCE"' EXIT
 python3 "$ROOT/scripts/gate_checked_execution.py" "$EVIDENCE" all
 
-python3 scripts/run_evidence_rows.py "$ROOT" "$EVIDENCE" "$ROOT" fixture_evidence gate_checked_execution --static
+python3 scripts/run_evidence_rows.py "$ROOT" "$EVIDENCE" fixture_evidence gate_checked_execution

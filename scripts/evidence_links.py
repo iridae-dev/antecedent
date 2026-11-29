@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Link every scientific pass and coverage record to the units its test executed (ADR 0031).
+"""Project structural and calibration smoke traces and retain historical pass links.
 
     python3 scripts/evidence_links.py run [--only NAME ...] [--jobs N] [--batch N] [--again]
     python3 scripts/evidence_links.py link              # write parity/evidence_links.json
@@ -25,10 +25,9 @@ decisions could be attributed to none:
                                                            the unit it carries (`- -` for none) and
                                                            the units decided since the last route
 
-`link` joins the traces to `parity/scientific_records.toml` and
-`parity/coverage_records.toml`. Scientific links are scoped by declaration and the units whose
-claim cites the assertion. A pass whose test lies below the facade can carry a historical
-`cited` link. A coverage record links to its exact returned publisher when the protected
+`link` projects structural and calibration diagnostics into `parity/evidence_links.json`.
+The scientific ledger uses exact Nix publication receipts for current standing.
+Smoke links to scientific assertions remain readable for the migration baseline. A coverage record links to its exact returned publisher when the protected
 measurement and traced tally identify the same owner. `CoverageTally::measures` preserves
 manual declarations for historical lower-crate records.
 """

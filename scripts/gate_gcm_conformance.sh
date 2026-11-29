@@ -46,7 +46,7 @@ echo "== acceptance manifest =="
 python3 scripts/check_acceptance_manifest.py
 
 echo "== conformance tests resolve to exact tests =="
-python3 scripts/run_evidence_rows.py "$ROOT" "$REGISTRY" "$ROOT" conformance gate_gcm_conformance --static
+python3 scripts/run_evidence_rows.py "$ROOT" "$REGISTRY" conformance gate_gcm_conformance
 
 if [[ "$benches" -eq 1 ]]; then
   echo "== batch execution performance requirements =="

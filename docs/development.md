@@ -264,7 +264,7 @@ instrumentation and runs the selected assertions. Each scientific pass is
 recorded with its dependency manifest, as each target finishes, only while its inputs still match (see
 [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records)).
 The capability, transport, composition, checked-execution and
-GCM conformance gates only resolve their rows to exact tests (`run_evidence_rows.py --static`).
+GCM conformance gates only resolve their rows to exact tests (`run_evidence_rows.py`).
 The runner proves the exact assertion executed and was not ignored; failures are reported and never
 recorded. A recorded pass is evidence for support only; it is never a calibration measurement or
 coverage record.

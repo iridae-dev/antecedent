@@ -47,8 +47,9 @@ calibration in prose (`not_measured` in over a thousand messages) instead of rea
 
 - Every result carries its unit id. A supported result without one is refused.
 - A scientific test or calibration probe run with the evidence trace records the unit
-  ids it executed. The link from a pass to a unit is that trace
-  (`parity/evidence_links.json`, generated).
+  ids it executed. Current scientific standing uses the exact Nix pass's publication
+  receipt. The generated `parity/evidence_links.json` preserves structural, calibration,
+  and historical observations.
 - A test backs the units of the results it is handed: each result names its unit, so a
   test that loops over cells backs every cell it asserts on.
 - A test that executes several units without being handed their results names the ones it

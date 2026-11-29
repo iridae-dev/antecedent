@@ -477,7 +477,6 @@ def check_required_feature_execution(tmp: Path) -> bool:
             str(tmp / "scripts" / "run_evidence_rows.py"),
             str(tmp),
             rows.name,
-            str(tmp),
             "capabilities",
             "feature-required-selftest",
         ],
@@ -489,11 +488,11 @@ def check_required_feature_execution(tmp: Path) -> bool:
     output = runner.stdout + runner.stderr
     if (
         runner.returncode != 0
-        or "ok: required_feature_target (cited Rust test executed)" not in output
+        or "resolved 1 rows into 1 exact Rust tests" not in output
     ):
-        print(f"SELF-TEST FAIL: required-feature target did not resolve and execute:\n{output}")
+        print(f"SELF-TEST FAIL: required-feature target did not resolve:\n{output}")
         return False
-    print("self-test ok: target required feature is listed and exactly executed")
+    print("self-test ok: target required feature is listed and resolves exactly")
     return True
 
 

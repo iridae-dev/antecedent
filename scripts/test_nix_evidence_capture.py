@@ -44,15 +44,13 @@ class NixCaptureTest(unittest.TestCase):
         mapped = {"/tmp/nix-capture-fixture/crates/toy/src/lib.rs": {1}}
         with patch.object(scientific_records, "locate", return_value=self.info), \
              patch.object(scientific_records, "exact_test_name", return_value="toy"), \
-             patch.object(scientific_records, "capture_env", return_value={}), \
              patch.object(scientific_records, "capture_one", return_value=capture) as execute, \
-             patch.object(nix_capture, "build_committed_target", return_value=self.built), \
              patch.object(nix_capture, "materialize_committed_source", return_value={"commit": "abc"}), \
              patch.object(nix_capture, "import_committed_snapshot", return_value=self.source), \
              patch.object(nix_capture, "verify_committed_snapshot") as verify, \
              patch.object(nix_capture, "recheck_artifact") as recheck, \
              patch.object(nix_capture, "map_coverage_sources", return_value=mapped) as remap:
-            result = nix_capture.diagnose_target(self.root, [self.row])
+            result = nix_capture.capture_built_target(self.root, [self.row], self.built)
         self.assertEqual(execute.call_args.args[1], "/nix/store/output/targets/toy/lib/lib/bin/test")
         self.assertEqual(execute.call_args.kwargs["llvm_tools"], {
             "llvm-profdata": "/nix/store/output/bin/llvm-profdata", "llvm-cov": "/nix/store/output/bin/llvm-cov"})
@@ -67,17 +65,15 @@ class NixCaptureTest(unittest.TestCase):
         with (
             patch.object(scientific_records, "locate", return_value=self.info),
             patch.object(scientific_records, "exact_test_name", return_value="toy"),
-            patch.object(scientific_records, "capture_env", return_value={}),
             patch.object(scientific_records, "capture_one", side_effect=RuntimeError("fixture failure")),
             patch.object(scientific_records, "record_passes") as record,
-            patch.object(nix_capture, "build_committed_target", return_value=self.built),
             patch.object(nix_capture, "materialize_committed_source", return_value={"commit": "abc"}),
             patch.object(nix_capture, "import_committed_snapshot", return_value=self.source),
             patch.object(nix_capture, "verify_committed_snapshot") as verify,
             patch.object(nix_capture, "recheck_artifact") as recheck,
             self.assertRaisesRegex(RuntimeError, "fixture failure"),
         ):
-            nix_capture.diagnose_target(self.root, [self.row])
+            nix_capture.capture_built_target(self.root, [self.row], self.built)
         self.assertEqual(verify.call_count, 2)
         self.assertEqual(recheck.call_count, 2)
         record.assert_not_called()
@@ -88,27 +84,26 @@ class NixCaptureTest(unittest.TestCase):
             patch.object(scientific_records, "locate", return_value=self.info),
             patch.object(scientific_records, "exact_test_name", return_value="toy"),
             patch.object(scientific_records, "capture_one") as execute,
-            patch.object(nix_capture, "build_committed_target", return_value=built),
             self.assertRaisesRegex(ValueError, "authorize"),
         ):
-            nix_capture.diagnose_target(self.root, [self.row])
+            nix_capture.capture_built_target(self.root, [self.row], built)
         execute.assert_not_called()
 
-    def test_python_and_mixed_targets_refuse_before_build(self):
+    def test_python_and_mixed_targets_refuse_before_capture(self):
         python = {"lang": "python", "crate": None, "target": [], "selector": "test_a.py::test_a"}
         other = {"lang": "rust", "crate": "other", "target": ["--lib"], "selector": "other::lib::toy"}
         with patch.object(scientific_records, "locate", return_value=python), \
              patch.object(scientific_records, "exact_test_name", return_value="toy"), \
-             patch.object(nix_capture, "build_committed_target") as build:
+             patch.object(scientific_records, "capture_one") as execute:
             with self.assertRaisesRegex(ValueError, "Python"):
-                nix_capture.diagnose_target(self.root, [self.row])
-            build.assert_not_called()
+                nix_capture.capture_built_target(self.root, [self.row], self.built)
+            execute.assert_not_called()
         with patch.object(scientific_records, "locate", side_effect=[self.info, other]), \
              patch.object(scientific_records, "exact_test_name", return_value="toy"), \
-             patch.object(nix_capture, "build_committed_target") as build:
+             patch.object(scientific_records, "capture_one") as execute:
             with self.assertRaisesRegex(ValueError, "one Cargo target"):
-                nix_capture.diagnose_target(self.root, [self.row, self.row])
-            build.assert_not_called()
+                nix_capture.capture_built_target(self.root, [self.row, self.row], self.built)
+            execute.assert_not_called()
 
 
 if __name__ == "__main__":

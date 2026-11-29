@@ -268,7 +268,6 @@ class ExecutionCaptureTests(Fixture):
         self.assertEqual(coverage[str((self.root / "crates/top/src/lib.rs").resolve())], {(1, 1)})
 
     def test_the_capture_runs_the_exact_test_under_coverage(self):
-        self.assertIn("-C instrument-coverage", sr.capture_env(self.root)["RUSTFLAGS"])
         seen = []
         self.run_capture(["crates/top/src/lib.rs"], seen=seen)
         self.assertEqual(seen[0][:3], ["/bin/top-test", "--exact", "check_top"])
@@ -368,6 +367,28 @@ class EarnedPublicationTests(Fixture):
                 selector: {},
             })
             self.assertEqual(ui.earned_publication_links({}), {selector: {}})
+
+
+    def test_exact_lower_crate_assertion_backs_its_citation_without_witnessing_publication(self):
+        import unit_index as ui
+        from claim_passes import pass_ref, write_pass
+        from evidence_earning import binding
+
+        selector = "antecedent-estimate::example::known_answer"
+        ref = pass_ref("scientific", selector)
+        fingerprint = "a" * 64
+        record = {"passed": True, "dependency_manifest": ref, "fingerprint": fingerprint}
+        manifest = {"record": binding("scientific", selector, fingerprint), "inputs": []}
+        with patch.object(ui, "ROOT", self.root), patch.object(sr, "load_records", return_value={selector: record}):
+            cited = {("capability", "example.publisher"): {selector}}
+            write_pass(self.root, ref, manifest)
+            self.assertEqual(ui.earned_publication_links(cited), {selector: {}})
+            manifest["nix_build"] = {"schema": "nix-build-v1", "execution": "exact-binary"}
+            write_pass(self.root, ref, manifest)
+            self.assertEqual(ui.earned_publication_links(cited), {
+                selector: {"cited": [["capability", "example.publisher"]]},
+            })
+            self.assertEqual(ui.earned_publication_links({}), {})
 
 
 class CarryForwardTests(Fixture):
@@ -577,13 +598,14 @@ class OneScientificEntryPoint(unittest.TestCase):
     def read(self, relative: str) -> str:
         return (self.root / relative).read_text(encoding="utf-8")
 
-    def test_the_runner_batches_rust_and_python_and_uses_the_optimized_profile(self):
+    def test_the_registry_resolver_cannot_execute_or_publish_evidence(self):
         runner = self.read("scripts/run_evidence_rows.py")
-        self.assertEqual(runner.count('"nextest"'), 1, "all Rust rows run in one nextest invocation")
-        self.assertIn("--ignore-default-filter", runner)
+        self.assertNotIn("subprocess", runner)
+        self.assertNotIn("ANTECEDENT_EVIDENCE_PASSED_OUT", runner)
         records = self.read("scripts/scientific_records.py")
-        self.assertIn("CARGO_PROFILE_TEST_OPT_LEVEL", records)
-        self.assertIn("CARGO_PROFILE_TEST_DEBUG", records)
+        recipe = self.read("nix/evidence-common.nix")
+        self.assertIn("CARGO_PROFILE_TEST_OPT_LEVEL=2", recipe)
+        self.assertIn("CARGO_PROFILE_TEST_DEBUG=line-tables-only", recipe)
         self.assertNotIn("GateSession", records)
 
     def test_workspace_features_match_the_engineering_lane(self):
@@ -603,13 +625,6 @@ class OneScientificEntryPoint(unittest.TestCase):
             self.assertNotIn("composition_filter", path.read_text(encoding="utf-8"), path.as_posix())
 
     def test_ledger_wrappers_only_resolve_their_rows(self):
-        for name in ("capability_records", "checked_execution", "composition", "transport", "gcm_conformance"):
-            text = self.read(f"scripts/gate_{name}.sh")
-            for line in text.splitlines():
-                if "run_evidence_rows.py" in line and not line.lstrip().startswith("#"):
-                    if name == "composition" and '"${@:3}"' in line:
-                        continue  # run_rows: the self-test runs the executing runner on a throwaway workspace
-                    self.assertIn("--static", line, f"gate_{name}.sh executes rows itself: {line}")
         self.assertNotIn("cargo test", self.read("scripts/gate_gcm_conformance.sh").replace("cargo bench", ""))
 
 

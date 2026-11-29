@@ -1,11 +1,11 @@
-"""Unpublished diagnostic capture for a Nix-built Rust target.
+"""Capture exact assertions from a verified Nix-built Rust target.
 
-This module is not connected to the scientific earning CLI. It neither creates
-nor withdraws records and does not establish sandbox, runtime or receipt trust.
-The caller must have explicit authorization before executing selected tests.
+The scientific runner owns authorization and publication. This module executes
+the selected test binaries and returns their coverage for the runner to verify.
 """
 from __future__ import annotations
 
+import os
 import subprocess
 import tempfile
 import threading
@@ -14,46 +14,12 @@ from pathlib import Path
 
 import evidence_capture
 from nix_artifact_identity import recheck_artifact, target_binary
-from nix_evidence_build import build_committed_target
 from nix_evidence_source import (
     import_committed_snapshot,
     map_coverage_sources,
     materialize_committed_source,
     verify_committed_snapshot,
 )
-
-
-def diagnose_target(root: Path, rows: list[dict], run=subprocess.run) -> dict:
-    """Capture exactly selected assertions without creating evidence records.
-
-    All rows must name the same Rust target. The returned coverage is a
-    diagnostic only: Nix evidence earning remains disabled until its portable
-    receipt, policy and runtime requirements have been implemented and audited.
-    """
-    from scientific_records import exact_test_name, locate
-
-    if not rows:
-        raise ValueError("at least one Rust assertion is required")
-    root = root.resolve()
-    infos = [{**locate(root, row)} for row in rows]
-    for row, info in zip(rows, infos, strict=True):
-        if info["lang"] == "rust":
-            info["libtest"] = exact_test_name(root, row, info)
-    if any(info["lang"] != "rust" for info in infos):
-        raise ValueError("Nix Rust diagnostics do not accept Python assertions")
-    crate = infos[0]["crate"]
-    target = tuple(infos[0]["target"])
-    if any(info["crate"] != crate or tuple(info["target"]) != target for info in infos):
-        raise ValueError("Nix Rust diagnostics require one Cargo target")
-    if target == ("--lib",):
-        kind, name = "lib", ""
-    elif len(target) == 2 and target[0] == "--test":
-        kind, name = "test", target[1]
-    else:
-        raise ValueError("unsupported Cargo target")
-
-    built = build_committed_target(root, crate, kind, name)
-    return capture_built_target(root, rows, built, run)
 
 
 SCIENTIFIC_TIMINGS = Path("target") / "scientific-timings.tsv"
@@ -114,7 +80,7 @@ def capture_built_target(root: Path, rows: list[dict], built: dict, run=subproce
     The caller is responsible for creating snapshots before execution and for
     validating the build's audited policy before publishing any records.
     """
-    from scientific_records import capture_env, capture_one, exact_test_name, locate
+    from scientific_records import capture_one, exact_test_name, locate
 
     if not rows:
         raise ValueError("at least one Rust assertion is required")
@@ -144,7 +110,7 @@ def capture_built_target(root: Path, rows: list[dict], built: dict, run=subproce
     results: dict[str, dict[str, set[int]]] = {}
     failures: list[str] = []
     snapshot, commit = _verified_snapshot(root, source, allowed_outputs)
-    env = capture_env(root)
+    env = os.environ.copy()
     binary = str(target_binary(artifact))
     with CHECKOUT_LOCK:
         verify_committed_snapshot(root, snapshot, commit, allowed_outputs=allowed_outputs)

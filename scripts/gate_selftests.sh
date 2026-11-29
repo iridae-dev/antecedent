@@ -36,7 +36,6 @@ python3 scripts/test_check_architecture.py
 python3 scripts/test_gate_retained_routes.py
 python3 scripts/test_ci_workflow.py
 bash scripts/gate_scale_cases.sh --self-test
-python3 scripts/run_evidence_rows_selftest.py
 python3 scripts/test_calibration_groups.py
 python3 scripts/test_calibration_decision.py
 python3 scripts/test_calibration_family.py

@@ -246,7 +246,7 @@ def scientific_state(required: set[str], recorded: set[str], current: set[str],
 
 
 def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[str, dict]:
-    """Credit the claim from its own Nix pass. Empty observations also supersede smoke links."""
+    """Credit the claim from its own exact Nix pass."""
     from claim_passes import pass_ref, read_index
     from evidence_earning import binding
     from evidence_links import scientific_link
@@ -262,20 +262,29 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
     index = read_index(ROOT)
     links = {}
     for name, record in load_records(ROOT).items():
-        if not name.startswith(FACADE + "::") or record.get("passed") is not True:
+        if record.get("passed") is not True:
+            continue
+        facade = name.startswith(FACADE + "::")
+        if not facade and name not in cited:
             continue
         ref = pass_ref("scientific", name)
         if record.get("dependency_manifest") != ref or ref not in index:
             continue
         try:
             manifest = json.loads(store.get(index[ref]))
-            if "scientific_publication" not in manifest:
+            if facade and "scientific_publication" not in manifest:
                 continue
             links[name] = {}
             identity = decode(manifest["record"], read)
             build = decode(manifest["nix_build"], read)
             if (identity != binding("scientific", name, record["fingerprint"])
                     or build.get("schema") != "nix-build-v1" or build.get("execution") != "exact-binary"):
+                continue
+            if not facade:
+                # A lower-crate test can back a cited claim, but cannot witness a publisher.
+                links[name] = {"cited": [unit.split("\t", 1) for unit in sorted(cited[name])]}
+                continue
+            if name not in cited:
                 continue
             facts = decode(manifest["scientific_publication"], read)
             executed = set(facts.get("executed", ()))
@@ -454,13 +463,14 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
         links = el.load() if (ROOT / "parity/evidence_links.json").is_file() else {"passes": {}, "records": {}}
     if verified_links is None:
         verified_links, _ = el.verified_projection(links)
-    current_pass_links, current_record_links = el.current_link_ids(links, verified_links)
+    _, current_record_links = el.current_link_ids(links, verified_links)
+    current_pass_links: set[str] = set()
     recorded_passes = recorded_scientific_passes() if support else set()
     scientific_links = links["passes"]
     if support:
         earned = earned_publication_links(required)
         scientific_links = {**scientific_links, **earned}
-        current_pass_links = (current_pass_links - earned.keys()) | {name for name, entry in earned.items() if entry}
+        current_pass_links = {name for name, entry in earned.items() if entry}
     refused = refused_interval_units(links, units)
     traced_science: dict[tuple[str, str], set[str]] = {}
     executed_science: dict[tuple[str, str], set[str]] = {}
