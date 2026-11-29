@@ -52,6 +52,7 @@ def _table(treatment, duration, cause, g):
     }
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_survival_direct_path_warns_and_known_censoring_analyze_matches_bit_for_bit():
     treatment, duration, cause, g = _fixture()
     table = _table(treatment, duration, cause, g)
@@ -77,6 +78,7 @@ def test_survival_direct_path_warns_and_known_censoring_analyze_matches_bit_for_
     assert compiled.uncertainty == "point_only_no_interval"
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_cumulative_incidence_direct_path_warns_and_known_censoring_analyze_matches():
     treatment, duration, cause, g = _fixture()
     table = _table(treatment, duration, cause, g)

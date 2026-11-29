@@ -1570,8 +1570,14 @@ def estimate_categorical_did(
     propensity column (probability of that level against the reference) and its untreated-change
     prediction column, because one propensity cannot serve two different contrasts.
     ``execution`` is the seed, threads, cancellation and memory limit of each compiled contrast.
+    Deprecated: use a compiled panel contrast for each declared pair of levels.
     """
 
+    _deprecation.direct_path_deprecated(
+        "antecedent.quasi.estimate_categorical_did",
+        "antecedent.analyze with a PanelDifferenceInDifferences or AugmentedPanelDiD query "
+        "for each declared pair of levels",
+    )
     if not isinstance(
         query, (DifferenceInDifferences, PanelDifferenceInDifferences, AugmentedPanelDiD)
     ):

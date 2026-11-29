@@ -29,6 +29,7 @@ def _staggered_panel():
     return {"y": outcome, "id": ids, "period": periods, "cohort": cohorts}
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_group_time_att_direct_path_warns_and_the_event_study_reproduces_every_cell():
     data = _staggered_panel()
     query = StaggeredAdoption("y", "id", "period", "cohort")
@@ -47,6 +48,7 @@ def test_group_time_att_direct_path_warns_and_the_event_study_reproduces_every_c
         assert got.clusters == want.clusters
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_group_time_att_selected_cell_matches_the_direct_cell():
     data = _staggered_panel()
     with pytest.warns(AntecedentDeprecationWarning):
@@ -64,6 +66,7 @@ def test_group_time_att_selected_cell_matches_the_direct_cell():
     assert selected.standard_error == cell.standard_error
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_did_direct_path_warns_and_the_repeated_cross_section_query_matches():
     n = 80
     treated = [bool((i // 2) % 2) for i in range(n)]

@@ -29,6 +29,7 @@ def _bernoulli_neighbor_count():
     return data, assignment, network, query
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_estimate_warns_and_matches_the_compiled_route() -> None:
     data, assignment, network, query = _bernoulli_neighbor_count()
     with pytest.warns(AntecedentDeprecationWarning, match="antecedent.interference.estimate"):
@@ -72,6 +73,7 @@ def _saturation():
     return {"y": y}, assignment, edges, design, interference.PartialInterference(clusters)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_saturation_effects_warn_and_match_the_compiled_route() -> None:
     data, assignment, edges, design, partial = _saturation()
     with pytest.warns(
@@ -120,6 +122,7 @@ def _observed():
     return data, clusters, edges, assignment, levels
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_observational_network_exposure_warns_and_matches_the_compiled_route() -> None:
     data, clusters, edges, assignment, (from_level, to_level) = _observed()
     partial = interference.PartialInterference(clusters)

@@ -5,6 +5,7 @@ import pytest
 from antecedent.regimes import evaluate_sequential_gformula
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_static_sequential_gformula_averages_period_rewards_and_preserves_folds():
     result = evaluate_sequential_gformula(
         period_outcome_predictions=[[1.0, 2.0], [3.0, 4.0]],
@@ -31,6 +32,7 @@ def test_static_sequential_gformula_averages_period_rewards_and_preserves_folds(
     assert any("conditional reward predictions" in item for item in result.assumptions)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_dynamic_sequential_gformula_uses_observed_histories_for_policy_actions():
     visited = []
 
@@ -53,6 +55,7 @@ def test_dynamic_sequential_gformula_uses_observed_histories_for_policy_actions(
     assert result.fold_ownership == (("unit-7", 4),)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_gformula_refuses_positivity_censoring_and_fold_ownership_violations():
     base = dict(
         period_outcome_predictions=[[1.0, 2.0], [3.0, 4.0]],

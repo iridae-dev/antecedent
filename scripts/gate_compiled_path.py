@@ -503,6 +503,16 @@ def _direct(row: dict) -> bool:
     return row.get("direct") in (True, "true")
 
 
+RAW_NATIVE_PREFIX = "antecedent::support::raw_native::"
+
+
+def raw_native_owners(root: Path) -> dict[str, dict]:
+    from gate_support import raw_native_claims
+
+    return {RAW_NATIVE_PREFIX + claim["native_binding"]: {"disposition": "owner", "unit": claim["id"]}
+            for claim in raw_native_claims(root).values()}
+
+
 def python_reach(root: Path, rows: list[dict]) -> dict[str, set[str]]:
     """Native binding name -> the direct forwarders it reaches (transitively)."""
     bodies, exposed, definitions = _rust_functions(root)
@@ -510,10 +520,14 @@ def python_reach(root: Path, rows: list[dict]) -> dict[str, set[str]]:
     # warns through `_retained.admit` when it is called unbound.
     rows = [row for row in rows if _direct(row) and row.get("disposition") == "forwarder"]
     patterns = _side_door_patterns(rows, {"forwarder"})
-    direct = {
-        name: {k for k, (needle, p) in patterns.items() if needle in text and p.search(text)}
-        for name, text in bodies.items()
-    }
+    raw = set(raw_native_owners(root))
+    raw_call = re.compile(rf"\b{RAW_NATIVE_PREFIX}\w+(?=\s*\()")
+    direct = {}
+    for name, text in bodies.items():
+        remaining = raw_call.sub("", text)
+        forwarded = {key for key, (needle, pattern) in patterns.items()
+                     if needle in remaining and pattern.search(remaining)}
+        direct[name] = forwarded | (set(raw_call.findall(text)) & raw)
     # A helper is followed only when its name is defined once, so a common name such as `new`
     # does not join unrelated bindings.
     # A method of a #[pymethods] block is keyed `<Type>::<name>`; a call names it bare.
@@ -810,13 +824,15 @@ def _row_problems(
 
 
 def compiled_path_problems(root: Path = ROOT) -> list[str]:
+    from gate_support import raw_native_publication_problems
+
     manifest_path = root / MANIFEST
     if not manifest_path.is_file():
         return [f"{MANIFEST}: missing"]
     manifest = load_toml(manifest_path)
     rows = manifest.get("row", [])
     python_rows = manifest.get("python", [])
-    problems: list[str] = []
+    problems = raw_native_publication_problems(root)
     if "verdict" in manifest:
         problems.append(f"{MANIFEST}: [[verdict]] waivers are forbidden")
 
@@ -840,6 +856,12 @@ def compiled_path_problems(root: Path = ROOT) -> list[str]:
         if path in by_path:
             problems.append(f"{MANIFEST}: duplicate row {path!r}")
         by_path[path] = row
+    raw = raw_native_owners(root)
+    capabilities |= {row["unit"] for row in raw.values()}
+    for path in candidates.keys() & raw.keys():
+        if path in by_path:
+            problems.append(f"{path}: raw Rust owner is already declared in source")
+        by_path[path] = raw[path]
     owner_paths = {p for p, r in by_path.items() if r.get("disposition") == "owner"}
     for path in sorted(owner_paths):
         row = by_path[path]
@@ -880,9 +902,14 @@ def compiled_path_problems(root: Path = ROOT) -> list[str]:
             reached |= reach.get(native, set())
         if reached:
             py_candidates[function.key] = function
-            direct_reached = any(_direct(by_path[p]) for p in reached if p in by_path)
+            direct_reached = any(p.startswith(RAW_NATIVE_PREFIX) or _direct(by_path.get(p, {}))
+                                 for p in reached)
             row = py_by_key.get(function.key)
             if row is None:
+                if all(path.startswith(RAW_NATIVE_PREFIX) for path in reached):
+                    if not function.first_call_deprecated:
+                        problems.append(f"{function.key}: raw Rust publisher requires the direct-path deprecation")
+                    continue
                 problems.append(
                     f"{function.key}: unclassified Python wrapper; claim is owed; its native reaches "
                     f"{sorted(reached)[0]!r} (name an owner, a forwarder, or a consumer)"
@@ -976,6 +1003,7 @@ def audited_rust_results(root: Path, manifest: dict, snapshots: Snapshots) -> tu
 
 def rust_publication_audit(root: Path = ROOT) -> dict:
     """An exhaustive signature census; unknowns are review debt, never waivers."""
+    from gate_support import raw_native_publication_problems
     from rust_execution_audit import borrowed_publication_problems, classify_execution
 
     manifest = load_toml(root / MANIFEST)
@@ -983,7 +1011,9 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     classified = {row["path"]: row for row in manifest.get("row", [])}
     reviewed, problems = audited_rust_results(root, manifest, snapshots)
     problems.extend(borrowed_publication_problems(root))
+    problems.extend(raw_native_publication_problems(root))
     classified.update(reviewed)
+    classified.update(raw_native_owners(root))
     seeds = set(manifest.get("result_types", {}).get("seed", []))
     # These known output envelopes fall outside the legacy compiler-path seed.
     # An accessor returning an envelope still needs an explicit disposition.

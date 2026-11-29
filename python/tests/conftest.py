@@ -9,6 +9,7 @@ session fails.
 
 from __future__ import annotations
 
+import json
 import os
 
 import pytest
@@ -20,6 +21,23 @@ from _repo_text import REPO_ROOT
 def repo_root():
     """Repository root. Tests that only need the path import REPO_ROOT."""
     return REPO_ROOT
+
+
+@pytest.fixture(scope="session")
+def raw_native_support() -> dict[str, bool]:
+    """Raw Rust admission recorded for the wheel built from this checkout."""
+    status = REPO_ROOT / "crates/antecedent-io-core/data/unit_support_status.json"
+    rows = json.loads(status.read_text(encoding="utf-8"))["capabilities"]
+    return {row["id"]: row["status"] == "supported" for row in rows if row["id"].startswith("raw_native.")}
+
+
+@pytest.fixture
+def raw_native_diagnostics(raw_native_support: dict[str, bool]) -> None:
+    """Exercise diagnostics on a wheel that permits unearned Rust producers."""
+    from antecedent import build_flavor
+
+    if build_flavor() != "development" and not all(raw_native_support.values()):
+        pytest.skip("unearned raw native diagnostics require a development wheel")
 
 
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:

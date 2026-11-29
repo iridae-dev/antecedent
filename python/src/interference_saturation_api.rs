@@ -8,13 +8,9 @@ use std::sync::Arc;
     deprecated,
     reason = "the Python binding of the deprecated direct path; the Python function warns"
 )]
-use antecedent::estimate::{
-    NetworkData, NetworkEdge, estimate_saturation_interference as estimate_native,
-};
+use antecedent::estimate::{NetworkData, NetworkEdge};
 use antecedent::prelude::{TabularData, VariableId};
-use antecedent::query::{
-    AssignmentDesign, ExposureLevel, ExposureMapping, InterferenceFunctional, InterferenceQuery,
-};
+use antecedent::query::{AssignmentDesign, ExposureMapping};
 use numpy::PyReadonlyArray1;
 use pyo3::prelude::*;
 
@@ -72,7 +68,7 @@ fn estimate_saturation_interference(
         high_clusters,
         realized_saturation: Arc::from(realized_saturation),
     };
-    detach_catch(py, move || {
+    let returned = detach_catch(py, move || {
         let data = TabularData::from_f64_columns([("y", y.as_slice())]).map_err(crate::py_err)?;
         let network = NetworkData::try_new(
             data,
@@ -82,40 +78,29 @@ fn estimate_saturation_interference(
                 .collect::<Vec<_>>(),
         )
         .map_err(crate::py_err)?;
-        let mut estimates = Vec::with_capacity(3);
-        for (from, to) in [
-            ((0.0, reference_neighbors), (1.0, reference_neighbors)),
-            ((0.0, low_neighbors), (0.0, high_neighbors)),
-            ((0.0, low_neighbors), (1.0, high_neighbors)),
-        ] {
-            let query = InterferenceQuery::new(
-                design.clone(),
-                mapping.clone(),
-                InterferenceFunctional::ExposureContrast {
-                    outcome: VariableId::from_raw(0),
-                    from: ExposureLevel { own: from.0, neighbors: from.1 },
-                    to: ExposureLevel { own: to.0, neighbors: to.1 },
-                },
-            );
-            let result = estimate_native(&query, &network, &assignment).map_err(crate::py_err)?;
-            estimates.push((
-                result.estimate.contrast.horvitz_thompson,
-                result.estimate.contrast.hajek,
-                result.estimate.contrast.conservative_variance,
-                result.from_exposed_units,
-                result.to_exposed_units,
-                result.from_exposed_clusters,
-                result.to_exposed_clusters,
-                result.estimate.minimum_exposure_probability,
-            ));
-        }
-        Ok((estimates[0], estimates[1], estimates[2]))
-    })
-    .inspect(|_| {
-        crate::direct_publication::publish(
-            antecedent::support::RawNativeProduct::SaturationInterference,
+        antecedent::support::raw_native::estimate_saturation_interference(
+            &design,
+            &mapping,
+            VariableId::from_raw(0),
+            [reference_neighbors, low_neighbors, high_neighbors],
+            &network,
+            &assignment,
         )
-    })
+        .map_err(crate::direct_publication::map_error(crate::py_err))
+    })?;
+    let [direct, spillover, total] = crate::direct_publication::capture(returned).map(|result| {
+        (
+            result.estimate.contrast.horvitz_thompson,
+            result.estimate.contrast.hajek,
+            result.estimate.contrast.conservative_variance,
+            result.from_exposed_units,
+            result.to_exposed_units,
+            result.from_exposed_clusters,
+            result.to_exposed_clusters,
+            result.estimate.minimum_exposure_probability,
+        )
+    });
+    Ok((direct, spillover, total))
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

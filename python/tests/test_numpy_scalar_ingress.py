@@ -64,6 +64,7 @@ def test_numpy_probability_reaches_retained_randomized_route():
     assert all(type(v) is bool for v in switchback.realized_assignment)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_numpy_policy_scalar_propensity_and_costs_direct_and_retained():
     assignment = [False, True, False, True]
     selected = policy.BinaryPolicy(assignment, costs=np.float32(0.25))

@@ -1452,7 +1452,7 @@ fn estimate_network_interference(
         },
         VariableId::from_raw(0),
     )?;
-    detach_catch(py, move || {
+    let returned = detach_catch(py, move || {
         let edge_count = u64::try_from(edges.len()).unwrap_or(u64::MAX);
         let units = u64::try_from(assignment.len()).unwrap_or(u64::MAX);
         let network_bytes = edge_count
@@ -1490,14 +1490,14 @@ fn estimate_network_interference(
             .map(|(from, to, weight)| NetworkEdge::new(from, to, weight))
             .collect::<Vec<_>>();
         let network = NetworkData::try_new(loaded.data, network_edges).map_err(py_err)?;
-        let result = antecedent::estimate::estimate_interference_with_context(
+        let result = antecedent::support::raw_native::estimate_network_interference(
             &query,
             &network,
             &assignment,
             seed,
             &ctx,
         )
-        .map_err(|error| match error {
+        .map_err(crate::direct_publication::map_error(|error| match error {
             antecedent::estimate::EstimationError::Stats(
                 antecedent::inference::StatsError::Cancelled,
             ) => crate::CausalCancelledError::new_err("cancelled"),
@@ -1506,22 +1506,19 @@ fn estimate_network_interference(
                 | antecedent::inference::StatsError::WorkLimit { .. }),
             ) => crate::CausalResourceError::new_err(error.to_string()),
             other => py_err(other),
-        })?;
+        }))?;
         // The lease covers the whole computation above.
         drop(input_lease);
-        Ok(InterferenceAnalysisResult {
-            horvitz_thompson: result.contrast.horvitz_thompson,
-            hajek: result.contrast.hajek,
-            conservative_variance: result.contrast.conservative_variance,
-            from_probability_method: probability_method(result.from_probability_method),
-            to_probability_method: probability_method(result.to_probability_method),
-            minimum_exposure_probability: result.minimum_exposure_probability,
-        })
-    })
-    .inspect(|_| {
-        crate::direct_publication::publish(
-            antecedent::support::RawNativeProduct::NetworkInterference,
-        )
+        Ok(result)
+    })?;
+    let result = crate::direct_publication::capture(returned);
+    Ok(InterferenceAnalysisResult {
+        horvitz_thompson: result.contrast.horvitz_thompson,
+        hajek: result.contrast.hajek,
+        conservative_variance: result.contrast.conservative_variance,
+        from_probability_method: probability_method(result.from_probability_method),
+        to_probability_method: probability_method(result.to_probability_method),
+        minimum_exposure_probability: result.minimum_exposure_probability,
     })
 }
 

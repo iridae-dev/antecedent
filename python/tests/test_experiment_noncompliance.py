@@ -69,6 +69,7 @@ def test_randomized_noncompliance_refuses_zero_first_stage():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_cuped_adjustment_removes_preassignment_signal_and_reports_se():
     assignment = [True, False, False, True] * 4
     covariate = np.arange(16, dtype=float)

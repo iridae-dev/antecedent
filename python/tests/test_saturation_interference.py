@@ -54,6 +54,7 @@ def _estimate(*, exposure=None, edges=None):
     )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_two_stage_saturation_recovers_direct_spillover_and_total_effects() -> None:
     result = _estimate()
 
@@ -79,6 +80,7 @@ def test_two_stage_saturation_recovers_direct_spillover_and_total_effects() -> N
         ((0.0, 0.0), (1.0, 1.0), 9.0, "total"),
     ],
 )
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_saturation_analyze_matches_native_utility_and_reports_point_only(
     from_level, to_level, truth, utility_field
 ) -> None:
@@ -123,6 +125,7 @@ def test_saturation_analyze_refuses_cross_cluster_edge() -> None:
         require_success(ant.analyze(data, graph=[], query=query))
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_saturation_refuses_cross_cluster_interference_edges() -> None:
     _, _, edges, _, _ = _fixture()
     with pytest.raises(ValueError, match="crosses cluster boundary"):

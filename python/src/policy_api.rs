@@ -332,8 +332,8 @@ fn evaluate_binary_policy_doubly_robust(
     }
     let propensity = p.iter().copied().collect::<Vec<_>>();
     let (mu0, mu1) = (mu0.to_vec(), mu1.to_vec());
-    let scores = detach_catch(py, move || {
-        antecedent::estimate::policy_value::evaluate_policy_value_scores(
+    let returned = detach_catch(py, move || {
+        antecedent::support::raw_native::evaluate_binary_policy_doubly_robust(
             &y,
             &antecedent::estimate::policy_value::BinaryPolicyDesign {
                 assignment: &assignment,
@@ -346,8 +346,9 @@ fn evaluate_binary_policy_doubly_robust(
             &mu0,
             &mu1,
         )
-        .map_err(crate::value_err)
+        .map_err(crate::direct_publication::map_error(crate::value_err))
     })?;
+    let scores = &returned.0;
     let policy_value = scores.policy_value;
     let reference_value = scores.reference_value;
     let incremental = scores.incremental_value;
@@ -371,6 +372,7 @@ fn evaluate_binary_policy_doubly_robust(
     {
         return Err(crate::value_err("doubly robust policy score overflowed finite precision"));
     }
+    let scores = crate::direct_publication::capture(returned);
     Ok((
         policy_value,
         reference_value,
@@ -384,9 +386,6 @@ fn evaluate_binary_policy_doubly_robust(
         propensity_min,
         propensity_max,
     ))
-    .inspect(|_| {
-        crate::direct_publication::publish(antecedent::support::RawNativeProduct::BinaryPolicyDr)
-    })
 }
 
 /// Held-out multi-action policy value under known randomized action probabilities.

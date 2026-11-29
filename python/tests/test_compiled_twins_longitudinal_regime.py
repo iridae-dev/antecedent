@@ -61,6 +61,7 @@ def _compiled(fx, **fields):
     ).longitudinal_regime
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_ipw_direct_path_warns_and_the_compiled_regime_matches_bit_for_bit():
     fx = _fixture()
     with pytest.warns(AntecedentDeprecationWarning, match="evaluate_regime_value"):
@@ -78,6 +79,7 @@ def test_ipw_direct_path_warns_and_the_compiled_regime_matches_bit_for_bit():
     assert compiled.maximum_weight == direct.maximum_weight
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_g_formula_direct_path_warns_and_the_compiled_regime_matches_bit_for_bit():
     fx = _fixture()
     with pytest.warns(AntecedentDeprecationWarning, match="evaluate_sequential_gformula"):
@@ -96,6 +98,7 @@ def test_g_formula_direct_path_warns_and_the_compiled_regime_matches_bit_for_bit
     assert compiled.minimum_censoring_probability == direct.minimum_censoring_survival
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_sequential_dr_direct_path_warns_and_the_compiled_regime_matches_bit_for_bit():
     fx = _fixture()
     observed = np.ones((N, PERIODS), dtype=bool)

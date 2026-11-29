@@ -202,6 +202,9 @@ def cited_passes() -> dict[tuple[str, str], set[str]]:
     for record in read("parity/capability_records.toml").get("record", []):
         for fixture in gs.capability_citations(record)[0]:
             cite(("capability", record["id"]), fixture["evidence_test"], fixture["evidence_assertion"])
+    for key, claim in gs.raw_native_claims().items():
+        if assertion := claim.get("evidence_assertion"):
+            cite(key, claim["evidence_test"], assertion)
     return out
 
 
@@ -326,7 +329,7 @@ def has_scientific_claim(row: dict | None, *, publishes: bool,
     """Typed refusals and a presentation-only operation inventory grant no scientific standing."""
     if publishes or required or not row:
         return True
-    if row.get("inference_inventory_disposition") == "no_new_numerical_inference_output_semantic_protocol":
+    if row.get("support_unit") is False:
         return False
     routes = row.get("routes") or []
     refusal_witness = any(

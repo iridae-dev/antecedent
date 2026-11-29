@@ -43,6 +43,7 @@ def _estimate(**overrides):
     return interference.estimate_observational_network_exposure(**values)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_observational_network_exposure_recovers_known_contrast_and_cluster_variance():
     result = _estimate()
     assert result.horvitz_thompson == pytest.approx(6.0)
@@ -62,11 +63,13 @@ def test_observational_network_exposure_recovers_known_contrast_and_cluster_vari
     assert "no interval" in result.uncertainty_semantics
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_observational_network_exposure_refuses_cross_cluster_edges():
     with pytest.raises(ValueError, match="crosses cluster boundary"):
         _estimate(edges=[(0, 1), (1, 0), (2, 3), (3, 2), (0, 2)])
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_observational_network_exposure_refuses_zero_propensity_and_missing_support():
     with pytest.raises(ValueError, match=r"\(0, 1\]"):
         _estimate(propensity_from=[0.0, 0.5, 0.5, 0.5])
@@ -74,6 +77,7 @@ def test_observational_network_exposure_refuses_zero_propensity_and_missing_supp
         _estimate(assignment=[False] * 4)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_observational_network_exposure_requires_multiple_clusters_and_provenance():
     with pytest.raises(ValueError, match="at least two"):
         _estimate(clusters=[0] * 4, partial_interference=interference.PartialInterference([0] * 4))
@@ -102,6 +106,7 @@ def _query(*, edges=None, assume_network_exchangeability=True):
     )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_observational_network_analyze_matches_native_utility_and_reports_support():
     data, _, _, _ = _fixture()
     result = require_success(ant.analyze(data, graph=[], query=_query()))
@@ -169,6 +174,7 @@ def test_known_exposure_probabilities_publish_retained_cluster_interval():
     assert result.evidence_status == "off_axis"
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_observational_network_refuses_incoherent_exposure_probabilities():
     with pytest.raises(ValueError, match="summing above one"):
         _estimate(propensity_from=[0.7] * 4, propensity_to=[0.7] * 4)

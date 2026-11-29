@@ -313,6 +313,7 @@ def test_g_formula_query_refuses_missing_or_nonfinite_predictions():
         LongitudinalRegime(**args, period_outcome_predictions=[[float("nan"), 1.0]] * 4)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_sequential_dr_retained_matches_direct_kernel_and_artifact():
     from antecedent.regimes import evaluate_sequential_doubly_robust
 

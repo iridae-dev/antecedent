@@ -4,7 +4,10 @@
 
 use std::cell::RefCell;
 
-use antecedent::support::{RawNativeEvidence, RawNativeProduct};
+use antecedent::support::{
+    RawNativeEvidence,
+    raw_native::{RawNativeError, RawNativeResult},
+};
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyTuple};
 
@@ -29,9 +32,8 @@ thread_local! {
     static PUBLISHED: RefCell<Capture> = const { RefCell::new(Capture::Inactive) };
 }
 
-/// Record the binding that successfully returned a raw result and its concrete Rust operation.
-pub(crate) fn publish(product: RawNativeProduct) {
-    let evidence = product.returned();
+/// Retain evidence already stamped by the native Rust producer.
+pub(crate) fn capture<T>((value, evidence): RawNativeResult<T>) -> T {
     PUBLISHED.with(|capture| {
         let mut capture = capture.borrow_mut();
         *capture = match *capture {
@@ -40,6 +42,17 @@ pub(crate) fn publish(product: RawNativeProduct) {
             Capture::One(_) | Capture::Ambiguous => Capture::Ambiguous,
         };
     });
+    value
+}
+
+/// Preserve the native support refusal and the binding's existing evaluation error mapping.
+pub(crate) fn map_error<E>(
+    evaluation: impl FnOnce(E) -> PyErr,
+) -> impl FnOnce(RawNativeError<E>) -> PyErr {
+    |error| match error {
+        RawNativeError::Support(error) => crate::py_err(antecedent::CausalError::from(error)),
+        RawNativeError::Evaluation(error) => evaluation(error),
+    }
 }
 
 struct CaptureGuard(Capture);
@@ -51,20 +64,24 @@ impl CaptureGuard {
 
     fn publisher(&self) -> Option<Publisher> {
         PUBLISHED.with(|capture| match capture.replace(Capture::Empty) {
-            Capture::One(evidence) => Some((
-                evidence.id.strip_prefix("raw_native.")?,
-                evidence.id,
-                evidence.supported,
-                evidence.interval,
-                evidence.performance.as_str(),
-                evidence.missing,
-                evidence
-                    .assays
+            Capture::One(evidence) => {
+                let assays = evidence
+                    .assays()
                     .into_iter()
                     .flatten()
                     .map(|(id, state)| (id.clone(), state.as_str()))
-                    .collect(),
-            )),
+                    .collect();
+                Some((
+                    evidence.id.strip_prefix("raw_native.")?,
+                    evidence.id,
+                    evidence.supported,
+                    evidence.interval,
+                    evidence.performance().as_str(),
+                    evidence.missing,
+                    assays,
+                ))
+            }
+
             _ => None,
         })
     }
@@ -97,19 +114,31 @@ pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {
 mod tests {
     use super::*;
 
+    fn capture_test_evidence(id: &'static str) {
+        capture((
+            (),
+            RawNativeEvidence {
+                id,
+                supported: false,
+                missing: Vec::new(),
+                interval: "no_interval_reported",
+            },
+        ));
+    }
+
     #[test]
     fn publication_scope_discards_siblings_and_restores_a_nested_caller() {
-        publish(RawNativeProduct::DifferenceInDifferences);
+        capture_test_evidence("raw_native.outside");
         let outer = CaptureGuard::begin();
         assert_eq!(outer.publisher(), None);
-        publish(RawNativeProduct::Cuped);
+        capture_test_evidence("raw_native.outer");
         {
             let inner = CaptureGuard::begin();
             assert_eq!(inner.publisher(), None);
-            publish(RawNativeProduct::Ancova);
-            publish(RawNativeProduct::Switchback);
+            capture_test_evidence("raw_native.sibling_a");
+            capture_test_evidence("raw_native.sibling_b");
             assert_eq!(inner.publisher(), None);
         }
-        assert_eq!(outer.publisher().unwrap().1, "raw_native.estimate_cuped_effect");
+        assert_eq!(outer.publisher().unwrap().1, "raw_native.outer");
     }
 }

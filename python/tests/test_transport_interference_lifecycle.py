@@ -435,6 +435,7 @@ def test_trial_effect_utility_and_analysis_share_the_estimator():
     assert utility.rule == identification.certificate.rule
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_interference_utility_and_analysis_share_the_estimator():
     """An exactly enumerated design, so neither side draws a Monte Carlo stream."""
     pin = INTERFERENCE_PIN

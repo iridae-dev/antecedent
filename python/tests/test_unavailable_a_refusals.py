@@ -12,7 +12,12 @@ import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
 from antecedent import interference
-from antecedent.errors import CausalCompileError, CausalError, CausalValueError
+from antecedent.errors import (
+    CausalCompileError,
+    CausalError,
+    CausalUnsupportedError,
+    CausalValueError,
+)
 from antecedent.outcomes import require_success
 from antecedent.quasi import (
     AugmentedPanelDiD,
@@ -120,7 +125,9 @@ def test_augmented_panel_refuses_a_repeated_cross_section_and_missing_period_out
         )
 
 
-def test_synthetic_control_and_staggered_adoption_are_refused_on_a_single_period_table():
+def test_synthetic_control_and_staggered_adoption_are_refused_on_a_single_period_table(
+    raw_native_support,
+):
     rows = {
         "y": [1.0, 2.0, 3.0, 4.0, 5.0, 6.0],
         "unit": ["t", "a", "b", "c", "d", "e"],
@@ -140,10 +147,16 @@ def test_synthetic_control_and_staggered_adoption_are_refused_on_a_single_period
         "period": [1] * 6,
         "cohort": [0, 0, 0, 2, 2, 2],
     }
-    with pytest.raises(
-        CausalValueError, match="staggered group-time ATT requires at least two periods"
-    ):
-        estimate_group_time_att(staggered, StaggeredAdoption("y", "id", "period", "cohort"))
+    raw_unit = "raw_native.group_time_att"
+    if ant.build_flavor() == "release" and not raw_native_support[raw_unit]:
+        with pytest.raises(CausalUnsupportedError, match=raw_unit) as refusal:
+            estimate_group_time_att(staggered, StaggeredAdoption("y", "id", "period", "cohort"))
+        assert refusal.value.reason_code == "not_supported"
+    else:
+        with pytest.raises(
+            CausalValueError, match="staggered group-time ATT requires at least two periods"
+        ):
+            estimate_group_time_att(staggered, StaggeredAdoption("y", "id", "period", "cohort"))
     with pytest.raises(CausalError, match="a rollout needs at least two periods"):
         require_success(
             ant.analyze(staggered, query=StaggeredRollout("y", "id", "period", "cohort"))

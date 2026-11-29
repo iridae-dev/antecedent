@@ -27,6 +27,7 @@ def _call(**overrides):
     return policy.evaluate_policy_doubly_robust(**args)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_doubly_robust_policy_value_recovers_known_truth_and_score_se():
     result = _call()
     assert result.policy_value == pytest.approx(6.75)
@@ -48,6 +49,7 @@ def test_doubly_robust_policy_value_recovers_known_truth_and_score_se():
         assert result.support_status == "unsupported_point_utility"
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_native_doubly_robust_policy_accepts_strided_propensities():
     from antecedent import _native
 
@@ -83,6 +85,7 @@ def test_native_doubly_robust_policy_accepts_strided_propensities():
         assert actual == pytest.approx(expected)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_strided_propensity_preserves_public_values_and_invalid_input_checks():
     base = np.array(
         [0.2, 99.0, 0.3, 99.0, 0.4, 99.0, 0.5, 99.0, 0.6, 99.0, 0.7, 99.0, 0.8, 99.0, 0.9, 99.0]
@@ -111,6 +114,7 @@ def test_strided_propensity_preserves_public_values_and_invalid_input_checks():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_doubly_robust_policy_supports_caller_declared_cross_fitting():
     result = _call(
         training_subject_ids=None,

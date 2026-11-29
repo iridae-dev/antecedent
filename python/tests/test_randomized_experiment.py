@@ -553,6 +553,7 @@ def test_stratified_randomization_runs_direct_blocked_native_estimator():
         ant.experiment.RandomizedEffect("outcome", design).to_interference_query()
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_exact_randomization_test_enumerates_the_bernoulli_assignment_space():
     result = ant.experiment.exact_randomization_test(
         [2.0, 0.0, 2.0, 0.0], [True, False, True, False], 0.5
@@ -640,6 +641,7 @@ def test_multi_arm_randomized_effect_uses_retained_analyze_and_prepare():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_switchback_itt_uses_sequence_clustered_native_variance():
     sequence_ids = [f"s{sequence}" for sequence in range(4) for _ in range(4)]
     assignment = [True, False, False, True] * 4
@@ -740,6 +742,7 @@ def test_switchback_supported_interval_uses_same_native_point_as_direct_utility(
     assert retained.evidence_status == "supported"
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_switchback_one_arm_within_sequence_is_valid_when_global_arms_observed():
     design = ant.experiment.SwitchbackDesign(
         [True, True, False, False],
@@ -887,6 +890,7 @@ def test_switchback_refuses_unsupported_probability_and_single_sequence():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_multi_covariate_ancova_recovers_known_treatment_and_adjustment_effects():
     assignment = [index % 2 == 0 for index in range(12)]
     x1 = np.asarray([index - 5.5 for index in range(12)], dtype=float)
@@ -916,6 +920,7 @@ def test_multi_covariate_ancova_recovers_known_treatment_and_adjustment_effects(
         assert result.support_status == "unsupported_direct_estimator_utility"
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_multi_covariate_ancova_refuses_collinear_and_missing_covariates():
     assignment = [index % 2 == 0 for index in range(8)]
     design = ant.experiment.ExperimentDesign(

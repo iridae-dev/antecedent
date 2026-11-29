@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+import numpy as np
+import pytest
 from antecedent import _native
 from antecedent._direct_evidence import DirectEvidence, producer
+from antecedent.errors import CausalUnsupportedError
 from antecedent.results import (
     AnalysisResult,
     EstimateView,
@@ -124,3 +127,22 @@ def test_point_evidence_stays_separate_from_interval_and_support(monkeypatch) ->
     assert legacy.direct_evidence.unit_id is None
     assert legacy.direct_evidence.performance_evidence == "owed"
     assert legacy == mismatch
+
+
+def test_raw_publication_uses_the_native_admission_and_exact_receipt(raw_native_support) -> None:
+    unit = "raw_native.difference_in_differences"
+    supported = raw_native_support[unit]
+    args = (
+        np.array([1.0, 2.0, 2.0, 4.0]),
+        [False, False, True, True],
+        [False, True, False, True],
+    )
+    if not supported and _native.build_flavor() == "release":
+        with pytest.raises(CausalUnsupportedError, match=unit) as error:
+            _native.capture_direct_publication(_native.difference_in_differences, args)
+        assert error.value.reason_code == "not_supported"
+    else:
+        point, receipt = _native.capture_direct_publication(_native.difference_in_differences, args)
+        assert np.isfinite(point)
+        assert receipt is not None
+        assert receipt[:4] == ("difference_in_differences", unit, supported, "no_interval_reported")

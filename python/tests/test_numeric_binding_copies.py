@@ -5,6 +5,7 @@ import json
 
 import antecedent as ant
 import numpy as np
+import pytest
 from antecedent import _native, regimes, survival
 from antecedent._temporal_design import temporal_design_payload
 from antecedent.temporal_designs import TwoArmExcursion
@@ -45,6 +46,7 @@ def test_regime_takes_float64_indicators_without_a_python_conversion():
     _copies(lambda: regimes.trajectory_survival_contrast(**data), [40] * 3 + [40 * 8] * 2)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_survival_converts_float64_events_directly_into_native_codes():
     data = {
         "duration": np.array([1.0, 3.0, 1.0, 3.0]),
@@ -60,6 +62,7 @@ def test_survival_converts_float64_events_directly_into_native_codes():
     )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_survival_converts_float64_cause_codes_directly():
     data = {
         "duration": np.array([1.0, 2.0, 3.0, 1.0, 2.0, 3.0]),

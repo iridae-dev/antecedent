@@ -303,7 +303,7 @@ fn randomized_survival_ipcw(
     let (ctx, input_lease) = admit_grid_copy(py, n, times.len())?;
     let survival = g.iter().copied().collect::<Vec<_>>();
     crate::ingest::record_input_copy::<f64>(survival.len());
-    let (summary, kernel_minimum_g) = detach_catch(py, move || {
+    let returned = detach_catch(py, move || {
         // Moved into the closure so the lease outlives the copied buffer on every exit.
         let survival = survival;
         let minimum_g =
@@ -322,7 +322,7 @@ fn randomized_survival_ipcw(
                 ));
             }
         }
-        let result = antecedent::estimate::survival::randomized_survival_ipcw_summary(
+        let result = antecedent::support::raw_native::randomized_survival_ipcw(
             &antecedent::estimate::survival::SurvivalRows {
                 duration: &duration,
                 event_code: &event_codes,
@@ -335,13 +335,13 @@ fn randomized_survival_ipcw(
                 minimum_probability,
             },
             tau,
-            antecedent::estimate::survival::SurvivalEndpoint::Survival,
         )
-        .map_err(crate::value_err)?;
-        debug_assert!((minimum_g - result.1).abs() <= 1e-10);
+        .map_err(crate::direct_publication::map_error(crate::value_err))?;
+        debug_assert!((minimum_g - result.0.1).abs() <= 1e-10);
         drop(input_lease);
         Ok(result)
     })?;
+    let (summary, kernel_minimum_g) = crate::direct_publication::capture(returned);
     Ok((
         summary.times,
         summary.control,
@@ -352,9 +352,6 @@ fn randomized_survival_ipcw(
         summary.minimum_event_risk_set_by_arm[1],
         kernel_minimum_g,
     ))
-    .inspect(|_| {
-        crate::direct_publication::publish(antecedent::support::RawNativeProduct::SurvivalIpcw)
-    })
 }
 
 /// IPCW Aalen-Johansen cumulative incidence with caller-supplied censoring survival.
@@ -428,7 +425,7 @@ fn randomized_cumulative_incidence_ipcw(
     let (ctx, input_lease) = admit_grid_copy(py, n, times.len())?;
     let survival = g.iter().copied().collect::<Vec<_>>();
     crate::ingest::record_input_copy::<f64>(survival.len());
-    let (summary, kernel_minimum_g) = detach_catch(py, move || {
+    let returned = detach_catch(py, move || {
         // Moved into the closure so the lease outlives the copied buffer on every exit.
         let survival = survival;
         let minimum_g =
@@ -444,7 +441,7 @@ fn randomized_cumulative_incidence_ipcw(
                 ));
             }
         }
-        let result = antecedent::estimate::survival::randomized_survival_ipcw_summary(
+        let result = antecedent::support::raw_native::randomized_cumulative_incidence_ipcw(
             &antecedent::estimate::survival::SurvivalRows {
                 duration: &duration,
                 event_code: &event_cause,
@@ -457,13 +454,14 @@ fn randomized_cumulative_incidence_ipcw(
                 minimum_probability,
             },
             tau,
-            antecedent::estimate::survival::SurvivalEndpoint::CumulativeIncidence { target_cause },
+            target_cause,
         )
-        .map_err(crate::value_err)?;
-        debug_assert!((minimum_g - result.1).abs() <= 1e-10);
+        .map_err(crate::direct_publication::map_error(crate::value_err))?;
+        debug_assert!((minimum_g - result.0.1).abs() <= 1e-10);
         drop(input_lease);
         Ok(result)
     })?;
+    let (summary, kernel_minimum_g) = crate::direct_publication::capture(returned);
     Ok((
         summary.times,
         summary.control,
@@ -472,11 +470,6 @@ fn randomized_cumulative_incidence_ipcw(
         summary.minimum_event_risk_set_by_arm[1],
         kernel_minimum_g,
     ))
-    .inspect(|_| {
-        crate::direct_publication::publish(
-            antecedent::support::RawNativeProduct::CumulativeIncidenceIpcw,
-        )
-    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

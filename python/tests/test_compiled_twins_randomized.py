@@ -32,6 +32,7 @@ def _bernoulli_data(n: int):
     return {"outcome": outcome, "baseline_a": x1, "baseline_b": x2}, design, assigned
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_estimate_cuped_effect_warns_and_matches_the_compiled_estimated_slope_route():
     data, design, assigned = _bernoulli_data(400)
     with pytest.warns(AntecedentDeprecationWarning, match="estimate_cuped_effect"):
@@ -49,6 +50,7 @@ def test_estimate_cuped_effect_warns_and_matches_the_compiled_estimated_slope_ro
     assert fit.interval_95[0] < fit.effect < fit.interval_95[1]
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_estimate_cuped_effect_still_returns_its_numbers_after_the_warning():
     data, _, assigned = _bernoulli_data(400)
     with warnings.catch_warnings():
@@ -78,6 +80,7 @@ def test_estimated_cuped_refuses_what_the_direct_estimator_cannot_combine():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_estimate_ancova_effect_warns_and_matches_the_compiled_route():
     data, design, _ = _bernoulli_data(400)
     covariates = ("baseline_a", "baseline_b")
@@ -92,6 +95,7 @@ def test_estimate_ancova_effect_warns_and_matches_the_compiled_route():
     assert fit.adjustment_coefficient is None
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_exact_randomization_test_warns_and_matches_the_compiled_bernoulli_test():
     n = 12
     assigned = [i % 3 != 0 for i in range(n)]

@@ -142,18 +142,17 @@ fn estimate_cuped_effect(
     let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
     let covariate = covariate.as_array().iter().copied().collect::<Vec<_>>();
     let propensity = propensity.as_array().iter().copied().collect::<Vec<_>>();
-    let fit = detach_catch(py, move || {
-        antecedent::estimate::randomized_scores::cuped_ht_effect(
+    let returned = detach_catch(py, move || {
+        antecedent::support::raw_native::estimate_cuped_effect(
             &outcome,
             &covariate,
             &assignment,
             &propensity,
         )
-        .map_err(crate::value_err)
+        .map_err(crate::direct_publication::map_error(crate::value_err))
     })?;
-    Ok((fit.effect, fit.beta, fit.standard_error)).inspect(|_| {
-        crate::direct_publication::publish(antecedent::support::RawNativeProduct::Cuped)
-    })
+    let fit = crate::direct_publication::capture(returned);
+    Ok((fit.effect, fit.beta, fit.standard_error))
 }
 
 /// Stratified complete-randomization effect with a conservative variance bound.
@@ -194,19 +193,16 @@ fn exact_randomization_test(
 ) -> PyResult<(f64, f64, usize)> {
     let outcome = outcome.as_array().iter().copied().collect::<Vec<_>>();
     let propensity = propensity.as_array().iter().copied().collect::<Vec<_>>();
-    let fit = detach_catch(py, move || {
-        antecedent::estimate::randomized_scores::bernoulli_exact_randomization_test(
+    let returned = detach_catch(py, move || {
+        antecedent::support::raw_native::exact_randomization_test(
             &outcome,
             &assignment,
             &propensity,
         )
-        .map_err(crate::value_err)
+        .map_err(crate::direct_publication::map_error(crate::value_err))
     })?;
-    Ok((fit.observed, fit.p_value, fit.allocations)).inspect(|_| {
-        crate::direct_publication::publish(
-            antecedent::support::RawNativeProduct::ExactBernoulliTest,
-        )
-    })
+    let fit = crate::direct_publication::capture(returned);
+    Ok((fit.observed, fit.p_value, fit.allocations))
 }
 
 /// Horvitz--Thompson switchback ITT with independent-sequence sandwich variance.
@@ -233,16 +229,15 @@ fn estimate_switchback_effect(
         return Err(crate::value_err("sequence labels must be non-empty"));
     }
     let ids = sequences.iter().map(String::as_str).collect::<Vec<_>>();
-    let fit = antecedent::estimate::switchback::switchback_itt(
-        &y.to_vec(), &assignment, &p.to_vec(), &ids,
-    ).ok_or_else(|| crate::value_err(
-        "switchback requires finite outcomes, valid probabilities, at least two independent sequences, and global support for both arms",
-    ))?;
-    let minimum_probability =
-        p.iter().copied().map(|pi| pi.min(1.0 - pi)).fold(f64::INFINITY, f64::min);
-    Ok((fit.effect, fit.variance.sqrt(), minimum_probability, fit.sequences)).inspect(|_| {
-        crate::direct_publication::publish(antecedent::support::RawNativeProduct::Switchback)
-    })
+    let returned = antecedent::support::raw_native::estimate_switchback_effect(
+        &y.to_vec(),
+        &assignment,
+        &p.to_vec(),
+        &ids,
+    )
+    .map_err(crate::direct_publication::map_error(crate::value_err))?;
+    let fit = crate::direct_publication::capture(returned);
+    Ok((fit.effect, fit.standard_error, fit.minimum_probability, fit.sequences))
 }
 
 /// OLS ANCOVA treatment coefficient with an HC0 independent-row sandwich SE.
@@ -263,15 +258,13 @@ fn estimate_ancova_effect(
     let columns = (0..cov.ncols())
         .map(|j| cov.column(j).iter().copied().collect::<Vec<_>>())
         .collect::<Vec<_>>();
-    let fit = detach_catch(py, move || {
+    let returned = detach_catch(py, move || {
         let refs = columns.iter().map(Vec::as_slice).collect::<Vec<_>>();
-        antecedent::estimate::ancova::fit_ancova(&outcomes, &assignment, &refs)
-            .map_err(crate::value_err)
+        antecedent::support::raw_native::estimate_ancova_effect(&outcomes, &assignment, &refs)
+            .map_err(crate::direct_publication::map_error(crate::value_err))
     })?;
+    let fit = crate::direct_publication::capture(returned);
     Ok((fit.effect, fit.hc0_variance.sqrt(), fit.covariate_coefficients, fit.treated, fit.control))
-        .inspect(|_| {
-            crate::direct_publication::publish(antecedent::support::RawNativeProduct::Ancova)
-        })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

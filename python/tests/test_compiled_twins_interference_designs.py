@@ -90,6 +90,7 @@ CASES = {
 
 
 @pytest.mark.parametrize("case", sorted(CASES))
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_estimate_warns_and_matches_the_compiled_route(case: str) -> None:
     design, exposure, from_level, to_level = CASES[case]
     query = interference.InterferenceQuery(
@@ -115,6 +116,7 @@ def test_estimate_warns_and_matches_the_compiled_route(case: str) -> None:
     assert direct.minimum_exposure_probability == compiled.minimum_exposure_probability
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_cluster_randomization_keeps_the_direct_path_without_a_warning() -> None:
     clusters = [unit // 2 for unit in range(UNITS)]
     query = interference.InterferenceQuery(

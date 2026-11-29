@@ -170,6 +170,7 @@ def _close(actual, expected):
 
 
 @pytest.mark.parametrize("name", sorted(EXPECTED["cases"]))
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_design_utility_matches_recorded_reference(name):
     assert EXPECTED["version"] == "1.9.0"
     actual = _cases()[name]

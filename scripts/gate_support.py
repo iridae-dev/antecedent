@@ -501,6 +501,11 @@ def cited_checks(root: Path = ROOT) -> list[dict]:
             found.setdefault((fx["evidence_test"], fx["evidence_assertion"]),
                              {"evidence_test": fx["evidence_test"], "evidence_assertion": fx["evidence_assertion"],
                               "id": f"{RECORDS}::{record['id']}", "fixtures": []})
+    for claim in raw_native_claims(root).values():
+        if name := claim.get("evidence_assertion"):
+            path = claim["evidence_test"]
+            found.setdefault((path, name), {"evidence_test": path, "evidence_assertion": name,
+                                            "id": f"capability:{claim['id']}", "fixtures": []})
     checks = [(key, check) for key, (check, _, _) in unit_index.construction_checks(root).items()]
     checks.extend((key, check) for key, _, references in unit_index.temporal_modality_checks(root).values()
                   for check, _ in references[1:])
@@ -550,6 +555,7 @@ def check_capability(record: dict, prov: Provenance, ledger: Ledger | None = Non
 # --------------------------------------------------------------------------- run
 UNIT_GROUPS = ("matrix", "graphless", "capabilities", "constructions")
 RAW_NATIVE_SOURCE = "crates/antecedent/src/support/raw_native.rs"
+RAW_NATIVE_TESTS = "crates/antecedent/src/support/raw_native/tests.rs"
 RAW_NATIVE_CHECK_OWED = "no independent Rust check executes this exact native publication"
 
 
@@ -562,10 +568,13 @@ def raw_native_claims(root: Path = ROOT) -> dict[tuple[str, str], dict]:
     _, _, body = code.partition("\nraw_products! {")
     block, _, _ = body.partition("\n}")
     declared = re.findall(
-        r'^\s*(\w+)\s*=>\s*"(raw_native\.[a-z][a-z_0-9]*)",\s*"([^"]+)";\s*$', block, re.M,
+        r'^\s*(\w+)\s*=>\s*"(raw_native\.[a-z][a-z_0-9]*)",\s*"([^"]+)"'
+        r'(?:,\s*"([a-z][a-z_0-9]*)")?;\s*$', block, re.M,
     )
-    if (not declared or len({ident for _, ident, _ in declared}) != len(declared)
-            or len({variant for variant, _, _ in declared}) != len(declared)
+    assertions = [name for _, _, _, name in declared if name]
+    if (not declared or len({ident for _, ident, _, _ in declared}) != len(declared)
+            or len({variant for variant, _, _, _ in declared}) != len(declared)
+            or len(set(assertions)) != len(assertions)
             or len([line for line in block.splitlines() if line.strip()]) != len(declared)):
         raise ValueError(f"{RAW_NATIVE_SOURCE}: missing or duplicate raw Rust publication declarations")
     return {
@@ -576,41 +585,68 @@ def raw_native_claims(root: Path = ROOT) -> dict[tuple[str, str], dict]:
             "native_binding": ident.split(".", 1)[1],
             "rust_variant": variant,
             "rust_operation": operation,
-            "scientific_debt": RAW_NATIVE_CHECK_OWED,
+            **({"evidence_test": RAW_NATIVE_TESTS, "evidence_assertion": assertion}
+               if assertion else {"scientific_debt": RAW_NATIVE_CHECK_OWED}),
             "calibration_reason": "no_interval_reported",
         }
-        for variant, ident, operation in declared
+        for variant, ident, operation, assertion in declared
     }
 
 
 def raw_native_publication_problems(root: Path = ROOT) -> list[str]:
-    """Every typed raw owner has one matching success boundary in its actual Rust binding."""
+    """Check the concrete Rust return, independent Rust check, and thin Python adapter."""
     claims = raw_native_claims(root)
     if not claims:
         return []
+    masked, items = test_evidence.rust_items(root / RAW_NATIVE_SOURCE)
     returned: dict[str, list[str]] = {}
+    for item in items:
+        if item.kind != "fn":
+            continue
+        body = masked.skeleton[slice(*item.body)]
+        for variable, variant in re.findall(
+            r'\blet\s+(\w+)\s*=\s*RawNativeProduct::(\w+)\.begin\(', body,
+        ):
+            if re.search(rf'\b{re.escape(variable)}\.finish\(', body):
+                returned.setdefault(variant, []).append(item.name)
+
+    adapted: dict[str, list[str]] = {}
     for path in (root / "python/src").rglob("*.rs"):
-        if "RawNativeProduct::" not in path.read_text(encoding="utf-8"):
+        text = path.read_text(encoding="utf-8")
+        if "antecedent::support::raw_native::" not in text:
             continue
         masked, items = test_evidence.rust_items(path)
         for item in items:
-            if item.kind != "fn":
+            if item.kind != "fn" or not any(attr.startswith("#[pyfunction]") for attr in item.attrs):
                 continue
-            body = masked.code[slice(*item.body)]
-            for variant in re.findall(
-                r'\.inspect\(\|_\|\s*\{\s*crate::direct_publication::publish\(\s*'
-                r'antecedent::support::RawNativeProduct::(\w+)', body,
-            ):
-                returned.setdefault(variant, []).append(item.name)
+            body = masked.skeleton[slice(*item.body)]
+            for producer in re.findall(r'\bantecedent::support::raw_native::(\w+)\(', body):
+                if "crate::direct_publication::capture" in body:
+                    adapted.setdefault(producer, []).append(item.name)
+
+    test_path = root / RAW_NATIVE_TESTS
+    test_bodies = {}
+    if test_path.is_file():
+        masked, items = test_evidence.rust_items(test_path)
+        test_bodies = {item.name: masked.skeleton[slice(*item.body)] for item in items
+                       if item.kind == "fn" and any(attr.startswith("#[test]") for attr in item.attrs)}
     problems = []
     for claim in claims.values():
         variant = claim["rust_variant"]
-        expected = [claim["native_binding"]]
-        actual = returned.pop(variant, [])
-        if actual != expected:
+        producer = claim["native_binding"]
+        expected = [producer]
+        if (actual := returned.pop(variant, [])) != expected:
             problems.append(f"{claim['id']}: expected Rust success boundary {expected}, found {actual}")
+        if (actual := adapted.pop(producer, [])) != expected:
+            problems.append(f"{claim['id']}: expected Python adapter {expected}, found {actual}")
+        if assertion := claim.get("evidence_assertion"):
+            body = test_bodies.get(assertion, "")
+            if not re.search(rf'\b{re.escape(producer)}\(', body):
+                problems.append(f"{claim['id']}: {assertion} does not call the Rust publisher")
     for variant in sorted(returned):
         problems.append(f"raw Rust publication {variant}: no typed owner declaration")
+    for producer in sorted(adapted):
+        problems.append(f"raw Python adapter {producer}: no typed Rust publisher")
     return problems
 
 
@@ -662,10 +698,17 @@ def evaluate(ledger: Ledger | None = None, evidence_only: bool = False) -> dict:
             continue
         capabilities.append(check_capability(rec, prov, None))
     sources = evidence_residue.claim_sources()
-    capabilities.extend(
-        Unit(kind, ident, [row["scientific_debt"]])
-        for (kind, ident), row in sorted(sources.items()) if row.get("scientific_debt")
-    )
+    for (kind, ident), row in raw_native_claims().items():
+        if any(rec["id"] == ident for rec in records):
+            continue
+        unit = Unit(kind, ident)
+        if debt := row.get("scientific_debt"):
+            unit.problems.append(debt)
+        else:
+            check = test_problems(row["evidence_test"], row["evidence_assertion"], scientific=True)
+            if check:
+                unit.problems.append(f"no independent check: {check[0]}")
+        capabilities.append(unit)
     parent_problems = {unit.ident: unit.problems for unit in matrix}
     constructions = [
         Unit(kind, ident, [*parent_problems[ident.partition("#")[0]],

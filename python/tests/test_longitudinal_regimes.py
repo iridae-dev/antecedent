@@ -8,6 +8,7 @@ from antecedent.outcomes import require_success
 from antecedent.regimes import LongitudinalRegime, evaluate_regime_value
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_known_truth_static_regime_value_uses_complete_treatment_histories():
     # Under sequential randomization with p=.5 at each of two times, the
     # treatment path (0, 0) has probability .25. Its sole observed outcome is 2.
@@ -31,6 +32,7 @@ def test_known_truth_static_regime_value_uses_complete_treatment_histories():
     assert "sequential positivity" in result.assumptions[2]
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_dynamic_regime_sees_only_observed_past_treatment_and_covariates():
     seen = []
 
@@ -52,6 +54,7 @@ def test_dynamic_regime_sees_only_observed_past_treatment_and_covariates():
     assert result.value == pytest.approx(4.0)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_censoring_weights_apply_only_to_observed_matching_regime_trajectories():
     result = evaluate_regime_value(
         outcomes=[3.0, 100.0],
@@ -66,6 +69,7 @@ def test_censoring_weights_apply_only_to_observed_matching_regime_trajectories()
     assert result.maximum_weight == pytest.approx(4.0)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_rejects_sequential_positivity_violation():
     with pytest.raises(ValueError, match="treatment positivity"):
         evaluate_regime_value(
@@ -76,6 +80,7 @@ def test_rejects_sequential_positivity_violation():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_rejects_invalid_censoring_probability_and_dynamic_regime_output():
     with pytest.raises(ValueError, match="censoring positivity"):
         evaluate_regime_value(
@@ -95,6 +100,7 @@ def test_rejects_invalid_censoring_probability_and_dynamic_regime_output():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_refuses_regime_without_any_observed_matching_trajectory():
     with pytest.raises(ValueError, match="no observed trajectories"):
         evaluate_regime_value(

@@ -21,6 +21,7 @@ def _base():
     )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_sequential_dr_backward_recursion_known_truth_and_fold_ownership():
     result = evaluate_sequential_doubly_robust(**_base())
 
@@ -41,6 +42,7 @@ def test_sequential_dr_backward_recursion_known_truth_and_fold_ownership():
     assert any("cross-fitted by subject fold" in item for item in result.assumptions)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_sequential_dr_accepts_dynamic_regime_from_history():
     def policy(time, past_treatments, covariates):
         return covariates[-1][0] > 0.0
@@ -62,6 +64,7 @@ def test_sequential_dr_accepts_dynamic_regime_from_history():
     assert result.value == pytest.approx(12.0)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_sequential_dr_refuses_positivity_and_observation_failures():
     base = _base()
     with pytest.raises(ValueError, match="treatment positivity"):

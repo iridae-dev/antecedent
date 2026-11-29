@@ -118,8 +118,8 @@ fn evaluate_longitudinal_regime_value(
         deprecated,
         reason = "the deprecated Python direct path calls the deprecated facade evaluator"
     )]
-    let summary = detach_catch(py, move || {
-        antecedent::estimate::longitudinal_regime::evaluate_regime_value(
+    let returned = detach_catch(py, move || {
+        antecedent::support::raw_native::evaluate_longitudinal_regime_value(
             &y,
             &antecedent::estimate::longitudinal_regime::SubjectHistories {
                 treatment: &a,
@@ -131,23 +131,21 @@ fn evaluate_longitudinal_regime_value(
             },
             &d,
         )
-        .map_err(|message| {
+        .map_err(crate::direct_publication::map_error(|message| {
             crate::value_err(if message.as_ref().contains("no observed subjects") {
                 "no observed trajectories followed the requested regime"
             } else {
                 message.as_ref()
             })
-        })
+        }))
     })?;
+    let summary = crate::direct_publication::capture(returned);
     Ok((
         summary.value,
         summary.effective_sample_size,
         summary.matched_observed_fraction,
         summary.maximum_weight,
     ))
-    .inspect(|_| {
-        crate::direct_publication::publish(antecedent::support::RawNativeProduct::RegimeValue)
-    })
 }
 
 /// Plug-in sequential g-formula value for caller-supplied conditional rewards.
@@ -205,8 +203,8 @@ fn evaluate_sequential_gformula(
         deprecated,
         reason = "the deprecated Python direct path calls the deprecated facade evaluator"
     )]
-    let summary = detach_catch(py, move || {
-        antecedent::estimate::longitudinal_regime::evaluate_g_formula_value(
+    let returned = detach_catch(py, move || {
+        antecedent::support::raw_native::evaluate_sequential_gformula(
             &q,
             &actions,
             &p,
@@ -215,19 +213,15 @@ fn evaluate_sequential_gformula(
             periods,
             minimum_probability,
         )
-        .map_err(crate::value_err)
+        .map_err(crate::direct_publication::map_error(crate::value_err))
     })?;
+    let summary = crate::direct_publication::capture(returned);
     Ok((
         summary.value,
         n,
         summary.minimum_action_probability,
         summary.minimum_censoring_probability,
     ))
-    .inspect(|_| {
-        crate::direct_publication::publish(
-            antecedent::support::RawNativeProduct::SequentialGFormula,
-        )
-    })
 }
 
 /// Sequentially augmented regime value from caller-supplied cross-fitted Q predictions.
@@ -310,8 +304,8 @@ fn evaluate_sequential_doubly_robust(
         deprecated,
         reason = "the deprecated Python direct path calls the deprecated facade evaluator"
     )]
-    let summary = detach_catch(py, move || {
-        antecedent::estimate::longitudinal_regime::evaluate_sequential_dr_value(
+    let returned = detach_catch(py, move || {
+        antecedent::support::raw_native::evaluate_sequential_doubly_robust(
             &y,
             &antecedent::estimate::longitudinal_regime::SubjectHistories {
                 treatment: &a,
@@ -327,17 +321,15 @@ fn evaluate_sequential_doubly_robust(
                 q_predictions: &q,
             },
         )
-        .map_err(crate::value_err)
+        .map_err(crate::direct_publication::map_error(crate::value_err))
     })?;
+    let summary = crate::direct_publication::capture(returned);
     Ok((
         summary.value,
         n,
         summary.minimum_action_probability,
         summary.minimum_censoring_probability,
     ))
-    .inspect(|_| {
-        crate::direct_publication::publish(antecedent::support::RawNativeProduct::SequentialDr)
-    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

@@ -32,6 +32,7 @@ def _compiled(**fields):
     return require_success(ant.analyze(DATA, query=query, refute="none")).policy_value
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_doubly_robust_direct_path_warns_and_the_compiled_query_matches_bit_for_bit():
     with pytest.warns(AntecedentDeprecationWarning, match="evaluate_policy_doubly_robust"):
         direct = policy.evaluate_policy_doubly_robust(

@@ -219,6 +219,7 @@ def _python_thread_progresses_during(operation):
         assert not worker.is_alive()
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_a_long_native_estimator_lets_other_python_threads_run():
     """Observe a waiting Python witness run during one 2**20-allocation native call.
 

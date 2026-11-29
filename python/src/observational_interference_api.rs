@@ -6,10 +6,7 @@
     deprecated,
     reason = "the Python binding of the deprecated direct path; the Python function warns"
 )]
-use antecedent::estimate::{
-    NetworkData, NetworkEdge, ObservationalExposureSpec,
-    estimate_observational_exposure as estimate_native,
-};
+use antecedent::estimate::{NetworkData, NetworkEdge, ObservationalExposureSpec};
 use antecedent::prelude::{TabularData, VariableId};
 use antecedent::query::{ExposureLevel, ExposureMapping, ExposurePropensityProvenance};
 use numpy::PyReadonlyArray1;
@@ -62,7 +59,7 @@ fn estimate_observational_network_exposure(
             ));
         }
     };
-    let result = detach_catch(py, move || {
+    let returned = detach_catch(py, move || {
         let data = TabularData::from_f64_columns([("y", y.as_slice())]).map_err(crate::py_err)?;
         let network = NetworkData::try_new(
             data,
@@ -72,7 +69,7 @@ fn estimate_observational_network_exposure(
                 .collect::<Vec<_>>(),
         )
         .map_err(crate::py_err)?;
-        estimate_native(
+        antecedent::support::raw_native::estimate_observational_network_exposure(
             &network,
             VariableId::from_raw(0),
             &ObservationalExposureSpec {
@@ -86,8 +83,9 @@ fn estimate_observational_network_exposure(
                 propensity_provenance: provenance,
             },
         )
-        .map_err(crate::py_err)
+        .map_err(crate::direct_publication::map_error(crate::py_err))
     })?;
+    let result = crate::direct_publication::capture(returned);
     Ok((
         result.horvitz_thompson,
         result.hajek,
@@ -100,11 +98,6 @@ fn estimate_observational_network_exposure(
         result.maximum_exposure_probability,
         result.clusters,
     ))
-    .inspect(|_| {
-        crate::direct_publication::publish(
-            antecedent::support::RawNativeProduct::ObservationalExposure,
-        )
-    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

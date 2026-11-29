@@ -351,20 +351,13 @@ fn difference_in_differences(
     treated: Vec<bool>,
     post: Vec<bool>,
 ) -> PyResult<f64> {
-    let values = outcome.as_array();
-    let n = values.len();
-    if n == 0 || treated.len() != n || post.len() != n {
-        return Err(crate::value_err("outcome, treated, and post must have equal non-zero length"));
-    }
-    let mut cells = antecedent::estimate::FourCellDid::default();
-    for ((&value, treated), post) in values.iter().zip(treated).zip(post) {
-        cells.observe(value, treated, post).map_err(crate::value_err)?;
-    }
-    Ok(cells.finish().map_err(crate::value_err)?.effect).inspect(|_| {
-        crate::direct_publication::publish(
-            antecedent::support::RawNativeProduct::DifferenceInDifferences,
-        )
-    })
+    antecedent::support::raw_native::difference_in_differences(
+        outcome.as_array().iter().copied(),
+        &treated,
+        &post,
+    )
+    .map(crate::direct_publication::capture)
+    .map_err(crate::direct_publication::map_error(crate::value_err))
 }
 
 /// Staggered-adoption group-time ATT against never-treated units. Requires a
@@ -383,13 +376,13 @@ fn group_time_att(
     clusters: Vec<String>,
 ) -> PyResult<Vec<GroupTimeAtt>> {
     let outcome: Vec<f64> = outcome.as_array().iter().copied().collect();
-    let effects = detach_catch(py, move || {
-        antecedent::estimate::staggered_event_study::group_time_att(
+    let returned = detach_catch(py, move || {
+        antecedent::support::raw_native::group_time_att(
             &outcome, &subjects, &periods, &cohorts, &clusters,
         )
-        .map_err(crate::value_err)
+        .map_err(crate::direct_publication::map_error(crate::value_err))
     })?;
-    Ok(effects
+    Ok(crate::direct_publication::capture(returned)
         .into_iter()
         .map(|effect| {
             (
@@ -403,9 +396,6 @@ fn group_time_att(
             )
         })
         .collect())
-    .inspect(|_| {
-        crate::direct_publication::publish(antecedent::support::RawNativeProduct::GroupTimeAtt)
-    })
 }
 
 pub(crate) fn register(module: &Bound<'_, PyModule>) -> PyResult<()> {

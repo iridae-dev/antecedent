@@ -118,6 +118,7 @@ def test_trial_transport_refuses_uncertified_identification() -> None:
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_randomized_interference_matches_empty_network_difference() -> None:
     query = interference.InterferenceQuery(
         interference.CompleteRandomization(2),
@@ -144,6 +145,7 @@ def test_randomized_interference_matches_empty_network_difference() -> None:
     assert result.to_probability_method == "exact"
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_randomized_interference_uses_directed_network_edges() -> None:
     query = interference.InterferenceQuery(
         interference.BernoulliAssignment(0.5),
@@ -171,6 +173,7 @@ def test_randomized_interference_uses_directed_network_edges() -> None:
     assert result.contrast.hajek == pytest.approx(-3.0)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_cluster_randomization_partial_interference_reports_support_and_bound() -> None:
     clusters = [10, 10, 20, 20]
     query = interference.InterferenceQuery(
@@ -248,6 +251,7 @@ def test_partial_interference_requires_explicit_cluster_assignment() -> None:
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_interference_direct_execution_work_memory_and_cancellation() -> None:
     query = interference.InterferenceQuery(
         interference.BernoulliAssignment(0.5),
@@ -278,6 +282,7 @@ def test_interference_direct_execution_work_memory_and_cancellation() -> None:
     assert result.to_probability_method == "monte_carlo(draws=100,seed=8)"
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_interference_strided_input_admission_and_precancellation() -> None:
     query = interference.InterferenceQuery(
         interference.BernoulliAssignment(0.5),

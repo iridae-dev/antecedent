@@ -99,20 +99,26 @@ class CompilerOwnedCapabilities(unittest.TestCase):
             root = Path(directory)
             source = root / gate_support.RAW_NATIVE_SOURCE
             source.parent.mkdir(parents=True)
-            source.write_text(
+            declaration = (
                 '\nraw_products! {\n    Point => "raw_native.rust_point", "example::point";\n}\n'
             )
+            source.write_text(declaration)
             raw = gate_support.raw_native_claims(root)
             binding = root / "python/src/point.rs"
             binding.parent.mkdir(parents=True)
-            template = (
-                'fn NAME() { Ok(1).inspect(|_| { '
-                'crate::direct_publication::publish(antecedent::support::RawNativeProduct::Point) '
-                '}) }'
+            binding.write_text(
+                '#[pyfunction]\nfn rust_point() { crate::direct_publication::capture('
+                'antecedent::support::raw_native::rust_point().unwrap()) }'
             )
-            binding.write_text(template.replace("NAME", "other"))
             self.assertIn("expected Rust success boundary", gate_support.raw_native_publication_problems(root)[0])
-            binding.write_text(template.replace("NAME", "rust_point"))
+            source.write_text(declaration + 'fn rust_point() { let publication = RawNativeProduct::Point.begin(None)?; Ok(publication.finish(1)) }')
+            self.assertEqual(gate_support.raw_native_publication_problems(root), [])
+            cited = declaration.replace('"example::point";', '"example::point", "independent_truth";')
+            source.write_text(cited + 'fn rust_point() { let publication = RawNativeProduct::Point.begin(None)?; Ok(publication.finish(1)) }')
+            self.assertIn("does not call the Rust publisher", gate_support.raw_native_publication_problems(root)[0])
+            assertion = root / gate_support.RAW_NATIVE_TESTS
+            assertion.parent.mkdir()
+            assertion.write_text('#[test]\nfn independent_truth() { assert_eq!(rust_point().unwrap().0, 1); }')
             self.assertEqual(gate_support.raw_native_publication_problems(root), [])
         key = ("capability", "raw_native.rust_point")
         self.assertEqual(set(raw), {key})

@@ -21,6 +21,7 @@ def _data():
     )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_ipcw_survival_known_truth_and_explicit_point_semantics():
     query = antecedent.survival.SurvivalOutcome("duration", "event", "treated", 3, randomized=True)
     g = np.array([[1.0, 1.0, 1.0], [1.0, 0.5, 0.5], [1.0, 0.5, 0.5], [1.0, 0.5, 0.5]])
@@ -44,6 +45,7 @@ def test_ipcw_survival_known_truth_and_explicit_point_semantics():
     assert "correct_caller_supplied_conditional_censoring_survival" in result.assumptions
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_ipcw_survival_refuses_unsupported_or_positivity_violating_inputs():
     query = antecedent.survival.SurvivalOutcome("duration", "event", "treated", 3, randomized=True)
     g = np.full((4, 3), 0.5)
@@ -84,6 +86,7 @@ def _competing_data():
     )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_ipcw_competing_risks_known_truth_and_diagnostics():
     query = antecedent.survival.CompetingRisksOutcome(
         "duration", "cause", "treated", target_cause=1, tau=2, randomized=True
@@ -121,6 +124,7 @@ def test_ipcw_competing_risks_known_truth_and_diagnostics():
     assert "all_event_causes_coded_distinctly" in result.assumptions
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_ipcw_competing_risks_refuses_invalid_codes_grid_and_positivity():
     query = antecedent.survival.CompetingRisksOutcome(
         "duration", "cause", "treated", target_cause=1, tau=2, randomized=True
@@ -156,6 +160,7 @@ def test_ipcw_competing_risks_refuses_invalid_codes_grid_and_positivity():
 
 
 @pytest.mark.parametrize("competing", [False, True])
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_ipcw_grid_ties_tau_boundaries_and_error_precedence(competing):
     from antecedent import _native
 

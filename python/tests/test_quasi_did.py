@@ -13,6 +13,7 @@ from antecedent.quasi import (
 )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_native_2x2_did_recovers_known_treatment_effect_and_discloses_scope():
     treated = np.array([False, False, True, True] * 4)
     post = np.array([False, True, False, True] * 4)
@@ -31,6 +32,7 @@ def test_native_2x2_did_recovers_known_treatment_effect_and_discloses_scope():
     assert "parallel_untreated_trends" in result.assumptions
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_did_refuses_empty_cells_and_nonbinary_design_columns():
     query = DifferenceInDifferences("y", "group", "after")
     with pytest.raises(CausalValueError, match="all four"):
@@ -369,7 +371,7 @@ def test_panel_did_refuses_unbalanced_or_changing_assignment(subjects, treated, 
         )
 
 
-def test_selected_staggered_group_time_runs_through_retained_analyze():
+def test_selected_staggered_group_time_runs_through_retained_analyze(raw_native_support):
     import antecedent
 
     ids = [f"s{i}" for i in range(10) for _ in range(4)]
@@ -400,10 +402,11 @@ def test_selected_staggered_group_time_runs_through_retained_analyze():
     assert "cohort_specific_parallel_untreated_trends" in result.panel_did.assumptions
     assert result.plan.estimator == "quasi.staggered_group_time_never_treated"
     assert require_success(antecedent.analyze(data, query=query)).panel_did == result.panel_did
-    direct = estimate_group_time_att(data, query)
-    assert next(
-        effect.estimate for effect in direct.effects if (effect.cohort, effect.period) == (3, 4)
-    ) == pytest.approx(4.0)
+    if antecedent.build_flavor() == "development" or raw_native_support["raw_native.group_time_att"]:
+        direct = estimate_group_time_att(data, query)
+        assert next(
+            effect.estimate for effect in direct.effects if (effect.cohort, effect.period) == (3, 4)
+        ) == pytest.approx(4.0)
 
     changed = dict(data, y=[value + 1.0 for value in outcomes])
     rebound = antecedent.rebind(prepared, data=changed)
@@ -415,6 +418,7 @@ def test_selected_staggered_group_time_runs_through_retained_analyze():
         require_success(antecedent.analyze({**data, "cohort": [3] * len(cohorts)}, query=query))
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_native_group_time_att_recovers_staggered_known_effects_and_reports_support():
     subjects: list[str] = []
     periods: list[int] = []
@@ -458,6 +462,7 @@ def test_native_group_time_att_recovers_staggered_known_effects_and_reports_supp
     assert "pretrend_not_tested" in result.diagnostics
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_group_time_att_refuses_missing_never_treated_or_unbalanced_panel():
     query = StaggeredAdoption("y", "id", "period", "cohort")
     rows = {
@@ -479,6 +484,7 @@ def test_group_time_att_refuses_missing_never_treated_or_unbalanced_panel():
         )
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_group_time_att_clustered_se_matches_known_variance_and_refuses_sparse_clusters():
     ids, periods, cohorts, outcomes = [], [], [], []
     changes = [0.0, 2.0, 4.0, 6.0, 7.0, 9.0, 11.0, 13.0]

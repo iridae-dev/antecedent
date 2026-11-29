@@ -53,10 +53,12 @@ def long_panel(case):
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case["name"])
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_the_two_by_two_contrast_of_every_level_equals_the_exact_cell_mean_reference(case):
     _check_two_by_two_reference(case)
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_categorical_did_exact_reference_cases():
     assert CASES
     for case in CASES:
@@ -129,6 +131,7 @@ def test_the_augmented_panel_contrast_equals_the_exact_odds_weighted_reference(c
         close(entry.estimate, exact(want["augmented"]), rel, f"{case['name']} {entry.level}")
 
 
+@pytest.mark.usefixtures("raw_native_diagnostics")
 def test_a_binary_treated_column_still_matches_the_binary_kernel_bit_for_bit():
     case = CASES[0]
     data = long_panel(case)
