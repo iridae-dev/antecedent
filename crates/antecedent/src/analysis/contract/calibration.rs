@@ -539,6 +539,13 @@ pub(super) fn functional_label(query: &CausalQuery) -> String {
             format!("{contrast}.{}", population(&q.target_population))
         }
         CausalQuery::NestedCounterfactual(_) => "natural_direct_shared_exogenous".into(),
+        CausalQuery::Counterfactual(q)
+            if q.outcomes.len() == 1
+                && q.interventions.len() == 1
+                && q.joint_control.is_empty() =>
+        {
+            "counterfactual.mean_ite".into()
+        }
         CausalQuery::TemporalEffect(q) => format!(
             "{}.h{}.{}",
             policy(&q.policy),
@@ -562,6 +569,29 @@ pub(super) fn functional_label(query: &CausalQuery) -> String {
         }
         CausalQuery::Distribution(q) => population(&q.target_population).into(),
         CausalQuery::PathSpecific(q) => population(&q.target_population).into(),
+        CausalQuery::AnomalyAttribution(q)
+            if q.targets.len() == 1
+                && q.unit_rows.is_none()
+                && matches!(q.reference, antecedent_core::AnomalyReference::Fixed { .. }) =>
+        {
+            "mean_anomaly_score.fixed_reference".into()
+        }
+        CausalQuery::ChangeAttribution(q)
+            if q.components == antecedent_core::AttributionComponents::Mechanisms =>
+        {
+            "change_attribution.mechanism_total".into()
+        }
+        CausalQuery::Transport(q)
+            if q.catalog.is_none()
+                && q.weighted_target.is_none()
+                && q.source_experiments.len() == 1
+                && matches!(
+                    q.response.functional,
+                    antecedent_core::ResponseFunctional::MeanCurve { .. }
+                ) =>
+        {
+            "transport.target_mean_contrast".into()
+        }
         CausalQuery::Discover(q) => {
             format!("discover.{}.{}.{}", q.method.id(), q.output().as_str(), q.inference().as_str())
         }

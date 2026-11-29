@@ -909,6 +909,7 @@ struct BoundRecord {
     key: RecordKey,
     file: &'static str,
     label: Option<String>,
+    product: Option<&'static str>,
     construction: Option<Construction>,
     validation: Option<String>,
     n_min: u64,
@@ -1290,6 +1291,7 @@ impl CoverageTally {
             key,
             file,
             label: None,
+            product: None,
             construction: None,
             validation: None,
             n_min: u64::MAX,
@@ -1311,6 +1313,15 @@ impl CoverageTally {
     #[must_use]
     pub fn record_interval(&self) -> Option<&'static str> {
         self.record.as_ref().map(|record| record.key.interval)
+    }
+
+    /// Identify an output independently of its interval construction's match key.
+    #[must_use]
+    pub fn for_product(mut self, product: &'static str) -> Self {
+        assert!(!product.is_empty() && !product.contains(char::is_whitespace));
+        let record = self.record.as_mut().expect("a product belongs to a record");
+        assert!(record.product.replace(product).is_none(), "one product per assay");
+        self
     }
 
     /// The same tally under another name, its record unchanged: the name keys its state and
@@ -1715,6 +1726,9 @@ impl CoverageTally {
         });
         if let Some((kind, unit)) = owner.and_then(|owner| owner.split_once('\t')) {
             payload["result_unit"] = serde_json::json!([kind, unit]);
+        }
+        if let Some(product) = record.product {
+            payload["assay_product"] = serde_json::Value::String(product.to_owned());
         }
         if let Some((side, target)) = one_sided {
             payload["one_sided"] = serde_json::json!({ "side": side.as_str(), "target": target });

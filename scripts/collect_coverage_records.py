@@ -176,6 +176,7 @@ OPTIONAL_FIELDS = (
     "validation_schema",
     "validation",
     "result_unit",
+    "assay_product",
     "fixed_design",
     "decision_protocol",
     "one_sided",
@@ -352,6 +353,16 @@ def measurement_owner(record: dict) -> str | None:
     return "\t".join(owner)
 
 
+def measurement_product(record: dict) -> str:
+    """Read the scored output identity without changing its interval match key."""
+    if "assay_product" not in record:
+        return record.get("functional", "")
+    product = record["assay_product"]
+    if not isinstance(product, str) or not product or any(c.isspace() for c in product):
+        raise ValueError(f"invalid assay_product {product!r}")
+    return product
+
+
 def calibration_log_group(log: Path) -> str:
     stem = log.name.removesuffix(".log").removesuffix(".recheck").removesuffix(".confirm")
     return re.sub(r"\.p[012]$", "", stem)
@@ -489,9 +500,9 @@ def record_lines(
                 if (group != assay["group"] or point not in assay["points"]
                         or payload.get("test") != assay["test"]
                         or payload.get("result_unit") != assay["unit"]
-                        or payload.get("functional") != assay["product"]):
+                        or measurement_product(payload) != assay["product"]):
                     raise ValueError(f"{log.name}: {rid} differs from its defining Rust assay")
-            elif group in declared_by_group or payload["test"] in migrated_tests:
+            elif group in declared_by_group or payload.get("test") in migrated_tests:
                 raise ValueError(f"{log.name}: {rid} is not a declared assay of this migrated Rust test")
             if not 0 <= point < GRID_POINTS:
                 raise SystemExit(f"{log.name}: record {rid} at grid point {point}")
@@ -1297,7 +1308,7 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
                             measurement_binding(rec), fp, nix_build=built, allowed_outputs={})
         snapshot.verify_commit(sha)
         if assay := definitions.get(rid):
-            if (rec.get("result_unit") != assay["unit"] or rec["functional"] != assay["product"]
+            if (rec.get("result_unit") != assay["unit"] or measurement_product(rec) != assay["product"]
                     or rec["test"] != assay["test"] or measurement_points(rec) != assay["points"]):
                 raise ValueError(f"{rid}: measurement differs from its defining Rust assay")
             release = built.get("release")

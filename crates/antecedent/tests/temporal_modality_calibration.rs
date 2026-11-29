@@ -3,16 +3,31 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 mod common;
+#[path = "common/grid_cell.rs"]
+mod grid_cell;
 
-use antecedent::{PublishedScalarUncertainty, RefuteSuite, Study};
+use antecedent::{
+    AcceptedGraph, BayesianConfig, EstimatorId, InferenceMode, PublishedScalarUncertainty,
+    RefuteSuite, Study, StudyResult,
+};
 use antecedent_contract::DataClassification;
-use antecedent_core::ExecutionContext;
-use antecedent_data::MultiEnvironmentData;
+use antecedent_core::{
+    CausalQuery, ExecutionContext, Intervention, Lag, ResponseFunctional, ResponseQuery,
+    TemporalPolicy, Value,
+};
+use antecedent_data::{MultiEnvironmentData, TimeSeriesData};
+use antecedent_graph::{Endpoint, MarkedEdge, MiddleMark, TemporalCpdag, TemporalPag};
 use common::calibration::{
     CoverageTally, REPORTED_LEVEL, RecordKey, grid_n, map_replicates, n_sim, stream_seed,
 };
 use common::calibration_bind::constructions;
-use common::panel_dgp::{UnitSpec, lagged_ty_dag, panel, pulse_query, unit_series};
+use common::panel_dgp::{
+    T, UnitSpec, Y, curve_query, lagged_ty_dag, panel, pulse_query, unit_series,
+};
+use common::reported::published_scalar_interval;
+use grid_cell::{
+    Cell, ScalarAccuracy, Target, measure_published_response, measure_published_scalar,
+};
 
 const GROUPS: u64 = 64;
 const TRUTH: f64 = 1.35;
@@ -100,4 +115,646 @@ fn multi_environment_pulse_cluster_ar1_l95() {
         "multi_environment_temporal_effect",
         0x9c84_ece3_a770_2f19,
     );
+}
+
+const FIXED_STRUCTURES: &[(bool, RefuteSuite)] = &[
+    (false, RefuteSuite::None),
+    (true, RefuteSuite::None),
+    (false, RefuteSuite::Cheap),
+    (true, RefuteSuite::Cheap),
+    (false, RefuteSuite::Full),
+    (true, RefuteSuite::Full),
+];
+
+fn independent_members(seed: u64) -> Vec<TimeSeriesData> {
+    let spec = UnitSpec { n: grid_n(64), beta: TRUTH, gz: 0.0, phi: 0.45, rho: 0.0 };
+    (0..GROUPS).map(|member| unit_series(spec, stream_seed(seed, member))).collect()
+}
+
+fn inference_mode(bayesian: bool) -> InferenceMode {
+    if bayesian {
+        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400).prior_scale(8.0))
+    } else {
+        InferenceMode::Frequentist
+    }
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+enum FixedGraph {
+    Dag,
+    Cpdag,
+    Pag,
+}
+
+impl FixedGraph {
+    fn attach(self, builder: antecedent::StudyBuilder, accepted: bool) -> antecedent::StudyBuilder {
+        match self {
+            Self::Dag => {
+                let graph = lagged_ty_dag();
+                if accepted {
+                    builder.graph(AcceptedGraph::temporal_dag(graph))
+                } else {
+                    builder.graph(graph)
+                }
+            }
+            Self::Cpdag => {
+                let graph = TemporalCpdag::from_temporal_dag(&lagged_ty_dag());
+                if accepted {
+                    builder.graph(AcceptedGraph::from(graph))
+                } else {
+                    builder.graph(graph)
+                }
+            }
+            Self::Pag => {
+                let mut graph = TemporalPag::empty();
+                let a = graph.add_lagged(T, Lag::from_raw(1)).unwrap();
+                let b = graph.add_lagged(Y, Lag::CONTEMPORANEOUS).unwrap();
+                graph
+                    .insert_marked(MarkedEdge {
+                        a,
+                        b,
+                        at_a: Endpoint::Tail,
+                        at_b: Endpoint::Arrow,
+                        middle: MiddleMark::Empty,
+                    })
+                    .unwrap();
+                if accepted {
+                    builder.graph(AcceptedGraph::from(graph))
+                } else {
+                    builder.graph(graph)
+                }
+            }
+        }
+    }
+}
+
+/// The lag-one pulse and single-step sustained intervention have the same closed-form
+/// effect. Different modalities, structures, inferences and validation modes still
+/// execute their own Rust result. The generator has independent outcome innovations.
+fn measure_effect(
+    test: &'static str,
+    family: u64,
+    graph: FixedGraph,
+    environment: bool,
+    sustained: bool,
+    bayesian: bool,
+) {
+    let policy =
+        if sustained { TemporalPolicy::sustained(-1, -1) } else { TemporalPolicy::pulse(-1) };
+    let cell = Cell {
+        test,
+        dgp: "independent_temporal_groups_with_lag_one_effect",
+        interval: if bayesian { "posterior_quantile" } else { "analytic_se" },
+        estimator: if bayesian {
+            EstimatorId::BayesianTemporalGcomp.as_str()
+        } else {
+            EstimatorId::TemporalLinearAdjustment.as_str()
+        },
+        variants: FIXED_STRUCTURES.len(),
+    };
+    let run = |rep, variant: usize| {
+        let seed = stream_seed(family, rep);
+        let members = independent_members(seed);
+        let builder = if environment {
+            Study::series_multi(MultiEnvironmentData::try_new(members).unwrap())
+        } else {
+            Study::panel(panel(members))
+        };
+        let (accepted, suite) = FIXED_STRUCTURES[variant];
+        let study = graph
+            .attach(builder, accepted)
+            .temporal_query(pulse_query().with_policy(policy.clone()))
+            .inference(inference_mode(bayesian))
+            .refute(suite)
+            .bootstrap_replicates(0)
+            .build()
+            .unwrap();
+        let result = study.run(&ExecutionContext::for_tests(seed)).unwrap();
+        (study, result)
+    };
+    measure_published_scalar(
+        cell,
+        &Target::new(TRUTH),
+        run,
+        |result| {
+            let column = bayesian.then(|| {
+                result
+                    .posterior
+                    .as_ref()
+                    .and_then(antecedent::CausalPosterior::effect_column)
+                    .expect("a published temporal effect posterior")
+            });
+            vec![[published_scalar_interval(result, column), None]]
+        },
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance: 0.5,
+            criterion: "absolute_temporal_effect_error_at_most_0.5",
+            point: StudyResult::effect,
+        },
+    );
+}
+
+fn measure_panel_response(
+    test: &'static str,
+    family: u64,
+    graph: FixedGraph,
+    level_only: bool,
+    bayesian: bool,
+) {
+    let curve = curve_query(vec![1]);
+    let query = if level_only {
+        ResponseQuery::new(ResponseFunctional::InterventionResponse {
+            outcome: Y,
+            interventions: vec![Intervention::set(T, Value::f64(1.0))].into(),
+        })
+        .with_temporal(curve.temporal.clone().unwrap())
+    } else {
+        curve
+    };
+    let targets = if level_only {
+        Target::scalar(1.0 + TRUTH)
+    } else {
+        vec![Target::labelled("dose_0", 1.0), Target::labelled("dose_1", 1.0 + TRUTH)]
+    };
+    let cell = Cell {
+        test,
+        dgp: "independent_temporal_groups_with_lag_one_effect",
+        // Each fit contributes a point to the same between-unit confidence band.
+        interval: "analytic_se",
+        estimator: if bayesian {
+            EstimatorId::TemporalResponseBayesian.as_str()
+        } else {
+            EstimatorId::TemporalResponseGcomp.as_str()
+        },
+        variants: FIXED_STRUCTURES.len(),
+    };
+    measure_published_response(
+        cell,
+        &targets,
+        |_| targets.iter().map(|target| target.truth).collect(),
+        |rep, variant| {
+            let seed = stream_seed(family, rep);
+            let (accepted, suite) = FIXED_STRUCTURES[variant];
+            let study = graph
+                .attach(Study::panel(panel(independent_members(seed))), accepted)
+                .query(CausalQuery::Response(query.clone()))
+                .inference(inference_mode(bayesian))
+                .refute(suite)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap();
+            let result = study.run(&ExecutionContext::for_tests(seed)).unwrap();
+            Some((study, result))
+        },
+        &(0..targets.len()).collect::<Vec<_>>(),
+    );
+}
+
+macro_rules! coverage_tests {
+    ($(
+        $(#[$attr:meta])*
+        $name:ident: $family:literal, $runner:ident($($setting:expr),+);
+    )+) => {$(
+        $(#[$attr])*
+        #[test]
+        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        fn $name() {
+            $runner(stringify!($name), $family, $($setting),+);
+        }
+    )+};
+}
+
+coverage_tests! {
+    #[doc = "antecedent-calibration-group 1873 grid"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.panel_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    panel_pulse_dag_frequentist_published_effect: 0x85E0D100, measure_effect(FixedGraph::Dag, false, false, false);
+
+    #[doc = "antecedent-calibration-group 1874 grid"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.panel_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    panel_pulse_dag_bayesian_published_effect: 0x85E0D101, measure_effect(FixedGraph::Dag, false, false, true);
+
+    #[doc = "antecedent-calibration-group 1875 grid"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/full#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/none#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.panel_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    panel_sustained_dag_frequentist_published_effect: 0x85E0D102, measure_effect(FixedGraph::Dag, false, true, false);
+
+    #[doc = "antecedent-calibration-group 1876 grid"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/full#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/none#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#panel_temporal_effect_dag sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.panel_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    panel_sustained_dag_bayesian_published_effect: 0x85E0D103, measure_effect(FixedGraph::Dag, false, true, true);
+
+    #[doc = "antecedent-calibration-group 1877 grid"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/cheap#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/cheap#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.multi_environment_pulse_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    multi_environment_pulse_dag_frequentist_published_effect: 0x85E0D104, measure_effect(FixedGraph::Dag, true, false, false);
+
+    #[doc = "antecedent-calibration-group 1878 grid"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/full#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/full#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/none#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/none#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.multi_environment_pulse_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    multi_environment_pulse_dag_bayesian_published_effect: 0x85E0D105, measure_effect(FixedGraph::Dag, true, false, true);
+
+    #[doc = "antecedent-calibration-group 1879 grid"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/none#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Frequentist/full#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/none#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.analytic_se.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Frequentist/full#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.multi_environment_sustained_dag_frequentist_published_effect.v2_validation_full.v2_structure_accepted"]
+    multi_environment_sustained_dag_frequentist_published_effect: 0x85E0D106, measure_effect(FixedGraph::Dag, true, true, false);
+
+    #[doc = "antecedent-calibration-group 1880 grid"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/full#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/full#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/none#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/none#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#multi_environment_temporal_effect sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.multi_environment_sustained_dag_bayesian_published_effect.v2_validation_full.v2_structure_accepted"]
+    multi_environment_sustained_dag_bayesian_published_effect: 0x85E0D107, measure_effect(FixedGraph::Dag, true, true, true);
+
+    #[doc = "antecedent-calibration-group 1881 grid"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.frequentist.analytic_se.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.frequentist.none.l95.panel_response_curve_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
+    panel_response_curve_dag_frequentist_published_response: 0x85E0D120, measure_panel_response(FixedGraph::Dag, false, false);
+
+    #[doc = "antecedent-calibration-group 1882 grid"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_dag.bayesian.analytic_se.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.response_curve.temporal_dag.bayesian.none.l95.panel_response_curve_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted.dose_1"]
+    panel_response_curve_dag_bayesian_published_response: 0x85E0D121, measure_panel_response(FixedGraph::Dag, false, true);
+
+    #[doc = "antecedent-calibration-group 1883 grid"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.frequentist.analytic_se.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Frequentist/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.frequentist.none.l95.panel_intervention_response_dag_frequentist_published_response.v2_validation_full.v2_structure_accepted"]
+    panel_intervention_response_dag_frequentist_published_response: 0x85E0D122, measure_panel_response(FixedGraph::Dag, true, false);
+
+    #[doc = "antecedent-calibration-group 1884 grid"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/explicit/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/none#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/cheap#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_dag.bayesian.analytic_se.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalDag/accepted/Bayesian/full#panel_temporal_response_dag all_observed.mean.complete.pulse.h1.point_accuracy cov.intervention_response.temporal_dag.bayesian.none.l95.panel_intervention_response_dag_bayesian_published_response.v2_validation_full.v2_structure_accepted"]
+    panel_intervention_response_dag_bayesian_published_response: 0x85E0D123, measure_panel_response(FixedGraph::Dag, true, true);
+
+    #[doc = "antecedent-calibration-group 1885 grid"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.panel_pulse_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
+    panel_pulse_effect_cpdag_frequentist: 0x85E0D140, measure_effect(FixedGraph::Cpdag, false, false, false);
+
+    #[doc = "antecedent-calibration-group 1886 grid"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/explicit/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.analytic_se.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalCpdag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.panel_sustained_effect_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
+    panel_sustained_effect_cpdag_frequentist: 0x85E0D141, measure_effect(FixedGraph::Cpdag, false, true, false);
+
+    #[doc = "antecedent-calibration-group 1887 grid"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.frequentist.analytic_se.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.frequentist.none.l95.panel_response_curve_cpdag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
+    panel_response_curve_cpdag_frequentist: 0x85E0D142, measure_panel_response(FixedGraph::Cpdag, false, false);
+
+    #[doc = "antecedent-calibration-group 1888 grid"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_cpdag.bayesian.analytic_se.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_cpdag.bayesian.none.l95.panel_response_curve_cpdag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
+    panel_response_curve_cpdag_bayesian: 0x85E0D143, measure_panel_response(FixedGraph::Cpdag, false, true);
+
+    #[doc = "antecedent-calibration-group 1889 grid"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.frequentist.analytic_se.l95.panel_intervention_response_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.frequentist.none.l95.panel_intervention_response_cpdag_frequentist.v2_validation_full.v2_structure_accepted"]
+    panel_intervention_response_cpdag_frequentist: 0x85E0D144, measure_panel_response(FixedGraph::Cpdag, true, false);
+
+    #[doc = "antecedent-calibration-group 1890 grid"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_cpdag.bayesian.analytic_se.l95.panel_intervention_response_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalCpdag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_cpdag.bayesian.none.l95.panel_intervention_response_cpdag_bayesian.v2_validation_full.v2_structure_accepted"]
+    panel_intervention_response_cpdag_bayesian: 0x85E0D145, measure_panel_response(FixedGraph::Cpdag, true, true);
+
+    #[doc = "antecedent-calibration-group 1891 grid"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.analytic_se.l95.panel_pulse_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.panel_pulse_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
+    panel_pulse_effect_pag_frequentist: 0x85E0D146, measure_effect(FixedGraph::Pag, false, false, false);
+
+    #[doc = "antecedent-calibration-group 1892 grid"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/explicit/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/explicit/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/explicit/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/none#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/cheap#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.analytic_se.l95.panel_sustained_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalPag/accepted/Frequentist/full#panel_temporal_effect_class sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.panel_sustained_effect_pag_frequentist.v2_validation_full.v2_structure_accepted"]
+    panel_sustained_effect_pag_frequentist: 0x85E0D147, measure_effect(FixedGraph::Pag, false, true, false);
+
+    #[doc = "antecedent-calibration-group 1893 grid"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.frequentist.analytic_se.l95.panel_response_curve_pag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.frequentist.none.l95.panel_response_curve_pag_frequentist.v2_validation_full.v2_structure_accepted.dose_1"]
+    panel_response_curve_pag_frequentist: 0x85E0D148, measure_panel_response(FixedGraph::Pag, false, false);
+
+    #[doc = "antecedent-calibration-group 1894 grid"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_none.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_none.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_full.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_full.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_none.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_none.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_cheap.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_full.v2_structure_accepted.dose_0"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.response_curve.temporal_pag.bayesian.analytic_se.l95.panel_response_curve_pag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
+    #[doc = "antecedent-calibration-assay construction:ResponseCurve/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.response_curve.temporal_pag.bayesian.none.l95.panel_response_curve_pag_bayesian.v2_validation_full.v2_structure_accepted.dose_1"]
+    panel_response_curve_pag_bayesian: 0x85E0D149, measure_panel_response(FixedGraph::Pag, false, true);
+
+    #[doc = "antecedent-calibration-group 1895 grid"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.frequentist.analytic_se.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Frequentist/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.frequentist.none.l95.panel_intervention_response_pag_frequentist.v2_validation_full.v2_structure_accepted"]
+    panel_intervention_response_pag_frequentist: 0x85E0D14A, measure_panel_response(FixedGraph::Pag, true, false);
+
+    #[doc = "antecedent-calibration-group 1896 grid"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/explicit/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/none#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/cheap#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1 cov.intervention_response.temporal_pag.bayesian.analytic_se.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay construction:InterventionResponse/TemporalPag/accepted/Bayesian/full#panel_temporal_response_class all_observed.mean.complete.pulse.h1.identified_envelope_accuracy cov.intervention_response.temporal_pag.bayesian.none.l95.panel_intervention_response_pag_bayesian.v2_validation_full.v2_structure_accepted"]
+    panel_intervention_response_pag_bayesian: 0x85E0D14B, measure_panel_response(FixedGraph::Pag, true, true);
 }

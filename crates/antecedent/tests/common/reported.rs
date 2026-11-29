@@ -39,10 +39,26 @@ pub use super::calibration::{REPORTED_LEVEL, Z95};
 /// Level of the calibration gate.
 pub const GATE_LEVEL: f64 = 0.9;
 
-/// Numerical coordinates of a point-identified response in publication order.
-pub fn response_points(result: &StudyResult) -> &[f64] {
+/// The published numerical result at one response coordinate.
+#[derive(Clone, Copy)]
+pub enum ResponseCoordinate {
+    Point(f64),
+    Envelope(f64, f64),
+}
+
+/// Numerical coordinates of a response in publication order.
+pub fn response_coordinates(result: &StudyResult) -> Vec<ResponseCoordinate> {
     let response = result.response().expect("a published response");
-    match &response.estimate {
+    let points = match &response.estimate {
+        ResponseIdentification::PartiallyIdentified(ResponseValue::Envelope(envelope)) => {
+            assert_eq!(envelope.lower.len(), envelope.upper.len(), "matching envelope endpoints");
+            return envelope
+                .lower
+                .iter()
+                .zip(envelope.upper.iter())
+                .map(|(&lo, &hi)| ResponseCoordinate::Envelope(lo, hi))
+                .collect();
+        }
         ResponseIdentification::PointIdentified(ResponseValue::Scalar(point)) => {
             std::slice::from_ref(point)
         }
@@ -50,8 +66,9 @@ pub fn response_points(result: &StudyResult) -> &[f64] {
         ResponseIdentification::PointIdentified(
             ResponseValue::Jacobian { values, .. } | ResponseValue::Vector(values),
         ) => values,
-        other => panic!("expected point-identified response coordinates, got {other:?}"),
-    }
+        other => panic!("expected published points or envelope coordinates, got {other:?}"),
+    };
+    points.iter().copied().map(ResponseCoordinate::Point).collect()
 }
 
 /// Marginal intervals as published, in the same order as the point coordinates.
@@ -66,7 +83,6 @@ pub fn published_response_bounds(result: &StudyResult) -> Vec<(f64, f64)> {
         other => panic!("expected a published scalar interval or pointwise band, got {other:?}"),
     };
     assert_eq!(level.to_bits(), REPORTED_LEVEL.to_bits(), "the scored level is published");
-    assert_eq!(bounds.len(), response_points(result).len(), "one interval per response coordinate");
     bounds
 }
 
@@ -150,6 +166,19 @@ pub fn scalar_normal_pair(result: &StudyResult) -> [Option<(f64, f64)>; 2] {
         normal_at(result.estimate().as_effect().unwrap().ate, se, REPORTED_LEVEL),
         normal_at(result.estimate().as_effect().unwrap().ate, se, GATE_LEVEL),
     ]
+}
+
+/// Read the scalar interval at the level that the Rust result publishes.
+pub fn published_scalar_interval(
+    result: &StudyResult,
+    posterior_column: Option<usize>,
+) -> Option<(f64, f64)> {
+    if let Some(column) = posterior_column {
+        let posterior = result.posterior.as_ref().expect("a published scalar posterior");
+        return Some((posterior.summaries.q025[column], posterior.summaries.q975[column]));
+    }
+    let estimate = result.estimate().as_effect().expect("a published scalar effect");
+    antecedent::PublishedScalarUncertainty::select(estimate).interval(estimate)
 }
 
 /// Equal-tailed interval of `draws` at `level` under the type-7 interpolated

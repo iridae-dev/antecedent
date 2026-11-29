@@ -17,7 +17,19 @@ const TEST: &str = "longitudinal_two_decision_joint_box_and_extrema_l95";
 const DGP: &str = "balanced_binary_bernoulli_two_decision_selection_mnar_v1";
 const INTERVAL: &str = "simultaneous_band";
 
-fn measure(seed: u64, n: usize) -> Option<(f64, f64, Vec<CalibrationBasis>)> {
+struct Reading {
+    error: f64,
+    intervals: Vec<(f64, f64)>,
+}
+
+struct Measurement {
+    surface: Reading,
+    extrema: Reading,
+    bases: Vec<CalibrationBasis>,
+    unit: String,
+}
+
+fn measure(seed: u64, n: usize) -> Option<Measurement> {
     let spec = LongitudinalSensitivitySpec {
         population: "balanced-independent-subject-population".into(),
         outcome: "binary-outcome".into(),
@@ -58,6 +70,8 @@ fn measure(seed: u64, n: usize) -> Option<(f64, f64, Vec<CalibrationBasis>)> {
         ) => return None,
         Err(error) => panic!("unexpected joint sensitivity calibration failure: {error}"),
     };
+    let unit = prepared.plan_view().unit_support().expect("the publishing unit");
+    assert!(unit.supported(), "the compiled unit was admitted for measurement");
     let report = result.report();
     let miss = |[lower, upper]: [f64; 2], truth: f64| {
         assert!(lower.is_finite() && upper.is_finite() && lower <= upper);
@@ -78,10 +92,25 @@ fn measure(seed: u64, n: usize) -> Option<(f64, f64, Vec<CalibrationBasis>)> {
         miss(report.extrema_intervals[0], 0.04).max(miss(report.extrema_intervals[1], 0.20));
     assert_eq!(report.corners.len(), 8);
     assert!(report.decision.is_some());
-    Some((whole_surface, joint_endpoints, result.calibration_bases()))
+    Some(Measurement {
+        surface: Reading {
+            error: whole_surface,
+            intervals: report
+                .corners
+                .iter()
+                .map(|corner| corner.sampling_interval.into())
+                .collect(),
+        },
+        extrema: Reading {
+            error: joint_endpoints,
+            intervals: report.extrema_intervals.iter().copied().map(Into::into).collect(),
+        },
+        bases: result.calibration_bases(),
+        unit: format!("capability\t{}", unit.unit()),
+    })
 }
 
-fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis) {
+fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis, reading: Reading, unit: &str) {
     let construction = Construction {
         query: basis.query.to_string(),
         graph_class: basis.graph_class.to_string(),
@@ -96,7 +125,7 @@ fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis) {
         functional: basis.functional.to_string(),
         identification: basis.identification.to_string(),
         reported_level: basis.level,
-        unit: None,
+        unit: Some(unit.to_owned()),
     };
     tally.bind_validation(
         &construction,
@@ -108,8 +137,13 @@ fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis) {
         },
         &basis.validation,
     );
+    tally.absorb(&reading.intervals);
+    tally.record(Some((0.0, 0.0)), reading.error);
 }
 
+#[doc = "antecedent-calibration-group 1836 grid"]
+#[doc = "antecedent-calibration-assay capability:sensitivity.longitudinal_joint sensitivity.longitudinal_joint.full_box cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.all_corners"]
+#[doc = "antecedent-calibration-assay capability:sensitivity.longitudinal_joint sensitivity.longitudinal_joint.decision_extrema cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.joint_extrema"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn longitudinal_two_decision_joint_box_and_extrema_l95() {
@@ -118,21 +152,22 @@ fn longitudinal_two_decision_joint_box_and_extrema_l95() {
         RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },
         REPORTED_LEVEL,
     )
-    .labelled("all_corners");
+    .labelled("all_corners")
+    .for_product("sensitivity.longitudinal_joint.full_box");
     let mut extrema = CoverageTally::for_record(
         RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },
         REPORTED_LEVEL,
     )
-    .labelled("joint_extrema");
+    .labelled("joint_extrema")
+    .for_product("sensitivity.longitudinal_joint.decision_extrema");
     for measurement in map_replicates(n_sim(), |seed| measure(0x6A0D_8401 + seed, n)) {
-        if let Some((corner_error, extrema_error, bases)) = measurement {
+        if let Some(Measurement { surface: corners, extrema: endpoints, bases, unit }) = measurement
+        {
             let [surface_basis, decision_basis] = bases.as_slice() else {
                 panic!("scope did not bind the two simultaneous readings")
             };
-            bind(&mut surface, surface_basis);
-            bind(&mut extrema, decision_basis);
-            surface.record(Some((0.0, 0.0)), corner_error);
-            extrema.record(Some((0.0, 0.0)), extrema_error);
+            bind(&mut surface, surface_basis, corners, &unit);
+            bind(&mut extrema, decision_basis, endpoints, &unit);
         } else {
             surface.skip();
             extrema.skip();

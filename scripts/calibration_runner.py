@@ -192,7 +192,7 @@ def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> st
     """Require the emitted owner and functional to match the predeclared exact test."""
     if not group.assays:
         return None
-    from collect_coverage_records import measurement_owner, study_record_lines
+    from collect_coverage_records import measurement_owner, measurement_product, study_record_lines
 
     if group.source is None or not group.tests or len(group.tests) != 1:
         return "source calibration assays require an exact Rust definition"
@@ -205,7 +205,7 @@ def source_assay_problem(group: GroupSpec, output: str, point: int | None) -> st
         for record in study_record_lines(log_lines(output)):
             rid = record["id"]
             if (rid in seen or rid not in expected or record["test"] != f"{group.source}::{group.tests[0]}"
-                    or (measurement_owner(record), record.get("functional")) != expected[rid]
+                    or (measurement_owner(record), measurement_product(record)) != expected[rid]
                     or type(record.get("grid_point")) is not int or record["grid_point"] != expected_point
                     or type(record.get("replicates")) is not int or record["replicates"] <= 0
                     or record.get("bound_replicates") != record["replicates"]):

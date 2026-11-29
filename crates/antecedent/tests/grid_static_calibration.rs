@@ -92,6 +92,7 @@ use antecedent_stats::{
     FaerBackend, IvBlocks, LeastSquaresWorkspace, anderson_rubin_confidence_set,
 };
 use common::calibration::{gaussian, grid_n, stream_seed};
+use common::reported::published_scalar_interval;
 use common::reported::{
     GATE_LEVEL, REPORTED_LEVEL, posterior_pair, response_normal_pair, response_posterior_pairs,
     scalar_normal_pair,
@@ -100,8 +101,8 @@ use common::static_dgp::{
     bernoulli, distribution_data, linear_ate_data, response_data, sigmoid, table, uniform,
 };
 use grid_cell::{
-    Cell, IntervalPair, ScalarAccuracy, Target, measure, measure_published_scalar,
-    measure_sample_truths,
+    Cell, IntervalPair, ScalarAccuracy, Target, measure, measure_published_response,
+    measure_published_scalar_at, measure_sample_truths,
 };
 
 /// Posterior draws of a Bayesian execution.
@@ -1874,13 +1875,52 @@ fn distribution_point(result: &StudyResult) -> f64 {
     result.distribution().expect("the study published a binary distribution").mean
 }
 
+#[derive(Clone, Copy)]
+enum StudyScore {
+    Legacy,
+    PublishedScalar(ScalarAccuracy, ScalarInterval),
+    PublishedResponse,
+}
+
+#[derive(Clone, Copy)]
+enum ScalarInterval {
+    FromResult,
+    FromDesign,
+}
+
+impl StudyScore {
+    const fn effect() -> Self {
+        Self::PublishedScalar(
+            ScalarAccuracy {
+                level: 0.95,
+                tolerance: 0.5,
+                criterion: "absolute_effect_error_at_most_0.5",
+                point: StudyResult::effect,
+            },
+            ScalarInterval::FromResult,
+        )
+    }
+
+    const fn mediation() -> Self {
+        Self::PublishedScalar(
+            ScalarAccuracy {
+                level: 0.95,
+                tolerance: 0.15,
+                criterion: "absolute_indirect_effect_error_at_most_0.15",
+                point: StudyResult::effect,
+            },
+            ScalarInterval::FromResult,
+        )
+    }
+}
+
 /// Measure each variant of one coordinate over the same synthetic replicate sequence.
 fn measure_coordinate(
     test: &'static str,
     family: u64,
     design: &Design,
     variants: &[Variant],
-    accuracy: Option<ScalarAccuracy>,
+    scoring: StudyScore,
 ) {
     let cell = Cell {
         test,
@@ -1905,7 +1945,8 @@ fn measure_coordinate(
                 "{test}: the class distribution published the members' envelope"
             );
         }
-        if variant == 0
+        if matches!(scoring, StudyScore::Legacy)
+            && variant == 0
             && let Some(recompute) = design.recomputed
             && let Some((lower, upper)) = published_anderson_rubin(&result)
         {
@@ -1927,31 +1968,65 @@ fn measure_coordinate(
         }
         (study, result)
     };
-    if let Some(accuracy) = accuracy {
-        let [target] = design.targets.as_slice() else {
-            panic!("the scalar response study requires a single truth");
-        };
-        assert!(design.sample_truth.is_none(), "the scalar response truth is fixed");
-        measure_published_scalar(cell, target, run, design.score, accuracy);
-        return;
-    }
-    match design.sample_truth {
-        Some(truth) => measure_sample_truths(
+    let truths = |rep| match design.sample_truth {
+        Some(truth) => truth(grid_n(design.base_n), stream_seed(family, rep)),
+        None => design.targets.iter().map(|target| target.truth).collect(),
+    };
+    match scoring {
+        StudyScore::PublishedScalar(accuracy, interval) => {
+            let [target] = design.targets.as_slice() else {
+                panic!("the scalar study requires a single truth");
+            };
+            let score = |result: &StudyResult| {
+                if matches!(interval, ScalarInterval::FromResult) {
+                    let column = (cell.interval == "posterior_quantile").then(|| {
+                        result
+                            .posterior
+                            .as_ref()
+                            .and_then(CausalPosterior::effect_column)
+                            .unwrap_or(0)
+                    });
+                    vec![[published_scalar_interval(result, column), None]]
+                } else {
+                    (design.score)(result)
+                }
+            };
+            measure_published_scalar_at(
+                cell,
+                target,
+                |rep| {
+                    let truths = truths(rep);
+                    let [truth] = truths.as_slice() else {
+                        panic!("the scalar study has one truth per replicate");
+                    };
+                    *truth
+                },
+                run,
+                score,
+                accuracy,
+            );
+        }
+        StudyScore::PublishedResponse => measure_published_response(
             cell,
             &design.targets,
-            |rep| truth(grid_n(design.base_n), stream_seed(family, rep)),
-            run,
-            design.score,
+            truths,
+            |rep, variant| Some(run(rep, variant)),
+            &(0..design.targets.len()).collect::<Vec<_>>(),
         ),
-        None => measure(cell, &design.targets, run, design.score),
+        StudyScore::Legacy => match design.sample_truth {
+            Some(_) => measure_sample_truths(cell, &design.targets, truths, run, design.score),
+            None => measure(cell, &design.targets, run, design.score),
+        },
     }
 }
 
 macro_rules! coverage_tests {
     ($(
+        $(#[$attr:meta])*
         $name:ident: $family:literal, $design:expr,
-        [$(($via:ident, $suite:ident)),+ $(,)?];
+        [$(($via:ident, $suite:ident)),+ $(,)?] $(, $score:expr)?;
     )+) => {$(
+        $(#[$attr])*
         #[test]
         #[ignore = "calibration: run via scripts/measure_calibration.sh"]
         fn $name() {
@@ -1960,7 +2035,7 @@ macro_rules! coverage_tests {
                 $family,
                 &$design,
                 &[$(($via, RefuteSuite::$suite)),+],
-                None,
+                [$($score,)?].first().copied().unwrap_or(StudyScore::Legacy),
             );
         }
     )+};
@@ -2017,7 +2092,7 @@ fn intervention_response_dag_frequentist_given_primary() {
             (Accepted, RefuteSuite::Full),
             (Explicit, RefuteSuite::None),
         ],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2049,7 +2124,7 @@ fn intervention_response_cpdag_frequentist_given() {
             (Accepted, RefuteSuite::Full),
             (Explicit, RefuteSuite::None),
         ],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2081,7 +2156,7 @@ fn intervention_response_cpdag_bayesian_given() {
             (Accepted, RefuteSuite::Full),
             (Explicit, RefuteSuite::None),
         ],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2113,7 +2188,7 @@ fn intervention_response_pag_bayesian_given() {
             (Accepted, RefuteSuite::Full),
             (Explicit, RefuteSuite::None),
         ],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2145,7 +2220,7 @@ fn intervention_response_dag_bayesian_given() {
             (Accepted, RefuteSuite::Full),
             (Explicit, RefuteSuite::None),
         ],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2174,7 +2249,7 @@ fn intervention_response_pag_frequentist_given() {
             (Accepted, RefuteSuite::Full),
             (Explicit, RefuteSuite::None),
         ],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2191,7 +2266,7 @@ fn intervention_response_dag_frequentist_graph_posterior() {
         0x57A7_0001,
         &intervention_response(OnDag, Frequentist, true),
         &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2220,7 +2295,7 @@ fn distribution_dag_frequentist_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2249,7 +2324,7 @@ fn distribution_dag_bayesian_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2278,7 +2353,7 @@ fn distribution_admg_bayesian_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2295,7 +2370,7 @@ fn intervention_response_cpdag_frequentist_graph_posterior() {
         0x57A7_004F,
         &intervention_response(OnCpdag, Frequentist, true),
         &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2312,7 +2387,7 @@ fn intervention_response_cpdag_bayesian_graph_posterior() {
         0x57A7_0050,
         &intervention_response(OnCpdag, Bayesian, true),
         &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2329,7 +2404,7 @@ fn intervention_response_pag_frequentist_graph_posterior() {
         0x57A7_0053,
         &intervention_response(OnPag, Frequentist, true),
         &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2346,7 +2421,7 @@ fn intervention_response_pag_bayesian_graph_posterior() {
         0x57A7_0054,
         &intervention_response(OnPag, Bayesian, true),
         &[(Posterior, RefuteSuite::None), (Posterior, RefuteSuite::Cheap)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2378,7 +2453,7 @@ fn distribution_temporal_admg_frequentist_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2410,7 +2485,7 @@ fn distribution_temporal_admg_bayesian_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2425,7 +2500,7 @@ fn intervention_response_codetermined_tier_bayesian_given() {
         0x57A7_0057,
         &codetermined_response(),
         &[(Explicit, RefuteSuite::None)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2442,7 +2517,7 @@ fn intervention_response_dag_bayesian_graph_posterior() {
         0x57A7_0058,
         &intervention_response(OnDag, Bayesian, true),
         &[(Posterior, RefuteSuite::Cheap), (Posterior, RefuteSuite::Full)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2474,7 +2549,7 @@ fn distribution_cpdag_frequentist_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2506,7 +2581,7 @@ fn distribution_cpdag_bayesian_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2538,7 +2613,7 @@ fn distribution_pag_frequentist_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2570,7 +2645,7 @@ fn distribution_pag_bayesian_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2596,7 +2671,7 @@ fn distribution_admg_frequentist_given() {
             (Accepted, RefuteSuite::Cheap),
             (Accepted, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2619,7 +2694,7 @@ fn distribution_dag_frequentist_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2642,7 +2717,7 @@ fn distribution_dag_bayesian_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2665,7 +2740,7 @@ fn distribution_admg_frequentist_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2688,7 +2763,7 @@ fn distribution_admg_bayesian_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2711,7 +2786,7 @@ fn distribution_temporal_admg_frequentist_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2734,7 +2809,7 @@ fn distribution_temporal_admg_bayesian_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2757,7 +2832,7 @@ fn distribution_cpdag_frequentist_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2780,7 +2855,7 @@ fn distribution_cpdag_bayesian_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2803,7 +2878,7 @@ fn distribution_pag_frequentist_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2826,7 +2901,7 @@ fn distribution_pag_bayesian_graph_posterior() {
             (Posterior, RefuteSuite::Cheap),
             (Posterior, RefuteSuite::Full),
         ],
-        Some(DISTRIBUTION_ACCURACY),
+        StudyScore::PublishedScalar(DISTRIBUTION_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2841,7 +2916,7 @@ fn intervention_response_dag_frequentist_graph_posterior_full_validation() {
         0x57A7_0070,
         &intervention_response(OnDag, Frequentist, true),
         &[(Posterior, RefuteSuite::Full)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2856,7 +2931,7 @@ fn intervention_response_cpdag_frequentist_graph_posterior_full_validation() {
         0x57A7_0071,
         &intervention_response(OnCpdag, Frequentist, true),
         &[(Posterior, RefuteSuite::Full)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2871,7 +2946,7 @@ fn intervention_response_cpdag_bayesian_graph_posterior_full_validation() {
         0x57A7_0072,
         &intervention_response(OnCpdag, Bayesian, true),
         &[(Posterior, RefuteSuite::Full)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2886,7 +2961,7 @@ fn intervention_response_pag_frequentist_graph_posterior_full_validation() {
         0x57A7_0073,
         &intervention_response(OnPag, Frequentist, true),
         &[(Posterior, RefuteSuite::Full)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2901,7 +2976,7 @@ fn intervention_response_pag_bayesian_graph_posterior_full_validation() {
         0x57A7_0074,
         &intervention_response(OnPag, Bayesian, true),
         &[(Posterior, RefuteSuite::Full)],
-        Some(RESPONSE_ACCURACY),
+        StudyScore::PublishedScalar(RESPONSE_ACCURACY, ScalarInterval::FromDesign),
     );
 }
 
@@ -2938,128 +3013,688 @@ coverage_tests! {
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
     average_effect_dag_frequentist_given_randomized_quantile: 0x57A7_0011, randomized_median(Frequentist),
         [(Accepted, None)];
+    #[doc = "antecedent-calibration-group 1168 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/cheap all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.dag.frequentist.none.l95.conditional_effect_dag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Frequentist/cheap all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.dag.frequentist.none.l95.conditional_effect_dag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/full all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.dag.frequentist.none.l95.conditional_effect_dag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Frequentist/full all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.dag.frequentist.none.l95.conditional_effect_dag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.conditional_effect.dag.frequentist.none.l95.conditional_effect_dag_frequentist_given.v2_validation_none.v2_structure_accepted"]
     conditional_effect_dag_frequentist_given: 0x57A7_0012, conditional_effect(OnDag, Frequentist),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
+        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
     intervention_response_dag_frequentist_given_cell_aipw: 0x57A7_0014, cell_response(),
         [(Accepted, None), (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full), (Accepted, Full)];
+    #[doc = "antecedent-calibration-group 1171 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_primary.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_primary.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_primary: 0x57A7_0015, average_effect(OnDag, Bayesian, None),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1172 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_bayesian_robust_ate.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_bayesian_robust_ate.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_bayesian_robust_ate: 0x57A7_0016, average_effect(OnDag, Bayesian, Some(by(EstimatorId::BayesianRobustAte, "bayesian.robust_ate"))),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1173 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_bayesian_basis_gcomp.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_bayesian_basis_gcomp.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_bayesian_basis_gcomp: 0x57A7_0017, average_effect(OnDag, Bayesian, Some(by(EstimatorId::BayesianBasisGcomp, "bayesian.basis.gcomp"))),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1174 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.quantile:0.5 cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_bayesian_randomized_quantile.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.quantile:0.5.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_bayesian_randomized_quantile.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_bayesian_randomized_quantile: 0x57A7_0018, randomized_median(Bayesian),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1175 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none local_at_cutoff.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_rd_bayesian_local_linear.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none local_at_cutoff.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_rd_bayesian_local_linear.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_rd_bayesian_local_linear: 0x57A7_0019, discontinuity(Bayesian),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1176 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_iv_bayesian_joint_linear.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_iv_bayesian_joint_linear.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_iv_bayesian_joint_linear: 0x57A7_001A, joint_instrument(),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1177 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_primary.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_primary.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_primary.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_primary.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_primary.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_primary.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_primary.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_primary.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_primary.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_primary.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_primary: 0x57A7_001B, average_effect(OnPag, Frequentist, None),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1178 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_aipw.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_aipw.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_aipw.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_aipw.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_aipw.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_aipw.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_aipw.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_aipw.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_aipw.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_aipw.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_aipw: 0x57A7_001C, average_effect(OnPag, Frequentist, Some(by(EstimatorId::Aipw, "aipw"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1179 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dml.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dml.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dml.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dml.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dml.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dml.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dml.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dml.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dml.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dml.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_dml: 0x57A7_001D, average_effect(OnPag, Frequentist, Some(by(EstimatorId::Dml, "dml"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1180 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_dr_learner.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_dr_learner: 0x57A7_001E, average_effect(OnPag, Frequentist, Some(by(EstimatorId::DrLearner, "dr.learner"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1181 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_causal_forest.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_causal_forest: 0x57A7_001F, average_effect(OnPag, Frequentist, Some(by(EstimatorId::CausalForest, "causal.forest"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1182 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_glm_adjustment: 0x57A7_0020, glm_adjustment(OnPag),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1183 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_weighting.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_propensity_weighting: 0x57A7_0021, single_member_effect(OnPag, (EstimatorId::PropensityWeighting, "propensity.weighting")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1184 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_matching.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_propensity_matching: 0x57A7_0022, single_member_effect(OnPag, (EstimatorId::PropensityMatching, "propensity.matching")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1185 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_propensity_stratification.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_propensity_stratification: 0x57A7_0023, single_member_effect(OnPag, (EstimatorId::PropensityStratification, "propensity.stratification")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1186 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_given_distance_matching.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_frequentist_given_distance_matching: 0x57A7_0024, single_member_effect(OnPag, (EstimatorId::DistanceMatching, "distance.matching")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1187 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/cheap all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.pag.bayesian.none.l95.average_effect_pag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Bayesian/cheap all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.pag.bayesian.none.l95.average_effect_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/full all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.pag.bayesian.none.l95.average_effect_pag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Bayesian/full all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.pag.bayesian.none.l95.average_effect_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.pag.bayesian.none.l95.average_effect_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
     average_effect_pag_bayesian_given: 0x57A7_0025, average_effect(OnPag, Bayesian, None),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1188 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_primary.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_primary: 0x57A7_0026, average_effect(OnCpdag, Frequentist, None),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1189 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_aipw.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_aipw: 0x57A7_0027, average_effect(OnCpdag, Frequentist, Some(by(EstimatorId::Aipw, "aipw"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1190 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dml.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_dml: 0x57A7_0028, average_effect(OnCpdag, Frequentist, Some(by(EstimatorId::Dml, "dml"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1191 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_dr_learner.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_dr_learner: 0x57A7_0029, average_effect(OnCpdag, Frequentist, Some(by(EstimatorId::DrLearner, "dr.learner"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1192 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_causal_forest.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_causal_forest: 0x57A7_002A, average_effect(OnCpdag, Frequentist, Some(by(EstimatorId::CausalForest, "causal.forest"))),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1193 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_glm_adjustment.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_glm_adjustment: 0x57A7_002B, glm_adjustment(OnCpdag),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1194 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_weighting.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_propensity_weighting: 0x57A7_002C, single_member_effect(OnCpdag, (EstimatorId::PropensityWeighting, "propensity.weighting")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1195 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_matching.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_propensity_matching: 0x57A7_002D, single_member_effect(OnCpdag, (EstimatorId::PropensityMatching, "propensity.matching")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1196 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean+stratification=regression_linear_hc3 cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean+stratification=regression_linear_hc3.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_propensity_stratification.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_propensity_stratification: 0x57A7_002E, single_member_effect(OnCpdag, (EstimatorId::PropensityStratification, "propensity.stratification")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1197 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_given_distance_matching.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_frequentist_given_distance_matching: 0x57A7_002F, single_member_effect(OnCpdag, (EstimatorId::DistanceMatching, "distance.matching")),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1198 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/cheap all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.bayesian.none.l95.average_effect_cpdag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Bayesian/cheap all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.bayesian.none.l95.average_effect_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/full all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.cpdag.bayesian.none.l95.average_effect_cpdag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Bayesian/full all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.cpdag.bayesian.none.l95.average_effect_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.cpdag.bayesian.none.l95.average_effect_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
     average_effect_cpdag_bayesian_given: 0x57A7_0030, average_effect(OnCpdag, Bayesian, None),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1200 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted.a__1"]
     mean_curve_cpdag_bayesian_given: 0x57A7_0032, mean_curve(OnCpdag, false),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
+        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)], StudyScore::PublishedResponse;
+    #[doc = "antecedent-calibration-group 1201 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_full.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_full.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_full.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_full.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_full.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_full.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_full.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_full.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_full.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_full.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_full.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_full.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_none.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_none.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_none.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_none.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_given.v2_validation_none.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_given.v2_validation_none.v2_structure_accepted.a__1"]
     mean_curve_pag_bayesian_given: 0x57A7_0033, mean_curve(OnPag, false),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
+        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)], StudyScore::PublishedResponse;
+    #[doc = "antecedent-calibration-group 1204 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/cheap all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.average_effect_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.average_effect_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/full all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.average_effect_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.average_effect_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     average_effect_dag_frequentist_graph_posterior: 0x57A7_0036, average_effect(OnDag, Frequentist, None),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1205 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/cheap all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/full all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     average_effect_dag_bayesian_graph_posterior: 0x57A7_0037, average_effect(OnDag, Bayesian, None),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1206 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/full all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.cpdag.frequentist.none.l95.average_effect_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     average_effect_cpdag_frequentist_graph_posterior: 0x57A7_0038, average_effect(OnCpdag, Frequentist, None),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1207 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/cheap all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/full all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.pag.frequentist.none.l95.average_effect_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     average_effect_pag_frequentist_graph_posterior: 0x57A7_0039, average_effect(OnPag, Frequentist, None),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1208 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.cpdag.bayesian.none.l95.average_effect_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/full all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.cpdag.bayesian.none.l95.average_effect_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     average_effect_cpdag_bayesian_graph_posterior: 0x57A7_003A, average_effect(OnCpdag, Bayesian, None),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1209 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/cheap all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.average_effect.pag.bayesian.none.l95.average_effect_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/full all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.average_effect.pag.bayesian.none.l95.average_effect_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     average_effect_pag_bayesian_graph_posterior: 0x57A7_003B, average_effect(OnPag, Bayesian, None),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1211 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/cheap all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/cheap all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/full all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/full all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_given_primary.v2_validation_none.v2_structure_accepted"]
     conditional_effect_dag_bayesian_given_primary: 0x57A7_003D, conditional_effect(OnDag, Bayesian),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1212 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_given_bayesian_basis_gcomp.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_given_bayesian_basis_gcomp.v2_validation_none.v2_structure_accepted"]
     conditional_effect_dag_bayesian_given_bayesian_basis_gcomp: 0x57A7_003E, conditional_basis(),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1213 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.cpdag.frequentist.none.l95.conditional_effect_cpdag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.cpdag.frequentist.none.l95.conditional_effect_cpdag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/full all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.cpdag.frequentist.none.l95.conditional_effect_cpdag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Frequentist/full all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.cpdag.frequentist.none.l95.conditional_effect_cpdag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.conditional_effect.cpdag.frequentist.none.l95.conditional_effect_cpdag_frequentist_given.v2_validation_none.v2_structure_accepted"]
     conditional_effect_cpdag_frequentist_given: 0x57A7_003F, conditional_effect(OnCpdag, Frequentist),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1214 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/cheap all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.cpdag.bayesian.none.l95.conditional_effect_cpdag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Bayesian/cheap all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.cpdag.bayesian.none.l95.conditional_effect_cpdag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/full all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.cpdag.bayesian.none.l95.conditional_effect_cpdag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Bayesian/full all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.cpdag.bayesian.none.l95.conditional_effect_cpdag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.conditional_effect.cpdag.bayesian.none.l95.conditional_effect_cpdag_bayesian_given.v2_validation_none.v2_structure_accepted"]
     conditional_effect_cpdag_bayesian_given: 0x57A7_0040, conditional_effect(OnCpdag, Bayesian),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1215 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/cheap all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.pag.frequentist.none.l95.conditional_effect_pag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Frequentist/cheap all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.pag.frequentist.none.l95.conditional_effect_pag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/full all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.pag.frequentist.none.l95.conditional_effect_pag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Frequentist/full all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.pag.frequentist.none.l95.conditional_effect_pag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.conditional_effect.pag.frequentist.none.l95.conditional_effect_pag_frequentist_given.v2_validation_none.v2_structure_accepted"]
     conditional_effect_pag_frequentist_given: 0x57A7_0041, conditional_effect(OnPag, Frequentist),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1216 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/cheap all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.pag.bayesian.none.l95.conditional_effect_pag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Bayesian/cheap all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.pag.bayesian.none.l95.conditional_effect_pag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/full all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.pag.bayesian.none.l95.conditional_effect_pag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Bayesian/full all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.pag.bayesian.none.l95.conditional_effect_pag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.conditional_effect.pag.bayesian.none.l95.conditional_effect_pag_bayesian_given.v2_validation_none.v2_structure_accepted"]
     conditional_effect_pag_bayesian_given: 0x57A7_0042, conditional_effect(OnPag, Bayesian),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1217 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_full.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_full.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_full.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_full.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_full.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_full.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_full.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_full.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_full.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_full.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_full.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_full.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_none.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_none.v2_structure_accepted.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_none.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_none.v2_structure_accepted.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_given.v2_validation_none.v2_structure_accepted.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/accepted/Bayesian/none all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_given.v2_validation_none.v2_structure_accepted.a__1"]
     mean_curve_dag_bayesian_given: 0x57A7_0043, mean_curve(OnDag, false),
-        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)];
+        [(Accepted, None), (Explicit, Cheap), (Explicit, Full), (Accepted, Cheap), (Accepted, Full)], StudyScore::PublishedResponse;
+    #[doc = "antecedent-calibration-group 1219 grid"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/cheap natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Frequentist/cheap natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Frequentist/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/full natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Frequentist/full natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Frequentist/full natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Frequentist/full natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Frequentist/none natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Frequentist/none natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_given.v2_validation_none.v2_structure_accepted"]
     mediation_dag_frequentist_given: 0x57A7_0045, mediation(Frequentist),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::mediation();
     average_effect_codetermined_tier_bayesian_given: 0x57A7_0046, codetermined_effect(),
         [(Explicit, None)];
     average_effect_undecided_tier_bayesian_given: 0x57A7_0047, undecided_tier_effect(),
         [(Explicit, None)];
+    #[doc = "antecedent-calibration-group 1223 grid"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/cheap natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_cheap"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Bayesian/cheap natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_cheap.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/full natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/full natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_full"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Bayesian/full natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Bayesian/full natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_full.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_given.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/accepted/Bayesian/none natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_given.v2_validation_none.v2_structure_accepted"]
     mediation_dag_bayesian_given: 0x57A7_0049, mediation(Bayesian),
-        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+        [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)], StudyScore::mediation();
+    #[doc = "antecedent-calibration-group 1224 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/cheap all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.dag.frequentist.none.l95.conditional_effect_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/full all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.dag.frequentist.none.l95.conditional_effect_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     conditional_effect_dag_frequentist_graph_posterior: 0x57A7_004A, conditional_effect(OnDag, Frequentist),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1225 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/cheap all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/full all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.dag.bayesian.none.l95.conditional_effect_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     conditional_effect_dag_bayesian_graph_posterior: 0x57A7_004B, conditional_effect(OnDag, Bayesian),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1227 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.cpdag.frequentist.none.l95.conditional_effect_cpdag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/full all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.cpdag.frequentist.none.l95.conditional_effect_cpdag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     conditional_effect_cpdag_frequentist_graph_posterior: 0x57A7_004D, conditional_effect(OnCpdag, Frequentist),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1228 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.cpdag.bayesian.none.l95.conditional_effect_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/full all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.cpdag.bayesian.none.l95.conditional_effect_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     conditional_effect_cpdag_bayesian_graph_posterior: 0x57A7_004E, conditional_effect(OnCpdag, Bayesian),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1231 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/cheap all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/cheap all_observed.mean.point_accuracy cov.conditional_effect.pag.frequentist.none.l95.conditional_effect_pag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/full all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/full all_observed.mean.point_accuracy cov.conditional_effect.pag.frequentist.none.l95.conditional_effect_pag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     conditional_effect_pag_frequentist_graph_posterior: 0x57A7_0051, conditional_effect(OnPag, Frequentist),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1232 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/cheap all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/cheap all_observed.mean.point_accuracy cov.conditional_effect.pag.bayesian.none.l95.conditional_effect_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/full all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/full all_observed.mean.point_accuracy cov.conditional_effect.pag.bayesian.none.l95.conditional_effect_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
     conditional_effect_pag_bayesian_graph_posterior: 0x57A7_0052, conditional_effect(OnPag, Bayesian),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::effect();
+    #[doc = "antecedent-calibration-group 1240 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.cpdag.bayesian.posterior_quantile.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Cpdag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.cpdag.bayesian.none.l95.mean_curve_cpdag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
     mean_curve_cpdag_bayesian_graph_posterior: 0x57A7_005A, mean_curve(OnCpdag, true),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::PublishedResponse;
+    #[doc = "antecedent-calibration-group 1241 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.pag.bayesian.posterior_quantile.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Pag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.pag.bayesian.none.l95.mean_curve_pag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
     mean_curve_pag_bayesian_graph_posterior: 0x57A7_005B, mean_curve(OnPag, true),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::PublishedResponse;
+    #[doc = "antecedent-calibration-group 1257 grid"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Frequentist/cheap natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Frequentist/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Frequentist/full natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Frequentist/full natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Frequentist/none natural_indirect.all_observed cov.mediation_effect.dag.frequentist.bootstrap_se.l95.mediation_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Frequentist/none natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.frequentist.none.l95.mediation_dag_frequentist_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
     mediation_dag_frequentist_graph_posterior: 0x57A7_006B, mediation(Frequentist),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)], StudyScore::mediation();
+    #[doc = "antecedent-calibration-group 1258 grid"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Bayesian/cheap natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Bayesian/cheap natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Bayesian/full natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Bayesian/full natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_dag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
+    #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/graph_posterior/Bayesian/none natural_indirect.all_observed.point_accuracy cov.mediation_effect.dag.bayesian.none.l95.mediation_dag_bayesian_graph_posterior.v2_validation_none.v2_structure_graph_posterior"]
     mediation_dag_bayesian_graph_posterior: 0x57A7_006C, mediation(Bayesian),
-        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, None), (Posterior, Cheap), (Posterior, Full)], StudyScore::mediation();
+    #[doc = "antecedent-calibration-group 1259 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/cheap all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_cheap.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_0"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a_1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/full all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
+    #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/graph_posterior/Bayesian/full all_observed.mean.complete.point_accuracy cov.response_curve.dag.bayesian.none.l95.mean_curve_dag_bayesian_graph_posterior.v2_validation_full.v2_structure_graph_posterior.a__1"]
     mean_curve_dag_bayesian_graph_posterior: 0x57A7_006D, mean_curve(OnDag, true),
-        [(Posterior, Cheap), (Posterior, Full)];
+        [(Posterior, Cheap), (Posterior, Full)], StudyScore::PublishedResponse;
     average_effect_dag_frequentist_given_functional_effect: 0x57A7_006E, functional_effect(Frequentist),
         [(Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)];
+    #[doc = "antecedent-calibration-group 1261 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_given_functional_effect.v2_validation_none.v2_structure_accepted"]
+    #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Bayesian/none all_observed.mean.point_accuracy cov.average_effect.dag.bayesian.none.l95.average_effect_dag_bayesian_given_functional_effect.v2_validation_none.v2_structure_accepted"]
     average_effect_dag_bayesian_given_functional_effect: 0x57A7_006F, functional_effect(Bayesian),
-        [(Accepted, None)];
+        [(Accepted, None)], StudyScore::effect();
 }

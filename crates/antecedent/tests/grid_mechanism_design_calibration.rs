@@ -78,9 +78,12 @@ use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{
     GRID_POINTS, gaussian, grid_for, grid_n, smoke_budget, stream_seed, unit_uniform,
 };
-use common::reported::{posterior_pair, scalar_normal_pair};
+use common::reported::{posterior_pair, published_scalar_interval, scalar_normal_pair};
 use common::static_dgp::{sigmoid, uniform};
-use grid_cell::{Cell, IntervalPair, Target, measure, measure_at, sharing_base};
+use grid_cell::{
+    Cell, IntervalPair, ScalarAccuracy, Target, measure, measure_at, measure_published_scalar,
+    sharing_base,
+};
 
 fn d(i: u32) -> DenseNodeId {
     DenseNodeId::from_raw(i)
@@ -317,12 +320,43 @@ fn execute_in(
     (study, result)
 }
 
-fn effect_pair(result: &StudyResult) -> IntervalPair {
-    result
-        .posterior
-        .as_ref()
-        .and_then(CausalPosterior::effect_column)
-        .map_or([None, None], |column| posterior_pair(result, column))
+fn published_scalar(
+    cell: Cell,
+    target: &Target,
+    run: impl Fn(u64, usize) -> (Study, StudyResult) + Sync,
+    column: impl Fn(&StudyResult) -> Option<usize> + Sync,
+    point: fn(&StudyResult) -> f64,
+) {
+    measure_published_scalar(
+        cell,
+        target,
+        run,
+        |result| {
+            let interval = if cell.interval == "none" {
+                None
+            } else {
+                published_scalar_interval(result, column(result))
+            };
+            vec![[interval, None]]
+        },
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance: 0.5,
+            criterion: "absolute_published_scalar_error_at_most_0.5",
+            point,
+        },
+    );
+}
+
+fn mean_anomaly(result: &StudyResult) -> f64 {
+    let [anomaly] = result.anomaly().expect("published anomaly scores") else {
+        panic!("the design publishes one anomaly target");
+    };
+    anomaly.scores.iter().sum::<f64>() / anomaly.scores.len() as f64
+}
+
+fn total_change(result: &StudyResult) -> f64 {
+    result.change_attribution().expect("published change attribution").total_change
 }
 
 // ================================================================ attribution
@@ -651,8 +685,14 @@ fn attribution(
         test,
         dgp: law.name(),
         interval: match mode {
-            // The whole-procedure circular-block bootstrap of the lag-aligned times.
-            Mode::Frequentist => "circular_block_se",
+            // The given temporal DAG uses whole-procedure circular-block bootstrap over the
+            // lag-aligned times. The remaining frequentist anomaly routes publish a point.
+            Mode::Frequentist
+                if matches!(class, Class::TemporalDag) && variants[0].0 != Posterior =>
+            {
+                "circular_block_se"
+            }
+            Mode::Frequentist => "none",
             Mode::Bayesian => "posterior_quantile",
         },
         estimator,
@@ -664,9 +704,9 @@ fn attribution(
             InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(attribution_draws()))
         }
     };
-    measure(
+    published_scalar(
         cell,
-        &Target::scalar(truth),
+        &Target::labelled("published", truth),
         |rep, variant| {
             let seed = stream_seed(family, rep);
             let (rows, query) = match kind {
@@ -695,13 +735,15 @@ fn attribution(
                 .query(query)
                 .inference(inference.clone());
             if mode == Mode::Frequentist {
-                builder = builder.bootstrap_replicates(attribution_replicates());
+                let replicates = if cell.interval == "none" { 0 } else { attribution_replicates() };
+                builder = builder.bootstrap_replicates(replicates);
             }
             execute(test, builder, variants[variant], seed)
         },
-        |result| match mode {
-            Mode::Bayesian => vec![posterior_pair(result, 0)],
-            Mode::Frequentist => vec![scalar_normal_pair(result)],
+        |_| (mode == Mode::Bayesian).then_some(0),
+        match kind {
+            AttrKind::Anomaly => mean_anomaly,
+            AttrKind::Change => total_change,
         },
     );
 }
@@ -801,9 +843,9 @@ fn counterfactual(test: &'static str, family: u64, class: Class, mode: Mode, var
         CounterfactualQuery::new(v(3), Arc::from([Intervention::set(v(0), Value::f64(1.0))]))
             .with_control_level(0.0),
     );
-    measure(
+    published_scalar(
         cell,
-        &Target::scalar(CF_EFFECT),
+        &Target::labelled("published", CF_EFFECT),
         |rep, variant| {
             let seed = stream_seed(family, rep);
             let data = counterfactual_data(grid_rows(N_COUNTERFACTUAL), seed);
@@ -819,10 +861,16 @@ fn counterfactual(test: &'static str, family: u64, class: Class, mode: Mode, var
             };
             execute(test, builder, variants[variant], seed)
         },
-        |result| match mode {
-            Mode::Bayesian => vec![effect_pair(result)],
-            Mode::Frequentist => vec![scalar_normal_pair(result)],
+        |result| {
+            (mode == Mode::Bayesian).then(|| {
+                result
+                    .posterior
+                    .as_ref()
+                    .and_then(CausalPosterior::effect_column)
+                    .expect("published posterior counterfactual contrast")
+            })
         },
+        StudyResult::effect,
     );
 }
 
@@ -1021,9 +1069,9 @@ fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants
         treatment: ContinuousDomain::new(v(0), GridSpec::Values(Arc::from([0.0, 1.0]))),
     });
     let query = CausalQuery::Transport(TransportQuery::new(response, "trial", "target", [v(0)]));
-    measure(
+    published_scalar(
         cell,
-        &Target::scalar(truth),
+        &Target::labelled("published", truth),
         |rep, variant| {
             let seed = stream_seed(family, rep);
             let data = match mode {
@@ -1043,10 +1091,8 @@ fn transport(test: &'static str, family: u64, class: Class, mode: Mode, variants
                 .bootstrap_replicates(0);
             execute(test, builder, variants[variant], seed)
         },
-        |result| match mode {
-            Mode::Bayesian => vec![posterior_pair(result, 0)],
-            Mode::Frequentist => vec![scalar_normal_pair(result)],
-        },
+        |_| (mode == Mode::Bayesian).then_some(0),
+        |result| result.transport().expect("published transported contrast").ipw,
     );
 }
 
@@ -1361,6 +1407,14 @@ fn interference(
             .with_exposure_probability_work_limit(EXPOSURE_PROBABILITY_WORK);
         execute_in(test, builder, variants[variant], &ctx)
     };
+    if design == Design::BayesianGaussian {
+        let target = Target::labelled("published", design.truth()).with_products(
+            "interference.exposure_contrast",
+            "interference.exposure_contrast.point_accuracy",
+        );
+        published_scalar(cell, &target, run, |_| Some(0), StudyResult::effect);
+        return;
+    }
     let score = |result: &StudyResult| -> Vec<IntervalPair> {
         if design.bayesian() {
             vec![posterior_pair(result, 0)]
@@ -1407,6 +1461,23 @@ macro_rules! coverage_tests {
 }
 
 coverage_tests! {
+    #[doc = "antecedent-calibration-group 1262 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.bayesian.posterior_quantile.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.bayesian.none.l95.anomaly_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     anomaly_attribution_dag_graph_posterior_bayesian_coverage: 0x4D45_0001,
         attribution(AttrKind::Anomaly, Class::Dag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1415,11 +1486,43 @@ coverage_tests! {
             (Accepted, None), (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full),
             (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1264 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     anomaly_attribution_pag_given_bayesian_coverage: 0x4D45_0004,
         attribution(AttrKind::Anomaly, Class::Pag, Mode::Bayesian) [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1263 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.bayesian.none.l95.anomaly_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     anomaly_attribution_cpdag_graph_posterior_bayesian_coverage: 0x4D45_0003,
         attribution(AttrKind::Anomaly, Class::Cpdag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1428,10 +1531,36 @@ coverage_tests! {
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1265 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.pag.bayesian.posterior_quantile.l95.anomaly_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.bayesian.none.l95.anomaly_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     anomaly_attribution_pag_graph_posterior_bayesian_coverage: 0x4D45_0005,
         attribution(AttrKind::Anomaly, Class::Pag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1266 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.admg.bayesian.posterior_quantile.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.bayesian.none.l95.anomaly_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     anomaly_attribution_admg_graph_posterior_bayesian_coverage: 0x4D45_0007,
         attribution(AttrKind::Anomaly, Class::Admg, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1440,11 +1569,61 @@ coverage_tests! {
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1267 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.frequentist.circular_block_se.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.frequentist.circular_block_se.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Frequentist/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.frequentist.circular_block_se.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Frequentist/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.frequentist.circular_block_se.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Frequentist/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.frequentist.circular_block_se.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Frequentist/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.frequentist.circular_block_se.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
     anomaly_attribution_temporal_dag_given_frequentist_coverage: 0x4D45_0009,
         attribution(AttrKind::Anomaly, Class::TemporalDag, Mode::Frequentist) [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1268 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/explicit/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_dag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.bayesian.none.l95.anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     anomaly_attribution_temporal_cpdag_graph_posterior_bayesian_coverage: 0x4D45_000C,
         attribution(AttrKind::Anomaly, Class::TemporalCpdag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1460,24 +1639,69 @@ coverage_tests! {
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1269 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     anomaly_attribution_temporal_pag_given_bayesian_coverage: 0x4D45_000D,
         attribution(AttrKind::Anomaly, Class::TemporalPag, Mode::Bayesian) [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1270 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_pag.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.bayesian.none.l95.anomaly_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     anomaly_attribution_temporal_pag_graph_posterior_bayesian_coverage: 0x4D45_000E,
         attribution(AttrKind::Anomaly, Class::TemporalPag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1271 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     anomaly_attribution_temporal_admg_given_bayesian_coverage: 0x4D45_000F,
         attribution(AttrKind::Anomaly, Class::TemporalAdmg, Mode::Bayesian) [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1272 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference cov.anomaly_attribution.temporal_admg.bayesian.posterior_quantile.l95.anomaly_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Bayesian/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.bayesian.none.l95.anomaly_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     anomaly_attribution_temporal_admg_graph_posterior_bayesian_coverage: 0x4D45_0010,
         attribution(AttrKind::Anomaly, Class::TemporalAdmg, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1273 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.bayesian.none.l95.change_attribution_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     change_attribution_dag_graph_posterior_bayesian_coverage: 0x4D45_0012,
         attribution(AttrKind::Change, Class::Dag, Mode::Bayesian) [
             (Posterior, None),
@@ -1485,6 +1709,13 @@ coverage_tests! {
         attribution(AttrKind::Change, Class::Dag, Mode::Bayesian) [
             (Accepted, None),
         ];
+    #[doc = "antecedent-calibration-group 1274 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/explicit/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.cpdag.bayesian.posterior_quantile.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.bayesian.none.l95.change_attribution_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     change_attribution_cpdag_graph_posterior_bayesian_coverage: 0x4D45_0014,
         attribution(AttrKind::Change, Class::Cpdag, Mode::Bayesian) [
             (Posterior, None),
@@ -1492,14 +1723,29 @@ coverage_tests! {
         attribution(AttrKind::Change, Class::Cpdag, Mode::Bayesian) [
             (Explicit, None), (Accepted, None),
         ];
+    #[doc = "antecedent-calibration-group 1275 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/explicit/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     change_attribution_pag_given_bayesian_coverage: 0x4D45_0015,
         attribution(AttrKind::Change, Class::Pag, Mode::Bayesian) [
             (Explicit, None), (Accepted, None),
         ];
+    #[doc = "antecedent-calibration-group 1276 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.pag.bayesian.posterior_quantile.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.bayesian.none.l95.change_attribution_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     change_attribution_pag_graph_posterior_bayesian_coverage: 0x4D45_0016,
         attribution(AttrKind::Change, Class::Pag, Mode::Bayesian) [
             (Posterior, None),
         ];
+    #[doc = "antecedent-calibration-group 1277 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/explicit/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.admg.bayesian.posterior_quantile.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.bayesian.none.l95.change_attribution_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     change_attribution_admg_graph_posterior_bayesian_coverage: 0x4D45_0018,
         attribution(AttrKind::Change, Class::Admg, Mode::Bayesian) [
             (Posterior, None),
@@ -1507,10 +1753,28 @@ coverage_tests! {
         attribution(AttrKind::Change, Class::Admg, Mode::Bayesian) [
             (Explicit, None), (Accepted, None),
         ];
+    #[doc = "antecedent-calibration-group 1278 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/none change_attribution.mechanism_total cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/none change_attribution.mechanism_total cov.change_attribution.temporal_dag.frequentist.circular_block_se.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
     change_attribution_temporal_dag_given_frequentist_coverage: 0x4D45_001A,
         attribution(AttrKind::Change, Class::TemporalDag, Mode::Frequentist) [
             (Explicit, None), (Accepted, None),
         ];
+    #[doc = "antecedent-calibration-group 1279 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_cpdag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/explicit/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_dag.bayesian.posterior_quantile.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.bayesian.none.l95.change_attribution_temporal_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     change_attribution_temporal_dag_graph_posterior_bayesian_coverage: 0x4D45_001B,
         attribution(AttrKind::Change, Class::TemporalDag, Mode::Bayesian) [
             (Posterior, None),
@@ -1524,22 +1788,73 @@ coverage_tests! {
         attribution(AttrKind::Change, Class::TemporalCpdag, Mode::Bayesian) [
             (Posterior, None),
         ];
+    #[doc = "antecedent-calibration-group 1280 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/explicit/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     change_attribution_temporal_pag_given_bayesian_coverage: 0x4D45_001E,
         attribution(AttrKind::Change, Class::TemporalPag, Mode::Bayesian) [
             (Explicit, None), (Accepted, None),
         ];
+    #[doc = "antecedent-calibration-group 1281 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_pag.bayesian.posterior_quantile.l95.change_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.bayesian.none.l95.change_attribution_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     change_attribution_temporal_pag_graph_posterior_bayesian_coverage: 0x4D45_001F,
         attribution(AttrKind::Change, Class::TemporalPag, Mode::Bayesian) [
             (Posterior, None),
         ];
+    #[doc = "antecedent-calibration-group 1282 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     change_attribution_temporal_admg_given_bayesian_coverage: 0x4D45_0020,
         attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Bayesian) [
             (Explicit, None), (Accepted, None),
         ];
+    #[doc = "antecedent-calibration-group 1283 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/none change_attribution.mechanism_total cov.change_attribution.temporal_admg.bayesian.posterior_quantile.l95.change_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Bayesian/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.bayesian.none.l95.change_attribution_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     change_attribution_temporal_admg_graph_posterior_bayesian_coverage: 0x4D45_0021,
         attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Bayesian) [
             (Posterior, None),
         ];
+    #[doc = "antecedent-calibration-group 1284 grid"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/explicit/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.cpdag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.bayesian.none.l95.counterfactual_cpdag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     counterfactual_cpdag_graph_posterior_bayesian_coverage: 0x4D45_0026,
         counterfactual(Class::Cpdag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1555,6 +1870,19 @@ coverage_tests! {
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1285 grid"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.cpdag.frequentist.bootstrap_se.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Frequentist/full counterfactual.mean_ite cov.counterfactual.cpdag.frequentist.bootstrap_se.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.cpdag.frequentist.bootstrap_se.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:Counterfactual/Cpdag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.cpdag.frequentist.none.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval counterfactual.mean_ite cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval counterfactual.mean_ite cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval counterfactual.mean_ite cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval counterfactual.mean_ite.point_accuracy cov.counterfactual.dag.frequentist.none.l95.counterfactual_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     counterfactual_cpdag_graph_posterior_frequentist_coverage: 0x4D45_0027,
         counterfactual(Class::Cpdag, Mode::Frequentist) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1562,6 +1890,25 @@ coverage_tests! {
         counterfactual(Class::Dag, Mode::Frequentist) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1286 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_dag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     transport_dag_graph_posterior_bayesian_coverage: 0x4D45_002A,
         transport(Class::Dag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1572,6 +1919,59 @@ coverage_tests! {
         transport(Class::Admg, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1287 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.admg.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.admg.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.cpdag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.dag.frequentist.analytic_se.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.dag.frequentist.none.l95.transport_cpdag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     transport_cpdag_graph_posterior_frequentist_coverage: 0x4D45_002F,
         transport(Class::Cpdag, Mode::Frequentist) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1594,15 +1994,54 @@ coverage_tests! {
         transport(Class::Admg, Mode::Frequentist) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1288 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     transport_pag_given_bayesian_coverage: 0x4D45_0030,
         transport(Class::Pag, Mode::Bayesian) [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1289 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.pag.bayesian.posterior_quantile.l95.transport_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.pag.bayesian.none.l95.transport_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     transport_pag_graph_posterior_bayesian_coverage: 0x4D45_0032,
         transport(Class::Pag, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1290 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/explicit/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.pag.frequentist.analytic_se.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Pag/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.pag.frequentist.none.l95.transport_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     transport_pag_graph_posterior_frequentist_coverage: 0x4D45_0033,
         transport(Class::Pag, Mode::Frequentist) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
@@ -1611,6 +2050,41 @@ coverage_tests! {
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1291 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.admg.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Admg/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.admg.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/explicit/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.cpdag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Cpdag/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.cpdag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/explicit/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.dag.bayesian.posterior_quantile.l95.transport_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/Dag/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.dag.bayesian.none.l95.transport_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     transport_admg_given_bayesian_coverage: 0x4D45_0034,
         transport(Class::Admg, Mode::Bayesian) [
             (Accepted, None), (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full),
@@ -1624,11 +2098,43 @@ coverage_tests! {
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1292 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_given_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
     transport_temporal_admg_given_bayesian_coverage: 0x4D45_0038,
         transport(Class::TemporalAdmg, Mode::Bayesian) [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+    #[doc = "antecedent-calibration-group 1293 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/cheap transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/full transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/explicit/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/accepted/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/none transport.target_mean_contrast cov.transport_query.temporal_admg.frequentist.analytic_se.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Frequentist/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.frequentist.none.l95.transport_temporal_admg_given_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     transport_temporal_admg_given_frequentist_coverage: 0x4D45_0039,
         transport(Class::TemporalAdmg, Mode::Frequentist) [
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
@@ -1637,10 +2143,106 @@ coverage_tests! {
         transport(Class::TemporalAdmg, Mode::Frequentist) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1294 grid"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Bayesian/cheap transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Bayesian/cheap transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Bayesian/full transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Bayesian/full transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Bayesian/none transport.target_mean_contrast cov.transport_query.temporal_admg.bayesian.posterior_quantile.l95.transport_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:TransportQuery/TemporalAdmg/graph_posterior/Bayesian/none transport.target_mean_contrast.point_accuracy cov.transport_query.temporal_admg.bayesian.none.l95.transport_temporal_admg_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     transport_temporal_admg_graph_posterior_bayesian_coverage: 0x4D45_003A,
         transport(Class::TemporalAdmg, Mode::Bayesian) [
             (Posterior, None), (Posterior, Cheap), (Posterior, Full),
         ];
+    #[doc = "antecedent-calibration-group 1295 grid"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/explicit/Bayesian/none interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/explicit/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Admg/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/explicit/Bayesian/none interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/explicit/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.cpdag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Cpdag/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.cpdag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.dag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Dag/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.dag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/explicit/Bayesian/none interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/explicit/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.pag.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/Pag/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.pag.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/explicit/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/explicit/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/accepted/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/accepted/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/cheap interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/cheap interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/explicit/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/explicit/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/accepted/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/accepted/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/full interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/full interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/explicit/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/explicit/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/accepted/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/accepted/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/none interference.exposure_contrast cov.interference_query.temporal_admg.bayesian.posterior_quantile.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:InterferenceQuery/TemporalAdmg/graph_posterior/Bayesian/none interference.exposure_contrast.point_accuracy cov.interference_query.temporal_admg.bayesian.none.l95.interference_dag_given_bayesian_gaussian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
     interference_dag_given_bayesian_gaussian_coverage: 0x4D45_003C,
         interference(Class::Dag, Design::BayesianGaussian) [
             (Accepted, None), (Explicit, Cheap), (Accepted, Cheap), (Explicit, Full),
@@ -1821,4 +2423,170 @@ coverage_tests! {
             (Explicit, None), (Accepted, None), (Explicit, Cheap), (Accepted, Cheap),
             (Explicit, Full), (Accepted, Full),
         ];
+
+    #[doc = "antecedent-calibration-group 1857 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Dag/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.dag.frequentist.none.l95.anomaly_attribution_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_dag_frequentist_point_accuracy: 0x4D450100,
+        attribution(AttrKind::Anomaly, Class::Dag, Mode::Frequentist) [(Explicit, None), (Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)],
+        attribution(AttrKind::Anomaly, Class::Dag, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1858 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Admg/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.admg.frequentist.none.l95.anomaly_attribution_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_admg_frequentist_point_accuracy: 0x4D450101,
+        attribution(AttrKind::Anomaly, Class::Admg, Mode::Frequentist) [(Explicit, None), (Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)],
+        attribution(AttrKind::Anomaly, Class::Admg, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1859 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Cpdag/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.cpdag.frequentist.none.l95.anomaly_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_cpdag_frequentist_point_accuracy: 0x4D450102,
+        attribution(AttrKind::Anomaly, Class::Cpdag, Mode::Frequentist) [(Explicit, None), (Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)],
+        attribution(AttrKind::Anomaly, Class::Cpdag, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1860 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/Pag/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.pag.frequentist.none.l95.anomaly_attribution_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_pag_frequentist_point_accuracy: 0x4D450103,
+        attribution(AttrKind::Anomaly, Class::Pag, Mode::Frequentist) [(Explicit, None), (Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)],
+        attribution(AttrKind::Anomaly, Class::Pag, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1861 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalDag/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_dag.frequentist.none.l95.anomaly_attribution_temporal_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_temporal_dag_frequentist_point_accuracy: 0x4D450104,
+        attribution(AttrKind::Anomaly, Class::TemporalDag, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1862 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalAdmg/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_admg.frequentist.none.l95.anomaly_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_temporal_admg_frequentist_point_accuracy: 0x4D450105,
+        attribution(AttrKind::Anomaly, Class::TemporalAdmg, Mode::Frequentist) [(Explicit, None), (Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)],
+        attribution(AttrKind::Anomaly, Class::TemporalAdmg, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1863 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalCpdag/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_cpdag.frequentist.none.l95.anomaly_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_temporal_cpdag_frequentist_point_accuracy: 0x4D450106,
+        attribution(AttrKind::Anomaly, Class::TemporalCpdag, Mode::Frequentist) [(Explicit, None), (Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)],
+        attribution(AttrKind::Anomaly, Class::TemporalCpdag, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1864 grid"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_full.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/accepted/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_cheap.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_full.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/explicit/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Frequentist/cheap mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_cheap.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Frequentist/full mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_full.v2_structure_graph_posterior.published"]
+    #[doc = "antecedent-calibration-assay matrix:AnomalyAttribution/TemporalPag/graph_posterior/Frequentist/none mean_anomaly_score.fixed_reference.point_accuracy cov.anomaly_attribution.temporal_pag.frequentist.none.l95.anomaly_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    anomaly_attribution_temporal_pag_frequentist_point_accuracy: 0x4D450107,
+        attribution(AttrKind::Anomaly, Class::TemporalPag, Mode::Frequentist) [(Explicit, None), (Explicit, Cheap), (Explicit, Full), (Accepted, None), (Accepted, Cheap), (Accepted, Full)],
+        attribution(AttrKind::Anomaly, Class::TemporalPag, Mode::Frequentist) [(Posterior, None), (Posterior, Cheap), (Posterior, Full)];
+
+    #[doc = "antecedent-calibration-group 1865 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.dag.frequentist.none.l95.change_attribution_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_dag_frequentist_point_accuracy: 0x4D450108,
+        attribution(AttrKind::Change, Class::Dag, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
+        attribution(AttrKind::Change, Class::Dag, Mode::Frequentist) [(Posterior, None)];
+
+    #[doc = "antecedent-calibration-group 1866 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Admg/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.admg.frequentist.none.l95.change_attribution_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_admg_frequentist_point_accuracy: 0x4D450109,
+        attribution(AttrKind::Change, Class::Admg, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
+        attribution(AttrKind::Change, Class::Admg, Mode::Frequentist) [(Posterior, None)];
+
+    #[doc = "antecedent-calibration-group 1867 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Cpdag/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.cpdag.frequentist.none.l95.change_attribution_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_cpdag_frequentist_point_accuracy: 0x4D45010A,
+        attribution(AttrKind::Change, Class::Cpdag, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
+        attribution(AttrKind::Change, Class::Cpdag, Mode::Frequentist) [(Posterior, None)];
+
+    #[doc = "antecedent-calibration-group 1868 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Pag/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.pag.frequentist.none.l95.change_attribution_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_pag_frequentist_point_accuracy: 0x4D45010B,
+        attribution(AttrKind::Change, Class::Pag, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
+        attribution(AttrKind::Change, Class::Pag, Mode::Frequentist) [(Posterior, None)];
+
+    #[doc = "antecedent-calibration-group 1869 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalDag/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_dag.frequentist.none.l95.change_attribution_temporal_dag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_dag_frequentist_point_accuracy: 0x4D45010C,
+        attribution(AttrKind::Change, Class::TemporalDag, Mode::Frequentist) [(Posterior, None)];
+
+    #[doc = "antecedent-calibration-group 1870 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalAdmg/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_admg.frequentist.none.l95.change_attribution_temporal_admg_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_admg_frequentist_point_accuracy: 0x4D45010D,
+        attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
+        attribution(AttrKind::Change, Class::TemporalAdmg, Mode::Frequentist) [(Posterior, None)];
+
+    #[doc = "antecedent-calibration-group 1871 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalCpdag/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_cpdag.frequentist.none.l95.change_attribution_temporal_cpdag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_cpdag_frequentist_point_accuracy: 0x4D45010E,
+        attribution(AttrKind::Change, Class::TemporalCpdag, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
+        attribution(AttrKind::Change, Class::TemporalCpdag, Mode::Frequentist) [(Posterior, None)];
+
+    #[doc = "antecedent-calibration-group 1872 grid"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/accepted/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_accepted.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/explicit/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.published"]
+    #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/TemporalPag/graph_posterior/Frequentist/none change_attribution.mechanism_total.point_accuracy cov.change_attribution.temporal_pag.frequentist.none.l95.change_attribution_temporal_pag_frequentist_point_accuracy.v2_validation_none.v2_structure_graph_posterior.published"]
+    change_attribution_temporal_pag_frequentist_point_accuracy: 0x4D45010F,
+        attribution(AttrKind::Change, Class::TemporalPag, Mode::Frequentist) [(Explicit, None), (Accepted, None)],
+        attribution(AttrKind::Change, Class::TemporalPag, Mode::Frequentist) [(Posterior, None)];
 }

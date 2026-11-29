@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "0543fa347dfab4d785248777a71d0e69d135d6e9dfd0252460e786d33cf41871",
+  "gate_sha256": "a7f1e781745e31c7af0e516d20e0efce484b2e8130b590666a084ff12fb96cb8",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "7205b5b9038d2b926836d65b83dfc9e397e61e8e511d0e799ee207042690d8e4",
+  "label_audit_sha256": "08189d9f7b579a575569a85ebb2e1cd19f29eca1466e269483accda914f45fc2",
   "groups": [
     {
       "index": 1,
@@ -9302,8 +9302,208 @@
       "index": 1856,
       "label": "validated_linear_adjustment_calibration: explicit_linear_adjustment_none_l95",
       "grid": true
+    },
+    {
+      "index": 1857,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_dag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1858,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_admg_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1859,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_cpdag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1860,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_pag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1861,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_temporal_dag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1862,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_temporal_admg_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1863,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_temporal_cpdag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1864,
+      "label": "grid_mechanism_design_calibration: anomaly_attribution_temporal_pag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1865,
+      "label": "grid_mechanism_design_calibration: change_attribution_dag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1866,
+      "label": "grid_mechanism_design_calibration: change_attribution_admg_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1867,
+      "label": "grid_mechanism_design_calibration: change_attribution_cpdag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1868,
+      "label": "grid_mechanism_design_calibration: change_attribution_pag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1869,
+      "label": "grid_mechanism_design_calibration: change_attribution_temporal_dag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1870,
+      "label": "grid_mechanism_design_calibration: change_attribution_temporal_admg_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1871,
+      "label": "grid_mechanism_design_calibration: change_attribution_temporal_cpdag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1872,
+      "label": "grid_mechanism_design_calibration: change_attribution_temporal_pag_frequentist_point_accuracy",
+      "grid": true
+    },
+    {
+      "index": 1873,
+      "label": "temporal_modality_calibration: panel_pulse_dag_frequentist_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1874,
+      "label": "temporal_modality_calibration: panel_pulse_dag_bayesian_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1875,
+      "label": "temporal_modality_calibration: panel_sustained_dag_frequentist_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1876,
+      "label": "temporal_modality_calibration: panel_sustained_dag_bayesian_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1877,
+      "label": "temporal_modality_calibration: multi_environment_pulse_dag_frequentist_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1878,
+      "label": "temporal_modality_calibration: multi_environment_pulse_dag_bayesian_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1879,
+      "label": "temporal_modality_calibration: multi_environment_sustained_dag_frequentist_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1880,
+      "label": "temporal_modality_calibration: multi_environment_sustained_dag_bayesian_published_effect",
+      "grid": true
+    },
+    {
+      "index": 1881,
+      "label": "temporal_modality_calibration: panel_response_curve_dag_frequentist_published_response",
+      "grid": true
+    },
+    {
+      "index": 1882,
+      "label": "temporal_modality_calibration: panel_response_curve_dag_bayesian_published_response",
+      "grid": true
+    },
+    {
+      "index": 1883,
+      "label": "temporal_modality_calibration: panel_intervention_response_dag_frequentist_published_response",
+      "grid": true
+    },
+    {
+      "index": 1884,
+      "label": "temporal_modality_calibration: panel_intervention_response_dag_bayesian_published_response",
+      "grid": true
+    },
+    {
+      "index": 1885,
+      "label": "temporal_modality_calibration: panel_pulse_effect_cpdag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1886,
+      "label": "temporal_modality_calibration: panel_sustained_effect_cpdag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1887,
+      "label": "temporal_modality_calibration: panel_response_curve_cpdag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1888,
+      "label": "temporal_modality_calibration: panel_response_curve_cpdag_bayesian",
+      "grid": true
+    },
+    {
+      "index": 1889,
+      "label": "temporal_modality_calibration: panel_intervention_response_cpdag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1890,
+      "label": "temporal_modality_calibration: panel_intervention_response_cpdag_bayesian",
+      "grid": true
+    },
+    {
+      "index": 1891,
+      "label": "temporal_modality_calibration: panel_pulse_effect_pag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1892,
+      "label": "temporal_modality_calibration: panel_sustained_effect_pag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1893,
+      "label": "temporal_modality_calibration: panel_response_curve_pag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1894,
+      "label": "temporal_modality_calibration: panel_response_curve_pag_bayesian",
+      "grid": true
+    },
+    {
+      "index": 1895,
+      "label": "temporal_modality_calibration: panel_intervention_response_pag_frequentist",
+      "grid": true
+    },
+    {
+      "index": 1896,
+      "label": "temporal_modality_calibration: panel_intervention_response_pag_bayesian",
+      "grid": true
     }
   ],
-  "source_groups_sha256": "06ff581488d54544b4d66df86f5b1bc71be3fd11a374cbb80566af680846dd10",
+  "source_groups_sha256": "0f30f41d3a95f0a9ecef5a3ce0e6bb73dd827248e4d23692af2c0c982c90d53b",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

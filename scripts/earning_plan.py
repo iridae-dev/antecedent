@@ -16,6 +16,7 @@ from _repo import scientific_target_feature_args
 from calibration_groups import calibration_test
 from calibration_runner import build_features, load_groups
 from calibration_status import load_records
+from collect_coverage_records import measurement_product
 from scientific_records import all_scientific_rows, locate, rust_execution_info
 from test_evidence import rust_items, rust_test_declaration_problems, rust_test_features
 from unit_index import OUT
@@ -89,7 +90,7 @@ def assay_selectors(root: Path, records: list[dict]) -> dict:
         for unit, product, assay in group.assays:
             name = f"{group.source}::{test}"
             if (old := recorded.get(assay)) is not None and (
-                old["test"] != name or old["functional"] != product
+                old["test"] != name or measurement_product(old) != product
                 or old.get("result_unit") not in (None, unit.split(":", 1))
             ):
                 raise ValueError(f"{assay}: source declaration differs from its recorded measurement")

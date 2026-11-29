@@ -360,8 +360,10 @@ def measures_current_protocol(group: Group, record: dict) -> bool:
                 or (spec.tests is not None and selector[2] not in spec.tests)):
             return False
         if spec.assays:
+            from collect_coverage_records import measurement_product
+
             return any(
-                record.get("id") == assay and record.get("functional") == product
+                record.get("id") == assay and measurement_product(record) == product
                 and record.get("result_unit") == owner.split(":", 1)
                 for owner, product, assay in spec.assays
             )

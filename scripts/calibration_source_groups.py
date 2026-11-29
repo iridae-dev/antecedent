@@ -8,8 +8,9 @@ optional suffix `whole` declares a pooled, unshardable procedure. The exact
 selector, Cargo features and ignored status come from the declaration and its
 Cargo manifest. These declarations are visible to planning immediately.
 Use `#[doc = "antecedent-calibration-assay capability:unit.name product_name cov.record.id"]`
-on the same test to declare each prospective assay. The product name must be
-the functional from the program's runtime receipt.
+on the same test to declare each prospective assay. The product name must
+match the Rust assay's scored product, which defaults to the functional in its
+runtime match key when the assay gives no distinct name.
 Formal measurement still requires the normal frozen-family and label review.
 """
 

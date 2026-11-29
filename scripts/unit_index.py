@@ -300,7 +300,7 @@ def earned_publication_links(required: dict[tuple[str, str], set[str]]) -> dict[
 def earned_calibration_links(records: dict[str, dict], definitions: dict[str, dict]) -> dict[str, dict]:
     """Credit a source-declared product from its exact, scored Nix publication."""
     from claim_passes import pass_ref
-    from collect_coverage_records import measurement_points
+    from collect_coverage_records import measurement_points, measurement_product
     from evidence_earning import measurement_binding
     from evidence_manifests import Checker
 
@@ -322,7 +322,7 @@ def earned_calibration_links(records: dict[str, dict], definitions: dict[str, di
             required = {key: definition[key] for key in ("unit", "product", "test", "target", "points")}
             if ("release" not in build or receipt.get("calibration_publication") != required
                     or target != definition["target"] or record.get("result_unit") != definition["unit"]
-                    or record["functional"] != definition["product"] or record["test"] != definition["test"]
+                    or measurement_product(record) != definition["product"] or record["test"] != definition["test"]
                     or measurement_points(record) != definition["points"]):
                 continue
             links[rid] = {"returned": [definition["unit"]]}

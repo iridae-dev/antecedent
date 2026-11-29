@@ -32,6 +32,23 @@ class TableTests(unittest.TestCase):
             declared, completed | {"rows": [{}, {}, {}]},
         ))
 
+    def test_declared_product_and_interval_match_key_are_independent(self):
+        source = "crates/antecedent/tests/suite.rs"
+        declared = replace(group(), source=source, assays=(("capability:scheme", "band", "cov.one"),))
+        row = {
+            "id": "cov.one", "test": f"{source}::one", "result_unit": ["capability", "scheme"],
+            "functional": "fixed_reference.v1", "assay_product": "band",
+            "grid_point": 1, "replicates": 2, "bound_replicates": 2,
+        }
+
+        def problem(receipt):
+            return cr.source_assay_problem(declared, f"calibration-record {json.dumps(receipt)}", 1)
+
+        self.assertIsNone(problem(row))
+        self.assertIn("differs", problem(row | {"assay_product": "sibling"}))
+        self.assertIn("differs", problem(row | {"result_unit": ["capability", "other"]}))
+        self.assertIn("invalid assay_product", problem(row | {"assay_product": " "}))
+
     def test_frozen_build_targets_cover_both_phases_and_preserve_default_selection(self):
         a, b, c = [group(label=name, target=name) for name in ("a", "b", "c")]
         groups = [a, b, c]

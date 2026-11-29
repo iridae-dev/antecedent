@@ -1199,7 +1199,7 @@
     },
     {
       "path": "crates/antecedent/tests/common/calibration.rs",
-      "sha256": "8afecc1dd64b88278b31e96314fae4c3a6abb305c8d66716bb8e7b338c465108",
+      "sha256": "8a5173e53101ac3b609e1026483a62546ff5901d626c3859f852d4ae4d58d9b3",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared tally definition plus bounded unit fixtures; actual named hypothesis labels/levels come from audited caller sources."
@@ -1220,27 +1220,27 @@
     },
     {
       "path": "crates/antecedent/tests/common/grid_cell.rs",
-      "sha256": "24116309654b9827b88108fdbddcf80185a396c150fa5cb0c4b14a10b9511dd0",
+      "sha256": "145ffd9592a2cb00bd42846b14451280dc9151bf2a9c15348658a9618f6e5a70",
       "labelled_calls": [
         {
-          "line": 394,
+          "line": 425,
           "call": ".labelled(",
           "argument": "label.clone()"
         },
         {
-          "line": 424,
+          "line": 458,
           "call": ".labelled(",
           "argument": "label.clone()"
         }
       ],
       "constructor_calls": [
         {
-          "line": 389,
+          "line": 420,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         },
         {
-          "line": 414,
+          "line": 448,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { interval: \"none\", ..key },\n                    accuracy.level,"
         }
@@ -1249,7 +1249,7 @@
     },
     {
       "path": "crates/antecedent/tests/common/reported.rs",
-      "sha256": "a4d242c370f6a937b6b15c47dc2fa313d1b1a4cfabedefad4815d71dff723007",
+      "sha256": "3b8e09567c70bcf0321cb1eca4ad3c53a7cdca6906a7443cc33100d87d51c4af",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Shared per-test reporting wrapper; one source-fixed test execution context, no empirical hypothesis selection."
@@ -1865,7 +1865,7 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_effect_calibration.rs",
-      "sha256": "d05f99cf628c336eafda78cb5e0897673b4569643a5d51f061f80d4abf97cc0c",
+      "sha256": "0aa6a99a132d91511b05832dffafa61a418e89c0e4e4ad0927c275c6f62bfba4",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1898,31 +1898,31 @@
     },
     {
       "path": "crates/antecedent/tests/grid_static_calibration.rs",
-      "sha256": "ef09b881f033c6a431f3e285156aa6201698aaa9704e353df1fc8dc43969f66d",
+      "sha256": "e4a7f15f06ce5b2256627c5157b1277cee9c60269d73ce515b9eef37870fbbca",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Static estimator studies use fixed structure and validation variants and source-fixed truths. Typed scalar studies score each variant's published 0.95 interval and its point estimate at a target accuracy of 0.95, with fixed absolute error tolerances of 0.5 outcome units for intervention responses and 0.125 probability units for binary distributions. Other studies use at most three caller-declared targets per variant and two source-fixed coverage levels. No target, variant, label or criterion depends on outcomes."
     },
     {
       "path": "crates/antecedent/tests/grid_temporal_effect_calibration.rs",
-      "sha256": "79121da64940e30c0da24cc0414674d77f38a0a3658a2833fdb8a2e5c00ebca2",
+      "sha256": "a14888fe82860ab3239ed4f0642e74fed631e9971a5be456a0326370b41e9101",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "One test per supported temporal-effect coordinate through the shared sibling driver: the scored targets (labels and closed-form truths) are a caller-declared list handed to the driver before any replicate runs, at most three per test, at the two source-fixed levels; the sibling variants are the fixed validation modes and the accepted twin of the coordinate, never chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/grid_temporal_response_bayesian_calibration.rs",
-      "sha256": "138787c8e4a4b424d9851bdae4df0b67ac0834146e6f8712322cb6f4b545c34f",
+      "sha256": "bab4156b3a2c544636894f1e3f462d8c1a4ae46c7049cd9b70d8ea3e328ece40",
       "labelled_calls": [],
       "constructor_calls": [],
-      "review": "The Bayesian temporal response tests fix each graph, validation and scored coordinate in Rust. Point-identified studies compare returned points and published 95% intervals independently with the closed-form truths, conditional on the observed adjusters when applicable. Envelope studies retain the existing coverage checks."
+      "review": "The Bayesian temporal response tests fix each graph, validation and scored coordinate in Rust. The driver compares the returned points and published 95% intervals independently with the closed-form truths, conditional on the observed adjusters for the queries that report such a mean."
     },
     {
       "path": "crates/antecedent/tests/grid_temporal_response_calibration.rs",
-      "sha256": "6d715f582fbba5ab63d74c218ae929d11601a2375af242df2d53d958f17b43f9",
+      "sha256": "a5796391783f14f980d5f1f184024d94ac18fd1838e475fb32e9880fbdf87b5c",
       "labelled_calls": [],
       "constructor_calls": [],
-      "review": "The frequentist temporal response tests fix each graph, validation and scored coordinate in Rust. Point-identified studies compare returned points and published 95% intervals independently with the closed-form truths. Envelope studies retain the existing coverage checks."
+      "review": "The frequentist temporal response tests fix each graph, validation and scored coordinate in Rust. The driver compares the returned points and published 95% intervals independently with the closed-form truths."
     },
     {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
@@ -1939,11 +1939,11 @@
     },
     {
       "path": "crates/antecedent/tests/integrated_schedule_decision.rs",
-      "sha256": "3d98f31a58870720ef8ff2da82803e885ade0e72d27f30e88fbd736e6eeadfab",
+      "sha256": "ffb62ee5963848147e714580290d15f0f2af9d71f521c6df9c10656b0b9169a0",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 366,
+          "line": 377,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: name, dgp, interval: \"hoeffding_optimum_set\" },\n        REPORTED_LEVEL,"
         }
@@ -2129,27 +2129,27 @@
     },
     {
       "path": "crates/antecedent/tests/longitudinal_joint_sensitivity_calibration.rs",
-      "sha256": "723e1da5ac17ef52b00cf40c62f5c8ab8b1f42e0905e2ddecf3039088542b686",
+      "sha256": "ab5d22b16fa68cdb2cb42b877e416e81b77dd5d52cfc052fce225e80968cd4d4",
       "labelled_calls": [
         {
-          "line": 121,
+          "line": 155,
           "call": ".labelled(",
           "argument": "\"all_corners\""
         },
         {
-          "line": 126,
+          "line": 161,
           "call": ".labelled(",
           "argument": "\"joint_extrema\""
         }
       ],
       "constructor_calls": [
         {
-          "line": 117,
+          "line": 151,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 122,
+          "line": 157,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -3393,11 +3393,11 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_modality_calibration.rs",
-      "sha256": "04bd518efba7c89223535a390fe324cbe78d92d5f75060daa02ff5abf1092c4c",
+      "sha256": "7b0c8bb6595120f833567f731b7423beca4b7eff0df74209e5aede6ef4328ce9",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 29,
+          "line": 44,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"independent_temporal_ar1_groups\", interval: \"analytic_se\" },\n        REPORTED_LEVEL,"
         }

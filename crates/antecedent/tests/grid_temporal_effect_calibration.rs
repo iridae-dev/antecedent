@@ -804,17 +804,6 @@ fn score(mode: Mode, result: &StudyResult) -> Vec<IntervalPair> {
     }]
 }
 
-/// Measure one coordinate of the default adjustment route.
-fn measure_cell(
-    test: &'static str,
-    (family, class, mode): (Family, Class, Mode),
-    estimator: &'static str,
-    variants: &'static [Variant],
-    seed: u64,
-) {
-    measure_route(test, (family, class, mode, Route::Adjustment), estimator, variants, seed);
-}
-
 /// Measure one coordinate: `variants[0]` is the base execution, the rest its siblings.
 fn measure_route(
     test: &'static str,
@@ -844,9 +833,21 @@ fn measure_route(
         Route::Instrument => {
             measure(cell, &Target::scalar(2.0), run, |result| score(mode, result));
         }
-        Route::Adjustment | Route::White => {
+        Route::Adjustment => {
             measure(cell, &Target::scalar(family.truth()), run, |result| score(mode, result));
         }
+        Route::White => measure_published_scalar(
+            cell,
+            &Target::new(family.truth()),
+            run,
+            |result| published_interval(mode, result),
+            ScalarAccuracy {
+                level: 0.95,
+                tolerance: 0.5,
+                criterion: "absolute_temporal_effect_error_at_most_0.5",
+                point: published_effect,
+            },
+        ),
     }
 }
 
@@ -895,12 +896,24 @@ fn measure_published_cell(
     };
     measure_published_scalar(
         cell,
-        &Target { label: None, truth: family.truth() },
+        &Target {
+            label: (family == Family::Counterfactual).then(|| "published".to_owned()),
+            ..Target::new(family.truth())
+        },
         |rep, variant| {
             execute((family, class, mode, route), variants[variant], stream_seed(seed, rep))
         },
         |result| published_interval(mode, result),
-        ScalarAccuracy { level: 0.95, tolerance, criterion, point: published_effect },
+        ScalarAccuracy {
+            level: 0.95,
+            tolerance,
+            criterion,
+            point: if matches!(family, Family::Counterfactual | Family::Distribution) {
+                StudyResult::effect
+            } else {
+                published_effect
+            },
+        },
     );
 }
 
@@ -2953,10 +2966,23 @@ fn path_specific_effect_temporal_pag_bayesian_graph_posterior_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalDag`, Frequentist, explicit and accepted.
+#[doc = "antecedent-calibration-group 953 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_dag_frequentist_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_dag_frequentist_given_coverage",
         (Family::Counterfactual, Class::Dag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -2966,10 +2992,17 @@ fn counterfactual_temporal_dag_frequentist_given_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalDag`, Frequentist, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 954 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_dag_frequentist_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_dag_frequentist_graph_posterior_coverage",
         (Family::Counterfactual, Class::Dag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -2979,10 +3012,23 @@ fn counterfactual_temporal_dag_frequentist_graph_posterior_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalDag`, Bayesian, explicit and accepted.
+#[doc = "antecedent-calibration-group 955 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/explicit/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_dag_bayesian_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_dag_bayesian_given_coverage",
         (Family::Counterfactual, Class::Dag, Mode::Bayesian),
         "bayesian.temporal.gcomp",
@@ -2992,10 +3038,17 @@ fn counterfactual_temporal_dag_bayesian_given_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalDag`, Bayesian, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 956 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_dag_bayesian_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_dag_bayesian_graph_posterior_coverage",
         (Family::Counterfactual, Class::Dag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3005,10 +3058,23 @@ fn counterfactual_temporal_dag_bayesian_graph_posterior_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalCpdag`, Frequentist, explicit and accepted.
+#[doc = "antecedent-calibration-group 957 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_cpdag_frequentist_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_cpdag_frequentist_given_coverage",
         (Family::Counterfactual, Class::Cpdag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3018,10 +3084,17 @@ fn counterfactual_temporal_cpdag_frequentist_given_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalCpdag`, Frequentist, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 958 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage",
         (Family::Counterfactual, Class::Cpdag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3031,10 +3104,23 @@ fn counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalCpdag`, Bayesian, explicit and accepted.
+#[doc = "antecedent-calibration-group 959 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/explicit/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_cpdag_bayesian_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_cpdag_bayesian_given_coverage",
         (Family::Counterfactual, Class::Cpdag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3044,10 +3130,17 @@ fn counterfactual_temporal_cpdag_bayesian_given_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalCpdag`, Bayesian, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 960 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage",
         (Family::Counterfactual, Class::Cpdag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3057,10 +3150,23 @@ fn counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalPag`, Frequentist, explicit and accepted.
+#[doc = "antecedent-calibration-group 961 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_pag_frequentist_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_pag_frequentist_given_coverage",
         (Family::Counterfactual, Class::Pag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3070,10 +3176,17 @@ fn counterfactual_temporal_pag_frequentist_given_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalPag`, Frequentist, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 962 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_pag_frequentist_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_pag_frequentist_graph_posterior_coverage",
         (Family::Counterfactual, Class::Pag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3083,10 +3196,23 @@ fn counterfactual_temporal_pag_frequentist_graph_posterior_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalPag`, Bayesian, explicit and accepted.
+#[doc = "antecedent-calibration-group 963 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_cheap.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_full.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/explicit/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_pag_bayesian_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_pag_bayesian_given_coverage",
         (Family::Counterfactual, Class::Pag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3096,10 +3222,17 @@ fn counterfactual_temporal_pag_bayesian_given_coverage() {
 }
 
 /// `Counterfactual` on a `TemporalPag`, Bayesian, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 964 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/cheap counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/full counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_temporal_pag_bayesian_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "counterfactual_temporal_pag_bayesian_graph_posterior_coverage",
         (Family::Counterfactual, Class::Pag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3109,10 +3242,23 @@ fn counterfactual_temporal_pag_bayesian_graph_posterior_coverage() {
 }
 
 /// `InterventionalDistribution` on a `TemporalDag`, Frequentist, explicit and accepted.
+#[doc = "antecedent-calibration-group 965 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Frequentist/cheap all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/cheap all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Frequentist/full all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/full all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Frequentist/none all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/none all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_dag_frequentist_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_dag_frequentist_given_coverage",
         (Family::Distribution, Class::Dag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3122,10 +3268,17 @@ fn interventional_distribution_temporal_dag_frequentist_given_coverage() {
 }
 
 /// `InterventionalDistribution` on a `TemporalDag`, Frequentist, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 966 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage",
         (Family::Distribution, Class::Dag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3135,10 +3288,23 @@ fn interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage
 }
 
 /// `InterventionalDistribution` on a `TemporalDag`, Bayesian, explicit and accepted.
+#[doc = "antecedent-calibration-group 967 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Bayesian/cheap all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/cheap all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Bayesian/full all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/full all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Bayesian/none all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/explicit/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/none all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_dag_bayesian_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_dag_bayesian_given_coverage",
         (Family::Distribution, Class::Dag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3148,10 +3314,17 @@ fn interventional_distribution_temporal_dag_bayesian_given_coverage() {
 }
 
 /// `InterventionalDistribution` on a `TemporalDag`, Bayesian, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 968 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage",
         (Family::Distribution, Class::Dag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3161,10 +3334,23 @@ fn interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage() 
 }
 
 /// `InterventionalDistribution` on a `TemporalCpdag`, Frequentist, explicit and accepted.
+#[doc = "antecedent-calibration-group 969 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Frequentist/cheap all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/cheap all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Frequentist/full all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/full all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Frequentist/none all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/none all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_cpdag_frequentist_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_cpdag_frequentist_given_coverage",
         (Family::Distribution, Class::Cpdag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3174,10 +3360,17 @@ fn interventional_distribution_temporal_cpdag_frequentist_given_coverage() {
 }
 
 /// `InterventionalDistribution` on a `TemporalCpdag`, Frequentist, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 970 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage",
         (Family::Distribution, Class::Cpdag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3187,10 +3380,23 @@ fn interventional_distribution_temporal_cpdag_frequentist_graph_posterior_covera
 }
 
 /// `InterventionalDistribution` on a `TemporalCpdag`, Bayesian, explicit and accepted.
+#[doc = "antecedent-calibration-group 971 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Bayesian/cheap all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/cheap all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Bayesian/full all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/full all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Bayesian/none all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/explicit/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/none all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_cpdag_bayesian_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_cpdag_bayesian_given_coverage",
         (Family::Distribution, Class::Cpdag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3200,10 +3406,17 @@ fn interventional_distribution_temporal_cpdag_bayesian_given_coverage() {
 }
 
 /// `InterventionalDistribution` on a `TemporalCpdag`, Bayesian, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 972 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage",
         (Family::Distribution, Class::Cpdag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3213,10 +3426,23 @@ fn interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage(
 }
 
 /// `InterventionalDistribution` on a `TemporalPag`, Frequentist, explicit and accepted.
+#[doc = "antecedent-calibration-group 973 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Frequentist/cheap all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/cheap all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Frequentist/full all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/full all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Frequentist/none all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/none all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_pag_frequentist_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_pag_frequentist_given_coverage",
         (Family::Distribution, Class::Pag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3226,10 +3452,17 @@ fn interventional_distribution_temporal_pag_frequentist_given_coverage() {
 }
 
 /// `InterventionalDistribution` on a `TemporalPag`, Frequentist, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 974 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/cheap all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/full all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/full all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage",
         (Family::Distribution, Class::Pag, Mode::Frequentist),
         "temporal.linear.adjustment",
@@ -3239,10 +3472,23 @@ fn interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage
 }
 
 /// `InterventionalDistribution` on a `TemporalPag`, Bayesian, explicit and accepted.
+#[doc = "antecedent-calibration-group 975 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Bayesian/cheap all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/cheap all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Bayesian/full all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/full all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Bayesian/none all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/explicit/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/none all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_pag_bayesian_given_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_pag_bayesian_given_coverage",
         (Family::Distribution, Class::Pag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3252,10 +3498,17 @@ fn interventional_distribution_temporal_pag_bayesian_given_coverage() {
 }
 
 /// `InterventionalDistribution` on a `TemporalPag`, Bayesian, a one-atom graph posterior.
+#[doc = "antecedent-calibration-group 976 grid"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/cheap all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/cheap all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/full all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/full all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage() {
-    measure_cell(
+    measure_published_cell(
         "interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage",
         (Family::Distribution, Class::Pag, Mode::Bayesian),
         "temporal.linear.adjustment",
@@ -3322,6 +3575,15 @@ fn pulse_effect_temporal_dag_bayesian_given_glm_link() {
 
 /// `PulseEffect` (the lag-1 pulse) on a `TemporalDag`, Bayesian, explicit and accepted, by the
 /// white-innovation linear posterior.
+#[doc = "antecedent-calibration-group 981 grid"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full.v2_structure_accepted"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn pulse_effect_temporal_dag_bayesian_given_white_innovation() {
@@ -3392,6 +3654,17 @@ fn sustained_effect_temporal_dag_bayesian_given_glm_link() {
 
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Bayesian, explicit and accepted, by
 /// the white-innovation linear posterior.
+#[doc = "antecedent-calibration-group 986 grid"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/cheap#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/cheap#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/full#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_none"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn sustained_effect_temporal_dag_bayesian_given_white_innovation() {

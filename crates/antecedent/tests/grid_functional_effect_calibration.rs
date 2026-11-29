@@ -360,7 +360,7 @@ impl Coordinate<'_> {
 /// Score a point-identified effect on the binary outcome scale and its published interval.
 fn measure_coordinate(
     coordinate: &Coordinate<'_>,
-    truth: f64,
+    target: Target,
     study: impl Fn(u64, Variant) -> Study + Sync,
 ) {
     let interval = |result: &StudyResult| {
@@ -376,7 +376,7 @@ fn measure_coordinate(
     };
     measure_published_scalar(
         coordinate.cell(),
-        &Target { truth, label: None },
+        &target,
         |rep, variant| coordinate.run(rep, variant, &study),
         interval,
         ScalarAccuracy {
@@ -782,7 +782,7 @@ fn ps_coverage(test: &'static str, family: u64, class: &str, mode: Mode, variant
     let design = &design;
     measure_coordinate(
         &Coordinate { test, dgp: design.dgp, family, estimator: FUNCTIONAL, interval, variants },
-        design.truth,
+        Target::new(design.truth),
         |seed, (via, suite)| {
             let builder = Study::tabular(design.population.sample(n, seed))
                 .query(design.query.clone())
@@ -1365,7 +1365,7 @@ fn med_measure(
     };
     measure_coordinate(
         &Coordinate { test, dgp: MED_DGP, family, estimator: FUNCTIONAL, interval, variants },
-        truth,
+        Target::new(truth),
         |seed, variant| med_study((&population, MED_BASE_N), &structure, mode, seed, variant),
     );
 }
@@ -1932,7 +1932,11 @@ fn cw_measure(
             interval: mode.interval(),
             variants,
         },
-        design.truth,
+        Target {
+            label: matches!(design.query, antecedent_core::CausalQuery::Counterfactual(_))
+                .then(|| "published".to_owned()),
+            ..Target::new(design.truth)
+        },
         |seed, variant| cw_study(test, design, mode, seed, variant),
     );
 }
@@ -1972,6 +1976,19 @@ const CW_GIVEN_ALL: [Variant; 6] = [
     (Accepted, RefuteSuite::Full),
 ];
 
+#[doc = "antecedent-calibration-group 818 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.admg.frequentist.bootstrap_se.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Frequentist/full counterfactual.mean_ite cov.counterfactual.admg.frequentist.bootstrap_se.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.admg.frequentist.bootstrap_se.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Admg/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.admg.frequentist.none.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Frequentist/cheap counterfactual.mean_ite cov.counterfactual.temporal_admg.frequentist.bootstrap_se.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Frequentist/cheap counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_cheap.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Frequentist/full counterfactual.mean_ite cov.counterfactual.temporal_admg.frequentist.bootstrap_se.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Frequentist/full counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_admg.frequentist.bootstrap_se.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalAdmg/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_admg.frequentist.none.l95.counterfactual_admg_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_admg_graph_posterior_frequentist_coverage() {
@@ -2047,6 +2064,9 @@ fn counterfactual_admg_graph_posterior_bayesian_coverage() {
     });
 }
 
+#[doc = "antecedent-calibration-group 820 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.pag.frequentist.bootstrap_se.l95.counterfactual_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.frequentist.none.l95.counterfactual_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_pag_graph_posterior_frequentist_coverage() {
@@ -2061,6 +2081,13 @@ fn counterfactual_pag_graph_posterior_frequentist_coverage() {
     );
 }
 
+#[doc = "antecedent-calibration-group 821 grid"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/explicit/Bayesian/none counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/explicit/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_accepted.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.pag.bayesian.posterior_quantile.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
+#[doc = "antecedent-calibration-assay matrix:Counterfactual/Pag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.pag.bayesian.none.l95.counterfactual_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
 #[ignore = "calibration: run via scripts/measure_calibration.sh"]
 fn counterfactual_pag_graph_posterior_bayesian_coverage() {
@@ -2566,7 +2593,7 @@ fn ae_measure(
             interval,
             variants,
         },
-        design.truth,
+        Target::new(design.truth),
         |seed, (via, suite)| {
             let data = (design.data)(grid_rows(design.base_n), seed);
             let builder = design
@@ -4202,7 +4229,7 @@ fn tw_measure(test: &'static str, family: u64, mode: Mode, design: TwDesign, var
             interval: tw_interval(mode),
             variants,
         },
-        truth,
+        Target::new(truth),
         move |seed, variant| design.study(mode, seed, variant),
     );
 }

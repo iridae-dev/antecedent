@@ -18,7 +18,7 @@ import tempfile
 from _repo import REPO_ROOT
 from calibration_groups import calibration_test
 from calibration_runner import GroupSpec, libtest_args, load_groups, log_lines
-from collect_coverage_records import measurement_owner, study_record_lines
+from collect_coverage_records import measurement_owner, measurement_product, study_record_lines
 from evidence_trace_receipts import observations
 
 
@@ -43,6 +43,7 @@ def audited_scores(
             raise ValueError(f"duplicate tally {assay}")
         seen.add(assay)
         owner = measurement_owner(record)
+        product = measurement_product(record)
         exact = (
             owner is not None and owner in returned and facts.get("record_owners", {}).get(assay) == owner
             and record["test"] == tested and record.get("smoke") is True and record["grid_point"] == point
@@ -51,10 +52,10 @@ def audited_scores(
         rows.append({key: record.get(key) for key in (
             "id", "result_unit", "functional", "interval_method", "nominal", "role", "query",
             "graph_class", "inference", "structure", "validation", "estimator", "dgp",
-        )} | {"exact": exact})
-        if exact and record["functional"] and record.get("role") != "named_boundary":
+        )} | {"exact": exact, "product": product})
+        if exact and product and record.get("role") != "named_boundary":
             kind, unit = record["result_unit"]
-            declarations.append((f"{kind}:{unit}", record["functional"], assay))
+            declarations.append((f"{kind}:{unit}", product, assay))
     return {"returned": sorted(returned), "rows": rows, "assay_declarations": sorted(declarations)}
 
 

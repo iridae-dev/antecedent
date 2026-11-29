@@ -20,7 +20,7 @@ use crate::common::calibration::{
     Construction, CoverageTally, GRID_POINTS, RecordKey, ScopeFacts, map_replicates, n_sim,
 };
 use crate::common::calibration_bind::constructions;
-use crate::common::reported::{GATE_LEVEL, REPORTED_LEVEL, gate_at};
+use crate::common::reported::{GATE_LEVEL, REPORTED_LEVEL, ResponseCoordinate, gate_at};
 
 /// `[reported level, gate level]` intervals of one scored target.
 pub type IntervalPair = [Option<(f64, f64)>; 2];
@@ -32,17 +32,30 @@ pub struct Target {
     /// `None` for an execution with a single target.
     pub label: Option<String>,
     pub truth: f64,
+    /// Independent product identities when the interval match key names a design.
+    pub products: Option<(&'static str, &'static str)>,
 }
 
 impl Target {
     #[must_use]
+    pub const fn new(truth: f64) -> Self {
+        Self { label: None, truth, products: None }
+    }
+
+    #[must_use]
     pub fn scalar(truth: f64) -> Vec<Self> {
-        vec![Self { label: None, truth }]
+        vec![Self::new(truth)]
     }
 
     #[must_use]
     pub fn labelled(label: impl Into<String>, truth: f64) -> Self {
-        Self { label: Some(label.into()), truth }
+        Self { label: Some(label.into()), ..Self::new(truth) }
+    }
+
+    #[must_use]
+    pub const fn with_products(mut self, interval: &'static str, accuracy: &'static str) -> Self {
+        self.products = Some((interval, accuracy));
+        self
     }
 }
 
@@ -76,7 +89,7 @@ struct PointAccuracy<'a> {
     level: f64,
     tolerance: f64,
     criterion: &'static str,
-    points: &'a (dyn Fn(&StudyResult) -> Vec<f64> + Sync),
+    coordinates: &'a (dyn Fn(&StudyResult) -> Vec<ResponseCoordinate> + Sync),
 }
 
 fn reported(study: &Study, result: &StudyResult) -> Reported {
@@ -223,19 +236,32 @@ pub fn measure_published_scalar(
     score: impl Fn(&StudyResult) -> Vec<IntervalPair> + Sync,
     accuracy: ScalarAccuracy,
 ) {
+    measure_published_scalar_at(cell, target, |_| target.truth, run, score, accuracy);
+}
+
+/// Score a point and its interval against a truth averaged over the replicate's sample.
+#[track_caller]
+pub fn measure_published_scalar_at(
+    cell: Cell,
+    target: &Target,
+    truth: impl Fn(u64) -> f64 + Sync,
+    run: impl Fn(u64, usize) -> (Study, StudyResult) + Sync,
+    score: impl Fn(&StudyResult) -> Vec<IntervalPair> + Sync,
+    accuracy: ScalarAccuracy,
+) {
     measure_inner(
         cell,
         std::slice::from_ref(target),
         |rep, variant| Some(run(rep, variant)),
         score,
         &[[[None; GRID_POINTS]; 2]],
-        |_| vec![target.truth],
+        |rep| vec![truth(rep)],
         0,
         Some(PointAccuracy {
             level: accuracy.level,
             tolerance: accuracy.tolerance,
             criterion: accuracy.criterion,
-            points: &|result| vec![(accuracy.point)(result)],
+            coordinates: &|result| vec![ResponseCoordinate::Point((accuracy.point)(result))],
         }),
         true,
     );
@@ -263,10 +289,10 @@ pub fn measure_published_response_from(
     coordinates: &[usize],
     first_recorded: usize,
 ) {
-    use crate::common::reported::{published_response_bounds, response_points};
+    use crate::common::reported::{published_response_bounds, response_coordinates};
 
     let points = |result: &StudyResult| {
-        let values = response_points(result);
+        let values = response_coordinates(result);
         coordinates.iter().map(|&i| values[i]).collect()
     };
     let score = |result: &StudyResult| {
@@ -285,7 +311,7 @@ pub fn measure_published_response_from(
             level: 0.95,
             tolerance: 0.5,
             criterion: "absolute_response_error_at_most_0.5",
-            points: &points,
+            coordinates: &points,
         }),
         true,
     );
@@ -331,6 +357,11 @@ fn measure_inner(
     reported_only: bool,
 ) {
     assert!(first_recorded < cell.variants, "{}: some variant is recorded", cell.test);
+    assert!(
+        cell.interval != "none" || accuracy.is_some(),
+        "{}: a point-only cell requires an accuracy criterion",
+        cell.test
+    );
     assert_eq!(targets.len(), measured.len(), "{}: one boundary entry per target", cell.test);
     let offset = VARIANT_OFFSET.with(|shared| {
         shared.borrow_mut().as_mut().map_or(0, |offset| {
@@ -368,7 +399,7 @@ fn measure_inner(
                     panic!("{}: no {} interval was reported", cell.test, cell.interval)
                 });
             let points = accuracy.as_ref().map(|a| {
-                let points = (a.points)(&result);
+                let points = (a.coordinates)(&result);
                 assert_eq!(
                     points.len(),
                     targets.len(),
@@ -383,7 +414,7 @@ fn measure_inner(
             for (reading, (level, boundary)) in
                 [REPORTED_LEVEL, GATE_LEVEL].into_iter().zip(measured).enumerate()
             {
-                if reported_only && reading != 0 {
+                if cell.interval == "none" || (reported_only && reading != 0) {
                     continue;
                 }
                 let mut tally = CoverageTally::for_record(key, level);
@@ -392,6 +423,9 @@ fn measure_inner(
                 }
                 if let Some(label) = &target.label {
                     tally = tally.labelled(label.clone());
+                }
+                if let Some((product, _)) = target.products {
+                    tally = tally.for_product(product);
                 }
                 for run in &runs {
                     let Some((construction, scope, validation, intervals, truth, _)) = run else {
@@ -416,13 +450,17 @@ fn measure_inner(
                     accuracy.level,
                 )
                 .named(format!(
-                    "{}#v{} [point accuracy]",
+                    "{}#v{} [estimation accuracy]",
                     cell.test,
                     offset + variant
                 ));
                 if let Some(label) = &target.label {
                     tally = tally.labelled(label.clone());
                 }
+                if let Some((_, product)) = target.products {
+                    tally = tally.for_product(product);
+                }
+                let mut criterion = accuracy.criterion;
                 for run in &runs {
                     let Some((construction, scope, validation, _, truth, Some(points))) = run
                     else {
@@ -432,23 +470,35 @@ fn measure_inner(
                     let mut construction = construction.clone();
                     construction.interval_method = "none".into();
                     construction.se_kind.clear();
-                    construction.functional.push_str(".point_accuracy");
                     construction.reported_level = accuracy.level;
-                    tally.bind_validation(&construction, *scope, validation);
-                    let point = points[index];
-                    tally.record_performance(
-                        &point,
-                        (point - truth[index]).abs() <= accuracy.tolerance,
-                    );
+                    match points[index] {
+                        ResponseCoordinate::Point(point) => {
+                            construction.functional.push_str(".point_accuracy");
+                            tally.bind_validation(&construction, *scope, validation);
+                            tally.record_performance(
+                                &point,
+                                (point - truth[index]).abs() <= accuracy.tolerance,
+                            );
+                        }
+                        ResponseCoordinate::Envelope(lower, upper) => {
+                            criterion = "both_response_envelope_endpoint_errors_at_most_0.5";
+                            construction.functional.push_str(".identified_envelope_accuracy");
+                            tally.bind_validation(&construction, *scope, validation);
+                            tally.record_performance(
+                                &(lower, upper),
+                                lower <= upper
+                                    && (lower - truth[index]).abs() <= accuracy.tolerance
+                                    && (upper - truth[index]).abs() <= accuracy.tolerance,
+                            );
+                        }
+                    }
                 }
-                point_tallies.push(tally);
+                point_tallies.push((tally, criterion));
             }
         }
     }
     gate_at(&tallies, &boundaries);
-    if let Some(accuracy) = accuracy {
-        for tally in point_tallies {
-            tally.assert_performance(accuracy.criterion);
-        }
+    for (tally, criterion) in point_tallies {
+        tally.assert_performance(criterion);
     }
 }

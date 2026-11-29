@@ -293,13 +293,21 @@ fn empirical_schedule_scope_requires_verified_binary_endpoints() {
     );
 }
 
-/// One independent source and target draw, and whether its decision kept every true optimum.
+/// The published optimum set and its score under one independent source and target draw.
+struct ScoredDecision {
+    complete: bool,
+    optimum: Vec<u32>,
+    scenarios: Vec<Vec<u32>>,
+    basis: antecedent_io::calibration::CalibrationBasisWire,
+    unit: String,
+}
+
 fn sampled_decision(
     seed: u64,
     (subjects, target_subjects): (usize, usize),
     problem: &ScheduleDecisionDeclaration,
     target_optima: &[u8],
-) -> Option<(bool, usize, antecedent_io::calibration::CalibrationBasisWire)> {
+) -> Option<ScoredDecision> {
     let mut source_draw = uniform(seed ^ 0x21af_0063, 411);
     let mut target_draw = uniform(seed ^ 0x91b2_8f11, 412);
     let source: Vec<_> = (0..subjects)
@@ -313,18 +321,18 @@ fn sampled_decision(
         })
         .collect();
     let target: Vec<_> = (0..target_subjects).map(|_| target_draw() < TARGET_PREVALENCE).collect();
-    let decision = match compile_schedule_decision_bundle(
-        source,
-        target,
-        problem.clone(),
-        &ExecutionContext::for_tests(seed),
-    ) {
+    let ctx = ExecutionContext::for_tests(seed);
+    let program = compile_integrated_schedule_decision(source, target, problem.clone(), &ctx)
+        .expect("the declared study compiles");
+    let decision = match program.execute(&ctx) {
         Ok(built) => built.decision,
         Err(ScheduleBundleError::Procedure(ScheduleDecisionError::InadequateOverlap)) => {
             return None;
         }
         Err(error) => panic!("unexpected calibration refusal: {error}"),
     };
+    let unit = program.plan_view().unit_support().expect("the publishing unit");
+    assert!(unit.supported(), "the compiled unit was admitted for measurement");
     assert_eq!(decision.minimum_coverage, REPORTED_LEVEL);
     let every_world = decision.scenarios.iter().all(|row| {
         true_optima(row.structure, problem.preference_costs[row.preference_state])
@@ -332,11 +340,14 @@ fn sampled_decision(
             .all(|code| row.compatible_optima.contains(code))
     });
     let final_set = target_optima.iter().all(|code| decision.optimum_set.contains(code));
-    Some((
-        every_world && final_set,
-        decision.optimum_set.len(),
-        decision.calibration_basis.unwrap(),
-    ))
+    let codes = |set: &[u8]| set.iter().copied().map(u32::from).collect();
+    Some(ScoredDecision {
+        complete: every_world && final_set,
+        optimum: codes(&decision.optimum_set),
+        scenarios: decision.scenarios.iter().map(|row| codes(&row.compatible_optima)).collect(),
+        basis: decision.calibration_basis.unwrap(),
+        unit: format!("capability\t{}", unit.unit()),
+    })
 }
 
 fn coverage(tied: bool, name: &'static str) {
@@ -366,11 +377,12 @@ fn coverage(tied: bool, name: &'static str) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test: name, dgp, interval: "hoeffding_optimum_set" },
         REPORTED_LEVEL,
-    );
+    )
+    .for_product("design.integrated_schedule_decision.final_optimum_set");
     let mut set_size = 0;
     let mut published = 0;
     for study in covered {
-        let Some((hit, size, basis)) = study else {
+        let Some(ScoredDecision { complete, optimum, scenarios, basis, unit }) = study else {
             tally.skip();
             continue;
         };
@@ -399,7 +411,7 @@ fn coverage(tied: bool, name: &'static str) {
                 functional: key.functional,
                 identification: key.identification,
                 reported_level: key.level,
-                unit: None,
+                unit: Some(unit),
             },
             ScopeFacts {
                 row_count: basis.scope.row_count,
@@ -409,8 +421,10 @@ fn coverage(tied: bool, name: &'static str) {
             },
             &key.validation,
         );
-        tally.record(Some((0.0, 0.0)), if hit { 0.0 } else { 1.0 });
-        set_size += size;
+        tally.absorb(&optimum);
+        tally.absorb(&scenarios);
+        tally.record(Some((0.0, 0.0)), if complete { 0.0 } else { 1.0 });
+        set_size += optimum.len();
     }
     assert!(published > 0, "no repeated study returned a decision");
     eprintln!(
@@ -424,12 +438,16 @@ fn coverage(tied: bool, name: &'static str) {
     );
 }
 
+#[doc = "antecedent-calibration-group 1837 grid"]
+#[doc = "antecedent-calibration-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_unique_optima_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn integrated_schedule_unique_optima_coverage() {
     coverage(false, "integrated_schedule_unique_optima_coverage");
 }
 
+#[doc = "antecedent-calibration-group 1838 grid"]
+#[doc = "antecedent-calibration-assay capability:design.integrated_schedule_decision design.integrated_schedule_decision.final_optimum_set cov.integrated_schedule_decision.not_applicable.frequentist.hoeffding_optimum_set.l95.integrated_schedule_all_tied_optima_coverage.v2_validation_not_applicable"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn integrated_schedule_all_tied_optima_coverage() {
