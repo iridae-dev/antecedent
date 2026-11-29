@@ -217,6 +217,30 @@ mod unrelated {
                          [retained, unrelated])
         self.assertEqual(set(assay_selectors(self.root, [retained, superseded])), {retained["id"]})
 
+    def test_audit_requires_exact_returned_owner_for_each_scored_tally(self):
+        from calibration_case_audit import audited_scores
+
+        self.write(self.source, ASSAY + DECLARATION)
+        group = load_groups(self.root)[-1]
+        trace = self.root / "returns.tsv"
+        trace.write_text(
+            "unit-return\ttest\texact_assay\tcapability\tfixture.unit\n"
+            "record-owner\ttest\texact_assay\tcov.first\tcapability\tfixture.unit\n",
+        )
+        payload = {"id": "cov.first", "test": f"{self.source}::exact_assay",
+                   "functional": "first_interval", "result_unit": ["capability", "fixture.unit"],
+                   "smoke": True, "grid_point": 1, "bound_replicates": 1, "replicates": 1}
+
+        def scored(row):
+            output = f"calibration-record {json.dumps(row)}\ntest result: ok. 1 passed;\n"
+            return audited_scores(group, output, trace, Path("test"), 1)["rows"][0]["exact"]
+
+        self.assertTrue(scored(payload))
+        self.assertFalse(scored({**payload, "id": "cov.sibling"}))
+        self.assertFalse(scored({**payload, "smoke": False}))
+        with self.assertRaisesRegex(ValueError, "did not pass exactly once"):
+            audited_scores(group, "test result: ok. 0 passed;", trace, Path("test"), 1)
+
     def test_invalid_or_overlapping_declarations_refuse(self):
         cases = [
             (DECLARATION.replace("3 grid", "2 grid"), "append contiguously"),
