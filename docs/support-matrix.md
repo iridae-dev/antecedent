@@ -20,7 +20,7 @@ Of those cells, **1434** are typed impossibilities and
 
 ## Supported units
 
-**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3601 (scientific evidence owed only 3570, other 31).**
+**Supported units: 0 (matrix cells 0, graphless rows 0, capabilities outside the matrix 0, constructions 0); not supported: 3601 (scientific evidence owed only 3597, other 4).**
 
 A supported unit has scientific provenance, a current passing independent check,
 and a current executable evidence link crediting the pass to that unit. An independent

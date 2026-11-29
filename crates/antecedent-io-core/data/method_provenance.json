@@ -561,6 +561,9 @@
   "distribution.meanings": [
    "distribution.meanings"
   ],
+  "estimate.batch_joint_family": [
+   "estimate.batch_joint_family"
+  ],
   "estimate.batch_retarget_covariance": [
    "estimate.batch_retarget_covariance"
   ],
@@ -602,6 +605,9 @@
   ],
   "estimate.generalized_propensity_aipw": [
    "estimate.generalized_propensity_aipw"
+  ],
+  "estimate.graph_selection_per_imputation": [
+   "estimate.graph_selection_per_imputation"
   ],
   "estimate.joint_cells_caller_learners": [
    "estimate.joint_cells_caller_learners"
@@ -1227,6 +1233,9 @@
   ],
   "recalculation.prepared_adjusted": [
    "recalculation.prepared_adjusted"
+  ],
+  "recalculation.prepared_score_retarget": [
+   "recalculation.prepared_score_retarget"
   ],
   "recalculation.receipt": [
    "recalculation.receipt"
@@ -3259,7 +3268,7 @@
     "Set of unit-level contrasts over two intervention worlds from one fitted model and shared abduction. Live publication is admitted for the exact Rust result.",
     "crates/antecedent/src/gcm/counterfactual_engine.rs"
    ],
-   "digest": "44b5366b7c157bb233230148bd3f1698c28929171a68ed56ce0abcfa371b19a7",
+   "digest": "cdbf55d1e1691025a843df47ca8804465437c44f97c2c6a10e54a419fbba87a4",
    "id": "counterfactual.gcm_contrast_set",
    "review": "none",
    "scope_limits": [],
@@ -5864,6 +5873,17 @@
   },
   {
    "deviations": [
+    "The batch facade embeds centered influence values from the member fits into their common row universe. The joint sampling covariance uses the paired rows and preserves each member's complete-case variance.",
+    "The interval construction uses simulated max-t critical values from the paired covariance. The facade applies Benjamini–Hochberg and Benjamini–Yekutieli adjustments to the member tests. The reference checks the two-claim covariance, bivariate Gaussian probability mass, and both adjustments. Coverage has a separate evidence requirement."
+   ],
+   "digest": "87ba098a7d3409926348cb4698e69c6e653bdcae12b57267fe2e94500050308e",
+   "id": "estimate.batch_joint_family",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "Derived in-repo (docs/guides/batch-retarget.md): a fixed-weight (Hajek) mean of a cross-fitted score column per claim with the Gram matrix of weighted influence values as the family covariance. No published procedure is reproduced and no external theorem is inherited.",
     "The covariance is a sampling covariance of independent rows on one shared row snapshot; for cluster-DML tables it is the cluster-summed analogue. The cross-fitted scores are produced by the covered estimator and consumed unchanged; coverage of any interval built from it is not measured."
    ],
@@ -7529,6 +7549,17 @@
   },
   {
    "deviations": [
+    "The facade separately reruns exact DAG posterior search and the compatible Bayesian g-computation study on each completed table. The point averages the effect-posterior means with equal table weights.",
+    "The reference separately repeats the component fits and checks equal-weight pooling. The source reports the point and pooling diagnostics. The scientific scope is the composed point construction under its declared assumptions."
+   ],
+   "digest": "e60645b8301a27474f3e041235c1943a85ceea985e304433d49f79ef8eb4fe0e",
+   "id": "estimate.graph_selection_per_imputation",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "The implementing module is crates/antecedent-estimate/src/history_match.rs. It states: A slope fitted to the history, or a coefficient from a contemporaneous regression, is not the score and is not computed.",
     "The contrast is the sampling-weight mean of treated-minus-matched-control outcome differences, with no outcome regression.",
     "The lowest input index is the only donor a later query can meet, and a donor may be reused.",
@@ -9150,7 +9181,7 @@
    ],
    "digest": "238d3501c6292bdc3c1e149ecd5247d030872817320f2553646878eb8eec877d",
    "id": "estimate.randomized_ipow_modular",
-   "review": "method_review",
+   "review": "none",
    "scope_limits": [],
    "sources": []
   },
@@ -10997,7 +11028,7 @@
     "Root-cause rank of a retained change attribution under the declared ranking rule. Live publication is admitted for the exact Rust result.",
     "crates/antecedent/src/gcm/attribution_routes.rs"
    ],
-   "digest": "651909d1ffb355777c031a80dfc653f2dfa7fc2598c1eda431f908d7bd0bb79d",
+   "digest": "80ff5d3426849e7074dd768508a8e3b44d20e3bbc0db2f750387adff494a2241",
    "id": "gcm.root_cause_ranking",
    "review": "none",
    "scope_limits": [],
@@ -14147,6 +14178,17 @@
   },
   {
    "deviations": [
+    "The prepared-study retarget normalizes weights over the retained rows and re-evaluates the mean of the frozen contrast scores. Uncertainty uses the retained estimator's score construction and the retargeted weights.",
+    "The cluster-DML reference reconstructs the weighted point, cluster-summed covariance and Student endpoints from the retained scores and weights. Coverage and other score constructions require their own scoped evidence."
+   ],
+   "digest": "fc2cf9aab2611046e0b47414025e49f83c52eb049a54bd42b6ae7f58335725b2",
+   "id": "recalculation.prepared_score_retarget",
+   "review": "none",
+   "scope_limits": [],
+   "sources": []
+  },
+  {
+   "deviations": [
     "External callback invocations use zero-omitted tag9. Only a recomputed matching ProviderRequest branch may carry invocation counts; raw ExternalStudy inputs and native-law stages cannot. Independent manual-digest and resealed-mutation fixtures retain historical identities and distinguish stored assertions from live callback execution.",
     "Additive posterior_draws uses zero-omitted tag8 and is supported only in the model-fit family. Recorded work counts are historical assertions; only the live executing adapter authenticates its instrumented execution. The independent manual digest oracle checks old identities, resealed family and stage boundaries.",
     "Claim policy: the artifact is a record of a decision, not a computation. It carries no estimate, no interval and no coverage or calibration claim; a consumer decides and checks counts and identities only.",
@@ -15777,7 +15819,7 @@
     "Sealed computation on a fitted and cross-population-bound mechanism model. Live publication is admitted for the exact Rust result.",
     "crates/antecedent/src/analysis/transported_mechanism.rs"
    ],
-   "digest": "3b89356eff7c3b90306fa57a594d59fba0481f2aec73310c10819f0be7896014",
+   "digest": "5e444a400e90721f904f1bebfc5f007ba5e9ee03b275a7065f0e5b941c9ffa9c",
    "id": "transport.fitted_mechanism_query",
    "review": "none",
    "scope_limits": [],
@@ -16164,7 +16206,7 @@
     "The exact declared sampling design uses a dedicated Rust publisher.",
     "crates/antecedent/src/analysis/smoothed_dose.rs"
    ],
-   "digest": "b173b98822d59c978f257a4e8d519e3ebc52d96843e2b79952c4f72536c0e401",
+   "digest": "6cb847b00bc2a5a08bc108b49a7dfbd0e2a561c6b1eb8d9d6d656cc3a9860a11",
    "id": "transport.smoothed_dose_response.clustered",
    "review": "none",
    "scope_limits": [],
@@ -16175,7 +16217,7 @@
     "The exact declared sampling design uses a dedicated Rust publisher.",
     "crates/antecedent/src/analysis/smoothed_dose.rs"
    ],
-   "digest": "61efc18ca9407b045bfd0f5ea2c3ce303a45a7cbaaa9d50a315469671b71e1ed",
+   "digest": "16b3475a9f5d3772b1290b4835b53f6eb718bbf54ca2386ece684e469d673e4a",
    "id": "transport.smoothed_dose_response.clustered_weighted",
    "review": "none",
    "scope_limits": [],
@@ -16197,7 +16239,7 @@
     "The exact declared sampling design uses a dedicated Rust publisher.",
     "crates/antecedent/src/analysis/smoothed_dose.rs"
    ],
-   "digest": "a9b31b25b21049cc2e91dd69b70304add60e693586602fe8b02f94640ef008cf",
+   "digest": "85988c335e88ccca26ca0b4ecf3d4eaa0e2dac08cd1b08c7260a3acd077eea0a",
    "id": "transport.smoothed_dose_response.serial",
    "review": "none",
    "scope_limits": [],
@@ -16208,7 +16250,7 @@
     "The exact declared sampling design uses a dedicated Rust publisher.",
     "crates/antecedent/src/analysis/smoothed_dose.rs"
    ],
-   "digest": "f5e2d8e2a0d0c9543b9ee2de316ff634f721a336c3a4965cff316a4f24089fd5",
+   "digest": "01bb9e211d8dc19aca7386c1549590aea483d09fbc6c7190034167b1233c548f",
    "id": "transport.smoothed_dose_response.serial_weighted",
    "review": "none",
    "scope_limits": [],
@@ -16219,7 +16261,7 @@
     "The exact declared sampling design uses a dedicated Rust publisher.",
     "crates/antecedent/src/analysis/smoothed_dose.rs"
    ],
-   "digest": "eb04b12f1b043595fd4c25cd4691239ee61bd8550156603e4de3d2c92bcf2f5b",
+   "digest": "9a99fdbeddc672a73ecaeadf0e0eac286ee0a4c0052b0c875f9b6faad5f3a104",
    "id": "transport.smoothed_dose_response.weighted",
    "review": "none",
    "scope_limits": [],

@@ -2859,7 +2859,8 @@
       "missing_evidence": [
         "flagged: antecedent-model::finite_law_conditioning_reference::queries_match_an_exact_rational_enumeration: current scientific execution link owed",
         "flagged: antecedent-model::observation_query::conditioning_and_intervention_disagree_on_a_confounded_model_and_both_are_exact: current scientific execution link owed",
-        "flagged: antecedent::observation_structural_support::fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature: current scientific execution link owed"
+        "flagged: antecedent::observation_structural_support::fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature: current scientific execution link owed",
+        "flagged: antecedent::suite_05::observation_query_facade::dirichlet_table_redraw_agrees_with_the_count_fitted_posterior_and_labels_its_spread: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -3458,6 +3459,7 @@
       "missing_evidence": [
         "flagged: antecedent-design::suite_01::decision_reliability_intervals::common_random_numbers_narrow_the_difference_interval: current scientific execution link owed",
         "flagged: antecedent-design::suite_01::decision_reliability_intervals::simultaneous_multiplicity_widens_every_numerical_interval_by_bonferroni: current scientific execution link owed",
+        "flagged: antecedent-design::suite_01::decision_reliability_intervals::wilson_interval_at_the_effective_sample_size_matches_hand_arithmetic: current scientific execution link owed",
         "flagged: antecedent::suite_04::decision_reliability_derived_facade::simultaneous_multiplicity_widens_every_numerical_interval: current scientific execution link owed"
       ],
       "candidate": true
@@ -3853,10 +3855,9 @@
       "id": "recalculation.prepared_score_retarget",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture",
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: antecedent::suite_03::cluster_dml_retarget::a_single_retarget_reports_the_cluster_summed_se_with_its_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "recalculation.prepared_adjusted",
@@ -4070,7 +4071,8 @@
       "id": "forecast.event_process",
       "status": "not_supported",
       "missing_evidence": [
-        "flagged: antecedent::events::conditional_likelihood_matches_poisson_and_direct_asymmetric_reference: current scientific execution link owed"
+        "flagged: antecedent::events::conditional_likelihood_matches_poisson_and_direct_asymmetric_reference: current scientific execution link owed",
+        "flagged: antecedent::events::fixture_worlds_match_off_grid_path_oracle_and_hawkes_composes: current scientific execution link owed"
       ],
       "candidate": true
     },
@@ -4078,10 +4080,9 @@
       "id": "estimate.graph_selection_per_imputation",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture",
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: antecedent::suite_12::missing_imputation_estimator_families::graph_selection_is_rerun_on_every_completed_table_and_the_posteriors_are_stacked: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "forecast.event_count_interval",
@@ -4430,10 +4431,9 @@
       "id": "estimate.batch_joint_family",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: no truth or parity fixture",
-        "no provenance: no provenance record names this capability or its modules"
+        "flagged: antecedent::suite_01::batch_analyze_many::batch_joint_publication_matches_covariance_gaussian_band_and_adjustment_references: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "choice_inference.pooled_posterior",
@@ -4672,9 +4672,9 @@
       "id": "decision_evidence.joint_excursion_panel_bridge",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: decision_evidence.joint_excursion_panel_bridge.truth.1: no cited test"
+        "flagged: antecedent::suite_01::joint_panel_workflow::retained_excursion_bridge_matches_the_independent_bivariate_likelihood: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "transport.mixed_source_point",
@@ -4976,17 +4976,17 @@
       "id": "gcm.root_cause_ranking",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: gcm.root_cause_ranking.exact.truth: no cited test"
+        "flagged: antecedent::compiled_twins_gcm_attribution::standalone_root_cause_ranking_matches_absolute_scores_and_stable_ties: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "counterfactual.gcm_contrast_set",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: counterfactual.gcm_contrast_set.exact.truth: no cited test"
+        "flagged: antecedent::compiled_twins_gcm::standalone_counterfactual_contrasts_match_two_hand_evaluated_worlds: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "gcm.prepared_policy_value",
@@ -5104,9 +5104,9 @@
       "id": "transport.fitted_mechanism_query",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: transport.fitted_mechanism_query.exact.truth: no cited test"
+        "flagged: antecedent::suite_08::transported_mechanism_facade::the_sealed_artifact_is_the_existing_one_and_replays_to_the_same_bits: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "validate.target_refutation",
@@ -5312,161 +5312,161 @@
       "id": "transport.smoothed_dose_response.weighted",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: transport.smoothed_dose_response.weighted.facade.truth: no cited test"
+        "flagged: antecedent::smoothed_dose_reference::weighted_dose_publication_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "transport.smoothed_dose_response.clustered",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: transport.smoothed_dose_response.clustered.facade.truth: no cited test"
+        "flagged: antecedent::smoothed_dose_reference::clustered_dose_publication_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "transport.smoothed_dose_response.clustered_weighted",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: transport.smoothed_dose_response.clustered_weighted.facade.truth: no cited test"
+        "flagged: antecedent::smoothed_dose_reference::clustered_weighted_dose_publication_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "transport.smoothed_dose_response.serial",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: transport.smoothed_dose_response.serial.facade.truth: no cited test"
+        "flagged: antecedent::smoothed_dose_reference::serial_dose_publication_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "transport.smoothed_dose_response.serial_weighted",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent check: transport.smoothed_dose_response.serial_weighted.facade.truth: no cited test"
+        "flagged: antecedent::smoothed_dose_reference::serial_weighted_dose_publication_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "raw_native.difference_in_differences",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
+        "flagged: antecedent::lib::support::raw_native::tests::difference_in_differences_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.estimate_ancova_effect",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.estimate_cuped_effect",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.estimate_network_interference",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.estimate_observational_network_exposure",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.estimate_saturation_interference",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.estimate_switchback_effect",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.evaluate_binary_policy_doubly_robust",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.evaluate_longitudinal_regime_value",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.evaluate_sequential_doubly_robust",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.evaluate_sequential_gformula",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
-    },
-    {
-      "id": "raw_native.exact_randomization_test",
-      "status": "not_supported",
-      "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
-      ],
-      "candidate": false
+      "candidate": true
     },
     {
       "id": "raw_native.group_time_att",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
+        "flagged: antecedent::lib::support::raw_native::tests::group_time_att_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
     },
     {
-      "id": "raw_native.randomized_cumulative_incidence_ipcw",
+      "id": "raw_native.estimate_network_interference",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
+        "flagged: antecedent::lib::support::raw_native::tests::estimate_network_interference_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
+    },
+    {
+      "id": "raw_native.estimate_saturation_interference",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::estimate_saturation_interference_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.estimate_observational_network_exposure",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::estimate_observational_network_exposure_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
     },
     {
       "id": "raw_native.randomized_survival_ipcw",
       "status": "not_supported",
       "missing_evidence": [
-        "no independent Rust check executes this exact native publication"
+        "flagged: antecedent::lib::support::raw_native::tests::randomized_survival_ipcw_matches_the_independent_reference: current scientific execution link owed"
       ],
-      "candidate": false
+      "candidate": true
+    },
+    {
+      "id": "raw_native.randomized_cumulative_incidence_ipcw",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::randomized_cumulative_incidence_ipcw_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.evaluate_binary_policy_doubly_robust",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::evaluate_binary_policy_doubly_robust_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.evaluate_longitudinal_regime_value",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::evaluate_longitudinal_regime_value_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.evaluate_sequential_gformula",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::evaluate_sequential_gformula_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.evaluate_sequential_doubly_robust",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::evaluate_sequential_doubly_robust_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.estimate_switchback_effect",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::estimate_switchback_effect_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.estimate_cuped_effect",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::estimate_cuped_effect_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.estimate_ancova_effect",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::estimate_ancova_effect_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
+    },
+    {
+      "id": "raw_native.exact_randomization_test",
+      "status": "not_supported",
+      "missing_evidence": [
+        "flagged: antecedent::lib::support::raw_native::tests::exact_randomization_test_matches_the_independent_reference: current scientific execution link owed"
+      ],
+      "candidate": true
     }
   ],
   "constructions": [
