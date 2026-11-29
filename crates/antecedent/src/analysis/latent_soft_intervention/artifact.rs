@@ -78,7 +78,8 @@ impl FittedLatentSoftIntervention {
         context: &[f64],
         ctx: &ExecutionContext,
     ) -> Result<LatentSoftInterventionExport, CausalError> {
-        let forecast = self.forecast(context, ctx)?;
+        let scoped = self.forecast_scope(ctx)?;
+        let forecast = self.forecast_law(context, &scoped)?;
         let request = &*self.prepared.request;
         // A finite binary64 has a shortest round-trip JSON representation of at most 25 bytes.
         let cells = (request.baseline.len() + request.action.len()) * request.variables.len();
@@ -144,8 +145,10 @@ pub fn replay_forecast(
     if prepared.source.to_hex() != source || prepared.program_identity().to_hex() != program {
         return Err(invalid("artifact source or lowered program differs from the expectation"));
     }
-    let fitted = prepared.execute(ctx)?;
-    let forecast = fitted.forecast(&wire.context, ctx)?;
+    let (scoped, _publication) = prepared.execution_scope(ctx)?;
+    let fitted = prepared.fit_retained(&scoped)?;
+    let scoped = fitted.forecast_scope(ctx)?;
+    let forecast = fitted.forecast_law(&wire.context, &scoped)?;
     if expectation(&fitted, &wire.context, &forecast)? != expected {
         return Err(invalid(
             "replayed source, program, fit or forecast differs from the expectation",

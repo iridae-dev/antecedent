@@ -134,6 +134,9 @@ pub struct FileGaussianSummary {
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
 pub enum FileTableError {
+    /// The live file summary is missing current scientific evidence.
+    #[error(transparent)]
+    NotSupported(#[from] antecedent_core::NotSupported),
     /// The file source refused to plan or read.
     #[error(transparent)]
     Source(#[from] FileSourceError),
@@ -243,7 +246,14 @@ pub fn summarize_weighted_gaussian(
     options: &CapacityOptions,
     ctx: &ExecutionContext,
 ) -> Result<FileGaussianSummary, FileTableError> {
-    summarize_with_fault(file, spec, control, options, ctx, None)
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("data.file_weighted_gaussian")),
+        "summarize_weighted_gaussian",
+    )?;
+    publication.finish(summarize_with_fault(file, spec, control, options, ctx, None))
 }
 
 /// [`summarize_weighted_gaussian`] with a defect injected into the lowering stage.
@@ -263,7 +273,11 @@ pub fn summarize_weighted_gaussian_faulted(
     ctx: &ExecutionContext,
     fault: RowFault,
 ) -> Result<FileGaussianSummary, FileTableError> {
-    summarize_with_fault(file, spec, control, options, ctx, Some(fault))
+    summarize_with_fault(file, spec, control, options, ctx, Some(fault))?;
+    Err(FileSourceError::InvalidOptions {
+        detail: "fault injection did not change the summarized rows".into(),
+    }
+    .into())
 }
 
 fn summarize_with_fault(

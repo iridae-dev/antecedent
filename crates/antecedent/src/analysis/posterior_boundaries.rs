@@ -23,7 +23,10 @@ pub use antecedent_estimate::trajectory_survival::{
 };
 
 use crate::error::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_estimate::EstimationError;
+
+const TRAJECTORY_SURVIVAL_UNIT: UnitId = UnitId::new("estimate.trajectory_survival");
 
 fn data_error(message: &str) -> CausalError {
     CausalError::Estimate(EstimationError::data_msg(message.to_owned()))
@@ -39,8 +42,17 @@ pub fn trajectory_survival_contrast(
     active: &[bool],
     control: &[bool],
 ) -> Result<TrajectorySurvivalContrast, CausalError> {
-    antecedent_estimate::trajectory_survival::trajectory_survival_contrast(rows, active, control)
-        .map_err(data_error)
+    let publication = begin_publication(
+        None,
+        &SupportKey::Unit(TRAJECTORY_SURVIVAL_UNIT),
+        "posterior_boundaries::trajectory_survival_contrast",
+    )?;
+    publication.finish(
+        antecedent_estimate::trajectory_survival::trajectory_survival_contrast(
+            rows, active, control,
+        )
+        .map_err(data_error),
+    )
 }
 
 /// Percentile subject-bootstrap intervals of the weighted product-limit contrast,
@@ -58,7 +70,12 @@ pub fn trajectory_survival_bootstrap(
     seed: u64,
     ctx: &antecedent_core::ExecutionContext,
 ) -> Result<TrajectoryBootstrapIntervals, CausalError> {
-    antecedent_estimate::trajectory_survival::trajectory_survival_bootstrap(
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(TRAJECTORY_SURVIVAL_UNIT),
+        "posterior_boundaries::trajectory_survival_bootstrap",
+    )?;
+    let intervals = antecedent_estimate::trajectory_survival::trajectory_survival_bootstrap(
         rows, active, control, replicates, seed, ctx,
     )
     .map_err(|message| match message {
@@ -69,7 +86,9 @@ pub fn trajectory_survival_bootstrap(
             CausalError::Cancelled { stage: crate::analysis::stage::STAGE_ESTIMATE_POINT }
         }
         other => data_error(other),
-    })
+    })?;
+    publication.returned_interval("percentile_bootstrap");
+    Ok(intervals)
 }
 
 /// Credible interval of the trajectory survival contrast: always refused.

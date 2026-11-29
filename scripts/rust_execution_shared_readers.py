@@ -84,7 +84,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/recovery.rs',
         'Verifies archived recovery proof and law bindings, then returns only independently replayed results.',
-        'f78c58b5a339f009826843fb2d70ed24e3bdaed514bcecc3e0c25642eb196b43',
+        'b2196e70f23c13a09b24f749a3f309284b253b5ad61c73f2d41c9d7ba81366f2',
         {
             'antecedent::analysis::api::consume_observation_recovery_artifact':
                 '2030e390ae0f10e28ab0ffb847df4bd54b49d2c1b0e9878e39dd4122309525eb',
@@ -97,7 +97,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/predictive_assessment.rs',
         "Replays the retained candidate and validation information under the caller's limits and verifies its expected identity.",
-        'f33246d452eec05db2c12f5b878a11b65c0f4ce8e9b17665e0300e34829f4b65',
+        'c6b893cd0fedc80b43dccc2ea0f5f81de060a0496175673b282492c700a31f89',
         {
             'antecedent::analysis::api::consume_predictive_assessment_artifact':
                 '727ad9e58050d8119e5ed0ba0fd472f124df361fc0136b292f90d3dc880731f2',
@@ -214,7 +214,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/cross_world_execution.rs',
         'Checks the retained cross-world execution identities and replay.',
-        'af91ab3a3df23d009c417948d08a36651046751a029b0107b25ccdd10317f5de',
+        '145bc32c5b5a45b2d8200571dbe3b255c97a81f33248e82eb427a8d626ab4af8',
         {
             'antecedent::analysis::cross_world_execution::CrossWorldExecution::consume':
                 '4d693ddb70ece9c09710154ae3d5c18a456792fffef9dda2dc9d98a5b95b681c',
@@ -242,7 +242,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/recovery_chain.rs',
         'Reconstructs the carrier from verified premises and replayed recovery results.',
-        'd3d63286e749e8f19c95e3152b29aa927c9a8d69b11b122423d1e852e2e065a7',
+        '76bdba8aae4e4d5ec65dd4bbf6eeaa7d8c130de4528f406fb8bb2d0d3b94421f',
         {
             'antecedent::analysis::recovery_chain::RecoveryChain::consume':
                 '9ff8db0ec5882884397366ab37fe3559ac41e8ae337db8e3771b01f805cb6cf1',
@@ -255,7 +255,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/discretized_composition.rs',
         'Checks the retained discretized composition against the expected identity.',
-        '683bb8b38e4206c6fea789097a6acab2b49d4d2c027898672195ea767ec60ca2',
+        '4b3322bc23a649f79a4a359be8e887eae5b64a00dad6222e60ec197f6be44663',
         {
             'antecedent::analysis::discretized_composition::consume_discretized_composition':
                 '260411262aee49588660a3556eb3fa0fb7cff72dd78b2fbf44ec42cf9e077c29',
@@ -281,7 +281,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/repair.rs',
         'Validates the retained repair report by recomputing it within the supplied limits.',
-        '4eb6dbc2da4e7d6085d9ae68072723df84fb2a02e1b336bd8d75c96ef83a74cf',
+        '2797dc13a994877416267028e80e1bf8ec21193a4bfdc835313090c30fec6b03',
         {
             'antecedent::analysis::repair::consume_repair_artifact':
                 'd68048616666ff8f2a6779aed606fe409f5ee024d8b6ae78a31ca86bc2dd63d4',
@@ -303,15 +303,15 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/counterfactual_id/artifact.rs':
-                '745ecc9af827ee84ed2920a70f81ac434f0b374fc8c27c15b89affc58c93e89a',
+                '3ce58aaf8f05b3fb56d5db49d4c57dd8c6b0c8593dcd6f7b7068fefc6bd8fdc4',
             'crates/antecedent/src/counterfactual_id/mod.rs':
-                '757a832d8c79d64a4eb8b13bc70d0c59af4f71ab90a2c18b0388eb4edc3e68ca',
+                '898392492a8f8ad7b2a7545bc9175e383f73e4f34fe4e17f6a9eb83dd13028e0',
         },
     ),
     _review(
         'crates/antecedent/src/cross_world/artifact.rs',
         'Shares the cross-world replay that binds the graph, witness and data and compares the recomputed point.',
-        'ba6b7ba9d4ed91f0b462699caddfeb708f968e1a16fbfa79fde77927e8b1d579',
+        '5347688aff0c1827fa69230253b4f4325c7f7437a4d53662989770bb924c8201',
         {
             'antecedent::cross_world::consume_cross_world_artifact':
                 '8733e737230c3e5d07f9e6e160f9589968c1a067492417c14e3b07fa40b60646',
@@ -320,9 +320,9 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/cross_world/artifact.rs':
-                'c6f31524b4a3cdbc9c94e736768367e79111f3795dd8d657764e7f2494462781',
+                'ad12deb5e513e4bbe99591f63c4dfeb16402922ce7a8da8a3c07dfa60c9077a3',
             'crates/antecedent/src/cross_world/mod.rs':
-                'efb01ca18147fad4860ef9dbaec1771c660f382318a1392c14f7295a28fb4b4c',
+                '2ac98f10eb8ee7bcd760a3e5968ecf03d2fddead8a023ee52a109eed01059155',
         },
     ),
     _review(
@@ -335,7 +335,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/rpcmci_portable.rs':
-                'ce5a16f7610dfca10e6cec8f3c8703c0b5855e6c11d0293c47de6bc3791e768a',
+                '46495431c35df783dae68e07fc1ec76827b9b013cdb4844e07d7fe1b5d5fb9bb',
         },
     ),
     _review(
@@ -354,7 +354,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/decision_reliability.rs',
         'Serializes the retained decision-reliability artifact without executing a live route.',
-        'f160dde76a1699ed73039b285514f3fb673c0855e95d327ed0bd46d3f07f1c15',
+        'b5eef7be8686a16ba82045a2473d86dab3dac03e0642ce7e231623d26824f967',
         {
             'antecedent::analysis::PreparedDecisionReliability::export':
                 '2576cb7c330a585158aa5bfd27f4604ecd78d1dffc0848d6a1b81b707ab4dc64',
@@ -367,7 +367,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/decision_reliability.rs',
         'Verifies retained decision reliability after ruling out a different artifact type.',
-        'f160dde76a1699ed73039b285514f3fb673c0855e95d327ed0bd46d3f07f1c15',
+        'b5eef7be8686a16ba82045a2473d86dab3dac03e0642ce7e231623d26824f967',
         {
             'antecedent::analysis::consume_decision_reliability_artifact':
                 'bb03bce7ab85a06ea3d3373cd5940bfd4cbd6259f468a9a56e5eca1bab470b73',
@@ -491,7 +491,7 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/decision_reliability.rs',
         'Compares the supplied uncertainty with the existing artifact draws, request and validation.',
-        'f160dde76a1699ed73039b285514f3fb673c0855e95d327ed0bd46d3f07f1c15',
+        'b5eef7be8686a16ba82045a2473d86dab3dac03e0642ce7e231623d26824f967',
         {
             'antecedent::analysis::PreparedDecisionReliability::verify_derived':
                 '9542770f7c422376cf313997210765c6a98bdfd374f69d6e947bcf45bd229f13',
@@ -504,14 +504,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/flagship_mixed.rs',
         'Requires caller-held current source authority before independently replaying the retained decision.',
-        'e6d63b19d91e7d993e784d109903e3a9593241a705eaab61c0591d5e317de55b',
+        '3b31aa158a6a6e33918283727f0036605e58b50f6432741327686bf024a9a97e',
         {
             'antecedent::analysis::composition_verification::load_decision':
                 '64f31a61edcf1d1356b9f969b5bddad44ba61fa0765abc15b373cd78fb1f323d',
         },
         {
             'crates/antecedent/src/analysis/flagship_mixed.rs':
-                'd4abbf0851522d0b5c2d79e6546468e218da879ea323b93fbe015b495e3a0751',
+                'a9460f05a23675d8932558a4b71f1a167f72c6fa07ec7f72ed73af047b088d13',
         },
     ),
     _review(
@@ -562,14 +562,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/proposal_arrival.rs',
         'Checks retained proposal ownership and compares the result with a bounded recomputation.',
-        '55dfeda43068938bd324ea1e1870d539617f4ac96afa72ed6ad0726a699a72c1',
+        '1f1c972fc4b4032317099999a3c5c99a113ba521663ddb5199c3b24f8b7215ce',
         {
             'antecedent::analysis::proposal_arrival::ArrivalArtifact::consume_with_limits':
-                'a48f19eb1c4455b5170fe52e4488c961340ec087bf9337e9ba9c4fc086a47dd8',
+                '82b0df5a94481583807ea75046aa1b4245da27971b990821a68039d305a12a5b',
         },
         {
             'crates/antecedent/src/analysis/proposal_arrival.rs':
-                'ed7385f873a9f4da4e11829a456cae2b5dbefab4b92fea692df5385cf28f6468',
+                'a85b011cde33ec756c1a332ca709e1960be3e8ef94915dc287c10f2e6f57574a',
         },
     ),
     _review(
@@ -590,14 +590,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/transported_mechanism.rs',
         "Re-derives the declared mechanism transport and requires the caller's retained identity.",
-        'a9bcdb1854bac33a1215eb0b91f7bb43aee8ce7f005c102b671c70940184c644',
+        '078023bf5e097e9ced66fef5ec121bd0c26ef0e163067437469c02761728ae2f',
         {
             'antecedent::analysis::transported_mechanism::verify_mechanism_transport':
                 '3e42e262bef75e43f98bf876526fcce7c2dfdf0ae84cdafc42bbdd52a8192acb',
         },
         {
             'crates/antecedent/src/analysis/transported_mechanism.rs':
-                '163fa6d8b28dd5bf8697d4e9930f62dfa0c94fdc1ecf0567f44b93ff8b393dd2',
+                'cb9f96bc71d1048dd8583b08e31f5950312b65226e77e139ba6625cbc872f193',
             'crates/antecedent-model/src/mechanism_transport.rs':
                 '6f6ddcd7a9df6f1ec70ace14571fdc9199953279932dbbc91ed99985830edd78',
         },
@@ -612,7 +612,7 @@ _REVIEWS = (
         },
         {
             'crates/antecedent/src/analysis/transported_cohort.rs':
-                '7c415befb9962d0729d3aab53ab6d1c113622acb1b20def988d9efbccdc2e527',
+                '4d7efa6e3c5bf2352ade0d0e474554d72dec977b7be5c8161b824639809b04b2',
             'crates/antecedent-learn/src/transported_effect.rs':
                 '779708dd84afa9cab7de652516c36d7ce683db82423f09a206cc0d1c0ad007da',
         },
@@ -620,14 +620,14 @@ _REVIEWS = (
     _review(
         'crates/antecedent/src/analysis/cross_world_execution.rs',
         'Re-derives the uncertainty from the retained execution and compares the complete supplied account.',
-        'af91ab3a3df23d009c417948d08a36651046751a029b0107b25ccdd10317f5de',
+        '145bc32c5b5a45b2d8200571dbe3b255c97a81f33248e82eb427a8d626ab4af8',
         {
             'antecedent::analysis::cross_world_execution::WholePathAccount::verify_against':
-                'da95201ccc34bad2835e8289b6e6d5e47c42716d158168addbe2e7916800350d',
+                'e5491583a3c31a0efe89f79b814412993beb6a8e990e69c6bddd9b994dde931e',
         },
         {
             'crates/antecedent/src/analysis/cross_world_execution.rs':
-                '543990466d761e613507cc3c26b58715c7bbf1a28c034c510fa934a280ea4b1e',
+                'ff115a3bf43d8aca4284f0da4ac67ee4447856177908fcf670d1746b35efeebd',
             'crates/antecedent-io-core/src/cross_world_execution_artifact.rs':
                 '9f6e3e4860244c1e9ce68d518145f3441f3617a5bd715d2cfc9e8266e70ff301',
         },

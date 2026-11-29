@@ -4,6 +4,7 @@
 use super::recalc_bayesian::{BayesianLaw, PosteriorSummarySpec};
 use super::recalc_common::{Fields, literal};
 use super::recalc_receipt::{DecisionValue, RecalcReceipt, UtilitySpec};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::{TransportQuery, recalc::RecalcPlan};
 use antecedent_estimate::joint_bayesian_transport::{
     DataIdentity, GaussianPrior, JointTransportFit, JointTransportModel, JointTransportOptions,
@@ -358,7 +359,8 @@ impl JointBayesianSession {
 /// Execute a raw-query checked candidate model or inspect its retained target-effect draws.
 /// This route publishes no calibrated posterior or confidence interval.
 /// # Errors
-/// Original identification/likelihood/prior ownership refusals, bounds, or receipt errors.
+/// Missing unit support, original identification/likelihood/prior ownership refusals, bounds, or
+/// receipt errors.
 #[allow(
     clippy::too_many_lines,
     reason = "plans the staged recalculation and runs each stage the plan marks changed against one receipt recorder and one live session, so the stage bodies share the counters and the previous session"
@@ -378,6 +380,12 @@ pub fn execute_joint_bayesian_with_receipt(
     use antecedent_identify::execution_counts::count_checked_identifications;
     use antecedent_prob::fit_counts::count_bayesian_work;
     use std::sync::Arc;
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("recalculation.joint_bayesian_candidate")),
+        "antecedent.execute_joint_bayesian_with_receipt",
+    )
+    .map_err(crate::CausalError::from)?;
     request.validate(ctx)?;
     let ids = request.identities();
     let plan = RecalcPlan::plan(
@@ -477,5 +485,8 @@ pub fn execute_joint_bayesian_with_receipt(
     session.live = Some(JointBayesianLive { identification, fit, artifact, law, decision });
     session.previous = ids;
     session.boundary = Boundary::InProcess;
+    if changed(Stage::ScoreArtifact) || changed(Stage::Law) || changed(Stage::Decision) {
+        publication.returned();
+    }
     Ok(JointBayesianRecalcOutcome { plan, receipt, law, decision })
 }

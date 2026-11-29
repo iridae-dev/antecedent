@@ -1351,7 +1351,6 @@ refusals = [
 routes = [
   { name = "antecedent_identify.decide_counterfactual_id", stage = "identify", status = "supported", claim = "none" },
   { name = "antecedent.counterfactual_id.prepare_counterfactual_id", stage = "prepare", status = "supported", claim = "none" },
-  { name = "antecedent.PreparedCounterfactualId.evaluate", stage = "evaluate", status = "supported", claim = "point_only" },
   { name = "antecedent.counterfactual_id.consume_counterfactual_id_artifact", stage = "consume", status = "supported", claim = "point_only", covers = ["consume_counterfactual_id_artifact_for_data"] },
   { name = "antecedent.python.counterfactual_id.prepare_effect_on_treated", stage = "prepare", status = "supported", claim = "none", covers = ["prepare_counterfactual_id_native"] },
   { name = "antecedent.python.counterfactual_id.PreparedEffectOnTreated.evaluate", stage = "evaluate", status = "supported", claim = "point_only", covers = ["NativePreparedCounterfactualId.evaluate"] },
@@ -17851,6 +17850,7 @@ routes = [
   { name = "antecedent.cross_world_execution.measured_interval", stage = "uncertainty", status = "supported", claim = "interval" },
 ]
 fixtures = [
+  { id = "cross_world_execution.sampled_and_interval_readings.exact_facade.truth", role = "truth", intent = "Check the live Rust interval against the independent Student and normal endpoints for both sampling scopes.", evidence_test = "crates/antecedent/tests/whole_path_account_facade.rs", evidence_assertion = "the_measured_interval_endpoints_equal_the_hand_closed_form", shared_evidence = true },
   { id = "cross_world_execution.sampled_and_interval_readings.whole_path_interval.construction", role = "construction", intent = "On the three-unit response-type fixture the interval endpoints equal 169/210 +/- t(0.975, 2) sqrt(2526/264600) for an independent sample and 169/210 +/- 1.959964 sqrt(2029/44100) for fixed units, with the hand-pinned t quantile 4.302652729911275.", evidence_test = "crates/antecedent/tests/whole_path_account_facade.rs", evidence_assertion = "the_measured_interval_endpoints_equal_the_hand_closed_form" },
   { id = "cross_world_execution.sampled_and_interval_readings.closed_readings.negative", role = "negative", intent = "An unqualified interval refuses with sampling_dependence_unknown, a posterior with uncertainty_representation_insufficient and a sampled abduction with estimator_inference_mismatch, each with a remedy.", evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs", evidence_assertion = "marginal_contrasts_need_no_coupling_and_interval_readings_are_not_supported" },
   { id = "cross_world_execution.sampled_and_interval_readings.point_remains.positive", role = "positive", intent = "The exact-enumeration point value stays supported (5/7).", evidence_test = "crates/antecedent-counterfactual/tests/cross_world_execution.rs", evidence_assertion = "probability_of_necessity_is_the_abduced_posterior_mass", shared_evidence = true },
@@ -29514,3 +29514,2072 @@ activation_disposition = "retain_point_only_route_no_inferential_guarantee"
 allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
 measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
 truth_grid_allocation = "The intercept-adjusted group score formula with ten explicit groups agrees under either public request."
+
+[[record]]
+id = "data.file_weighted_gaussian"
+capability = "data.file_weighted_gaussian"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Weighted Gaussian sufficient statistics and coefficients on the checked two-pass file cohort."
+theorem = "Weighted Gaussian sufficient statistics and coefficients on the checked two-pass file cohort."
+reference = "provenance/data.file_weighted_gaussian.toml"
+guarantee = "data_file_weighted_gaussian"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Compare weighted coefficients from the streaming summary against independently assembled weighted normal equations."
+provider = "antecedent.file_table.summarize_weighted_gaussian"
+estimand = "Weighted Gaussian sufficient statistics and coefficients on the checked two-pass file cohort."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.file_table.summarize_weighted_gaussian", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "data.file_weighted_gaussian.exact.truth", role = "truth", intent = "Compare weighted coefficients from the streaming summary against independently assembled weighted normal equations.", evidence_test = "crates/antecedent/tests/file_table_capacity.rs", evidence_assertion = "a_table_above_the_pool_is_refused_resident_and_streamed_as_a_summary", shared_evidence = true },
+  { id = "data.file_weighted_gaussian.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "data.file_weighted_gaussian.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "data.file_weighted_gaussian.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "counterfactual.admg_exact_evaluation"
+capability = "counterfactual.admg_exact_evaluation"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Finite-law probability and effect of treatment on the treated under the checked counterfactual derivation."
+theorem = "Finite-law probability and effect of treatment on the treated under the checked counterfactual derivation."
+reference = "provenance/counterfactual.admg_exact_evaluation.toml"
+guarantee = "counterfactual_admg_exact_evaluation"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Compare the live Rust result to independently enumerated latent structural equations."
+provider = "antecedent.PreparedCounterfactualId.evaluate"
+estimand = "Finite-law probability and effect of treatment on the treated under the checked counterfactual derivation."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.PreparedCounterfactualId.evaluate", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "counterfactual.admg_exact_evaluation.exact.truth", role = "truth", intent = "Compare the live Rust result to independently enumerated latent structural equations.", evidence_test = "crates/antecedent/tests/counterfactual_id_lifecycle.rs", evidence_assertion = "prepare_once_and_evaluate_every_law_against_the_enumerated_truth", shared_evidence = true },
+  { id = "counterfactual.admg_exact_evaluation.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "counterfactual.admg_exact_evaluation.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "counterfactual.admg_exact_evaluation.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "counterfactual.dag_edge_effect"
+capability = "counterfactual.dag_edge_effect"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "DAG edge contrast under a single fitted and coupled abduction-action-prediction calculation."
+theorem = "DAG edge contrast under a single fitted and coupled abduction-action-prediction calculation."
+reference = "provenance/counterfactual.dag_edge_effect.toml"
+guarantee = "counterfactual_dag_edge_effect"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Compare the fitted facade against the independent closed-form structural effect."
+provider = "antecedent.cross_world.evaluate_cross_world_effect"
+estimand = "DAG edge contrast under a single fitted and coupled abduction-action-prediction calculation."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.cross_world.evaluate_cross_world_effect", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "counterfactual.dag_edge_effect.exact.truth", role = "truth", intent = "Compare the fitted facade against the independent closed-form structural effect.", evidence_test = "crates/antecedent/src/cross_world/tests.rs", evidence_assertion = "the_closed_form_recomputation_matches_the_structural_truth", shared_evidence = true },
+  { id = "counterfactual.dag_edge_effect.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "counterfactual.dag_edge_effect.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "counterfactual.dag_edge_effect.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "cross_world_execution.whole_path_spread"
+capability = "cross_world_execution.whole_path_spread"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Whole-path spread of the checked finite-world result under declared unit sampling."
+theorem = "Whole-path spread of the checked finite-world result under declared unit sampling."
+reference = "provenance/cross_world_execution.whole_path_spread.toml"
+guarantee = "cross_world_execution_whole_path_spread"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Enumerate the exact unit means and variances and check the independently calculated sampling spread."
+provider = "antecedent.CrossWorldExecution.whole_path_uncertainty"
+estimand = "Whole-path spread of the checked finite-world result under declared unit sampling."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.CrossWorldExecution.whole_path_uncertainty", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "cross_world_execution.whole_path_spread.exact.truth", role = "truth", intent = "Enumerate the exact unit means and variances and check the independently calculated sampling spread.", evidence_test = "crates/antecedent/tests/whole_path_account_facade.rs", evidence_assertion = "the_account_is_the_enumerated_spread_bound_to_its_execution", shared_evidence = true },
+  { id = "cross_world_execution.whole_path_spread.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "cross_world_execution.whole_path_spread.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "cross_world_execution.whole_path_spread.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "response.joint_linear_worlds"
+capability = "response.joint_linear_worlds"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Joint linear response of the compiled worlds with shared covariance."
+theorem = "Joint linear response of the compiled worlds with shared covariance."
+reference = "provenance/response.joint_linear_worlds.toml"
+guarantee = "response_joint_linear_worlds"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Compare the contrast to the planted effect and independently evaluate its covariance quadratic form."
+provider = "antecedent.PreparedJointResponse.execute"
+estimand = "Joint linear response of the compiled worlds with shared covariance."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.PreparedJointResponse.execute", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "response.joint_linear_worlds.exact.truth", role = "truth", intent = "Compare the contrast to the planted effect and independently evaluate its covariance quadratic form.", evidence_test = "crates/antecedent/src/analysis/prepared/joint_response.rs", evidence_assertion = "joint_gaussian_compiles_without_fit_executes_shared_fit_and_retargets_after_builder_disposal", shared_evidence = true },
+  { id = "response.joint_linear_worlds.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "response.joint_linear_worlds.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "response.joint_linear_worlds.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "estimate.recipe_logistic_standardization"
+capability = "estimate.recipe_logistic_standardization"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Logistic plug-in contrast under the declared covariate standardization."
+theorem = "Logistic plug-in contrast under the declared covariate standardization."
+reference = "provenance/estimate.recipe_logistic_standardization.toml"
+guarantee = "estimate_recipe_logistic_standardization"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Check the known log odds, cell risks and covariance against the closed two-by-two calculation."
+provider = "antecedent.recipe_glm.logistic_standardized_effect"
+estimand = "Logistic plug-in contrast under the declared covariate standardization."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.recipe_glm.logistic_standardized_effect", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "estimate.recipe_logistic_standardization.exact.truth", role = "truth", intent = "Check the known log odds, cell risks and covariance against the closed two-by-two calculation.", evidence_test = "crates/antecedent/src/analysis/recipe_glm.rs", evidence_assertion = "the_recipe_fit_recovers_the_two_by_two_log_odds_and_risk_difference", shared_evidence = true },
+  { id = "estimate.recipe_logistic_standardization.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "estimate.recipe_logistic_standardization.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "estimate.recipe_logistic_standardization.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "gcm.root_cause_ranking"
+capability = "gcm.root_cause_ranking"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Root-cause rank of a retained change attribution under the declared ranking rule."
+theorem = "Root-cause rank of a retained change attribution under the declared ranking rule."
+reference = "provenance/gcm.root_cause_ranking.toml"
+guarantee = "gcm_root_cause_ranking"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Independent reference for the full root-cause scoring, ranking and tie behavior is owed."
+provider = "antecedent.gcm.rank_root_causes"
+estimand = "Root-cause rank of a retained change attribution under the declared ranking rule."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.gcm.rank_root_causes", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "gcm.root_cause_ranking.exact.truth", role = "truth", intent = "Independent reference for the full root-cause scoring, ranking and tie behavior is owed." },
+  { id = "gcm.root_cause_ranking.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "gcm.root_cause_ranking.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "gcm.root_cause_ranking.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "counterfactual.gcm_contrast_set"
+capability = "counterfactual.gcm_contrast_set"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Set of unit-level contrasts over two intervention worlds from one fitted model and shared abduction."
+theorem = "Set of unit-level contrasts over two intervention worlds from one fitted model and shared abduction."
+reference = "provenance/counterfactual.gcm_contrast_set.toml"
+guarantee = "counterfactual_gcm_contrast_set"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Independent numeric reference observing the exact facade result for every outcome and world is owed."
+provider = "antecedent.gcm.counterfactual_contrasts"
+estimand = "Set of unit-level contrasts over two intervention worlds from one fitted model and shared abduction."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.gcm.counterfactual_contrasts", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "counterfactual.gcm_contrast_set.exact.truth", role = "truth", intent = "Independent numeric reference observing the exact facade result for every outcome and world is owed." },
+  { id = "counterfactual.gcm_contrast_set.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "counterfactual.gcm_contrast_set.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "counterfactual.gcm_contrast_set.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "gcm.prepared_policy_value"
+capability = "gcm.prepared_policy_value"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Monte Carlo policy outcome mean under the retained compiled policy and model binding."
+theorem = "Monte Carlo policy outcome mean under the retained compiled policy and model binding."
+reference = "provenance/gcm.prepared_policy_value.toml"
+guarantee = "gcm_prepared_policy_value"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "An independent exact calculation on a constant policy arm."
+provider = "antecedent.gcm.PreparedPolicy.value"
+estimand = "Monte Carlo policy outcome mean under the retained compiled policy and model binding."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.gcm.PreparedPolicy.value", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "gcm.prepared_policy_value.exact.truth", role = "truth", intent = "Setting the outcome to a constant yields that exact policy value.", evidence_test = "crates/antecedent/tests/policy_python_parity.rs", evidence_assertion = "a_prepared_policy_setting_the_outcome_returns_the_exact_set_value" },
+  { id = "gcm.prepared_policy_value.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "gcm.prepared_policy_value.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "gcm.prepared_policy_value.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "predictive_assessment.sealed_report"
+capability = "predictive_assessment.sealed_report"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Checked predictive scores and diagnostics under the declared law and validation evidence."
+theorem = "Checked predictive scores and diagnostics under the declared law and validation evidence."
+reference = "provenance/predictive_assessment.sealed_report.toml"
+guarantee = "predictive_assessment_sealed_report"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Compare the held-out score report to hand-calculated Gaussian CRPS and log scores."
+provider = "antecedent.PreparedPredictiveAssessment.assess"
+estimand = "Checked predictive scores and diagnostics under the declared law and validation evidence."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.PreparedPredictiveAssessment.assess", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "predictive_assessment.sealed_report.exact.truth", role = "truth", intent = "Compare the held-out score report to hand-calculated Gaussian CRPS and log scores.", evidence_test = "crates/antecedent/tests/predictive_assessment_facade.rs", evidence_assertion = "a_model_fitted_on_other_rows_is_verified_held_out_from_the_ledger", shared_evidence = true },
+  { id = "predictive_assessment.sealed_report.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "predictive_assessment.sealed_report.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "predictive_assessment.sealed_report.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "composition.flagship_mixed"
+capability = "composition.flagship_mixed"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "What decision follows from the declared dependence and mixed-module policy for the flagship fixture?"
+theorem = "The joint mean is the affine combination of fitted moments. Its variance is the covariance quadratic form of the declared dependence, including the shared-parameter policy's Gaussian posterior correlation."
+reference = "provenance/composition.flagship_mixed.toml"
+guarantee = "The joint mean is the affine combination of fitted moments. Its variance is the covariance quadratic form of the declared dependence, including the shared-parameter policy's Gaussian posterior correlation."
+graph_class = "Fixed flagship bounded workflow with declared dependence."
+population_semantics = "Fixed cluster-assignment trial, binary two-step temporal histories, and Gaussian cost-model fixture."
+evidence_family = "Evaluate coherent, cut, and partial feedback against the conditional Gaussian correlation and covariance quadratic form. Compare the decision mean and verify exact replay."
+provider = "antecedent.analysis.FlagshipWorkflow.execute_with_policy"
+estimand = "Mixed decision mean, variance, and affine expected utilities under the fixture's declared dependence"
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent"]
+identity_inputs = ["checked flagship fixture and source authority", "declared operation inputs", "retained component programs and result identities"]
+wire_changes = ["None."]
+compatibility = "Use exact admission for live publication. Existing authoritative and historical replay retain their format and checks."
+search = false
+bounds = { cancellation = true, memory_limit = "ExecutionContext.admission" }
+refusals = []
+routes = [{ name = "antecedent.analysis.FlagshipWorkflow.execute_with_policy", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.flagship_mixed.positive", role = "positive", intent = "Evaluate coherent, cut, and partial feedback against the conditional Gaussian correlation and covariance quadratic form. Compare the decision mean and verify exact replay.", evidence_test = "crates/antecedent/tests/flagship_shared_parameter.rs", evidence_assertion = "each_policy_reloads_the_decision_variance_its_posterior_correlation_implies", shared_evidence = true },
+  { id = "composition.flagship_mixed.truth", role = "truth", intent = "Evaluate coherent, cut, and partial feedback against the conditional Gaussian correlation and covariance quadratic form. Compare the decision mean and verify exact replay.", evidence_test = "crates/antecedent/tests/flagship_shared_parameter.rs", evidence_assertion = "each_policy_reloads_the_decision_variance_its_posterior_correlation_implies", shared_evidence = true },
+  { id = "composition.flagship_mixed.negative", role = "negative", intent = "Owed: prove that a refused or unrelated operation cannot publish this unit." },
+  { id = "composition.flagship_mixed.artifact", role = "artifact", intent = "Owed: prove that current authority and historical replay retain their independent checks." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+
+[[record.inference_outputs]]
+id = "composition.flagship_mixed.product.1"
+fields = ["Mixed decision mean, variance, and affine expected utilities under the fixture's declared dependence"]
+method = "affine joint moments under the declared covariance"
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.analysis.FlagshipWorkflow.execute_with_policy"
+public_producers = ["antecedent.analysis.FlagshipWorkflow.execute_with_policy"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/flagship_mixed.rs"
+truth_design = "Evaluate coherent, cut, and partial feedback against the conditional Gaussian correlation and covariance quadratic form. Compare the decision mean and verify exact replay."
+truth_fixtures = ["composition.flagship_mixed.truth"]
+acceptance_threshold = "1e-9 relative variance error and 1e-12 mean error in the three-policy fixture."
+nominal_level = "not_applicable"
+coverage_records = []
+boundary = "Fixed cluster-assignment trial, binary two-step temporal histories, and Gaussian cost-model fixture."
+
+
+[[record]]
+id = "composition.flagship_utility_update"
+capability = "composition.flagship_utility_update"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "How does a new benefit change the flagship decision and which inputs does it reuse?"
+theorem = "Replacing the benefit in the weighted sum reuses the retained fits and changes the mean and variance with the new coefficient."
+reference = "provenance/composition.flagship_utility_update.toml"
+guarantee = "Replacing the benefit in the weighted sum reuses the retained fits and changes the mean and variance with the new coefficient."
+graph_class = "Fixed flagship bounded workflow with declared dependence."
+population_semantics = "Retained flagship inputs under independent dependence with finite declared benefit."
+evidence_family = "Doubling the benefit adds one margin mean and three margin variances under independence. Check both numbers and zero refits."
+provider = "antecedent.analysis.FlagshipWorkflow.utility_only"
+estimand = "Updated affine decision moments and per-stage utility replay counts"
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent"]
+identity_inputs = ["checked flagship fixture and source authority", "declared operation inputs", "retained component programs and result identities"]
+wire_changes = ["None."]
+compatibility = "Use exact admission for live publication. Existing authoritative and historical replay retain their format and checks."
+search = false
+bounds = { cancellation = true, memory_limit = "ExecutionContext.admission" }
+refusals = []
+routes = [{ name = "antecedent.analysis.FlagshipWorkflow.utility_only", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.flagship_utility_update.positive", role = "positive", intent = "Doubling the benefit adds one margin mean and three margin variances under independence. Check both numbers and zero refits.", evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs", evidence_assertion = "utility_update_matches_the_affine_moments_without_refitting", shared_evidence = true },
+  { id = "composition.flagship_utility_update.truth", role = "truth", intent = "Doubling the benefit adds one margin mean and three margin variances under independence. Check both numbers and zero refits.", evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs", evidence_assertion = "utility_update_matches_the_affine_moments_without_refitting", shared_evidence = true },
+  { id = "composition.flagship_utility_update.negative", role = "negative", intent = "Owed: prove that a refused or unrelated operation cannot publish this unit." },
+  { id = "composition.flagship_utility_update.artifact", role = "artifact", intent = "Owed: prove that current authority and historical replay retain their independent checks." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+
+[[record.inference_outputs]]
+id = "composition.flagship_utility_update.product.1"
+fields = ["Updated affine decision moments and per-stage utility replay counts"]
+method = "affine reweighting under retained moments"
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.analysis.FlagshipWorkflow.utility_only"
+public_producers = ["antecedent.analysis.FlagshipWorkflow.utility_only"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/flagship_mixed.rs"
+truth_design = "Doubling the benefit adds one margin mean and three margin variances under independence. Check both numbers and zero refits."
+truth_fixtures = ["composition.flagship_utility_update.truth"]
+acceptance_threshold = "Updated mean and variance agree within 1e-12. All five fit and identification counters are zero."
+nominal_level = "not_applicable"
+coverage_records = []
+boundary = "Retained flagship inputs under independent dependence with finite declared benefit."
+
+
+[[record]]
+id = "composition.flagship_prior_update"
+capability = "composition.flagship_prior_update"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "How does the flagship decision change when the cost prior scale is replaced?"
+theorem = "Refit the cost posterior for the new scale, reuse cost identification and both other fits, and recompute the decision under the existing dependence."
+reference = "provenance/composition.flagship_prior_update.toml"
+guarantee = "Refit the cost posterior for the new scale, reuse cost identification and both other fits, and recompute the decision under the existing dependence."
+graph_class = "Fixed flagship bounded workflow with declared dependence."
+population_semantics = "Retained flagship inputs with a finite positive replacement cost prior scale."
+evidence_family = "Independently fit the new cost prior on the original balanced fixture and compare the point to the update. Check that the tighter prior shrinks the effect and that the decision uses the new cost."
+provider = "antecedent.analysis.FlagshipWorkflow.prior_change"
+estimand = "Updated affine decision and native posterior refit/reuse counts"
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent"]
+identity_inputs = ["checked flagship fixture and source authority", "declared operation inputs", "retained component programs and result identities"]
+wire_changes = ["None."]
+compatibility = "Use exact admission for live publication. Existing authoritative and historical replay retain their format and checks."
+search = false
+bounds = { cancellation = true, memory_limit = "ExecutionContext.admission" }
+refusals = []
+routes = [{ name = "antecedent.analysis.FlagshipWorkflow.prior_change", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.flagship_prior_update.positive", role = "positive", intent = "Independently fit the new cost prior on the original balanced fixture and compare the point to the update. Check that the tighter prior shrinks the effect and that the decision uses the new cost.", evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs", evidence_assertion = "prior_update_matches_a_fresh_cost_fit_and_reuses_identification", shared_evidence = true },
+  { id = "composition.flagship_prior_update.truth", role = "truth", intent = "Independently fit the new cost prior on the original balanced fixture and compare the point to the update. Check that the tighter prior shrinks the effect and that the decision uses the new cost.", evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs", evidence_assertion = "prior_update_matches_a_fresh_cost_fit_and_reuses_identification", shared_evidence = true },
+  { id = "composition.flagship_prior_update.negative", role = "negative", intent = "Owed: prove that a refused or unrelated operation cannot publish this unit." },
+  { id = "composition.flagship_prior_update.artifact", role = "artifact", intent = "Owed: prove that current authority and historical replay retain their independent checks." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+
+[[record.inference_outputs]]
+id = "composition.flagship_prior_update.product.1"
+fields = ["Updated affine decision and native posterior refit/reuse counts"]
+method = "fresh Gaussian cost posterior and affine recomposition"
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.analysis.FlagshipWorkflow.prior_change"
+public_producers = ["antecedent.analysis.FlagshipWorkflow.prior_change"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/flagship_mixed.rs"
+truth_design = "Independently fit the new cost prior on the original balanced fixture and compare the point to the update. Check that the tighter prior shrinks the effect and that the decision uses the new cost."
+truth_fixtures = ["composition.flagship_prior_update.truth"]
+acceptance_threshold = "The cost mean equals the fresh fit bit for bit. The new decision mean agrees within 1e-12. No cost identification is charged."
+nominal_level = "not_applicable"
+coverage_records = []
+boundary = "Retained flagship inputs with a finite positive replacement cost prior scale."
+
+
+[[record]]
+id = "composition.flagship_period_update"
+capability = "composition.flagship_period_update"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "What does temporal refitting change when the flagship period still contains its histories?"
+theorem = "Refit the temporal mechanisms on the contained histories and reuse identification, the cluster trial and the retained cost posterior."
+reference = "provenance/composition.flagship_period_update.toml"
+guarantee = "Refit the temporal mechanisms on the contained histories and reuse identification, the cluster trial and the retained cost posterior."
+graph_class = "Fixed flagship bounded workflow with declared dependence."
+population_semantics = "Retained flagship inputs with a replacement period containing all 24 time-aligned histories."
+evidence_family = "Enumerate 12 treated and eight control successes among 24 units. Check the updated decision and bitwise reuse of the cost moments."
+provider = "antecedent.analysis.FlagshipWorkflow.period_change"
+estimand = "Updated affine decision and temporal mechanism refit/reuse counts"
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent"]
+identity_inputs = ["checked flagship fixture and source authority", "declared operation inputs", "retained component programs and result identities"]
+wire_changes = ["None."]
+compatibility = "Use exact admission for live publication. Existing authoritative and historical replay retain their format and checks."
+search = false
+bounds = { cancellation = true, memory_limit = "ExecutionContext.admission" }
+refusals = []
+routes = [{ name = "antecedent.analysis.FlagshipWorkflow.period_change", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.flagship_period_update.positive", role = "positive", intent = "Enumerate 12 treated and eight control successes among 24 units. Check the updated decision and bitwise reuse of the cost moments.", evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs", evidence_assertion = "period_update_matches_the_enumerated_effect_and_keeps_the_cost", shared_evidence = true },
+  { id = "composition.flagship_period_update.truth", role = "truth", intent = "Enumerate 12 treated and eight control successes among 24 units. Check the updated decision and bitwise reuse of the cost moments.", evidence_test = "crates/antecedent/src/analysis/flagship_mixed.rs", evidence_assertion = "period_update_matches_the_enumerated_effect_and_keeps_the_cost", shared_evidence = true },
+  { id = "composition.flagship_period_update.negative", role = "negative", intent = "Owed: prove that a refused or unrelated operation cannot publish this unit." },
+  { id = "composition.flagship_period_update.artifact", role = "artifact", intent = "Owed: prove that current authority and historical replay retain their independent checks." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+
+[[record.inference_outputs]]
+id = "composition.flagship_period_update.product.1"
+fields = ["Updated affine decision and temporal mechanism refit/reuse counts"]
+method = "finite temporal refit and affine recomposition"
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.analysis.FlagshipWorkflow.period_change"
+public_producers = ["antecedent.analysis.FlagshipWorkflow.period_change"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/flagship_mixed.rs"
+truth_design = "Enumerate 12 treated and eight control successes among 24 units. Check the updated decision and bitwise reuse of the cost moments."
+truth_fixtures = ["composition.flagship_period_update.truth"]
+acceptance_threshold = "The temporal and decision contrasts agree within 1e-12. The cost moments are bitwise unchanged. No temporal identification is charged."
+nominal_level = "not_applicable"
+coverage_records = []
+boundary = "Retained flagship inputs with a replacement period containing all 24 time-aligned histories."
+
+[[record]]
+id = "data.diagnostics"
+capability = "data.diagnostics"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "Which descriptive properties are present in this table under the supplied diagnostic context?"
+theorem = "The checked Rust diagnostic engine computes complete and duplicate row counts and finite-sample descriptive moments using its declared deterministic sample."
+reference = "provenance/data.diagnostics.toml"
+guarantee = "conditional_descriptive_diagnostic"
+graph_class = "Standalone typed tables"
+population_semantics = "Finite input snapshots and their declared roles."
+evidence_family = "The five values -2, -1, 0, 1 and 2 are complete and distinct with skewness zero and excess kurtosis -1.3."
+provider = "antecedent.diagnose_data"
+estimand = "Complete and duplicate row counts and finite-sample population skewness and excess kurtosis."
+inference_claim = "point_only"
+inference_notes = "Diagnostic quantities and recommendations are conditional on the supplied data and declared policy. Sampling performance is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Table rows, exact diagnostic policy and caller-supplied context."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The bounded profile separates full-table counts from deterministically selected rows. The context-dependent relationship checks observe their configured input and resource bounds." }
+surface_rust = ["crates/antecedent/src/analysis/data_diagnostics.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.diagnose_data", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "data.diagnostics.truth", role = "truth", intent = "The five values -2, -1, 0, 1 and 2 are complete and distinct with skewness zero and excess kurtosis -1.3.", shared_evidence = true, evidence_test = "crates/antecedent/tests/data_diagnostics.rs", evidence_assertion = "standalone_diagnostic_recovers_population_moments_from_five_values" },
+  { id = "data.diagnostics.positive", role = "positive", intent = "The five values -2, -1, 0, 1 and 2 are complete and distinct with skewness zero and excess kurtosis -1.3.", shared_evidence = true, evidence_test = "crates/antecedent/tests/data_diagnostics.rs", evidence_assertion = "standalone_diagnostic_recovers_population_moments_from_five_values" },
+  { id = "data.diagnostics.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "data.diagnostics.diagnostic"
+fields = ["Complete and duplicate row counts and finite-sample population skewness and excess kurtosis."]
+method = "The checked Rust diagnostic engine computes complete and duplicate row counts and finite-sample descriptive moments using its declared deterministic sample."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.diagnose_data"
+public_producers = ["antecedent.diagnose_data"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/data_diagnostics.rs"
+truth_design = "The five values -2, -1, 0, 1 and 2 are complete and distinct with skewness zero and excess kurtosis -1.3."
+truth_fixtures = ["data.diagnostics.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "All counts agree exactly and moments agree within 1e-14."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Conditional that the declared policy and exact input data hold."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "The five values -2, -1, 0, 1 and 2 are complete and distinct with skewness zero and excess kurtosis -1.3."
+
+
+[[record]]
+id = "data.diagnostics_prepared"
+capability = "data.diagnostics_prepared"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "Which descriptive properties and arm counts are present in the retained study's declared query context?"
+theorem = "The diagnostic engine profiles the retained table and binds the study's exact query roles and treatment contrasts without fitting an estimator."
+reference = "provenance/data.diagnostics_prepared.toml"
+guarantee = "conditional_descriptive_diagnostic"
+graph_class = "The producing preparation's declared graph when applicable"
+population_semantics = "Finite input snapshots and their declared roles."
+evidence_family = "Alternating treatment across 200 rows gives 100 rows per arm and the named treatment and outcome roles."
+provider = "antecedent.PreparedStudy.diagnose_data"
+estimand = "Complete row counts and declared treatment-arm frequencies with query roles."
+inference_claim = "point_only"
+inference_notes = "Diagnostic quantities and recommendations are conditional on the supplied data and declared policy. Sampling performance is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Retained table, query roles and contrasts, and the exact diagnostic policy."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The bounded profile separates full-table counts from deterministically selected rows. The context-dependent relationship checks observe their configured input and resource bounds." }
+surface_rust = ["crates/antecedent/src/analysis/data_diagnostics.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.PreparedStudy.diagnose_data", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "data.diagnostics_prepared.truth", role = "truth", intent = "Alternating treatment across 200 rows gives 100 rows per arm and the named treatment and outcome roles.", shared_evidence = true, evidence_test = "crates/antecedent/tests/data_diagnostics.rs", evidence_assertion = "prepared_diagnostic_recovers_the_declared_arm_counts_and_roles" },
+  { id = "data.diagnostics_prepared.positive", role = "positive", intent = "Alternating treatment across 200 rows gives 100 rows per arm and the named treatment and outcome roles.", shared_evidence = true, evidence_test = "crates/antecedent/tests/data_diagnostics.rs", evidence_assertion = "prepared_diagnostic_recovers_the_declared_arm_counts_and_roles" },
+  { id = "data.diagnostics_prepared.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "data.diagnostics_prepared.diagnostic"
+fields = ["Complete row counts and declared treatment-arm frequencies with query roles."]
+method = "The diagnostic engine profiles the retained table and binds the study's exact query roles and treatment contrasts without fitting an estimator."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.PreparedStudy.diagnose_data"
+public_producers = ["antecedent.PreparedStudy.diagnose_data"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/data_diagnostics.rs"
+truth_design = "Alternating treatment across 200 rows gives 100 rows per arm and the named treatment and outcome roles."
+truth_fixtures = ["data.diagnostics_prepared.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "Counts and role labels agree exactly."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Conditional that the declared policy and exact input data hold."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "Alternating treatment across 200 rows gives 100 rows per arm and the named treatment and outcome roles."
+
+
+[[record]]
+id = "data.diagnostics_batch"
+capability = "data.diagnostics_batch"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "Which descriptive profiles are present for each member of a prepared batch?"
+theorem = "The shared Rust profile is reused only for compatible table and policy inputs. Per-member contexts bind each exact query. Publication requires an ordered sequence of table-backed reports."
+reference = "provenance/data.diagnostics_batch.toml"
+guarantee = "conditional_descriptive_diagnostic"
+graph_class = "The producing preparation's declared graph when applicable"
+population_semantics = "Finite input snapshots and their declared roles."
+evidence_family = "On 200 common rows a treatment active every fourth row has 150 controls and 50 treated, and an alternating treatment has 100 per arm. The declared order is quarter frequency followed by alternating."
+provider = "antecedent.PreparedBatch.diagnose_data"
+estimand = "Ordered table profiles and exact per-member treatment-arm frequencies."
+inference_claim = "point_only"
+inference_notes = "Diagnostic quantities and recommendations are conditional on the supplied data and declared policy. Sampling performance is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Retained batch rows, exact policy and ordered query contexts."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The bounded profile separates full-table counts from deterministically selected rows. The context-dependent relationship checks observe their configured input and resource bounds." }
+surface_rust = ["crates/antecedent/src/analysis/data_diagnostics.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.PreparedBatch.diagnose_data", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "data.diagnostics_batch.truth", role = "truth", intent = "On 200 common rows a treatment active every fourth row has 150 controls and 50 treated, and an alternating treatment has 100 per arm. The declared order is quarter frequency followed by alternating.", shared_evidence = true, evidence_test = "crates/antecedent/tests/data_diagnostics.rs", evidence_assertion = "batch_diagnostic_keeps_member_order_and_distinct_arm_counts" },
+  { id = "data.diagnostics_batch.positive", role = "positive", intent = "On 200 common rows a treatment active every fourth row has 150 controls and 50 treated, and an alternating treatment has 100 per arm. The declared order is quarter frequency followed by alternating.", shared_evidence = true, evidence_test = "crates/antecedent/tests/data_diagnostics.rs", evidence_assertion = "batch_diagnostic_keeps_member_order_and_distinct_arm_counts" },
+  { id = "data.diagnostics_batch.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "data.diagnostics_batch.diagnostic"
+fields = ["Ordered table profiles and exact per-member treatment-arm frequencies."]
+method = "The shared Rust profile is reused only for compatible table and policy inputs. Per-member contexts bind each exact query. Publication requires an ordered sequence of table-backed reports."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.PreparedBatch.diagnose_data"
+public_producers = ["antecedent.PreparedBatch.diagnose_data"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/data_diagnostics.rs"
+truth_design = "On 200 common rows a treatment active every fourth row has 150 controls and 50 treated, and an alternating treatment has 100 per arm. The declared order is quarter frequency followed by alternating."
+truth_fixtures = ["data.diagnostics_batch.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "Order, counts and shared snapshot identity agree exactly and the two query identities differ."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Conditional that the declared policy and exact input data hold."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "On 200 common rows a treatment active every fourth row has 150 controls and 50 treated, and an alternating treatment has 100 per arm. The declared order is quarter frequency followed by alternating."
+
+
+[[record]]
+id = "validate.staleness_baseline"
+capability = "validate.staleness_baseline"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "Which sealed descriptive summary characterizes this prepared study's retained table under the declared policy?"
+theorem = "Builds the row, treatment and column profiles required for a later drift comparison and seals them under the retained scientific roles and policy."
+reference = "provenance/validate.staleness_baseline.toml"
+guarantee = "conditional_descriptive_diagnostic"
+graph_class = "The producing preparation's declared graph when applicable"
+population_semantics = "Finite input snapshots and their declared roles."
+evidence_family = "The 400 complete rows have an adjustment covariate alternating -2 and 2, with mean zero and centered sum of squares 1600."
+provider = "antecedent.PreparedStudy.staleness_baseline"
+estimand = "Sealed counts and reported covariate moments required for assessment."
+inference_claim = "point_only"
+inference_notes = "Diagnostic quantities and recommendations are conditional on the supplied data and declared policy. Sampling performance is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Exact retained snapshot, query roles, graph implications when available, and staleness policy."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The policy bounds subsampling and graph implications. Table profiling and artifact decoding observe the execution admission and cancellation checks." }
+surface_rust = ["crates/antecedent/src/analysis/staleness.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.PreparedStudy.staleness_baseline", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "validate.staleness_baseline.truth", role = "truth", intent = "The 400 complete rows have an adjustment covariate alternating -2 and 2, with mean zero and centered sum of squares 1600.", shared_evidence = true, evidence_test = "crates/antecedent/tests/staleness_facade.rs", evidence_assertion = "prepared_baseline_seals_exact_row_counts_and_covariate_moments" },
+  { id = "validate.staleness_baseline.positive", role = "positive", intent = "The 400 complete rows have an adjustment covariate alternating -2 and 2, with mean zero and centered sum of squares 1600.", shared_evidence = true, evidence_test = "crates/antecedent/tests/staleness_facade.rs", evidence_assertion = "prepared_baseline_seals_exact_row_counts_and_covariate_moments" },
+  { id = "validate.staleness_baseline.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "validate.staleness_baseline.diagnostic"
+fields = ["Sealed counts and reported covariate moments required for assessment."]
+method = "Builds the row, treatment and column profiles required for a later drift comparison and seals them under the retained scientific roles and policy."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.PreparedStudy.staleness_baseline"
+public_producers = ["antecedent.PreparedStudy.staleness_baseline"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/staleness.rs"
+truth_design = "The 400 complete rows have an adjustment covariate alternating -2 and 2, with mean zero and centered sum of squares 1600."
+truth_fixtures = ["validate.staleness_baseline.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "Counts, role and extrema agree exactly, mean within 1e-12, centered sum of squares within 1e-9, and the seal verifies."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Conditional that the declared policy and exact input data hold."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "The 400 complete rows have an adjustment covariate alternating -2 and 2, with mean zero and centered sum of squares 1600."
+
+
+[[record]]
+id = "validate.staleness_prepared"
+capability = "validate.staleness_prepared"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "Does the new table satisfy the declared drift screens against this preparation's retained data?"
+theorem = "Builds a profile of the retained table, compares the new table under the declared policy and derives the recommendation and affected dependencies."
+reference = "provenance/validate.staleness_prepared.toml"
+guarantee = "conditional_descriptive_diagnostic"
+graph_class = "The producing preparation's declared graph when applicable"
+population_semantics = "Finite input snapshots and their declared roles."
+evidence_family = "An unchanged 600-row snapshot has zero standardized mean difference and yields reuse with no changed keys or invalidated stages."
+provider = "antecedent.PreparedStudy.staleness"
+estimand = "Staleness recommendation, diagnostic statistics and changed dependency keys."
+inference_claim = "point_only"
+inference_notes = "Diagnostic quantities and recommendations are conditional on the supplied data and declared policy. Sampling performance is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Retained snapshot, new snapshot, query roles and exact policy."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The policy bounds subsampling and graph implications. Table profiling and artifact decoding observe the execution admission and cancellation checks." }
+surface_rust = ["crates/antecedent/src/analysis/staleness.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.PreparedStudy.staleness", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "validate.staleness_prepared.truth", role = "truth", intent = "An unchanged 600-row snapshot has zero standardized mean difference and yields reuse with no changed keys or invalidated stages.", shared_evidence = true, evidence_test = "crates/antecedent/tests/staleness_facade.rs", evidence_assertion = "the_retained_data_is_reused" },
+  { id = "validate.staleness_prepared.positive", role = "positive", intent = "An unchanged 600-row snapshot has zero standardized mean difference and yields reuse with no changed keys or invalidated stages.", shared_evidence = true, evidence_test = "crates/antecedent/tests/staleness_facade.rs", evidence_assertion = "the_retained_data_is_reused" },
+  { id = "validate.staleness_prepared.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "validate.staleness_prepared.diagnostic"
+fields = ["Staleness recommendation, diagnostic statistics and changed dependency keys."]
+method = "Builds a profile of the retained table, compares the new table under the declared policy and derives the recommendation and affected dependencies."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.PreparedStudy.staleness"
+public_producers = ["antecedent.PreparedStudy.staleness"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/staleness.rs"
+truth_design = "An unchanged 600-row snapshot has zero standardized mean difference and yields reuse with no changed keys or invalidated stages."
+truth_fixtures = ["validate.staleness_prepared.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "Recommendation, rows and dependency lists agree exactly and the mean difference is within 1e-14 of zero."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Conditional that the declared policy and exact input data hold."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "An unchanged 600-row snapshot has zero standardized mean difference and yields reuse with no changed keys or invalidated stages."
+
+
+[[record]]
+id = "validate.staleness_artifact"
+capability = "validate.staleness_artifact"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "Does the new table satisfy the declared screens against this verified portable baseline?"
+theorem = "Verifies and retains the admitted baseline while computing an independent comparison under the bound policy and scientific roles."
+reference = "provenance/validate.staleness_artifact.toml"
+guarantee = "conditional_descriptive_diagnostic"
+graph_class = "Verified original baseline's graph implications when present"
+population_semantics = "Finite input snapshots and their declared roles."
+evidence_family = "An independently supplied sealed baseline and a same-size table with a new column yield a schema-change finding and a refuse recommendation. Truncated bytes fail verification."
+provider = "antecedent.assess_artifact_staleness"
+estimand = "Staleness recommendation and diagnostics against a verified historical baseline."
+inference_claim = "point_only"
+inference_notes = "Diagnostic quantities and recommendations are conditional on the supplied data and declared policy. Sampling performance is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Verified baseline bytes, new snapshot and exact policy."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The policy bounds subsampling and graph implications. Table profiling and artifact decoding observe the execution admission and cancellation checks." }
+surface_rust = ["crates/antecedent/src/analysis/staleness.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.assess_artifact_staleness", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "validate.staleness_artifact.truth", role = "truth", intent = "An independently supplied sealed baseline and a same-size table with a new column yield a schema-change finding and a refuse recommendation. Truncated bytes fail verification.", shared_evidence = true, evidence_test = "crates/antecedent/tests/staleness_facade.rs", evidence_assertion = "exported_baseline_detects_an_added_column_after_the_producer_is_gone" },
+  { id = "validate.staleness_artifact.positive", role = "positive", intent = "An independently supplied sealed baseline and a same-size table with a new column yield a schema-change finding and a refuse recommendation. Truncated bytes fail verification.", shared_evidence = true, evidence_test = "crates/antecedent/tests/staleness_facade.rs", evidence_assertion = "exported_baseline_detects_an_added_column_after_the_producer_is_gone" },
+  { id = "validate.staleness_artifact.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "validate.staleness_artifact.diagnostic"
+fields = ["Staleness recommendation and diagnostics against a verified historical baseline."]
+method = "Verifies and retains the admitted baseline while computing an independent comparison under the bound policy and scientific roles."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.assess_artifact_staleness"
+public_producers = ["antecedent.assess_artifact_staleness"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/staleness.rs"
+truth_design = "An independently supplied sealed baseline and a same-size table with a new column yield a schema-change finding and a refuse recommendation. Truncated bytes fail verification."
+truth_fixtures = ["validate.staleness_artifact.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "The typed recommendation, schema violation and row count agree exactly."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Conditional that the declared policy and exact input data hold."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "An independently supplied sealed baseline and a same-size table with a new column yield a schema-change finding and a refuse recommendation. Truncated bytes fail verification."
+
+[[record]]
+id = "transport.smoothed_dose_response.outcome_posterior"
+capability = "transport.smoothed_dose_response.outcome_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for the exact outcome posterior."
+consumer_question = "What joint posterior does a declared Gaussian source outcome model imply for the kernel-smoothed target mean at the requested doses?"
+theorem = "Under the certified transport premises and the declared Gaussian source outcome model, the source outcome fit has a conjugate coefficient posterior. The target-sample average of each kernel-integrated dose basis is a linear contrast in those coefficients. Each joint coefficient draw therefore gives the whole grid, with pointwise equal-tailed credible intervals and exact conjugate moments."
+reference = "provenance/transport.smoothed_dose_response.outcome_posterior.toml"
+guarantee = "declared_gaussian_outcome_posterior_smoothed_transport_grid"
+graph_class = "Certified direct trial-to-target transport or baseline standardization, with one continuous randomized source dose."
+population_semantics = "Independent source and target samples or the supported nested cohort design, with target standardization over the supplied target rows."
+evidence_family = "Independent homoskedastic Gaussian source outcomes under the declared dose basis and residual prior, with retained certified rows and overlap-supported windows."
+provider = "antecedent::PreparedSmoothedDose over antecedent_io::smoothed_dose_posterior_artifact and antecedent_estimate::smoothed_dose_posterior."
+estimand = "Joint model-conditional posterior of the fixed-bandwidth Epanechnikov-smoothed outcome mean standardized over the observed target covariates."
+inference_claim = "interval"
+inference_notes = "Pointwise equal-tailed 95% posterior draw quantiles under the fitted model. Repeated-sampling calibration is owed. The v1 artifact retains its historical support and calibration fields."
+owners = ["antecedent", "antecedent-estimate", "antecedent-io"]
+identity_inputs = ["certified graph and selections", "declared query and grid", "retained source and target rows", "dose basis and priors", "draw count and seed"]
+wire_changes = ["None. The live Rust result identifies its publication unit outside the v1 artifact."]
+compatibility = "Reads and writes the existing smoothed-dose posterior artifact format. Replay verifies the stored result without publishing new evidence."
+search = false
+bounds = { cancellation = true }
+routes = [
+  { name = "antecedent.PreparedSmoothedDose.posterior_with_context", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.PreparedSmoothedDose.posterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.smoothed_dose_response.outcome_posterior.closed_form.truth", role = "truth", intent = "The three-dose model-conditional posterior recovers the independently integrated quadratic response in both sampling designs and preserves the joint conjugate moments.", evidence_test = "crates/antecedent/tests/smoothed_dose_posterior_facade.rs", evidence_assertion = "posterior_covers_the_closed_form_smoothed_target_under_both_designs" },
+  { id = "transport.smoothed_dose_response.outcome_posterior.replay.artifact", role = "artifact", intent = "The caller-authority and native-cap producer yield the same bytes, and verified replay retains those bytes and enforces caller memory/cancellation.", evidence_test = "crates/antecedent/tests/smoothed_dose_posterior_facade.rs", evidence_assertion = "posterior_artifact_context_controls_replay_and_preserves_results" },
+]
+inference_inventory_disposition = "outputs_listed"
+
+[[record.inference_outputs]]
+id = "transport.smoothed_dose_response.outcome_posterior.credible_interval"
+fields = ["mean", "covariance", "lower", "upper", "exact_mean", "exact_covariance"]
+method = "Equal-tailed 0.025 and 0.975 quantiles of the retained joint Gaussian outcome posterior's standardized smoothed response draws."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "PreparedSmoothedDose::posterior_with_context"
+public_producers = ["antecedent.PreparedSmoothedDose.posterior_with_context", "antecedent.PreparedSmoothedDose.posterior"]
+closed_producers = []
+independent_consumers = ["antecedent.transport.advanced.consume_smoothed_dose_posterior"]
+method_source = "crates/antecedent-estimate/src/smoothed_dose_posterior.rs"
+truth_design = "The quadratic dose response with known residual variance on the three-dose grid in both trial sampling designs."
+truth_fixtures = ["transport.smoothed_dose_response.outcome_posterior.closed_form.truth"]
+nominal_level = "0.95"
+boundary = "Model-conditional pointwise credible endpoints. Support and calibration of the per-row score posterior or frequentist bootstrap do not attach to this model."
+acceptance_threshold = "Repeated-sampling coverage assay and reporting threshold are owed."
+activation_disposition = "retain_unmeasured_interval_until_an_exact_assay_earns"
+allocation_status = "implemented_numerical_precision_harness_not_measured"
+measurement_design_status = "coverage_assay_owed"
+truth_grid_allocation = "No repeated-sampling grid has earned coverage."
+allocated_coverage_records = []
+inherited_coverage_records = []
+
+[[record]]
+id = "estimate.finite_discrete_contrast"
+capability = "estimate.finite_discrete_contrast"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Empirical plug-in and posterior contrast over the checked binary table and supplied joint draws."
+theorem = "Empirical plug-in and posterior contrast over the checked binary table and supplied joint draws."
+reference = "provenance/estimate.finite_discrete_contrast.toml"
+guarantee = "estimate_finite_discrete_contrast"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Calculate both arm-standardized contrasts from the supplied count tables by hand."
+provider = "antecedent.finite_discrete_contrast"
+estimand = "Empirical plug-in and posterior contrast over the checked binary table and supplied joint draws."
+inference_claim = "interval"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.finite_discrete_contrast", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "estimate.finite_discrete_contrast.exact.truth", role = "truth", intent = "Calculate both arm-standardized contrasts from the supplied count tables by hand.", evidence_test = "crates/antecedent/src/analysis/finite_discrete.rs", evidence_assertion = "the_facade_entry_reports_the_plug_in_and_the_posterior_of_a_supplied_table", shared_evidence = true },
+  { id = "estimate.finite_discrete_contrast.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "estimate.finite_discrete_contrast.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "estimate.finite_discrete_contrast.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "transport.fitted_mechanism_query"
+capability = "transport.fitted_mechanism_query"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Sealed computation on a fitted and cross-population-bound mechanism model."
+theorem = "Sealed computation on a fitted and cross-population-bound mechanism model."
+reference = "provenance/transport.fitted_mechanism_query.toml"
+guarantee = "transport_fitted_mechanism_query"
+graph_class = "The checked Rust model, query or source declaration."
+population_semantics = "The retained data and target coordinates specified by the checked request."
+evidence_family = "Independent numeric reference for this exact sealed publisher is owed."
+provider = "antecedent.TransportedMechanismComposition.export"
+estimand = "Sealed computation on a fitted and cross-population-bound mechanism model."
+inference_claim = "point_only"
+owners = ["antecedent"]
+identity_inputs = ["exact Rust publisher", "checked source, request and numerical settings"]
+wire_changes = ["Separate live admission and a receipt on successful publication."]
+compatibility = "The published scientific product requires current evidence for its exact Rust owner."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [{ name = "antecedent.TransportedMechanismComposition.export", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "transport.fitted_mechanism_query.exact.truth", role = "truth", intent = "Independent numeric reference for this exact sealed publisher is owed." },
+  { id = "transport.fitted_mechanism_query.evaluation.positive", role = "positive", intent = "Complete the exact Rust execution." },
+  { id = "transport.fitted_mechanism_query.admission.negative", role = "negative", intent = "Refuse an invalid input or unavailable current evidence." },
+  { id = "transport.fitted_mechanism_query.binding.artifact", role = "artifact", intent = "Check that the published result binds its checked inputs." },
+]
+
+[[record]]
+id = "validate.target_refutation"
+capability = "validate.target_refutation"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "What stability results and diagnostics do refits of the supplied result's exact target produce?"
+theorem = "Binds the actual execution snapshot and lowered program to the target and refits the producing scientific target over the declared perturbations. Certifies only completed checks against that same target."
+reference = "provenance/validate.target_refutation.toml"
+guarantee = "conditional_model_or_target_diagnostic"
+graph_class = "The original prepared program's declared graph and supported target and modality"
+population_semantics = "The retained execution target or specified transport population under its original scope."
+evidence_family = "A planted response derivative of 2 is recovered, treatment placebo derivative is near zero, a finite-difference check runs, and reports and certificate bind the original target."
+provider = "antecedent.refute_prepared_target"
+estimand = "Completed target-native diagnostic reports, typed unavailable checks and target certificate."
+inference_claim = "point_only"
+inference_notes = "Diagnostic statements under the declared perturbations, target and exact producing data. Sampling performance for this operation is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Live result, exact producing data, retained program, suite, configuration and refit options."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The exact suite and target bound its declared refit work; refits observe admission and cancellation checks." }
+surface_rust = ["crates/antecedent/src/analysis/target_validation.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.refute_prepared_target", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "validate.target_refutation.truth", role = "truth", intent = "A planted response derivative of 2 is recovered, treatment placebo derivative is near zero, a finite-difference check runs, and reports and certificate bind the original target.", shared_evidence = true, evidence_test = "crates/antecedent/tests/target_native_validation.rs", evidence_assertion = "a_derivative_target_is_refuted_by_refits_of_its_own_program" },
+  { id = "validate.target_refutation.positive", role = "positive", intent = "A planted response derivative of 2 is recovered, treatment placebo derivative is near zero, a finite-difference check runs, and reports and certificate bind the original target.", shared_evidence = true, evidence_test = "crates/antecedent/tests/target_native_validation.rs", evidence_assertion = "a_derivative_target_is_refuted_by_refits_of_its_own_program" },
+  { id = "validate.target_refutation.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "validate.target_refutation.diagnostic"
+fields = ["Completed target-native diagnostic reports, typed unavailable checks and target certificate."]
+method = "Binds the actual execution snapshot and lowered program to the target and refits the producing scientific target over the declared perturbations. Certifies only completed checks against that same target."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.refute_prepared_target"
+public_producers = ["antecedent.refute_prepared_target"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/target_validation.rs"
+truth_design = "A planted response derivative of 2 is recovered, treatment placebo derivative is near zero, a finite-difference check runs, and reports and certificate bind the original target."
+truth_fixtures = ["validate.target_refutation.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "Derivative within 0.03 of 2, placebo within 0.25 of zero, exact target identity and deterministic repeat."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Diagnostic statements under the declared perturbations, target and exact producing data."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "A planted response derivative of 2 is recovered, treatment placebo derivative is near zero, a finite-difference check runs, and reports and certificate bind the original target."
+
+
+[[record]]
+id = "validate.target_refutation_retained"
+capability = "validate.target_refutation_retained"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "What target-native diagnostic reports follow from refitting the original retained study and executed result?"
+theorem = "Reads the exact retained data modality and executes checked target refits and certification against the verified producing program."
+reference = "provenance/validate.target_refutation_retained.toml"
+guarantee = "conditional_model_or_target_diagnostic"
+graph_class = "The original prepared program's declared graph and supported target and modality"
+population_semantics = "The retained execution target or specified transport population under its original scope."
+evidence_family = "Refits a conjugate posterior under each declared prior-scale factor. The compiled prior-sensitivity diagnostic equals the direct check on the actual computed posterior draws for those perturbations."
+provider = "antecedent.PreparedStudy.refute_retained_target"
+estimand = "Completed retained-data diagnostic reports with bound target identity and typed unavailable checks."
+inference_claim = "point_only"
+inference_notes = "Diagnostic statements under the declared perturbations, target and exact producing data. Sampling performance for this operation is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Live result, exact retained data, retained program, suite, configuration and refit options."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "The exact suite and target bound its declared refit work; refits observe admission and cancellation checks." }
+surface_rust = ["crates/antecedent/src/analysis/target_validation.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.PreparedStudy.refute_retained_target", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "validate.target_refutation_retained.truth", role = "truth", intent = "Refits a conjugate posterior under each declared prior-scale factor. The compiled prior-sensitivity diagnostic equals the direct check on the actual computed posterior draws for those perturbations.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors" },
+  { id = "validate.target_refutation_retained.positive", role = "positive", intent = "Refits a conjugate posterior under each declared prior-scale factor. The compiled prior-sensitivity diagnostic equals the direct check on the actual computed posterior draws for those perturbations.", shared_evidence = true, evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "compiled_prior_sensitivity_equals_the_direct_check_on_the_refit_posteriors" },
+  { id = "validate.target_refutation_retained.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "validate.target_refutation_retained.diagnostic"
+fields = ["Completed retained-data diagnostic reports with bound target identity and typed unavailable checks."]
+method = "Reads the exact retained data modality and executes checked target refits and certification against the verified producing program."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.PreparedStudy.refute_retained_target"
+public_producers = ["antecedent.PreparedStudy.refute_retained_target"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/target_validation.rs"
+truth_design = "Refits a conjugate posterior under each declared prior-scale factor. The compiled prior-sensitivity diagnostic equals the direct check on the actual computed posterior draws for those perturbations."
+truth_fixtures = ["validate.target_refutation_retained.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "The target and diagnostic statistics agree with the direct check on separately refitted posterior draws."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Diagnostic statements under the declared perturbations, target and exact producing data."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "Refits a conjugate posterior under each declared prior-scale factor. The compiled prior-sensitivity diagnostic equals the direct check on the actual computed posterior draws for those perturbations."
+
+
+[[record]]
+id = "recalculation.joint_bayesian_candidate"
+capability = "recalculation.joint_bayesian_candidate"
+status = "not_supported"
+closed_question = "The exact Rust publisher and known-answer assertion are available. Current release scientific evidence is owed."
+consumer_question = "Which model-conditional target-effect inspection values and verified work follow from checked joint source and target recalculation?"
+theorem = "Checks the fixed-DAG transport question and configured Gaussian likelihood and priors, reuses identical retained stages, and commits the verified actual-work receipt before returning the candidate projection."
+reference = "provenance/recalculation.joint_bayesian_candidate.toml"
+guarantee = "conditional_model_or_target_diagnostic"
+graph_class = "Fixed DAG with checked source and target transport declarations"
+population_semantics = "The retained execution target or specified transport population under its original scope."
+evidence_family = "Independent two-by-two Gaussian precision algebra gives the fitted posterior mean and variance, and independently sorted actual draws confirm the emitted quantiles and positive net benefit. A threshold-only change reuses the exact draws."
+provider = "antecedent.execute_joint_bayesian_with_receipt"
+estimand = "Candidate mean, standard deviation and empirical quantile inspection summaries, decision projection and actual-work receipt."
+inference_claim = "point_only"
+inference_notes = "Model-conditional candidate inspection; retained empirical quantiles do not confer measured transport standing. Sampling performance for this operation is unmeasured."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["Raw source trial rows, target covariates, declared joint model and prior provenance, output summary, utility and retained compatible session."]
+wire_changes = ["The existing report or artifact format is preserved."]
+compatibility = "The explicit Rust publisher requires its exact unit's current standing."
+coverage_records = []
+search = false
+bounds = { cancellation = true, work = "Bounded owned Gaussian model and draw count with source and target identity and admission checks." }
+surface_rust = ["crates/antecedent/src/analysis/recalc_joint_bayesian.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.execute_joint_bayesian_with_receipt", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "recalculation.joint_bayesian_candidate.truth", role = "truth", intent = "Independent two-by-two Gaussian precision algebra gives the fitted posterior mean and variance, and independently sorted actual draws confirm the emitted quantiles and positive net benefit. A threshold-only change reuses the exact draws.", shared_evidence = true, evidence_test = "crates/antecedent/tests/recalc_joint_bayesian.rs", evidence_assertion = "actual_checked_joint_posterior_retention_and_independent_replay" },
+  { id = "recalculation.joint_bayesian_candidate.positive", role = "positive", intent = "Independent two-by-two Gaussian precision algebra gives the fitted posterior mean and variance, and independently sorted actual draws confirm the emitted quantiles and positive net benefit. A threshold-only change reuses the exact draws.", shared_evidence = true, evidence_test = "crates/antecedent/tests/recalc_joint_bayesian.rs", evidence_assertion = "actual_checked_joint_posterior_retention_and_independent_replay" },
+  { id = "recalculation.joint_bayesian_candidate.admission.negative", role = "negative", intent = "Owed: verify that a refusal or unrelated operation cannot credit this exact publisher." },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+[[record.inference_outputs]]
+id = "recalculation.joint_bayesian_candidate.diagnostic"
+fields = ["Candidate mean, standard deviation and empirical quantile inspection summaries, decision projection and actual-work receipt."]
+method = "Checks the fixed-DAG transport question and configured Gaussian likelihood and priors, reuses identical retained stages, and commits the verified actual-work receipt before returning the candidate projection."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.execute_joint_bayesian_with_receipt"
+public_producers = ["antecedent.execute_joint_bayesian_with_receipt"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/recalc_joint_bayesian.rs"
+truth_design = "Independent two-by-two Gaussian precision algebra gives the fitted posterior mean and variance, and independently sorted actual draws confirm the emitted quantiles and positive net benefit. A threshold-only change reuses the exact draws."
+truth_fixtures = ["recalculation.joint_bayesian_candidate.truth"]
+nominal_level = "not_applicable"
+acceptance_threshold = "Closed-form fitted mean and variance within 1e-12, sorted-draw quantiles and draw mean within 1e-12, and receipt counters agree exactly."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Model-conditional candidate inspection; retained empirical quantiles do not confer measured transport standing."
+activation_disposition = "retain_point_only_route_no_inferential_guarantee"
+allocation_status = "no_coverage_ids_allocated_point_only_not_measured"
+measurement_design_status = "fixed_fixture_oracles_only_no_whole_method_sampling_calibration"
+truth_grid_allocation = "Independent two-by-two Gaussian precision algebra gives the fitted posterior mean and variance, and independently sorted actual draws confirm the emitted quantiles and positive net benefit. A threshold-only change reuses the exact draws."
+
+[[record]]
+id = "estimate.trajectory_survival"
+capability = "estimate.trajectory_survival"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for the exact Rust product."
+consumer_question = "What is the weighted survival and restricted-mean difference between two prescribed treatment trajectories, and what variation does resampling whole subjects imply when their supplied weights are retained?"
+theorem = "The weighted product-limit multiplies the period survivor shares among subjects who follow each regime. Each period's weight is the product of supplied censoring factors and inverse observed treatment probabilities along the history. Whole-subject resampling preserves the joint trajectory and yields conditional percentile intervals."
+reference = "provenance/estimate.trajectory_survival.toml"
+guarantee = "supplied_weight_trajectory_product_limit_conditional_percentile_interval"
+graph_class = "Caller-supplied longitudinal adjustment and positivity premises. No graph is derived."
+population_semantics = "Independent subjects with aligned discrete-time treatment, event, at-risk and weight trajectories."
+evidence_family = "Two distinct treatment regimes, positive risk sets and probabilities above the specified floor. Weights are supplied by the caller."
+provider = "antecedent::analysis::posterior_boundaries over antecedent_estimate::trajectory_survival."
+estimand = "Active minus control horizon survival and unit-period restricted mean under the supplied weights."
+inference_claim = "interval"
+inference_notes = "The pointwise 95% percentile intervals condition on the supplied treatment and censoring weights. Repeated-sampling calibration is owed."
+owners = ["antecedent", "antecedent-estimate"]
+identity_inputs = ["trajectory rows", "two prescribed regimes", "treatment probabilities and censoring weights", "positivity floor", "replicate count and seed"]
+wire_changes = ["None. The result is returned directly."]
+compatibility = "The existing contrast and bootstrap signatures retain their calculation and refusal semantics after support admission."
+search = false
+bounds = { cancellation = true }
+routes = [
+  { name = "antecedent.analysis.posterior_boundaries.trajectory_survival_contrast", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.analysis.posterior_boundaries.trajectory_survival_bootstrap", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "estimate.trajectory_survival.weighted_two_period.truth", role = "truth", intent = "The facade recovers hand-weighted horizon survival and restricted-mean contrasts on two-period subject histories and returns interval endpoints straddling each known contrast.", evidence_test = "crates/antecedent/tests/posterior_boundaries_facade.rs", evidence_assertion = "trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts" },
+  { id = "estimate.trajectory_survival.one_period.reference", role = "truth", intent = "One-period facade survival interval width agrees with a two-sample binomial reference and the restricted-mean contrast is identically zero.", evidence_test = "crates/antecedent/tests/posterior_boundaries_facade.rs", evidence_assertion = "trajectory_bootstrap_interval_matches_the_binomial_standard_error" },
+]
+inference_inventory_disposition = "outputs_listed"
+
+[[record.inference_outputs]]
+id = "estimate.trajectory_survival.subject_bootstrap"
+fields = ["survival_difference", "restricted_mean_difference"]
+method = "95% percentile endpoints of the supplied-weight product-limit contrasts from whole-subject resampling."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "trajectory_survival_bootstrap"
+public_producers = ["antecedent.analysis.posterior_boundaries.trajectory_survival_bootstrap"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-estimate/src/trajectory_survival.rs"
+truth_design = "One-period binomial width and independent two-period hand-weighted risk-set contrasts."
+truth_fixtures = ["estimate.trajectory_survival.weighted_two_period.truth", "estimate.trajectory_survival.one_period.reference"]
+nominal_level = "0.95"
+boundary = "The supplied treatment probabilities and censoring weights stay attached in every resample. The bootstrap does not refit them."
+acceptance_threshold = "Independent repeated-sampling calibration and its acceptance threshold are owed."
+activation_disposition = "retain_unmeasured_interval_until_an_exact_assay_earns"
+allocation_status = "implemented_numerical_precision_harness_not_measured"
+measurement_design_status = "coverage_assay_owed"
+truth_grid_allocation = "No repeated-sampling coverage grid has earned evidence."
+allocated_coverage_records = []
+inherited_coverage_records = []
+
+[[record]]
+id = "composition.checked_study_claim"
+capability = "composition.checked_study_claim"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "What contrast or aggregate can these independently trusted prepared-study point claims establish?"
+theorem = "When exact target coefficients agree with the verified parent targets, their finite linear combination is the declared contrast or aggregate conditional on the caller-trusted claims."
+reference = "provenance/composition.checked_study_claim.toml"
+guarantee = "conditional_finite_point_only_on_verified_world_bindings"
+graph_class = "Prepared point claims for verified finite worlds and linear contrasts."
+population_semantics = "One declared observation, data snapshot, compatible outcome units, and common assumptions across parents."
+evidence_family = "A verified prepared-study contrast and a weighted aggregate are compared to independently computed linear combinations of their original point values."
+provider = "antecedent.analysis.compose_checked_study_claims"
+estimand = "Finite point contrast or aggregate across the declared worlds."
+inference_claim = "point_only"
+calibration_reason = "no_interval_reported"
+owners = ["antecedent"]
+identity_inputs = ["input claim and prepared target identities", "target coefficient system", "operation", "parent point values and assumptions"]
+wire_changes = ["None. The conditional claim remains in-process."]
+compatibility = "The live synthesis requires current standing for its exact product."
+search = false
+bounds = { cancellation = true, memory_limit = "CheckedWorldPointLimits.max_memory_bytes" }
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact synthesis lacks current scientific standing." }]
+routes = [{ name = "antecedent.analysis.compose_checked_study_claims", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "composition.checked_study_claim.contrast_and_aggregate.positive", role = "positive", intent = "Compose the verified parent claims and return the complete point, ancestry and handoff.", evidence_test = "crates/antecedent/tests/checked_claim_synthesis.rs", evidence_assertion = "prepared_claims_synthesize_checked_contrast_and_weighted_aggregate", shared_evidence = true },
+  { id = "composition.checked_study_claim.contrast_and_aggregate.truth", role = "truth", intent = "Verify both outputs against direct linear arithmetic to 1e-12, and verify that proof identity is invariant to parent presentation order.", evidence_test = "crates/antecedent/tests/checked_claim_synthesis.rs", evidence_assertion = "prepared_claims_synthesize_checked_contrast_and_weighted_aggregate", shared_evidence = true },
+  { id = "composition.checked_study_claim.bindings.artifact", role = "artifact", intent = "Verify the in-process result's ancestry, proof and handoff.", evidence_test = "crates/antecedent/tests/checked_claim_synthesis.rs", evidence_assertion = "prepared_claims_synthesize_checked_contrast_and_weighted_aggregate", shared_evidence = true },
+  { id = "composition.checked_study_claim.invalid_parents.negative", role = "negative", intent = "Refuse mismatched prepared programs, targets, coefficients and unsupported parents.", evidence_test = "crates/antecedent/tests/checked_claim_synthesis.rs", evidence_assertion = "mismatched_program_target_coefficients_and_support_are_refused" },
+]
+inference_inventory_disposition = "point_output_listed_not_measured"
+
+[[record.inference_outputs]]
+id = "composition.checked_study_claim.point.1"
+fields = ["CheckedStudyClaim.point"]
+method = "Verify the declared world-coefficient identity and combine bounded finite parent values."
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.analysis.compose_checked_study_claims"
+public_producers = ["antecedent.analysis.compose_checked_study_claims"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/checked_claim_composition.rs"
+truth_design = "Direct finite arithmetic for a prepared-study contrast and a weighted aggregate."
+truth_fixtures = ["composition.checked_study_claim.contrast_and_aggregate.truth"]
+acceptance_threshold = "Agreement within 1e-12."
+nominal_level = "not_applicable"
+coverage_records = []
+boundary = "Conditional point arithmetic without a sampling interval or portable export."
+
+[[record]]
+id = "prior.outcome_alpha_selection"
+capability = "prior.outcome_alpha_selection"
+status = "not_supported"
+closed_question = "The exact facade and complete-case design oracle are implemented. Current release evidence is owed."
+consumer_question = "Which power-prior discount and interval does the declared selection procedure produce from the outcome nuisance regression's complete data?"
+theorem = "The finite declared alpha grid scores a conjugate Gaussian regression on rows complete on the outcome and named coefficients. The design mean defines the target functional. The returned selection-valid interval is the uniform interval or a bias-aware interval under the declared discrepancy bound."
+reference = "provenance/prior.outcome_alpha_selection.toml"
+guarantee = "complete_case_power_prior_selection_with_stated_discrepancy_scope"
+graph_class = "Fit-free facade over the named columns of one typed table. The selection makes no causal identification claim."
+population_semantics = "The selected model targets the mean prediction over the exact complete-case design."
+evidence_family = "An independently assembled intercept-and-z design yields the same selected discount, every grid report, exact interval, and composed coefficient prior."
+provider = "antecedent.OutcomePriorSelection.resolve"
+estimand = "Mean prediction under the prior chosen over the complete-case outcome design, and its selection-valid reported interval."
+inference_claim = "interval"
+inference_notes = "The report also carries fixed-alpha conditional diagnostics and a sensitivity grid. The conditional diagnostics do not have a post-selection coverage claim. Release support and calibration of the exact facade are unearned."
+owners = ["antecedent", "antecedent-prob"]
+identity_inputs = ["table and named coefficient order", "outcome column and complete-case rows", "external sources and baseline", "selection rule, alpha grid, level and any discrepancy bound"]
+wire_changes = ["The existing prior and report formats are preserved."]
+compatibility = "The standalone operation requires current support for its exact unit. A study resolves the same inputs inside its own prepared pipeline."
+coverage_records = []
+search = true
+bounds = { cancellation = false, work = "The complete-case design, finite alpha grid and selected scoring policy bound the selection work." }
+surface_rust = ["crates/antecedent/src/analysis/alpha_selection.rs"]
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact Rust publisher lacks current scientific standing." }]
+routes = [{ name = "antecedent.OutcomePriorSelection.resolve", stage = "uncertainty", status = "closed", claim = "interval", reason_code = "not_supported" }]
+fixtures = [
+  { id = "prior.outcome_alpha_selection.complete_design.truth", role = "truth", intent = "On a named intercept-and-z outcome design, the entire returned selection report and composed prior equal direct selection with the independently assembled row-major design and functional.", shared_evidence = true, evidence_test = "crates/antecedent/tests/pooled_structure_and_prior_selection.rs", evidence_assertion = "the_study_selection_equals_the_selection_run_by_hand_on_the_same_design" },
+  { id = "prior.outcome_alpha_selection.complete_design.positive", role = "positive", intent = "A declared outcome selection resolves a coefficient-named prior and reproduces the score grid and reported interval.", shared_evidence = true, evidence_test = "crates/antecedent/tests/pooled_structure_and_prior_selection.rs", evidence_assertion = "the_study_selection_equals_the_selection_run_by_hand_on_the_same_design" },
+  { id = "prior.outcome_alpha_selection.source_discrepancy.negative", role = "negative", intent = "A deliberately discrepant source is discounted below a concordant source, and a nonexistent coefficient is refused before reporting.", evidence_test = "crates/antecedent/tests/pooled_structure_and_prior_selection.rs", evidence_assertion = "a_discrepant_source_is_discounted_below_a_concordant_one" },
+]
+inference_inventory_disposition = "outputs_listed_not_measured"
+
+[[record.inference_outputs]]
+id = "prior.outcome_alpha_selection.uniform_interval"
+fields = ["report.uniform_interval", "report.interval without a declared discrepancy bound"]
+method = "alpha_selected_uniform"
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.OutcomePriorSelection.resolve"
+public_producers = ["antecedent.OutcomePriorSelection.resolve"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/alpha_selection.rs"
+truth_design = "Equality with the Gaussian selector on the directly constructed intercept-and-z complete-case design. Synthetic observations should include a displaced source."
+truth_fixtures = ["prior.outcome_alpha_selection.complete_design.truth"]
+nominal_level = "caller_declared"
+acceptance_threshold = "The compiled adapter agrees exactly with the Gaussian selector on identical designs. Synthetic coverage remains owed."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Uniform discrepancy construction for the exact complete-case model and declared level."
+activation_disposition = "coverage_owed"
+allocation_status = "no_current_allocated_coverage"
+measurement_design_status = "exact_surface_ignored_suite_unearned"
+truth_grid_allocation = "Gaussian outcome observations with an external prior displaced from the data-generating mean."
+
+[[record.inference_outputs]]
+id = "prior.outcome_alpha_selection.bias_aware_interval"
+fields = ["report.interval with a declared finite discrepancy bound"]
+method = "alpha_selected_bias_aware"
+implementation_status = "implemented_not_measured"
+owner = "antecedent"
+operation_or_object = "antecedent.OutcomePriorSelection.resolve"
+public_producers = ["antecedent.OutcomePriorSelection.resolve"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent/src/analysis/alpha_selection.rs"
+truth_design = "Equality with the Gaussian selector on a directly constructed complete-case design. Synthetic observations should preserve the declared discrepancy restriction."
+truth_fixtures = ["prior.outcome_alpha_selection.complete_design.truth"]
+nominal_level = "caller_declared"
+acceptance_threshold = "The compiled adapter agrees exactly with the Gaussian selector on identical designs. Synthetic coverage remains owed."
+allocated_coverage_records = []
+inherited_coverage_records = []
+boundary = "Bias-aware interval under the declared bound on source-to-target discrepancy."
+activation_disposition = "coverage_owed"
+allocation_status = "no_current_allocated_coverage"
+measurement_design_status = "exact_surface_ignored_suite_unearned"
+truth_grid_allocation = "Gaussian outcome observations with source discrepancy within the declared bound."
+
+[[record]]
+id = "sensitivity.retained_evalue"
+capability = "sensitivity.retained_evalue"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "E-values and confounding strength of continuous retained effect coordinates standardized by their residual outcome scales."
+theorem = "E-values and confounding strength of continuous retained effect coordinates standardized by their residual outcome scales."
+reference = "provenance/sensitivity.retained_evalue.toml"
+guarantee = "sensitivity_retained_evalue_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the scalar closed form and the vector adaptation to the aligned per-coordinate standardized effects."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "E-values and confounding strength of continuous retained effect coordinates standardized by their residual outcome scales."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.EValue", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.EValue", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_evalue.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the scalar closed form and the vector adaptation to the aligned per-coordinate standardized effects.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "evalue_is_the_closed_form_of_the_standardized_effect" },
+  { id = "sensitivity.retained_evalue.exact_2.reference", role = "truth", shared_evidence = true, intent = "Compare the scalar closed form and the vector adaptation to the aligned per-coordinate standardized effects.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_vector_evalue_and_ovb_equal_the_direct_vector_ranges" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_omitted_variable_bias"
+capability = "sensitivity.retained_omitted_variable_bias"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Partial-R² sensitivity of treatment coefficients in checked retained linear-adjustment fits, with benchmarks on the scalar route."
+theorem = "Partial-R² sensitivity of treatment coefficients in checked retained linear-adjustment fits, with benchmarks on the scalar route."
+reference = "provenance/sensitivity.retained_omitted_variable_bias.toml"
+guarantee = "sensitivity_retained_omitted_variable_bias_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the scalar short-versus-long coefficient gap and the vector fit and bound from each aligned outcome."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Partial-R² sensitivity of treatment coefficients in checked retained linear-adjustment fits, with benchmarks on the scalar route."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.OmittedVariableBias", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.OmittedVariableBias", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_omitted_variable_bias.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the scalar short-versus-long coefficient gap and the vector fit and bound from each aligned outcome.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "omitted_variable_bias_of_the_dropped_confounder_is_the_short_long_gap" },
+  { id = "sensitivity.retained_omitted_variable_bias.exact_2.reference", role = "truth", shared_evidence = true, intent = "Compare the scalar short-versus-long coefficient gap and the vector fit and bound from each aligned outcome.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_vector_evalue_and_ovb_equal_the_direct_vector_ranges" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_mediation_correlation"
+capability = "sensitivity.retained_mediation_correlation"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Indirect and direct mediation components under declared mediator–outcome residual correlation in the retained linear working model."
+theorem = "Indirect and direct mediation components under declared mediator–outcome residual correlation in the retained linear working model."
+reference = "provenance/sensitivity.retained_mediation_correlation.toml"
+guarantee = "sensitivity_retained_mediation_correlation_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the zero-correlation coefficient product and the scalar and vector correlation curves to their reference fits."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Indirect and direct mediation components under declared mediator–outcome residual correlation in the retained linear working model."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.Mediation", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.PreparedStudy.sensitivity_range.MediationComponent", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationComponent", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_mediation_correlation.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the zero-correlation coefficient product and the scalar and vector correlation curves to their reference fits.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "indirect_effect_at_zero_correlation_is_the_product_of_coefficients" },
+  { id = "sensitivity.retained_mediation_correlation.exact_2.reference", role = "truth", shared_evidence = true, intent = "Compare the zero-correlation coefficient product and the scalar and vector correlation curves to their reference fits.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "compiled_mediation_components_and_paths_equal_the_direct_vector_ranges" },
+  { id = "sensitivity.retained_mediation_correlation.exact_3.reference", role = "truth", shared_evidence = true, intent = "Compare the zero-correlation coefficient product and the scalar and vector correlation curves to their reference fits.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_vector_mediation_ranges_equal_the_direct_component_ranges" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_mediation_path_ovb"
+capability = "sensitivity.retained_mediation_path_ovb"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Partial-R² sensitivity of a named path of the retained linear mediation fits."
+theorem = "Partial-R² sensitivity of a named path of the retained linear mediation fits."
+reference = "provenance/sensitivity.retained_mediation_path_ovb.toml"
+guarantee = "sensitivity_retained_mediation_path_ovb_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Independently assemble the path summaries and match the corresponding scalar and vector range construction."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Partial-R² sensitivity of a named path of the retained linear mediation fits."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MediationPath", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationPath", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_mediation_path_ovb.exact_1.reference", role = "truth", shared_evidence = true, intent = "Independently assemble the path summaries and match the corresponding scalar and vector range construction.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "compiled_mediation_components_and_paths_equal_the_direct_vector_ranges" },
+  { id = "sensitivity.retained_mediation_path_ovb.exact_2.reference", role = "truth", shared_evidence = true, intent = "Independently assemble the path summaries and match the corresponding scalar and vector range construction.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_vector_mediation_ranges_equal_the_direct_component_ranges" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_mediation_component_evalue"
+capability = "sensitivity.retained_mediation_component_evalue"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Vector E-value sensitivity of retained mediation effects in their respective standardized outcome scales."
+theorem = "Vector E-value sensitivity of retained mediation effects in their respective standardized outcome scales."
+reference = "provenance/sensitivity.retained_mediation_component_evalue.toml"
+guarantee = "sensitivity_retained_mediation_component_evalue_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Recover each component's standardized estimate and compare the aligned component E-value range."
+provider = "crates/antecedent/src/analysis/sensitivity_range/vector.rs"
+estimand = "Vector E-value sensitivity of retained mediation effects in their respective standardized outcome scales."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationComponentEValue", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_mediation_component_evalue.exact_1.reference", role = "truth", shared_evidence = true, intent = "Recover each component's standardized estimate and compare the aligned component E-value range.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_vector_mediation_ranges_equal_the_direct_component_ranges" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_mediation_component_ovb"
+capability = "sensitivity.retained_mediation_component_ovb"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Vector partial-R² sensitivity of the retained mediator–outcome coefficients, read as mediation components."
+theorem = "Vector partial-R² sensitivity of the retained mediator–outcome coefficients, read as mediation components."
+reference = "provenance/sensitivity.retained_mediation_component_ovb.toml"
+guarantee = "sensitivity_retained_mediation_component_ovb_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Recover and compare the mediator–outcome summaries and the corresponding vector component range."
+provider = "crates/antecedent/src/analysis/sensitivity_range/vector.rs"
+estimand = "Vector partial-R² sensitivity of the retained mediator–outcome coefficients, read as mediation components."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.analysis.sensitivity_range.sensitivity_vector_range.MediationComponentOvb", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_mediation_component_ovb.exact_1.reference", role = "truth", shared_evidence = true, intent = "Recover and compare the mediator–outcome summaries and the corresponding vector component range.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_vector_mediation_ranges_equal_the_direct_component_ranges" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_empirical_msm"
+capability = "sensitivity.retained_empirical_msm"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Extrema of the binary-treatment stratified marginal-sensitivity model on empirical adjustment strata from the checked retained observations."
+theorem = "Extrema of the binary-treatment stratified marginal-sensitivity model on empirical adjustment strata from the checked retained observations."
+reference = "provenance/sensitivity.retained_empirical_msm.toml"
+guarantee = "sensitivity_retained_empirical_msm_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the Lambda-one stratified mean contrast and the exact finite-stratum range over the empirical masses."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Extrema of the binary-treatment stratified marginal-sensitivity model on empirical adjustment strata from the checked retained observations."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MarginalSensitivity", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_empirical_msm.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the Lambda-one stratified mean contrast and the exact finite-stratum range over the empirical masses.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "marginal_sensitivity_at_lambda_one_is_the_stratified_contrast" },
+  { id = "sensitivity.retained_empirical_msm.exact_2.reference", role = "truth", shared_evidence = true, intent = "Compare the Lambda-one stratified mean contrast and the exact finite-stratum range over the empirical masses.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_ranges.rs", evidence_assertion = "compiled_marginal_sensitivity_equals_the_direct_bounds_on_the_empirical_strata" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_evalue_posterior"
+capability = "sensitivity.retained_evalue_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "E-value sensitivity of Gaussian fitted-effect posterior draws using the residual outcome scale from the same draw."
+theorem = "E-value sensitivity of Gaussian fitted-effect posterior draws using the residual outcome scale from the same draw."
+reference = "provenance/sensitivity.retained_evalue_posterior.toml"
+guarantee = "sensitivity_retained_evalue_posterior_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Reconstruct every standardized draw from the fitted effect and its aligned variance and compare the E-value summaries and range."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "E-value sensitivity of Gaussian fitted-effect posterior draws using the residual outcome scale from the same draw."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.EValuePosterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_evalue_posterior.exact_1.reference", role = "truth", shared_evidence = true, intent = "Reconstruct every standardized draw from the fitted effect and its aligned variance and compare the E-value summaries and range.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_posterior_evalue_and_ovb_read_the_studys_own_draws" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_omitted_variable_bias_posterior"
+capability = "sensitivity.retained_omitted_variable_bias_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Partial-R² sensitivity of retained Gaussian fitted-effect draws with their draw-specific outcome scale and checked residual treatment scale."
+theorem = "Partial-R² sensitivity of retained Gaussian fitted-effect draws with their draw-specific outcome scale and checked residual treatment scale."
+reference = "provenance/sensitivity.retained_omitted_variable_bias_posterior.toml"
+guarantee = "sensitivity_retained_omitted_variable_bias_posterior_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the exact fitted coefficients and independent residual treatment scale before reading the posterior range."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Partial-R² sensitivity of retained Gaussian fitted-effect draws with their draw-specific outcome scale and checked residual treatment scale."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.OmittedVariableBiasPosterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_omitted_variable_bias_posterior.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the exact fitted coefficients and independent residual treatment scale before reading the posterior range.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_posterior_evalue_and_ovb_read_the_studys_own_draws" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_mediation_correlation_posterior"
+capability = "sensitivity.retained_mediation_correlation_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Mediation sensitivity to mediator–outcome residual correlation under the retained linear working model's reference posterior."
+theorem = "Mediation sensitivity to mediator–outcome residual correlation under the retained linear working model's reference posterior."
+reference = "provenance/sensitivity.retained_mediation_correlation_posterior.toml"
+guarantee = "sensitivity_retained_mediation_correlation_posterior_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the reference draw identities and correlation curves from the underlying linear working model."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Mediation sensitivity to mediator–outcome residual correlation under the retained linear working model's reference posterior."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MediationPosterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_mediation_correlation_posterior.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the reference draw identities and correlation curves from the underlying linear working model.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_mediation_component_evalue_posterior"
+capability = "sensitivity.retained_mediation_component_evalue_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "E-values of a mediation component standardized on aligned draws from the retained linear working model's reference posterior."
+theorem = "E-values of a mediation component standardized on aligned draws from the retained linear working model's reference posterior."
+reference = "provenance/sensitivity.retained_mediation_component_evalue_posterior.toml"
+guarantee = "sensitivity_retained_mediation_component_evalue_posterior_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the component draws and standardized posterior E-value range under the retained reference fit."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "E-values of a mediation component standardized on aligned draws from the retained linear working model's reference posterior."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MediationComponentEValuePosterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_mediation_component_evalue_posterior.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the component draws and standardized posterior E-value range under the retained reference fit.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_mediation_component_ovb_posterior"
+capability = "sensitivity.retained_mediation_component_ovb_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Partial-R² sensitivity of mediator–outcome coefficient draws from the retained linear working model's reference posterior."
+theorem = "Partial-R² sensitivity of mediator–outcome coefficient draws from the retained linear working model's reference posterior."
+reference = "provenance/sensitivity.retained_mediation_component_ovb_posterior.toml"
+guarantee = "sensitivity_retained_mediation_component_ovb_posterior_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the mediator coefficient draws and the direct partial-R² range from those draws."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Partial-R² sensitivity of mediator–outcome coefficient draws from the retained linear working model's reference posterior."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MediationComponentOvbPosterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_mediation_component_ovb_posterior.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the mediator coefficient draws and the direct partial-R² range from those draws.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_mediation_posteriors_equal_the_direct_ranges_on_the_reference_draws" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_ovb"
+capability = "sensitivity.retained_msm_parameters_ovb"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Partial-R² sensitivity of longitudinal model period parameters under its retained stabilized weights."
+theorem = "Partial-R² sensitivity of longitudinal model period parameters under its retained stabilized weights."
+reference = "provenance/sensitivity.retained_msm_parameters_ovb.toml"
+guarantee = "sensitivity_retained_msm_parameters_ovb_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the period coefficients, stabilized weights, and component partial-R² range to their reference fit."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Partial-R² sensitivity of longitudinal model period parameters under its retained stabilized weights."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MsmParameters", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_msm_parameters_ovb.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the period coefficients, stabilized weights, and component partial-R² range to their reference fit.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_evalue"
+capability = "sensitivity.retained_msm_parameters_evalue"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "E-values of longitudinal model period parameters standardized by the fitted weighted residual scale."
+theorem = "E-values of longitudinal model period parameters standardized by the fitted weighted residual scale."
+reference = "provenance/sensitivity.retained_msm_parameters_evalue.toml"
+guarantee = "sensitivity_retained_msm_parameters_evalue_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the E-values and their component ranges after independently constructing the standardized weighted period parameters."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "E-values of longitudinal model period parameters standardized by the fitted weighted residual scale."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MsmParameterEValue", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_msm_parameters_evalue.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the E-values and their component ranges after independently constructing the standardized weighted period parameters.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_refit_ovb"
+capability = "sensitivity.retained_msm_parameters_refit_ovb"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Partial-R² sensitivity of the longitudinal period parameters with unit bootstrap refits of the stabilized-weight models."
+theorem = "Partial-R² sensitivity of the longitudinal period parameters with unit bootstrap refits of the stabilized-weight models."
+reference = "provenance/sensitivity.retained_msm_parameters_refit_ovb.toml"
+guarantee = "sensitivity_retained_msm_parameters_refit_ovb_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Reconstruct all period inputs to the seeded unit refits and compare the summaries, retained fit counts and the resulting range."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Partial-R² sensitivity of the longitudinal period parameters with unit bootstrap refits of the stabilized-weight models."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MsmParametersRefittingWeights", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_msm_parameters_refit_ovb.exact_1.reference", role = "truth", shared_evidence = true, intent = "Reconstruct all period inputs to the seeded unit refits and compare the summaries, retained fit counts and the resulting range.", evidence_test = "crates/antecedent/tests/compiled_twins_sensitivity_vectors.rs", evidence_assertion = "compiled_msm_parameters_equal_the_direct_fit_on_the_routes_own_weights" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_evalue_posterior"
+capability = "sensitivity.retained_msm_parameters_evalue_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "E-values of aligned posterior draws of stabilized-weight longitudinal period parameters and residual scales."
+theorem = "E-values of aligned posterior draws of stabilized-weight longitudinal period parameters and residual scales."
+reference = "provenance/sensitivity.retained_msm_parameters_evalue_posterior.toml"
+guarantee = "sensitivity_retained_msm_parameters_evalue_posterior_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Check the conjugate weighted posterior against its independent normal equations and read the E-value components from its aligned draws."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "E-values of aligned posterior draws of stabilized-weight longitudinal period parameters and residual scales."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MsmParameterEValuePosterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_msm_parameters_evalue_posterior.exact_1.reference", role = "truth", shared_evidence = true, intent = "Check the conjugate weighted posterior against its independent normal equations and read the E-value components from its aligned draws.", evidence_test = "crates/antecedent/tests/compiled_msm_posterior_sensitivity.rs", evidence_assertion = "compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws" },
+  { id = "sensitivity.retained_msm_parameters_evalue_posterior.exact_2.reference", role = "truth", shared_evidence = true, intent = "Check the conjugate weighted posterior against its independent normal equations and read the E-value components from its aligned draws.", evidence_test = "crates/antecedent/tests/compiled_msm_posterior_sensitivity.rs", evidence_assertion = "the_msm_posterior_is_the_conjugate_weighted_least_squares_posterior" },
+]
+
+
+
+[[record]]
+id = "sensitivity.retained_msm_parameters_ovb_posterior"
+capability = "sensitivity.retained_msm_parameters_ovb_posterior"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust output."
+consumer_question = "Partial-R² sensitivity of longitudinal period parameter draws and their treatment and outcome residual scales."
+theorem = "Partial-R² sensitivity of longitudinal period parameter draws and their treatment and outcome residual scales."
+reference = "provenance/sensitivity.retained_msm_parameters_ovb_posterior.toml"
+guarantee = "sensitivity_retained_msm_parameters_ovb_posterior_assumption_range"
+graph_class = "The checked retained model and scientific target selected for the request."
+population_semantics = "The retained table and the matching compiled results, with one bound target per requested coordinate."
+evidence_family = "Compare the draw-specific scale and partial-R² range to the independently assembled weighted posterior inputs."
+provider = "crates/antecedent/src/analysis/sensitivity_range.rs"
+estimand = "Partial-R² sensitivity of longitudinal period parameter draws and their treatment and outcome residual scales."
+inference_claim = "assumption_range"
+inference_notes = "The reported range is conditional on its declared sensitivity model and data. Repeated-sampling performance evidence is owed."
+owners = ["antecedent", "antecedent-validate"]
+identity_inputs = ["retained compiled result and input rows", "sensitivity model and requested coordinates", "range parameters and numerical settings"]
+wire_changes = ["None. Each successful branch records only its own publication unit."]
+compatibility = "The existing Rust signature retains its request dispatch and numerical output under current evidence admission."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedStudy.sensitivity_range.MsmParametersOvbPosterior", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "sensitivity.retained_msm_parameters_ovb_posterior.exact_1.reference", role = "truth", shared_evidence = true, intent = "Compare the draw-specific scale and partial-R² range to the independently assembled weighted posterior inputs.", evidence_test = "crates/antecedent/tests/compiled_msm_posterior_sensitivity.rs", evidence_assertion = "compiled_msm_posterior_ranges_equal_the_direct_component_ranges_on_its_draws" },
+]
+
+[[record]]
+id = "design.caller_repair_ranking"
+capability = "design.caller_repair_ranking"
+status = "not_supported"
+closed_question = "Current scientific evidence is owed for this exact Rust publisher."
+consumer_question = "Which bounded subsets did the supplied repair checker classify as sufficient and in what order?"
+theorem = "The bounded search evaluates subsets with the caller's family and ranks its accepted subsets by the declared objective. Sufficiency is conditional on the caller's checker."
+reference = "provenance/design.caller_repair_ranking.toml"
+guarantee = "bounded_subset_search_and_ordering_under_a_caller_supplied_checker"
+graph_class = "The facade accepts a caller-supplied repair family."
+population_semantics = "Population, regime and evidence obligations are interpreted by the caller's family checker."
+evidence_family = "Finite candidate subsets with known determinations, declared cost and sample budgets, and a bounded-search receipt."
+provider = "antecedent.analysis.repair.repair_contract"
+estimand = "Conditional classifications and ranking for evaluated candidate subsets, together with the search receipt."
+inference_claim = "none"
+owners = ["antecedent"]
+identity_inputs = ["caller-provided family contract", "semantic candidate identities", "declared objective and bounds", "checker classifications"]
+wire_changes = ["None. Artifact replay retains the concrete theorem contract requirements."]
+compatibility = "The live facade requires current evidence for conditional search and ranking. Existing artifact replay and concrete compiled theorem routes retain their admission and verification."
+search = true
+search_impl = ["crates/antecedent-design/src/repair.rs"]
+bounds = { cancellation = true, operation_limit = "RepairLimits.search.operations", depth_limit = "RepairLimits.search.depth", memory_limit = "RepairLimits.memory_limit_bytes" }
+refusals = [{ code = "not_supported", detail = "evidence_ledger.support_not_earned", when = "The exact caller-conditional repair search lacks current scientific standing." }]
+routes = [{ name = "antecedent.analysis.repair.repair_contract", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" }]
+fixtures = [
+  { id = "design.caller_repair_ranking.z_search.positive", role = "positive", intent = "With the fixture checker, return every classification and rank only the caller-accepted joint source experiment.", evidence_test = "crates/antecedent/tests/z_transport_repair.rs", evidence_assertion = "public_obligations_drive_z_transport_repair_and_preserve_proof_leaves", shared_evidence = true },
+  { id = "design.caller_repair_ranking.z_search.truth", role = "truth", intent = "The complete single-candidate enumeration gives exactly one accepted subset; incorrect population, level and separate marginals are each insufficient.", evidence_test = "crates/antecedent/tests/z_transport_repair.rs", evidence_assertion = "public_obligations_drive_z_transport_repair_and_preserve_proof_leaves", shared_evidence = true },
+  { id = "design.caller_repair_ranking.cancel.negative", role = "negative", intent = "Cancellation preserves its typed refusal before evaluating the checker.", evidence_test = "crates/antecedent/tests/z_transport_repair.rs", evidence_assertion = "cancelled_z_transport_repair_never_certifies_a_candidate", shared_evidence = true },
+  { id = "design.caller_repair_ranking.stopped.budget", role = "budget", intent = "A stopped search preserves an unevaluated subset under its one-operation budget.", evidence_test = "crates/antecedent/tests/z_transport_repair.rs", evidence_assertion = "stopped_z_transport_repair_keeps_candidates_unevaluated", shared_evidence = true },
+  { id = "design.caller_repair_ranking.replay.artifact", role = "artifact", intent = "The artifact independently replays concrete checked premises and full or stopped searches.", evidence_test = "crates/antecedent/tests/z_transport_repair.rs", evidence_assertion = "z_transport_repair_artifact_replays_full_and_stopped_searches_and_refuses_forged_deltas", shared_evidence = true },
+]
+inference_inventory_disposition = "outputs_listed"
+
+[[record.inference_outputs]]
+id = "design.caller_repair_ranking.product.1"
+fields = ["RepairReport.ranked_sufficient", "RepairReport.receipt"]
+method = "Bounded enumeration under the provided checker plus ranking by the declared objective."
+implementation_status = "implemented_exact_conditional"
+owner = "antecedent"
+operation_or_object = "antecedent.analysis.repair.repair_contract"
+public_producers = ["antecedent.analysis.repair.repair_contract"]
+closed_producers = []
+independent_consumers = []
+method_source = "crates/antecedent-design/src/repair.rs"
+truth_design = "Enumerate finite single-candidate verdicts and a one-operation stopped search."
+truth_fixtures = ["design.caller_repair_ranking.z_search.truth"]
+acceptance_threshold = "The conditional rankings and explored and unevaluated counts match enumeration."
+nominal_level = "not_applicable"
+coverage_records = []
+boundary = "Ordering and receipt conditional on the caller's verifier; this route supplies no independent proof of the checker."
+
+[[record]]
+id = "transport.smoothed_dose_response.weighted"
+capability = "transport.smoothed_dose_response.weighted"
+status = "not_supported"
+closed_question = "Current scientific evidence and calibration for the exact declared-row Rust publishers are owed."
+consumer_question = "What is the smoothed transported dose response for a table with declared row weights and independent rows?"
+theorem = "The fixed-bandwidth known-density augmented score uses weighted target mean, weighted learner fits and resampling within the requested sampling design."
+reference = "docs/architecture/smoothed-dose-response-transport.md"
+guarantee = "weighted_smoothed_transport_response_and_its_declared_resampling"
+graph_class = "Certified direct or baseline-standardization transport with one continuous source dose and known density."
+population_semantics = "Trial and target populations under a nested-cohort or independent-samples design using a table with declared row weights and independent rows."
+evidence_family = "An independent numerical assertion for the exact Rust facade and a repeated-sampling calibration assay are owed."
+provider = "antecedent::PreparedSmoothedDose over the declared-row estimator and the grouped bootstrap."
+estimand = "The Epanechnikov-smoothed target mean at each declared grid dose under the declared populations, weights and dependence."
+inference_claim = "interval"
+inference_notes = "Pointwise percentile endpoints where the declared design can produce them. Calibration for this construction is owed."
+owners = ["antecedent", "antecedent-estimate", "antecedent-io"]
+identity_inputs = ["checked certificate and dose grid", "retained table, sampling design and declared dependence", "frozen options and seed"]
+wire_changes = ["None. Live results identify their unit outside existing artifacts."]
+compatibility = "The declared-row branch requires its own current scientific evidence before release publication. Existing artifacts remain replayable."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedSmoothedDose.estimate.weighted", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.PreparedSmoothedDose.interval.weighted", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.smoothed_dose_response.weighted.facade.truth", role = "truth", intent = "Run and independently score the exact declared-row Rust publication. Evidence is owed." },
+  { id = "transport.smoothed_dose_response.weighted.interval.construction", role = "construction", intent = "Check the exact percentile endpoints under the declared resampling design. Evidence is owed." },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.clustered"
+capability = "transport.smoothed_dose_response.clustered"
+status = "not_supported"
+closed_question = "Current scientific evidence and calibration for the exact declared-row Rust publishers are owed."
+consumer_question = "What is the smoothed transported dose response for unweighted rows with declared whole clusters?"
+theorem = "The fixed-bandwidth known-density augmented score uses cluster-preserving cross-fitting, cluster-robust score diagnostic and whole-cluster resampling."
+reference = "docs/architecture/smoothed-dose-response-transport.md"
+guarantee = "clustered_smoothed_transport_response_and_its_declared_resampling"
+graph_class = "Certified direct or baseline-standardization transport with one continuous source dose and known density."
+population_semantics = "Trial and target populations under a nested-cohort or independent-samples design using unweighted rows with declared whole clusters."
+evidence_family = "An independent numerical assertion for the exact Rust facade and a repeated-sampling calibration assay are owed."
+provider = "antecedent::PreparedSmoothedDose over the declared-row estimator and the grouped bootstrap."
+estimand = "The Epanechnikov-smoothed target mean at each declared grid dose under the declared populations, weights and dependence."
+inference_claim = "interval"
+inference_notes = "Pointwise percentile endpoints where the declared design can produce them. Calibration for this construction is owed."
+owners = ["antecedent", "antecedent-estimate", "antecedent-io"]
+identity_inputs = ["checked certificate and dose grid", "retained table, sampling design and declared dependence", "frozen options and seed"]
+wire_changes = ["None. Live results identify their unit outside existing artifacts."]
+compatibility = "The declared-row branch requires its own current scientific evidence before release publication. Existing artifacts remain replayable."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedSmoothedDose.estimate.clustered", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.PreparedSmoothedDose.interval.clustered", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.smoothed_dose_response.clustered.facade.truth", role = "truth", intent = "Run and independently score the exact declared-row Rust publication. Evidence is owed." },
+  { id = "transport.smoothed_dose_response.clustered.interval.construction", role = "construction", intent = "Check the exact percentile endpoints under the declared resampling design. Evidence is owed." },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.clustered_weighted"
+capability = "transport.smoothed_dose_response.clustered_weighted"
+status = "not_supported"
+closed_question = "Current scientific evidence and calibration for the exact declared-row Rust publishers are owed."
+consumer_question = "What is the smoothed transported dose response for weighted rows with declared whole clusters?"
+theorem = "The fixed-bandwidth known-density augmented score uses weighted targets and learners with cluster-preserving cross-fitting and whole-cluster resampling."
+reference = "docs/architecture/smoothed-dose-response-transport.md"
+guarantee = "clustered_weighted_smoothed_transport_response_and_its_declared_resampling"
+graph_class = "Certified direct or baseline-standardization transport with one continuous source dose and known density."
+population_semantics = "Trial and target populations under a nested-cohort or independent-samples design using weighted rows with declared whole clusters."
+evidence_family = "An independent numerical assertion for the exact Rust facade and a repeated-sampling calibration assay are owed."
+provider = "antecedent::PreparedSmoothedDose over the declared-row estimator and the grouped bootstrap."
+estimand = "The Epanechnikov-smoothed target mean at each declared grid dose under the declared populations, weights and dependence."
+inference_claim = "interval"
+inference_notes = "Pointwise percentile endpoints where the declared design can produce them. Calibration for this construction is owed."
+owners = ["antecedent", "antecedent-estimate", "antecedent-io"]
+identity_inputs = ["checked certificate and dose grid", "retained table, sampling design and declared dependence", "frozen options and seed"]
+wire_changes = ["None. Live results identify their unit outside existing artifacts."]
+compatibility = "The declared-row branch requires its own current scientific evidence before release publication. Existing artifacts remain replayable."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedSmoothedDose.estimate.clustered_weighted", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.PreparedSmoothedDose.interval.clustered_weighted", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.smoothed_dose_response.clustered_weighted.facade.truth", role = "truth", intent = "Run and independently score the exact declared-row Rust publication. Evidence is owed." },
+  { id = "transport.smoothed_dose_response.clustered_weighted.interval.construction", role = "construction", intent = "Check the exact percentile endpoints under the declared resampling design. Evidence is owed." },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.serial"
+capability = "transport.smoothed_dose_response.serial"
+status = "not_supported"
+closed_question = "Current scientific evidence and calibration for the exact declared-row Rust publishers are owed."
+consumer_question = "What is the smoothed transported dose response for unweighted ordered rows with a declared lag?"
+theorem = "The fixed-bandwidth known-density augmented score uses contiguous block folds, the declared Newey–West score diagnostic and block resampling."
+reference = "docs/architecture/smoothed-dose-response-transport.md"
+guarantee = "serial_smoothed_transport_response_and_its_declared_resampling"
+graph_class = "Certified direct or baseline-standardization transport with one continuous source dose and known density."
+population_semantics = "Trial and target populations under a nested-cohort or independent-samples design using unweighted ordered rows with a declared lag."
+evidence_family = "An independent numerical assertion for the exact Rust facade and a repeated-sampling calibration assay are owed."
+provider = "antecedent::PreparedSmoothedDose over the declared-row estimator and the grouped bootstrap."
+estimand = "The Epanechnikov-smoothed target mean at each declared grid dose under the declared populations, weights and dependence."
+inference_claim = "interval"
+inference_notes = "Pointwise percentile endpoints where the declared design can produce them. Calibration for this construction is owed."
+owners = ["antecedent", "antecedent-estimate", "antecedent-io"]
+identity_inputs = ["checked certificate and dose grid", "retained table, sampling design and declared dependence", "frozen options and seed"]
+wire_changes = ["None. Live results identify their unit outside existing artifacts."]
+compatibility = "The declared-row branch requires its own current scientific evidence before release publication. Existing artifacts remain replayable."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedSmoothedDose.estimate.serial", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.PreparedSmoothedDose.interval.serial", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.smoothed_dose_response.serial.facade.truth", role = "truth", intent = "Run and independently score the exact declared-row Rust publication. Evidence is owed." },
+  { id = "transport.smoothed_dose_response.serial.interval.construction", role = "construction", intent = "Check the exact percentile endpoints under the declared resampling design. Evidence is owed." },
+]
+
+[[record]]
+id = "transport.smoothed_dose_response.serial_weighted"
+capability = "transport.smoothed_dose_response.serial_weighted"
+status = "not_supported"
+closed_question = "Current scientific evidence and calibration for the exact declared-row Rust publishers are owed."
+consumer_question = "What is the smoothed transported dose response for weighted ordered rows with a declared lag?"
+theorem = "The fixed-bandwidth known-density augmented score uses weighted targets and learners with contiguous block folds and block resampling."
+reference = "docs/architecture/smoothed-dose-response-transport.md"
+guarantee = "serial_weighted_smoothed_transport_response_and_its_declared_resampling"
+graph_class = "Certified direct or baseline-standardization transport with one continuous source dose and known density."
+population_semantics = "Trial and target populations under a nested-cohort or independent-samples design using weighted ordered rows with a declared lag."
+evidence_family = "An independent numerical assertion for the exact Rust facade and a repeated-sampling calibration assay are owed."
+provider = "antecedent::PreparedSmoothedDose over the declared-row estimator and the grouped bootstrap."
+estimand = "The Epanechnikov-smoothed target mean at each declared grid dose under the declared populations, weights and dependence."
+inference_claim = "interval"
+inference_notes = "Pointwise percentile endpoints where the declared design can produce them. Calibration for this construction is owed."
+owners = ["antecedent", "antecedent-estimate", "antecedent-io"]
+identity_inputs = ["checked certificate and dose grid", "retained table, sampling design and declared dependence", "frozen options and seed"]
+wire_changes = ["None. Live results identify their unit outside existing artifacts."]
+compatibility = "The declared-row branch requires its own current scientific evidence before release publication. Existing artifacts remain replayable."
+search = false
+bounds = { cancellation = true }
+refusals = []
+routes = [
+  { name = "antecedent.PreparedSmoothedDose.estimate.serial_weighted", stage = "evaluate", status = "closed", claim = "none", reason_code = "not_supported" },
+  { name = "antecedent.PreparedSmoothedDose.interval.serial_weighted", stage = "uncertainty", status = "closed", claim = "none", reason_code = "not_supported" },
+]
+fixtures = [
+  { id = "transport.smoothed_dose_response.serial_weighted.facade.truth", role = "truth", intent = "Run and independently score the exact declared-row Rust publication. Evidence is owed." },
+  { id = "transport.smoothed_dose_response.serial_weighted.interval.construction", role = "construction", intent = "Check the exact percentile endpoints under the declared resampling design. Evidence is owed." },
+]

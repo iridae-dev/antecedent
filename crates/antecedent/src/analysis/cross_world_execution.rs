@@ -75,7 +75,15 @@ pub use antecedent_io::cross_world_execution_artifact::{
     CrossWorldExecutionRefusalWire,
 };
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_core::ExecutionContext;
+
+pub(super) fn support_refusal(error: antecedent_core::NotSupported) -> CrossWorldExecutionError {
+    CrossWorldExecutionError::Refused(Box::new(CrossWorldRefusal {
+        refusal: antecedent_contract::StructuredRefusal::new(error.code(), "execute", error.detail),
+        missing: error.missing,
+    }))
+}
 
 /// A sealed or consumed cross-world execution.
 #[derive(Debug)]
@@ -183,7 +191,13 @@ impl CrossWorldExecution {
         request: &FiniteExecutionRequest,
         ctx: &ExecutionContext,
     ) -> Result<FiniteExecutionResult, CrossWorldExecutionError> {
-        self.artifact.executor_mut().execute(request, ctx)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("cross_world_execution.finite_markovian_scm")),
+            "CrossWorldExecution::resume",
+        )
+        .map_err(support_refusal)?;
+        publication.finish(self.artifact.executor_mut().execute(request, ctx))
     }
 
     #[allow(
@@ -277,7 +291,7 @@ impl WholePathAccount {
         execution: &CrossWorldExecution,
         ctx: &ExecutionContext,
     ) -> Result<(), CrossWorldExecutionError> {
-        let fresh = execution.whole_path_uncertainty(self.uncertainty.unit_sampling, ctx)?;
+        let fresh = execution.derive_path_account(self.uncertainty.unit_sampling, ctx)?;
         if fresh != *self {
             return Err(CrossWorldExecutionError::Refused(Box::new(CrossWorldRefusal {
                 refusal: antecedent_contract::StructuredRefusal::new(
@@ -329,6 +343,20 @@ impl CrossWorldExecution {
     /// joint-law rule does not support, units with shared evidence declared
     /// independent, an exceeded bound, or cancellation.
     pub fn whole_path_uncertainty(
+        &self,
+        unit_sampling: UnitSampling,
+        ctx: &ExecutionContext,
+    ) -> Result<WholePathAccount, CrossWorldExecutionError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("cross_world_execution.whole_path_spread")),
+            "CrossWorldExecution::whole_path_uncertainty",
+        )
+        .map_err(support_refusal)?;
+        publication.finish(self.derive_path_account(unit_sampling, ctx))
+    }
+
+    pub(super) fn derive_path_account(
         &self,
         unit_sampling: UnitSampling,
         ctx: &ExecutionContext,

@@ -28,6 +28,7 @@ use super::builder::DataInput;
 use super::prepared::PreparedStudy;
 use crate::error::CausalError;
 use crate::inference::InferenceMode;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 const PLAN_TAG: &str = "antecedent.staleness.plan.v1";
 
@@ -129,9 +130,22 @@ impl PreparedStudy {
     ///
     /// # Errors
     ///
-    /// An invalid policy, a panel or multi-environment study, a refused admission lease, or
-    /// cancellation.
+    /// Missing unit support, an invalid policy, a panel or multi-environment study, a refused
+    /// admission lease, or cancellation.
     pub fn staleness_baseline(
+        &self,
+        policy: &StalenessPolicy,
+        ctx: &ExecutionContext,
+    ) -> Result<StalenessBaseline, CausalError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("validate.staleness_baseline")),
+            "antecedent.PreparedStudy.staleness_baseline",
+        )?;
+        publication.finish(self.build_staleness_baseline(policy, ctx))
+    }
+
+    fn build_staleness_baseline(
         &self,
         policy: &StalenessPolicy,
         ctx: &ExecutionContext,
@@ -169,8 +183,8 @@ impl PreparedStudy {
     ///
     /// # Errors
     ///
-    /// An invalid policy, a panel or multi-environment study, an unreadable column, a refused
-    /// admission lease, or cancellation. Data the plan cannot be applied to is a
+    /// Missing unit support, an invalid policy, a panel or multi-environment study, an unreadable
+    /// column, a refused admission lease, or cancellation. Data the plan cannot be applied to is a
     /// [`Recommendation::Refuse`] report, not an error.
     pub fn staleness(
         &self,
@@ -178,7 +192,13 @@ impl PreparedStudy {
         policy: &StalenessPolicy,
         ctx: &ExecutionContext,
     ) -> Result<StalenessReport, CausalError> {
-        self.staleness_baseline(policy, ctx)?.assess(new_data, policy, ctx).map_err(causal)
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("validate.staleness_prepared")),
+            "antecedent.PreparedStudy.staleness",
+        )?;
+        let baseline = self.build_staleness_baseline(policy, ctx)?;
+        publication.finish(baseline.assess(new_data, policy, ctx).map_err(causal))
     }
 }
 
@@ -186,16 +206,23 @@ impl PreparedStudy {
 ///
 /// # Errors
 ///
-/// The artifact does not verify, the policy is invalid, a column is unreadable, the admission
-/// pool refuses the lease, or the context is cancelled.
+/// Missing unit support, an unverified artifact, an invalid policy, an unreadable column, a
+/// refused admission lease, or cancellation.
 pub fn assess_artifact_staleness(
     artifact: &[u8],
     new_data: &TabularData,
     policy: &StalenessPolicy,
     ctx: &ExecutionContext,
 ) -> Result<StalenessReport, CausalError> {
-    antecedent_validate::staleness::assess_exported_baseline(artifact, new_data, policy, ctx)
-        .map_err(causal)
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("validate.staleness_artifact")),
+        "antecedent.assess_artifact_staleness",
+    )?;
+    publication.finish(
+        antecedent_validate::staleness::assess_exported_baseline(artifact, new_data, policy, ctx)
+            .map_err(causal),
+    )
 }
 
 fn number(value: f64) -> Value {

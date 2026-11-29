@@ -5,10 +5,8 @@
 //!
 //! Three treatment levels are drawn from a multinomial logit of one covariate, and the outcome
 //! is `effects[level] + 0.6 z + 0.5 noise` with `effects = [0, 0.4, 0.9]`, so the effect of
-//! level 2 against level 0 is 0.9 over every population. The scored interval is the route's
-//! own candidate interval (`multi_level_normal_interval` of the facade report); the facade
-//! publishes it only once a coverage record of this construction exists, so the design scores
-//! the candidate and the plain tests pin that the route keys the same construction.
+//! level 2 against level 0 is 0.9 over every population. The design scores the exact endpoints
+//! published by the facade, and the plain tests check the formula and calibration key.
 //!
 //! `multilevel_generalized_propensity_interval` is registered in `parity/calibration_groups.toml`
 //! (`run_ml`) and its coverage is `not_measured`: the coverage record is the only missing piece.
@@ -91,10 +89,11 @@ fn fit(n: usize, seed: u64) -> Option<MultiLevelReportWire> {
     .ok()
 }
 
-/// One replicate: the candidate interval of the facade report with its row count.
+/// One replicate: the published interval with its row count.
 fn replicate(n: usize, seed: u64) -> Option<((f64, f64), u64)> {
     let report = fit(n, seed)?;
-    Some((multi_level_normal_interval(report.effect, report.se_analytic)?, report.n_obs))
+    let interval = report.interval?;
+    Some(((interval.lower, interval.upper), report.n_obs))
 }
 
 fn construction() -> Construction {

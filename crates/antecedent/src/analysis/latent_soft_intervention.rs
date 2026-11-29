@@ -9,7 +9,7 @@ use antecedent_core::{CanonicalWriter, ExecutionContext, SemanticDigest};
 use antecedent_graph::Dag;
 use serde::{Deserialize, Serialize};
 
-use super::program_handle::{CompiledProgramHandle, gate_program};
+use super::program_handle::{CompiledProgramHandle, ProgramPublication, gate_program};
 use crate::Study;
 use crate::error::CausalError;
 use crate::planner::{PlanStage, PlanView, lowered::LoweredProgram};
@@ -409,16 +409,31 @@ impl PreparedLatentSoftIntervention {
     ///
     /// # Errors
     /// Fitting or composition refusal, cancellation or resource limits.
-    #[allow(clippy::too_many_lines, reason = "one pass from the base fit through the refit loop")]
     pub fn execute(
         &self,
         ctx: &ExecutionContext,
     ) -> Result<FittedLatentSoftIntervention, CausalError> {
+        let (scoped, publication) = self.execution_scope(ctx)?;
+        publication.finish(self.fit_retained(&scoped))
+    }
+
+    fn execution_scope(
+        &self,
+        ctx: &ExecutionContext,
+    ) -> Result<(ExecutionContext, ProgramPublication), CausalError> {
         super::lowering::refuse_reentry(ctx)?;
         let scoped = ctx.enter_lowered_dispatch(self.program.identity());
         cancelled(&scoped, "latent soft intervention execution")?;
-        let release_supported = super::lowering::latent_soft_intervention::release_supported();
         let publication = gate_program(&scoped, self)?;
+        Ok((scoped, publication))
+    }
+
+    #[allow(clippy::too_many_lines, reason = "one pass from the base fit through the refit loop")]
+    fn fit_retained(
+        &self,
+        scoped: &ExecutionContext,
+    ) -> Result<FittedLatentSoftIntervention, CausalError> {
+        let release_supported = super::lowering::latent_soft_intervention::release_supported();
         let rows = (self.request.baseline.len() + self.request.action.len()) as u64;
         let width = self.request.variables.len() as u64;
         let _workspace = scoped
@@ -429,7 +444,7 @@ impl PreparedLatentSoftIntervention {
                 }
                 other => CausalError::Resource { message: other.to_string() },
             })?;
-        let law = self.fit_law(None, &scoped)?;
+        let law = self.fit_law(None, scoped)?;
         let fit = &law.fit;
         let refit_lease = scoped
             .acquire_admission(
@@ -442,11 +457,11 @@ impl PreparedLatentSoftIntervention {
         let mut refits = Vec::with_capacity(usize::from(self.request.refits));
         if fit.forecast_admissible {
             for replicate in 0..self.request.refits {
-                cancelled(&scoped, "latent soft intervention refits")?;
+                cancelled(scoped, "latent soft intervention refits")?;
                 let seed = antecedent_core::mix64(
                     self.request.seed ^ 0x5245_4649_545f_4c53 ^ u64::from(replicate),
                 );
-                match self.fit_law(Some(seed), &scoped) {
+                match self.fit_law(Some(seed), scoped) {
                     Ok(refit) if refit.fit.forecast_admissible => refits.push(refit),
                     Ok(_) | Err(CausalError::Compile { .. }) => {}
                     Err(error) => return Err(error),
@@ -507,14 +522,14 @@ impl PreparedLatentSoftIntervention {
                 identity.reals(shift);
             }
         }
-        publication.finish(Ok(FittedLatentSoftIntervention {
+        Ok(FittedLatentSoftIntervention {
             prepared: self.clone(),
             law,
             refits,
             _refit_lease: refit_lease,
             discovery,
             fit_identity: SemanticDigest::from_bytes(identity.finish()),
-        }))
+        })
     }
 
     fn fit_law(
@@ -618,18 +633,32 @@ impl FittedLatentSoftIntervention {
     ///
     /// # Errors
     /// Malformed or unsupported context, nonfinite law, or cancellation.
-    #[allow(
-        clippy::cast_possible_truncation,
-        reason = "the draw count never exceeds the refit count, which validation bounds by 32"
-    )]
     pub fn forecast(
         &self,
         values: &[f64],
         ctx: &ExecutionContext,
     ) -> Result<LatentSoftInterventionForecast, CausalError> {
+        let scoped = self.forecast_scope(ctx)?;
+        let publication = gate_program(&scoped, &self.prepared)?;
+        publication.finish(self.forecast_law(values, &scoped))
+    }
+
+    fn forecast_scope(&self, ctx: &ExecutionContext) -> Result<ExecutionContext, CausalError> {
         super::lowering::refuse_reentry(ctx)?;
         let scoped = ctx.enter_lowered_dispatch(self.prepared.program_identity());
         cancelled(&scoped, "latent soft intervention forecast")?;
+        Ok(scoped)
+    }
+
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "the draw count never exceeds the refit count, which validation bounds by 32"
+    )]
+    fn forecast_law(
+        &self,
+        values: &[f64],
+        scoped: &ExecutionContext,
+    ) -> Result<LatentSoftInterventionForecast, CausalError> {
         if !self.law.fit.forecast_admissible {
             return Err(crate::compile_reason!(
                 "not_supported",
@@ -646,13 +675,13 @@ impl FittedLatentSoftIntervention {
             .zip(values)
             .map(|(&node, &value)| (self.prepared.request.variables[node].as_str(), value))
             .collect();
-        let (variables, point) = self.law.condition(values, &observed, &scoped)?;
+        let (variables, point) = self.law.condition(values, &observed, scoped)?;
         let refits = if self.prepared.request.refits > 0 {
             let mut draws = Vec::new();
             for refit in &self.refits {
-                cancelled(&scoped, "latent soft intervention refit forecast")?;
+                cancelled(scoped, "latent soft intervention refit forecast")?;
                 if refit.fit.context.forecast_design(values).is_ok() {
-                    let (coordinates, draw) = refit.condition(values, &observed, &scoped)?;
+                    let (coordinates, draw) = refit.condition(values, &observed, scoped)?;
                     if coordinates != variables {
                         return Err(invalid("refit response coordinates disagree"));
                     }

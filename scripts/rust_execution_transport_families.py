@@ -205,9 +205,9 @@ _ENTRIES = {
         'Publishes the new transported weighted mean only after the parent artifact and all shift premises pass.',
     ),
     ('transported_cohort.rs', 'antecedent::analysis::transported_cohort::TransportedCohort', 'decision_source'): (
-        '4c432426879373998c4642a9af3c1227941377adcf9254ea3766595f16d2aebf', (
+        '866304e209e73eca05d6424bf811a69681200fce0a0af07f45936bf5b51320a0', (
             ('crates/antecedent/src/support/unit.rs', None, 'require_program', '77a3d977b9066abf0013fa70dccf83b397fe49ac8f87f91dae4001a85ca48cf4'),
-            ('cohort_decision.rs', 'FittedEffectModel', 'decision_source', '75e4c74c2ac6ea7890877a0900df5aea69e5c03fec642bd5a1db7e883217c533'),
+            ('crates/antecedent-io-core/src/cohort_decision.rs', 'CohortDecisionSource', 'build', 'a8db3c2969e1e990a343a16d963af6ea3267ad68d756cb683075d1d3d5d74f96'),
         ), (('transported_cohort.rs', 'const COHORT_TRANSPORT_UNIT: UnitId = UnitId::new("transport.covariate_shift_cohort_effect");'),), 'consumer',
         'Rechecks the parent transport admission and requires the extrapolative decision source to preserve the held weighted mean.',
     ),

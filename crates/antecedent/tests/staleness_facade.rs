@@ -11,8 +11,9 @@ use antecedent::analysis::recalc_adjusted::{
 };
 use antecedent::analysis::recalc_receipt::UtilitySpec;
 use antecedent::analysis::staleness::{
-    FindingKind, Recommendation, StalenessPolicy, StalenessReport, assess_artifact_staleness,
-    staleness_policy_from_json, staleness_policy_json, staleness_report_json,
+    FindingKind, Recommendation, StalenessBaseline, StalenessPolicy, StalenessReport,
+    assess_artifact_staleness, staleness_policy_from_json, staleness_policy_json,
+    staleness_report_json,
 };
 use antecedent::{EstimatorId, PreparedStudy, RefuteSuite, Study};
 use antecedent_core::recalc::{
@@ -110,6 +111,26 @@ fn exceeded(report: &StalenessReport, kind: FindingKind) -> bool {
 }
 
 #[test]
+fn prepared_baseline_seals_exact_row_counts_and_covariate_moments() {
+    let mut old = columns(400, 1, 0.0, 0.5);
+    old[2].1 = (0..400).map(|i| if i % 2 == 0 { -2. } else { 2. }).collect();
+    let prepared = prepare(table(&old));
+    let baseline = prepared.staleness_baseline(&policy(), &ctx()).unwrap();
+    let wire = baseline.wire();
+    assert_eq!(wire.rows, 400);
+    assert_eq!(wire.complete_rows, 400);
+    assert_eq!(wire.adjustment, ["z"]);
+    let covariate = wire.columns.iter().find(|column| column.name == "z").unwrap();
+    assert_eq!(covariate.role, "adjustment");
+    let numeric = covariate.numeric.as_ref().unwrap();
+    assert!(numeric.mean.abs() < 1e-12);
+    assert!((numeric.m2 - 1600.0).abs() < 1e-9);
+    assert_eq!((numeric.min, numeric.max), (-2., 2.));
+    assert_eq!(numeric.bin_counts.iter().sum::<u64>(), 400);
+    wire.verify().unwrap();
+}
+
+#[test]
 fn the_prepared_plan_records_the_identified_adjustment_set() {
     let prepared = prepare(table(&columns(600, 1, 0.0, 0.5)));
     let plan = prepared.staleness_plan();
@@ -127,6 +148,34 @@ fn the_retained_data_is_reused() {
     let report = prepared.staleness(&table(&old), &policy(), &ctx()).unwrap();
     assert_eq!(report.recommendation, Recommendation::Reuse);
     assert!(report.changed_keys.is_empty() && report.invalidated.is_empty());
+    let mean = report.evaluations.iter().find(|finding| finding.subject == "z:mean").unwrap();
+    assert_eq!(mean.statistic_name, "standardized_mean_difference");
+    assert!(mean.statistic.abs() < 1e-14);
+    assert_eq!(report.new_rows, 600);
+}
+
+#[test]
+fn exported_baseline_detects_an_added_column_after_the_producer_is_gone() {
+    let old = columns(400, 12, 0.0, 0.5);
+    let old_data = table(&old);
+    let policy = policy();
+    let bytes = {
+        let prepared = prepare(old_data.clone());
+        StalenessBaseline::build(&old_data, &prepared.staleness_plan(), &policy, &ctx())
+            .unwrap()
+            .export()
+            .unwrap()
+    };
+    let mut wider = old;
+    wider.push(("unseen".into(), vec![1.0; 400]));
+    let report = assess_artifact_staleness(&bytes, &table(&wider), &policy, &ctx()).unwrap();
+    assert_eq!(report.recommendation, Recommendation::Refuse);
+    assert!(exceeded(&report, FindingKind::SchemaChange));
+    assert_eq!(report.new_rows, 400);
+    assert!(
+        assess_artifact_staleness(&bytes[..bytes.len() / 2], &table(&wider), &policy, &ctx())
+            .is_err()
+    );
 }
 
 #[test]

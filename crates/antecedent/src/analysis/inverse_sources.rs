@@ -92,6 +92,11 @@ use super::mechanism_composition::{
     CompositionQueryWire, MechanismCompositionRefusal, PreparedMechanismComposition,
     consume_mechanism_composition_artifact,
 };
+use crate::support::DeferredPublications;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+const SUPPORT_NOT_EARNED: &str =
+    antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED;
 
 /// One action's composition query and how its outcome is coded.
 #[derive(Clone, Debug, PartialEq)]
@@ -190,6 +195,8 @@ fn retype_export_refusal(
 #[derive(Clone, Debug, PartialEq)]
 #[non_exhaustive]
 pub enum ComposedSourceRefusal {
+    /// The exact composed forward source has not earned current scientific support.
+    NotSupported(antecedent_core::NotSupported),
     /// The composition refused one action's query.
     Composition {
         /// The action whose query was refused.
@@ -206,6 +213,7 @@ impl ComposedSourceRefusal {
     #[must_use]
     pub fn code(&self) -> &'static str {
         match self {
+            Self::NotSupported(refusal) => refusal.code(),
             Self::Composition { refusal, .. } => refusal.code(),
             Self::Source(source) => source.code(),
         }
@@ -215,6 +223,7 @@ impl ComposedSourceRefusal {
     #[must_use]
     pub fn detail(&self) -> String {
         match self {
+            Self::NotSupported(_) => SUPPORT_NOT_EARNED.to_owned(),
             Self::Composition { refusal, .. } => refusal.refusals.first().map_or_else(
                 || {
                     antecedent_core::reason_details::mechanism_composition::ARTIFACT_INVALID
@@ -230,6 +239,7 @@ impl ComposedSourceRefusal {
     #[must_use]
     pub fn refusals(&self) -> Vec<ExternalRefusal> {
         match self {
+            Self::NotSupported(_) => vec![self.to_refusal()],
             Self::Composition { refusal, .. } => refusal.refusals.clone(),
             Self::Source(source) => vec![source.to_refusal()],
         }
@@ -240,6 +250,10 @@ impl ComposedSourceRefusal {
     #[must_use]
     pub fn to_refusal(&self) -> ExternalRefusal {
         match self {
+            Self::NotSupported(refusal) => {
+                ExternalRefusal::new(refusal.code(), "inverse_forward_source", SUPPORT_NOT_EARNED)
+                    .with_offending(refusal.to_string())
+            }
             Self::Composition { refusal, .. } => {
                 refusal.refusals.first().cloned().unwrap_or_else(|| {
                     ExternalRefusal::new(
@@ -258,7 +272,7 @@ impl ComposedSourceRefusal {
     pub fn action_id(&self) -> Option<&str> {
         match self {
             Self::Composition { action_id, .. } => Some(action_id),
-            Self::Source(_) => None,
+            Self::Source(_) | Self::NotSupported(_) => None,
         }
     }
 
@@ -268,6 +282,10 @@ impl ComposedSourceRefusal {
     #[must_use]
     pub fn into_forward_source_refusal(self) -> ForwardSourceRefusal {
         match self {
+            Self::NotSupported(refusal) => ForwardSourceRefusal::Artifact {
+                code: refusal.code(),
+                text: format!("{SUPPORT_NOT_EARNED}: {refusal}"),
+            },
             Self::Composition { refusal, .. } => {
                 let detail = refusal.details().first().copied().unwrap_or(
                     antecedent_core::reason_details::mechanism_composition::ARTIFACT_INVALID,
@@ -285,6 +303,7 @@ impl ComposedSourceRefusal {
 impl std::fmt::Display for ComposedSourceRefusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::NotSupported(refusal) => write!(f, "{refusal}"),
             Self::Composition { action_id, refusal } => {
                 write!(f, "action `{action_id}`: {refusal}")
             }
@@ -337,6 +356,7 @@ impl PreparedMechanismComposition {
     /// and supplied semantics, remedy) when it refuses an action's query.
     ///
     /// # Errors
+    /// [`ComposedSourceRefusal::NotSupported`] if the exact forward source lacks standing.
     /// [`ComposedSourceRefusal::Composition`] when the composition refuses an
     /// action's query (a mean contrast without a declared joint law, a family
     /// the composition does not execute, a query of another family, a
@@ -360,6 +380,12 @@ impl PreparedMechanismComposition {
                  transport receipt of that carrying",
             )));
         }
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("inverse.composed_forward_source")),
+            "antecedent.inverse_sources.PreparedMechanismComposition.inverse_forward_source_typed",
+        )
+        .map_err(ComposedSourceRefusal::NotSupported)?;
         let family = if self.family() == MechanismFamily::LinearGaussian {
             ComposedFamily::LinearGaussian
         } else {
@@ -367,11 +393,11 @@ impl PreparedMechanismComposition {
         };
         let mut responses = Vec::with_capacity(actions.len());
         for action in actions {
-            let export = self.export(action.query.clone(), ctx).map_err(|refusal| {
-                ComposedSourceRefusal::Composition {
-                    action_id: action.action_id.clone(),
-                    refusal: retype_export_refusal(refusal, &action.action_id),
-                }
+            let (export, _) =
+                DeferredPublications::capture(|| self.export(action.query.clone(), ctx));
+            let export = export.map_err(|refusal| ComposedSourceRefusal::Composition {
+                action_id: action.action_id.clone(),
+                refusal: retype_export_refusal(refusal, &action.action_id),
             })?;
             let consumed = consume_mechanism_composition_artifact(
                 &export.bytes,
@@ -394,7 +420,10 @@ impl PreparedMechanismComposition {
             transport,
             actions: responses,
         };
-        composed_forward_source_accepting(&response, accept).map_err(ComposedSourceRefusal::Source)
+        publication.finish(
+            composed_forward_source_accepting(&response, accept)
+                .map_err(ComposedSourceRefusal::Source),
+        )
     }
 }
 

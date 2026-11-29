@@ -314,6 +314,11 @@ def _forward(body: str) -> str | None:
 
 
 def classify_execution(root: Path, functions: list, classified: dict) -> dict:
+    from rust_execution_sensitivity_ranges import classify_sensitivity_ranges
+    from rust_execution_claim_products import classify_claim_products
+    from rust_execution_posterior_boundaries import classify_posterior_boundaries
+    from rust_execution_recalc_exact import classify_exact_recalculation
+    from rust_execution_prior_resolution import classify_prior_resolution
     from rust_execution_artifact_families import classify_artifact_family
     from rust_execution_bridge_children import classify_bridge_children
     from rust_execution_bridge_transport import classify_bridge_transport
@@ -325,17 +330,21 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
     from rust_execution_cyclic import classify_cyclic
     from rust_execution_declared_queries import classify_declared_query
     from rust_execution_discovered_trial import classify_discovered_trial
+    from rust_execution_diagnostic_families import classify_diagnostic_families
     from rust_execution_events import classify_event
     from rust_execution_exact import classify_exact
+    from rust_execution_flagship import classify_flagship
     from rust_execution_handle_gates import classify_handle_gate
     from rust_execution_joint_panel import classify_joint_panel
     from rust_execution_kernel_artifacts import classify_kernel_artifact
     from rust_execution_kernel_preparation import classify_kernel_preparation
+    from rust_execution_latent_soft_intervention import classify_latent_soft_intervention
     from rust_execution_learned_transport import classify_learned_transport
     from rust_execution_mz_transport import classify_mz_transport
     from rust_execution_observational_policy import classify_observational_policy
     from rust_execution_prepared_families import classify_prepared_families
     from rust_execution_recalculation import classify_recalculation
+    from rust_execution_recovery_arrival import classify_recovery_arrival
     from rust_execution_sampling import classify_sampling
     from rust_execution_shared_declarations import classify_shared_declaration
     from rust_execution_shared_preparations import classify_shared_preparations
@@ -375,6 +384,15 @@ def classify_execution(root: Path, functions: list, classified: dict) -> dict:
             continue
         if shared := (
             classify_artifact_family(root, fn, definition, body)
+            or classify_diagnostic_families(root, fn, definition, body)
+            or classify_flagship(root, fn, definition, body)
+            or classify_latent_soft_intervention(root, fn, definition, body)
+            or classify_recovery_arrival(root, fn, definition, body)
+            or classify_claim_products(root, fn, definition, body)
+            or classify_posterior_boundaries(root, fn, definition, body)
+            or classify_exact_recalculation(root, fn, definition, body)
+            or classify_prior_resolution(root, fn, definition, body)
+            or classify_sensitivity_ranges(root, fn, definition, body)
             or classify_composition_families(root, fn, definition, body)
             or classify_transport_family(root, fn, definition, body)
             or classify_shared_reader(root, fn, definition, body)

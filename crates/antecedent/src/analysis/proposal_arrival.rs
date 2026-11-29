@@ -32,6 +32,19 @@ use antecedent_io::{IoError, admg_from_wire};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeSet, sync::Arc};
 
+use crate::support::unit::{SupportKey, UnitId, UnitPublication, begin_publication};
+
+fn arrival_publication(
+    ctx: &ExecutionContext,
+    entry: &'static str,
+) -> Result<UnitPublication, IoError> {
+    begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new("design.proposal_arrival")), entry)
+        .map_err(|refusal| IoError::Refused {
+            code: refusal.code(),
+            message: refusal.message().into(),
+        })
+}
+
 /// Maximum self-contained input/result body under [`ArrivalLimits::default`], checked before
 /// decoding.
 pub const MAX_ARRIVAL_BYTES: usize = 32 * 1024 * 1024;
@@ -440,9 +453,19 @@ fn bind_arrival_program(
 /// Execute the original checked transport formula on actual delivered counts, under
 /// caller-declared byte limits.
 /// # Errors
-/// Original consumer/proof failures, changed premises, sample/provider mismatch, support and
+/// Publication support, original consumer/proof failures, changed premises, sample/provider mismatch and
 /// bounds, with `limits.max_source_artifact_bytes` as the source artifact bound.
 pub fn execute_with_limits(
+    r: &ArrivalRequest,
+    ctx: &ExecutionContext,
+    limits: ArrivalLimits,
+) -> Result<ArrivalPoint, IoError> {
+    let publication =
+        arrival_publication(ctx, "antecedent.analysis.proposal_arrival.execute_with_limits")?;
+    publication.finish(evaluate_arrival(r, ctx, limits))
+}
+
+fn evaluate_arrival(
     r: &ArrivalRequest,
     ctx: &ExecutionContext,
     limits: ArrivalLimits,
@@ -558,10 +581,14 @@ impl ArrivalArtifact {
         ctx: &ExecutionContext,
         limits: ArrivalLimits,
     ) -> Result<Self, IoError> {
-        let result = execute_with_limits(&request, ctx, limits)?;
+        let publication = arrival_publication(
+            ctx,
+            "antecedent.analysis.proposal_arrival.ArrivalArtifact.produce_with_limits",
+        )?;
+        let result = evaluate_arrival(&request, ctx, limits)?;
         let mut artifact = Self { version: 1, request, result, identity: String::new() };
         artifact.identity = artifact.digest()?;
-        Ok(artifact)
+        publication.finish(Ok(artifact))
     }
     fn digest(&self) -> Result<String, IoError> {
         let bytes = to_cbor(&(self.version, &self.request, &self.result))?;
@@ -619,7 +646,7 @@ impl ArrivalArtifact {
                 antecedent_core::reason_details::proposal_arrival::EXPECTED_PROPOSAL_MISMATCH,
             ));
         }
-        let replay = execute_with_limits(&artifact.request, ctx, limits)?;
+        let replay = evaluate_arrival(&artifact.request, ctx, limits)?;
         if to_cbor(&artifact.result)? != to_cbor(&replay)? {
             return Err(refused(
                 antecedent_core::reason_details::proposal_arrival::REPLAY_MISMATCH,

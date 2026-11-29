@@ -15,6 +15,7 @@
 //! for that stated reason.
 use super::StudyBuilder;
 use super::transport_common::{err, estimate_err};
+use crate::support::unit::{SupportKey, UnitId, UnitRef, begin_publication};
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery};
 use antecedent_estimate::{
     EstimatorMenu, SmoothedDoseEstimate, SmoothedDoseInput, SmoothedDoseOptions,
@@ -25,6 +26,10 @@ use antecedent_io::IoError;
 use antecedent_io::smoothed_dose_artifact::{
     SmoothedDoseArtifactInput, SmoothedDoseArtifactWire, SmoothedDoseConsumeLimits,
 };
+
+const DOSE_RESPONSE_UNIT: UnitId = UnitId::new("transport.smoothed_dose_response");
+const DOSE_OUTCOME_POSTERIOR_UNIT: UnitId =
+    UnitId::new("transport.smoothed_dose_response.outcome_posterior");
 
 /// A prepared smoothed dose transport: frozen certificate, query, rows, options and seed.
 #[derive(Clone, Debug)]
@@ -44,9 +49,16 @@ pub struct PreparedSmoothedDose {
 pub struct SmoothedDoseInterval {
     run: antecedent_estimate::SmoothedDoseIntervalRun,
     calibration: antecedent_io_core::contract_section::CalibrationSlotWire,
+    unit: UnitId,
 }
 
 impl SmoothedDoseInterval {
+    /// The capability that produced this run.
+    #[must_use]
+    pub const fn unit(&self) -> UnitId {
+        self.unit
+    }
+
     /// The point run the interval is built around.
     #[must_use]
     pub const fn point(&self) -> &SmoothedDoseEstimate {
@@ -84,9 +96,16 @@ impl SmoothedDoseInterval {
 pub struct SmoothedDoseResult {
     wire: SmoothedDoseArtifactWire,
     identity: String,
+    unit: Option<UnitId>,
 }
 
 impl SmoothedDoseResult {
+    /// The capability that produced a live result. A replay has no publication unit.
+    #[must_use]
+    pub const fn unit(&self) -> Option<UnitId> {
+        self.unit
+    }
+
     /// The grid with its fold models, diagnostics and the interval status.
     #[must_use]
     pub const fn estimate(&self) -> &SmoothedDoseEstimate {
@@ -135,7 +154,7 @@ pub fn consume_smoothed_dose_artifact(
 ) -> Result<SmoothedDoseResult, IoError> {
     let consumed = SmoothedDoseArtifactWire::consume(bytes, limits, ctx)?;
     let identity = consumed.wire.identity()?;
-    Ok(SmoothedDoseResult { wire: consumed.wire, identity })
+    Ok(SmoothedDoseResult { wire: consumed.wire, identity, unit: None })
 }
 
 impl StudyBuilder {
@@ -214,6 +233,16 @@ impl PreparedSmoothedDose {
     /// (`dose_response.quadrature_tolerance`), a workspace estimate above the mandatory
     /// memory cap or the context's lower hard limit, or cancellation.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<SmoothedDoseResult, IoError> {
+        self.publish_dose(ctx, "PreparedSmoothedDose::estimate", |unit| {
+            self.estimate_point(ctx, unit).map(|output| (output, None))
+        })
+    }
+
+    fn estimate_point(
+        &self,
+        ctx: &ExecutionContext,
+        unit: UnitId,
+    ) -> Result<SmoothedDoseResult, IoError> {
         let mut ctx = ctx.clone();
         ctx.rng = antecedent_core::RngFactory::from_seed(self.seed);
         let result = antecedent_estimate::estimate_smoothed_dose(
@@ -237,7 +266,7 @@ impl PreparedSmoothedDose {
             ctx: &ctx,
         })?;
         let identity = wire.identity()?;
-        Ok(SmoothedDoseResult { wire, identity })
+        Ok(SmoothedDoseResult { wire, identity, unit: Some(unit) })
     }
 
     /// The pointwise joint outer-refit percentile-bootstrap interval of the grid, built
@@ -248,6 +277,16 @@ impl PreparedSmoothedDose {
     /// (`dose_response.bootstrap_below_floor`), a workspace above the memory cap, or
     /// cancellation.
     pub fn interval(&self, ctx: &ExecutionContext) -> Result<SmoothedDoseInterval, IoError> {
+        self.publish_dose(ctx, "PreparedSmoothedDose::interval", |unit| {
+            self.estimate_interval(ctx, unit)
+        })
+    }
+
+    fn estimate_interval(
+        &self,
+        ctx: &ExecutionContext,
+        unit: UnitId,
+    ) -> Result<(SmoothedDoseInterval, Option<&'static str>), IoError> {
         antecedent_estimate::refuse_cancelled(ctx, "smoothed dose interval")
             .map_err(estimate_err)?;
         let mut ctx = ctx.clone();
@@ -261,12 +300,73 @@ impl PreparedSmoothedDose {
         )
         .map_err(estimate_err)?;
         let calibration = smoothed_dose_interval_slot(
+            unit,
             &run.intervals,
             self.options.coverage_level,
             self.input.outcome.len() as u64,
             run.replicates.len(),
         );
-        Ok(SmoothedDoseInterval { run, calibration })
+        let method =
+            if run.intervals.iter().any(Option::is_some) { "percentile_bootstrap" } else { "none" };
+        Ok((SmoothedDoseInterval { run, calibration, unit }, Some(method)))
+    }
+
+    fn publish_dose<T>(
+        &self,
+        ctx: &ExecutionContext,
+        entry: &'static str,
+        evaluate: impl FnOnce(UnitId) -> Result<(T, Option<&'static str>), IoError>,
+    ) -> Result<T, IoError> {
+        let design = (
+            self.input.serial_lag.is_some(),
+            self.input.cluster.is_some(),
+            self.input.sampling_weights.is_some(),
+        );
+        let publication = match design {
+            (true, _, true) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.serial_weighted")),
+                entry,
+            ),
+            (true, _, false) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.serial")),
+                entry,
+            ),
+            (false, true, true) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new(
+                    "transport.smoothed_dose_response.clustered_weighted",
+                )),
+                entry,
+            ),
+            (false, true, false) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.clustered")),
+                entry,
+            ),
+            (false, false, true) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response.weighted")),
+                entry,
+            ),
+            (false, false, false) => begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("transport.smoothed_dose_response")),
+                entry,
+            ),
+        }
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        let UnitRef::Capability(unit) = publication.decision().unit else {
+            unreachable!("the smoothed-dose route admits a capability unit");
+        };
+        let (result, method) = evaluate(unit)?;
+        if let Some(method) = method {
+            publication.returned_interval(method);
+            Ok(result)
+        } else {
+            publication.finish(Ok(result))
+        }
     }
 
     /// Replace the rows with a compatible snapshot after validation; the certificate,
@@ -380,9 +480,16 @@ use antecedent_io::smoothed_dose_posterior_artifact::{
 #[derive(Clone, Debug)]
 pub struct SmoothedDosePosteriorResult {
     wire: SmoothedDosePosteriorArtifactWire,
+    unit: Option<UnitId>,
 }
 
 impl SmoothedDosePosteriorResult {
+    /// The capability that produced a live result. A replay has no publication unit.
+    #[must_use]
+    pub const fn unit(&self) -> Option<UnitId> {
+        self.unit
+    }
+
     /// The retained posterior: per-dose summaries, joint covariance across the grid and the
     /// exact Gaussian moments when the residual variance is known.
     #[must_use]
@@ -416,7 +523,7 @@ pub fn consume_smoothed_dose_posterior_artifact(
     limits: PosteriorRowConsumeLimits,
 ) -> Result<SmoothedDosePosteriorResult, IoError> {
     let wire = SmoothedDosePosteriorArtifactWire::consume_typed(bytes, limits)?;
-    Ok(SmoothedDosePosteriorResult { wire })
+    Ok(SmoothedDosePosteriorResult { wire, unit: None })
 }
 
 /// Consume a smoothed-dose posterior artifact under caller execution authority.
@@ -429,11 +536,11 @@ pub fn consume_smoothed_dose_posterior_artifact_with_context(
     ctx: &ExecutionContext,
 ) -> Result<SmoothedDosePosteriorResult, IoError> {
     let wire = SmoothedDosePosteriorArtifactWire::consume_typed_with_context(bytes, limits, ctx)?;
-    Ok(SmoothedDosePosteriorResult { wire })
+    Ok(SmoothedDosePosteriorResult { wire, unit: None })
 }
 
 impl PreparedSmoothedDose {
-    /// The unsupported Bayesian posterior of the smoothed dose response over the grid, under
+    /// The Bayesian posterior of the smoothed dose response over the grid, under
     /// the declared outcome model, on the retained rows and certificate.
     ///
     /// # Errors
@@ -445,22 +552,10 @@ impl PreparedSmoothedDose {
         model: SmoothedDosePosteriorModelWire,
         ctx: &ExecutionContext,
     ) -> Result<SmoothedDosePosteriorResult, IoError> {
-        let wire = SmoothedDosePosteriorArtifactWire::checked_with_context(
-            SmoothedDosePosteriorArtifactInput {
-                graph: self.diagram.causal_graph(),
-                selections: self.diagram.selection_targets().iter().map(|v| v.raw()).collect(),
-                query: &self.query,
-                variable_names: &self.variable_names,
-                identification: &self.identification,
-                input: &self.input,
-                model,
-            },
-            ctx,
-        )?;
-        Ok(SmoothedDosePosteriorResult { wire })
+        self.publish_posterior(model, Some(ctx), "PreparedSmoothedDose::posterior_with_context")
     }
 
-    /// The unsupported posterior under the context-free native workspace cap.
+    /// The posterior under the context-free native workspace cap.
     ///
     /// # Errors
     /// Invalid premises or posterior inputs.
@@ -468,17 +563,34 @@ impl PreparedSmoothedDose {
         &self,
         model: SmoothedDosePosteriorModelWire,
     ) -> Result<SmoothedDosePosteriorResult, IoError> {
-        let wire =
-            SmoothedDosePosteriorArtifactWire::checked(SmoothedDosePosteriorArtifactInput {
-                graph: self.diagram.causal_graph(),
-                selections: self.diagram.selection_targets().iter().map(|v| v.raw()).collect(),
-                query: &self.query,
-                variable_names: &self.variable_names,
-                identification: &self.identification,
-                input: &self.input,
-                model,
-            })?;
-        Ok(SmoothedDosePosteriorResult { wire })
+        self.publish_posterior(model, None, "PreparedSmoothedDose::posterior")
+    }
+
+    fn publish_posterior(
+        &self,
+        model: SmoothedDosePosteriorModelWire,
+        ctx: Option<&ExecutionContext>,
+        entry: &'static str,
+    ) -> Result<SmoothedDosePosteriorResult, IoError> {
+        let publication =
+            begin_publication(ctx, &SupportKey::Unit(DOSE_OUTCOME_POSTERIOR_UNIT), entry)
+                .map_err(antecedent_estimate::EstimationError::from)?;
+        let input = SmoothedDosePosteriorArtifactInput {
+            graph: self.diagram.causal_graph(),
+            selections: self.diagram.selection_targets().iter().map(|v| v.raw()).collect(),
+            query: &self.query,
+            variable_names: &self.variable_names,
+            identification: &self.identification,
+            input: &self.input,
+            model,
+        };
+        let wire = match ctx {
+            Some(ctx) => SmoothedDosePosteriorArtifactWire::checked_with_context(input, ctx),
+            None => SmoothedDosePosteriorArtifactWire::checked(input),
+        }?;
+        let result = SmoothedDosePosteriorResult { wire, unit: Some(DOSE_OUTCOME_POSTERIOR_UNIT) };
+        publication.returned_interval("posterior_quantile");
+        Ok(result)
     }
 }
 
@@ -520,19 +632,24 @@ fn smoothed_dose_interval_basis(
 /// The slot of the band: what the coverage records give the route's construction when every
 /// grid point has an interval, and not measured when any point has none.
 fn smoothed_dose_interval_slot<T>(
+    unit: UnitId,
     intervals: &[Option<T>],
     level: f64,
     row_count: u64,
     replicates: usize,
 ) -> antecedent_io_core::contract_section::CalibrationSlotWire {
-    if intervals.iter().all(Option::is_some) && !intervals.is_empty() {
+    if intervals.is_empty() || intervals.iter().any(Option::is_none) {
+        antecedent_io_core::contract_section::CalibrationSlotWire::not_measured(
+            antecedent_io_core::calibration::NO_INTERVAL_REPORTED,
+        )
+    } else if unit == DOSE_RESPONSE_UNIT {
         antecedent_io_core::calibration::capability_interval_slot(
-            "transport.smoothed_dose_response",
+            unit.as_str(),
             &smoothed_dose_interval_basis(level, row_count, replicates),
         )
     } else {
         antecedent_io_core::contract_section::CalibrationSlotWire::not_measured(
-            antecedent_io_core::calibration::NO_INTERVAL_REPORTED,
+            antecedent_io_core::calibration::CONSTRUCTION_NOT_MEASURED,
         )
     }
 }
@@ -550,7 +667,8 @@ mod standing_tests {
         assert_eq!(basis.key.estimator, "transport.smoothed_dose_transport_aipw");
         assert_eq!(basis.key.functional, "smoothed_dose_response");
         assert_eq!((basis.scope.row_count, basis.scope.replicates_ok), (1200, Some(499)));
-        let slot = smoothed_dose_interval_slot(&[Some(()), Some(())], 0.95, 1200, 499);
+        let slot =
+            smoothed_dose_interval_slot(DOSE_RESPONSE_UNIT, &[Some(()), Some(())], 0.95, 1200, 499);
         assert_eq!(slot.basis.as_ref(), Some(&basis));
         let again = rederive_calibration(&slot);
         assert_eq!(again.status, slot.status);
@@ -560,9 +678,13 @@ mod standing_tests {
         }
         // One grid point without an interval, or no grid: the band is not calibrated.
         for intervals in [vec![Some(()), None], Vec::new()] {
-            let none = smoothed_dose_interval_slot(&intervals, 0.95, 1200, 499);
+            let none = smoothed_dose_interval_slot(DOSE_RESPONSE_UNIT, &intervals, 0.95, 1200, 499);
             assert_eq!(none.status, CalibrationStatus::NotMeasured);
             assert_eq!(none.reason.as_deref(), Some(NO_INTERVAL_REPORTED));
         }
+        let clustered = UnitId::new("transport.smoothed_dose_response.clustered");
+        let declared = smoothed_dose_interval_slot(clustered, &[Some(())], 0.95, 1200, 499);
+        assert_eq!(declared.status, CalibrationStatus::NotMeasured);
+        assert!(declared.basis.is_none());
     }
 }

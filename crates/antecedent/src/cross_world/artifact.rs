@@ -18,9 +18,7 @@ use crate::error::CausalError;
 use crate::gcm::NestedOutcomeMechanism;
 
 use super::closed_form::{closed_form_agrees, closed_form_point};
-use super::{
-    CROSS_WORLD_MAX_ROWS, CrossWorldEffect, CrossWorldOptions, evaluate_cross_world_effect,
-};
+use super::{CROSS_WORLD_MAX_ROWS, CrossWorldEffect, CrossWorldOptions};
 
 impl CrossWorldEffect {
     /// Export the replayable artifact.
@@ -149,12 +147,13 @@ fn consume_inner(
         wire.variable_names.iter().map(String::as_str).zip(wire.columns.iter().map(Vec::as_slice)),
     )
     .map_err(|e| CrossWorldArtifactError::Malformed(e.to_string()))?;
-    let mut effect = evaluate_cross_world_effect(
+    let mut effect = super::evaluate_effect_probed(
         dag,
         &data,
         &query,
         CrossWorldOptions { mechanism, interval_requested: false },
         ctx,
+        &|_| {},
     )
     .map_err(|e| CrossWorldArtifactError::Replay(e.to_string()))?;
     if effect.point.to_bits() != wire.point_bits || effect.witness != wire.witness {

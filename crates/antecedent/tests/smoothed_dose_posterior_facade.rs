@@ -9,7 +9,7 @@
 //! credible interval at every grid dose under both sampling designs, keep the joint
 //! covariance across the grid (checked against the exact Gaussian moments of the declared
 //! conjugate model), export an artifact an independent loader recomputes, and refuse every
-//! forged or resealed change. The row is unsupported: its calibration is `not_measured`.
+//! forged or resealed change. The v1 wire retains its uncalibrated status.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 #![allow(
@@ -96,6 +96,11 @@ fn posterior_artifact_context_controls_replay_and_preserves_results() {
     let bytes = legacy.export().unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let produced = prepared.posterior_with_context(model(200), &ctx).unwrap();
+    assert_eq!(
+        produced.unit().unwrap().as_str(),
+        "transport.smoothed_dose_response.outcome_posterior"
+    );
+    assert_eq!(legacy.unit(), produced.unit());
     assert_eq!(produced.export().unwrap(), bytes);
     let consumed = antecedent::analysis::consume_smoothed_dose_posterior_artifact_with_context(
         &bytes,
@@ -103,6 +108,7 @@ fn posterior_artifact_context_controls_replay_and_preserves_results() {
         &ctx,
     )
     .unwrap();
+    assert_eq!(consumed.unit(), None);
     assert_eq!(consumed.export().unwrap(), bytes);
     let tight = ExecutionContext::for_tests(1).with_memory_limit(Some(1));
     assert!(matches!(prepared.posterior_with_context(model(200), &tight),
@@ -148,7 +154,12 @@ fn retained_posterior_artifact_stays_charged_to_the_pool_until_dropped() {
 fn posterior_covers_the_closed_form_smoothed_target_under_both_designs() {
     for design in [Design::NestedCohort, Design::IndependentSamples] {
         let (prepared, target_mean) = prepare(design, 11);
-        let posterior = prepared.posterior(model(20_000)).unwrap();
+        let ctx = ExecutionContext::for_tests(11);
+        let posterior = prepared.posterior_with_context(model(20_000), &ctx).unwrap();
+        assert_eq!(
+            posterior.unit().unwrap().as_str(),
+            "transport.smoothed_dose_response.outcome_posterior"
+        );
         let result = posterior.result();
         assert_eq!(result.estimator, SMOOTHED_DOSE_POSTERIOR_ESTIMATOR);
         assert_eq!(result.uncertainty, POSTERIOR_ROW_UNCERTAINTY);

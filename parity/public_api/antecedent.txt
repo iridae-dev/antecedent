@@ -575,6 +575,7 @@ impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::discovery::Discove
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::discovery::StaticDiscoverParams [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::FittedGcm [auto]
 impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::ModelPolicySource [auto]
+impl !core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::PreparedPolicy [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::AnalysisWithFallback [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::AssociationalFallback [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::BatchStudy [auto]
@@ -662,6 +663,7 @@ impl !core::panic::unwind_safe::UnwindSafe for antecedent::discovery::DiscoverPa
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::discovery::StaticDiscoverParams [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::gcm::FittedGcm [auto]
 impl !core::panic::unwind_safe::UnwindSafe for antecedent::gcm::ModelPolicySource [auto]
+impl !core::panic::unwind_safe::UnwindSafe for antecedent::gcm::PreparedPolicy [auto]
 impl antecedent::IntoAccepted for antecedent_graph::cpdag::CpdagReview
 impl antecedent::IntoAccepted for antecedent_graph::dag::DagReview
 impl antecedent::IntoAccepted for antecedent_graph::pag::PagReview
@@ -3163,6 +3165,7 @@ impl core::convert::From<antecedent_core::support_gate::NotSupported> for antece
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::composition::TrialIpwBundleError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::composition_decision_terminal::DecisionBundleRecomputeError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::design_ranking::DesignRankingError
+impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::file_table::FileTableError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::kernel_programs::bridge_images::ExactImageError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::kernel_programs::patient_surrogate::PatientSurrogateProgramError
 impl core::convert::From<antecedent_core::support_gate::NotSupported> for antecedent::analysis::kernel_programs::sampling_bridge::SamplingBridgeError
@@ -13484,7 +13487,6 @@ impl core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::NestedCounterf
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::NestedOutcomeMechanism [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::OutcomeContrast [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::PolicyValue [auto]
-impl core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::PreparedPolicy [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::StageUtility [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::gcm::UnitEffectIntervals [auto]
 impl core::panic::unwind_safe::RefUnwindSafe for antecedent::host::HostStatus [auto]
@@ -14939,7 +14941,6 @@ impl core::panic::unwind_safe::UnwindSafe for antecedent::gcm::NestedCounterfact
 impl core::panic::unwind_safe::UnwindSafe for antecedent::gcm::NestedOutcomeMechanism [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::gcm::OutcomeContrast [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::gcm::PolicyValue [auto]
-impl core::panic::unwind_safe::UnwindSafe for antecedent::gcm::PreparedPolicy [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::gcm::StageUtility [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::gcm::UnitEffectIntervals [auto]
 impl core::panic::unwind_safe::UnwindSafe for antecedent::host::HostStatus [auto]
@@ -21193,6 +21194,7 @@ pub fn <antecedent::RdConfig>::const fn new(running_variable: antecedent_core::i
 pub fn <antecedent::RdConfig>::const fn with_se_kind(self, se_kind: antecedent_estimate::se::AnalyticSeKind) -> Self
 pub fn <antecedent::RefuteSuite>::const fn diagnostic_label(self) -> &'static str
 pub fn <antecedent::RefuteSuite>::const fn validation_suite_id(self) -> core::option::Option<&'static str>
+pub fn <antecedent::ResolvedOutcomePrior>::const fn publication_unit(&self) -> core::option::Option<&antecedent::support::UnitRef>
 pub fn <antecedent::ResultPayload>::const fn change_attribution(&self) -> core::option::Option<&antecedent_attribution::result::ChangeAttributionResult>
 pub fn <antecedent::ResultPayload>::const fn continuous_dose_response(&self) -> core::option::Option<&antecedent::ContinuousDoseResponseEstimate>
 pub fn <antecedent::ResultPayload>::const fn counterfactual(&self) -> core::option::Option<&antecedent::gcm::IteResult>
@@ -21302,6 +21304,7 @@ pub fn <antecedent::SharedBatchDesign>::fn folds_for(&self, row_index: &[anteced
 pub fn <antecedent::SimultaneousBand>::const fn evidence_unit(&self) -> antecedent::support::UnitRef
 pub fn <antecedent::SimultaneousBand>::const fn interval_method(&self) -> &'static str
 pub fn <antecedent::SmoothedDoseResult>::const fn estimate(&self) -> &antecedent_estimate::smoothed_dose::SmoothedDoseEstimate
+pub fn <antecedent::SmoothedDoseResult>::const fn unit(&self) -> core::option::Option<antecedent::support::UnitId>
 pub fn <antecedent::SmoothedDoseResult>::const fn wire(&self) -> &antecedent_io::smoothed_dose_artifact::SmoothedDoseArtifactWire
 pub fn <antecedent::SmoothedDoseResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent::SmoothedDoseResult>::fn identity(&self) -> &str
@@ -21943,10 +21946,12 @@ pub fn <antecedent::analysis::ResolvedLatencyBudget>::const fn with_overrides(se
 pub fn <antecedent::analysis::RetainedOperation<'_>>::const fn name(&self) -> &'static str
 pub fn <antecedent::analysis::SmoothedDoseInterval>::const fn calibration(&self) -> &antecedent_io_core::contract_section::CalibrationSlotWire
 pub fn <antecedent::analysis::SmoothedDoseInterval>::const fn point(&self) -> &antecedent_estimate::smoothed_dose::SmoothedDoseEstimate
+pub fn <antecedent::analysis::SmoothedDoseInterval>::const fn unit(&self) -> antecedent::support::UnitId
 pub fn <antecedent::analysis::SmoothedDoseInterval>::fn intervals(&self) -> &[core::option::Option<(f64, f64)>]
 pub fn <antecedent::analysis::SmoothedDoseInterval>::fn replicates(&self) -> &[(u32, alloc::vec::Vec<f64>)]
 pub fn <antecedent::analysis::SmoothedDoseInterval>::fn uncertainty_reason(&self) -> core::option::Option<&str>
 pub fn <antecedent::analysis::SmoothedDosePosteriorResult>::const fn result(&self) -> &antecedent_io_core::analysis_result_artifact::PosteriorRowWire
+pub fn <antecedent::analysis::SmoothedDosePosteriorResult>::const fn unit(&self) -> core::option::Option<antecedent::support::UnitId>
 pub fn <antecedent::analysis::SmoothedDosePosteriorResult>::const fn wire(&self) -> &antecedent_io::smoothed_dose_posterior_artifact::SmoothedDosePosteriorArtifactWire
 pub fn <antecedent::analysis::SmoothedDosePosteriorResult>::fn export(&self) -> core::result::Result<alloc::vec::Vec<u8>, antecedent_io_core::error::IoError>
 pub fn <antecedent::analysis::TransportGridPoint>::fn distribution(&self) -> core::option::Option<&antecedent_expr::exact_plan::ExactDistribution>
@@ -25916,6 +25921,7 @@ pub struct antecedent::RankDropPolicy
 pub struct antecedent::RankReport
 pub struct antecedent::RecoveryEvaluation
 pub struct antecedent::ResolvedOutcomePrior
+pub struct antecedent::ResolvedOutcomePrior has private fields
 pub struct antecedent::ResolvedWeightedTarget
 pub struct antecedent::RetainedPredictiveReplicates
 pub struct antecedent::RetainedPredictiveReplicates has private fields
@@ -32975,6 +32981,7 @@ pub variant antecedent::analysis::FlagshipError::Dependence(&'static str)
 pub variant antecedent::analysis::FlagshipError::Graph(alloc::boxed::Box<antecedent_contract::composition_verification::graph::GraphError>)
 pub variant antecedent::analysis::FlagshipError::Joint(alloc::boxed::Box<antecedent::analysis::JointLawPropagationRefusal>)
 pub variant antecedent::analysis::FlagshipError::Margin(alloc::boxed::Box<antecedent_contract::external_refusal::ExternalRefusal>)
+pub variant antecedent::analysis::FlagshipError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::FlagshipError::Policy(&'static str)
 pub variant antecedent::analysis::FlagshipError::Route(&'static str)
 pub variant antecedent::analysis::FlagshipError::Serialization(alloc::boxed::Box<serde_json::error::Error>)
@@ -33324,6 +33331,7 @@ pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::Suppor
 pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::UnknownValueStudy(alloc::string::String)
 pub variant antecedent::analysis::evidence_plan::EvidencePlanFacadeError::Value(antecedent::analysis::design_ranking::DesignRankingError)
 pub variant antecedent::analysis::file_table::FileTableError::Capacity(antecedent_io_core::capacity_account::weighted_gaussian_capacity::WeightedCapacityError)
+pub variant antecedent::analysis::file_table::FileTableError::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::file_table::FileTableError::Rewrite(antecedent_contract::rewrite_legality::RewriteRefusal)
 pub variant antecedent::analysis::file_table::FileTableError::Source(antecedent_data::file_source::error::FileSourceError)
 pub variant antecedent::analysis::file_table::PushdownCheckError::Closure(antecedent_data::column_closure::ClosureError)
@@ -33359,6 +33367,7 @@ pub variant antecedent::analysis::graph_imputation_transport_decision::GraphImpu
 pub variant antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionError::Io(antecedent_io_core::error::IoError)
 pub variant antecedent::analysis::graph_imputation_transport_decision::GraphImputationTransportDecisionError::Producer(antecedent::analysis::graph_imputation::GraphImputationError)
 pub variant antecedent::analysis::inverse_sources::ComposedSourceRefusal::Composition { action_id: alloc::string::String, refusal: antecedent::MechanismCompositionRefusal }
+pub variant antecedent::analysis::inverse_sources::ComposedSourceRefusal::NotSupported(antecedent_core::support_gate::NotSupported)
 pub variant antecedent::analysis::inverse_sources::ComposedSourceRefusal::Source(antecedent_design::inverse_forward_source::ForwardSourceRefusal)
 pub variant antecedent::analysis::joint_law_composed_basis::Resolution::Calibrated { record_id: alloc::string::String }
 pub variant antecedent::analysis::joint_law_composed_basis::Resolution::NoRecord

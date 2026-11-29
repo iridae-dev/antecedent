@@ -187,6 +187,13 @@ pub fn logistic_standardized_effect(
     fitter: &ProviderDeclaration,
     ctx: &ExecutionContext,
 ) -> Result<RecipeAte, CausalError> {
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("estimate.recipe_logistic_standardization")),
+        "logistic_standardized_effect",
+    )?;
     let response = column(data, outcome)?;
     #[allow(
         clippy::float_cmp,
@@ -238,7 +245,7 @@ pub fn logistic_standardized_effect(
     };
     let treated_mean = at(1.0)?;
     let control_mean = at(0.0)?;
-    Ok(RecipeAte {
+    publication.finish(Ok(RecipeAte {
         effect: treated_mean - control_mean,
         treated_mean,
         control_mean,
@@ -246,7 +253,7 @@ pub fn logistic_standardized_effect(
         covariance: solution.covariance().to_vec(),
         iterations: solution.iterations(),
         rows: solution.rows(),
-    })
+    }))
 }
 
 #[cfg(test)]

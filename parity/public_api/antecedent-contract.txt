@@ -8316,6 +8316,7 @@ pub variant antecedent_contract::CheckedWorldPointError::ExpectedContrast
 pub variant antecedent_contract::CheckedWorldPointError::HistoryLawNotSupported
 pub variant antecedent_contract::CheckedWorldPointError::IncompatibleParents
 pub variant antecedent_contract::CheckedWorldPointError::NonFiniteArithmetic
+pub variant antecedent_contract::CheckedWorldPointError::NotSupported(&'static str)
 pub variant antecedent_contract::CheckedWorldPointError::ParentCount
 pub variant antecedent_contract::CheckedWorldPointError::TermLimit
 pub variant antecedent_contract::CheckedWorldPointError::WitnessMismatch

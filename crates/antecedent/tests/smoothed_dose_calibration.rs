@@ -1,11 +1,9 @@
 //! Coverage of the smoothed dose-response transport interval against the
 //! closed-form smoothed target.
 //!
-//! The estimator measured is the whole composed one the public route withholds
-//! (`not_supported`) until these records exist: cross-fitted outcome and membership
-//! nuisances, the quadrature, every support and quadrature refusal, the augmented score
-//! and the pointwise joint outer refit percentile bootstrap, grouped per design
-//! (`antecedent_estimate::smoothed_dose_interval_internal`).
+//! The public interval route measures the whole composed estimator: cross-fitted outcome
+//! and membership nuisances, the quadrature, support and quadrature checks, the augmented
+//! score and the pointwise joint outer refit percentile bootstrap, grouped per design.
 //!
 //! * `smoothed_dose_transport_nested_cohort_psi_h` and
 //!   `smoothed_dose_transport_independent_samples_psi_h` are the two coverage records:
@@ -26,11 +24,9 @@ mod common;
 #[path = "smoothed_dose_dgp/mod.rs"]
 mod dgp;
 
+use antecedent::{StudyBuilder, support::UnitId};
 use antecedent_core::ExecutionContext;
-use antecedent_estimate::{
-    SmoothedDoseInput, SmoothedDoseOptions, smoothed_dose_interval_internal,
-};
-use antecedent_identify::TransportIdentifier;
+use antecedent_estimate::{SmoothedDoseInput, SmoothedDoseOptions};
 use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, map_replicates,
     n_sim, stream_seed,
@@ -58,7 +54,7 @@ fn smoothed_dose_independent_samples_quadratic_curve(
     draw(Design::IndependentSamples, Scenario::Good, n_trial, n_target, seed)
 }
 
-fn construction() -> Construction {
+fn construction(unit: UnitId) -> Construction {
     Construction {
         query: "ClassicalTransport".into(),
         graph_class: "Admg".into(),
@@ -73,7 +69,7 @@ fn construction() -> Construction {
         functional: "smoothed_dose_response".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{}", unit.as_str())),
     }
 }
 
@@ -88,16 +84,21 @@ fn options() -> SmoothedDoseOptions {
 
 /// One execution of the whole estimator at `grid`: the pointwise intervals, or `None`
 /// when it refuses or withholds.
+struct Run {
+    bands: Vec<(f64, f64)>,
+    replicates_ok: u32,
+    unit: UnitId,
+}
+
 fn execute(
     design: Design,
     scenario: Scenario,
     grid: &[f64],
     sizes: (usize, usize),
     rep: u64,
-) -> Option<(Vec<(f64, f64)>, u32)> {
-    let (diagram, _) = diagram();
+) -> Option<Run> {
+    let (diagram, names) = diagram();
     let q = query(grid, H);
-    let id = TransportIdentifier::new().identify(&diagram, &q.transport_query()).unwrap();
     let seed = stream_seed(rep, 0x5D05);
     let input = match (design, scenario) {
         (Design::NestedCohort, Scenario::Good) => {
@@ -109,24 +110,26 @@ fn execute(
         _ => draw(design, scenario, sizes.0, sizes.1, seed),
     };
     let ctx = ExecutionContext::for_tests(rep);
-    let run = smoothed_dose_interval_internal(&id, &q, &input, &options(), &ctx)
+    let run = StudyBuilder::smoothed_dose_transport(diagram, q, input, options(), names, &ctx)
+        .and_then(|prepared| prepared.interval(&ctx))
         .map_err(|err| {
             if std::env::var_os("ANTECEDENT_CALIBRATION_DIAGNOSTIC").is_some() {
                 eprintln!("smoothed dose {design:?} rep={rep}: {err}");
             }
         })
         .ok()?;
-    let ok = u32::try_from(run.replicates.len()).unwrap_or(u32::MAX);
-    if run.intervals.iter().any(Option::is_none)
+    let ok = u32::try_from(run.replicates().len()).unwrap_or(u32::MAX);
+    if run.intervals().iter().any(Option::is_none)
         && std::env::var_os("ANTECEDENT_CALIBRATION_DIAGNOSTIC").is_some()
     {
         eprintln!(
             "smoothed dose {design:?} rep={rep}: interval withheld after {} bootstrap failures: {:?}",
-            run.failures, run.uncertainty_reason
+            REPLICATES.saturating_sub(ok),
+            run.uncertainty_reason()
         );
     }
-    let bands: Option<Vec<_>> = run.intervals.into_iter().collect();
-    bands.map(|b| (b, ok))
+    let bands: Option<Vec<_>> = run.intervals().iter().copied().collect();
+    Some(Run { bands: bands?, replicates_ok: ok, unit: run.unit() })
 }
 
 fn sizes() -> (usize, usize) {
@@ -139,23 +142,22 @@ fn record(design: Design, test: &'static str, dgp_name: &'static str) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: dgp_name, interval: INTERVAL },
         REPORTED_LEVEL,
-    )
-    .measures("capability", "transport.smoothed_dose_response");
+    );
     let rows = map_replicates(n_sim(), |rep| execute(design, Scenario::Good, &[2.0], n, rep));
     for row in rows {
         match row {
-            Some((bands, replicates_ok)) => {
+            Some(run) => {
                 tally.bind_validation(
-                    &construction(),
+                    &construction(run.unit),
                     ScopeFacts {
                         row_count: (n.0 + n.1) as u64,
-                        replicates_ok: Some(replicates_ok),
+                        replicates_ok: Some(run.replicates_ok),
                         posterior_draws: None,
                         unidentified_mass: 0.0,
                     },
                     "not_applicable",
                 );
-                tally.record(Some(bands[0]), truth);
+                tally.record(Some(run.bands[0]), truth);
             }
             None => tally.skip(),
         }
@@ -197,7 +199,7 @@ fn smoothed_dose_transport_grid_points() {
             let covered = rows
                 .iter()
                 .flatten()
-                .filter(|(bands, _)| bands[g].0 <= truth && truth <= bands[g].1)
+                .filter(|run| run.bands[g].0 <= truth && truth <= run.bands[g].1)
                 .count() as u32;
             let accepted = n_sim() - refused;
             println!(

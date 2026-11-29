@@ -243,8 +243,13 @@ impl LearnedRpcmciRequest {
     /// # Errors
     /// Invalid declaration, unsupported route, failed discovery or resource stop.
     pub fn run(self, ctx: &ExecutionContext) -> Result<LearnedRpcmciArtifact, RpcmciReplayError> {
-        require_replay_unit(ctx, RUN_ENTRY)?;
-        self.run_with_schema(Some(SourceSchema::ContinuousContextV1), ctx)
+        let publication = crate::support::unit::begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(REPLAY_UNIT),
+            RUN_ENTRY,
+        )
+        .map_err(|refusal| RpcmciReplayError::from(CausalError::from(refusal)))?;
+        publication.finish(self.run_with_schema(Some(SourceSchema::ContinuousContextV1), ctx))
     }
 
     fn discovery_spec(&self) -> Result<DiscoverySpec, RpcmciReplayError> {
@@ -292,7 +297,10 @@ impl LearnedRpcmciRequest {
         let width = u32::try_from(self.names.len()).expect("the admitted series width fits a u32");
         let variables = (0..width).map(VariableId::from_raw).collect::<Vec<_>>();
         let study = Study::series(data).discovery(spec, variables).build()?;
-        let execution = CompiledExecution::run(&study, &portable).map_err(|error| match error {
+        let (execution, _) = crate::support::DeferredPublications::capture(|| {
+            CompiledExecution::run(&study, &portable)
+        });
+        let execution = execution.map_err(|error| match error {
             CausalError::Cancelled { .. } => RpcmciReplayError::Cancelled,
             CausalError::Resource { message }
             | CausalError::Discovery(antecedent_discovery::DiscoveryError::Resource(message)) => {

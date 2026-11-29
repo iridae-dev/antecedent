@@ -58,6 +58,7 @@ fn refusal(code: &str, detail: &str, message: &str, remedy: &str) -> String {
 /// A workflow error as a typed refusal, or the error to raise.
 fn classified(error: &FlagshipError) -> Result<String, PyErr> {
     match error {
+        FlagshipError::NotSupported(inner) => Err(crate::not_supported_err(inner)),
         FlagshipError::Authority(inner) => Ok(refusal(
             inner.code,
             inner.detail,

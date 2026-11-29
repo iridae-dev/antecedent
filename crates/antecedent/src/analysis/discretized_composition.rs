@@ -269,7 +269,15 @@ impl PreparedDiscretizedComposition {
         refit: &PreparedMechanismComposition,
         ctx: &ExecutionContext,
     ) -> Result<Self, DiscretizationRefusal> {
-        refit.discretize(&self.plan, ctx)
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("model.discretized_linear_gaussian_scm")),
+            "PreparedDiscretizedComposition::refresh",
+        )
+        .map_err(|refusal| super::kernel_programs::discretized_bridge::bridge_support(&refusal))?;
+        publication.finish(refit.discretize(&self.plan, ctx))
     }
 
     /// Serialize the premises, the plan and the claimed numbers.

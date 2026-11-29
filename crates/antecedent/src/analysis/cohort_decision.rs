@@ -43,6 +43,7 @@ pub use antecedent_io::cohort_decision::{
 };
 
 use super::compact_export::CompactExport;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// A verified retained effect model.
 ///
@@ -122,7 +123,7 @@ impl FittedEffectModel {
     ///
     /// # Errors
     /// Missing or outside support, a feature-schema, unit, population or contrast mismatch,
-    /// or an undeclared population shift; each refusal names the declaration or evidence
+    /// an undeclared population shift, or missing support for the exact publication; each refusal names the declaration or evidence
     /// that would support the request.
     pub fn decision_source(
         &self,
@@ -131,7 +132,33 @@ impl FittedEffectModel {
         options: &CohortOptions,
         ctx: &ExecutionContext,
     ) -> Result<CohortDecisionSource, CohortRefusal> {
-        CohortDecisionSource::build(&self.retained, cohort, outcome_units, options, ctx)
+        let entry = "antecedent.analysis.cohort_decision.FittedEffectModel.decision_source";
+        let publication = if options.shift.is_some() {
+            begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("cohort_decision.declared_shift")),
+                entry,
+            )
+        } else {
+            begin_publication(
+                Some(ctx),
+                &SupportKey::Unit(UnitId::new("cohort_decision.mean_contrast")),
+                entry,
+            )
+        }
+        .map_err(|refusal| CohortRefusal {
+            code: refusal.code(),
+            detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+            subject: refusal.to_string(),
+            remedy: "Use a cohort source route with current scientific evidence.",
+        })?;
+        publication.finish(CohortDecisionSource::build(
+            &self.retained,
+            cohort,
+            outcome_units,
+            options,
+            ctx,
+        ))
     }
 }
 

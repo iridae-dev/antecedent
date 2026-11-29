@@ -233,6 +233,14 @@ impl PreparedObservationRecovery {
     /// # Errors
     /// Cancellation or an evaluation refusal.
     pub fn estimate(&self, ctx: &ExecutionContext) -> Result<ObservationRecoveryResult, IoError> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("recovery.binary_observation")),
+            "PreparedObservationRecovery::estimate",
+        )
+        .map_err(antecedent_estimate::EstimationError::from)?;
         let recovered = evaluate_exact_recovery(&self.derivation, &self.observed, ctx)
             .map_err(|e| refused(&e))?;
         let effects = self
@@ -249,7 +257,7 @@ impl PreparedObservationRecovery {
                 .map_err(|e| refused(&e))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(ObservationRecoveryResult { recovered, effects })
+        publication.finish(Ok(ObservationRecoveryResult { recovered, effects }))
     }
 
     /// Replace the observed pattern law under the snapshot the frozen catalog

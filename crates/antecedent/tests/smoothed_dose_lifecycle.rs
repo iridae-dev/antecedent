@@ -269,26 +269,21 @@ fn quadrature_matches_exact_integration_and_the_oracle_score_is_centred() {
         let opts =
             SmoothedDoseOptions { basis: basis.clone(), quadrature_tolerance: 1e-300, ..options() };
         let q = query(&GRID, H);
-        let result = antecedent_estimate::estimate_smoothed_dose(
-            &identify(&q),
-            &q,
-            &input,
-            &opts,
-            &ExecutionContext::for_tests(3),
-        )
-        .unwrap();
+        let prepared = prepare(q, input.clone(), opts, 3).unwrap();
+        let fit = prepared.estimate(&ExecutionContext::for_tests(3)).unwrap();
+        let result = fit.estimate();
         for point in &result.grid {
             let inside = basis.knots.iter().filter(|k| (**k - point.dose).abs() < H).count();
             assert_eq!(point.quadrature.pieces, inside + 1, "{basis:?}");
             assert!(point.quadrature.exact && point.quadrature.max_row_error < 1e-12);
-            let exact = exact_plug_in(&result, &input, &basis, point.dose, H);
+            let exact = exact_plug_in(result, &input, &basis, point.dose, H);
             assert!(
                 (point.plug_in - exact).abs() < 1e-10,
                 "{}: {} vs {exact}",
                 point.dose,
                 point.plug_in
             );
-            let half = exact_plug_in(&result, &input, &basis, point.dose, H / 2.0);
+            let half = exact_plug_in(result, &input, &basis, point.dose, H / 2.0);
             assert!(
                 (point.smoothing_bias.half_bandwidth_difference - (exact - half)).abs() < 1e-10
             );
@@ -1230,6 +1225,7 @@ fn the_exported_grid_is_replayed_by_an_independent_consumer() {
             &ExecutionContext::for_tests(0),
         )
         .unwrap();
+        assert_eq!(consumed.unit(), None);
         assert_eq!(consumed.estimate(), &wire.result);
         assert_eq!(consumed.identity(), wire.identity().unwrap());
         assert_eq!(wire.certificate.formula, "standardize");
@@ -1240,6 +1236,32 @@ fn the_exported_grid_is_replayed_by_an_independent_consumer() {
         assert_eq!(wire.result.uncertainty.status, "point_only");
         // Consumption re-exports the same bytes without fitting.
         assert_eq!(consumed.export().unwrap(), bytes);
+    }
+}
+
+#[test]
+fn bootstrap_endpoints_equal_the_percentiles_of_the_facade_replicates() {
+    let ctx = ExecutionContext::for_tests(9);
+    let grid = [1.5, 2.5];
+    let input = draw(Design::IndependentSamples, Scenario::Good, 500, 350, 21);
+    let opts = SmoothedDoseOptions { bootstrap: 199, coverage_level: 0.95, ..options() };
+    let prepared = prepare(query(&grid, H), input, opts, 9).unwrap();
+    let interval = prepared.interval(&ctx).unwrap();
+    assert_eq!(interval.unit().as_str(), "transport.smoothed_dose_response");
+    let point = prepared.estimate(&ctx).unwrap();
+    assert_eq!(interval.point(), point.estimate());
+    assert_eq!(interval.uncertainty_reason(), None);
+    assert_eq!(interval.replicates().len(), 199);
+    for (dose, endpoints) in interval.intervals().iter().enumerate() {
+        let mut draws: Vec<_> =
+            interval.replicates().iter().map(|(_, values)| values[dose]).collect();
+        draws.sort_by(f64::total_cmp);
+        // The fractional ranks for 199 draws are 4.95 and 193.05.
+        let lo = draws[4] + 0.95 * (draws[5] - draws[4]);
+        let hi = draws[193] + 0.05 * (draws[194] - draws[193]);
+        let (reported_lo, reported_hi) = endpoints.unwrap();
+        assert!((reported_lo - lo).abs() < 1e-12, "dose {dose} lower");
+        assert!((reported_hi - hi).abs() < 1e-12, "dose {dose} upper");
     }
 }
 

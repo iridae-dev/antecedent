@@ -707,6 +707,13 @@ pub fn finite_discrete_contrast(
     draws: impl IntoIterator<Item = ([u64; 8], f64)>,
     ctx: &ExecutionContext,
 ) -> Result<FiniteDiscreteContrast, crate::CausalError> {
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("estimate.finite_discrete_contrast")),
+        "finite_discrete_contrast",
+    )?;
     let inputs = DiscreteInputs::new(counts, draws)?;
     let slice = finite_discrete_slice_over(&inputs, ctx)?;
     let frequentist = slice.cell(DiscreteCell::StaticFrequentist);
@@ -716,14 +723,16 @@ pub fn finite_discrete_contrast(
     let (Some(lower), Some(upper), Some(mean)) = bounds else {
         return Err(compile("the Bayesian cell published no posterior"));
     };
-    Ok(FiniteDiscreteContrast {
+    let result = FiniteDiscreteContrast {
         sample_size: frequentist.sample_size().unwrap_or(0),
         plug_in_effect: frequentist.effect(),
         posterior_mean: mean,
         posterior_lower: lower,
         posterior_upper: upper,
         plan_compilations: slice.plan_compilations(),
-    })
+    };
+    publication.returned_interval(antecedent_estimate::POSTERIOR_EQUAL_TAIL);
+    Ok(result)
 }
 
 struct HorizonRequest {

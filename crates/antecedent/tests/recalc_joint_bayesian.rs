@@ -115,6 +115,28 @@ fn actual_checked_joint_posterior_retention_and_independent_replay() {
     let fit = session.fit().unwrap();
     assert!((fit.target_effect_mean - mean).abs() < 1e-12);
     assert!((fit.target_effect_variance - variance).abs() < 1e-12);
+    let width = fit.draws.names.len();
+    let target = fit.draws.names.iter().position(|name| name == "effect.target").unwrap();
+    let mut draw_effects: Vec<f64> =
+        fit.draws.values.chunks_exact(width).map(|row| row[target]).collect();
+    assert_eq!(out.law.draws, draw_effects.len());
+    assert!((out.law.mean - draw_effects.iter().sum::<f64>() / 1024.).abs() < 1e-12);
+    assert!((out.law.mean - mean).abs() < 0.03);
+    assert_eq!(out.decision.net_benefit, out.law.mean);
+    assert!(out.decision.treat);
+    draw_effects.sort_by(f64::total_cmp);
+    let interpolation = |probability: f64| {
+        let index = probability * 1023.;
+        let lower = index.floor() as usize;
+        let fraction = index.fract();
+        (1. - fraction) * draw_effects[lower] + fraction * draw_effects[lower + 1]
+    };
+    assert!(
+        (out.law.lower_quantile - interpolation(request.summary.lower_probability)).abs() < 1e-12
+    );
+    assert!(
+        (out.law.upper_quantile - interpolation(request.summary.upper_probability)).abs() < 1e-12
+    );
     let ptr = fit.draws.values.as_ptr();
     request.summary.threshold = 2.0;
     let (out, work) = count_bayesian_work(|| {

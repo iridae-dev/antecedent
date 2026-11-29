@@ -120,8 +120,8 @@ pub fn estimate_with_rank_drop(
     estimator: EstimatorId,
     ctx: &ExecutionContext,
 ) -> Result<RankDropEstimate, CausalError> {
-    crate::support::unit::require_program(
-        ctx,
+    let publication = crate::support::unit::begin_publication(
+        Some(ctx),
         &crate::support::unit::SupportKey::Unit(crate::support::UnitId::new(
             "estimate.preflight_rank_drop",
         )),
@@ -187,14 +187,15 @@ pub fn estimate_with_rank_drop(
         edges.push((name.as_str(), outcome_name));
     }
     let graph = Dag::from_named_edges(reduced.schema(), &edges)?;
-    let result = Study::tabular(reduced)
+    let study = Study::tabular(reduced)
         .graph(graph)
         .query(AverageEffectQuery::with_levels(t, y, control_level, active_level))
         .estimator(estimator)
         .bootstrap_replicates(0)
         .refute(RefuteSuite::None)
-        .build()?
-        .run(ctx)?;
+        .build()?;
+    let (result, _) = crate::support::DeferredPublications::capture(|| study.run(ctx));
+    let result = result?;
 
     let mut certified: Vec<VariableId> = result.estimand.adjustment_set.to_vec();
     certified.sort_unstable();
@@ -212,12 +213,12 @@ pub fn estimate_with_rank_drop(
     let ate = result.estimate.as_effect().map(|effect| effect.ate).ok_or_else(|| {
         crate::compile_reason!("invalid_argument", "the reduced study returned no effect")
     })?;
-    Ok(RankDropEstimate {
+    publication.finish(Ok(RankDropEstimate {
         plan,
         span_check,
         estimator: estimator.as_str().to_string(),
         projection_invariance,
         ate,
         note: ESTIMATE_NOTE,
-    })
+    }))
 }

@@ -25,6 +25,7 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 pub use antecedent_contract::{
     EvidenceObligation, EvidenceObligationKind, ObligationProvenance, ObligationRegime,
 };
@@ -104,12 +105,15 @@ pub fn unresolved_obligations(family: &dyn RepairFamily) -> Vec<EvidenceObligati
     family.unresolved_obligations()
 }
 
-/// Rank the candidates (and bounded subsets of them) that repair the contract.
+/// Rank bounded candidate subsets conditional on the supplied family's checker.
+/// The caller supplies that checker; native theorem admission belongs to the compiled
+/// identification-repair program with a concrete contract.
 ///
 /// # Errors
 /// `identification_repair.cost_units_mismatch` when cost ranking
 /// compares different unit labels and `identification_repair.budget` when the
 /// budget is stopped before the search. A stop during the search is a report.
+/// Missing current evidence for this search and ranking operation also refuses.
 pub fn repair_contract(
     family: &dyn RepairFamily,
     candidates: &[DurableStudyCandidate],
@@ -117,7 +121,18 @@ pub fn repair_contract(
     limits: RepairLimits,
     ctx: &ExecutionContext,
 ) -> Result<RepairReport, RepairError> {
-    antecedent_design::repair(family, candidates, objective, limits, ctx)
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("design.caller_repair_ranking")),
+        "antecedent.analysis.repair.repair_contract",
+    )
+    .map_err(|refusal| RepairError {
+        code: refusal.code(),
+        detail: antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+        message: refusal.to_string(),
+        receipt: None,
+    })?;
+    publication.finish(antecedent_design::repair(family, candidates, objective, limits, ctx))
 }
 
 /// Read a `repair_search_receipt_v1` container and replay it under the

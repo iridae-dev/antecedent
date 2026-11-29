@@ -19,6 +19,7 @@ pub use antecedent_validate::data_diagnostics::{
 
 use super::{builder::DataInput, execute::Study, prepared::PreparedStudy};
 use crate::CausalError;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 thread_local! {
     static BATCH_PROFILES: std::cell::RefCell<Option<std::collections::BTreeMap<String, Arc<DataDiagnosticsReport>>>> = const { std::cell::RefCell::new(None) };
@@ -62,14 +63,23 @@ pub(crate) fn causal(error: DataDiagnosticsError) -> CausalError {
 /// Inspect data without requiring preparation or successful identification.
 ///
 /// # Errors
-/// Invalid policy or context, storage access, resource admission or cancellation.
+/// Missing unit support, invalid policy or context, storage access, resource admission or
+/// cancellation.
 pub fn diagnose_data(
     data: &TabularData,
     policy: &DataDiagnostics,
     context: &DataDiagnosticContext,
     ctx: &ExecutionContext,
 ) -> Result<DataDiagnosticsReport, CausalError> {
-    antecedent_validate::data_diagnostics::diagnose_data(data, policy, context, ctx).map_err(causal)
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("data.diagnostics")),
+        "antecedent.diagnose_data",
+    )?;
+    publication.finish(
+        antecedent_validate::data_diagnostics::diagnose_data(data, policy, context, ctx)
+            .map_err(causal),
+    )
 }
 
 fn table(study: &Study) -> Option<TabularData> {
@@ -182,7 +192,13 @@ pub(crate) fn evaluate(
         .with(|slot| slot.borrow().as_ref().and_then(|cache| cache.get(&key).cloned()));
     let evaluated = match reused {
         Some(profile) => Ok((*profile).clone()),
-        None => diagnose_data(&data, policy, &DataDiagnosticContext::default(), ctx),
+        None => antecedent_validate::data_diagnostics::diagnose_data(
+            &data,
+            policy,
+            &DataDiagnosticContext::default(),
+            ctx,
+        )
+        .map_err(causal),
     };
     let mut report = match evaluated {
         Ok(report) => report,
@@ -315,13 +331,22 @@ impl PreparedStudy {
     /// Explicit fit-free evaluation, independent of the automatic collection setting.
     ///
     /// # Errors
-    /// Invalid policy, storage access, resource admission or cancellation.
+    /// Missing unit support, invalid policy, storage access, resource admission or cancellation.
     pub fn diagnose_data(
         &self,
         policy: &DataDiagnostics,
         ctx: &ExecutionContext,
     ) -> Result<DataDiagnosticsReport, CausalError> {
-        evaluate(self.study(), policy, ctx, false).map(|report| (*report).clone())
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("data.diagnostics_prepared")),
+            "antecedent.PreparedStudy.diagnose_data",
+        )?;
+        let report = evaluate(self.study(), policy, ctx, false)?;
+        if report.snapshot_identity.is_some() {
+            publication.returned();
+        }
+        Ok((*report).clone())
     }
 }
 
@@ -335,14 +360,27 @@ impl super::batch::PreparedBatch {
     /// Explicit fit-free member evaluation with compatible table profiles shared.
     ///
     /// # Errors
-    /// Invalid policy, storage access, resource admission or cancellation.
+    /// Missing unit support, invalid policy, storage access, resource admission or cancellation.
     pub fn diagnose_data(
         &self,
         policy: &DataDiagnostics,
         ctx: &ExecutionContext,
     ) -> Result<Vec<DataDiagnosticsReport>, CausalError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("data.diagnostics_batch")),
+            "antecedent.PreparedBatch.diagnose_data",
+        )?;
         let _profiles = batch_profiles();
-        self.plans().iter().map(|plan| plan.diagnose_data(policy, ctx)).collect()
+        let reports = self
+            .plans()
+            .iter()
+            .map(|plan| evaluate(plan.study(), policy, ctx, false).map(|report| (*report).clone()))
+            .collect::<Result<Vec<_>, _>>()?;
+        if !reports.is_empty() && reports.iter().all(|report| report.snapshot_identity.is_some()) {
+            publication.returned();
+        }
+        Ok(reports)
     }
 }
 

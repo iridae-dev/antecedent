@@ -45,7 +45,10 @@ use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::{
     ExternalPriorSource, ExternalPriorWeight, GaussianCoefficientPrior, PriorSet, PriorSpec,
 };
-use common::calibration::{gaussian, uniform};
+use common::calibration::{
+    Construction, CoverageSide, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, gaussian,
+    grid_n, grid_seed, map_replicates, n_sim, uniform,
+};
 
 const ROWS: usize = 2_000;
 const TABLES: usize = 4;
@@ -229,7 +232,7 @@ fn the_study_selection_equals_the_selection_run_by_hand_on_the_same_design() {
         &AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes),
     )
     .unwrap();
-    assert_eq!(resolved.report.selected_alpha, report.selected_alpha);
+    assert_eq!(resolved.report, report);
     assert_eq!(resolved.report.provenance_id(), report.provenance_id());
     assert_eq!(resolved.composed.prior, composed.prior);
     assert_eq!(resolved.composed.coefficient_names.as_deref().map(<[_]>::len), Some(2));
@@ -255,6 +258,103 @@ fn a_discrepant_source_is_discounted_below_a_concordant_one() {
     )
     .unwrap();
     assert!(bad.resolve(&data, v(2)).is_err());
+}
+
+fn measure_outcome_alpha_selection(
+    test: &'static str,
+    design: &'static str,
+    interval: &'static str,
+    product: &'static str,
+    discrepancy_se: f64,
+    bound_se: Option<f64>,
+) {
+    let rows = grid_n(128);
+    let truth = 1.0;
+    let outcome_se = 1.0 / (rows as f64).sqrt();
+    let mut baseline = gaussian_prior(vec![0.0], vec![1.0e4]);
+    baseline.push(PriorSpec::KnownResidualVariance(1.0));
+    let source = ExternalPriorSource {
+        id: Arc::from("displaced_source"),
+        prior: gaussian_prior(vec![truth + discrepancy_se * outcome_se], vec![outcome_se.powi(2)]),
+        weight: ExternalPriorWeight::power(1.0).unwrap(),
+        ess: None,
+    };
+    let mut options = AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes);
+    options.discrepancy_bound = bound_se.map(|bound| bound * outcome_se);
+    let selection =
+        OutcomePriorSelection::new(vec![source], baseline, vec![Arc::from("intercept")], options)
+            .unwrap();
+    let mut construction = Construction {
+        query: "PowerPriorSelection".into(),
+        graph_class: "none".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Bayesian".into(),
+        estimator: "outcome_prior_selection".into(),
+        interval_method: interval.into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: "conjugate_normal".into(),
+        functional: product.into(),
+        identification: "point".into(),
+        reported_level: REPORTED_LEVEL,
+        unit: None,
+    };
+    let mut tally =
+        CoverageTally::for_record(RecordKey { test, dgp: design, interval }, REPORTED_LEVEL)
+            .measures("capability", "prior.outcome_alpha_selection");
+    let scope = ScopeFacts {
+        row_count: rows as u64,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for resolved in map_replicates(n_sim(), |rep| {
+        let mut normal = gaussian(grid_seed(0xA120_1700 + rep));
+        let y = (0..rows).map(|_| truth + normal()).collect::<Vec<_>>();
+        let table = TabularData::from_f64_columns([("y", y.as_slice())]).unwrap();
+        selection.resolve(&table, v(0))
+    }) {
+        let resolved = resolved.expect("the exact outcome selection completed");
+        assert_eq!(resolved.report.level, REPORTED_LEVEL);
+        let (lower, upper) = resolved.report.interval;
+        construction.unit = resolved
+            .publication_unit()
+            .map(|unit| format!("{}\t{}", unit.kind(), unit.record_id()));
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record(Some((lower, upper)), truth);
+    }
+    tally.assert_one_sided(CoverageSide::Lower, design);
+}
+
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[doc = "antecedent-calibration-group 1854 grid"]
+#[doc = "antecedent-calibration-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.uniform_interval cov.power_prior_selection.none.bayesian.alpha_selected_uniform.l95.outcome_prior_selection_uniform_interval_l95.v2_validation_not_applicable"]
+fn outcome_prior_selection_uniform_interval_l95() {
+    measure_outcome_alpha_selection(
+        "outcome_prior_selection_uniform_interval_l95",
+        "normal_mean_1_source_displaced_4_se",
+        "alpha_selected_uniform",
+        "prior.outcome_alpha_selection.uniform_interval",
+        4.0,
+        None,
+    );
+}
+
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[doc = "antecedent-calibration-group 1855 grid"]
+#[doc = "antecedent-calibration-assay capability:prior.outcome_alpha_selection prior.outcome_alpha_selection.bias_aware_interval cov.power_prior_selection.none.bayesian.alpha_selected_bias_aware.l95.outcome_prior_selection_bias_aware_interval_l95.v2_validation_not_applicable"]
+fn outcome_prior_selection_bias_aware_interval_l95() {
+    measure_outcome_alpha_selection(
+        "outcome_prior_selection_bias_aware_interval_l95",
+        "normal_mean_1_source_displaced_half_se",
+        "alpha_selected_bias_aware",
+        "prior.outcome_alpha_selection.bias_aware_interval",
+        0.5,
+        Some(1.0),
+    );
 }
 
 fn target() -> WeightedTargetDeclaration {

@@ -332,8 +332,14 @@ impl TransportedCohort {
             )),
             expected_contrast_regime: None,
         };
-        let source =
-            self.model.decision_source(&self.cohort, outcome_units, &options, ctx).map_err(lift)?;
+        let source = CohortDecisionSource::build(
+            self.model.retained(),
+            &self.cohort,
+            outcome_units,
+            &options,
+            ctx,
+        )
+        .map_err(lift)?;
         let (a, b) = (source.mean_contrast(), self.effect.mean_contrast);
         if (a - b).abs() > 1e-9 * (1.0 + b.abs()) {
             return Err(TransportRefusal {

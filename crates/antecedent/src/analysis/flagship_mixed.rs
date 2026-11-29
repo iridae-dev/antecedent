@@ -71,6 +71,8 @@ use crate::analysis::recalc_temporal::{
     TemporalUnitWire, execute_temporal_with_receipt,
 };
 use crate::analysis::scientific_bridge::{PreparedScientificBridge, ScientificBridgeRefusal};
+use crate::support::DeferredPublications;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 use crate::{BayesianConfig, Study};
 
@@ -82,6 +84,8 @@ const MARGIN_UNITS: &str = "utility";
 /// Why the mixed workflow refused.
 #[derive(Debug)]
 pub enum FlagshipError {
+    /// The exact workflow operation has not earned scientific support.
+    NotSupported(antecedent_core::NotSupported),
     /// The cluster-randomized trial refused.
     Cluster(Box<crate::CausalError>),
     /// The temporal period effect refused.
@@ -120,6 +124,7 @@ pub enum FlagshipError {
 impl std::fmt::Display for FlagshipError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::NotSupported(error) => write!(f, "{error}"),
             Self::Authority(error) => write!(f, "{error}"),
             Self::Cluster(error) => write!(f, "{error}"),
             Self::Temporal(error) => write!(f, "{error}"),
@@ -143,6 +148,7 @@ impl std::fmt::Display for FlagshipError {
 impl std::error::Error for FlagshipError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
+            Self::NotSupported(error) => Some(error),
             Self::Serialization(error) => Some(error.as_ref()),
             Self::Graph(error) => Some(error.as_ref()),
             Self::Thread(error) => Some(error.as_ref()),
@@ -591,7 +597,17 @@ impl FlagshipWorkflow {
         policy: &MixedModulePolicy,
     ) -> Result<Self, FlagshipError> {
         let dependence = dependence.under(policy)?;
-        on_route_stack(|| Self::fit(ctx, dependence))
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("composition.flagship_mixed")),
+            "antecedent.analysis.FlagshipWorkflow.execute_with_policy",
+        )
+        .map_err(FlagshipError::NotSupported)?;
+        publication.finish(on_route_stack(|| {
+            // The worker's fits supply the decision's inputs.
+            let (result, _) = DeferredPublications::capture(|| Self::fit(ctx, dependence));
+            result
+        }))
     }
 
     fn fit(ctx: &ExecutionContext, dependence: FlagshipDependence) -> Result<Self, FlagshipError> {
@@ -729,20 +745,26 @@ impl FlagshipWorkflow {
     ) -> Result<UtilityReplay, FlagshipError> {
         self.authority.require_valid()?;
         require_finite(benefit)?;
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("composition.flagship_utility_update")),
+            "antecedent.analysis.FlagshipWorkflow.utility_only",
+        )
+        .map_err(FlagshipError::NotSupported)?;
         let previous = (
             self.temporal_request.benefit_per_unit,
             self.bayesian_request.utility.benefit_per_unit,
         );
         self.temporal_request.benefit_per_unit = benefit;
         self.bayesian_request.utility.benefit_per_unit = benefit;
-        let replay = self.replay_utility(benefit, ctx);
+        let (replay, _) = DeferredPublications::capture(|| self.replay_utility(benefit, ctx));
         if replay.is_err() {
             (
                 self.temporal_request.benefit_per_unit,
                 self.bayesian_request.utility.benefit_per_unit,
             ) = previous;
         }
-        replay
+        publication.finish(replay)
     }
 
     fn replay_utility(
@@ -787,13 +809,19 @@ impl FlagshipWorkflow {
         if !(prior_scale.is_finite() && prior_scale > 0.0) {
             return Err(FlagshipError::Route("a prior scale is a finite positive number"));
         }
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("composition.flagship_prior_update")),
+            "antecedent.analysis.FlagshipWorkflow.prior_change",
+        )
+        .map_err(FlagshipError::NotSupported)?;
         let previous = self.bayesian_request.inference.prior_scale;
         self.bayesian_request.inference.prior_scale = prior_scale;
-        let replay = self.replay_prior(ctx);
+        let (replay, _) = DeferredPublications::capture(|| self.replay_prior(ctx));
         if replay.is_err() {
             self.bayesian_request.inference.prior_scale = previous;
         }
-        replay
+        publication.finish(replay)
     }
 
     fn replay_prior(&mut self, ctx: &ExecutionContext) -> Result<PriorReplay, FlagshipError> {
@@ -832,13 +860,19 @@ impl FlagshipWorkflow {
                 "a replacement period must still contain the retained two-step histories",
             ));
         }
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("composition.flagship_period_update")),
+            "antecedent.analysis.FlagshipWorkflow.period_change",
+        )
+        .map_err(FlagshipError::NotSupported)?;
         let previous = self.temporal_request.period;
         self.temporal_request.period = period;
-        let replay = self.replay_period(ctx);
+        let (replay, _) = DeferredPublications::capture(|| self.replay_period(ctx));
         if replay.is_err() {
             self.temporal_request.period = previous;
         }
-        replay
+        publication.finish(replay)
     }
 
     fn replay_period(&mut self, ctx: &ExecutionContext) -> Result<PeriodReplay, FlagshipError> {
@@ -1642,5 +1676,92 @@ mod authority_tests {
         assert!(workflow.utility_only(7.0, &cancelled).is_err());
         assert_eq!(workflow.temporal_request.benefit_per_unit.to_bits(), benefit.to_bits());
         assert_eq!(workflow.bayesian_request.utility.benefit_per_unit.to_bits(), benefit.to_bits());
+    }
+}
+
+#[cfg(test)]
+mod workflow_truth {
+    use super::*;
+
+    #[test]
+    fn utility_update_matches_the_affine_moments_without_refitting() {
+        on_route_stack(|| {
+            let ctx = ExecutionContext::for_tests(0xF1A6);
+            let mut workflow = FlagshipWorkflow::execute(&ctx, FlagshipDependence::Independent)?;
+            let before = workflow.decision()?.clone();
+            let replay = workflow.utility_only(2.0, &ctx)?;
+            let after = workflow.decision()?;
+            assert_eq!(replay.temporal_factor_builds, 0);
+            assert_eq!(replay.temporal_identifications, 0);
+            assert_eq!(replay.bayesian_model_fits, 0);
+            assert_eq!(replay.bayesian_posterior_draws, 0);
+            assert_eq!(replay.bayesian_identifications, 0);
+            let expected_mean = before.joint.value("mean").unwrap() + before.margin.mean;
+            let expected_variance =
+                before.joint.value("variance").unwrap() + 3.0 * before.margin.variance;
+            assert!((after.joint.value("mean").unwrap() - expected_mean).abs() < 1.0e-12);
+            assert!((after.joint.value("variance").unwrap() - expected_variance).abs() < 1.0e-12);
+            assert_eq!(workflow.cluster_trials(), 1);
+            crate::evidence_unit!("capability", "composition.flagship_utility_update");
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn prior_update_matches_a_fresh_cost_fit_and_reuses_identification() {
+        on_route_stack(|| {
+            let ctx = ExecutionContext::for_tests(0xF1A6);
+            let mut workflow = FlagshipWorkflow::execute(&ctx, FlagshipDependence::Independent)?;
+            let before = workflow.decision()?.clone();
+            let old_cost_mean = workflow.cost_mean();
+            let replay = workflow.prior_change(0.5, &ctx)?;
+            let fresh = execute_bayesian_with_receipt(
+                &mut BayesianSession::new(),
+                &cost_request(1.0, 0.5),
+                &ctx,
+            )?;
+            let after = workflow.decision()?;
+            assert!(replay.score_recomputed && replay.identification_reused);
+            assert_eq!(replay.bayesian_identifications, 0);
+            assert!(replay.bayesian_model_fits > 0);
+            assert!(0.0 < fresh.law.mean && fresh.law.mean < old_cost_mean);
+            assert_eq!(workflow.cost_mean().to_bits(), fresh.law.mean.to_bits());
+            assert_eq!(after.temporal_variance.to_bits(), before.temporal_variance.to_bits());
+            assert_eq!(workflow.cluster_trials(), 1);
+            let expected_mean =
+                before.joint.value("mean").unwrap() + old_cost_mean - fresh.law.mean;
+            assert!((after.joint.value("mean").unwrap() - expected_mean).abs() < 1.0e-12);
+            crate::evidence_unit!("capability", "composition.flagship_prior_update");
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn period_update_matches_the_enumerated_effect_and_keeps_the_cost() {
+        on_route_stack(|| {
+            let ctx = ExecutionContext::for_tests(0xF1A6);
+            let mut workflow = FlagshipWorkflow::execute(&ctx, FlagshipDependence::Independent)?;
+            let cost_mean = workflow.cost_mean();
+            let before = workflow.decision()?.clone();
+            let replay = workflow.period_change((0, 49), &ctx)?;
+            assert!(replay.score_recomputed && replay.identification_reused);
+            assert_eq!(replay.temporal_identifications, 0);
+            assert!(replay.temporal_factor_builds > 0);
+            assert_eq!(workflow.cluster_trials(), 1);
+            assert_eq!(workflow.cost_mean().to_bits(), cost_mean.to_bits());
+            let after = workflow.decision()?;
+            assert_eq!(after.cost_variance.to_bits(), before.cost_variance.to_bits());
+            assert_eq!(after.margin.mean.to_bits(), before.margin.mean.to_bits());
+            // Twelve treated successes and eight control successes among 24 units.
+            let expected_effect = (12.0 - 8.0) / 24.0;
+            assert!((workflow.temporal_effect() - expected_effect).abs() < 1.0e-12);
+            let expected_mean = before.margin.mean + expected_effect - cost_mean;
+            assert!((after.joint.value("mean").unwrap() - expected_mean).abs() < 1.0e-12);
+            crate::evidence_unit!("capability", "composition.flagship_period_update");
+            Ok(())
+        })
+        .unwrap();
     }
 }

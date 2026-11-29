@@ -61,6 +61,9 @@ use antecedent_design::decision_reliability::{
 };
 use antecedent_io::IoError;
 
+use super::decision_reliability_programs::compile_decision_reliability_derivation;
+use super::supplied_terminal::TerminalError;
+
 /// One refusal as plain data: registered reason code, namespaced
 /// `decision_reliability.*` detail and the explanation of what would support the request.
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -76,6 +79,21 @@ pub struct DecisionReliabilityRefusal {
 }
 
 impl DecisionReliabilityRefusal {
+    fn from_derivation_compiler(error: crate::CausalError) -> Self {
+        let code = error.reason_code().and_then(antecedent_core::NotSupported::from_code);
+        Self {
+            code: code.unwrap_or(antecedent_core::reason_code!("invalid_argument")),
+            detail: code
+                .map_or(
+                    antecedent_core::reason_details::decision_reliability::INVALID_INPUT,
+                    |_| antecedent_core::reason_details::evidence_ledger::SUPPORT_NOT_EARNED,
+                )
+                .to_owned(),
+            message: error.to_string(),
+            remedy: None,
+        }
+    }
+
     fn from_error(error: &ReliabilityError) -> Self {
         let refusal = error.to_refusal();
         let mut message = refusal.detail.clone();
@@ -428,7 +446,7 @@ pub fn decision_reliability_coverage_design() -> Vec<CoverageCell> {
 /// never trusts a stored interval.
 ///
 /// # Errors
-/// As [`consume_decision_reliability_artifact`] and the derivation kernel.
+/// As [`consume_decision_reliability_artifact`] and the compiled derivation.
 pub fn consume_derived_uncertainty(
     bytes: &[u8],
     expected: &DecisionReliabilityExpectation,
@@ -436,15 +454,21 @@ pub fn consume_derived_uncertainty(
     ctx: &ExecutionContext,
 ) -> Result<DerivedUncertainty, DecisionReliabilityRefusal> {
     let prepared = consume_decision_reliability_artifact(bytes, expected, ctx)?;
-    let artifact = prepared.artifact();
-    derive_uncertainty(
-        &artifact.draws,
-        artifact.validation.as_ref(),
-        &artifact.request,
-        interval,
+    let artifact = prepared.artifact;
+    let program = compile_decision_reliability_derivation(
+        artifact.draws,
+        artifact.validation,
+        artifact.request,
+        *interval,
         ctx,
     )
-    .map_err(|error| DecisionReliabilityRefusal::from_error(&error))
+    .map_err(DecisionReliabilityRefusal::from_derivation_compiler)?;
+    program.execute(ctx).map_err(|error| match error {
+        TerminalError::Kernel(error) => DecisionReliabilityRefusal::from_error(&error),
+        TerminalError::Refused(error) => {
+            DecisionReliabilityRefusal::from_derivation_compiler(error)
+        }
+    })
 }
 
 /// Independently consume `decision_reliability_v1` bytes: every number is recomputed

@@ -34,7 +34,12 @@ pub use antecedent_io::recovery_chain_artifact::{
     RecoveryChainArtifactWire,
 };
 
+use super::transport_identification::{
+    TransportIdentificationError, TransportIdentificationOutcome, TransportIdentificationRequest,
+    compile_transport_identification,
+};
 use crate::error::CausalError;
+use crate::support::DeferredPublications;
 
 /// Decide whether `P(X1, X2)` is recoverable from the observed pattern law of the
 /// ordered-response m-graph, with a verified witness when it is not.
@@ -99,27 +104,54 @@ pub struct RecoveryChain {
     check: Option<ChainWitnessCheck>,
 }
 
+fn identification_refusal(error: TransportIdentificationError) -> ChainRecoveryError {
+    match error {
+        TransportIdentificationError::ChainRecovery(error) => error,
+        TransportIdentificationError::Identification(error) => {
+            ChainRecoveryError::new(ChainRecoveryDetail::InvalidQuery, error.to_string())
+        }
+        TransportIdentificationError::NotSupported(refusal) => {
+            ChainRecoveryError::new(ChainRecoveryDetail::UnsupportedMechanism, refusal.message())
+        }
+        other => {
+            ChainRecoveryError::new(ChainRecoveryDetail::UnsupportedMechanism, other.to_string())
+        }
+    }
+}
+
 impl RecoveryChain {
     /// Decide whether `P(X1, X2)` is recoverable on the m-graph. A nonrecoverable
     /// decision carries a witness that is verified here before it is returned.
     ///
     /// # Errors
     /// A typed [`ChainRecoveryError`]: invalid query, unsupported mechanism, an
-    /// unverifiable witness or a budget stop with its receipt.
+    /// unverifiable witness, a support refusal or a budget stop with its receipt.
     pub fn decide(
         graph: &Admg,
         query: &ChainRecoveryQuery,
         variable_names: &[String],
         ctx: &ExecutionContext,
     ) -> Result<Self, ChainRecoveryError> {
-        let decision = antecedent_identify::decide_chain_recovery(graph, query, ctx)?;
+        let program = compile_transport_identification(
+            TransportIdentificationRequest::ChainRecovery { graph: graph.clone(), query: *query },
+            ctx,
+        )
+        .map_err(identification_refusal)?;
+        let (decision, _publications) =
+            DeferredPublications::capture(|| program.identify(ctx).map_err(identification_refusal));
+        let TransportIdentificationOutcome::ChainRecovery(decision) = decision? else {
+            return Err(ChainRecoveryError::new(
+                ChainRecoveryDetail::InvalidDerivation,
+                "compiled identification returned an unrelated result",
+            ));
+        };
         let check = match &decision {
             ChainRecoveryDecision::NonRecoverable(witness) => {
                 Some(verify_chain_witness(graph, query, witness, ctx)?)
             }
             ChainRecoveryDecision::Recovered(_) => None,
         };
-        Ok(Self {
+        let result = Self {
             graph: graph.clone(),
             query: *query,
             variable_names: variable_names.to_vec(),
@@ -127,7 +159,10 @@ impl RecoveryChain {
             observed: None,
             recovered: None,
             check,
-        })
+        };
+        #[cfg(feature = "evidence-trace")]
+        _publications.publish();
+        Ok(result)
     }
 
     /// Evaluate the checked recovery formula on an exact observed pattern law.

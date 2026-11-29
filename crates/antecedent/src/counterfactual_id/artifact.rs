@@ -274,7 +274,7 @@ fn consume_inner(
     }
     let prepared =
         PreparedCounterfactualId { problem, query, derivation, names: wire.variable_names.clone() };
-    let mut effect = prepared.evaluate(&law, ctx).map_err(|e| {
+    let mut effect = prepared.evaluate_retained(&law, ctx).map_err(|e| {
         CounterfactualIdArtifactError::DerivationMismatch(format!("evaluation refused: {e}"))
     })?;
     let bits = |x: Option<f64>| x.map(f64::to_bits);

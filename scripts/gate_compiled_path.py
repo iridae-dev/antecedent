@@ -1006,7 +1006,7 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     for fn in sorted(snapshots.fns, key=lambda f: (f.crate, f.key, f.params, f.ret)):
         row = classified.get(fn.audit_key) or classified.get(fn.registry_key, {})
         verified = source_classified.get((fn.crate, fn.audit_key, fn.params, fn.ret), {})
-        if verified and (verified.get("disposition") not in {"computed", "forwarded", "consumer", "prepared"}
+        if verified and (verified.get("disposition") not in {"computed", "forwarded", "consumer", "prepared", "refusal_only"}
                          or not verified.get("source") or not verified.get("witness")):
             problems.append(f"{fn.audit_key}: malformed source-derived execution disposition")
             verified = {}

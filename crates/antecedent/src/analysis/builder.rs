@@ -1622,7 +1622,7 @@ impl StudyBuilder {
                 "an outcome-prior selection applies to an average effect"
             ));
         };
-        let resolved = selection.resolve(table, query.outcome)?;
+        let resolved = selection.resolve_for_fit(table, query.outcome)?;
         let refuse = || {
             crate::unsupported_reason!(
                 "option_not_applicable",

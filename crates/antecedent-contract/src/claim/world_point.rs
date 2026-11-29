@@ -99,6 +99,9 @@ fn outer_action_count(world: &antecedent_core::InterventionWorld) -> usize {
 #[derive(Clone, Copy, Debug, Eq, PartialEq, thiserror::Error)]
 #[non_exhaustive]
 pub enum CheckedWorldPointError {
+    /// The exact synthesis does not have current scientific support.
+    #[error("{0}")]
+    NotSupported(&'static str),
     /// The declared target is not a linear world contrast.
     #[error("expected a linear world contrast target")]
     ExpectedContrast,

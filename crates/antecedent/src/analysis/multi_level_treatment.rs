@@ -277,6 +277,26 @@ impl MultiLevelTreatment {
         request: &MultiLevelTreatmentRequest,
         ctx: &ExecutionContext,
     ) -> Result<MultiLevelReportWire, CausalError> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.generalized_propensity_aipw")),
+            "MultiLevelTreatment::evaluate",
+        )?;
+        let report = Self::evaluate_retained(request, ctx)?;
+        if report.interval.is_some() {
+            publication.returned_interval("analytic_se");
+        } else {
+            publication.returned();
+        }
+        Ok(report)
+    }
+
+    fn evaluate_retained(
+        request: &MultiLevelTreatmentRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<MultiLevelReportWire, CausalError> {
         let invalid = |detail: &str, message: &str| {
             CausalError::Estimate(EstimationError::refused_detail(
                 antecedent_core::reason_code!("invalid_argument"),

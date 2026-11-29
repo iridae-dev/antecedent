@@ -126,6 +126,7 @@ fn policy_value_on(
 pub struct PreparedPolicy {
     interventions: Arc<[Intervention]>,
     graph: Arc<Dag>,
+    mechanism_slots: Arc<[antecedent_model::MechanismSlot]>,
     overlay: InterventionOverlay,
     support: PolicySupport,
     program_compilations: u64,
@@ -148,6 +149,7 @@ impl PreparedPolicy {
         Ok(Self {
             interventions: Arc::from(interventions),
             graph: Arc::clone(&model.graph),
+            mechanism_slots: Arc::clone(&model.mechanisms.slots),
             overlay,
             support,
             program_compilations: 1,
@@ -171,6 +173,7 @@ impl PreparedPolicy {
         Ok(Self {
             interventions: Arc::clone(&self.interventions),
             graph: Arc::clone(&model.graph),
+            mechanism_slots: Arc::clone(&model.mechanisms.slots),
             overlay,
             support: policy_support(model, &self.interventions),
             program_compilations: self.program_compilations,
@@ -217,7 +220,28 @@ impl PreparedPolicy {
         n: usize,
         ctx: &ExecutionContext,
     ) -> Result<PolicyValue, CausalError> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        if !Arc::ptr_eq(&self.graph, &model.graph)
+            || !Arc::ptr_eq(&self.mechanism_slots, &model.mechanisms.slots)
+        {
+            return Err(CausalError::Unsupported {
+                message: "rebind the prepared policy before evaluating it on another fitted model",
+            });
+        }
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("gcm.prepared_policy_value")),
+            "PreparedPolicy::value",
+        )?;
         let node = policy_value_request(model, outcome, n)?;
-        policy_value_on(model, &self.overlay, self.support.clone(), (outcome, node), n, ctx)
+        publication.finish(policy_value_on(
+            model,
+            &self.overlay,
+            self.support.clone(),
+            (outcome, node),
+            n,
+            ctx,
+        ))
     }
 }

@@ -577,7 +577,8 @@ pub(crate) fn consume_artifact(
     if plan.identity().to_hex() != retained.wire.program {
         return Err(JointSensitivityError::Identity);
     }
-    let recomputed = plan.execute(&replay)?;
+    let (recomputed, _) = crate::support::DeferredPublications::capture(|| plan.execute(&replay));
+    let recomputed = recomputed?;
     if recomputed.identity != retained.identity || recomputed.wire.report != retained.wire.report {
         return Err(JointSensitivityError::Identity);
     }

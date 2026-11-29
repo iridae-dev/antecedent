@@ -100,13 +100,20 @@ pub fn counterfactual_contrasts(
     worlds: (&[Intervention], &[Intervention]),
     ctx: &ExecutionContext,
 ) -> Result<ContrastSetResult, CausalError> {
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("counterfactual.gcm_contrast_set")),
+        "counterfactual_contrasts",
+    )?;
     let (active, control) = worlds;
     let request = ContrastRequest { outcomes, active, control, allow_nested: false };
     request.require_complete()?;
     let nodes = contrast_outcome_nodes(&model, outcomes)?;
     let engine = CounterfactualEngine::new(model);
     let exo = engine.abduct(data, AbductionMissingPolicy::Error, ctx)?;
-    contrasts_from_abduction(&engine, exo, &request, &nodes, ctx)
+    publication.finish(contrasts_from_abduction(&engine, exo, &request, &nodes, ctx))
 }
 
 /// What a contrast set replays: the outcomes read and the two worlds, each a set of

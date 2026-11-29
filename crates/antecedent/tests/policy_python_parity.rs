@@ -308,6 +308,7 @@ fn a_prepared_policy_reruns_the_one_shot_value_without_compiling_the_program_aga
     // A refit model rebinds the program: the support and overlay are resolved against it, the
     // program is not compiled again, and the value equals the one-shot value on that model.
     let (refit, _) = fitted_price_model(0.5);
+    assert!(prepared.value(&refit.model, demand, 800, &ExecutionContext::for_tests(9)).is_err());
     let rebound = prepared.rebind(&refit.model).unwrap();
     assert_eq!((rebound.program_compilations(), rebound.model_bindings()), (1, 2));
     let ctx = ExecutionContext::for_tests(9);
@@ -331,4 +332,16 @@ fn a_prepared_policy_reruns_the_one_shot_value_without_compiling_the_program_aga
         prepared.value(&fitted.model, VariableId::from_raw(9), 800, &ctx),
         "outcome V9 is absent from the fitted model",
     );
+}
+
+#[test]
+fn a_prepared_policy_setting_the_outcome_returns_the_exact_set_value() {
+    let (fitted, _) = fitted_price_model(0.0);
+    let price = VariableId::from_raw(0);
+    let prepared =
+        PreparedPolicy::prepare(&fitted.model, vec![Intervention::set(price, Value::f64(3.5))])
+            .unwrap();
+    let result = prepared.value(&fitted.model, price, 8, &ExecutionContext::for_tests(9)).unwrap();
+    assert!((result.policy_mean - 3.5).abs() < f64::EPSILON);
+    assert!(result.policy_simulation_stderr < f64::EPSILON);
 }

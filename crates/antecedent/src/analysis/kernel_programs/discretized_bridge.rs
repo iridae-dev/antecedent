@@ -451,7 +451,7 @@ fn bridge_compile_error(error: &CausalError) -> DiscretizationRefusal {
     })
 }
 
-fn bridge_support(refusal: &NotSupported) -> DiscretizationRefusal {
+pub(in crate::analysis) fn bridge_support(refusal: &NotSupported) -> DiscretizationRefusal {
     DiscretizationRefusal::Bridge(BridgeRefusal {
         reason_code: refusal.code(),
         detail: refusal.detail,

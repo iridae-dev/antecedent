@@ -44,7 +44,7 @@ use super::execute::Study;
 use super::prepared::PreparedStudy;
 use super::target_validation::{
     PreparedTargetData, TargetRefitOptions, TargetRefutationConfig, TargetRefutationReport,
-    TargetSuite, refute_prepared_target, result_target_values,
+    TargetSuite, evaluate_prepared_target, result_target_values,
 };
 use crate::accepted::GraphClass;
 use crate::error::CausalError;
@@ -451,7 +451,7 @@ fn validate(
         replicates: replicates(suite, values.len()),
         ..TargetRefutationConfig::default()
     };
-    let outcome = refute_prepared_target(
+    let outcome = evaluate_prepared_target(
         prepared,
         &result,
         data,

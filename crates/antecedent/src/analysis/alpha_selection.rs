@@ -27,6 +27,8 @@ use crate::inference::{
     AlphaSelectionOptions, ComposedPrior, ExternalPriorSource, LinearTarget, PriorSet,
     SelectedAlphaReport, outcome_prior_source_from_composed,
 };
+use crate::support::UnitRef;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_prob::power_prior_alpha::select_linear_prior;
 
 /// External sources and the rule that selects their common discount from the study's table.
@@ -47,6 +49,15 @@ pub struct ResolvedOutcomePrior {
     pub composed: ComposedPrior,
     /// The criterion, selected discount, intervals and sensitivity table.
     pub report: SelectedAlphaReport,
+    publication_unit: Option<UnitRef>,
+}
+
+impl ResolvedOutcomePrior {
+    /// The unit that published the standalone selection report.
+    #[must_use]
+    pub const fn publication_unit(&self) -> Option<&UnitRef> {
+        self.publication_unit.as_ref()
+    }
 }
 
 impl OutcomePriorSelection {
@@ -118,9 +129,30 @@ impl OutcomePriorSelection {
     ///
     /// # Errors
     ///
-    /// A coefficient that names no column of the table, fewer complete rows than coefficients,
-    /// or the refusals of the selection and composition.
+    /// Missing unit support, a coefficient that names no column of the table, fewer complete
+    /// rows than coefficients, or the refusals of the selection and composition.
     pub fn resolve(
+        &self,
+        table: &TabularData,
+        outcome: VariableId,
+    ) -> Result<ResolvedOutcomePrior, CausalError> {
+        let publication = begin_publication(
+            None,
+            &SupportKey::Unit(UnitId::new("prior.outcome_alpha_selection")),
+            "antecedent.OutcomePriorSelection.resolve",
+        )?;
+        let mut resolved = self.resolve_for_fit(table, outcome)?;
+        resolved.publication_unit = Some(publication.decision().unit.clone());
+        let method = if resolved.report.discrepancy_bound.is_some() {
+            "alpha_selected_bias_aware"
+        } else {
+            "alpha_selected_uniform"
+        };
+        publication.returned_interval(method);
+        Ok(resolved)
+    }
+
+    pub(super) fn resolve_for_fit(
         &self,
         table: &TabularData,
         outcome: VariableId,
@@ -174,6 +206,6 @@ impl OutcomePriorSelection {
             select_linear_prior(&self.sources, &self.baseline, target, &self.options)?;
         let composed = composed.with_coefficient_names(self.coefficient_names.to_vec())?;
         let source = outcome_prior_source_from_composed(&composed)?;
-        Ok(ResolvedOutcomePrior { source, composed, report })
+        Ok(ResolvedOutcomePrior { source, composed, report, publication_unit: None })
     }
 }

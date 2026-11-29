@@ -145,11 +145,54 @@ impl SensitivityVectorOutcome {
 /// No coordinate; any refusal of [`PreparedStudy::sensitivity_range`] for one coordinate (a
 /// result another program produced or that was modified, a non-mediation study for the mediation
 /// analyses, a 0/1 outcome for the E-values); and the refusals of the kernel function.
+pub fn sensitivity_vector_range(
+    coordinates: &[(&PreparedStudy, &StudyResult)],
+    request: &SensitivityVectorRequest,
+    ctx: &ExecutionContext,
+) -> Result<SensitivityVectorOutcome, CausalError> {
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    const ENTRY: &str = "sensitivity_vector_range";
+    let publication = match request {
+        SensitivityVectorRequest::EValue => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.retained_evalue")),
+            ENTRY,
+        ),
+        SensitivityVectorRequest::OmittedVariableBias { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.retained_omitted_variable_bias")),
+            ENTRY,
+        ),
+        SensitivityVectorRequest::MediationComponent(_) => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_correlation")),
+            ENTRY,
+        ),
+        SensitivityVectorRequest::MediationPath { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_path_ovb")),
+            ENTRY,
+        ),
+        SensitivityVectorRequest::MediationComponentEValue => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_component_evalue")),
+            ENTRY,
+        ),
+        SensitivityVectorRequest::MediationComponentOvb { .. } => begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("sensitivity.retained_mediation_component_ovb")),
+            ENTRY,
+        ),
+    }?;
+    publication.finish(sensitivity_vector_range_retained(coordinates, request, ctx))
+}
+
 #[allow(
     clippy::too_many_lines,
     reason = "one arm per vector analysis, each reading its coordinates"
 )]
-pub fn sensitivity_vector_range(
+fn sensitivity_vector_range_retained(
     coordinates: &[(&PreparedStudy, &StudyResult)],
     request: &SensitivityVectorRequest,
     ctx: &ExecutionContext,

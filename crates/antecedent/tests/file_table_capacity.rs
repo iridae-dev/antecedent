@@ -372,6 +372,17 @@ fn a_lowering_that_drops_repeats_or_alters_a_row_is_refused_at_the_file_summary(
         assert_eq!(refusal.axis(), PreservationAxis::SampleSelection, "{fault:?}");
         assert_eq!(refusal.kind(), Some("sufficient_statistics"), "{fault:?}");
     }
+    assert!(
+        summarize_weighted_gaussian_faulted(
+            &table,
+            &spec(),
+            CapacityControl::Glm,
+            &options,
+            &study,
+            RowFault::DropRow(u64::MAX),
+        )
+        .is_err()
+    );
 }
 
 fn observation_frame() -> ObservationFrame {

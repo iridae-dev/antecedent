@@ -566,6 +566,16 @@ impl TransportedMechanismComposition {
         query: CompositionQueryWire,
         ctx: &ExecutionContext,
     ) -> Result<MechanismCompositionExport, MechanismCompositionRefusal> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.fitted_mechanism_query")),
+            "TransportedMechanismComposition::export",
+        )
+        .map_err(|error| MechanismCompositionRefusal {
+            refusals: vec![ExternalRefusal::new(error.code(), "export", error.detail)],
+        })?;
         if ctx.cancellation.is_cancelled() {
             return Err(model_error(CompositionError::Cancelled));
         }
@@ -590,11 +600,11 @@ impl TransportedMechanismComposition {
                 .with_offending(error.to_string()),
             ],
         })?;
-        Ok(MechanismCompositionExport {
+        publication.finish(Ok(MechanismCompositionExport {
             bytes,
             premises_digest: wire.premises_digest.clone(),
             result: wire.result,
-        })
+        }))
     }
 }
 

@@ -165,6 +165,20 @@ impl ObservationalSurvivalEffect {
         request: &ObservationalSurvivalRequest,
         ctx: &ExecutionContext,
     ) -> Result<ObservationalSurvivalReportWire, CausalError> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("estimate.observational_survival_effect")),
+            "ObservationalSurvivalEffect::evaluate",
+        )?;
+        publication.finish(Self::evaluate_retained(request, ctx))
+    }
+
+    fn evaluate_retained(
+        request: &ObservationalSurvivalRequest,
+        ctx: &ExecutionContext,
+    ) -> Result<ObservationalSurvivalReportWire, CausalError> {
         let refused = |code: &'static str, detail: &str, message: &str| {
             CausalError::Estimate(EstimationError::refused_detail(code, detail, message))
         };

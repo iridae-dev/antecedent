@@ -59,6 +59,8 @@ use crate::error::CausalError;
 use crate::inference::InferenceMode;
 use crate::planner::lowered::{LoweredProgram, UncertaintyReading};
 use crate::result::StudyResult;
+use crate::support::DeferredPublications;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Float columns to replace, each with its new values.
 type ColumnReplacements = Vec<(VariableId, Arc<[f64]>)>;
@@ -740,10 +742,31 @@ impl std::ops::DerefMut for TargetRefutationOutcome {
 ///
 /// # Errors
 ///
-/// The result's target has no point value, the data modality does not match the handle,
+/// Missing unit support, a target without a point value, a data modality that does not match the handle,
 /// cancellation, an admission refusal, a failed refit, or (impossible by construction) a
 /// report on another target.
 pub fn refute_prepared_target(
+    prepared: &PreparedStudy,
+    result: &StudyResult,
+    data: PreparedTargetData<'_>,
+    suite: TargetSuite,
+    config: &TargetRefutationConfig,
+    options: &TargetRefitOptions,
+    ctx: &ExecutionContext,
+) -> Result<TargetRefutationOutcome, CausalError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("validate.target_refutation")),
+        "antecedent.refute_prepared_target",
+    )?;
+    let outcome = evaluate_prepared_target(prepared, result, data, suite, config, options, ctx)?;
+    if !outcome.run.reports.is_empty() {
+        publication.returned();
+    }
+    Ok(outcome)
+}
+
+pub(super) fn evaluate_prepared_target(
     prepared: &PreparedStudy,
     result: &StudyResult,
     data: PreparedTargetData<'_>,
@@ -800,7 +823,9 @@ pub fn refute_prepared_target(
         alpha: config.alpha,
         curve: std::cell::OnceCell::new(),
     };
-    let run = run_target_plan(&plan, &refit, config, ctx)?;
+    let (run, _refit_publications) =
+        DeferredPublications::capture(|| run_target_plan(&plan, &refit, config, ctx));
+    let run = run?;
     let certificate = certify_target_refutations(&target, &run.reports)
         .map_err(|error| CausalError::Compile { message: error.to_string() })?;
     Ok(TargetRefutationOutcome {
@@ -917,13 +942,22 @@ impl PreparedStudy {
         options: &TargetRefitOptions,
         ctx: &ExecutionContext,
     ) -> Result<TargetRefutationOutcome, CausalError> {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("validate.target_refutation_retained")),
+            "antecedent.PreparedStudy.refute_retained_target",
+        )?;
         let data = match &self.study().data {
             DataInput::Tabular(data) => PreparedTargetData::Tabular(data),
             DataInput::Temporal(data) | DataInput::Event(data) => PreparedTargetData::Series(data),
             DataInput::Panel(data) => PreparedTargetData::Panel(data),
             DataInput::MultiEnv(data) => PreparedTargetData::MultiEnv(data),
         };
-        refute_prepared_target(self, result, data, suite, config, options, ctx)
+        let outcome = evaluate_prepared_target(self, result, data, suite, config, options, ctx)?;
+        if !outcome.run.reports.is_empty() {
+            publication.returned();
+        }
+        Ok(outcome)
     }
 }
 

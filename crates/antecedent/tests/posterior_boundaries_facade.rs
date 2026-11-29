@@ -109,6 +109,60 @@ fn trajectory_bootstrap_interval_matches_the_binomial_standard_error() {
     assert!(((upper - lower) / reference - 1.0).abs() < 0.15, "{lower} {upper} {reference}");
     assert_eq!(intervals.replicates_requested, 999);
     assert!(intervals.replicates_ok >= 899);
+    assert_eq!(intervals.restricted_mean_difference.map(f64::to_bits), [0.0_f64.to_bits(); 2]);
+}
+
+#[test]
+fn trajectory_bootstrap_contains_the_hand_weighted_two_period_contrasts() {
+    // Four histories per regime, repeated to give a stable risk set in each resample.
+    // In the active arm the first hazard is 1/4 and the second is 2/4 after weighting.
+    // In the control arm the first hazard is 2/4 and the second is zero.
+    let active = [true, false];
+    let control = [false, true];
+    let pattern = [
+        (active, [true, false], [true, false], [1.0, 1.0]),
+        (active, [false, true], [true, true], [1.0, 2.0]),
+        (active, [false, false], [true, true], [1.0, 1.0]),
+        (active, [false, false], [true, true], [1.0, 1.0]),
+        (control, [true, false], [true, false], [1.0, 1.0]),
+        (control, [true, false], [true, false], [1.0, 1.0]),
+        (control, [false, false], [true, true], [1.0, 1.0]),
+        (control, [false, false], [true, true], [1.0, 1.0]),
+    ];
+    let mut data = OnePeriod {
+        treatment: Vec::new(),
+        event: Vec::new(),
+        at_risk: Vec::new(),
+        probability: vec![0.5; 1600],
+        censoring: Vec::new(),
+    };
+    for (treatment, event, at_risk, censoring) in pattern.into_iter().cycle().take(800) {
+        data.treatment.extend(treatment);
+        data.event.extend(event);
+        data.at_risk.extend(at_risk);
+        data.censoring.extend(censoring);
+    }
+    let rows = TrajectoryRows { subjects: 800, periods: 2, ..data.rows() };
+    let point = trajectory_survival_contrast(&rows, &active, &control).unwrap();
+    let expected = [-0.125, 0.25];
+    assert!((point.survival_difference - expected[0]).abs() < 1e-12);
+    assert!((point.restricted_mean_difference - expected[1]).abs() < 1e-12);
+    let intervals = trajectory_survival_bootstrap(
+        &rows,
+        &active,
+        &control,
+        999,
+        17,
+        &ExecutionContext::for_tests(0),
+    )
+    .unwrap();
+    for (truth, [lower, upper]) in expected
+        .into_iter()
+        .zip([intervals.survival_difference, intervals.restricted_mean_difference])
+    {
+        assert!(lower < truth && truth < upper, "{lower} < {truth} < {upper}");
+    }
+    assert_eq!(intervals.replicates_ok, 999);
 }
 
 #[test]

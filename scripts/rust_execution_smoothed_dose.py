@@ -1,5 +1,13 @@
-"""Prove smoothed-dose preparation and historical replay from exact Rust source."""
+"""Prove smoothed-dose preparation, publication and historical replay."""
 
+from rust_execution_shared_publishers import (
+    _UNIT_BEGIN,
+    _UNIT_FINISH,
+    _digest,
+    _entry_contents,
+    _has_binding,
+    _item_contents,
+)
 from rust_execution_transport_preparations import _entry, _local, _normalize, _ordered, _safe
 
 _SOURCE = "crates/antecedent/src/analysis/smoothed_dose.rs"
@@ -7,6 +15,88 @@ _LEARNERS = "crates/antecedent/src/analysis/compiled_smoothed_dose_learners.rs"
 _ESTIMATE = "crates/antecedent-estimate/src/smoothed_dose.rs"
 _POINT = "crates/antecedent-io/src/smoothed_dose_artifact.rs"
 _POSTERIOR = "crates/antecedent-io/src/smoothed_dose_posterior_artifact.rs"
+_SUPPORT = "crates/antecedent/src/support/unit.rs"
+_OWNER = "antecedent::PreparedSmoothedDose"
+
+_RETURNED = (_SUPPORT, "UnitPublication", "returned",
+             "2e87295e29434cd0074ffbbde7eaf65ad66aee01e7120f2725ceff5cb5a5ce21")
+_INTERVAL_RETURNED = (_SUPPORT, "UnitPublication", "returned_interval",
+                      "ec4296cbb05443a4b6096888d5f7efe220b7f03def0ad9126cd0c1a6a46bd9ed")
+_POINT_KERNEL = (_ESTIMATE, None, "estimate_smoothed_dose",
+                 "72b331442c15b7493c1216bc547d8f72d21dacd93c685383c76de755ec68bcc9")
+_DOSE_GATE = (_SOURCE, "PreparedSmoothedDose", "publish_dose",
+              "291cca709b614914d9a119f0bea3a27145ae49ee900e0b518a9198f8911d5764")
+_POSTERIOR_CHAIN = (
+    _INTERVAL_RETURNED,
+    (_SOURCE, "PreparedSmoothedDose", "publish_posterior",
+     "5bb420e4771936d3795ef581b08066237e2992d981b7a292b0588a58dfe1b074"),
+    (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "checked",
+     "afc5a22e24b6066c91c9f88d618ed562661c420afb4fab78905839ba0f06093b"),
+    (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "checked_with_context",
+     "b64ac73e91e9ae856750ec4ff942ad3eb90aaa18bda3e8faa0ef7a77e9bfda00"),
+    (_POSTERIOR, "SmoothedDosePosteriorArtifactWire", "build",
+     "1cc48dce3351dc1fb72a279f586cf88a10dd8a41c5b7fe232df2c4389c009f0e"),
+    (_POSTERIOR, None, "evaluate",
+     "e2714494034a262924710bf4923aa5d9173067049bdcbbfae8dc2af153845a08"),
+    (_POSTERIOR, None, "render",
+     "ce07af08b1bc001af56caef326c2c1ff4833eff0e60b433aafab1cb6539d36af"),
+)
+_PUBLICATIONS = {
+    "estimate": (
+        "0dff690681f8602a50619635b353d845b279033310b01027fdfdc0f95557433a",
+        "DOSE_RESPONSE_UNIT",
+        (
+            _DOSE_GATE, _UNIT_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
+            (_SOURCE, "PreparedSmoothedDose", "estimate_point",
+             "485577eea266e9ede3e12c95c3fe609dc1ee2a7112a65333cca8c7e99382b8be"),
+            (_POINT, "SmoothedDoseArtifactWire", "checked",
+             "ace3b292129d2ddce6fd7a75dd8554588175381d2202d04c08fe4e4006e85fbb"),
+        ),
+        "Gates the dose-response unit and publishes the checked point artifact",
+    ),
+    "interval": (
+        "dad6432b9bf194b8e5d16eae50695aac8033afd7116ee6da247fe78dd1810c08",
+        "DOSE_RESPONSE_UNIT",
+        (
+            _DOSE_GATE, _UNIT_FINISH, _INTERVAL_RETURNED, _POINT_KERNEL,
+            (_SOURCE, "PreparedSmoothedDose", "estimate_interval",
+             "fabfd0cd4d9fee541e880a6cacac2e6bc9f89a5f6d52b782cacf93499d24cb9a"),
+            (_ESTIMATE, None, "smoothed_dose_interval_internal",
+             "cb49727cf496ad4664df2911496b7f536bb192e5f3e647e35ec4c50893d7bca8"),
+            (_SOURCE, None, "smoothed_dose_interval_slot",
+             "c286f0c48b129dc009066b875bcf7ddaa7a27281247133bcdc820b8f51534d72"),
+        ),
+        "Gates the dose-response unit and records the interval actually reported",
+    ),
+    "posterior_with_context": (
+        "39256a6e9ab5e7812c692a390e47added609e9e9387707f1114a149a691c89cc",
+        "DOSE_OUTCOME_POSTERIOR_UNIT",
+        _POSTERIOR_CHAIN,
+        "Gates the model-based outcome posterior and publishes its checked joint draw quantiles",
+    ),
+    "posterior": (
+        "c1253d77c9b1fc443be964f2ba4a24bead40f485214e0ceff24bb0a4044bf1ca",
+        "DOSE_OUTCOME_POSTERIOR_UNIT",
+        _POSTERIOR_CHAIN,
+        "Gates and publishes the same checked outcome posterior under the native workspace cap",
+    ),
+}
+
+
+def _publication(root, definition, name):
+    fingerprint, constant, helpers, witness = _PUBLICATIONS[name]
+    unit = ("transport.smoothed_dose_response" if constant == "DOSE_RESPONSE_UNIT"
+            else "transport.smoothed_dose_response.outcome_posterior")
+    binding = f'const {constant}: UnitId = UnitId::new("{unit}");'
+    if (
+        _digest(_entry_contents(definition, root)) == fingerprint
+        and _has_binding(root, _SOURCE, binding)
+        and _has_binding(root, _SOURCE, "use crate::support::unit::{SupportKey, UnitId, UnitRef, begin_publication};")
+        and all(_digest(_item_contents(root, source, owner, method)) == expected
+                for source, owner, method, expected in (_UNIT_BEGIN, _RETURNED, *helpers))
+    ):
+        return dict(disposition="computed", source=_SOURCE, witness=witness)
+    return None
 
 _PREPARATIONS = {
     ("antecedent::StudyBuilder", "smoothed_dose_transport"): (
@@ -168,6 +258,8 @@ def _posterior_consumer(root) -> bool:
         _normalize(_local(root, _POSTERIOR, "consume_typed_with_context")) ==
         "ifctx.cancellation.is_cancelled(){returnErr(cancelled());}"
         "antecedent_core::numerical_admission::with_context(ctx,||{Self::consume(bytes,limits,Some(ctx))})"
+        and _normalize(_local(root, _POSTERIOR, "consume_typed")) ==
+        "Self::consume(bytes,limits,None)"
         and _ordered(_local(root, _POSTERIOR, "decode"), "wire.validate_shape()?;", "Ok(wire)")
         and _ordered(_local(root, _POSTERIOR, "validate_shape"),
                      "||!is_v1_wire_status(&result.calibration)||result.supported{",
@@ -212,7 +304,7 @@ def _posterior_consumer(root) -> bool:
 
 
 def classify_smoothed_dose(root, fn, definition, body):
-    """Recognize old-dose replay and compiler preparations, leaving ungated output owed."""
+    """Recognize checked preparations, completed outputs and neutral replay."""
     source, name, owner = definition.source, fn.name, fn.impl_owner
     if source == _LEARNERS and (owner, name) == ("antecedent::Study", "compile_smoothed_dose_learners"):
         if _learner_preparation(root, body):
@@ -220,6 +312,8 @@ def classify_smoothed_dose(root, fn, definition, body):
                         witness="Checks the certificate and portable learner inputs before lowering")
     if source != _SOURCE:
         return None
+    if owner == _OWNER and name in _PUBLICATIONS:
+        return _publication(root, definition, name)
     if parts := _PREPARATIONS.get((owner, name)):
         if (_entry(body, parts, _PREPARATION_CALLS, {"antecedent_core::reason_code"})
                 and (name == "with_seed" or _validation(root))):
@@ -230,13 +324,18 @@ def classify_smoothed_dose(root, fn, definition, body):
     compact = _normalize(body)
     if (name == "consume_smoothed_dose_artifact"
             and compact == "letconsumed=SmoothedDoseArtifactWire::consume(bytes,limits,ctx)?;"
-            "letidentity=consumed.wire.identity()?;Ok(SmoothedDoseResult{wire:consumed.wire,identity})"
+            "letidentity=consumed.wire.identity()?;Ok(SmoothedDoseResult{wire:consumed.wire,identity,unit:None})"
             and _point_consumer(root)):
         return dict(disposition="consumer", source=source,
                     witness="Revalidates stored dose evidence and replays every point through its retained fold models")
     if (name == "consume_smoothed_dose_posterior_artifact_with_context"
             and compact == "letwire=SmoothedDosePosteriorArtifactWire::consume_typed_with_context(bytes,limits,ctx)?;"
-            "Ok(SmoothedDosePosteriorResult{wire})" and _posterior_consumer(root)):
+            "Ok(SmoothedDosePosteriorResult{wire,unit:None})" and _posterior_consumer(root)):
         return dict(disposition="consumer", source=source,
                     witness="Replays the certified posterior under caller authority and compares the complete result")
+    if (name == "consume_smoothed_dose_posterior_artifact"
+            and compact == "letwire=SmoothedDosePosteriorArtifactWire::consume_typed(bytes,limits)?;"
+            "Ok(SmoothedDosePosteriorResult{wire,unit:None})" and _posterior_consumer(root)):
+        return dict(disposition="consumer", source=source,
+                    witness="Replays the certified posterior under native limits and compares the complete result")
     return None

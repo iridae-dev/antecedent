@@ -70,6 +70,9 @@ fn operation(name: &str) -> PyResult<ClaimOperation> {
 
 fn composition_error(error: CheckedWorldPointError) -> PyErr {
     match error {
+        CheckedWorldPointError::NotSupported(message) => {
+            crate::unsupported_py_err(message.to_owned())
+        }
         CheckedWorldPointError::Cancelled => {
             crate::CausalCancelledError::new_err(error.to_string())
         }

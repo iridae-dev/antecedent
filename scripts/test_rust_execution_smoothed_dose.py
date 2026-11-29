@@ -12,6 +12,7 @@ import rust_execution_smoothed_dose as dose
 ROOT = Path(__file__).resolve().parents[1]
 _POINT = "antecedent::analysis::api::consume_smoothed_dose_artifact"
 _POSTERIOR = "antecedent::analysis::consume_smoothed_dose_posterior_artifact_with_context"
+_POSTERIOR_NATIVE = "antecedent::analysis::consume_smoothed_dose_posterior_artifact"
 
 
 class SmoothedDoseExecutionTests(unittest.TestCase):
@@ -51,11 +52,53 @@ class SmoothedDoseExecutionTests(unittest.TestCase):
                 self._check(path, "prepared")
         self._check(_POINT, "consumer")
         self._check(_POSTERIOR, "consumer")
+        self._check(_POSTERIOR_NATIVE, "consumer")
 
-    def test_live_scientific_outputs_without_ownership_stay_open(self):
-        for name in ("estimate", "interval", "posterior_with_context"):
+    def test_live_scientific_outputs_require_their_exact_publication(self):
+        for name in ("estimate", "interval", "posterior_with_context", "posterior"):
             with self.subTest(name=name):
-                self._check("antecedent::PreparedSmoothedDose::" + name, None)
+                self._check("antecedent::PreparedSmoothedDose::" + name, "computed")
+
+    def test_interval_witness_binds_the_exact_reported_method(self):
+        original = dose._item_contents
+
+        def modified(root, source, owner, name):
+            contents = original(root, source, owner, name)
+            if name == "estimate_interval":
+                self.assertIn('"percentile_bootstrap"', contents)
+                return contents.replace('"percentile_bootstrap"', '"none"')
+            return contents
+
+        with patch.object(dose, "_item_contents", side_effect=modified):
+            self._check("antecedent::PreparedSmoothedDose::interval", None)
+
+    def test_outcome_posterior_witness_requires_its_own_unit(self):
+        original = dose._item_contents
+
+        def modified(root, source, owner, name):
+            contents = original(root, source, owner, name)
+            if name == "publish_posterior":
+                self.assertIn("DOSE_OUTCOME_POSTERIOR_UNIT", contents)
+                return contents.replace("DOSE_OUTCOME_POSTERIOR_UNIT", "DOSE_RESPONSE_UNIT")
+            return contents
+
+        with patch.object(dose, "_item_contents", side_effect=modified):
+            self._check("antecedent::PreparedSmoothedDose::posterior_with_context", None)
+
+    def test_declared_rows_cannot_borrow_the_iid_dose_unit(self):
+        original = dose._item_contents
+
+        def modified(root, source, owner, name):
+            contents = original(root, source, owner, name)
+            if name == "publish_dose":
+                self.assertIn("transport.smoothed_dose_response.clustered", contents)
+                return contents.replace('UnitId::new("transport.smoothed_dose_response.clustered")',
+                                        "DOSE_RESPONSE_UNIT")
+            return contents
+
+        with patch.object(dose, "_item_contents", side_effect=modified):
+            self._check("antecedent::PreparedSmoothedDose::estimate", None)
+            self._check("antecedent::PreparedSmoothedDose::interval", None)
 
     def test_preparation_checks_the_local_overlap_floor(self):
         self._change(

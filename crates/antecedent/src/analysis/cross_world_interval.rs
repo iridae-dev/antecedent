@@ -302,9 +302,16 @@ impl CrossWorldExecution {
         unit_sampling: UnitSampling,
         ctx: &ExecutionContext,
     ) -> Result<CrossWorldInterval, CrossWorldExecutionRefusalWire> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("cross_world_execution.sampled_and_interval_readings")),
+            "CrossWorldExecution::measured_interval",
+        )
+        .map_err(|error| from_error(&super::cross_world_execution::support_refusal(error)))?;
         let basis = whole_path_interval_basis(self.artifact().request(), unit_sampling)?;
-        let account =
-            self.whole_path_uncertainty(unit_sampling, ctx).map_err(|e| from_error(&e))?;
+        let account = self.derive_path_account(unit_sampling, ctx).map_err(|e| from_error(&e))?;
         let Some((point, (lower, upper), scalar)) =
             whole_path_interval(account.uncertainty(), CROSS_WORLD_LEVEL)
         else {
@@ -316,7 +323,7 @@ impl CrossWorldExecution {
             ));
         };
         let calibration = whole_path_interval_slot(&basis);
-        Ok(CrossWorldInterval {
+        let result = CrossWorldInterval {
             scalar,
             point,
             lower,
@@ -326,7 +333,9 @@ impl CrossWorldExecution {
             record_id: calibration.record_id.clone(),
             calibration,
             label: "measured_interval_under_the_declared_model",
-        })
+        };
+        publication.returned_interval(CROSS_WORLD_CONSTRUCTION);
+        Ok(result)
     }
 }
 

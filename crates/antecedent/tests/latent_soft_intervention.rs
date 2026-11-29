@@ -99,10 +99,36 @@ fn equal_downstream_means_preserve_distinct_pathways_and_replay() {
     assert!((marginal.value("variance").unwrap() - variation).abs() < 1e-12);
     assert!(at_positive.action_marginal("undeclared", &ctx).is_err());
 
+    #[cfg(feature = "evidence-trace")]
+    let publications = || {
+        let path = std::env::var_os("ANTECEDENT_EVIDENCE_TRACE")?;
+        let thread = std::thread::current();
+        let test = thread.name().unwrap();
+        Some(
+            std::fs::read_to_string(path)
+                .unwrap_or_default()
+                .lines()
+                .filter(|line| {
+                    let mut fields = line.split('\t');
+                    fields.next() == Some("route")
+                        && fields.nth(1) == Some(test)
+                        && fields.nth(1) == Some("capability")
+                        && fields.next() == Some("estimate.latent_soft_intervention")
+                })
+                .count(),
+        )
+    };
+    #[cfg(feature = "evidence-trace")]
+    let before_archival = publications();
     let exported = fitted.export_forecast(&[1.0], &ctx).unwrap();
     let replay = replay_forecast(&exported.bytes, &exported.expectation, &ctx).unwrap();
     assert_eq!(&replay.discovery, discovery);
     assert_eq!(replay.forecast, at_positive);
+    #[cfg(feature = "evidence-trace")]
+    if let Some(before) = before_archival {
+        assert_eq!(before, 3, "the fit and the two live forecasts published");
+        assert_eq!(publications(), Some(before), "archive and replay published no evidence");
+    }
     let another = fitted.export_forecast(&[-1.0], &ctx).unwrap();
     let Err(error) = replay_forecast(&another.bytes, &exported.expectation, &ctx) else {
         panic!("expected a mismatched forecast context to refuse");

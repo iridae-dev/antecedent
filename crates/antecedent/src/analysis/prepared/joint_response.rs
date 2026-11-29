@@ -402,6 +402,13 @@ impl PreparedJointResponse {
     /// Numerical fit failure, unsupported kernel-policy change, admission refusal or
     /// cancellation. Failed posterior slots remain aligned across world/contrast outputs.
     pub fn execute(&self, ctx: &ExecutionContext) -> Result<JointResponseResult, CausalError> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("response.joint_linear_worlds")),
+            "PreparedJointResponse::execute",
+        )?;
         self.identification
             .validate_target(&self.target)
             .map_err(|error| CausalError::Compile { message: error.to_string() })?;
@@ -412,7 +419,11 @@ impl PreparedJointResponse {
             .numerical
             .execute(&self.world_weights, self.contrast.as_deref(), ctx)
             .map_err(numerical_error)?;
-        Ok(JointResponseResult { program: self.clone(), evaluation, context: ctx.clone() })
+        publication.finish(Ok(JointResponseResult {
+            program: self.clone(),
+            evaluation,
+            context: ctx.clone(),
+        }))
     }
 }
 

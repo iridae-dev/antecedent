@@ -48,6 +48,9 @@ fn source_err(error: &FileSourceError) -> PyErr {
 
 fn table_err(error: &FileTableError) -> PyErr {
     match error {
+        FileTableError::NotSupported(refusal) => {
+            crate::value_err_code(refusal.code(), refusal.message())
+        }
         FileTableError::Source(source) => source_err(source),
         FileTableError::Capacity(WeightedCapacityError::Cancelled) => {
             crate::CausalCancelledError::new_err(error.to_string())

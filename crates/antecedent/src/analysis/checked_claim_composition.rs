@@ -1,5 +1,6 @@
 //! In-process checked synthesis over independently trusted prepared-study claims.
 use super::PreparedStudy;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::{
     CheckedWorldPointError, CheckedWorldPointLimits, ClaimDomains, ClaimEnvelope, ClaimKind,
     ClaimOperation, DomainStatus, HandoffReceipt, ProvenanceGraph, ProvenanceNode, ReasoningView,
@@ -250,9 +251,9 @@ fn add_target_coefficients(
 
 /// Derive a conditional point claim using retained prepared targets and independently trusted envelopes.
 /// Parent program identities are matched to each prepared study; caller must authenticate the envelopes.
-/// No new identification, support, uncertainty or calibration is asserted. Output is in-process only.
+/// The in-process output inherits no identification, uncertainty or calibration standing.
 /// # Errors
-/// Invalid parent bindings or premises, target arithmetic, limits, or cancellation.
+/// Invalid parent bindings or premises, target arithmetic, limits, cancellation or publication support.
 #[allow(
     clippy::too_many_lines,
     reason = "the checked synthesis keeps its admission and proof construction in one operation"
@@ -270,6 +271,12 @@ pub fn compose_checked_study_claims(
 ) -> Result<CheckedStudyClaim, CheckedWorldPointError> {
     use std::collections::BTreeMap;
     let lease = admit_checked_claim_composition(target, parents, operation, limits, ctx)?;
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("composition.checked_study_claim")),
+        "antecedent.analysis.compose_checked_study_claims",
+    )
+    .map_err(|refusal| CheckedWorldPointError::NotSupported(refusal.message()))?;
     let first = parents[0].claim;
     let mut ordered: Vec<_> = parents.iter().collect();
     ordered.sort_by_key(|p| p.claim.claim_id);
@@ -379,7 +386,8 @@ pub fn compose_checked_study_claims(
         return Err(CheckedWorldPointError::WitnessMismatch);
     }
     let proof = SemanticDigest::from_bytes(writer.finish());
-    finish_checked_claim(target, first, &ordered, operation, value, proof, lease)
+    publication
+        .finish(finish_checked_claim(target, first, &ordered, operation, value, proof, lease))
 }
 
 /// Construct the derived claim and retained handoff after arithmetic has been checked.

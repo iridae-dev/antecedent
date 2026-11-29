@@ -187,6 +187,21 @@ impl PreparedCounterfactualId {
         law: &ExactDiscreteLaw,
         ctx: &ExecutionContext,
     ) -> Result<CounterfactualIdEffect, CausalError> {
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("counterfactual.admg_exact_evaluation")),
+            "PreparedCounterfactualId::evaluate",
+        )?;
+        publication.finish(self.evaluate_retained(law, ctx))
+    }
+
+    fn evaluate_retained(
+        &self,
+        law: &ExactDiscreteLaw,
+        ctx: &ExecutionContext,
+    ) -> Result<CounterfactualIdEffect, CausalError> {
         if ctx.cancellation.is_cancelled() {
             return Err(CausalError::Cancelled { stage: "counterfactual_id" });
         }

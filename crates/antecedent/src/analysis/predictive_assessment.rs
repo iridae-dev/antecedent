@@ -380,9 +380,21 @@ impl PreparedPredictiveAssessment {
         spec: &PredictiveAssessmentSpec,
         ctx: &ExecutionContext,
     ) -> Result<Self, PredictiveAssessmentRefusal> {
-        PredictiveAssessmentArtifact::seal(spec, ctx)
-            .map(|artifact| Self { artifact })
-            .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error))
+        use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("predictive_assessment.sealed_report")),
+            "PreparedPredictiveAssessment::assess",
+        )
+        .map_err(|error| {
+            PredictiveAssessmentRefusal::new(error.code(), error.detail, error.message())
+        })?;
+        publication.finish(
+            PredictiveAssessmentArtifact::seal(spec, ctx)
+                .map(|artifact| Self { artifact })
+                .map_err(|error| PredictiveAssessmentRefusal::from_artifact(&error)),
+        )
     }
 
     /// The scores, paired differences and diagnostics.

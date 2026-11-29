@@ -15,12 +15,10 @@
 
 use std::sync::Arc;
 
+use antecedent::StudyBuilder;
 use antecedent_core::{ExecutionContext, SmoothedDoseTransportQuery, SmoothingKernel, VariableId};
-use antecedent_estimate::{
-    DoseBasis, SmoothedDoseInput, SmoothedDoseOptions, TrialSampling, estimate_smoothed_dose,
-};
+use antecedent_estimate::{DoseBasis, SmoothedDoseInput, SmoothedDoseOptions, TrialSampling};
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
-use antecedent_identify::TransportIdentifier;
 use serde_json::Value;
 
 fn floats(v: &Value) -> Vec<f64> {
@@ -73,7 +71,6 @@ fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
             dose_support: (0.0, 4.0),
             density_provenance: Arc::from("known"),
         };
-        let id = TransportIdentifier::new().identify(&diagram, &query.transport_query()).unwrap();
         let options = SmoothedDoseOptions {
             folds: 3,
             basis: DoseBasis {
@@ -87,7 +84,19 @@ fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
             ..SmoothedDoseOptions::default()
         };
         let ctx = ExecutionContext::for_tests(7);
-        let estimate = estimate_smoothed_dose(&id, &query, &rows, &options, &ctx).unwrap();
+        let source = rows.source.clone();
+        let prepared = StudyBuilder::smoothed_dose_transport(
+            diagram.clone(),
+            query,
+            rows,
+            options,
+            Vec::new(),
+            &ctx,
+        )
+        .unwrap();
+        let result = prepared.estimate(&ctx).unwrap();
+        assert_eq!(result.unit().unwrap().as_str(), "transport.smoothed_dose_response");
+        let estimate = result.estimate();
         // The recorded fold ids are the product's stratified assignment: pin them, and check the
         // definition they satisfy (every fold holds both roles in balanced numbers).
         let folds = &estimate.folds.assignment;
@@ -100,10 +109,9 @@ fn cross_fitted_smoothed_score_matches_the_multiprecision_reference() {
         assert_eq!(*folds, pinned, "{name}: fold assignment");
         for fold in 0..3u16 {
             for role in [true, false] {
-                let count = (0..folds.len())
-                    .filter(|&i| folds[i] == fold && rows.source[i] == role)
-                    .count();
-                let total = rows.source.iter().filter(|s| **s == role).count();
+                let count =
+                    (0..folds.len()).filter(|&i| folds[i] == fold && source[i] == role).count();
+                let total = source.iter().filter(|s| **s == role).count();
                 assert!(count == total / 3 || count == total.div_ceil(3), "{name}: balance");
             }
         }
