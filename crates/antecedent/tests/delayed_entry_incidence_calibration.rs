@@ -275,9 +275,6 @@ fn band_replicate(
         .ok()?;
     let result = prepared.estimate(&data, &ctx).ok()?;
     let band = result.survival()?.difference_band.as_ref()?;
-    if band.support_status != Some(CellStatus::Supported) {
-        return None;
-    }
     let measured_grid: &[f64] = if fixed_known { &TIMES } else { &[0.0, 1.0, 2.0, 3.0] };
     if band.times.as_ref() != measured_grid {
         return None;
@@ -308,6 +305,17 @@ fn band_replicate(
 }
 
 fn measure_band(test: &'static str, fixed_known: bool, incidence: bool, seed: u64) {
+    measure_band_labelled(test, fixed_known, incidence, seed, None, None);
+}
+
+fn measure_band_labelled(
+    test: &'static str,
+    fixed_known: bool,
+    incidence: bool,
+    seed: u64,
+    label: Option<&'static str>,
+    product: Option<&'static str>,
+) {
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test,
@@ -316,6 +324,12 @@ fn measure_band(test: &'static str, fixed_known: bool, incidence: bool, seed: u6
         },
         REPORTED_LEVEL,
     );
+    if let Some(label) = label {
+        tally = tally.labelled(label);
+    }
+    if let Some(product) = product {
+        tally = tally.for_product(product);
+    }
     for run in map_replicates(n_sim(), |rep| band_replicate(fixed_known, incidence, seed + rep)) {
         if let Some((interval, truth, construction, scope)) = run {
             tally.bind_validation(&construction, scope, "not_applicable");
@@ -351,6 +365,48 @@ fn delayed_entry_fixed_known_survival_band_coverage() {
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn delayed_entry_fixed_known_incidence_band_coverage() {
     measure_band("delayed_entry_fixed_known_incidence_band_coverage", true, true, 0xD3E6_0000);
+}
+
+#[doc = "antecedent-calibration-group 1971 grid"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_survival_difference_band ~difference_band%2Bentry%3Ddelayed%2Bcensoring%3Dunweighted%2Bendpoint%3Dsurvival%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.unweighted_survival"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_cumulative_incidence_difference_band ~difference_band%2Bentry%3Ddelayed%2Bcensoring%3Dunweighted%2Bendpoint%3Dincidence%3A1%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.unweighted_incidence"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_survival_difference_band ~difference_band%2Bentry%3Ddelayed%2Bcensoring%3Dfixed_known%2Bendpoint%3Dsurvival%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.fixed_known_survival"]
+#[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_cumulative_incidence_difference_band ~difference_band%2Bentry%3Ddelayed%2Bcensoring%3Dfixed_known%2Bendpoint%3Dincidence%3A1%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.fixed_known_incidence"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn delayed_entry_difference_bands() {
+    measure_band_labelled(
+        "delayed_entry_difference_bands",
+        false,
+        false,
+        0xD3E3_0000,
+        Some("unweighted_survival"),
+        Some("difference_band+entry=delayed+censoring=unweighted+endpoint=survival+tau=4008000000000000"),
+    );
+    measure_band_labelled(
+        "delayed_entry_difference_bands",
+        false,
+        true,
+        0xD3E4_0000,
+        Some("unweighted_incidence"),
+        Some("difference_band+entry=delayed+censoring=unweighted+endpoint=incidence:1+tau=4008000000000000"),
+    );
+    measure_band_labelled(
+        "delayed_entry_difference_bands",
+        true,
+        false,
+        0xD3E5_0000,
+        Some("fixed_known_survival"),
+        Some("difference_band+entry=delayed+censoring=fixed_known+endpoint=survival+tau=4008000000000000"),
+    );
+    measure_band_labelled(
+        "delayed_entry_difference_bands",
+        true,
+        true,
+        0xD3E6_0000,
+        Some("fixed_known_incidence"),
+        Some("difference_band+entry=delayed+censoring=fixed_known+endpoint=incidence:1+tau=4008000000000000"),
+    );
 }
 
 #[path = "common/conditional_survival_fixture.rs"]
