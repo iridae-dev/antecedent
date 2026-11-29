@@ -42,9 +42,9 @@ use std::sync::Arc;
 
 use antecedent::{BayesianConfig, EstimatorId, InferenceMode, Study, StudyResult};
 use antecedent_core::{
-    CausalQuery, ExecutionContext, HistoryMatchQuery, LongitudinalRegimeMethod,
-    LongitudinalRegimeQuery, MultiActionPolicyInputs, PolicyValueQuery, SequentialContrastQuery,
-    VariableId,
+    CausalQuery, ExecutionContext, FixedCandidateRegretInputs, HistoryMatchQuery,
+    LongitudinalRegimeMethod, LongitudinalRegimeQuery, MultiActionPolicyInputs, PolicyValueQuery,
+    SequentialContrastQuery, VariableId,
 };
 use antecedent_data::TabularData;
 use common::calibration::{
@@ -88,6 +88,23 @@ fn posterior_interval(result: &StudyResult) -> Option<(f64, f64)> {
     let posterior = result.posterior.as_ref()?;
     let column = posterior.effect_column()?;
     Some((posterior.summaries.q025[column], posterior.summaries.q975[column]))
+}
+
+/// The regret interval is a Bonferroni simultaneous bound. The effect estimate
+/// carries no standard error, so the primary binding is `none`; the record names
+/// the interval the route published.
+fn simultaneous_construction(reported: Reported) -> Reported {
+    reported
+        .into_iter()
+        .take(1)
+        .map(|(mut construction, scope, validation)| {
+            construction.interval_method = "simultaneous_band".into();
+            construction.dependence = "iid".into();
+            construction.se_kind = "".into();
+            construction.reported_level = REPORTED_LEVEL;
+            (construction, scope, validation)
+        })
+        .collect()
 }
 
 /// The runtime's construction of a Frequentist execution with the interval method, the
@@ -1160,5 +1177,74 @@ fn multi_action_cate_intervals() {
         0xB40_0007,
         &CATE_SLOTS,
         move |seed| multi_law(n, seed, true),
+    );
+}
+
+/// Even rows gain 2 from treatment and odd rows lose 1, with a treatment cost of 0.2.
+/// The class oracle treats only the even rows. Treat-all is 0.6 behind that oracle at every even `n`.
+const ORACLE_REGRET_TRUTH: f64 = 0.6;
+
+fn finite_class_regret(n: usize, seed: u64) -> Option<Batch> {
+    let mut draw = uniform(seed, 0x6D3A);
+    let assignment = (0..n).map(|_| draw() < 0.5).collect::<Vec<_>>();
+    let outcome = assignment
+        .iter()
+        .enumerate()
+        .map(|(i, &treated)| {
+            1.0 + f64::from(i % 2 == 1) * 0.5
+                + if treated { if i % 2 == 0 { 2.0 } else { -1.0 } } else { 0.0 }
+                + 2.0 * (draw() - 0.5)
+        })
+        .collect::<Vec<_>>();
+    let candidates = [
+        vec![false; n],
+        vec![true; n],
+        (0..n).map(|i| i % 2 == 0).collect::<Vec<_>>(),
+        (0..n).map(|i| i % 2 == 1).collect::<Vec<_>>(),
+    ]
+    .into_iter()
+    .map(|actions| Arc::<[bool]>::from(actions))
+    .collect::<Vec<_>>();
+    let mut query = binary_query(assignment, vec![true; n], Vec::new(), Vec::new(), false, false);
+    query.costs = Arc::from([0.2]);
+    query.regret = Some(FixedCandidateRegretInputs {
+        candidates: candidates.into(),
+        selected_index: 1,
+        training_subject_ids: Arc::from([Arc::<str>::from("selection-training")]),
+    });
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let (value, reported) = execute_policy(
+        data,
+        query,
+        seed,
+        "randomized.ipw_policy",
+        "graphless:policy_value:binary_ipw_regret:fixed_randomized_ipw_finite_class_scores:finite_class_regret_simultaneous_95_normal_interval",
+    )?;
+    let bounds = value.regret.as_ref()?.interval_95;
+    Some(Batch {
+        reported: simultaneous_construction(reported),
+        pieces: vec![((bounds[0], bounds[1]), ORACLE_REGRET_TRUTH)],
+    })
+}
+
+#[doc = "antecedent-calibration-group 1961 grid"]
+#[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_regret:fixed_randomized_ipw_finite_class_scores:finite_class_regret_simultaneous_95_normal_interval finite_class_regret_simultaneous_95_normal_interval cov.policy_value.randomized_trial.frequentist.simultaneous_band.l95.finite_class_regret_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn finite_class_regret_interval() {
+    let n = grid_n(800);
+    measure_slots(
+        Record {
+            test: "finite_class_regret_interval",
+            dgp: "even_subgroup_oracle_gap_0_6",
+            query: "PolicyValue",
+            interval: "simultaneous_band",
+        },
+        0xB40_0008,
+        &[Slot {
+            label: None,
+            product: Some("finite_class_regret_simultaneous_95_normal_interval"),
+        }],
+        move |seed| finite_class_regret(n, seed),
     );
 }
