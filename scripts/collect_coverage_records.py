@@ -1260,20 +1260,27 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
                     rid = json.loads(line.partition(" ")[2])["id"]
                     runs.setdefault(rid, set()).add(stem)
     definitions = source_assays(ROOT, sha)
+    import claim_passes
     import evidence_objects
     # Each record's manifest is independent and content-addressed, so records are bound in
     # parallel: workers forked after the first record share its warm source scans, build
     # their manifests without writing (every record checks the checkout is clean), and the
     # stores are written once all are built.
-    stored_writes: list[dict[str, bytes]] = []
+    stored_writes: dict[str, bytes] = {}
+    pass_updates: dict[str, str] = {}
     real_write = evidence_objects.write
+    real_index_write = claim_passes.write_index
 
     def recording_write(root: Path, objects: dict[str, bytes]) -> list[str]:
-        stored_writes.append(dict(objects))
+        stored_writes.update(objects)
         return []
 
-    def bind(rid: str) -> tuple[str, str, list]:
+    def recording_index_write(root: Path, change) -> None:
+        change(pass_updates)
+
+    def bind(rid: str) -> tuple[str, str, str, dict[str, bytes]]:
         stored_writes.clear()
+        pass_updates.clear()
         rec = records[rid]
         built, coverage = run_evidence(ROOT, log_dir, runs.get(rid, set()))
         snapshot = Snapshot(ROOT, coverage_row(rec['test'], rec.get('dgp', '')),
@@ -1296,9 +1303,11 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
             snapshot.manifest["calibration_publication"] = {
                 key: assay[key] for key in ("unit", "product", "test", "target", "points")
             }
-        from claim_passes import pass_ref
-        publish_executed(snapshot, built, coverage)
-        return rid, pass_ref("calibration", rid), list(stored_writes)
+        address = publish_executed(snapshot, built, coverage)
+        ref = claim_passes.pass_ref("calibration", rid)
+        if pass_updates != {ref: address} or address not in stored_writes:
+            raise ValueError(f"{rid}: collection did not stage its exact Nix receipt")
+        return rid, ref, address, stored_writes.copy()
 
     if missing := sorted(rid for rid in definitions.keys() & records.keys() if not fingerprints.get(rid)):
         raise ValueError(f"source-owned calibration has unresolved dependencies: {missing}")
@@ -1306,6 +1315,7 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
     for rid in todo:
         records[rid]["fingerprint"] = fingerprints[rid]
     evidence_objects.write = recording_write
+    claim_passes.write_index = recording_index_write
     try:
         results = [bind(todo[0])] if todo else []
         if len(todo) > 1:
@@ -1316,10 +1326,17 @@ def stamp_fingerprints(records: dict[str, dict], sha: str, log_dir: Path = LOG_D
                 results += pool.map(_bind_forked, todo[1:], chunksize=4)
     finally:
         evidence_objects.write = real_write
-    for rid, ref, writes in results:
-        records[rid]['dependency_manifest'] = ref
-        for objects in writes:
-            real_write(ROOT, objects)
+        claim_passes.write_index = real_index_write
+    if results:
+        objects = {}
+        for _, _, _, writes in results:
+            objects.update(writes)
+        real_write(ROOT, objects)
+        real_index_write(ROOT, lambda index: index.update(
+            {ref: address for _, ref, address, _ in results},
+        ))
+        for rid, ref, _, _ in results:
+            records[rid]["dependency_manifest"] = ref
 
 
 def existing_records() -> dict[str, dict]:

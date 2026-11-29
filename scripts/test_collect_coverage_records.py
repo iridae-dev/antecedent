@@ -631,11 +631,26 @@ UPPER = {"side": "upper", "target": "true upper extremal bound U"}
 class FingerprintStampTest(unittest.TestCase):
     def test_records_measured_at_head_carry_the_fingerprint_of_their_test(self):
         records = {"a": {"id": "a", "test": "t::a"}, "b": {"id": "b", "test": "t::b"}}
+        address = "d" * 64
+        from claim_passes import pass_ref
+
+        def stage(*args):
+            import claim_passes
+            import evidence_objects
+
+            evidence_objects.write(collector.ROOT, {address: b"stored manifest"})
+            claim_passes.write_index(collector.ROOT, lambda index: index.update({
+                pass_ref("calibration", "a"): address,
+            }))
+            return address
+
         with (
             patch.object(collector.subprocess, "check_output", return_value="a" * 40 + "\n"),
             patch.object(collector.subprocess, "run") as status,
             patch('evidence_earning.Snapshot') as snapshot,
-            patch('evidence_earning.publish_executed', return_value='d' * 64) as publish,
+            patch("evidence_earning.publish_executed", side_effect=stage) as publish,
+            patch("evidence_objects.write") as write,
+            patch("claim_passes.write_index") as publish_index,
             patch('calibration_runner.record_runs', return_value={"a": {"g.p0"}}),
             patch.object(collector, "source_assays", return_value={}),
             patch('calibration_runner.run_evidence', return_value=({"artifact": {}}, {"src": {(1, 1)}})) as runs,
@@ -649,6 +664,11 @@ class FingerprintStampTest(unittest.TestCase):
             status.return_value.stdout = ""
             snapshot.return_value.outputs = []
             collector.stamp_fingerprints(records, "a" * 40)
+        write.assert_called_once_with(collector.ROOT, {address: b"stored manifest"})
+        publish_index.assert_called_once()
+        index = {}
+        publish_index.call_args.args[1](index)
+        self.assertEqual(index, {pass_ref("calibration", "a"): address})
         self.assertEqual(records["a"]["fingerprint"], "f" * 64)
         self.assertEqual(records['a']['dependency_manifest'], 'pass:calibration:a')
         self.assertNotIn("fingerprint", records["b"])
