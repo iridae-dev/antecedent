@@ -27,7 +27,7 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::analysis::randomized_adjustment::RandomizedAdjustment;
-use antecedent::{RandomizedEffectQuery, Study, StudyResult};
+use antecedent::{EstimatorId, RandomizedEffectQuery, Study, StudyResult};
 use antecedent_core::{CausalRng, ExecutionContext, RandomizationDesign, StreamDomain, VariableId};
 use antecedent_data::TabularData;
 use antecedent_kernels::standard_normal;
@@ -35,7 +35,7 @@ use common::calibration::{
     Construction, CoverageTally, REPORTED_LEVEL, RecordKey, ScopeFacts, grid_n, grid_seed,
     map_replicates, n_sim,
 };
-use common::calibration_bind::{constructions, keep_exact_publisher};
+use common::calibration_bind::{bind_reported, constructions, keep_exact_publisher};
 
 const INTERVAL: &str = "analytic_se";
 const OUTCOME: VariableId = VariableId::from_raw(0);
@@ -1660,4 +1660,481 @@ fn measure_switchback() {
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn switchback_student_interval() {
     measure_switchback();
+}
+
+/// One labelled interval from a replicate that shares the runtime's calibration bases.
+struct Slot {
+    label: &'static str,
+    product: &'static str,
+    interval: Option<(f64, f64)>,
+    truth: f64,
+}
+
+fn measure_slots(
+    test: &'static str,
+    dgp: &'static str,
+    seed_base: u64,
+    draw: impl Fn(u64) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> + Sync,
+) {
+    let runs = map_replicates(n_sim(), |rep| draw(grid_seed(seed_base + rep)));
+    let Some(sample) = runs.iter().flatten().next() else {
+        panic!("{test}: every replicate withheld the design");
+    };
+    let slots = sample.0.len();
+    for index in 0..slots {
+        let mut tally =
+            CoverageTally::for_record(RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL);
+        if !sample.0[index].label.is_empty() {
+            tally = tally.labelled(sample.0[index].label);
+        }
+        tally = tally.for_product(sample.0[index].product);
+        for run in &runs {
+            let Some((pieces, reported)) = run else {
+                tally.skip();
+                continue;
+            };
+            let Some(interval) = pieces[index].interval else {
+                tally.skip();
+                continue;
+            };
+            bind_reported(&mut tally, reported);
+            tally.record(Some(interval), pieces[index].truth);
+        }
+        tally.assert();
+    }
+}
+
+fn run_query(
+    data: TabularData,
+    query: RandomizedEffectQuery,
+    seed: u64,
+    estimator: &str,
+    estimator_id: Option<EstimatorId>,
+) -> (antecedent::RandomizedEffectEstimate, Vec<(Construction, ScopeFacts, &'static str)>) {
+    let mut builder = Study::tabular(data.clone()).query(query);
+    if let Some(estimator_id) = estimator_id {
+        builder = builder.estimator(estimator_id);
+    }
+    let ctx = ExecutionContext::for_tests(seed);
+    let prepared = builder
+        .build()
+        .expect("the trial declares a valid design")
+        .prepare(&ctx)
+        .expect("the trial prepares");
+    let result = prepared.estimate(&data, &ctx).expect("the route runs");
+    assert_eq!(result.logical_plan.estimator.as_deref(), Some(estimator));
+    let contract = prepared.contract_for_result(&result).expect("execution contract");
+    let reported = constructions(&contract, &result);
+    let fit = result.into_randomized_effect().expect("a randomized effect");
+    (fit, reported)
+}
+
+/// Complete cluster randomization of the route's per-row effect `1.4`. The enumerated
+/// cluster law says this estimator's mean is the unadjusted per-row ITT.
+fn cluster_neyman_draw(
+    seed: u64,
+) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+    let clusters = grid_n(120);
+    let per = 4;
+    let n = clusters * per;
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xC1A0);
+    let mut order = (0..clusters).collect::<Vec<_>>();
+    let keys = (0..clusters).map(|_| rng.next_f64()).collect::<Vec<_>>();
+    order.sort_by(|&a, &b| keys[a].total_cmp(&keys[b]));
+    let mut treated = vec![false; clusters];
+    for &cluster in &order[..clusters / 2] {
+        treated[cluster] = true;
+    }
+    let baseline = (0..n)
+        .map(|i| 2.0 * (0.37 * (i / per) as f64).sin() + 0.1 * (0.9 * i as f64).cos())
+        .collect::<Vec<_>>();
+    let outcome = (0..n)
+        .map(|i| {
+            3.0 + 1.5 * baseline[i]
+                + 0.2 * (0.29 * i as f64).sin()
+                + 1.4 * f64::from(treated[i / per])
+        })
+        .collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([
+        ("outcome", outcome.as_slice()),
+        ("baseline", baseline.as_slice()),
+    ])
+    .ok()?;
+    let ids = (0..n).map(|i| Arc::<str>::from(format!("cluster-{}", i / per))).collect::<Vec<_>>();
+    let rows = (0..n).map(|i| Arc::<str>::from(format!("row-{i}"))).collect::<Vec<_>>();
+    let assigned = (0..n).map(|i| treated[i / per]).collect::<Vec<_>>();
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::Cluster { treated_clusters: clusters / 2 },
+        OUTCOME,
+        assigned,
+        vec![0.5; n],
+        ids,
+        rows,
+        ("control", "treated"),
+    );
+    let (fit, reported) = run_query(data, query, seed, "randomized.neyman_itt", None);
+    Some((
+        vec![Slot {
+            label: "",
+            product: "pointwise_95_normal_interval",
+            interval: fit.interval_95.map(|bounds| (bounds[0], bounds[1])),
+            truth: 1.4,
+        }],
+        reported,
+    ))
+}
+
+fn cluster_fixed_cuped_draw(
+    seed: u64,
+) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+    let clusters = grid_n(120);
+    let per = 4;
+    let n = clusters * per;
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xC1A1);
+    let mut order = (0..clusters).collect::<Vec<_>>();
+    let keys = (0..clusters).map(|_| rng.next_f64()).collect::<Vec<_>>();
+    order.sort_by(|&a, &b| keys[a].total_cmp(&keys[b]));
+    let mut treated = vec![false; clusters];
+    for &cluster in &order[..clusters / 2] {
+        treated[cluster] = true;
+    }
+    let baseline = (0..n)
+        .map(|i| 2.0 * (0.37 * (i / per) as f64).sin() + 0.1 * (0.9 * i as f64).cos())
+        .collect::<Vec<_>>();
+    let outcome = (0..n)
+        .map(|i| {
+            3.0 + 1.5 * baseline[i]
+                + 0.2 * (0.29 * i as f64).sin()
+                + 1.4 * f64::from(treated[i / per])
+        })
+        .collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([
+        ("outcome", outcome.as_slice()),
+        ("baseline", baseline.as_slice()),
+    ])
+    .ok()?;
+    let ids = (0..n).map(|i| Arc::<str>::from(format!("cluster-{}", i / per))).collect::<Vec<_>>();
+    let rows = (0..n).map(|i| Arc::<str>::from(format!("row-{i}"))).collect::<Vec<_>>();
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::Cluster { treated_clusters: clusters / 2 },
+        OUTCOME,
+        (0..n).map(|i| treated[i / per]).collect::<Vec<_>>(),
+        vec![0.5; n],
+        ids,
+        rows,
+        ("control", "treated"),
+    )
+    .with_fixed_cuped(BASELINE_A, 1.5);
+    let (fit, reported) = run_query(data, query, seed, "randomized.cluster_fixed_cuped_itt", None);
+    Some((
+        vec![Slot {
+            label: "",
+            product: "pointwise_95_normal_interval",
+            interval: fit.interval_95.map(|bounds| (bounds[0], bounds[1])),
+            truth: 1.4,
+        }],
+        reported,
+    ))
+}
+
+/// Block-weighted ITT. Every row's treatment effect is 2, which is the mean effect the
+/// blocked enumeration recovers.
+fn stratified_draw(
+    seed: u64,
+) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+    let n = grid_n(240);
+    let blocks_n = 4;
+    let block = n / blocks_n;
+    let treated_in_block = block / 2;
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0x57A0);
+    let mut assigned = vec![false; n];
+    for block_index in 0..blocks_n {
+        let start = block_index * block;
+        let mut order = (0..block).collect::<Vec<_>>();
+        let keys = (0..block).map(|_| rng.next_f64()).collect::<Vec<_>>();
+        order.sort_by(|&a, &b| keys[a].total_cmp(&keys[b]));
+        for &offset in &order[..treated_in_block] {
+            assigned[start + offset] = true;
+        }
+    }
+    let outcome = (0..n)
+        .map(|i| 1.0 + 2.0 * f64::from(assigned[i]) + 0.5 * (i as f64 * 0.3).sin())
+        .collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let blocks =
+        (0..n).map(|i| Arc::<str>::from(format!("block-{}", i / block))).collect::<Vec<_>>();
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::Stratified {
+            blocks: Arc::from(blocks),
+            treated_per_row: Arc::from(vec![treated_in_block; n]),
+        },
+        OUTCOME,
+        assigned,
+        vec![0.5; n],
+        (0..n).map(|i| Arc::<str>::from(format!("unit-{i}"))).collect::<Vec<_>>(),
+        (0..n).map(|i| Arc::<str>::from(format!("row-{i}"))).collect::<Vec<_>>(),
+        ("control", "treated"),
+    );
+    let (fit, reported) = run_query(data, query, seed, "randomized.neyman_itt", None);
+    Some((
+        vec![Slot {
+            label: "",
+            product: "pointwise_95_normal_interval",
+            interval: fit.interval_95.map(|bounds| (bounds[0], bounds[1])),
+            truth: 2.0,
+        }],
+        reported,
+    ))
+}
+
+fn factorial_slots(fit: &antecedent::RandomizedEffectEstimate) -> Vec<Slot> {
+    let bounds = |interval: Option<[f64; 2]>| interval.map(|pair| (pair[0], pair[1]));
+    vec![
+        Slot {
+            label: "primary",
+            product: "three_pointwise_95_normal_intervals",
+            interval: bounds(fit.interval_95),
+            truth: 2.25,
+        },
+        Slot {
+            label: "secondary",
+            product: "three_pointwise_95_normal_intervals",
+            interval: bounds(fit.second_factor_interval_95),
+            truth: 1.25,
+        },
+        Slot {
+            label: "interaction",
+            product: "three_pointwise_95_normal_intervals",
+            interval: bounds(fit.factorial_interaction_interval_95),
+            truth: 0.5,
+        },
+    ]
+}
+
+/// Fixed-cell 2×2. Potential outcomes are `1 + 2 A + B + 0.5 A B` plus a unit baseline, so the
+/// four-cell contrasts are 2.25, 1.25 and 0.5.
+fn factorial_cell_draw(
+    seed: u64,
+) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+    let n = grid_n(240);
+    let cell = n / 4;
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xFAC0);
+    let mut order = (0..n).collect::<Vec<_>>();
+    let keys = (0..n).map(|_| rng.next_f64()).collect::<Vec<_>>();
+    order.sort_by(|&a, &b| keys[a].total_cmp(&keys[b]));
+    let mut primary = vec![false; n];
+    let mut second = vec![false; n];
+    for (index, &unit) in order.iter().enumerate() {
+        let which = index / cell;
+        primary[unit] = which >= 2;
+        second[unit] = which % 2 == 1;
+    }
+    let outcome = (0..n)
+        .map(|i| {
+            let a = f64::from(primary[i]);
+            let b = f64::from(second[i]);
+            1.0 + 2.0 * a + b + 0.5 * a * b + 0.5 * (i as f64 * 0.3).sin()
+        })
+        .collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::Factorial2x2 {
+            second_factor_assignment: Arc::from(second),
+            cell_counts: [cell; 4],
+            second_factor_arms: ("b0".into(), "b1".into()),
+        },
+        OUTCOME,
+        primary,
+        vec![0.5; n],
+        (0..n).map(|i| Arc::<str>::from(format!("unit-{i}"))).collect::<Vec<_>>(),
+        (0..n).map(|i| Arc::<str>::from(format!("row-{i}"))).collect::<Vec<_>>(),
+        ("a0", "a1"),
+    );
+    let (fit, reported) = run_query(data, query, seed, "randomized.neyman_itt", None);
+    Some((factorial_slots(&fit), reported))
+}
+
+/// Independent factors at one half. Every unit's cell means are 2, 2, 2 and 6, the hand-computed
+/// contrasts 2, 2 and 4.
+fn factorial_bernoulli_draw(
+    seed: u64,
+) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+    let n = grid_n(480);
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0xFAC1);
+    let primary = (0..n).map(|_| rng.next_f64() < 0.5).collect::<Vec<_>>();
+    let second = (0..n).map(|_| rng.next_f64() < 0.5).collect::<Vec<_>>();
+    let cells =
+        (0..n).map(|i| usize::from(primary[i]) * 2 + usize::from(second[i])).collect::<Vec<_>>();
+    let outcome = cells.iter().map(|&cell| if cell == 3 { 6.0 } else { 2.0 }).collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).expect("columns");
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::MultiArm {
+            assignment: Arc::from(cells.clone()),
+            probabilities: vec![vec![0.25; 4]; n].into(),
+            arms: ["a0b0", "a0b1", "a1b0", "a1b1"].map(Arc::<str>::from).into(),
+        },
+        OUTCOME,
+        cells.iter().map(|cell| *cell != 0).collect::<Vec<_>>(),
+        vec![0.25; n],
+        (0..n).map(|i| Arc::<str>::from(format!("unit-{i}"))).collect::<Vec<_>>(),
+        (0..n).map(|i| Arc::<str>::from(format!("row-{i}"))).collect::<Vec<_>>(),
+        ("a0b0", "a0b1"),
+    );
+    let (fit, reported) = run_query(
+        data,
+        query,
+        seed,
+        "randomized.factorial_bernoulli_ht",
+        Some(EstimatorId::RandomizedFactorialBernoulliHt),
+    );
+    let mut slots = factorial_slots(&fit);
+    slots[0].truth = 2.0;
+    slots[1].truth = 2.0;
+    slots[2].truth = 4.0;
+    Some((slots, reported))
+}
+
+/// Three-action potential outcomes from the enumeration table, tiled, with equal probabilities.
+/// Contrasts against action 0 are 3/7 and 11.5/7.
+fn multi_arm_draw(seed: u64) -> Option<(Vec<Slot>, Vec<(Construction, ScopeFacts, &'static str)>)> {
+    const Y: [[f64; 3]; 7] = [
+        [0.0, 2.0, 5.0],
+        [1.0, 0.5, 4.0],
+        [3.0, 3.0, 2.0],
+        [2.5, 6.0, 1.0],
+        [0.0, -1.0, 0.5],
+        [4.0, 4.5, 9.0],
+        [1.5, 0.0, 2.0],
+    ];
+    let n = grid_n(840);
+    let mut rng = ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Test, 0x3A20);
+    let assignment = (0..n)
+        .map(|_| {
+            let draw = rng.next_f64();
+            if draw < 1.0 / 3.0 {
+                0
+            } else if draw < 2.0 / 3.0 {
+                1
+            } else {
+                2
+            }
+        })
+        .collect::<Vec<_>>();
+    let outcome = (0..n).map(|i| Y[i % 7][assignment[i]]).collect::<Vec<_>>();
+    let data = TabularData::from_f64_columns([("outcome", outcome.as_slice())]).ok()?;
+    let query = RandomizedEffectQuery::with_design(
+        RandomizationDesign::MultiArm {
+            assignment: Arc::from(assignment.clone()),
+            probabilities: vec![vec![1.0 / 3.0; 3]; n].into(),
+            arms: ["control", "a", "b"].map(Arc::<str>::from).into(),
+        },
+        OUTCOME,
+        assignment.iter().map(|&arm| arm != 0).collect::<Vec<_>>(),
+        vec![1.0 / 3.0; n],
+        (0..n).map(|i| Arc::<str>::from(format!("unit-{i}"))).collect::<Vec<_>>(),
+        (0..n).map(|i| Arc::<str>::from(format!("row-{i}"))).collect::<Vec<_>>(),
+        ("control", "a"),
+    );
+    let (fit, reported) = run_query(data, query, seed, "randomized.ht_itt", None);
+    let bounds = |interval: Option<[f64; 2]>| interval.map(|pair| (pair[0], pair[1]));
+    Some((
+        vec![
+            Slot {
+                label: "action_a",
+                product: "all_action_pointwise_95_normal_intervals",
+                interval: bounds(fit.multi_arm_intervals_95.get(1).copied().flatten()),
+                truth: 3.0 / 7.0,
+            },
+            Slot {
+                label: "action_b",
+                product: "all_action_pointwise_95_normal_intervals",
+                interval: bounds(fit.multi_arm_intervals_95.get(2).copied().flatten()),
+                truth: 11.5 / 7.0,
+            },
+        ],
+        reported,
+    ))
+}
+
+#[doc = "antecedent-calibration-group 1955 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:cluster:neyman_unit_weighted_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_neyman_interval.v2_validation_unknown"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn cluster_neyman_interval() {
+    measure_slots(
+        "cluster_neyman_interval",
+        "complete_cluster_per_row_effect_1_4",
+        0xC140_0001,
+        cluster_neyman_draw,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1956 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:cluster:fixed_cuped_cluster_totals:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.cluster_fixed_cuped_interval.v2_validation_unknown"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn cluster_fixed_cuped_interval() {
+    measure_slots(
+        "cluster_fixed_cuped_interval",
+        "complete_cluster_per_row_effect_1_4_fixed_slope_1_5",
+        0xC140_0002,
+        cluster_fixed_cuped_draw,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1957 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:stratified:blocked_neyman_difference_in_means:pointwise_95_normal_interval pointwise_95_normal_interval cov.unknown.randomized_trial.frequentist.analytic_se.l95.stratified_blocked_neyman_interval.v2_validation_unknown"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn stratified_blocked_neyman_interval() {
+    measure_slots(
+        "stratified_blocked_neyman_interval",
+        "four_blocks_effect_2",
+        0x57A0_0001,
+        stratified_draw,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1958 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.primary"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.secondary"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2:fixed_cell_neyman_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_fixed_cell_intervals.v2_validation_unknown.interaction"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn factorial_fixed_cell_intervals() {
+    measure_slots(
+        "factorial_fixed_cell_intervals",
+        "fixed_cell_contrasts_2_25_1_25_0_5",
+        0xFAC0_0001,
+        factorial_cell_draw,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1959 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.primary"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.secondary"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:factorial_2x2_bernoulli:independent_factor_ht_young_bound_contrasts:three_pointwise_95_normal_intervals three_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.factorial_bernoulli_intervals.v2_validation_unknown.interaction"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn factorial_bernoulli_intervals() {
+    measure_slots(
+        "factorial_bernoulli_intervals",
+        "independent_factors_contrasts_2_2_4",
+        0xFAC1_0001,
+        factorial_bernoulli_draw,
+    );
+}
+
+#[doc = "antecedent-calibration-group 1960 grid"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_a"]
+#[doc = "antecedent-calibration-assay graphless:randomized_effect:multi_arm:independent_action_ht_scores:all_action_pointwise_95_normal_intervals all_action_pointwise_95_normal_intervals cov.unknown.randomized_trial.frequentist.analytic_se.l95.multi_arm_action_intervals.v2_validation_unknown.action_b"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn multi_arm_action_intervals() {
+    measure_slots(
+        "multi_arm_action_intervals",
+        "three_action_table_contrasts_3_7_and_11_5_7",
+        0x3A20_0001,
+        multi_arm_draw,
+    );
 }
