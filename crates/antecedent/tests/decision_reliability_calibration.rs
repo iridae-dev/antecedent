@@ -11,10 +11,11 @@ mod common;
 use antecedent_core::ExecutionContext;
 use antecedent_design::decision_reliability::{
     BatchPlan, CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment,
-    IntervalRequest, McEstimate, NoiseDependence, ProbabilityQuantity, RankingRequest,
+    Functional, IntervalRequest, McEstimate, NoiseDependence, ProbabilityQuantity, RankingRequest,
     ReliabilityRequest, SourceParadigm, StandardErrorMethod, StreamId, StreamPurpose,
-    WithinStreamDependence, derive_uncertainty, rank, winners_curse_bound,
+    WithinStreamDependence, derive_uncertainty, estimate, rank, winners_curse_bound,
 };
+use antecedent_kernels::{NORMAL_Q975, norm_inv, standard_normal};
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
 };
@@ -199,5 +200,135 @@ fn decision_reliability_matches_the_fixture() {
         100,
         &[best.interval.lower, best.interval.upper],
         &[(0.403_83, 1e-4), (0.596_17, 1e-4)],
+    );
+}
+
+fn alternating(mean: f64, n: usize) -> Vec<f64> {
+    (0..n).map(|i| mean + if i % 2 == 0 { 1.0 } else { -1.0 }).collect()
+}
+
+fn independent(columns: &[(&str, Vec<f64>)], purpose: StreamPurpose) -> DecisionDraws {
+    let n = columns[0].1.len();
+    DecisionDraws {
+        utility_unit: "utility".into(),
+        producer: "test".into(),
+        source: SourceParadigm::KnownLaw,
+        coupling: CandidateCoupling::DeclaredIndependent,
+        within_stream: WithinStreamDependence::Independent,
+        weights: None,
+        repeated_evaluations: 0,
+        origin: CandidateOrigin::Enumerated,
+        search_record: None,
+        candidates: columns
+            .iter()
+            .map(|(id, utilities)| CandidateDraws {
+                id: (*id).to_owned(),
+                utilities: utilities.clone(),
+                segment: DrawSegment::whole(StreamId::new(555, purpose, 0, *id), n),
+            })
+            .collect(),
+    }
+}
+
+fn three(n: usize) -> DecisionDraws {
+    independent(
+        &[("A", alternating(10.0, n)), ("B", alternating(9.9, n)), ("C", alternating(0.0, n))],
+        StreamPurpose::Selection,
+    )
+}
+
+fn tail(mass: f64) -> f64 {
+    -norm_inv(mass)
+}
+
+#[doc = "antecedent-calibration-group 1992 grid"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.optimality_confidence_set decision_reliability.optimality_confidence_set.values.1 cov.optimality_set.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.set"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.selection_corrected_interval decision_reliability.selection_corrected_interval.values.1 cov.selection_corrected.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.corrected"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.monte_carlo_error decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn decision_interval_matches_the_fixture() {
+    let derived = derive_uncertainty(
+        &three(100),
+        None,
+        &ReliabilityRequest::expected_utility(),
+        &IntervalRequest::marginal(0.95),
+        &ctx(),
+    )
+    .unwrap();
+    let set = &derived.selection.confidence_set;
+    let membership = f64::from(u8::from(
+        set.members == ["A".to_owned(), "B".to_owned()] && set.excluded == ["C".to_owned()],
+    ));
+    score_components(
+        "set",
+        "decision_reliability.optimality_confidence_set.values.1",
+        "three_alternating_candidates",
+        "OptimalitySet",
+        100,
+        &[set.critical_value, set.level, membership],
+        &[(NORMAL_Q975, 1e-9), (0.95, 1e-12), (1.0, 0.0)],
+    );
+
+    let corrected = derived.selection.corrected.as_ref().unwrap();
+    let se = (1.0_f64 / 99.0).sqrt();
+    let (ordinary, simultaneous) = (tail(0.025), tail(0.05 / 6.0));
+    score_components(
+        "corrected",
+        "decision_reliability.selection_corrected_interval.values.1",
+        "three_alternating_candidates",
+        "SelectionCorrected",
+        100,
+        &[
+            corrected.in_sample,
+            corrected.standard_error,
+            corrected.numerical_half_width,
+            corrected.selection_extra_half_width,
+            corrected.lower,
+            corrected.upper,
+            corrected.expected_bias_bound.unwrap(),
+        ],
+        &[
+            (10.0, 1e-12),
+            (se, 1e-12),
+            (ordinary * se, 1e-9),
+            ((simultaneous - ordinary) * se, 1e-9),
+            (10.0 - simultaneous * se, 1e-9),
+            (10.0 + simultaneous * se, 1e-9),
+            (0.846_284_375_3 * se, 1e-6),
+        ],
+    );
+
+    let (phi, n) = (0.9_f64, 200_000_usize);
+    let stream = StreamId::new(20_240, StreamPurpose::Source, 11, "test_stream");
+    let mut rng = stream.rng();
+    let stationary_sd = (1.0 / (1.0 - phi * phi)).sqrt();
+    let mut previous = stationary_sd * standard_normal(&mut rng);
+    let values: Vec<f64> = (0..n)
+        .map(|_| {
+            previous = phi * previous + standard_normal(&mut rng);
+            previous
+        })
+        .collect();
+    let dependent = estimate(
+        &values,
+        None,
+        WithinStreamDependence::Autocorrelated,
+        BatchPlan::SquareRoot,
+        &Functional::ExpectedUtility,
+    )
+    .unwrap()
+    .estimate;
+    let sigma2 = 1.0 / (1.0 - phi * phi);
+    let theory_se = (sigma2 * (1.0 + phi) / ((1.0 - phi) * n as f64)).sqrt();
+    let theory_ess = n as f64 * (1.0 - phi) / (1.0 + phi);
+    score_components(
+        "monte_carlo",
+        "decision_reliability.monte_carlo_error.1",
+        "ar1_phi_0_9",
+        "MonteCarloError",
+        n as u64,
+        &[dependent.standard_error, dependent.effective_sample_size],
+        &[(theory_se, 0.20 * theory_se), (theory_ess, 0.20 * theory_ess)],
     );
 }
