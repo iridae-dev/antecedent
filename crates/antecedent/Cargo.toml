@@ -576,6 +576,10 @@ name = "observation_recovery_calibration"
 path = "tests/observation_recovery_calibration.rs"
 
 [[test]]
+name = "two_step_temporal_calibration"
+path = "tests/two_step_temporal_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

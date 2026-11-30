@@ -4817,6 +4817,25 @@
       "review": "One source-fixed known-randomization trial and independent target units sharing a Gaussian outcome law with a known treatment effect. Each replicate fits the normalized IPW predictive decision, scores the 0.95 nearest-rank treated-outcome interval against a fresh target outcome, checks the exact interval basis and action-choice scope, and reports the true-optimum choice rate."
     },
     {
+      "path": "crates/antecedent/tests/two_step_temporal_calibration.rs",
+      "sha256": "5d5cf05a5b679fd0b47dbf5384ec00e66b50a0dc586a5e6231ae3b2ba008068c",
+      "labelled_calls": [
+        {
+          "line": 40,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 32,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"two_step_matches_the_enumerated_means\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed two-step temporal transport: the sequence means are that publisher's enumeration of the target mechanisms. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/typed_mechanism_moment_calibration.rs",
       "sha256": "c888e6e59d25b7fbfc9d9b8af06ad5eb188bbc9bbae266971b0578c2843a85d1",
       "labelled_calls": [
