@@ -4248,6 +4248,25 @@
       "review": "Source-fixed smoothing/dose query cases and static interval identifiers."
     },
     {
+      "path": "crates/antecedent/tests/smoothed_dose_caller_calibration.rs",
+      "sha256": "afc71c38da27201e100a694333f874d3425864e8f95cc0aa17ca0ca04eb8f950",
+      "labelled_calls": [
+        {
+          "line": 115,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 111,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: \"smoothed_dose_matches_the_oracle\", dgp: \"hand_value\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed dose grid: the independent oracle estimates at doses 1, 2 and 3. The label is that literal grid. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/static_calibration.rs",
       "sha256": "e8feed0caf334997047a3e4e3502a55e59aef4b47a73e4e6442a7d3099da040e",
       "labelled_calls": [
