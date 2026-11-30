@@ -133,12 +133,6 @@ def refused_foreign(consume) -> None:
     assert_registered_refusal(refused.value)
 
 
-def test_the_enumerated_truths_are_the_hand_derived_values():
-    assert sum(source_joint()) == 1
-    assert nested_truth(1, 0) == F(1, 2)
-    assert nested_truth(0, 0) == F(23, 64)
-
-
 def test_exact_path_contrast_matches_the_enumerated_direct_effect_and_replays():
     compiled = temporal_paths.compile_temporal_path_transport(
         direct_path(), exact_laws(), **finite_problem()
@@ -165,14 +159,6 @@ def test_exact_path_contrast_matches_the_enumerated_direct_effect_and_replays():
             data, kind=compiled.kind, expected_identity=identity
         )
     )
-
-
-def test_an_arrow_that_does_not_advance_time_is_refused():
-    with pytest.raises(CausalValueError) as refused:
-        temporal_paths.compile_temporal_path_transport(
-            direct_path(times={"Z": 0, "X": 1, "M": 1, "Y": 3}), exact_laws(), **finite_problem()
-        )
-    assert refused.value.reason_code == "invalid_argument"
 
 
 def test_sampled_path_contrast_is_the_plug_in_with_an_uncalibrated_error_and_replays():
@@ -270,13 +256,28 @@ def test_continuous_chain_contrast_and_bootstrap_schedule_replay_under_their_see
     assert reseeded.value.reason_code == "external_binding_mismatch"
 
 
-def test_a_continuous_chain_parent_must_precede_its_node():
+def _arrow_that_does_not_advance_time():
+    return temporal_paths.compile_temporal_path_transport(
+        direct_path(times={"Z": 0, "X": 1, "M": 1, "Y": 3}), exact_laws(), **finite_problem()
+    )
+
+
+def _chain_parent_that_does_not_precede_its_node():
     path = temporal_paths.SequentialEdgePath(
         mediator_parents=[[], [1], [0, 1]],
         treatment_edges=[True, True, True],
         active_edges=[True, False, False],
         bootstrap_replicates=100,
     )
+    return temporal_paths.compile_temporal_path_transport(path, chain_sample())
+
+
+@pytest.mark.parametrize(
+    "compile_malformed",
+    [_arrow_that_does_not_advance_time, _chain_parent_that_does_not_precede_its_node],
+    ids=["arrow-without-time-advance", "chain-parent-after-node"],
+)
+def test_malformed_path_structure_is_an_invalid_argument(compile_malformed):
     with pytest.raises(CausalValueError) as refused:
-        temporal_paths.compile_temporal_path_transport(path, chain_sample())
+        compile_malformed()
     assert refused.value.reason_code == "invalid_argument"

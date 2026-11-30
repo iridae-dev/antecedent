@@ -113,8 +113,11 @@ def test_typed_statistical_provider_and_inference_still_reach_native_plan():
     assert study.execution.seed == 19
 
 
-@pytest.mark.parametrize("family", ["exact", "statistical", "grid", "trial"])
-def test_execution_owns_cancellation_for_every_canonical_transport_modality(family):
+@pytest.mark.parametrize(
+    ("family", "expected"),
+    [("exact", 0.7), ("statistical", 0.8), ("grid", 0.2), ("trial", 2.0)],
+)
+def test_execution_owns_cancellation_for_every_canonical_transport_modality(family, expected):
     from antecedent.state import CancellationToken
 
     if family == "trial":
@@ -139,21 +142,13 @@ def test_execution_owns_cancellation_for_every_canonical_transport_modality(fami
     # Replacing the physical policy explicitly removes the earlier cancellation.
     independent = ant.reconfigure(study, execution=ant.Execution())
     result = require_success(independent.estimate())
-    assert (
-        result.estimate
-        if family == "trial"
-        else result.mean(0, "y")
-        if family == "grid"
-        else result.mean("y")
-    ) == pytest.approx(
-        2.0
-        if family == "trial"
-        else 0.2
-        if family == "grid"
-        else 0.8
-        if family == "statistical"
-        else 0.7
-    )
+    if family == "trial":
+        observed = result.estimate
+    elif family == "grid":
+        observed = result.mean(0, "y")
+    else:
+        observed = result.mean("y")
+    assert observed == pytest.approx(expected)
 
 
 def test_evaluation_declaration_rejects_invalid_arguments_without_execution():

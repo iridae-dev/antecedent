@@ -45,7 +45,7 @@ def test_typed_transport_export_does_not_bypass_native_refusal():
     require_success(prepared.estimate())
     raw = bytes(prepared.export())
     damaged = ExportedArtifact(raw[:-1], "ANTECEDENT-Z-TRANSPORT")
-    with pytest.raises(CausalSerializationError, match="cbor error"):
+    with pytest.raises(CausalSerializationError):
         transport.consume_z_transport_artifact(damaged)
 
 

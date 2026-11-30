@@ -1289,15 +1289,25 @@ def _component_catalog(population, intervention, outcome):
     )
 
 
-def test_connected_complementary_two_sources_combine_identified():
+@pytest.mark.parametrize("confounded_outcomes", [False, True], ids=["complementary", "confounded"])
+def test_connected_two_source_decide_combines_only_without_a_cross_outcome_arc(
+    confounded_outcomes,
+):
     """A single connected graph W→Z, X→Y, W↔X: the confounding arc is cut by
     do(W, X), so P*_{w,x}(z, y) = P*_w(z)·P*_x(y). Alpha (controls W) supplies the
     Z factor, beta (controls X) the Y factor. The native decider combines them and
-    each factor binds only to its own source's regimes."""
+    each factor binds only to its own source's regimes.
+
+    With a bidirected Z↔Y between the outcomes that arc is not cut by do(W, X), so Z
+    and Y stay m-connected given the treatments and the single connected c-factor
+    would need a joint law over do(W, X) measuring {Z, Y} that no source supplies.
+    Both catalogs hold binding do experiments, so the refusal is structural, not
+    missing evidence."""
     from antecedent import _native
 
     names = ["w", "z", "x", "y"]
-    graph = Admg.from_edges(names, [("w", "z"), ("x", "y")], [("w", "x")])
+    bidirected = [("w", "x"), ("z", "y")] if confounded_outcomes else [("w", "x")]
+    graph = Admg.from_edges(names, [("w", "z"), ("x", "y")], bidirected)
     decision = _native.decide_two_source_z_transport_stage(
         graph,
         "target",
@@ -1306,34 +1316,16 @@ def test_connected_complementary_two_sources_combine_identified():
         [("alpha", ["w"], {"w": 0.0}, []), ("beta", ["x"], {"x": 0.0}, [])],
         [_component_catalog("alpha", "w", "z"), _component_catalog("beta", "x", "y")],
     )
+    if confounded_outcomes:
+        assert decision["outcome"] == "not_certified"
+        assert decision["reason"] == "z_transport.multi_source_combination_not_searched"
+        return
     assert decision["outcome"] == "combined_identified"
     assert decision["combination"] == "intervention_separated_groups"
     by_source = {component["source"]: component for component in decision["components"]}
     assert set(by_source) == {"alpha", "beta"}
     for component in decision["components"]:
         assert all(factor["failure"] is None for factor in component["inspection"]["factors"])
-
-
-def test_connected_confounded_outcomes_refuse_a_fabricated_cross_source_joint():
-    """The same connected graph plus a bidirected Z↔Y between the outcomes. That
-    arc is not cut by do(W, X), so Z and Y stay m-connected given the treatments
-    and the single connected c-factor would need a joint law over do(W, X)
-    measuring {Z, Y} that no source supplies. Both catalogs hold binding do
-    experiments, so the refusal is structural, not missing evidence."""
-    from antecedent import _native
-
-    names = ["w", "z", "x", "y"]
-    graph = Admg.from_edges(names, [("w", "z"), ("x", "y")], [("w", "x"), ("z", "y")])
-    decision = _native.decide_two_source_z_transport_stage(
-        graph,
-        "target",
-        ["z", "y"],
-        ["w", "x"],
-        [("alpha", ["w"], {"w": 0.0}, []), ("beta", ["x"], {"x": 0.0}, [])],
-        [_component_catalog("alpha", "w", "z"), _component_catalog("beta", "x", "y")],
-    )
-    assert decision["outcome"] == "not_certified"
-    assert decision["reason"] == "z_transport.multi_source_combination_not_searched"
 
 
 def test_z_transport_plan_report_carries_the_evaluation_budget_receipt():

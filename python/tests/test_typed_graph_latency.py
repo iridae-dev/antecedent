@@ -25,35 +25,34 @@ def _binary_treatment_scm(seed: int = 5, n: int = 300):
 _EDGES = [("z", "t"), ("z", "y"), ("t", "y")]
 
 
-@pytest.mark.parametrize("mode", ["interactive", "standard", "report"])
-def test_cpdag_analyze_honours_every_latency_tier(mode):
+def _typed_graph(kind):
+    if kind == "cpdag":
+        return Cpdag.from_directed_undirected(["z", "t", "y"], _EDGES, [])
+    return Admg.from_edges(["z", "t", "y"], _EDGES, [])
+
+
+@pytest.mark.parametrize(
+    ("kind", "mode"),
+    [
+        ("cpdag", "interactive"),
+        ("cpdag", "standard"),
+        ("cpdag", "report"),
+        ("admg", "report"),
+    ],
+    ids=lambda value: str(value),
+)
+def test_non_dag_analyze_honours_every_latency_tier(kind, mode):
     data = _binary_treatment_scm()
-    cpdag = Cpdag.from_directed_undirected(["z", "t", "y"], _EDGES, [])
     result = require_success(
         antecedent.analyze(
             data,
-            graph=cpdag,
+            graph=_typed_graph(kind),
             query=antecedent.AverageEffect(treatment="t", outcome="y"),
             inference=antecedent.Frequentist(profile=mode),
             execution=antecedent.Execution(seed=1),
         )
     )
     assert result.performance.latency_mode == mode
-
-
-def test_admg_analyze_honours_latency():
-    data = _binary_treatment_scm()
-    admg = Admg.from_edges(["z", "t", "y"], _EDGES, [])
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=admg,
-            query=antecedent.AverageEffect(treatment="t", outcome="y"),
-            inference=antecedent.Frequentist(profile="report"),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    assert result.performance.latency_mode == "report"
 
 
 def test_accepted_graph_analyze_on_cpdag_runs():

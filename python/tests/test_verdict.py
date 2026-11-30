@@ -30,7 +30,7 @@ def test_verdict_table_is_exhaustive():
     assert set(VERDICTS) == set(identification_status_names()) | {"DesignBased", "NotClaimed"}
 
 
-def test_statement_lines_nonempty_when_assumptions_exist():
+def test_an_identified_backdoor_effect_renders_its_verdict_and_statement():
     identification = ant.identify(
         graph=[("z", "t"), ("z", "y"), ("t", "y")],
         query=ant.AverageEffect("t", "y"),
@@ -44,7 +44,9 @@ def test_statement_lines_nonempty_when_assumptions_exist():
     assert identification.statement == (
         "AverageEffect of y from t is identified by backdoor.adjustment, adjusting for z."
     )
-    # A partial or unidentified status never renders as an identified claim.
+
+
+def test_a_partial_or_unidentified_status_never_renders_as_an_identified_claim():
     assert verdict_for("NotIdentified") == "not identified"
     assert verdict_for("PartiallyIdentified") == "partially identified"
     assert verdict_for("GraphDependent") == "graph-dependent"
