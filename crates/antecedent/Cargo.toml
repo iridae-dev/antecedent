@@ -472,6 +472,10 @@ name = "repair_ranking_calibration"
 path = "tests/repair_ranking_calibration.rs"
 
 [[test]]
+name = "observational_survival_calibration"
+path = "tests/observational_survival_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

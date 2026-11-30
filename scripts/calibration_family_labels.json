@@ -3139,6 +3139,35 @@
       "review": "One source-fixed exact MZ point study. Each seed varies shared latent-bit probabilities in the complementary two-source SCM and alternates the contrast sign. The live publisher returns both complete target laws and their active-minus-baseline risk difference, all scored against the closed-form target readouts at absolute tolerance 1e-12 under the fixed exact point criterion."
     },
     {
+      "path": "crates/antecedent/tests/observational_survival_calibration.rs",
+      "sha256": "774d0602ec0b4fc5295e5e564de124036d0f31d587e487b789a4204c61be32c8",
+      "labelled_calls": [
+        {
+          "line": 109,
+          "call": ".labelled(",
+          "argument": "\"score_replay\""
+        },
+        {
+          "line": 144,
+          "call": ".labelled(",
+          "argument": "\"closed_form\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 105,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"seeded_independent_censoring\", interval: \"none\" },\n        LEVEL,"
+        },
+        {
+          "line": 140,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"independent_censoring_closed_form\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "Two source-fixed observational survival records: the influence-function standard error equals the retained-score deviation, and the closed-form arm summaries sit within four of those standard errors. The labels are those literal checks. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/panel_calibration.rs",
       "sha256": "4ea5119ea6f2d222f6ae3b43bc7c202ae909c8db13e406b3719402715f899f68",
       "labelled_calls": [
