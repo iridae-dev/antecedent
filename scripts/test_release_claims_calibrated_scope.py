@@ -9,7 +9,9 @@ class LiveCalibrationClaims(unittest.TestCase):
     def test_registered_coverage_backs_a_per_request_calibrated_claim(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "parity/release_snapshots").mkdir(parents=True)
+            (root / "release/release_snapshots").mkdir(parents=True)
+            (root / "assurance/support").mkdir(parents=True)
+            (root / "assurance/measurement").mkdir(parents=True)
             (root / "assurance/support/capability_records.toml").write_text(
                 '[[record]]\nid="r"\ninference_claim="interval"\ncoverage_records=["c"]\n'
                 '[[record.routes]]\nstage="uncertainty"\nstatus="supported"\n', encoding="utf-8")
@@ -25,7 +27,9 @@ class LiveCalibrationClaims(unittest.TestCase):
     def test_unmeasured_interval_is_returned_without_a_coverage_claim(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            (root / "parity/release_snapshots").mkdir(parents=True)
+            (root / "release/release_snapshots").mkdir(parents=True)
+            (root / "assurance/support").mkdir(parents=True)
+            (root / "assurance/measurement").mkdir(parents=True)
             (root / "assurance/support/capability_records.toml").write_text(
                 '[[record]]\nid="r"\ninference_claim="interval"\ncoverage_records=["missing"]\n'
                 '[[record.routes]]\nstage="uncertainty"\nstatus="supported"\n', encoding="utf-8")

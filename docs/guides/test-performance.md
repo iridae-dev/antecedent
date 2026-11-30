@@ -29,7 +29,7 @@ for another, and an empty selection fails.
 | `scripts` | Discovered script unit tests in their locked environment; skips, empty discovery and failures fail. |
 | `python`, `python-test` | pytest without scientific, measured-record acceptance and calibration-simulation assertions (with or without sync and native rebuild). |
 | `python-calibration-acceptance` | pytest with `-m requires_calibration`; it reads the attesting coverage records, so run it when they are current. |
-| `slow` | The slow correctness sweeps listed in `parity/slow_correctness_tests.toml` (see [Lanes](#lanes)). |
+| `slow` | The slow correctness sweeps listed in `engineering/slow_correctness_tests.toml` (see [Lanes](#lanes)). |
 
 The pytest modes first check the native extension identity
 (`scripts/native_build_identity.py check`). CI's coverage-floor and wheel tests
@@ -38,7 +38,7 @@ retains those tests for use after calibration. Plain pytest uses the same
 default. `-m requires_calibration` selects the acceptance tests explicitly.
 For Rust, the default nextest filter is
 `python3 scripts/evidence_audit.py rust-engineering-filter`, which is derived
-from `parity/test_registry.toml`. After registering a scientific or
+from `engineering/test_registry.toml`. After registering a scientific or
 measured-record assertion, regenerate it with `--write`. The static gate runs
 `--check` and fails while `.config/nextest.toml` is stale.
 
@@ -60,16 +60,16 @@ ordinary test is in the software lane, so none falls between lanes.
 | --- | --- | --- |
 | Engineering | `bash scripts/test.sh engineering` (Rust tests through `rust`, pytest through `python`, script tests through `scripts`) | Every non-ignored workspace test except the registered scientific assertions and the registered calibration tests. |
 | Scientific evidence | `bash scripts/test.sh scientific` | Only the assertions that `parity/*.toml` claims cite as known-truth or external-oracle evidence (`scientific` role). Discovery proves each cited test exists and is not ignored; only the scientific lane runs them, on a development machine. |
-| Calibration acceptance | `bash scripts/test.sh rust-calibration-acceptance`; `bash scripts/test.sh python-calibration-acceptance` | Tests registered under `calibration_acceptance_assertions` in `parity/test_registry.toml`, or marked `requires_calibration`. They read attesting coverage records and fail while those records are owed. |
+| Calibration acceptance | `bash scripts/test.sh rust-calibration-acceptance`; `bash scripts/test.sh python-calibration-acceptance` | Tests registered under `calibration_acceptance_assertions` in `engineering/test_registry.toml`, or marked `requires_calibration`. They read attesting coverage records and fail while those records are owed. |
 | Calibration measurement | `bash scripts/test.sh calibration` (`assurance/measurement.sh --owed`) | `#[ignore]`d replicate-heavy coverage, precision and measurement diagnostics. No ordinary lane runs them. |
-| Slow correctness | `bash scripts/test.sh slow` | `#[ignore]`d exhaustive enumerations and heavy acceptance fits that are too slow for the ordinary lanes (for example `mag_id_bruteforce::exhaustive_four_observed_two_latent` and the ring-with-triangles sampler references in `graph_posterior_wide`). Selected by exact name from `parity/slow_correctness_tests.toml`, which gives each a reason and an expected runtime. Manual or nightly; not part of ordinary CI. |
+| Slow correctness | `bash scripts/test.sh slow` | `#[ignore]`d exhaustive enumerations and heavy acceptance fits that are too slow for the ordinary lanes (for example `mag_id_bruteforce::exhaustive_four_observed_two_latent` and the ring-with-triangles sampler references in `graph_posterior_wide`). Selected by exact name from `engineering/slow_correctness_tests.toml`, which gives each a reason and an expected runtime. Manual or nightly; not part of ordinary CI. |
 | Integration | `bash scripts/test.sh integration` | All integration targets, without library unit tests. |
 
 Every `#[ignore]`d Rust test is in exactly one class, and
 `python3 scripts/check_ignored_tests.py` (static gate) fails
 otherwise: calibration or measurement (the calibration scripts own them), fixture
 writers (`writes ...`), timing probes (`timing harness ...`), the slow correctness
-lane above, or an explicit `[[other]]` exemption in `parity/slow_correctness_tests.toml`.
+lane above, or an explicit `[[other]]` exemption in `engineering/slow_correctness_tests.toml`.
 An ignored test needs a written reason. A new one that fits no class, or a registry row whose
 test is gone or no longer ignored, is a failure, so nothing falls out of every lane.
 `bash scripts/test.sh slow` repeats that check against a nextest listing before it

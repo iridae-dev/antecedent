@@ -197,8 +197,8 @@ references, OU stationary/transient truths, equation-replacement effects, exhaus
 small-graph sigma-separation, all 512 three-node mixed-graph FCI oracle cases, and
 small incidence BGCM separations against independently solved linear Gaussian
 systems. Python tests exercise installed-wheel workflows and fresh-process CPU
-consumers. Tests are registered in `parity/test_registry.toml`. The child-to-workflow
-contract is `parity/cyclic/acceptance.toml`. The standalone implementation gate is
+consumers. Tests are registered in `engineering/test_registry.toml`. The child-to-workflow
+contract is `assurance/verification/cyclic/acceptance.toml`. The standalone implementation gate is
 `python3 scripts/gate_cyclic_systems.py --python /path/to/installed-wheel/python`;
 it verifies full-size research-result integrity, runs the compiled component
 tests and installed Python acceptance, and consumes the retained integration
@@ -206,7 +206,7 @@ fixture in a fresh CPU process. It does not run calibration or attestation.
 
 ### Committed family fixtures and independent consumers
 
-`parity/cyclic/` also commits family fixtures, each a directory with the request,
+`assurance/verification/cyclic/` also commits family fixtures, each a directory with the request,
 the exported report, the version-two family record (`family.ant`), the separately
 retained `expected-identity.json` and a manifest:
 
@@ -256,7 +256,7 @@ the next attempt. Python passes the declaration through.
 
 Implementation acceptance consists of the registered Rust component tests, the
 installed-wheel Python workflow tests and a fresh-process CPU replay of the
-retained integration fixture (`parity/cyclic/general-equilibrium/`), alongside the
+retained integration fixture (`assurance/verification/cyclic/general-equilibrium/`), alongside the
 API, provenance and Python surface checks.
 
 The acceptance inventory covers the ten cyclic-system families independently.
@@ -318,7 +318,7 @@ Independent SciPy covariance/law disagreement was below 7e-12. No failed world o
 draw is silently discarded or renormalized.
 
 Metrics, stopping diagnostics, failed approaches and portable continuation
-protocols live in `parity/cyclic/paper-experiments/`. Each selected fit was refitted
+protocols live in `assurance/verification/cyclic/paper-experiments/`. Each selected fit was refitted
 and replayed in a fresh CPU process. The retained integration fixture separately
 covers nonlinear fitting, joint interventions and shared-noise counterfactuals.
 Calibration and attestation are outside this implementation gate.

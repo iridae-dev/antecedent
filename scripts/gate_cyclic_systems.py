@@ -134,7 +134,7 @@ def run_rust_checks() -> None:
 
 
 def inventory() -> None:
-    record = load_toml(ROOT / "parity/cyclic/acceptance.toml")
+    record = load_toml(ROOT / "assurance/verification/cyclic/acceptance.toml")
     expected = (
         {"Y18.1", "Y18.2"}
         | {f"Y19.{i}" for i in range(1, 9)}
@@ -147,7 +147,7 @@ def inventory() -> None:
             if not (ROOT / path).exists():
                 raise ValueError(f"missing cyclic implementation {path}")
     for name in FAMILY_FIXTURES:
-        directory = ROOT / "parity/cyclic" / name
+        directory = ROOT / "assurance/verification/cyclic" / name
         for file in FIXTURE_FILES:
             if not (directory / file).is_file():
                 raise ValueError(f"missing committed family fixture {name}/{file}")
@@ -160,7 +160,7 @@ def inventory() -> None:
             or "cyclic_family_fixtures" not in manifest["generator"]
         ):
             raise ValueError(f"incomplete family fixture manifest {name}")
-    fixture = ROOT / "parity/cyclic/general-equilibrium"
+    fixture = ROOT / "assurance/verification/cyclic/general-equilibrium"
     manifest = json.loads((fixture / "manifest.json").read_text(encoding="utf-8"))
     for key, path in [
         ("artifact_sha256", fixture / "nonlinear.ant"),
@@ -174,7 +174,7 @@ def inventory() -> None:
     selected = {
         (r["lane"], r["seed"]): r
         for r in json.loads(
-            (ROOT / "parity/cyclic/paper-experiments/stopping-diagnostics.json").read_text(
+            (ROOT / "assurance/verification/cyclic/paper-experiments/stopping-diagnostics.json").read_text(
                 encoding="utf-8"
             )
         )["selected_fits"]
@@ -184,7 +184,7 @@ def inventory() -> None:
     }:
         raise ValueError("incomplete selected-fit stopping diagnostics")
     for lane in ("nodags-linear", "nodags-relu", "bicycle"):
-        path = ROOT / f"parity/cyclic/paper-experiments/{lane}.json"
+        path = ROOT / f"assurance/verification/cyclic/paper-experiments/{lane}.json"
         result = json.loads(path.read_text(encoding="utf-8"))
         if result["manifest"]["script_sha256"] != source or not result["manifest"]["full"]:
             raise ValueError(f"stale or reduced paper protocol: {lane}")
@@ -219,7 +219,7 @@ def inventory() -> None:
                 raise ValueError("incorrect published nonlinear experiment size")
             elif not trial["fit_converged"]:
                 raise ValueError("nonlinear fit did not reach its declared stopping rule")
-    directory = ROOT / "parity/cyclic/paper-experiments"
+    directory = ROOT / "assurance/verification/cyclic/paper-experiments"
     bicycle = json.loads((directory / "bicycle.json").read_text(encoding="utf-8"))
     expected = {
         (t["seed"], f"single-contexts-{c['single_contexts']}")
@@ -296,13 +296,13 @@ def main() -> None:
         target.write_bytes((ROOT / "python/tests/test_cyclic.py").read_bytes())
         env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
         # The copied tests replay the committed family fixtures in fresh processes.
-        env["ANTECEDENT_CYCLIC_FIXTURES"] = str(ROOT / "parity/cyclic")
+        env["ANTECEDENT_CYCLIC_FIXTURES"] = str(ROOT / "assurance/verification/cyclic")
         run(
             [args.python, "-m", "pytest", "--noconftest", "-q", str(target)],
             cwd=directory,
             env=env,
         )
-        fixture = ROOT / "parity/cyclic/general-equilibrium"
+        fixture = ROOT / "assurance/verification/cyclic/general-equilibrium"
         code = (
             "import json,pathlib;from antecedent.cyclic import consume_artifact;"
             "from antecedent.outcomes import require_success;"

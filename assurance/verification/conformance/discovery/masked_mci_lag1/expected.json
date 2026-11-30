@@ -16,7 +16,7 @@
   "scm": "x_t ~ U(-1,1); y_t = 0.8 * x_{t-1} + 0.2*noise; seed=0 LCG",
   "generation": {
     "script": "assurance/verification/conformance/discovery/pcmci_lag1/reference.py",
-    "baseline_pin": "parity/baselines/tigramite.toml",
+    "baseline_pin": "assurance/verification/baselines/tigramite.toml",
     "env": "uv run --frozen --script assurance/verification/conformance/discovery/pcmci_lag1/reference.py --check --self-test"
   },
   "reference": {
@@ -125,14 +125,14 @@
   },
   "historical_generation": {
     "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-    "baseline_pin": "parity/baselines/tigramite.toml",
+    "baseline_pin": "assurance/verification/baselines/tigramite.toml",
     "env": "uv run --python 3.10 --with numpy --with tigramite==5.2.1.30"
   },
   "historical_oracle": {
     "kind": "external_package",
     "project": "Tigramite",
     "version": "5.2.1.30",
-    "source": "the `reference` block: a black-box run of the pinned package (parity/baselines/tigramite.toml) whose outputs the consuming test compares; generator deleted after artifact import",
+    "source": "the `reference` block: a black-box run of the pinned package (assurance/verification/baselines/tigramite.toml) whose outputs the consuming test compares; generator deleted after artifact import",
     "note": "the recovered parent set is also the generating SCM's (scm field)"
   }
 }

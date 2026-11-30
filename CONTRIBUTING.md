@@ -77,7 +77,7 @@ would otherwise fail on.
 | A public item of a published crate | `bash scripts/gate_public_api.sh --write`, and commit the snapshot diff (see [Public API changes](#public-api-changes)) |
 | Python code or stubs | `bash scripts/gate_python_lint.sh` (Ruff, Ruff format, mypy), then `bash scripts/test.sh python-test <tests>`; after a Rust change, `bash scripts/test.sh python` rebuilds the extension first |
 | A script under `scripts/` | `bash scripts/test.sh scripts` |
-| A registry under `parity/` or `assurance/verification/provenance/`, or a generated page | `bash scripts/gate_release.sh --section static` (source reading only, no build) |
+| A registry under `contract/`, `release/`, `assurance/` or a generated page | `bash scripts/gate_release.sh --section static` (source reading only, no build) |
 | Documentation or examples | The commands in [Documentation and examples](#documentation-and-examples) |
 | Anything a scientific or calibration record depends on | `bash scripts/test.sh` (see [Scientific and calibration records](#scientific-and-calibration-records)) |
 
@@ -151,7 +151,7 @@ tally whose test reaches no support decision names its unit with
 ## Public API changes
 
 The public surface of every published crate is snapshotted in
-`parity/public_api/<crate>.txt` and checked by `scripts/gate_public_api.sh`. A
+`release/public_api/<crate>.txt` and checked by `scripts/gate_public_api.sh`. A
 change that adds, removes or re-types a public item fails the gate until you
 regenerate the snapshots with `bash scripts/gate_public_api.sh --write` and
 commit the diff, so API changes are always visible in review. Prefer

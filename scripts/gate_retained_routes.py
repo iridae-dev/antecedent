@@ -2,7 +2,7 @@
 
 The route set is derived from three records and the sources that implement them:
 
-* the route manifest (`parity/capabilities/route_manifest.toml`): every supported,
+* the route manifest (`assurance/support/capabilities/route_manifest.toml`): every supported,
   graphless and execution-only route, and its `retained_operation` field;
 * the `route_lowerings!` registry and the sealed-execution table in
   `crates/antecedent/src/analysis`: which cells lower, which sealed operations
@@ -51,7 +51,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SRC = "crates/antecedent/src"
 ANALYSIS = f"{SRC}/analysis"
 REGISTRY = f"{ANALYSIS}/lowering/registry.rs"
-MANIFEST = "parity/capabilities/route_manifest.toml"
+MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 SUPPORTED_ROUTES = "assurance/support/supported_routes.toml"
 SUPPORT_CELLS = "assurance/support/support_cells.toml"
 CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
@@ -576,7 +576,7 @@ ESTIMATOR_FAMILY_CELLS = (
     (r"^TransportTrial", "TransportMixed"),
     (r"^Gcm", "GcmDag"),
 )
-ESTIMATOR_RESIDUAL = "parity/estimator_route_residual.toml"
+ESTIMATOR_RESIDUAL = "assurance/support/estimator_route_residual.toml"
 
 
 def estimator_table_problems(root: Path, served: dict[str, set[str]]) -> list[str]:
@@ -708,10 +708,10 @@ def reentry_guard_problems(root: Path) -> list[str]:
         problems.append(
             f"{ANALYSIS}/execute/compile_planning.rs: planning execution no longer enters its lowered dispatch"
         )
-    codes = _read(root, "parity/reason_codes.toml") or ""
+    codes = _read(root, "contract/reason_codes.toml") or ""
     for code in ("public_builder_reentry", "route_not_lowered"):
         if f'id = "{code}"' not in codes:
-            problems.append(f"parity/reason_codes.toml: {code} is not registered")
+            problems.append(f"contract/reason_codes.toml: {code} is not registered")
     for rel, marker in DISPATCH_ENTRIES:
         text = rust_mask(_read(root, rel) or "")
         body = _dispatch_entry_body(text, marker)

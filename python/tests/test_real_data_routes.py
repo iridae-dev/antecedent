@@ -40,7 +40,7 @@ from antecedent.estimators import (
 
 from _repo_text import REPO_ROOT, read_text
 
-_REGISTRY = tomllib.loads(read_text(REPO_ROOT / "parity" / "reason_codes.toml"))
+_REGISTRY = tomllib.loads(read_text(REPO_ROOT / "contract" / "reason_codes.toml"))
 RUNTIME_REFUSAL_CODES = frozenset(
     entry["id"] for entry in _REGISTRY["code"] if "runtime_refusal" in entry["applies_to"]
 )

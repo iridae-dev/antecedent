@@ -297,7 +297,7 @@ model backs them: a `CostModel` you declare and pass to
 `antecedent.preflight.estimate_cost(study, cost_model=...)`, or a named local benchmark file:
 
 ```
-python3 scripts/bench_cost_model.py        # one command, writes parity/cost_model.toml
+python3 scripts/bench_cost_model.py        # one command, writes engineering/cost_model.toml
 ```
 
 The script (run it on a quiet machine, on the python package built from the tree) times
@@ -313,13 +313,13 @@ seconds per counted fit = a + b * rows * columns^2        (a, b >= 0)
 
 by least squares in `x = rows * columns^2`, clamped to non-negative coefficients, and writes
 the coefficients, the grid, the benchmark name and the machine descriptor (platform, CPU
-count) to `parity/cost_model.toml`. `estimate_cost` then reports
+count) to `engineering/cost_model.toml`. `estimate_cost` then reports
 `seconds = nuisance_fits_upper_bound * (a + b * rows * columns^2)` with
 `seconds_basis` set to `planning hint from named local benchmark <name>, machine <platform>
 (<n> cpus)`. The model is end to end for the benchmarked plans: for an estimator whose
 bootstrap replicates do not each refit every nuisance, the per-fit figure absorbs that and the
 count stays an upper bound. The file is read from `ANTECEDENT_COST_MODEL`, else
-`parity/cost_model.toml` relative to the working directory.
+`engineering/cost_model.toml` relative to the working directory.
 
 `seconds` stays `None`, with the reason in `seconds_basis`, when the file is missing or
 unreadable, declares no machine or a negative coefficient, has no coefficients for the plan's

@@ -15,8 +15,8 @@
 //! | multiset of digests or `u32` values | sorted ascending, repeats kept, then framed as an ordered list |
 //!
 //! The kernels are pure functions over integers, byte arrays and slices so that Charon and
-//! Aeneas translate them (`formal/rust/extract.sh`, extraction `Framing`); the Lean proofs in
-//! `formal/rust/AntecedentRust/Framing.lean` show each frame is uniquely decodable, that set
+//! Aeneas translate them (`assurance/proofs/rust/extract.sh`, extraction `Framing`); the Lean proofs in
+//! `assurance/proofs/rust/AntecedentRust/Framing.lean` show each frame is uniquely decodable, that set
 //! framing ignores order and repeats, multiset framing ignores order only, and ordered framing
 //! ignores neither. The two sorts are the standard library's `sort_unstable`, which the
 //! translation treats as an ascending sort.

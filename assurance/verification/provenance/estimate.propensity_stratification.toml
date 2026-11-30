@@ -24,7 +24,7 @@ upstream_implementations_observed = [
 test_sources = [
  "crates/antecedent-estimate/tests/stratification_reference.rs (run with regression adjustment off; 60-digit logistic refit, type-1 empirical quantile strata and case-mass derivative of the pooled contrast, with clip ties, trim, offset and sampling weights)",
  "independently generated synthetic confounded SCM with known ATE",
- "assurance/verification/conformance/estimate/propensity_stratification (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/propensity_stratification (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in assurance/verification/baselines/dowhy.toml)",
 ]
 
 [method_review]

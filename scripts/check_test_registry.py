@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail closed on the test registry.
 
-Every row in parity/test_registry.toml must name a source file that exists.
+Every row in engineering/test_registry.toml must name a source file that exists.
 A crate with autotests = false compiles only src/ unit tests, [[test]] paths,
 and files a suite_NN.rs aggregator includes with #[path]; an included file must
 also be listed in that crate's tests/suite_map.txt. A registry that points at
@@ -46,7 +46,7 @@ from test_evidence import (
     target_files,
 )
 
-REGISTRY = "parity/test_registry.toml"
+REGISTRY = "engineering/test_registry.toml"
 KNOWN_GATES = (
     "inventory",
     "checked_execution",

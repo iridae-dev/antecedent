@@ -6,7 +6,7 @@
 //! allocation with a counting allocator, and for identity across the Arrow batch,
 //! Parquet and Arrow IPC routes. The packaging checks read the manifests that decide
 //! what a wheel links. The declared budgets live in
-//! `parity/polars_decision/direct_arrow_workloads.toml`; set
+//! `engineering/polars_decision/direct_arrow_workloads.toml`; set
 //! `ANTECEDENT_WORKLOAD_EVIDENCE` to a path to append the measured values.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -117,7 +117,7 @@ mod counting {
 }
 
 const F64_BYTES: u64 = 8;
-const DECLARED: &str = include_str!("../../../parity/polars_decision/direct_arrow_workloads.toml");
+const DECLARED: &str = include_str!("../../../engineering/polars_decision/direct_arrow_workloads.toml");
 
 struct Scratch(PathBuf);
 

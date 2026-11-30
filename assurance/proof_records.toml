@@ -20,7 +20,7 @@
 
 [[records]]
 id = "claim_standing.never_raised"
-proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules. Every place a claim's standing is set, transformed, composed, carried or restored is listed in formal/standing_sites.toml with the production checks that cover it."
+proposition = "An accepted claim relay keeps or lowers its parent's identification and domain standing, so no finite chain of relays raises the original claim's standing or creates a positive domain status, and a checked derivation claims no stronger identification than any parent. The production relay domain rule and identification rule compute exactly the specification's rules. Every place a claim's standing is set, transformed, composed, carried or restored is listed in assurance/proofs/standing_sites.toml with the production checks that cover it."
 scope = "The Retarget relay of compose_claims and the identification-status rule of identification_strengthened. The relay's requirement that every other field is unchanged is modeled, not translated; masses, the other departure checks and the compositions compose_claims refuses are outside this record."
 trusted = [
     "the Lean 4 kernel",
@@ -43,7 +43,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Standing.lean", "formal/standing_sites.toml"]
+files = ["assurance/proofs/Antecedent/Standing.lean", "assurance/proofs/standing_sites.toml"]
 theorems = [
     "Antecedent.Standing.domainChangeAllowed_le",
     "Antecedent.Standing.domainChangeAllowed_asserts",
@@ -57,9 +57,9 @@ theorems = [
 kind = "verified_implementation"
 tool = "lean+aeneas"
 files = [
-    "formal/rust/AntecedentRust/Standing.lean",
-    "formal/rust/AntecedentRust/Extracted/Standing/Types.lean",
-    "formal/rust/AntecedentRust/Extracted/Standing/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Standing.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Standing/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Standing/Funs.lean",
 ]
 theorems = [
     "AntecedentRust.Standing.strength_rank_spec",
@@ -109,7 +109,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Identity.lean"]
+files = ["assurance/proofs/Antecedent/Identity.lean"]
 theorems = [
     "Antecedent.Identity.mergeSort_perm_eq",
     "Antecedent.Identity.encodeSet_perm",
@@ -134,7 +134,7 @@ scope = "The kernels of antecedent_core::framing as Charon and Aeneas translate 
 trusted = [
     "the Lean 4 kernel",
     "Charon and Aeneas translate the kernels faithfully, and the Aeneas model of the standard-library operations they use (u64::to_le_bytes, u64::from on bool and u32, usize-to-u64 casts, usize addition and subtraction, slice indexing, Vec::push, equality of [u8; 32]) is correct",
-    "sort_unstable sorts ascending under Ord (lexicographic for [u8; 32], numeric for u32): sort_digests and sort_u32s are translated as opaque and modelled in formal/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean",
+    "sort_unstable sorts ascending under Ord (lexicographic for [u8; 32], numeric for u32): sort_digests and sort_u32s are translated as opaque and modelled in assurance/proofs/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean",
     "BLAKE3's incremental update hashes the concatenation of its inputs (the FrameSink implementation for blake3::Hasher calls update), and BLAKE3 is collision-resistant on the streams it is given",
     "f64::to_bits is the IEEE-754 bit pattern",
     "each identity site composes the kernels in the category its meaning needs; assurance/identity/identity_sites.toml records the classification and its checks cover the sites",
@@ -162,7 +162,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Framing.lean", "formal/Antecedent/Identity.lean"]
+files = ["assurance/proofs/Antecedent/Framing.lean", "assurance/proofs/Antecedent/Identity.lean"]
 theorems = [
     "Antecedent.Framing.prefixFree_of_width",
     "Antecedent.Framing.PrefixFreeOn.seq",
@@ -183,10 +183,10 @@ theorems = [
 kind = "verified_implementation"
 tool = "lean+aeneas"
 files = [
-    "formal/rust/AntecedentRust/Framing.lean",
-    "formal/rust/AntecedentRust/Extracted/Framing/Types.lean",
-    "formal/rust/AntecedentRust/Extracted/Framing/Funs.lean",
-    "formal/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean",
+    "assurance/proofs/rust/AntecedentRust/Framing.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Framing/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Framing/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Framing/FunsExternal.lean",
 ]
 theorems = [
     "AntecedentRust.Framing.word_prefixFree",
@@ -296,7 +296,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Acceptance.lean"]
+files = ["assurance/proofs/Antecedent/Acceptance.lean"]
 theorems = [
     "Antecedent.Acceptance.bind_eq_bound_iff",
     "Antecedent.Acceptance.bind_none_not_bound",
@@ -310,10 +310,10 @@ theorems = [
 kind = "bounded_model_check"
 tool = "kani"
 harnesses = [
-    { file = "formal/kani/src/bound_identity.rs", name = "bound_only_against_the_retained_expectation" },
-    { file = "formal/kani/src/bound_identity.rs", name = "no_expectation_is_never_bound" },
-    { file = "formal/kani/src/bound_identity.rs", name = "matching_presentation_is_bound" },
-    { file = "formal/kani/src/bound_identity.rs", name = "claim_binds_only_the_retained_claim_id" },
+    { file = "assurance/proofs/kani/src/bound_identity.rs", name = "bound_only_against_the_retained_expectation" },
+    { file = "assurance/proofs/kani/src/bound_identity.rs", name = "no_expectation_is_never_bound" },
+    { file = "assurance/proofs/kani/src/bound_identity.rs", name = "matching_presentation_is_bound" },
+    { file = "assurance/proofs/kani/src/bound_identity.rs", name = "claim_binds_only_the_retained_claim_id" },
 ]
 rust_items = [
     { file = "crates/antecedent-io-core/src/bound_identity.rs", items = [
@@ -365,7 +365,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Contract.lean"]
+files = ["assurance/proofs/Antecedent/Contract.lean"]
 theorems = [
     "Antecedent.Contract.Contract.means_add_premise",
     "Antecedent.Contract.Contract.drop_premise_unsound",
@@ -381,9 +381,9 @@ theorems = [
 kind = "verified_implementation"
 tool = "lean+aeneas"
 files = [
-    "formal/rust/AntecedentRust/Transform.lean",
-    "formal/rust/AntecedentRust/Extracted/Transform/Types.lean",
-    "formal/rust/AntecedentRust/Extracted/Transform/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Transform.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Transform/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Transform/Funs.lean",
 ]
 theorems = [
     "AntecedentRust.Transform.obligation_merge_spec",
@@ -435,10 +435,10 @@ kind = "bounded_model_check"
 tool = "kani"
 files = ["assurance/identity/identity_sites.toml"]
 harnesses = [
-    { file = "formal/kani/src/graph_identity.rs", name = "dag_identity_ignores_dense_order" },
-    { file = "formal/kani/src/graph_identity.rs", name = "dag_identity_binds_labels_and_edges" },
-    { file = "formal/kani/src/graph_identity.rs", name = "dag_identity_keeps_the_aligned_form" },
-    { file = "formal/kani/src/graph_identity.rs", name = "admg_identity_binds_labels_not_dense_order" },
+    { file = "assurance/proofs/kani/src/graph_identity.rs", name = "dag_identity_ignores_dense_order" },
+    { file = "assurance/proofs/kani/src/graph_identity.rs", name = "dag_identity_binds_labels_and_edges" },
+    { file = "assurance/proofs/kani/src/graph_identity.rs", name = "dag_identity_keeps_the_aligned_form" },
+    { file = "assurance/proofs/kani/src/graph_identity.rs", name = "admg_identity_binds_labels_not_dense_order" },
 ]
 rust_items = [
     { file = "crates/antecedent-io-core/src/identity/graph.rs", items = [
@@ -488,7 +488,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Standing.lean"]
+files = ["assurance/proofs/Antecedent/Standing.lean"]
 theorems = [
     "Antecedent.Standing.kind_rules_iff",
     "Antecedent.Standing.domainDeparts_iff",
@@ -507,9 +507,9 @@ model_items = [
 kind = "verified_implementation"
 tool = "lean+aeneas"
 files = [
-    "formal/rust/AntecedentRust/Standing.lean",
-    "formal/rust/AntecedentRust/Extracted/Standing/Types.lean",
-    "formal/rust/AntecedentRust/Extracted/Standing/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Standing.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Standing/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Standing/Funs.lean",
 ]
 theorems = [
     "AntecedentRust.Standing.domain_upgraded_spec",
@@ -568,7 +568,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Standing.lean"]
+files = ["assurance/proofs/Antecedent/Standing.lean"]
 theorems = [
     "Antecedent.Standing.mem_mergeUnique",
     "Antecedent.Standing.chain_omitted",
@@ -586,8 +586,8 @@ theorems = [
 kind = "verified_implementation"
 tool = "lean+aeneas"
 files = [
-    "formal/rust/AntecedentRust/Standing.lean",
-    "formal/rust/AntecedentRust/Extracted/Standing/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Standing.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Standing/Funs.lean",
 ]
 theorems = ["AntecedentRust.Standing.chain_retains_spec"]
 rust_items = [
@@ -636,7 +636,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Revalidation.lean"]
+files = ["assurance/proofs/Antecedent/Revalidation.lean"]
 theorems = [
     "Antecedent.Revalidation.worst_comm",
     "Antecedent.Revalidation.worst_assoc",
@@ -663,9 +663,9 @@ theorems = [
 kind = "verified_implementation"
 tool = "lean+aeneas"
 files = [
-    "formal/rust/AntecedentRust/Revalidation.lean",
-    "formal/rust/AntecedentRust/Extracted/Revalidation/Types.lean",
-    "formal/rust/AntecedentRust/Extracted/Revalidation/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Revalidation.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Revalidation/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Revalidation/Funs.lean",
 ]
 theorems = [
     "AntecedentRust.Revalidation.of_provider_spec",
@@ -703,8 +703,8 @@ rust_items = [
 kind = "bounded_model_check"
 tool = "kani"
 harnesses = [
-    { file = "formal/kani/src/revalidation.rs", name = "worst_is_a_join" },
-    { file = "formal/kani/src/revalidation.rs", name = "a_change_never_keeps_a_dependent_valid" },
+    { file = "assurance/proofs/kani/src/revalidation.rs", name = "worst_is_a_join" },
+    { file = "assurance/proofs/kani/src/revalidation.rs", name = "a_change_never_keeps_a_dependent_valid" },
 ]
 rust_items = [
     { file = "crates/antecedent-core/src/recalc.rs", items = [
@@ -742,7 +742,7 @@ operations = [
 [[records.checks]]
 kind = "machine_checked_proof"
 tool = "lean"
-files = ["formal/Antecedent/Revalidation.lean"]
+files = ["assurance/proofs/Antecedent/Revalidation.lean"]
 theorems = [
     "Antecedent.Revalidation.Support.severity_injective",
     "Antecedent.Revalidation.worstLabel_ge",
@@ -753,9 +753,9 @@ theorems = [
 kind = "verified_implementation"
 tool = "lean+aeneas"
 files = [
-    "formal/rust/AntecedentRust/Support.lean",
-    "formal/rust/AntecedentRust/Extracted/Support/Types.lean",
-    "formal/rust/AntecedentRust/Extracted/Support/Funs.lean",
+    "assurance/proofs/rust/AntecedentRust/Support.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Support/Types.lean",
+    "assurance/proofs/rust/AntecedentRust/Extracted/Support/Funs.lean",
 ]
 theorems = ["AntecedentRust.Support.severity_spec"]
 rust_items = [
@@ -769,9 +769,9 @@ rust_items = [
 kind = "bounded_model_check"
 tool = "kani"
 harnesses = [
-    { file = "formal/kani/src/support_labels.rs", name = "accepted_summary_is_never_better_than_a_label" },
-    { file = "formal/kani/src/support_labels.rs", name = "worst_label_summary_is_accepted" },
-    { file = "formal/kani/src/support_labels.rs", name = "missing_evidence_is_never_hidden" },
+    { file = "assurance/proofs/kani/src/support_labels.rs", name = "accepted_summary_is_never_better_than_a_label" },
+    { file = "assurance/proofs/kani/src/support_labels.rs", name = "worst_label_summary_is_accepted" },
+    { file = "assurance/proofs/kani/src/support_labels.rs", name = "missing_evidence_is_never_hidden" },
 ]
 rust_items = [
     { file = "crates/antecedent-contract/src/support_labels.rs", items = ["fn:check_static_point_labels#0"] },
@@ -811,9 +811,9 @@ operations = [
 kind = "bounded_model_check"
 tool = "kani"
 harnesses = [
-    { file = "formal/kani/src/retained_artifact.rs", name = "artifact_binds_only_the_retained_digest" },
-    { file = "formal/kani/src/retained_artifact.rs", name = "loader_runs_only_after_binding" },
-    { file = "formal/kani/src/bound_identity.rs", name = "bound_only_against_the_retained_expectation" },
+    { file = "assurance/proofs/kani/src/retained_artifact.rs", name = "artifact_binds_only_the_retained_digest" },
+    { file = "assurance/proofs/kani/src/retained_artifact.rs", name = "loader_runs_only_after_binding" },
+    { file = "assurance/proofs/kani/src/bound_identity.rs", name = "bound_only_against_the_retained_expectation" },
 ]
 rust_items = [
     { file = "crates/antecedent-io-core/src/bound_identity.rs", items = [

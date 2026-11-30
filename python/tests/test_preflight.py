@@ -232,7 +232,7 @@ def test_a_prepared_plan_diagnoses_and_counts_its_cost() -> None:
     assert cost.crossfit_folds == 5
     assert cost.nuisance_fits_per_pass == 15
     assert cost.nuisance_fits_upper_bound == 15
-    # Seconds appear only with a named benchmark file (parity/cost_model.toml), and say which.
+    # Seconds appear only with a named benchmark file (engineering/cost_model.toml), and say which.
     named = cost.seconds_basis.startswith("planning hint from named local benchmark")
     assert (cost.seconds is not None) == named and cost.seconds_basis
     assert cost.inference.mode == "frequentist"

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Micro-benchmark behind ``estimate_cost`` seconds: fit a monotone cost model, write it down.
 
-    python3 scripts/bench_cost_model.py            # writes parity/cost_model.toml
+    python3 scripts/bench_cost_model.py            # writes engineering/cost_model.toml
     python3 scripts/bench_cost_model.py --out /tmp/cost_model.toml --repeats 5
 
 Run it once on a quiet machine, on the python package built from this tree (for example
 ``maturin develop --release`` in ``python/``), then commit the generated
-``parity/cost_model.toml``. Nothing else produces that file, and ``estimate_cost`` reports
+``engineering/cost_model.toml``. Nothing else produces that file, and ``estimate_cost`` reports
 seconds only when it exists and declares its machine.
 
 What is timed. For each estimator (``linear.adjustment.ate`` and ``aipw``) and each point of a
@@ -46,7 +46,7 @@ BENCHMARK_NAME = "scripts/bench_cost_model.py"
 ESTIMATORS = ("linear.adjustment.ate", "aipw")
 DEFAULT_ROWS = (400, 800, 1600)
 DEFAULT_COLUMNS = (4, 8, 16)
-DEFAULT_OUT = REPO_ROOT / "parity" / "cost_model.toml"
+DEFAULT_OUT = REPO_ROOT / "engineering" / "cost_model.toml"
 
 
 def _frame(rows: int, covariates: int, seed: int):

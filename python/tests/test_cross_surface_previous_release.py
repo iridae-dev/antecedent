@@ -185,7 +185,7 @@ def manifest_methods() -> list[rm.CurrentMethod]:
     estimator and inference. Every other route is an entry point of one support unit: a
     supported estimator, a graphless support row or a supported capability record.
     """
-    manifest = load_toml(REPO_ROOT / "parity" / "capabilities" / "route_manifest.toml")
+    manifest = load_toml(REPO_ROOT / "assurance" / "support" / "capabilities" / "route_manifest.toml")
     cells = load_toml(REPO_ROOT / "assurance" / "support" / "support_cells.toml")["cell"]
     rows = load_toml(REPO_ROOT / "assurance" / "support" / "support_graphless.toml")["support"]
     records = load_toml(REPO_ROOT / "assurance" / "support" / "capability_records.toml")["record"]

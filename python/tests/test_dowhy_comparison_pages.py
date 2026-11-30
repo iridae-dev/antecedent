@@ -1,6 +1,6 @@
 """The DoWhy comparison records and examples, checked without DoWhy.
 
-It checks that every comparison recorded in ``parity/baselines/dowhy.toml`` is checked by a test
+It checks that every comparison recorded in ``assurance/verification/baselines/dowhy.toml`` is checked by a test
 that exists, and that the executable examples exist, assert something, and are registered in the
 Rust example suite, the Cargo manifest and the example catalog. The values themselves are compared
 in ``test_dowhy_comparison.py``.
@@ -14,7 +14,7 @@ import pytest
 
 from _repo_text import REPO_ROOT, load_toml, read_text
 
-PIN = load_toml(REPO_ROOT / "parity" / "baselines" / "dowhy.toml")
+PIN = load_toml(REPO_ROOT / "assurance" / "verification" / "baselines" / "dowhy.toml")
 COMPARISON_TEST = REPO_ROOT / "python" / "tests" / "test_dowhy_comparison.py"
 
 # guide -> (DoWhy function it compares, example it runs)

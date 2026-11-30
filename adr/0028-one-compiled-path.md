@@ -43,7 +43,7 @@ cell, a graphless row, or a capability record that is not an alias.
 
 - Every compiled operation resolves to exactly one unit at lowering.
 - Compiled routes that are not matrix cells are bound to their unit in
-  `parity/compiled_units.toml`, which generates
+  `assurance/support/compiled_units.toml`, which generates
   `crates/antecedent/src/support/units_generated.rs`. No hand-written constant
   binds a route to a unit.
 - Support decisions never enter program identity (`ScientificProblem::write`).
@@ -78,7 +78,7 @@ draws), the deprecation note states the difference.
 ### Bypass gate
 
 The gate classifies by type and method, not by name. These must each be
-classified in `parity/compiled_path.toml`:
+classified in `assurance/support/compiled_path.toml`:
 
 - every public facade item whose return type is a scientific result type;
 - every re-export of a kernel item;

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate the frozen acceptance manifest (parity/acceptance_manifest.toml).
+"""Validate the frozen acceptance manifest (release/acceptance_manifest.toml).
 
 Every `[[case]]` names a public workflow, a supported configuration, the required
 outputs, frozen targets and a simulated representative dataset. Evidence starts as
@@ -44,7 +44,7 @@ from typing import Any
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, test_target
 
-MANIFEST = ROOT / "parity/acceptance_manifest.toml"
+MANIFEST = ROOT / "release/acceptance_manifest.toml"
 
 AREAS = frozenset(
     [

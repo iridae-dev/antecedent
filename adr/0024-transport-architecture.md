@@ -145,7 +145,7 @@ population or regime swap is a different `ExprId` and fails certificate bind.
   latent confounding does not manufacture a target experimental distribution.
   Missing required evidence is `MissingEvidence`.
 - Reason codes for the new outcome kinds are registered in
-  `parity/reason_codes.toml`. They are the closed vocabulary for later runtime
+  `contract/reason_codes.toml`. They are the closed vocabulary for later runtime
   refusals; identify still uses dotted certificate ids on the outcome record.
 - Python `antecedent.transport` grows catalog dataclasses. Existing
   `TransportQuery(source_experiments=..., trial=...)` stays byte-compatible.

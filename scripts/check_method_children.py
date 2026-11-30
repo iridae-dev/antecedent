@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Check that every method child names a concrete acceptance fixture and artifact consumer.
 
-Every leaf of parity/method_children/children.toml must carry
+Every leaf of assurance/verification/method_children/children.toml must carry
 
   fixtures   `;`-separated path[::test] tokens. Each path exists, a registered Cargo target,
              python test, gate script or evidence record runs it, and a named test is a
@@ -26,8 +26,8 @@ import tomllib
 from _repo import REPO_ROOT as ROOT
 from method_evidence import UNLISTED, Evidence
 
-CHILDREN = "parity/method_children/children.toml"
-MANIFEST = "parity/capabilities/route_manifest.toml"
+CHILDREN = "assurance/verification/method_children/children.toml"
+MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 
 
 def manifest_ids(ev: Evidence) -> set[str]:
@@ -94,7 +94,7 @@ def self_test() -> int:
         write(root, "crates/c/Cargo.toml", '[package]\nname = "c"\n')
         write(root, "crates/c/tests/t.rs", "// Widget\n#[test]\nfn works() {}\nfn helper() {}\n")
         write(root, "crates/c/src/reader.rs", "pub fn read_artifact() {}\n")
-        write(root, "parity/test_registry.toml", "schema = 1\n")
+        write(root, "engineering/test_registry.toml", "schema = 1\n")
         write(root, MANIFEST, '[[route]]\nid = "r.one"\n')
         ev = Evidence(root)
         base = {

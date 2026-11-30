@@ -36,5 +36,5 @@ if fail:
 
 print(
     "Docs support-matrix OK (the per-query inventory and claim markers match "
-    "the support registry and parity/claims.toml)"
+    "the support registry and release/claims.toml)"
 )

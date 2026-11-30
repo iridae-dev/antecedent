@@ -72,7 +72,7 @@ carries that warning when any cell reads fewer than 15 effective rows.
 `crates/antecedent/tests/short_series_measurement.rs` (an ignored
 measurement, not part of the calibration gate; `scripts/short_series_thresholds.py`
 derives the thresholds below from its per-replicate CSV and generates both tables on
-this page from `parity/short_series_thresholds.toml`) sweeps AR(1) persistence
+this page from `assurance/measurement/short_series_thresholds.toml`) sweeps AR(1) persistence
 ρ ∈ {0.5, 0.8, 0.9, 0.95} and series length n for each family, on a
 short-memory design and a persistent one:
 

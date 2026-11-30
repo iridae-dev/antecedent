@@ -193,12 +193,12 @@ The table covers the 0 supported matrix cells. The headline also counts graphles
 ## Registry claims
 
 <!-- generated:claims:begin -->
-Rendered from `parity/claims.toml` by `scripts/generate_claim_inventory.py`.
+Rendered from `release/claims.toml` by `scripts/generate_claim_inventory.py`.
 Do not edit this block by hand.
 
 ### `reusable_headline`
 
-Supported by `parity/python_products.toml`.
+Supported by `release/python_products.toml`.
 
 ```text
 Every supported analysis outside the transport day-1 views retains a reusable study and exports a contracted execution; custom validator results travel as caller-attested, not re-verifiable, evidence, and a row-weight retarget re-executes only on its own data snapshot.
@@ -206,7 +206,7 @@ Every supported analysis outside the transport day-1 views retains a reusable st
 
 ### `transport_not_certified_is_not_impossibility`
 
-Supported by `parity/transport_stages.toml`.
+Supported by `assurance/support/transport_stages.toml`.
 
 ```text
 A not-certified transport outcome is a conservative refusal, not a proof of impossibility.
@@ -214,7 +214,7 @@ A not-certified transport outcome is a conservative refusal, not a proof of impo
 
 ### `transport_classical_completeness_is_paper_family`
 
-Supported by `parity/transport_stages.toml`.
+Supported by `assurance/support/transport_stages.toml`.
 
 ```text
 Classical sID completeness applies only to the paper experimental-information family, not to every catalog the API can represent.
@@ -222,7 +222,7 @@ Classical sID completeness applies only to the paper experimental-information fa
 
 ### `transport_stage_support_is_not_analyze_cartesian`
 
-Supported by `parity/transport_stages.toml`.
+Supported by `assurance/support/transport_stages.toml`.
 
 ```text
 Stage transport routes are supported in `transport_stages.toml`; the analyze Cartesian cell remains trial-IPW `TransportQuery` on an explicit `Admg`.

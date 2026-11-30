@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Public-API regression gate: every published crate's public surface (items,
 # signatures, trait impls) is compared with the committed snapshot under
-# parity/public_api/, built from rustdoc JSON on the pinned toolchain.
+# release/public_api/, built from rustdoc JSON on the pinned toolchain.
 #
 # An API change must be deliberate: regenerate with
 #   bash scripts/gate_public_api.sh --write

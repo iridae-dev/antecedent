@@ -127,7 +127,7 @@ def temporal_response_spec() -> dict[str, Any]:
     """Supported temporal-response query policy from Rust ``TemporalResponseSpec::support``."""
 
 def runtime_refusal_codes() -> list[str]:
-    """Registered runtime-refusal reason codes (``parity/reason_codes.toml``)."""
+    """Registered runtime-refusal reason codes (``contract/reason_codes.toml``)."""
 
 def identification_refusal_codes() -> list[str]:
     """Reason codes of the identification-class refusals the descriptive fallback converts."""

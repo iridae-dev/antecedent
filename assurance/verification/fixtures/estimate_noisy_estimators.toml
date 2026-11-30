@@ -1,0 +1,14 @@
+# Pointer into assurance/verification/conformance/ for the DoWhy noisy multi-estimator fixture.
+
+id = "dowhy.noisy_estimators"
+capability_ids = [
+  "estimate.linear_regression",
+  "estimate.propensity",
+  "estimate.doubly_robust",
+  "estimate.iv",
+  "estimate.two_stage",
+]
+fixture_dir = "assurance/verification/conformance/estimate/noisy_estimators"
+tolerance_class = "StableFloat"
+generator = "/tmp/oracle_harness_deleted_after_artifact_import.py"
+baseline_pin = "assurance/verification/baselines/dowhy.toml"

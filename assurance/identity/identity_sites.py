@@ -11,8 +11,8 @@ production code. This script checks the inventory against the repository:
 
 A site's `item` must name a Rust item in its `file` (scripts/rust_items.py locators). A
 `checked` site names at least one check, each of which must exist: `adversarial:<case id>`
-in parity/adversarial_campaign.toml, `kani:<harness>` declared as a #[kani::proof] in
-formal/kani/src, `assurance:<record id>` in assurance/proof_records.toml, or
+in assurance/adversarial/adversarial_campaign.toml, `kani:<harness>` declared as a #[kani::proof] in
+assurance/proofs/kani/src, `assurance:<record id>` in assurance/proof_records.toml, or
 `unit:<file>::<test fn>` for an in-crate #[test] on a site no public API reaches. A `listed`
 site has no checks and says why.
 """
@@ -38,9 +38,9 @@ import rust_items
 from _repo import REPO_ROOT, load_toml
 
 INVENTORY = Path("assurance/identity/identity_sites.toml")
-CAMPAIGN = Path("parity/adversarial_campaign.toml")
+CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 RECORDS = Path("assurance/proof_records.toml")
-KANI = Path("formal/kani/src")
+KANI = Path("assurance/proofs/kani/src")
 CLASSES = {"ordered", "set", "multiset"}
 STATUSES = {"checked", "listed"}
 SITE_KEYS = {"id", "file", "item", "feeds", "released", "status", "checks", "collections"}

@@ -54,7 +54,7 @@ files = sorted({os.fsdecode(path) for path in subprocess.run(
 ).stdout.split(b"\0") if path})
 problems = []
 for name in files:
-    if not name.startswith(("crates/", "python/src/", "benches/", "examples/", "fuzz/")):
+    if not name.startswith(("crates/", "python/src/", "benches/", "examples/", "assurance/fuzz/")):
         continue
     if not Path(name).is_file():
         continue

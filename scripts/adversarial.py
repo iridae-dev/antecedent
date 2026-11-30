@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Adversarial campaign: generated cases against production code and the defects they catch.
 
-`parity/adversarial_campaign.toml` lists the required cases (one generated test each, of
+`assurance/adversarial/adversarial_campaign.toml` lists the required cases (one generated test each, of
 kind preserving, changing, invalid or bound) and the mutations: defects deliberately
 introduced into production code, each naming the cases that must catch it.
 
@@ -15,10 +15,10 @@ detected (a named case failed), undetected (every named case passed) or unexecut
 mutation did not apply or a runner could not run); undetected and unexecuted both fail
 the campaign. Each mutated file is restored, and the run fails if any is left changed.
 
-The `aeneas` runner retranslates Rust and needs AENEAS_DIR (formal/rust/extract.sh); the
+The `aeneas` runner retranslates Rust and needs AENEAS_DIR (assurance/proofs/rust/extract.sh); the
 `facade` runner runs the in-crate site tests of the facade crate (unit tests named `site_*`, whose
 private identity functions no public crate reaches); the
-`kani` runner needs cargo kani at the pinned version (formal/toolchain.toml) and checks one named
+`kani` runner needs cargo kani at the pinned version (assurance/proofs/toolchain.toml) and checks one named
 harness per invocation under its timeout; the `python` runner runs in the pinned interpreter the
 review digests are bound under, with the extension already built into that environment. The
 `facade` runner runs one named test of the antecedent crate (its unit tests and the standing
@@ -52,16 +52,16 @@ from _repo import REPO_ROOT, load_toml
 import formal_receipts
 from formal_receipts import clean_environment, committed_source
 
-CAMPAIGN = Path("parity/adversarial_campaign.toml")
+CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 KINDS = {"preserving", "changing", "invalid", "bound"}
 # Where each runner's case names are declared, for the static check.
 SOURCES = {
-    "rust": ("formal/adversarial/tests", "*.rs", r"fn\s+{name}\b"),
+    "rust": ("assurance/adversarial/tests", "*.rs", r"fn\s+{name}\b"),
     "python": ("python/tests", "test_adversarial_*.py", r"def\s+{name}\b"),
-    "kani": ("formal/kani/src", "*.rs", r"#\[kani::proof\][^{{]*?fn\s+{name}\b"),
+    "kani": ("assurance/proofs/kani/src", "*.rs", r"#\[kani::proof\][^{{]*?fn\s+{name}\b"),
     "facade": ("crates/antecedent", "**/*.rs", r"#\[test\][^{{]*?fn\s+{name}\b"),
 }
-LEAN_MODULES = {"lean": "formal", "aeneas": "formal/rust"}
+LEAN_MODULES = {"lean": "assurance/proofs", "aeneas": "assurance/proofs/rust"}
 
 
 def load(root: Path) -> dict:
@@ -185,7 +185,7 @@ def prepare(root: Path, runner: str) -> bool:
     directory = root
     if runner == "python":
         directory = root / "python"
-        pin = (root / "formal/python-version").read_text(encoding="utf-8").strip()
+        pin = (root / "assurance/proofs/python-version").read_text(encoding="utf-8").strip()
         commands = [
             ["uv", "sync", "--locked", "--python", pin, "--group", "dev", "--no-install-project"],
             ["uv", "run", "--no-sync", "maturin", "develop", "--locked", "--release", "--skip-install"],
@@ -198,11 +198,11 @@ def prepare(root: Path, runner: str) -> bool:
         specifications = ["lake", "build", "Plausible", "Antecedent.Standing",
                           "Antecedent.Identity", "Antecedent.Acceptance", "Antecedent.Framing",
                           "Antecedent.Contract", "Antecedent.Revalidation"]
-        if not setup(specifications, root / "formal"):
+        if not setup(specifications, root / "assurance/proofs"):
             return False
         if runner == "aeneas":
             directory = root / LEAN_MODULES[runner]
-            if not setup(["bash", "formal/rust/extract.sh"], root):
+            if not setup(["bash", "assurance/proofs/rust/extract.sh"], root):
                 return False
             if not (directory / ".lake/build/bin/cache").exists():
                 if not setup(["lake", "exe", "cache", "get"], directory):
@@ -275,7 +275,7 @@ def disposable_source(root: Path, checkout: Path):
         # A translated mutant can replace the tracked Lean output. Restore only
         # the generated directory in this explicitly disposable checkout.
         formal_receipts.git(checkout, "restore", "--source", head, "--worktree", "--",
-                            "formal/rust/AntecedentRust/Extracted")
+                            "assurance/proofs/rust/AntecedentRust/Extracted")
     if formal_receipts.git(checkout, "status", "--porcelain", "--untracked-files=all"):
         raise ValueError("the disposable checkout still contains changed source files")
     if (formal_receipts.git(root, "rev-parse", "HEAD").decode().strip() != head

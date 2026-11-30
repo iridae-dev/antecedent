@@ -347,7 +347,7 @@ def api_review(module: str, root: Path = REPO_ROOT) -> str:
     match = re.match(r"crates/([^/]+)/", module)
     if not match:
         return "not a library surface"
-    snapshot = f"parity/public_api/{match.group(1)}.txt"
+    snapshot = f"release/public_api/{match.group(1)}.txt"
     snap_path = root / snapshot
     names = public_items(module, root)
     if not names:

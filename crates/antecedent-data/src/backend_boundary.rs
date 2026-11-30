@@ -7,7 +7,7 @@
 //!
 //! Polars is not a dependency and is not a backend of the internal contract.
 //! That crate was refused and the empty `polars` feature was retired. See
-//! `parity/polars_decision/decision.toml`. File-backed Parquet and Arrow IPC
+//! `engineering/polars_decision/decision.toml`. File-backed Parquet and Arrow IPC
 //! tables are read by `file_source` into the same library-owned columns.
 //! Nothing here selects a default backend.
 //!
@@ -18,7 +18,7 @@
 
 /// Preparation path this repository executes.
 ///
-/// The record is `parity/polars_decision/decision.toml`. Direct Arrow is that
+/// The record is `engineering/polars_decision/decision.toml`. Direct Arrow is that
 /// path. A lazy backend is not part of it.
 pub const ACCEPTED_PREPARATION_PATH: &str = "direct_arrow";
 
@@ -154,7 +154,7 @@ mod tests {
 
     #[test]
     fn decision_record_keeps_direct_arrow_and_an_unlinked_polars_crate() {
-        let decision = include_str!("../../../parity/polars_decision/decision.toml");
+        let decision = include_str!("../../../engineering/polars_decision/decision.toml");
         for needle in [
             "item = \"polars_refused\"",
             "preparation_path = \"direct_arrow\"",

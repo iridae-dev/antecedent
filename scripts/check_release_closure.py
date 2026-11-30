@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release-candidate receipts for the acceptance manifest.
 
-The release-closure cases of parity/acceptance_manifest.toml are statements about the
+The release-closure cases of release/acceptance_manifest.toml are statements about the
 whole manifest and the gates that execute it. Each is one function here, run on the real
 registries by `scripts/gate_release_candidate.sh` and exercised on both a passing and a
 failing fixture by scripts/test_check_release_closure.py:
@@ -170,7 +170,7 @@ def attestation_problems(candidate: str, release: str) -> list[str]:
 
 
 def closure_problems(root: Path = ROOT) -> list[str]:
-    data = load_toml(root / "parity/acceptance_manifest.toml")
+    data = load_toml(root / "release/acceptance_manifest.toml")
     read = lambda rel: (root / rel).read_text(encoding="utf-8")  # noqa: E731
     candidate, release = (read(f"scripts/{n}") for n in ("gate_release_candidate.sh", "gate_release.sh"))
     return [

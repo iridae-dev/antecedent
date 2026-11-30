@@ -13,7 +13,7 @@
 //!
 //! [`estimator_targets`] reads a built query, [`estimator_targets_cell`] reads a support-matrix
 //! cell; both evaluate the same declaration without executing anything, so the cell reading
-//! is the under-support inventory (`parity/estimator_validity.toml`).
+//! is the under-support inventory (`assurance/support/estimator_validity.toml`).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -1506,7 +1506,7 @@ fn cell_response_shapes(cell: SupportCell) -> Vec<ResponseShape> {
 
 /// [`estimator_targets`] for a support-matrix cell: whether `estimator` estimates the
 /// quantity the cell's query names under the cell's inference mode. Runs nothing; this is the
-/// reading the generated `parity/estimator_validity.toml` records.
+/// reading the generated `assurance/support/estimator_validity.toml` records.
 ///
 /// A response cell is read at its functional's granularity (and as temporal on a temporal
 /// class); a temporal-effect cell is read at its window shape (a sustained cell covers both

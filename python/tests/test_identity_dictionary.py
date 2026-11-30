@@ -12,7 +12,7 @@ from antecedent.outcomes import require_success
 from _repo_text import REPO_ROOT, load_toml
 
 ROOT = REPO_ROOT
-IDENTITY = load_toml(ROOT / "parity" / "identity.toml")
+IDENTITY = load_toml(ROOT / "contract" / "identity.toml")
 GRAPH = [("t", "y"), ("z", "y")]
 
 

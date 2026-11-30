@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Every scientific computation the facade or the Python package reaches goes through the compiler.
 
-Static: reads only committed files (the public-API snapshots under parity/public_api, the
-lowering registry, python/, python/src) and the classification in parity/compiled_path.toml.
+Static: reads only committed files (the public-API snapshots under release/public_api, the
+lowering registry, python/, python/src) and the classification in assurance/support/compiled_path.toml.
 
 Candidates (each needs a row):
 
@@ -56,10 +56,10 @@ from _repo import load_toml
 from _rust_source import lex
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = "parity/compiled_path.toml"
+MANIFEST = "assurance/support/compiled_path.toml"
 CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
-COMPILED_UNITS = "parity/compiled_units.toml"
-SNAPSHOTS = "parity/public_api"
+COMPILED_UNITS = "assurance/support/compiled_units.toml"
+SNAPSHOTS = "release/public_api"
 FACADE = "antecedent"
 REGISTRY_FILES = (
     "crates/antecedent/src/analysis/lowering/registry.rs",

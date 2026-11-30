@@ -9,7 +9,7 @@ from antecedent.errors import CausalUnsupportedError
 from _repo_text import REPO_ROOT, load_toml, read_text
 
 ROOT = REPO_ROOT
-CODES = load_toml(ROOT / "parity" / "reason_codes.toml")
+CODES = load_toml(ROOT / "contract" / "reason_codes.toml")
 
 
 def test_reason_codes_are_closed():

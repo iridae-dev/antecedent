@@ -1,8 +1,8 @@
 """Composition exit gate: the evidence ledger.
 
 The test reads only committed registries (``assurance/support/capability_records.toml``,
-``parity/evidence_ledger.toml``, ``assurance/measurement/records.toml``,
-``parity/reason_codes.toml``) and ``assurance/verification/provenance/*.toml``; it never runs a gate script.
+``assurance/verification/evidence_ledger.toml``, ``assurance/measurement/records.toml``,
+``contract/reason_codes.toml``) and ``assurance/verification/provenance/*.toml``; it never runs a gate script.
 
 For every capability record it asserts:
 
@@ -60,11 +60,11 @@ def load_toml(relative: str) -> dict[str, Any]:
 
 
 CAPABILITY = load_toml("assurance/support/capability_records.toml")
-LEDGER = load_toml("parity/evidence_ledger.toml")
+LEDGER = load_toml("assurance/verification/evidence_ledger.toml")
 COVERAGE_IDS = {r["id"] for r in load_toml("assurance/measurement/records.toml").get("record", [])}
 RUNTIME_CODES = {
     c["id"]
-    for c in load_toml("parity/reason_codes.toml")["code"]
+    for c in load_toml("contract/reason_codes.toml")["code"]
     if "runtime_refusal" in c.get("applies_to", [])
 }
 CELLS_BY_ID: dict[str, list[Record]] = {}

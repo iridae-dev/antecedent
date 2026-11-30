@@ -962,7 +962,7 @@ fn scoring_reads_the_selected_comparison_and_false_superiority_from_the_readings
 
 #[test]
 fn the_cases_agree_with_the_frozen_acceptance_manifest() {
-    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/acceptance_manifest.toml");
+    let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../release/acceptance_manifest.toml");
     let text = std::fs::read_to_string(path).expect("the acceptance manifest");
     for case in &CASES {
         let marker = format!("id = \"{}\"", case.id);

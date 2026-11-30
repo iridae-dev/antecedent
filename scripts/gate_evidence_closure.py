@@ -7,7 +7,7 @@ Fails when:
   * `assurance/unit_index.json` or `assurance/evidence_links.json` is stale or malformed;
   * a compiler unit or a recorded scientific pass has no current evidence link;
   * a compiled route produced a result no unit decided, or a route whose unit is decided as it
-    executes (a route cell outside parity/compiled_units.toml) ran under no traced test;
+    executes (a route cell outside assurance/support/compiled_units.toml) ran under no traced test;
   * a publisher owes synthetic performance evidence, or a coverage record has no unit;
   * a unit's stated calibration reason contradicts its records: it says it measured
     nothing or reports no interval while a record measures it, or it names a boundary

@@ -1,0 +1,102 @@
+# Formal checks
+
+Machine-checked properties of Antecedent operations and the adversarial cases run against
+them. Nothing here is needed to build or use the library. Each property is described by
+an assurance record in [`assurance/proof_records.toml`](../proof_records.toml),
+and the required adversarial cases by
+[`assurance/adversarial/adversarial_campaign.toml`](../adversarial/adversarial_campaign.toml). The choice of
+tools is [ADR 0027](../../adr/0027-rust-verification-route.md).
+
+| Directory | What it holds | Checked by |
+| --- | --- | --- |
+| `Antecedent/` | Lean specifications and proofs; Plausible-generated cases (`Generated.lean`) | `lake build` here |
+| `rust/` | The production Rust kernels translated by Charon and Aeneas (`AntecedentRust/Extracted/`), and proofs that they equal the specifications | `lake build` in `rust/` |
+| `kani/` | Kani proof harnesses on the production crates' public API (its own workspace) | `cargo kani` in `kani/` |
+| `../adversarial/` | proptest cases against the production crates (its own workspace) | `cargo test` in `assurance/adversarial/` |
+
+Tool versions are pinned in [`toolchain.toml`](toolchain.toml).
+
+## Running the checks
+
+```bash
+cd assurance/proofs && lake build            # specifications, proofs, generated cases
+cd assurance/proofs/rust && lake exe cache get && lake build
+cd assurance/proofs/kani && cargo kani                 # Kani 0.68.0
+cd assurance/adversarial && cargo test
+```
+
+After committing a covered Rust, proof or tool change, earn a fresh pass from a clean checkout. `AENEAS_DIR` is an unpacked Aeneas release at the pinned version:
+
+```bash
+AENEAS_DIR=/path/to/aeneas python3 assurance/proofs.py run
+python3 assurance/proofs.py check
+```
+
+The verifier compares the committed pass against the shared evidence store. Proof
+passes bind the record's scope and assumptions, the Lean source and lockfiles, and
+conservative Rust source trees for implementation checks. The earning run checks
+the elaborated axioms of each named theorem and compares regenerated translations
+with the committed files. An owed pass means a fresh earning run is required.
+
+Each assurance record describes the scope of its claims. For example:
+
+| Operation | Evidence and assumptions |
+| --- | --- |
+| Claim standing transition kernels | Production Rust translated by Charon and Aeneas, with equality theorems against the Lean specification. |
+| Framing sorts | Charon treats the two Rust sorts as opaque. Hand-written Lean models assume that Rust sorts by the declared byte and integer orders. |
+| Declaration-order encoders | Lean proves the model. The correspondence with `write_ids` and `TransportIdentity::encode` is hand-reviewed and exercised by the generated production cases. |
+| Graph identity helpers | Kani checks the production helpers on three distinct static variable labels below four, with native exhaustive tests for wire assembly. |
+
+The full adversarial campaign, including every deliberate defect, earns a separate
+pass. It builds the extension using the interpreter in `assurance/proofs/python-version`
+and executes mutations inside a disposable checkout.
+
+```bash
+AENEAS_DIR=/path/to/aeneas python3 scripts/adversarial.py run --mutations
+python3 scripts/adversarial.py check --receipt
+```
+
+## Operation records
+
+Every operation an assurance record lists in `operations` is described once, in
+[`assurance/operation_records.toml`](../operation_records.toml), with the fields
+inputs, output, premises, transformation, justification, implementation, obligations and
+limitations ([ADR 0029](../../adr/0029-operation-records.md)). A record is keyed by the
+operation's defining Rust path and attached to its code by `file` and `item`.
+`justification` and `implementation` are generated from the assurance records, identity
+sites, public-API snapshots, compiled-path classification and route registry; the other
+fields are written by hand, and each premise names the refusal token the checker finds in
+the code.
+
+```bash
+python3 scripts/operation_records.py --write   # regenerate; add a skeleton for a new operation
+python3 scripts/operation_records.py check     # static gate
+```
+
+## Adding a translated kernel
+
+Keep the kernel a named function over enumerations, integers or fixed-size arrays, and
+have the larger function call it. Add an `extract` line to [`rust/extract.sh`](rust/extract.sh),
+run it, write the equality proof in `rust/AntecedentRust/`, and add a
+`verified_implementation` check, naming the Rust items it covers, to the record. List the
+kernel in the record's `operations`, run `python3 scripts/operation_records.py --write`, and
+fill in the hand-written fields of its new operation record.
+
+A kernel may be generic over a trait whose implementation is not translated (the framing
+kernels append to any `FrameSink`; production passes a BLAKE3 hasher, the proofs a byte
+log). A standard-library call with no Aeneas model goes in its own function, translated as
+opaque (`--opaque`) and modelled by hand in `Extracted/<Kernel>/FunsExternal.lean`, which
+`extract.sh` keeps across retranslation; the model is a trusted item of the record.
+`EXTRACT_ONLY=<Kernel>` retranslates one kernel.
+
+## Retained artifact admission
+
+Rust callers can use `antecedent::io::load_retained_artifact` with a facade decoder and
+the independently saved identity of the original bytes. The binding refusal and the
+decoder's refusal have separate variants. The loader's semantic expectations still
+apply. The facade compatibility inventory lists older direct entry points that accept
+bytes without this binding. The scanner checks additions against that inventory.
+
+The Python semantic consumers take `retained_identity=` for the original container.
+A claim, program, or result expectation continues to be checked separately. Retain the
+container identity when the artifact is produced or first stored.

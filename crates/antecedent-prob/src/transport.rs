@@ -684,7 +684,7 @@ mod tests {
 
     #[test]
     fn every_transport_refusal_code_is_in_the_closed_vocabulary() {
-        let vocabulary = include_str!("../../../parity/reason_codes.toml");
+        let vocabulary = include_str!("../../../contract/reason_codes.toml");
         for error in [
             TransportError::PolicyRequired {
                 source_population: Arc::from("a"),
@@ -697,7 +697,7 @@ mod tests {
         ] {
             assert!(
                 vocabulary.contains(&format!("id = \"{}\"", error.code())),
-                "{} is not in parity/reason_codes.toml",
+                "{} is not in contract/reason_codes.toml",
                 error.code()
             );
         }

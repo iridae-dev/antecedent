@@ -9,7 +9,7 @@ class FrozenSnapshot(unittest.TestCase):
     def test_historical_snapshot_uses_frozen_coverage_not_live_inputs(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
-            folder = root / "parity/release_snapshots"
+            folder = root / "release/release_snapshots"
             folder.mkdir(parents=True)
             (folder / "v1.0.0.toml").write_text(
                 'coverage_present=["c"]\nzero_cell_queries=[]\n'

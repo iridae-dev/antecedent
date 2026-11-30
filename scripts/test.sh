@@ -64,7 +64,7 @@ Lanes: (none)|all|engineering|verification|measurement, and the focused lanes
           May execute numerical consumer replays; use only after branch lockdown.
   slow    Run the slow correctness sweeps that are #[ignore]d out of every ordinary
           lane (exhaustive enumerations, 100,000-row acceptance fits), selected by
-          exact name from parity/slow_correctness_tests.toml with --run-ignored.
+          exact name from engineering/slow_correctness_tests.toml with --run-ignored.
           Discovery fails if a listed test is missing or no longer ignored, or if
           an ignored test is in no class. Manual or nightly; minutes, not seconds.
 

@@ -1,4 +1,4 @@
-"""Generated from `parity/reason_details.toml`. Do not edit.
+"""Generated from `contract/reason_details.toml`. Do not edit.
 
 Every refusal detail id is an attribute here: `<family>.<NAME>`.
 """

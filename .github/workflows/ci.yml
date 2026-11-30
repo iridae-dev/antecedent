@@ -71,7 +71,7 @@ jobs:
       # between 3.12.7 and 3.12.13), so pin the exact patch the digests were bound under.
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version-file: formal/python-version
+          python-version-file: assurance/proofs/python-version
 
       - name: Install uv
         uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
@@ -509,8 +509,8 @@ jobs:
           cargo nextest run -P development -p antecedent-core --features development --lib
 
   # Machine-checked properties (assurance/proof_records.toml): the Lean specifications
-  # and proofs under formal/, and the proofs about the Aeneas translation of production
-  # Rust under formal/rust, built with the toolchain pinned in formal/toolchain.toml.
+  # and proofs under assurance/proofs/, and the proofs about the Aeneas translation of production
+  # Rust under assurance/proofs/rust, built with the toolchain pinned in assurance/proofs/toolchain.toml.
   # A broken proof fails the build. assurance/proofs.py check (static gate) fails a
   # record whose Rust items, proofs or pins changed since its checks ran.
   proofs:
@@ -535,14 +535,14 @@ jobs:
       - name: Build the proofs about the translated Rust
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
         with:
-          lake-package-directory: formal/rust
+          lake-package-directory: assurance/proofs/rust
           build: true
           test: false
           lint: false
           use-mathlib-cache: true
 
-  # Kani proof harnesses on the production Rust (formal/kani), at the Kani version
-  # pinned in formal/toolchain.toml.
+  # Kani proof harnesses on the production Rust (assurance/proofs/kani), at the Kani version
+  # pinned in assurance/proofs/toolchain.toml.
   kani:
     name: Kani proofs
     runs-on: ubuntu-latest
@@ -559,17 +559,17 @@ jobs:
       - name: Install Kani
         run: |
           set -euo pipefail
-          version="$(python3 -c 'import tomllib; print(tomllib.load(open("formal/toolchain.toml", "rb"))["kani"])')"
+          version="$(python3 -c 'import tomllib; print(tomllib.load(open("assurance/proofs/toolchain.toml", "rb"))["kani"])')"
           cargo install --locked kani-verifier --version "$version"
           cargo kani setup
 
       - name: Run the proof harnesses
-        working-directory: formal/kani
+        working-directory: assurance/proofs/kani
         run: cargo kani
 
-  # Generated adversarial cases against the production crates (formal/adversarial, its
+  # Generated adversarial cases against the production crates (assurance/adversarial, its
   # own workspace so proptest stays out of the workspace lockfile). The required cases and
-  # the deliberate defects they must catch are listed in parity/adversarial_campaign.toml;
+  # the deliberate defects they must catch are listed in assurance/adversarial/adversarial_campaign.toml;
   # the static gate checks that every listed case is declared.
   adversarial:
     name: Adversarial cases
@@ -587,11 +587,11 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@6323deb102c322ba6fcbdcafc7e3dddab59af2b6 # v2.9.2
         with:
-          workspaces: formal/adversarial
+          workspaces: assurance/adversarial
 
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
-          python-version-file: formal/python-version
+          python-version-file: assurance/proofs/python-version
 
       - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
 

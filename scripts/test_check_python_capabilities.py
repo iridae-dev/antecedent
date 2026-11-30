@@ -46,7 +46,7 @@ class CapabilityGateTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "python/tests").mkdir(parents=True)
-        (self.root / "parity/python_capabilities").mkdir(parents=True)
+        (self.root / "engineering/python_capabilities").mkdir(parents=True)
         (self.root / MANIFEST).write_text("schema=1\n", encoding="utf-8")
         self.source = self.root / "python/tests/test_journey.py"
         self.source.write_text(
@@ -159,10 +159,10 @@ class CapabilityGateTests(unittest.TestCase):
         self.assertEqual(recorder.tests[report.nodeid]["outcome"], "xfail")
 
     def test_completion_cannot_ignore_a_named_gap(self):
-        (self.root / "parity/public_api").mkdir()
+        (self.root / "release/public_api").mkdir()
         snapshot = "pub fn <antecedent::Study>::fn inspect(&self) -> Report\n"
-        (self.root / "parity/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
-        (self.root / "parity/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
+        (self.root / "release/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
+        (self.root / "release/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
         manifest = {
             "schema": 1,
             "capability": [
@@ -183,14 +183,14 @@ class CapabilityGateTests(unittest.TestCase):
         self.assertTrue(any("No asserting Python consumer" in p for p in problems))
 
     def test_a_rust_pointer_must_resolve_but_its_absence_is_never_a_finding(self):
-        (self.root / "parity/public_api").mkdir()
+        (self.root / "release/public_api").mkdir()
         snapshot = (
             "pub struct antecedent::Study\n"
             "pub fn <antecedent::Study>::fn inspect(&self) -> Report\n"
             "pub struct antecedent::StudyBuilder\n"
         )
-        (self.root / "parity/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
-        (self.root / "parity/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
+        (self.root / "release/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
+        (self.root / "release/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
         row = {
             "id": "study",
             "status": "gap",
@@ -217,10 +217,10 @@ class CapabilityGateTests(unittest.TestCase):
         patcher = patch("check_python_surface.PythonIndex.resolves", return_value=True)
         patcher.start()
         self.addCleanup(patcher.stop)
-        (self.root / "parity/public_api").mkdir()
+        (self.root / "release/public_api").mkdir()
         snapshot = "pub fn <antecedent::Study>::fn inspect(&self) -> Report\n"
-        (self.root / "parity/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
-        (self.root / "parity/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
+        (self.root / "release/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
+        (self.root / "release/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
         self.source.write_text(
             "def test_live():\n    assert Study().inspect() == 4\n", encoding="utf-8"
         )
@@ -277,9 +277,9 @@ class CapabilityGateTests(unittest.TestCase):
     def test_internal_rust_classifications_are_owned_by_the_facade_registry(self):
         manifest, inventory = self.semantic_setup()
         snapshot = "pub fn antecedent::helper()\n"
-        (self.root / "parity/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
+        (self.root / "release/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
         inventory["items"] = rust_surface(snapshot)
-        registry = self.root / "parity/python_facade_surface.toml"
+        registry = self.root / "release/python_facade_surface.toml"
         registry.write_text(
             '[[entry]]\nrust="antecedent::helper"\nstatus="internal"\n'
             'reason="Internal helper in the study journey."\n', encoding="utf-8",
@@ -324,10 +324,10 @@ class CapabilityGateTests(unittest.TestCase):
         self.assertEqual([g.split(":")[0] + ":" + g.split(":")[1] for g in gaps], ["capability:other"])
 
     def test_a_deferred_row_still_needs_executing_evidence_for_what_it_does_not_wait_for(self):
-        (self.root / "parity/public_api").mkdir()
+        (self.root / "release/public_api").mkdir()
         snapshot = "pub fn <antecedent::Study>::fn inspect(&self) -> Report\n"
-        (self.root / "parity/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
-        (self.root / "parity/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
+        (self.root / "release/public_api/antecedent.txt").write_text(snapshot, encoding="utf-8")
+        (self.root / "release/python_facade_surface.toml").write_text("entry=[]\n", encoding="utf-8")
         row = {
             "id": "measured",
             "rust": ["<antecedent::Study>::inspect"],

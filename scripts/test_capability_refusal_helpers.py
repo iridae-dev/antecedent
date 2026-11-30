@@ -670,13 +670,13 @@ class ExternalSurfaceOwnershipTests(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.source = "crates/antecedent-estimate/src/recovery.rs"
         self.test = "crates/antecedent-estimate/tests/recovery_held_out_regimes.rs"
-        self.fixture = "parity/cyclic/recovered-asymptotic-normal"
+        self.fixture = "assurance/verification/cyclic/recovered-asymptotic-normal"
         for name in (self.source, self.test):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("// fixture", encoding="utf-8")
         (self.root / self.fixture).mkdir(parents=True)
-        self.entry = {"registry": "parity/cyclic/acceptance.toml", "owner": "integrated_families",
+        self.entry = {"registry": "assurance/verification/cyclic/acceptance.toml", "owner": "integrated_families",
                       "source": self.source, "symbols": sorted(_RECOVERY_EXTERNAL_SYMBOLS)}
         self.record = {"id": "recovery.binary_observation", "surface_rust": [self.source],
                        "surface_external_owners": [self.entry]}

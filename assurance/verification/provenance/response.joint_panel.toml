@@ -36,7 +36,7 @@ test_sources = [
   "crates/antecedent/src/analysis/joint_panel/explanation/scientific.rs (actual factorial parameter and population experiments, independent Shapley truth, all4components, F/B/static/temporal, covariance and artifact replay)",
   "crates/antecedent/src/analysis/joint_panel/explanation/scientific/population.rs (explicit root-covariate selection-diagram transport with actual supported stratum responses)",
   "python/tests/test_joint_panel_reference_decomposition.py (public Python native source, population transport, independent truth, refusal and current/historical artifacts)",
-  "parity/fixtures/joint_panel_decomposition.toml (component/transport and method specification; no calibration claim)",
+  "assurance/verification/fixtures/joint_panel_decomposition.toml (component/transport and method specification; no calibration claim)",
   "docs/guides/joint-intervention-responses.md (scope and acceptance evidence; no calibration claim)",
  "crates/antecedent-estimate/src/joint_panel/ar1_random_intercept_reference_tests.rs",
  "crates/antecedent-estimate/tests/oracle_data/joint_panel_ar1_reference.py",

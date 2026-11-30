@@ -140,7 +140,7 @@ REVIEW_INPUTS = {
     "flake.nix", "flake.lock", "assurance/measurement/calibration_groups.py", "assurance/measurement/calibration_runner.py",
     "assurance/measurement/calibration_shards.py",
     "assurance/measurement/calibration_decision.py", "assurance/measurement/calibration_family_manifest.json",
-    "parity/acceptance_manifest.toml",
+    "release/acceptance_manifest.toml",
 }
 
 

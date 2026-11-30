@@ -37,7 +37,7 @@ trust boundaries are:
   parsing, rejects unknown or newer versions and unknown required features, checks the
   container checksum, and recomputes identities and derived values from stored fields rather
   than trusting stored digests. A resealed semantic edit is refused. Decoders return typed
-  errors and are fuzzed (`fuzz/`).
+  errors and are fuzzed (`assurance/fuzz/`).
 
 ## Reporting a Vulnerability
 

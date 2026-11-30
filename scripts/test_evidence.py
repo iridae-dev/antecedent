@@ -829,7 +829,7 @@ def registered_calibration_simulations(root: Path = ROOT) -> list[dict]:
 
 
 def _registered_calibration_assertions(root: Path, field: str) -> list[dict]:
-    registry = root / "parity/test_registry.toml"
+    registry = root / "engineering/test_registry.toml"
     rows = load_toml(registry).get("test", [])
     found = []
     seen = set()
@@ -880,12 +880,12 @@ def _unregistered_target(path_text: str, root: Path) -> dict | None:
 
 @functools.lru_cache(maxsize=4)
 def _registry_rows_at(root: Path, stamp: tuple[int, int]) -> dict[str, dict]:
-    registry = root / "parity/test_registry.toml"
+    registry = root / "engineering/test_registry.toml"
     return {row["path"]: row for row in load_toml(registry).get("test", [])}
 
 
 def _registry_rows(root: Path) -> dict[str, dict]:
-    registry = root / "parity/test_registry.toml"
+    registry = root / "engineering/test_registry.toml"
     if not registry.is_file():
         return {}
     stat = registry.stat()
@@ -916,7 +916,7 @@ def registered_rust_assertions(
         seen.add((path_text, name))
         row = by_path.get(path_text) or _unregistered_target(path_text, root)
         if row is None:
-            problems.append(f"{path_text}::{name}: file is not in parity/test_registry.toml")
+            problems.append(f"{path_text}::{name}: file is not in engineering/test_registry.toml")
             continue
         crate = root / "crates" / row["crate"]
         manifest = manifests.setdefault(
@@ -932,7 +932,7 @@ def registered_rust_assertions(
         target_source = crate / source
         if path.resolve() not in target_files(target_source.resolve(), crate.resolve()):
             problems.append(
-                f"{path_text}::{name}: file is not in parity/test_registry.toml for target {target} "
+                f"{path_text}::{name}: file is not in engineering/test_registry.toml for target {target} "
                 f"(outside its registered target)"
                 if path_text not in by_path
                 else f"{path_text}::{name}: outside its registered target {target}"

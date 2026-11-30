@@ -76,7 +76,7 @@ not committed, and a failed call leaves retained abductions unchanged.
 
 ## Capability matrix
 
-The matrix is checked data (`parity/cross_world_capability.toml`, compared with
+The matrix is checked data (`assurance/support/cross_world_capability.toml`, compared with
 `antecedent_counterfactual::selective::matrix::ROWS` by a test). A request
 outside an executed row is a scientific refusal naming the unmet dimension and
 the declaration that would open it; it is not a cache miss. In Python,
@@ -153,7 +153,7 @@ exogenous states (`SharedAbducedExogenous`); independently drawn world noise or
 an undeclared coupling is refused with `joint_law_required`. A mean contrast of
 single-world marginals needs no coupling.
 
-Bounds (registered in `parity/limits.toml`):
+Bounds (registered in `contract/limits.toml`):
 
 - Variables: 4096
 - Worlds: 256

@@ -52,7 +52,7 @@ pub enum ChoiceEvsiError {
 }
 
 impl ChoiceEvsiError {
-    /// Registered refusal code (`parity/reason_codes.toml`).
+    /// Registered refusal code (`contract/reason_codes.toml`).
     #[must_use]
     pub const fn registered_code(&self) -> &'static str {
         match self {

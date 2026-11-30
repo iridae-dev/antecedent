@@ -6,7 +6,7 @@
 //! the lowered program of its plan, by the estimator it resolves to. The table lists
 //! the estimators no specialised sealer serves and those whose specialised sealer
 //! declines some shapes (marked in the list), and equals
-//! `parity/estimator_route_residual.toml`; the retained-route gate checks both that and
+//! `assurance/support/estimator_route_residual.toml`; the retained-route gate checks both that and
 //! that every other `EstimatorId` is served by a specialised sealer, so an estimator
 //! added without a sealer cannot prepare.
 //!
@@ -136,7 +136,7 @@ mod tests {
     #[test]
     fn the_family_table_is_the_committed_residual() {
         let path =
-            concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/estimator_route_residual.toml");
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../assurance/support/estimator_route_residual.toml");
         let text = std::fs::read_to_string(path).expect("the residual list is committed");
         let listed: BTreeSet<String> = text
             .lines()

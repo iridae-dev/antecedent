@@ -1,6 +1,0 @@
-# Pointer into assurance/verification/conformance/ for masked MCI oracle.
-id = "discovery.masked_mci_lag1"
-capability_ids = ["discovery.data.masks"]
-fixture_dir = "assurance/verification/conformance/discovery/masked_mci_lag1"
-tolerance_class = "Exact"
-baseline_pin = "parity/baselines/tigramite.toml"

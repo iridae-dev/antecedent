@@ -58,7 +58,7 @@ CI executes no scientific assertion and no calibration measurement:
    (`scientific_records.py status --check`, `calibration_status.py --check`).
 1. **Builds** — compile, list or lint; no test runs. **`features`** (Clippy and the feature
    combinations crates.io users get: default features, each optional feature alone,
-   `--no-default-features`), **`public-api`** (public items match `parity/public_api/*.txt`),
+   `--no-default-features`), **`public-api`** (public items match `release/public_api/*.txt`),
    **`cited-tests`** (eight shards; every cited test is a compiled, non-ignored test),
    **`benches`** (Criterion smoke, skipped on a pull request that touches no bench),
    **`python-native`** (the extension the Python jobs share) and **`deny`** (`cargo deny check`,
@@ -113,27 +113,24 @@ python3 scripts/reconcile_method_specs.py --check
 python3 scripts/check_acceptance_manifest.py --require-bound
 bash scripts/gate_checked_execution.sh   # every supported estimator cites a test that executes from its retained checked plan
 bash scripts/gate_docs_support_matrix.sh
-bash scripts/gate_public_api.sh   # published crates' public items match parity/public_api/*.txt
+bash scripts/gate_public_api.sh   # published crates' public items match release/public_api/*.txt
 bash scripts/test.sh                  # engineering, then owed scientific and owed calibration
 bash assurance/measurement.sh   # coverage / CI Type I: measure what is not current, collect, print the status
 bash scripts/gate_release.sh       # tiers 0 to 3 in order
 bash scripts/gate_python_lint.sh   # local equivalent of the CI lint/type checks
 ```
 
-### Capability inventory status
+### Capability inventories
 
-Mark a `parity/*.toml` capability `done` only with conformance under `assurance/verification/conformance/`
-**or** a named harness in the gate script, plus a recorded reference-generation
-command when black-box comparison applies.
-
-Statuses: `pending` | `done`.
+The pending/done capability catalogs are retired. A support decision is a cell
+in `assurance/support/`. Evidence for that cell is a verification record.
 
 ## Public API snapshots
 
 `scripts/gate_public_api.sh` lists every published crate's public items (paths,
 signatures, fields, variants, trait impls, `#[doc(hidden)]` items included) from
 rustdoc JSON on the pinned toolchain (`RUSTC_BOOTSTRAP=1`, default features) and
-compares the listing with the committed `parity/public_api/<crate>.txt`. Any
+compares the listing with the committed `release/public_api/<crate>.txt`. Any
 difference fails the gate with a line diff. An intended API change is made
 deliberate by regenerating the snapshots (`bash scripts/gate_public_api.sh
 --write`) and committing the diff, which a reviewer then reads as the API
@@ -186,7 +183,7 @@ unoptimized (`ANTECEDENT_ALLOW_DEBUG_NATIVE=1` opts out deliberately).
 | Measurement | Coverage / Type I / null FPR (`assurance/measurement/calibration_groups.toml`, measured locally by `assurance/measurement.sh`) |
 | Cross-language | Python bindings exercise the same semantics |
 | Criterion benches | Designated hot paths; release gate locally and in CI |
-| Fuzz | Parsers / graph / artifact surfaces under `fuzz/`, run locally by `scripts/fuzz.sh` |
+| Fuzz | Parsers / graph / artifact surfaces under `assurance/fuzz/`, run locally by `scripts/fuzz.sh` |
 
 Tolerance classes live in `antecedent-core` (ADR 0010). Do not tighten or loosen a
 conformance band without an ADR-level reason.
@@ -421,7 +418,7 @@ A wiring smoke run (`ANTECEDENT_CALIBRATION_SMOKE=1` with a small
 `ANTECEDENT_CALIBRATION_NSIM`) never gates and flags its lines
 `"smoke": true`. The collector refuses them except with
 `--smoke --log-dir <dir> --out <scratch.toml>`, which writes a scratch registry
-and never touches `parity/`.
+and never touches `assurance/measurement/records.toml`.
 
 ### Two flows: engineering and calibration
 
@@ -724,7 +721,7 @@ CI_RUN_ID=<GitHub Actions ci run on this exact HEAD> \
 - **`CI_RUN_ID`** is the database id of a `ci` workflow run whose `headSha` is
   the commit being cut (`gh run list --workflow ci.yml --commit "$(git rev-parse HEAD)"`).
   The gate reads it with `gh run view <id> --json headSha,jobs` and requires
-  every job id listed in `parity/release.toml` `required_jobs` to have
+  every job id listed in `release/release.toml` `required_jobs` to have
   succeeded. Job ids are `ci.yml` keys (`static`, `rust`, `features`, `public-api`,
   `cited-tests`, `benches`, `deny`, `development`, `python-lint`, `scientific`,
   `python-wheels`); a run reports display names instead, one per matrix
@@ -770,7 +767,7 @@ Before merging the release PR:
    Python/Rust agreement. Remove temporary cut notes and provisional wording.
 2. Run the relevant tests, formatters, linters, and documentation checks locally.
    Open a PR and require the CI jobs on the committed HEAD, including
-   every job in `parity/release.toml` `required_jobs` (`static`, `scientific`,
+   every job in `release/release.toml` `required_jobs` (`static`, `scientific`,
    `python-lint`, `python-wheels` and the rest). The pull-request gate runs in CI; a local full run
    is optional.
 3. For an actual release cut, run

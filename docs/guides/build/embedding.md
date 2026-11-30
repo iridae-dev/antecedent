@@ -105,7 +105,7 @@ record must not use it.
 
 ### Refusal codes
 
-A refusal carries a registered runtime-refusal code (`parity/reason_codes.toml`, entries
+A refusal carries a registered runtime-refusal code (`contract/reason_codes.toml`, entries
 with `applies_to` containing `runtime_refusal`). The code is part of the contract. It is
 checked at compile time in Rust (`unsupported_reason!`). It is checked at construction in Python
 (`CausalUnsupportedError(reason_code=...)` raises `ValueError` for an unregistered code).

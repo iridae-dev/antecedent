@@ -1,6 +1,6 @@
 # Acceptance manifest
 
-`parity/acceptance_manifest.toml` freezes, before implementation, what a practitioner must be able to do and what the library must refuse. Each `[[case]]` is one executable acceptance case: a public route, a concrete supported configuration, the required outputs, frozen precision, power, reporting, coverage, runtime and memory targets, and a declarative description of the simulated dataset it runs on. The authors' original datasets are not available, so every dataset is a simulated representative of the described study, generated from the stated generator and seed.
+`release/acceptance_manifest.toml` freezes, before implementation, what a practitioner must be able to do and what the library must refuse. Each `[[case]]` is one executable acceptance case: a public route, a concrete supported configuration, the required outputs, frozen precision, power, reporting, coverage, runtime and memory targets, and a declarative description of the simulated dataset it runs on. The authors' original datasets are not available, so every dataset is a simulated representative of the described study, generated from the stated generator and seed.
 
 Cases are grouped by `area` (ingest, identifiers, missing data, adaptive procedures, discovery, calibration ranges, practitioner scale, graph ceilings, transport, release closure and so on). Cases are named for what they show, never for a release or planning label.
 

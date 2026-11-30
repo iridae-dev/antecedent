@@ -93,11 +93,12 @@ class Classification(unittest.TestCase):
             crate = root / "crates/p"
             (crate / "src").mkdir(parents=True)
             (root / "parity").mkdir()
+            (root / "engineering").mkdir()
             (crate / "Cargo.toml").write_text('[package]\nname="p"\nversion="0.1.0"\nautotests=false\n', encoding="utf-8")
             source = crate / "src/lib.rs"
             text = '#[cfg(test)] mod tests { #[test] fn truth() { assert_eq!(actual(), 2); } }'
             source.write_text(text, encoding="utf-8")
-            registry = root / "parity/test_registry.toml"
+            registry = root / "engineering/test_registry.toml"
             registry.write_text('[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\ncalibration_acceptance_assertions=["truth"]\n', encoding="utf-8")
             rows = evidence.registered_calibration_acceptance(root)
             self.assertEqual(rows[0]["libtest_name"], "tests::truth")
@@ -123,11 +124,12 @@ class Classification(unittest.TestCase):
             crate = root / "crates/p"
             (crate / "src").mkdir(parents=True)
             (root / "parity").mkdir()
+            (root / "engineering").mkdir()
             (crate / "Cargo.toml").write_text('[package]\nname="p"\nversion="0.1.0"\nautotests=false\n', encoding="utf-8")
             source = crate / "src/lib.rs"
             text = '#[cfg(test)] mod tests { #[test] fn truth() { assert_eq!(actual(), 2); } }'
             source.write_text(text, encoding="utf-8")
-            registry = root / "parity/test_registry.toml"
+            registry = root / "engineering/test_registry.toml"
             registry.write_text('[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\n', encoding="utf-8")
             rows = evidence.registered_rust_assertions([("crates/p/src/lib.rs", "truth")] * 2, root)
             self.assertEqual([r["libtest_name"] for r in rows], ["tests::truth"])
@@ -138,7 +140,7 @@ class Classification(unittest.TestCase):
             listing = {"rust-suites": {"p": {"testcases": {"tests::truth": {"ignored": False, "filter-match": {"status": "matches"}}}}}}
             self.assertEqual(evidence.calibration_discovery_problems(rows, listing), [])
             self.assertTrue(evidence.calibration_discovery_problems(rows, {"rust-suites": {}}))
-            with self.assertRaisesRegex(ValueError, "not in parity/test_registry"):
+            with self.assertRaisesRegex(ValueError, "not in engineering/test_registry"):
                 evidence.registered_rust_assertions([("crates/p/src/other.rs", "truth")], root)
             for changed in (text.replace("#[test]", "#[test] #[ignore]"), text.replace("fn truth", "fn removed")):
                 source.write_text(changed, encoding="utf-8")
@@ -812,7 +814,7 @@ class Classification(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity").mkdir()
-            (root / "parity/test_registry.toml").write_text("test = []\n", encoding="utf-8")
+            (root / "engineering/test_registry.toml").write_text("test = []\n", encoding="utf-8")
             (root / "python/tests").mkdir(parents=True)
             (root / "parity/example.toml").write_text(
                 '[[claim]]\nevidence_kind = "internal_known_truth"\n'
@@ -930,7 +932,7 @@ class Classification(unittest.TestCase):
             "#[test] fn cal() { assert_eq!(a(), 1); }\n"
             "#[test] fn slow_truth() { assert_eq!(b(), 2); }\n"
             "#[test] fn plain() { assert_eq!(c(), 3); }\n}\n", encoding="utf-8")
-        (root / "parity/test_registry.toml").write_text(
+        (root / "engineering/test_registry.toml").write_text(
             '[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\n'
             'calibration_acceptance_assertions=["cal"]\n', encoding="utf-8")
         (root / "assurance/verification/scientific_tests.toml").write_text(registry, encoding="utf-8")

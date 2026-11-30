@@ -23,7 +23,7 @@ from _repo import load_toml
 from test_evidence import rust_test_declaration_problems, static_python_test
 
 UNLISTED = {"", "unlisted", "none"}
-REGISTRY = "parity/test_registry.toml"
+REGISTRY = "engineering/test_registry.toml"
 ROOTS = "crates|python|parity|scripts|docs|examples|conformance|provenance|tests"
 PATH_TOKEN = re.compile(rf"\b(?:{ROOTS})(?:/[A-Za-z0-9_.\-]+)+/?(?:::[A-Za-z0-9_]+)*")
 TOKEN = re.compile(r"^(?:[A-Za-z0-9_.\-]+/)+[A-Za-z0-9_.\-]+(?:::[A-Za-z0-9_]+)*$")

@@ -89,7 +89,7 @@ pub enum IoError {
         section: String,
     },
     /// A refusal carrying a registered runtime reason code
-    /// (`parity/reason_codes.toml`), rendered `reason=<code>: <message>` like
+    /// (`contract/reason_codes.toml`), rendered `reason=<code>: <message>` like
     /// every other boundary. An estimation refusal crossing an artifact or
     /// prepared-study boundary keeps its code here instead of flattening to a
     /// conversion message.

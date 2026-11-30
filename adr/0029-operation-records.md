@@ -42,8 +42,8 @@ machine-readable statement of their inputs or premises anywhere.
     operation's item; and the checks of an identity site on the same item. Kinds stay
     separate; nothing is merged into one "verified" label.
   - `implementation`: the canonical public path and facade re-exports (from the public-API
-    snapshots), the compiled-path disposition (`parity/compiled_path.toml`), the plan
-    route with its support unit and entry (`parity/compiled_units.toml`, the program-family
+    snapshots), the compiled-path disposition (`assurance/support/compiled_path.toml`), the plan
+    route with its support unit and entry (`assurance/support/compiled_units.toml`, the program-family
     table), and the assurance records whose digests bind the item.
   - `inputs`, `output`, `transformation`: from the capability record of the operation's
     support unit when the operation is a plan route; written by hand for kernel

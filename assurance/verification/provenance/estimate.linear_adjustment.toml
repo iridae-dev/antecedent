@@ -20,7 +20,7 @@ upstream_implementations_observed = [
 
 test_sources = [
  "independently generated synthetic linear SCMs with known ATE",
- "assurance/verification/conformance/estimate/linear_gaussian_ate (DoWhy-oracle fixture, generated against the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/linear_gaussian_ate (DoWhy-oracle fixture, generated against the pinned baseline in assurance/verification/baselines/dowhy.toml)",
  "crates/antecedent-estimate/tests/linear_adjustment_reference.rs (40-digit OLS, HC0-HC3, influence, ridge and Huber fixed-point references)",
 ]
 

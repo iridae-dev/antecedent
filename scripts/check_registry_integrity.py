@@ -31,9 +31,9 @@ print_counts = "--print-counts" in sys.argv
 problems = []
 
 # --- reason codes ---
-vocab_path = root / "parity/reason_codes.toml"
+vocab_path = root / "contract/reason_codes.toml"
 if not vocab_path.is_file():
-    problems.append("parity/reason_codes.toml missing")
+    problems.append("contract/reason_codes.toml missing")
     vocab = {"code": []}
 else:
     vocab = load_toml(vocab_path)
@@ -41,7 +41,25 @@ codes = {row["id"]: row for row in vocab.get("code", [])}
 uses = {cid: 0 for cid in codes}
 # support_{closed,n_a,axes} `reason` fields are matrix prose, not vocabulary ids.
 # Do not re-code those pre-existing typed refusals.
-for path in sorted(root.glob("parity/*.toml")) + sorted(root.glob("assurance/support/*.toml")):
+_registries = (
+    sorted(root.glob("contract/*.toml"))
+    + sorted(root.glob("release/*.toml"))
+    + sorted(root.glob("engineering/*.toml"))
+    + sorted(root.glob("assurance/support/*.toml"))
+    + sorted(root.glob("assurance/adversarial/*.toml"))
+)
+for _name in (
+    "gcm_conformance.toml",
+    "oracle_closure.toml",
+    "evidence_ledger.toml",
+):
+    _path = root / "assurance/verification" / _name
+    if _path.is_file():
+        _registries.append(_path)
+_thresholds = root / "assurance/measurement/short_series_thresholds.toml"
+if _thresholds.is_file():
+    _registries.append(_thresholds)
+for path in _registries:
     if path.name == "reason_codes.toml":
         continue
     text = path.read_text(encoding="utf-8")
@@ -81,11 +99,11 @@ for cid, n in uses.items():
     # so a registry ratchet is meaningful only when the registries themselves cite it.
     if "max_uses" not in codes[cid]:
         if codes[cid].get("applies_to") != ["runtime_refusal"]:
-            problems.append(f"parity/reason_codes.toml: {cid} needs max_uses")
+            problems.append(f"contract/reason_codes.toml: {cid} needs max_uses")
         continue
     max_uses = int(codes[cid]["max_uses"])
     if n > max_uses:
-        problems.append(f"parity/reason_codes.toml: {cid} uses={n} > max_uses={max_uses}")
+        problems.append(f"contract/reason_codes.toml: {cid} uses={n} > max_uses={max_uses}")
 
 # Refusal codes a Rust `fn code(&self)` returns are stable machine-readable strings
 # callers switch on; each must be in the closed vocabulary.
@@ -94,13 +112,13 @@ for src in sorted(root.glob("crates/*/src/**/*.rs")):
     for literal in runtime_code_literals(src, text):
         if literal not in codes:
             problems.append(
-                f"{src}: fn code returns {literal!r}, absent from parity/reason_codes.toml"
+                f"{src}: fn code returns {literal!r}, absent from contract/reason_codes.toml"
             )
 
 # --- python_products ---
-pp = root / "parity/python_products.toml"
+pp = root / "release/python_products.toml"
 if not pp.is_file():
-    problems.append("parity/python_products.toml missing")
+    problems.append("release/python_products.toml missing")
 else:
     products = load_toml(pp)
     route_tests = []
@@ -183,7 +201,7 @@ for cid, code in codes.items():
 
 # ---- [gates] runtime reason-code list matches the registry ----
 # crates/antecedent-core/src/reason_codes_data.rs is generated from
-# parity/reason_codes.toml; the Rust `unsupported_reason!` / `reason_code!`
+# contract/reason_codes.toml; the Rust `unsupported_reason!` / `reason_code!`
 # macros and Python CausalUnsupportedError validate against it.
 data_rs = root / "crates/antecedent-core/src/reason_codes_data.rs"
 if not data_rs.is_file():
@@ -202,7 +220,7 @@ else:
     if _const("REASON_CODES") != want_all or _const("RUNTIME_REFUSAL_CODES") != want_runtime:
         problems.append(
             "crates/antecedent-core/src/reason_codes_data.rs is stale against "
-            "parity/reason_codes.toml; run scripts/generate_support_matrix_docs.py"
+            "contract/reason_codes.toml; run scripts/generate_support_matrix_docs.py"
         )
 # Inspect compiled product code using the shared module-ownership parser. Test
 # children may live in separate files, and inline tests need not end a module.
@@ -231,7 +249,7 @@ listed = subprocess.run(
         "--workflow",
         str((root / ".github/workflows/ci.yml").resolve()),
         "--release",
-        str((root / "parity/release.toml").resolve()),
+        str((root / "release/release.toml").resolve()),
     ],
     cwd=root / "python",
     capture_output=True,
@@ -252,12 +270,12 @@ import external_evidence  # noqa: E402
 problems.extend(f"external evidence: {p}" for p in external_evidence.check())
 
 # --- identity / claims files exist ---
-for rel_path in ("parity/identity.toml", "parity/claims.toml"):
+for rel_path in ("contract/identity.toml", "release/claims.toml"):
     if not (root / rel_path).is_file():
         problems.append(f"{rel_path} missing")
 
 # --- every identity row names its layer and its bindings ---
-identity_rows = load_toml(root / "parity/identity.toml").get(
+identity_rows = load_toml(root / "contract/identity.toml").get(
     "identity", []
 )
 for row in identity_rows:

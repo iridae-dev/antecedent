@@ -24,7 +24,7 @@ upstream_implementations_observed = [
 
 test_sources = [
  "independently generated synthetic SCM with U->T, U->Y unmeasured confounding and T->M->Y mediation (no direct T->Y edge), mirroring antecedent-identify's front-door criterion test fixture, with known structural effect through the mediator path",
- "assurance/verification/conformance/estimate/frontdoor (known-truth recovery fixture with unequal path coefficients 0.4 and 5 and an uncentred treatment; SE checked against the closed-form delta-method SE; carries an unasserted recorded DoWhy run from the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/frontdoor (known-truth recovery fixture with unequal path coefficients 0.4 and 5 and an uncentred treatment; SE checked against the closed-form delta-method SE; carries an unasserted recorded DoWhy run from the pinned baseline in assurance/verification/baselines/dowhy.toml)",
  "assurance/verification/conformance/estimate/frontdoor_functional (exact binary table on which the product of coefficients converges to 0.3631 against an enumerated 0.315)",
   "crates/antecedent-estimate/tests/frontdoor_two_stage_reference.rs (80-digit stacked estimating equations for one to three mediators with HC0, HC1 and cluster meats)",
 ]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the refusal-detail constants from `parity/reason_details.toml`.
+"""Generate the refusal-detail constants from `contract/reason_details.toml`.
 
 A detail id (`<family>.<name>`) is spelled once, in the registry. This script emits
 
@@ -24,8 +24,8 @@ from pathlib import Path
 from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parent.parent
-REGISTRY = ROOT / "parity" / "reason_details.toml"
-REASON_CODES = ROOT / "parity" / "reason_codes.toml"
+REGISTRY = ROOT / "contract" / "reason_details.toml"
+REASON_CODES = ROOT / "contract" / "reason_codes.toml"
 RUST_OUT = ROOT / "crates" / "antecedent-core" / "src" / "reason_details.rs"
 PY_OUT = ROOT / "python" / "antecedent" / "_reason_details.py"
 
@@ -109,7 +109,7 @@ def load() -> list[dict]:
             problems.append(f"{i}: empty meaning")
         for c in row.get("codes", []):
             if c not in codes:
-                problems.append(f"{i}: code {c!r} is not in parity/reason_codes.toml")
+                problems.append(f"{i}: code {c!r} is not in contract/reason_codes.toml")
     if problems:
         sys.exit("reason_details.toml:\n  " + "\n  ".join(problems))
     return sorted(rows, key=lambda r: r["id"])
@@ -128,7 +128,7 @@ def families(rows: list[dict]) -> dict[str, list[dict]]:
 
 def render_rust(rows: list[dict]) -> str:
     out = [
-        "//! Generated from `parity/reason_details.toml`. Do not edit.",
+        "//! Generated from `contract/reason_details.toml`. Do not edit.",
         "//!",
         "//! Every refusal detail id is a constant here: `reason_details::<family>::<NAME>`.",
         "",
@@ -170,7 +170,7 @@ def render_rust(rows: list[dict]) -> str:
 
 def render_python(rows: list[dict]) -> str:
     out = [
-        '"""Generated from `parity/reason_details.toml`. Do not edit.',
+        '"""Generated from `contract/reason_details.toml`. Do not edit.',
         "",
         "Every refusal detail id is an attribute here: `<family>.<NAME>`.",
         '"""',
@@ -211,7 +211,7 @@ def main() -> int:
         ]
         for p in stale:
             print(
-                f"{p.relative_to(ROOT)} is stale against parity/reason_details.toml; run scripts/generate_reason_details.py"
+                f"{p.relative_to(ROOT)} is stale against contract/reason_details.toml; run scripts/generate_reason_details.py"
             )
         return 1 if stale else 0
     for p, t in outputs.items():

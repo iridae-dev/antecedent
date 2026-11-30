@@ -164,7 +164,7 @@ pub enum EvidenceRefusal {
 }
 
 impl EvidenceRefusal {
-    /// Registered refusal code (`parity/reason_codes.toml`).
+    /// Registered refusal code (`contract/reason_codes.toml`).
     #[must_use]
     pub fn registered_code(&self) -> &'static str {
         match self {

@@ -1,5 +1,5 @@
 //! The support unit each compiled route runs under, generated from
-//! `parity/compiled_units.toml` by `scripts/generate_compiled_units.py`. Do not edit.
+//! `assurance/support/compiled_units.toml` by `scripts/generate_compiled_units.py`. Do not edit.
 //!
 //! The table is keyed by the `PlanRoute::as_str` string, so it does not depend on the
 //! route enum.

@@ -8,7 +8,7 @@
 ``record`` rewrites each ``[[method_review.artifacts]]`` ``sha256`` and ``record_sha256``
 in place.  ``mapping`` does the same for ``[[non_algorithm_review.artifacts]]`` and its ``record_sha256``.
 ``fixture`` rewrites each reference-review artifact ``sha256`` and ``fixture_payload_sha256``
-and keeps the review in ``parity/fixture_reviews/<family>/<name>.json``, moving one still
+and keeps the review in ``assurance/verification/fixture_reviews/<family>/<name>.json``, moving one still
 embedded in the fixture (``oracle.reference_review``) out of it.
 
 A source or test artifact binds the items the review covers (``items = ["fn solve", "impl
@@ -92,7 +92,7 @@ def bind_mapping(path: Path) -> None:
 
 
 def bind_fixture(path: Path) -> None:
-    """Rebind a fixture's review and keep it in `parity/fixture_reviews`: a review still
+    """Rebind a fixture's review and keep it in `assurance/verification/fixture_reviews`: a review still
     embedded in the fixture moves out, so this and later rebinds leave the fixture, which
     tests read, unchanged."""
     document = load_fixture(REPO_ROOT, path)

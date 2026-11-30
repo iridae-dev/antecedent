@@ -4,7 +4,7 @@ Rows are the producers of a scientific object, columns the consumers that could 
 Each cell is ``DIRECT`` (a supported route takes the object), ``ADAPTER`` (a named,
 caller-written step or a different entry point takes it) or ``REFUSED`` (the consumer must
 not take it: a joint law, a posterior or a causal response is never inferred from a
-neighbouring object). Cell status lives in ``parity/producer_consumer.toml``;
+neighbouring object). Cell status lives in ``contract/producer_consumer.toml``;
 this file executes each cell and does not read the markdown table.
 
 Every ``DIRECT`` and ``ADAPTER`` cell runs a small producer through the consumer and asserts a
@@ -175,9 +175,9 @@ TYPED = (CausalTypeError, CausalValueError, CausalUnsupportedError, CausalSerial
 
 # --------------------------------------------------------------------------------- the table
 # One row per producer, one status per consumer, in CONSUMERS order. The checks
-# registered below must agree with parity/producer_consumer.toml.
+# registered below must agree with contract/producer_consumer.toml.
 _MATRIX = tomllib.loads(
-    (REPO_ROOT / "parity" / "producer_consumer.toml").read_text(encoding="utf-8")
+    (REPO_ROOT / "contract" / "producer_consumer.toml").read_text(encoding="utf-8")
 )
 if tuple(row["key"] for row in _MATRIX["producer"]) != PRODUCERS:
     raise AssertionError("producer_consumer.toml producers drifted from this file")

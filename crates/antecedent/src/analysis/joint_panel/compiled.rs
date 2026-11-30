@@ -21,7 +21,7 @@
 //!
 //! # Release support
 //!
-//! Every route gates on the unit its program cell is bound to in `parity/compiled_units.toml`,
+//! Every route gates on the unit its program cell is bound to in `assurance/support/compiled_units.toml`,
 //! the capability record that owns the joint-panel module and its earned evidence,
 //! `joint_response.interval_readings` in `assurance/support/capability_records.toml`; its unit id in
 //! `antecedent-io-core/data/unit_support_status.json` is the same string. The record output
@@ -57,7 +57,7 @@ use crate::support::unit::{SupportKey, UnitId, decide, require_program};
 use crate::support::units_generated::unit_of;
 
 /// The support unit that gates `route` in a release build: the unit
-/// `parity/compiled_units.toml` binds the route's program cell to, which is the capability record
+/// `assurance/support/compiled_units.toml` binds the route's program cell to, which is the capability record
 /// that owns the joint-panel module and its earned evidence.
 pub(crate) fn unit(route: JointPanelRoute) -> UnitId {
     unit_of(route.cell().as_str()).expect("every joint-panel route is bound to a support unit")

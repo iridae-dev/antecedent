@@ -5,7 +5,7 @@
 #
 # This script:
 #   1. requires CI_RUN_ID: a GitHub Actions `ci` run on this exact HEAD in which every
-#      display-name expansion of every `required_jobs` id (parity/release.toml) concluded
+#      display-name expansion of every `required_jobs` id (release/release.toml) concluded
 #      `success`, and a clean working tree
 #   2. runs every section of gate_release.sh, with cargo-deny required; the static section requires zero owed scientific records and zero owed calibration
 #      records (nothing is executed or re-recorded here)
@@ -39,7 +39,7 @@ ci_workflow() {
   uv run --quiet --project python --only-group dev python scripts/ci_workflow.py "$@"
 }
 
-# scripts/ci_workflow.py owns `parity/release.toml`'s `required_jobs` too, so
+# scripts/ci_workflow.py owns `release/release.toml`'s `required_jobs` too, so
 # this gate and gate_parity_schema.sh read the key through one reader.
 required_jobs() {
   ci_workflow required-jobs

@@ -26,7 +26,7 @@ use crate::temporal_block::score_effective_rows;
 /// Effective rows of a published cell's influence below which a temporal response band
 /// carries `response.temporal.block.short_series`.
 ///
-/// The number is `[response] rows` in `parity/short_series_thresholds.toml`
+/// The number is `[response] rows` in `assurance/measurement/short_series_thresholds.toml`
 /// (`scripts/short_series_thresholds.py` writes the constant).
 ///
 /// Provenance: `crates/antecedent/tests/temporal_response_calibration.rs`

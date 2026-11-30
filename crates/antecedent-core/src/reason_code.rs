@@ -1,4 +1,4 @@
-//! Closed reason-code vocabulary (`parity/reason_codes.toml`).
+//! Closed reason-code vocabulary (`contract/reason_codes.toml`).
 //!
 //! The lists are generated into `reason_codes_data.rs`; the schema gate fails
 //! when they drift from the registry. [`reason_code!`](crate::reason_code!)
@@ -81,7 +81,7 @@ macro_rules! reason_code {
     ($code:literal) => {{
         const _: () = assert!(
             $crate::reason_code::is_registered($code),
-            concat!("unregistered reason code `", $code, "`; add it to parity/reason_codes.toml")
+            concat!("unregistered reason code `", $code, "`; add it to contract/reason_codes.toml")
         );
         $code
     }};

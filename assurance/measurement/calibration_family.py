@@ -39,7 +39,7 @@ AUDIT_PATH = "assurance/measurement/calibration_family_labels.json"
 # under one of the earlier names (newest first).
 GATE_PATH = "assurance/measurement/calibration_groups.toml"
 EARLIER_GATE_PATHS = ("scripts/measure_calibration_groups.sh", "scripts/gate_calibration.sh")
-ACCEPTANCE_PATH = "parity/acceptance_manifest.toml"
+ACCEPTANCE_PATH = "release/acceptance_manifest.toml"
 SCHEMA = "source_fixed_calibration_family.v1"
 
 # Reviewed producer provenance, not an automated proof from a runtime cell cap.
@@ -542,7 +542,9 @@ def gate_roster(gate: bytes, acceptance: bytes, declarations: dict[int, dict] | 
         (root / "scripts").mkdir()
         (root / "parity").mkdir()
         (root / EARLIER_GATE_PATHS[0]).write_bytes(gate)
-        (root / ACCEPTANCE_PATH).write_bytes(acceptance)
+        acceptance_path = root / ACCEPTANCE_PATH
+        acceptance_path.parent.mkdir(parents=True, exist_ok=True)
+        acceptance_path.write_bytes(acceptance)
         env = {
             key: value
             for key, value in os.environ.items()

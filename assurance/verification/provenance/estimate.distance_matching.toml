@@ -24,7 +24,7 @@ upstream_implementations_observed = [
 test_sources = [
  "crates/antecedent-estimate/tests/distance_matching_reference.rs (exhaustive 60-digit Euclidean search with tied donors, caliper, unit changes of 1e-14 and 1e14, offsets and near-collinear covariates)",
  "independently generated synthetic confounded SCM with known ATT",
- "assurance/verification/conformance/estimate/distance_matching (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/distance_matching (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in assurance/verification/baselines/dowhy.toml)",
 ]
 
 [method_review]

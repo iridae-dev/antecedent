@@ -100,7 +100,7 @@ class SourceScans(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity").mkdir()
-            (root / "parity/permitted_upstream_name_files.toml").write_text('names=["distinctiveupstream"]\n', encoding="utf-8")
+            (root / "engineering/permitted_upstream_name_files.toml").write_text('names=["distinctiveupstream"]\n', encoding="utf-8")
             (root / "ok").mkdir()
             (root / "bad").mkdir()
             # Comments, docs and free-text fields naming the package are not read.

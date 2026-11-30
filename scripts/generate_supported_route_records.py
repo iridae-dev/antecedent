@@ -2,7 +2,7 @@
 """Generate the `supported.<query>.<graph class>` route records the route manifest lacks.
 
 Every (query, graph class) pair with a supported cell in assurance/support/support_cells.toml has one
-`[[route]]` record in parity/capabilities/route_manifest.toml. An existing record is never
+`[[route]]` record in assurance/support/capabilities/route_manifest.toml. An existing record is never
 touched. A pair without a record gets a generated one, appended at the end of the file: the
 structures and inferences, the supported coordinates and the estimator wire ids all come from
 the supported table, so the record cannot disagree with it. A `supported.*` record whose pair has
@@ -23,7 +23,7 @@ from pathlib import Path
 from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parent.parent
-MANIFEST = ROOT / "parity/capabilities/route_manifest.toml"
+MANIFEST = ROOT / "assurance/support/capabilities/route_manifest.toml"
 SUPPORTED = ROOT / "assurance/support/support_cells.toml"
 STRUCTURES = ("explicit", "accepted", "graph_posterior")
 INFERENCES = ("Frequentist", "Bayesian")

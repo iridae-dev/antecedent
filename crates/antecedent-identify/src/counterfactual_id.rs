@@ -138,7 +138,7 @@ pub const COUNTERFACTUAL_ID_CONTRACT: &str = "effect_on_treated_admg_v1";
 /// proves non-identification.
 #[derive(Clone, Debug, PartialEq)]
 pub struct CounterfactualIdRefusal {
-    /// Registered reason code (`parity/reason_codes.toml`).
+    /// Registered reason code (`contract/reason_codes.toml`).
     pub code: &'static str,
     /// Namespaced stable detail.
     pub detail: &'static str,

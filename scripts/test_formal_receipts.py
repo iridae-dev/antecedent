@@ -26,14 +26,14 @@ class FormalReceiptsTest(unittest.TestCase):
             contents = {
                 "tools/evidence-analyzer/pin.toml": 'release = "test"\ncommit = "test"\n',
                 "crates/library/src/helper.rs": "fn helper() {}\n",
-                "formal/rust/ImportedModel.lean": "def modeled := true\n",
+                "assurance/proofs/rust/ImportedModel.lean": "def modeled := true\n",
                 "python/Cargo.toml": "python build input",
                 ".cargo/config.toml": "cargo options",
             }
             for relative in (*formal_receipts.RUST_FILES, *formal_receipts.RECIPE_FILES,
-                             "formal/toolchain.toml", "formal/Antecedent.lean",
-                             "formal/lean-toolchain", "formal/lakefile.toml",
-                             "formal/lake-manifest.json", "formal/Antecedent/Proof.lean"):
+                             "assurance/proofs/toolchain.toml", "assurance/proofs/Antecedent.lean",
+                             "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
+                             "assurance/proofs/lake-manifest.json", "assurance/proofs/Antecedent/Proof.lean"):
                 contents[relative] = "build input"
             for relative, body in contents.items():
                 path = root / relative
@@ -49,7 +49,7 @@ class FormalReceiptsTest(unittest.TestCase):
             (root / "README.md").write_text("unrelated")
             self.assertEqual(formal_receipts.check(root, [record]), [])
             for relative, diagnostic in (("crates/library/src/helper.rs", "tree:crates"),
-                                         ("formal/rust/ImportedModel.lean", "tree:formal/rust")):
+                                         ("assurance/proofs/rust/ImportedModel.lean", "tree:assurance/proofs/rust")):
                 with self.subTest(relative=relative):
                     path = root / relative
                     path.write_text("changed")

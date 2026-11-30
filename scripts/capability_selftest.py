@@ -1458,7 +1458,7 @@ cases = [
         "refusal_detail_unregistered",
         "supported refusal detail missing from the reason-detail registry",
         [*GEN_MODE, ("reason_details.toml", '[[detail]]\nid = "self_test_cell.invalid_query"\ncodes = ["invalid_argument"]\nmeaning = "self-test"\n\n', "")],
-        "self_test_cell.invalid_query is not in parity/reason_details.toml",
+        "self_test_cell.invalid_query is not in contract/reason_details.toml",
         None,
     ),
     (

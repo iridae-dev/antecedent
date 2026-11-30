@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use antecedent_counterfactual::selective::rows;
 
-const REGISTRY: &str = include_str!("../../../parity/cross_world_capability.toml");
+const REGISTRY: &str = include_str!("../../../assurance/support/cross_world_capability.toml");
 
 /// Minimal reader of the registry's `[[row]]` tables: `key = "value"` and
 /// `key = ["a", "b"]` lines, which is all the file contains.

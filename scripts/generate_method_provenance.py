@@ -7,7 +7,7 @@ estimator and any capability. The links already exist and this script only joins
 - ``crates/antecedent/src/strategy_table/ids.rs``: each identifier and estimator row carries a
   ``provenance`` pair (family, step), resolved through ``scripts/provenance_links.py``
   (``ALIAS``, ``FAMILY``);
-- ``parity/method_specs/specs.toml``: a method's ``provenance`` list, keyed by the
+- ``assurance/verification/method_specs/specs.toml``: a method's ``provenance`` list, keyed by the
   estimator id its ``estimator`` field names, or by the capability id its ``route`` names;
 - ``assurance/support/capability_records.toml``: a capability id whose provenance record has the same stem;
 - ``assurance/verification/provenance/*.toml``: per record, the published sources, the implementation deviations,
@@ -41,10 +41,10 @@ from verify_provenance_citations import verdict  # noqa: E402
 
 SNAPSHOT = ROOT / "crates/antecedent-io-core/data/method_provenance.json"
 IDS = ROOT / "crates/antecedent/src/strategy_table/ids.rs"
-SPECS = ROOT / "parity/method_specs/specs.toml"
+SPECS = ROOT / "assurance/verification/method_specs/specs.toml"
 CAPABILITIES = ROOT / "assurance/support/capability_records.toml"
 CITATIONS = ROOT / "assurance/verification/provenance/citation_metadata.json"
-COMPILED_UNITS = ROOT / "parity/compiled_units.toml"
+COMPILED_UNITS = ROOT / "assurance/support/compiled_units.toml"
 
 ROW = re.compile(r"\b(IdentifierData|EstimatorData)\s*\{(?P<body>[^{}]*)\}", re.S)
 NAME = re.compile(r'\bname:\s*"([^"]+)"')

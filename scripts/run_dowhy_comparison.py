@@ -62,7 +62,7 @@ def result_problems(path: Path, required: set[str]) -> list[str]:
 
 
 def main() -> int:
-    baseline = load_toml(ROOT / "parity/baselines/dowhy.toml")
+    baseline = load_toml(ROOT / "assurance/verification/baselines/dowhy.toml")
     if importlib.metadata.version("dowhy") != baseline["version"]:
         raise SystemExit(
             "DoWhy version does not match the baseline; use the frozen script environment"

@@ -1,6 +1,6 @@
 //! Routes that read their rows in their own way refuse every missing-data policy.
 //!
-//! `parity/missing_policy_support.toml` has no row for the synthetic-control, local polynomial
+//! `assurance/support/missing_policy_support.toml` has no row for the synthetic-control, local polynomial
 //! ratio and counterfactual routes, so any declaration (here complete-case and multiple imputation) is
 //! refused at build with `missing_policy_not_applicable` instead of being ignored. Each design
 //! first runs without a declaration and recovers its closed-form effect, so the refusal is of a

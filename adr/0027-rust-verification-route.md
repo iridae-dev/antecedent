@@ -44,12 +44,12 @@ installation cost and that requirement; it was not run on the kernels.
 
 - Aeneas with Charon is the primary route. Kernels that are pure functions over
   enumerations, integers and fixed-size arrays are translated from the production Rust
-  (`formal/rust/extract.sh`), and Lean proves the translation equal to the specification
-  in `formal/`, so the specification's theorems hold of the code. When a kernel's
+  (`assurance/proofs/rust/extract.sh`), and Lean proves the translation equal to the specification
+  in `assurance/proofs/`, so the specification's theorems hold of the code. When a kernel's
   decision is inline in a larger function, it is extracted into a named function the
   larger function calls, with unchanged behaviour.
 - Kani is the second route, for properties of code with standard-library collections,
-  byte arrays or hashing that Aeneas cannot translate. Harnesses live in `formal/kani`,
+  byte arrays or hashing that Aeneas cannot translate. Harnesses live in `assurance/proofs/kani`,
   a separate workspace that calls the public API, so no published crate gains a `cfg`,
   dependency or build script. Hashes are stubbed with arbitrary values, so a proof uses
   no property of the hash.
@@ -67,5 +67,5 @@ installation cost and that requirement; it was not run on the kernels.
   checked by Kani without declaring `cfg(kani)` in the crate. Declaring it in the
   workspace manifest would change every evidence fingerprint, so a Kani check of a
   private kernel waits until that is worth a bookkeeping rebind of all records.
-- `formal/toolchain.toml` pins every tool version; changing one makes every assurance
+- `assurance/proofs/toolchain.toml` pins every tool version; changing one makes every assurance
   record stale until its checks run again.

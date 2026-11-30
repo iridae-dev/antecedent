@@ -165,7 +165,7 @@ The fields of a structured refusal are described in
 
 ## Differences from DoWhy
 
-Compared against DoWhy 0.14, the version pinned in `parity/baselines/dowhy.toml`, by
+Compared against DoWhy 0.14, the version pinned in `assurance/verification/baselines/dowhy.toml`, by
 `python/tests/test_dowhy_comparison.py` (skipped when DoWhy is not installed; every DoWhy value is
 computed at test time).
 

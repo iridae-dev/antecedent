@@ -7,7 +7,7 @@
 //! the contract section seals. Records come from the generated
 //! [`data/method_provenance.json`](../../data/method_provenance.json) table, written by
 //! `scripts/generate_method_provenance.py` from `assurance/verification/provenance/*.toml`, the strategy-table
-//! provenance pointers, `parity/method_specs/specs.toml` and `assurance/support/capability_records.toml`,
+//! provenance pointers, `assurance/verification/method_specs/specs.toml` and `assurance/support/capability_records.toml`,
 //! and kept current by `scripts/gate_provenance_schema.sh`.
 //!
 //! Each cited record carries its id and digest (the digest `method_review.record_sha256`

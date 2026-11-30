@@ -21,7 +21,7 @@ estimator on the reduced design and returns the point estimate with the drop rec
 silently, and refuses whenever the drop could change what is fitted.
 
 ``estimate_cost`` is a planning hint, not a runtime guarantee. It reports counts, and
-``seconds`` only when ``parity/cost_model.toml`` (written by ``scripts/bench_cost_model.py``
+``seconds`` only when ``engineering/cost_model.toml`` (written by ``scripts/bench_cost_model.py``
 on a named machine) is present; otherwise ``seconds`` is ``None``. Pass ``cost_model=`` a
 :class:`CostModel` to take the seconds from a model you declare instead, independent of the
 working directory and the environment.
@@ -925,7 +925,7 @@ def estimate_cost(
     Counts describe the prepared plan; overriding the policy for this read does not replan
     its scientific declarations or turn a planning estimate into a measured execution.
     ``cost_model`` takes the seconds from the model you declare; without it the process-wide
-    benchmark file (``parity/cost_model.toml`` or ``ANTECEDENT_COST_MODEL``) is read.
+    benchmark file (``engineering/cost_model.toml`` or ``ANTECEDENT_COST_MODEL``) is read.
     """
     if cost_model is not None and not isinstance(cost_model, CostModel):
         raise CausalTypeError("cost_model must be a CostModel")

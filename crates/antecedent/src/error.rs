@@ -850,7 +850,7 @@ impl From<antecedent_expr::EvalError> for CausalError {
 /// Build a [`CausalError::Unsupported`] refusal carrying a registered
 /// runtime-refusal reason code.
 ///
-/// The code is checked at compile time against `parity/reason_codes.toml` (the
+/// The code is checked at compile time against `contract/reason_codes.toml` (the
 /// generated `antecedent_core::reason_code` lists), so an unregistered code
 /// cannot be emitted. The message is `reason=<code>: <message>`; the Python
 /// layer parses that prefix into `reason_code`.
@@ -871,7 +871,7 @@ macro_rules! unsupported_reason {
     ($code:literal, $message:literal) => {{
         const _: () = assert!(
             $crate::error::is_runtime_refusal_code($code),
-            concat!("`", $code, "` is not a runtime_refusal code in parity/reason_codes.toml")
+            concat!("`", $code, "` is not a runtime_refusal code in contract/reason_codes.toml")
         );
         $crate::CausalError::Unsupported { message: concat!("reason=", $code, ": ", $message) }
     }};
@@ -881,7 +881,7 @@ macro_rules! unsupported_reason {
     ($code:literal, detail = $detail:expr, $message:literal) => {{
         const _: () = assert!(
             $crate::error::is_runtime_refusal_code($code),
-            concat!("`", $code, "` is not a runtime_refusal code in parity/reason_codes.toml")
+            concat!("`", $code, "` is not a runtime_refusal code in contract/reason_codes.toml")
         );
         static TEXT: ::std::sync::OnceLock<String> = ::std::sync::OnceLock::new();
         $crate::CausalError::Unsupported {
@@ -910,7 +910,7 @@ macro_rules! support_reason {
     ($code:literal, $message:literal) => {{
         const _: () = assert!(
             $crate::error::is_runtime_refusal_code($code),
-            concat!("`", $code, "` is not a runtime_refusal code in parity/reason_codes.toml")
+            concat!("`", $code, "` is not a runtime_refusal code in contract/reason_codes.toml")
         );
         $crate::CausalError::Support {
             id: $crate::support::SupportRefusal::NotSupported,
@@ -960,7 +960,7 @@ macro_rules! compile_reason {
     ($code:literal, $($detail:tt)+) => {{
         const _: () = assert!(
             $crate::error::is_runtime_refusal_code($code),
-            concat!("`", $code, "` is not a runtime_refusal code in parity/reason_codes.toml")
+            concat!("`", $code, "` is not a runtime_refusal code in contract/reason_codes.toml")
         );
         $crate::CausalError::Compile {
             message: format!(
@@ -1263,7 +1263,7 @@ impl CausalError {
 
 const _: () = assert!(
     is_runtime_refusal_code("effect_not_identified"),
-    "`effect_not_identified` is not a runtime_refusal code in parity/reason_codes.toml"
+    "`effect_not_identified` is not a runtime_refusal code in contract/reason_codes.toml"
 );
 
 #[cfg(test)]

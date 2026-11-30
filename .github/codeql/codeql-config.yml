@@ -4,7 +4,7 @@ name: antecedent CodeQL
 
 paths-ignore:
   - "**/target/**"
-  - "**/fuzz/target/**"
+  - "**/assurance/fuzz/target/**"
   - "**/benches/reports/**"
   - "**/.venv/**"
   - "**/venv/**"
@@ -18,7 +18,7 @@ paths-ignore:
   - "**/.handover/**"
   - "**/.refactor-ref/**"
   - "**/conformance/**/data.csv"
-  - "**/parity/fixtures/**"
+  - "**/assurance/verification/fixtures/**"
 
 # Excluded *quality* rules (no security rule is excluded unless the finding is a
 # documented false positive on a deliberate idiom). Rationale is recorded here

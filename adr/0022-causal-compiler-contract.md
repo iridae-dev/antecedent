@@ -174,7 +174,7 @@ refuse a preview whose input identities no longer bind the handle; the plain
 
 ### Refusals
 
-A refusal is reason-coded from `parity/reason_codes.toml`. An estimator that
+A refusal is reason-coded from `contract/reason_codes.toml`. An estimator that
 does not implement the requested inference mode is refused at build with
 `estimator_inference_mismatch` in both directions, so a Frequentist estimator
 never runs under a Bayesian request bound to the Bayesian coordinate and

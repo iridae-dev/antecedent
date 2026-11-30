@@ -20,7 +20,7 @@ hand-written prose, so rewording a heading in shipped notes does not fail the ch
   <!-- generated:release-claims:refusals:begin --> ... <!-- generated:release-claims:refusals:end -->
 
 The current release's notes (no snapshot yet) render from the live registry: records not
-already frozen in an earlier snapshot. At freeze, `--snapshot` writes `parity/release_snapshots/vX.Y.Z.toml`.
+already frozen in an earlier snapshot. At freeze, `--snapshot` writes `release/release_snapshots/vX.Y.Z.toml`.
 Once that file exists, the blocks render from it and the live registry is not consulted.
 Shipped notes with no generated blocks are not validated at all — not against the snapshot, and
 not against live data. Hand prose outside the markers is ignored.
@@ -51,7 +51,7 @@ from _repo import REPO_ROOT as REPO
 ROOT = Path(os.environ.get("RELEASE_CLAIMS_ROOT", REPO))
 RECORDS = "assurance/support/capability_records.toml"
 COVERAGE = "assurance/measurement/records.toml"
-SNAPSHOT_DIR = "parity/release_snapshots"
+SNAPSHOT_DIR = "release/release_snapshots"
 CELLS_BEGIN = "<!-- generated:release-claims:cells:begin -->"
 CELLS_END = "<!-- generated:release-claims:cells:end -->"
 REFUSALS_BEGIN = "<!-- generated:release-claims:refusals:begin -->"
@@ -797,7 +797,7 @@ def self_test() -> int:
         (root / RECORDS).write_text(
             _toml([_rec("a2", "calibrated", ["cov.a2"]), *recs[2:]]), encoding="utf-8", newline="\n"
         )
-        (root / "parity/release_snapshots").mkdir()
+        (root / "release/release_snapshots").mkdir()
         (root / snapshot_rel("1.0.0")).write_text(
             dump_snapshot("1.0.0", [project_record(_rec("a2", "structural_envelope"))], set(), []),
             encoding="utf-8",

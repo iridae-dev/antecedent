@@ -2276,7 +2276,7 @@ def test_a_prepared_cyclic_product_composes_as_one_component() -> None:
         ic.check_composition_with_cyclic(parts, wires, {"feedback": object()})
 
 
-# Committed fixtures of parity/cyclic/, replayed in a fresh CPU process. The gate copies this
+# Committed fixtures of assurance/verification/cyclic/, replayed in a fresh CPU process. The gate copies this
 # file elsewhere and names the fixture directory in ANTECEDENT_CYCLIC_FIXTURES.
 _FIXTURES = (
     "specified-feedback-pair",
@@ -2296,7 +2296,7 @@ def _committed_fixtures() -> Path:
         if not (root / _FIXTURES[0] / "family.ant").is_file():
             pytest.fail(f"ANTECEDENT_CYCLIC_FIXTURES={configured} holds no committed fixtures")
         return root
-    root = Path(__file__).resolve().parents[2] / "parity" / "cyclic"
+    root = Path(__file__).resolve().parents[2] / "assurance" / "verification" / "cyclic"
     if not (root / _FIXTURES[0] / "family.ant").is_file():
         pytest.skip("committed cyclic fixtures are not next to this copy of the tests")
     return root

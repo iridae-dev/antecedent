@@ -4,7 +4,7 @@
 The schema is not written by hand. Every enumeration in it is read from the
 sources that own it:
 
-* the reason-code vocabulary from ``parity/reason_codes.toml``;
+* the reason-code vocabulary from ``contract/reason_codes.toml``;
 * claim kinds, domain statuses and the capability vocabularies from the Rust
   enums that spell them (``named_variants!`` blocks and ``as_str`` matches);
 * the support-matrix query, graph-class and structure-source labels from the
@@ -72,7 +72,7 @@ def as_str_names(rel: str, impl_name: str) -> list[str]:
 
 
 def reason_codes() -> tuple[list[str], list[str]]:
-    rows = load_toml(ROOT / "parity" / "reason_codes.toml")["code"]
+    rows = load_toml(ROOT / "contract" / "reason_codes.toml")["code"]
     every = sorted({row["id"] for row in rows})
     runtime = sorted({row["id"] for row in rows if "runtime_refusal" in row.get("applies_to", [])})
     return every, runtime

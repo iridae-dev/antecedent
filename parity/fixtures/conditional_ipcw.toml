@@ -1,6 +1,0 @@
-id = "response.conditional_ipcw"
-capability_ids = ["estimate.observation_cox_ipcw"]
-fixture_dir = "assurance/verification/conformance/response/conditional_ipcw"
-tolerance_class = "StableFloat"
-generator = "assurance/verification/conformance/response/conditional_ipcw/generate.R"
-baseline_pin = "parity/baselines/survival.toml"

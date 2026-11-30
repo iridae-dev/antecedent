@@ -25,7 +25,7 @@ upstream_implementations_observed = [
 test_sources = [
  "crates/antecedent-estimate/tests/ipw_weighting_reference.rs (60-digit logistic refit and case-weight derivative of the Hajek ATE, ATT and ATC, with clip, trim, offsets and near-collinear covariates)",
  "independently generated synthetic confounded SCM with known ATE/ATT",
- "assurance/verification/conformance/estimate/propensity_ipw (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/propensity_ipw (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in assurance/verification/baselines/dowhy.toml)",
 ]
 
 [method_review]

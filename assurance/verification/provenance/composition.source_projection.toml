@@ -10,7 +10,7 @@ upstream_implementations_observed = []
 test_sources = ["crates/antecedent/tests/source_projection.rs", "python/tests/test_source_projection.py"]
 algorithm_provenance = ["assurance/verification/provenance/composition.source_projection.toml"]
 parity_registry = "assurance/support/capability_records.toml"
-support_registry = "parity/transport_stages.toml"
+support_registry = "assurance/support/transport_stages.toml"
 positive_fixture = "composition.source_projection.source_projection.source_projection_original_native_mean_and_affine_utility_match_independent_truth.positive"
 oracle_kind = "closed_form"
 oracle_inputs = "Original linear SCM Y=1+2A+.2X with balanced X, interventions1/2; original external attested means3/5; action utilitiesA=2*mean0-1 andB=mean1/2."

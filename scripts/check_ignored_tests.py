@@ -12,7 +12,7 @@ run. Every `#[ignore]`d test belongs to exactly one class:
                 or an explicit oracle-update switch)
   timing        (c) timing or benchmark probe, stays ignored
   slow          (d) a correctness assertion that is too slow for the ordinary
-                lanes; listed in parity/slow_correctness_tests.toml and run by
+                lanes; listed in engineering/slow_correctness_tests.toml and run by
                 `bash scripts/test.sh slow`
   other         (e) explicit exemption in the same registry with a reason
 
@@ -39,7 +39,7 @@ from pathlib import Path
 from _repo import REPO_ROOT, load_toml
 from test_evidence import libtest_name, rust_items, target_files
 
-REGISTRY = "parity/slow_correctness_tests.toml"
+REGISTRY = "engineering/slow_correctness_tests.toml"
 RULES = (
     ("calibration", re.compile(r"^(calibration|coverage:|measurement|probe:|diagnostic:|\d+ independent original-data)")),
     ("writer", re.compile(r"^(writes |run explicitly with UPDATE_\w+=1)")),

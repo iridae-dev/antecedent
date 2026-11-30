@@ -1,5 +1,5 @@
 //! Parse the frozen `graph_dot` strings recorded by the pinned external
-//! identify() baseline (see `parity/baselines/`).
+//! identify() baseline (see `assurance/verification/baselines/`).
 //!
 //! `Name[latent]` nodes are projected out by [`antecedent_graph::latent_project`], so a
 //! latent with observed parents (`X -> L -> Y`) yields the directed edge `X -> Y` and a chain

@@ -219,7 +219,7 @@ fi
 # ---------------------------------------------------------------------------------------
 if wanted public-api; then
 section_start public-api
-# Every published crate's public surface matches parity/public_api/*.txt, so an
+# Every published crate's public surface matches release/public_api/*.txt, so an
 # API change is a reviewed snapshot diff, not a side effect.
 bash scripts/gate_public_api.sh
 section_end public-api
@@ -280,7 +280,7 @@ if [[ "$run_criterion_smoke" -eq 1 ]]; then
   done < <(python3 - <<'PY'
 import tomllib
 
-for row in tomllib.load(open("parity/gcm_conformance.toml", "rb"))["performance"]:
+for row in tomllib.load(open("assurance/verification/gcm_conformance.toml", "rb"))["performance"]:
     print(row["package"], row["bench"])
 PY
   )

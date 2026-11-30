@@ -13,7 +13,7 @@
    "reproducible_from_repo": true,
    "inputs": "Original fixed graph/event grid, independently hashed by the retained harness; no expected expression or verdict enters an ID*/ID call.",
    "baseline_pin": [
-    "parity/baselines/y0.toml"
+    "assurance/verification/baselines/y0.toml"
    ],
    "limitations": "The original Python patch runtime and hash seed were not preserved as a reconstructible environment. Current dependencies are fully locked within Python 3.11 and original package versions; equivalent-rendering controls pass with PYTHONHASHSEED 0, 17 and 42."
   },
@@ -10210,7 +10210,7 @@
     "y0_harness.py": "271a09c7b66faae2ce831f3abb2a1dc373d10db8c9bb5bb09bc59939008c87a0"
    },
    "baseline_pin": [
-    "parity/baselines/y0.toml"
+    "assurance/verification/baselines/y0.toml"
    ],
    "env": "uv venv <tmp>/y0env --python 3.11 && VIRTUAL_ENV=<tmp>/y0env uv pip install y0 && <tmp>/y0env/bin/python y0_harness.py",
    "generator_retained": false,

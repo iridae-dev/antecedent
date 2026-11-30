@@ -179,7 +179,14 @@ def fixture_report(root: Path, path: Path) -> dict:
 
 def claim_rows(root: Path) -> list[dict]:
     claims = []
-    for path in sorted(root.glob("parity/**/*.toml")):
+    paths = []
+    for pattern in (
+        "assurance/support/**/*.toml",
+        "assurance/verification/*.toml",
+        "parity/**/*.toml",
+    ):
+        paths.extend(root.glob(pattern))
+    for path in sorted(set(paths)):
         if path.name == "coverage_records.toml":
             continue
         # A claim row has an `evidence_kind` key; a file that never names one holds no
@@ -400,7 +407,7 @@ def build_report(root: Path) -> dict:
         claim["execution_verified"] = False
         if claim.get("evidence_test"):
             claims_by_test[claim["evidence_test"]].append(claim["key"])
-    registry = root / "parity/test_registry.toml"
+    registry = root / "engineering/test_registry.toml"
     registered = load_toml(registry).get("test", [])
     tests = []
     roles_by_test = defaultdict(set)
@@ -484,7 +491,7 @@ def build_report(root: Path) -> dict:
                 "method_review_findings": method_review_problems(root, data),
             }
         )
-    routes_path = root / "parity/capabilities/route_manifest.toml"
+    routes_path = root / "assurance/support/capabilities/route_manifest.toml"
     route_data = (
         load_toml(routes_path)
         if routes_path.is_file()
@@ -604,7 +611,7 @@ def build_report(root: Path) -> dict:
         "scientific_test_registry_findings": scientific_test_problems(root),
         "route_evidence_ledger_findings": (
             check_evidence_ledger.problems(
-                load_toml(root / "parity/evidence_ledger.toml").get("cell", []),
+                load_toml(root / "assurance/verification/evidence_ledger.toml").get("cell", []),
                 load_toml(root / "assurance/support/capability_records.toml").get("record", []),
                 load_stage_routes(root),
             )

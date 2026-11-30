@@ -22,7 +22,7 @@ count), collapsed to what a Python user recognizes as "a thing I can do":
                    procedures, decisions, bridges): a record is one question a consumer asks
                    (`consumer_question`), which is already the Python user's granularity.
 
-A unit is exercised when a row of `parity/python_capabilities/capabilities.toml` (status covered,
+A unit is exercised when a row of `engineering/python_capabilities/capabilities.toml` (status covered,
 plumbing or deferred) cites a Python test whose reachable code exercises it: the test names the
 query or family, is the Python test the capability record itself cites, or calls one of the
 record's Python-named routes. A row may also state `supports = [unit ids]` when no static link
@@ -49,8 +49,8 @@ from pathlib import Path
 from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = Path("parity/python_capabilities/capabilities.toml")
-SURFACE = Path("parity/python_capabilities/rust_surface.json")
+MANIFEST = Path("engineering/python_capabilities/capabilities.toml")
+SURFACE = Path("engineering/python_capabilities/rust_surface.json")
 #: Statuses whose cited journeys must execute. A deferred row cites the journeys that do not
 #: depend on the measurement it waits for (the typed refusal while not_measured, for example).
 EXECUTING = {"covered", "plumbing", "deferred"}
@@ -129,7 +129,7 @@ def rust_surface(snapshot: str) -> dict[str, dict[str, str]]:
 
 
 def current_surface(root: Path) -> dict[str, dict[str, str]]:
-    items = rust_surface((root / "parity/public_api/antecedent.txt").read_text(encoding="utf-8"))
+    items = rust_surface((root / "release/public_api/antecedent.txt").read_text(encoding="utf-8"))
     # Preserve feature-conditional source entries not represented by normal-feature rustdoc.
     from check_python_surface import source_entries
 
@@ -158,7 +158,7 @@ def write_surface(root: Path) -> None:
     """Regenerate the inventory from the facade snapshot and conditional source."""
     inventory = {
         "schema": 1,
-        "source": "parity/public_api/antecedent.txt plus conditional public analysis source",
+        "source": "release/public_api/antecedent.txt plus conditional public analysis source",
         "items": current_surface(root),
     }
     (root / SURFACE).write_text(
@@ -526,7 +526,7 @@ def check(
     from check_python_surface import PythonIndex
 
     python_index = PythonIndex(root)
-    registry = load_toml(root / "parity/python_facade_surface.toml")["entry"]
+    registry = load_toml(root / "release/python_facade_surface.toml")["entry"]
     internal = {row["rust"] for row in registry if row["status"] == "internal"}
     seen = set()
     unit_ids = {unit["id"] for unit in universe or []}

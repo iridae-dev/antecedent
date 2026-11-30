@@ -66,7 +66,7 @@ error rather than inventing an adjustment set.
 | Partial structure | Easy to collapse to a single numeric answer | Retains unidentified / graph-dependent mass (for example `graph_dependent` identification status, structural unidentified mass on class envelopes) |
 
 Where Antecedent's results are compared with DoWhy's, the comparison is pinned
-to DoWhy 0.14 (`parity/baselines/dowhy.toml`). Four task guides state the
+to DoWhy 0.14 (`assurance/verification/baselines/dowhy.toml`). Four task guides state the
 differences route by route: [intervention programs](guides/intervention-programs.md#differences-from-dowhy),
 [mechanism selection](guides/mechanism-selection.md#differences-from-dowhy),
 [intrinsic influence](guides/intrinsic-influence.md#differences-from-dowhy) and

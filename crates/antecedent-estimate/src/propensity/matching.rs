@@ -605,7 +605,7 @@ pub(crate) enum SpatialIndex {
 
 impl SpatialIndex {
     /// Smallest feature dimension at which the bounding-box tree is the default. The measured
-    /// record (`parity/matching_spatial/bench.toml`) has it faster on clustered data at every
+    /// record (`engineering/matching_spatial/bench.toml`) has it faster on clustered data at every
     /// size and on uniform data from eight dimensions, and slower on low-dimensional uniform
     /// data, where the split-plane index stays.
     const BOUNDING_BOX_MIN_DIMENSION: usize = 8;

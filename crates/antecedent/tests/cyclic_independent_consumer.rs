@@ -1,6 +1,6 @@
 //! Independent CPU consumers of the committed cyclic family fixtures.
 //!
-//! Every test reads committed bytes from `parity/cyclic/` with the separately
+//! Every test reads committed bytes from `assurance/verification/cyclic/` with the separately
 //! committed expected identity, runs on its own CPU execution context (scalar
 //! kernels, another seed than the producer) and never calls the producer. The
 //! consumer verifies the version-two contract from bytes, re-derives every payload
@@ -56,7 +56,7 @@ struct Committed {
 }
 
 fn committed(name: &str) -> Committed {
-    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/cyclic").join(name);
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/verification/cyclic").join(name);
     let hint = format!("generate it with `{GENERATOR}`");
     let bytes = read_fixture_bytes(&dir, "family.ant", &hint);
     let expected: serde_json::Value =
@@ -288,7 +288,7 @@ fn the_dynamic_inference_family_replays_its_seeded_sampling_law() {
     // N(center, diffusion / (2 * |drift|)), so the maximum-likelihood fit is the sample mean and
     // |drift| = diffusion / (2 * variance) with the maximum-likelihood (divide by n) variance.
     let dir =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/cyclic/dynamic-inference-ou");
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/verification/cyclic/dynamic-inference-ou");
     let hint = format!("generate it with `{GENERATOR}`");
     let request: serde_json::Value =
         serde_json::from_slice(&read_fixture_bytes(&dir, "request.json", &hint)).unwrap();

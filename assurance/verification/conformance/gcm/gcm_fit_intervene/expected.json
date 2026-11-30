@@ -8,7 +8,7 @@
   "notes": "Linear Gaussian Y=1+2X; do(X=3) => E[Y]=7",
   "generation": {
     "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-    "baseline_pin": "parity/baselines/dowhy.toml",
+    "baseline_pin": "assurance/verification/baselines/dowhy.toml",
     "env": "uv run --python 3.12 --with dowhy==0.14 --with numpy --with pandas --with statsmodels --with scikit-learn python /tmp/oracle_harness_deleted_after_artifact_import.py"
   },
   "reference": {

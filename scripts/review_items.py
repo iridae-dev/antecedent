@@ -54,7 +54,7 @@ def review_json_digest(payload: object) -> str:
 
 def file_digest(path: Path, root: Path | None = None) -> str:
     """Digest of a data artifact.  A fixture with a reference review (embedded as
-    ``oracle.reference_review`` or kept in ``parity/fixture_reviews``) is bound by its
+    ``oracle.reference_review`` or kept in ``assurance/verification/fixture_reviews``) is bound by its
     payload, so rebinding that review never stales the reviews that read it."""
     if path.suffix == ".json":
         try:

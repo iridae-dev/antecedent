@@ -11,7 +11,7 @@ For every regex-mapped record of assurance/support/capability_records.toml, each
 Only code and structured data are read: no documentation, docstring, comment or refusal text,
 and no number inside a string-valued `bounds` entry. `docs/supported-bounds.md` carries a
 generated table of the exact-record bounds (marker `generated:supported-bounds`); the check
-compares that marker to a fresh render. `parity/limits.toml` names implementation, guard,
+compares that marker to a fresh render. `contract/limits.toml` names implementation, guard,
 refusal and fixture places in code.
 
 The check fails, naming the record, the bound and the place, when a mapped constant, regex or
@@ -27,7 +27,7 @@ the id in `CELLS`. `rust=` and `python=` take `C(path, NAME)` (a constant) or `L
     python3 scripts/check_limits_agreement.py --strict    # gaps also fail
     python3 scripts/check_limits_agreement.py --self-test # synthetic disagreements must fail
 
-Records outside `CELLS` are compared by scripts/check_limits.py (exact record ids, parity/limits.toml);
+Records outside `CELLS` are compared by scripts/check_limits.py (exact record ids, contract/limits.toml);
 both run on every invocation.
 
 Environment: LIMITS_AGREEMENT_ROOT (tree to read, default the repo; used by the self-test).
@@ -782,7 +782,7 @@ def _is_int(v: object) -> bool:
 SUPPORTED_BOUNDS = "docs/supported-bounds.md"
 BOUNDS_BEGIN = "<!-- generated:supported-bounds:begin -->"
 BOUNDS_END = "<!-- generated:supported-bounds:end -->"
-LIMITS_REGISTRY = "parity/limits.toml"
+LIMITS_REGISTRY = "contract/limits.toml"
 
 
 def render_supported_bounds_table(root: Path) -> str:

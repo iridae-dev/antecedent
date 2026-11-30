@@ -3,8 +3,8 @@
 #
 # Read and checked by assurance/identity/identity_sites.py and bound by the assurance record
 # `identity.static_graph_and_law_identities`. A site is `checked` when at least one check
-# runs on the production function: `adversarial:<case id>` (parity/adversarial_campaign.toml),
-# `kani:<harness>` (formal/kani) or `assurance:<record id>` (assurance/proof_records.toml).
+# runs on the production function: `adversarial:<case id>` (assurance/adversarial/adversarial_campaign.toml),
+# `kani:<harness>` (assurance/proofs/kani) or `assurance:<record id>` (assurance/proof_records.toml).
 # A `listed` site has no generated check yet; its `reason` says why.
 #
 # Collection classes: `ordered` (order is meaning, written as given), `set` (sorted and

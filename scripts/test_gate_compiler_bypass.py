@@ -20,7 +20,7 @@ COPIED = (
     "crates/antecedent/src/strategy_table/dispatch.rs",
     "crates/antecedent/src/analysis/surface/estimate.rs",
     "crates/antecedent/src/analysis/surface/identify.rs",
-    "parity/python_facade_surface.toml",
+    "release/python_facade_surface.toml",
     "python/antecedent/estimation.py",
     "python/antecedent/identify.py",
     "python/src/bounds_api.rs",
@@ -102,7 +102,7 @@ def main() -> None:
             ".identify_structure()",
         ),
         "registry row for a raw entry": (
-            "parity/python_facade_surface.toml",
+            "release/python_facade_surface.toml",
             '[[entry]]\nrust = "antecedent::design::preview_design_rank"',
             '[[entry]]\nrust = "antecedent::identify_api::identify_with"\nkind = "fn"\n'
             'status = "internal"\nreason = "x"\n\n[[entry]]\n'

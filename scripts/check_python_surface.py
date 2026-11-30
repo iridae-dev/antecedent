@@ -4,10 +4,10 @@
 The product promise is that each public Rust facade capability has a Python entry with the same
 semantics. This check makes the promise mechanical without building anything. It reads
 
-* `parity/public_api/antecedent.txt` (the committed rustdoc snapshot of the facade) and the
+* `release/public_api/antecedent.txt` (the committed rustdoc snapshot of the facade) and the
   `pub mod`s of `crates/antecedent/src/analysis/mod.rs` (the snapshot is regenerated deliberately
   and can lag the source),
-* `parity/python_facade_surface.toml` (one `[[entry]]` per public free function and per public
+* `release/python_facade_surface.toml` (one `[[entry]]` per public free function and per public
   prepared or session type, plus explicitly tracked public types and inherent methods), and
 * the Python sources under `python/`,
 
@@ -38,8 +38,8 @@ from pathlib import Path
 import _repo
 from _repo import REPO_ROOT as ROOT
 
-SNAPSHOT = ROOT / "parity/public_api/antecedent.txt"
-REGISTRY = ROOT / "parity/python_facade_surface.toml"
+SNAPSHOT = ROOT / "release/public_api/antecedent.txt"
+REGISTRY = ROOT / "release/python_facade_surface.toml"
 STATUSES = {"bound", "internal", "missing", "unverified"}
 KINDS = {"fn", "type", "method"}
 

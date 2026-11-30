@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate docs/support-matrix.md from parity/support_*.toml.
+"""Generate docs/support-matrix.md from assurance/support/support_*.toml.
 
 Idempotent: unchanged outputs keep their bytes and modification times so
 regeneration does not invalidate Rust builds that embed the snapshots.
@@ -768,14 +768,14 @@ def coverage_snapshot(attesting_ids: list[str] | None = None, owners: dict | Non
 
 def render_reason_codes() -> str:
     """Closed reason-code vocabulary for the runtime (`antecedent_core::reason_code`)."""
-    codes = load("parity/reason_codes.toml").get("code") or []
+    codes = load("contract/reason_codes.toml").get("code") or []
     every = sorted(row["id"] for row in codes)
     runtime = sorted(row["id"] for row in codes if "runtime_refusal" in row.get("applies_to", []))
 
     def lines(ids: list[str]) -> str:
         return "".join(f'    "{rust_escape(i)}",\n' for i in ids)
 
-    return f"""//! Generated from `parity/reason_codes.toml`. Do not edit.
+    return f"""//! Generated from `contract/reason_codes.toml`. Do not edit.
 
 #![cfg_attr(rustfmt, rustfmt::skip)]
 

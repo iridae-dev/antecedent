@@ -680,7 +680,7 @@ def test_the_procedure_matrix_lists_every_cell_once_and_agrees_with_the_registry
     matrix = ai.procedure_matrix()
     assert {c.id for c in matrix} == expected_ids, "a cell is unlisted or invented"
     assert len(matrix) == len(expected_ids)
-    table = load_toml(REPO / "parity" / "adaptive_procedures.toml")["cell"]
+    table = load_toml(REPO / "assurance" / "support" / "adaptive_procedures.toml")["cell"]
     assert [row["id"] for row in table] == [c.id for c in matrix]
     for row, cell in zip(table, matrix, strict=True):
         assert row["status"] == cell.status, row["id"]

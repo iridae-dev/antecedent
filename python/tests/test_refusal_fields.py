@@ -70,7 +70,7 @@ def _aipw_outcome(data, p: int):
 
 
 _REGISTRY = tomllib.loads(
-    (Path(__file__).resolve().parents[2] / "parity" / "reason_codes.toml").read_text(
+    (Path(__file__).resolve().parents[2] / "contract" / "reason_codes.toml").read_text(
         encoding="utf-8"
     )
 )
@@ -83,7 +83,7 @@ def _refusal_error(outcome, error_type):
     """Assert a scientific refusal, then expose its unchanged native error.
 
     Every refusal the fixtures in this file produce carries a registered runtime-refusal code
-    (read from ``parity/reason_codes.toml``), never an exception class name, and its stage is
+    (read from ``contract/reason_codes.toml``), never an exception class name, and its stage is
     filled from the native structured fields.
     """
     assert outcome.refusal is not None
