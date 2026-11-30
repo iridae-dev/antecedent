@@ -43,11 +43,13 @@ use std::sync::Arc;
 
 use antecedent::{AcceptedGraph, InferenceMode, RefuteSuite, Study, StudyBuilder, StudyResult};
 use antecedent_core::{
-    AnomalyAttributionQuery, AnomalyReference, CausalQuery, CounterfactualQuery, ExecutionContext,
-    Intervention, Value, VariableId,
+    AnomalyAttributionQuery, AnomalyReference, CausalQuery, ChangeAttributionQuery,
+    CounterfactualQuery, ExecutionContext, Intervention, PopulationSelector, Value, VariableId,
 };
 use antecedent_data::TabularData;
+use antecedent_discovery::{GraphPosterior, SamplingSummary, set_edge};
 use antecedent_graph::{Dag, DenseNodeId};
+use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{gaussian, grid_for, grid_n, smoke_budget, stream_seed};
 use common::reported::scalar_normal_pair;
 use grid_cell::{Cell, Target, measure};
@@ -80,9 +82,10 @@ fn dag(nodes: u32, edges: &[(u32, u32)]) -> Dag {
 enum Via {
     Explicit,
     Accepted,
+    Posterior,
 }
 
-use Via::{Accepted, Explicit};
+use Via::{Accepted, Explicit, Posterior};
 
 /// One execution of a coordinate: its structure route and validation mode.
 type Variant = (Via, RefuteSuite);
@@ -103,7 +106,29 @@ fn attach(builder: StudyBuilder, graph: &Dag, via: Via) -> StudyBuilder {
     match via {
         Explicit => builder.graph(graph.clone()),
         Accepted => builder.graph(AcceptedGraph::from(graph.clone())),
+        Posterior => builder.graph_posterior(single_atom(graph)),
     }
+}
+
+/// One atom carrying every directed edge of `graph`.
+fn single_atom(graph: &Dag) -> GraphPosterior {
+    let n = graph.node_count();
+    let mask = graph.directed_edge_pairs_sorted().iter().fold(0_u64, |mask, &(from, to)| {
+        set_edge(mask, n, usize::try_from(from).unwrap(), usize::try_from(to).unwrap(), true)
+    });
+    GraphPosterior::new(
+        n,
+        vec![1.0],
+        vec![mask],
+        vec![0.0; n * n],
+        vec![0.0; n * n],
+        SamplingSummary {
+            ess: 1.0,
+            diagnostics: InferenceDiagnostics::analytic("mechanism_refit_single_atom"),
+            rejected_invalid: 0,
+        },
+    )
+    .unwrap()
 }
 
 fn execute(test: &str, builder: StudyBuilder, variant: Variant, seed: u64) -> (Study, StudyResult) {
@@ -278,5 +303,139 @@ fn anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage() {
     anomaly_attribution(
         "anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage",
         0x5342_0002,
+    );
+}
+
+const POSTERIOR_VARIANTS: [Variant; 3] = [
+    (Posterior, RefuteSuite::None),
+    (Posterior, RefuteSuite::Cheap),
+    (Posterior, RefuteSuite::Full),
+];
+
+/// The anomaly attribution on a one-atom posterior of `z -> y`, under every validation mode.
+fn anomaly_posterior(test: &'static str, family: u64) {
+    let graph = dag(2, &[(0, 1)]);
+    let cell = Cell {
+        test,
+        dgp: "attribution_chain",
+        interval: "bootstrap_se",
+        estimator: "gcm.fit",
+        variants: POSTERIOR_VARIANTS.len(),
+    };
+    let query = CausalQuery::AnomalyAttribution(
+        AnomalyAttributionQuery::new([v(1)], 1_000_000)
+            .with_reference(AnomalyReference::fixed(CENTER, chain_target_variance().sqrt())),
+    );
+    measure(
+        cell,
+        &Target::scalar(ANOMALY_TRUTH),
+        |rep, variant| {
+            let seed = stream_seed(family, rep);
+            let data = chain_data(grid_rows(N_ANOMALY), seed);
+            let builder = attach(Study::tabular(data), &graph, POSTERIOR_VARIANTS[variant].0)
+                .query(query.clone())
+                .inference(InferenceMode::Frequentist)
+                .bootstrap_replicates(attribution_replicates());
+            execute(test, builder, POSTERIOR_VARIANTS[variant], seed)
+        },
+        |result| vec![scalar_normal_pair(result)],
+    );
+}
+
+/// Intercepts of the two populations a change attribution contrasts.
+const BASELINE: f64 = 1.0;
+const COMPARISON: f64 = 3.0;
+
+/// `n` baseline rows then `n` comparison rows. The populations share `y = intercept + 2z + 0.7e`,
+/// so the total change of the target's mean is the intercept shift.
+fn change_data(n: usize, seed: u64) -> TabularData {
+    let mut g = gaussian(seed);
+    let mut cols: Vec<Vec<f64>> = (0..2).map(|_| Vec::with_capacity(2 * n)).collect();
+    for i in 0..2 * n {
+        let z = g();
+        let intercept = if i < n { BASELINE } else { COMPARISON };
+        cols[0].push(z);
+        cols[1].push(intercept + 2.0 * z + NOISE * g());
+    }
+    table(&["z", "y"], &cols)
+}
+
+fn change_query(n: usize) -> CausalQuery {
+    CausalQuery::ChangeAttribution(ChangeAttributionQuery::new(
+        v(1),
+        PopulationSelector::TimeRange { start: 0, end: n },
+        PopulationSelector::TimeRange { start: n, end: 2 * n },
+    ))
+}
+
+fn change_attribution(test: &'static str, family: u64, variants: &'static [Variant]) {
+    let graph = dag(2, &[(0, 1)]);
+    let cell = Cell {
+        test,
+        dgp: "change_intercept_shift",
+        interval: "bootstrap_se",
+        estimator: "gcm.fit",
+        variants: variants.len(),
+    };
+    measure(
+        cell,
+        &Target::scalar(COMPARISON - BASELINE),
+        |rep, variant| {
+            let seed = stream_seed(family, rep);
+            let rows = grid_rows(N_ANOMALY);
+            let data = change_data(rows, seed);
+            let builder = attach(Study::tabular(data), &graph, variants[variant].0)
+                .query(change_query(rows))
+                .inference(InferenceMode::Frequentist)
+                .bootstrap_replicates(attribution_replicates());
+            execute(test, builder, variants[variant], seed)
+        },
+        |result| vec![scalar_normal_pair(result)],
+    );
+}
+
+const CHANGE_GIVEN: [Variant; 2] = [(Explicit, RefuteSuite::None), (Accepted, RefuteSuite::None)];
+
+#[doc = "antecedent-calibration-group 2173 grid"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/cheap#mechanism_refit_bootstrap_interval mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_cheap.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/graph_posterior/Frequentist/full#mechanism_refit_bootstrap_interval mean_anomaly_score.fixed_reference cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_full.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage() {
+    anomaly_posterior(
+        "anomaly_attribution_dag_graph_posterior_frequentist_bootstrap_coverage",
+        0x5342_0003,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2174 grid"]
+#[doc = "antecedent-calibration-assay construction:ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l90.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:ChangeAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l90.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:ChangeAttribution/Dag/accepted/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_accepted"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn change_attribution_dag_frequentist_bootstrap_coverage() {
+    change_attribution(
+        "change_attribution_dag_frequentist_bootstrap_coverage",
+        0x5342_0004,
+        &CHANGE_GIVEN,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2175 grid"]
+#[doc = "antecedent-calibration-assay construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l90.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[doc = "antecedent-calibration-assay construction:ChangeAttribution/Dag/graph_posterior/Frequentist/none#mechanism_refit_bootstrap_interval change_attribution.mechanism_total cov.change_attribution.dag.frequentist.bootstrap_se.l95.change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage.v2_validation_none.v2_structure_graph_posterior"]
+#[test]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
+fn change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage() {
+    change_attribution(
+        "change_attribution_dag_graph_posterior_frequentist_bootstrap_coverage",
+        0x5342_0005,
+        &POSTERIOR_VARIANTS[..1],
     );
 }

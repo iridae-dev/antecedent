@@ -29,7 +29,8 @@ mod common;
 use std::sync::Arc;
 
 use antecedent::{
-    BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study, StudyBuilder, StudyResult,
+    AcceptedGraph, BayesianConfig, EstimatorId, InferenceMode, RefuteSuite, Study, StudyBuilder,
+    StudyResult,
 };
 use antecedent_core::{
     AverageEffectQuery, CausalQuery, ContinuousDomain, CounterfactualQuery, ExecutionContext,
@@ -37,9 +38,9 @@ use antecedent_core::{
     PathSpecificEffectQuery, ResponseFunctional, ResponseIdentification, ResponseQuery,
     ResponseUncertainty, ResponseValue, Value, VariableId,
 };
-use antecedent_data::TabularData;
+use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::ContinuousResponseOptions;
-use antecedent_graph::{Cpdag, Dag, DenseNodeId};
+use antecedent_graph::{Cpdag, Dag, DenseNodeId, TieredBackground, WithinTier};
 
 use common::calibration::{
     CoverageTally, GRID_POINTS, REPORTED_LEVEL, RecordKey, Z90, Z95, gaussian, grid_n,
@@ -688,6 +689,143 @@ fn intervention_response_cell_aipw_nominal_95_coverage() {
     });
     for result in &runs {
         match result {
+            Some((study, result)) => {
+                bind(&mut tally, study, result);
+                tally.record(scalar_interval(result), 3.2);
+            }
+            None => tally.skip(),
+        }
+    }
+    tally.assert();
+}
+
+fn unit_weights(data: TabularData, n: usize) -> TabularData {
+    data.with_weights(Arc::from(vec![1.0; n])).expect("unit observation weights")
+}
+
+fn cell_query() -> ResponseQuery {
+    ResponseQuery::new(ResponseFunctional::InterventionResponse {
+        outcome: v(2),
+        interventions: Arc::from([
+            Intervention::set(v(0), Value::f64(1.0)),
+            Intervention::set(v(1), Value::f64(1.0)),
+        ]),
+    })
+}
+
+const WEIGHTED_CELL_VARIANTS: [(bool, RefuteSuite); 6] = [
+    (false, RefuteSuite::None),
+    (true, RefuteSuite::None),
+    (false, RefuteSuite::Cheap),
+    (true, RefuteSuite::Cheap),
+    (false, RefuteSuite::Full),
+    (true, RefuteSuite::Full),
+];
+
+/// `cell.aipw` with unit observation weights, so the fit is the weighted construction. The
+/// weights are constant, so the interventional mean stays 3.2.
+fn weighted_cell_aipw(test: &'static str) {
+    let graph = dag(4, &[(3, 0), (3, 1), (3, 2), (0, 1), (0, 2), (1, 2)]);
+    let query = cell_query();
+    let mut tallies: Vec<CoverageTally> = WEIGHTED_CELL_VARIANTS
+        .iter()
+        .map(|_| {
+            CoverageTally::for_record(
+                RecordKey { test, dgp: "cell_data", interval: "analytic_se" },
+                0.95,
+            )
+        })
+        .collect();
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = 27_000 + rep;
+        let n = grid_n(800);
+        let data = unit_weights(cell_data(n, seed), n);
+        WEIGHTED_CELL_VARIANTS
+            .iter()
+            .map(|(accepted, suite)| {
+                let supplied = if *accepted {
+                    Study::tabular(data.clone()).graph(AcceptedGraph::from(graph.clone()))
+                } else {
+                    Study::tabular(data.clone()).graph(graph.clone())
+                };
+                let study = supplied
+                    .query(CausalQuery::Response(query.clone()))
+                    .inference(InferenceMode::Frequentist)
+                    .estimator(EstimatorId::CellAipw)
+                    .refute(*suite)
+                    .bootstrap_replicates(0)
+                    .build()
+                    .ok()?;
+                let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+                Some((study, result))
+            })
+            .collect::<Vec<_>>()
+    });
+    for replicate in &runs {
+        for (tally, outcome) in tallies.iter_mut().zip(replicate) {
+            match outcome {
+                Some((study, result)) => {
+                    bind(tally, study, result);
+                    tally.record(scalar_interval(result), 3.2);
+                }
+                None => tally.skip(),
+            }
+        }
+    }
+    for tally in &tallies {
+        tally.assert();
+    }
+}
+
+#[doc = "antecedent-calibration-group 2176 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/Dag/explicit/Frequentist/none#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_weighted_cell_aipw_coverage.v2_validation_none"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/Dag/explicit/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_weighted_cell_aipw_coverage.v2_validation_cheap"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/Dag/explicit/Frequentist/full#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_weighted_cell_aipw_coverage.v2_validation_full"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/Dag/accepted/Frequentist/none#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_weighted_cell_aipw_coverage.v2_validation_none.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/Dag/accepted/Frequentist/cheap#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_weighted_cell_aipw_coverage.v2_validation_cheap.v2_structure_accepted"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/Dag/accepted/Frequentist/full#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.dag.frequentist.analytic_se.l95.intervention_response_weighted_cell_aipw_coverage.v2_validation_full.v2_structure_accepted"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn intervention_response_weighted_cell_aipw_coverage() {
+    weighted_cell_aipw("intervention_response_weighted_cell_aipw_coverage");
+}
+
+#[doc = "antecedent-calibration-group 2177 grid"]
+#[doc = "antecedent-calibration-assay construction:InterventionResponse/CoDetermined/explicit/Frequentist/none#weighted_or_dependent_cell_aipw_interval all_observed.mean.complete cov.intervention_response.co_determined.frequentist.analytic_se.l95.intervention_response_codetermined_weighted_cell_aipw_coverage.v2_validation_none"]
+#[test]
+#[ignore = "calibration: run via assurance/measurement.sh"]
+fn intervention_response_codetermined_weighted_cell_aipw_coverage() {
+    let test = "intervention_response_codetermined_weighted_cell_aipw_coverage";
+    let query = cell_query();
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp: "cell_data", interval: "analytic_se" },
+        0.95,
+    );
+    let runs = map_replicates(n_sim(), |rep| {
+        let seed = 28_000 + rep;
+        let n = grid_n(800);
+        let data = unit_weights(cell_data(n, seed), n);
+        let background = TieredBackground::from_named(
+            TableView::schema(&data),
+            &[vec!["z"], vec!["t1", "t2"], vec!["y"]],
+            WithinTier::CoDetermined,
+        )
+        .unwrap();
+        let study = Study::tabular(data)
+            .tiered_background(background)
+            .unwrap()
+            .query(CausalQuery::Response(query.clone()))
+            .estimator(EstimatorId::CellAipw)
+            .inference(InferenceMode::Frequentist)
+            .refute(RefuteSuite::None)
+            .bootstrap_replicates(0)
+            .build()
+            .ok()?;
+        let result = study.run(&ExecutionContext::for_tests(seed)).ok()?;
+        Some((study, result))
+    });
+    for outcome in &runs {
+        match outcome {
             Some((study, result)) => {
                 bind(&mut tally, study, result);
                 tally.record(scalar_interval(result), 3.2);
