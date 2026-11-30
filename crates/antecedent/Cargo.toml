@@ -1780,6 +1780,10 @@ name = "measurement_calibration"
 path = "tests/measurement_calibration.rs"
 
 [[test]]
+name = "flagship_calibration"
+path = "tests/flagship_calibration.rs"
+
+[[test]]
 name = "predictive_assessment_calibration"
 path = "tests/predictive_assessment_calibration.rs"
 

@@ -1858,6 +1858,25 @@
       "review": "Twenty source-fixed designs of the fitted-model attribution and simulation routes (mechanism-refit bootstrap and Dirichlet or block-weight posteriors of path, feature, anomaly, unit-change, structure-change, robust-change, temporal component and influence targets, and of interventional samples, unit effects and counterfactuals) on linear-Gaussian laws with closed-form truths; labels are literal names of the published quantities in each test's fixed label list, each scored at the reported 0.95 level and at 0.90 re-formed from the same draws; no label, level or coordinate is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/flagship_calibration.rs",
+      "sha256": "fbfd9af4fa6aa80743613b49035246e83b9c68f0ecb1e172014667fec7e1b25f",
+      "labelled_calls": [
+        {
+          "line": 43,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 42,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Four source-fixed flagship fixtures: the three mixed-module policies, the affine utility update, the cost-prior update, and the enumerated period update. Each label is that literal update, scored against the hand relation of the fixed workflow. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/graph_imputation_binary_cluster_calibration.rs",
       "sha256": "31e2a79209921eca277cd3cb44a1818777695f38c094af09feaa7a0d1b1e2cda",
       "labelled_calls": [],
