@@ -23,10 +23,6 @@ def _check(reader: pa.RecordBatchReader) -> None:
     assert max(sizes) <= LIMIT
 
 
-def test_pyarrow_table_is_rebatched_at_the_producer() -> None:
-    _check(bounded_arrow_reader(_table(), LIMIT))
-
-
 def test_one_oversized_batch_reader_is_split_and_keeps_every_value() -> None:
     table = _table()
     reader = pa.RecordBatchReader.from_batches(table.schema, table.to_batches(max_chunksize=ROWS))
@@ -34,24 +30,37 @@ def test_one_oversized_batch_reader_is_split_and_keeps_every_value() -> None:
     assert pa.Table.from_batches(list(rebatched)).equals(table)
 
 
-def test_a_stream_exporter_is_split_as_its_batches_arrive() -> None:
+def _pyarrow_table():
+    return _table()
+
+
+def _stream_exporter():
     class Exporter:
         def __arrow_c_stream__(self, requested_schema: object = None) -> object:
             return _table().to_reader(max_chunksize=ROWS).__arrow_c_stream__(requested_schema)
 
-    _check(bounded_arrow_reader(Exporter(), LIMIT))
+    return Exporter()
 
 
-def test_polars_frames_are_sliced_at_the_producer() -> None:
+def _polars_frame():
     pl = pytest.importorskip("polars")
-    _check(bounded_arrow_reader(pl.from_arrow(_table()), LIMIT))
+    return pl.from_arrow(_table())
 
 
-def test_duckdb_results_request_the_batch_size_from_the_engine() -> None:
+def _duckdb_result():
     duckdb = pytest.importorskip("duckdb")
     connection = duckdb.connect()
     connection.register("t", _table())
-    _check(bounded_arrow_reader(connection.sql("select * from t"), LIMIT))
+    return connection.sql("select * from t")
+
+
+@pytest.mark.parametrize(
+    "producer",
+    [_pyarrow_table, _stream_exporter, _polars_frame, _duckdb_result],
+    ids=["pyarrow-table", "stream-exporter", "polars-frame", "duckdb-result"],
+)
+def test_every_producer_type_is_rebatched_within_the_row_bound(producer) -> None:
+    _check(bounded_arrow_reader(producer(), LIMIT))
 
 
 def test_a_zero_row_bound_is_refused() -> None:

@@ -54,59 +54,58 @@ def test_require_refuses_what_the_mode_cannot_serve():
         _native.RetentionMode.default().require(_native.RetainedOperation.read_disk_artifact())
 
 
-def test_rewrite_that_changes_the_frame_is_refused():
+def _matching(rewrite):
+    return rewrite.with_matching_frame(["row-1"], ["fold-1"], "population", "history")
+
+
+_REWRITE_KINDS = {
+    "column_filter_pushdown": lambda frame, label: _native.FrameRewrite.column_filter_pushdown(
+        frame, frame, label
+    ),
+    "shared_row_design_preparation": lambda frame, label: (
+        _native.FrameRewrite.shared_row_design_preparation(frame, frame, frame, label)
+    ),
+    "nuisance_reuse": lambda frame, label: _native.FrameRewrite.nuisance_reuse(frame, frame, label),
+    "sufficient_statistics": lambda frame, label: _native.FrameRewrite.sufficient_statistics(
+        frame, frame, label
+    ),
+    "tiled_evaluation": lambda frame, label: _native.FrameRewrite.tiled_evaluation(
+        frame, frame, label
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("kind", "violating", "faithful", "axis"),
+    [
+        ("column_filter_pushdown", "undeclared_population_cut", "declared", "population"),
+        ("shared_row_design_preparation", "mixes_populations", "shared", "population"),
+        ("nuisance_reuse", "fit_on_other_history", "certified", "history"),
+        ("sufficient_statistics", "drops_sampling_law", "sufficient", "uncertainty"),
+        ("tiled_evaluation", "drops_failed_draws", "faithful", "uncertainty"),
+    ],
+)
+def test_rewrite_that_changes_the_frame_is_refused_on_its_axis(kind, violating, faithful, axis):
+    frame = _frame()
+    build = _REWRITE_KINDS[kind]
+    with pytest.raises(CausalValueError) as caught:
+        build(frame, violating).check()
+    assert caught.value.axis == axis
+    if kind == "column_filter_pushdown":
+        assert caught.value.kind == "column_filter_pushdown"
+        assert caught.value.reason_code == "invalid_argument"
+    _matching(build(frame, faithful)).check()
+
+
+def test_pushdown_to_a_different_frame_is_refused_and_an_unknown_effect_is_rejected():
     frame = _frame()
     moved = _frame("other")
-    cut = _native.FrameRewrite.column_filter_pushdown(frame, frame, "undeclared_population_cut")
-    with pytest.raises(CausalValueError) as caught:
-        cut.check()
-    assert caught.value.axis == "population"
-    assert caught.value.kind == "column_filter_pushdown"
-    assert caught.value.reason_code == "invalid_argument"
-
     identity = _native.FrameRewrite.column_filter_pushdown(frame, moved, "declared")
     with pytest.raises(CausalValueError) as caught:
         identity.check()
     assert caught.value.axis == "population"
-    _native.FrameRewrite.column_filter_pushdown(frame, frame, "declared").with_matching_frame(
-        ["row-1"], ["fold-1"], "population", "history"
-    ).check()
     with pytest.raises(CausalValueError, match="unknown pushdown effect"):
         _native.FrameRewrite.column_filter_pushdown(frame, frame, "not_an_effect")
-
-    mixes = _native.FrameRewrite.shared_row_design_preparation(
-        frame, frame, frame, "mixes_populations"
-    )
-    with pytest.raises(CausalValueError) as caught:
-        mixes.check()
-    assert caught.value.axis == "population"
-    _native.FrameRewrite.shared_row_design_preparation(
-        frame, frame, frame, "shared"
-    ).with_matching_frame(["row-1"], ["fold-1"], "population", "history").check()
-
-    other_history = _native.FrameRewrite.nuisance_reuse(frame, frame, "fit_on_other_history")
-    with pytest.raises(CausalValueError) as caught:
-        other_history.check()
-    assert caught.value.axis == "history"
-    _native.FrameRewrite.nuisance_reuse(frame, frame, "certified").with_matching_frame(
-        ["row-1"], ["fold-1"], "population", "history"
-    ).check()
-
-    dropped = _native.FrameRewrite.sufficient_statistics(frame, frame, "drops_sampling_law")
-    with pytest.raises(CausalValueError) as caught:
-        dropped.check()
-    assert caught.value.axis == "uncertainty"
-    _native.FrameRewrite.sufficient_statistics(frame, frame, "sufficient").with_matching_frame(
-        ["row-1"], ["fold-1"], "population", "history"
-    ).check()
-
-    draws = _native.FrameRewrite.tiled_evaluation(frame, frame, "drops_failed_draws")
-    with pytest.raises(CausalValueError) as caught:
-        draws.check()
-    assert caught.value.axis == "uncertainty"
-    _native.FrameRewrite.tiled_evaluation(frame, frame, "faithful").with_matching_frame(
-        ["row-1"], ["fold-1"], "population", "history"
-    ).check()
 
 
 def test_interval_is_not_a_bayesian_law_and_covariance_needs_the_four_fields():

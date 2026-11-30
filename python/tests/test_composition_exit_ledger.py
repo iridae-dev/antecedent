@@ -84,7 +84,14 @@ def ids(records: list[Record]) -> list[str]:
     return [r["id"] for r in records]
 
 
-def test_ledger_covers_every_a_record_once() -> None:
+#: The path references inside a provenance `test_sources` entry (the schema gate's pattern).
+SOURCE_PATH = re.compile(
+    r"(?<![A-Za-z0-9_.-])"
+    r"((?:crates|python|conformance|tests|parity|benches|docs)/[A-Za-z0-9_./-]+)"
+)
+
+
+def _check_ledger_covers_every_a_record_once() -> None:
     assert A_RECORDS, "no ledger-covered records"
     assert len({r["id"] for r in A_RECORDS}) == len(A_RECORDS)
     assert {r["status"] for r in A_RECORDS} <= {
@@ -95,17 +102,7 @@ def test_ledger_covers_every_a_record_once() -> None:
     assert all(r["id"] in CELLS_BY_ID for r in SUPPORTED)
 
 
-#: The path references inside a provenance `test_sources` entry (the schema gate's pattern).
-SOURCE_PATH = re.compile(
-    r"(?<![A-Za-z0-9_.-])"
-    r"((?:crates|python|conformance|tests|parity|benches|docs)/[A-Za-z0-9_./-]+)"
-)
-
-
-@pytest.mark.parametrize("record", SUPPORTED, ids=ids(SUPPORTED))
-def test_ledger_supported_record_has_provenance_fixtures_and_ledger_cell(
-    record: Record,
-) -> None:
+def _check_supported_record_has_provenance_fixtures_and_ledger_cell(record: Record) -> None:
     cells = CELLS_BY_ID.get(record["id"], [])
     assert cells, f"{record['id']}: no ledger cell"
     routes = {route["name"] for route in record["routes"]}
@@ -141,8 +138,7 @@ def test_ledger_supported_record_has_provenance_fixtures_and_ledger_cell(
         assert fixture["evidence_assertion"] in evidence.read_text(encoding="utf-8"), fixture["id"]
 
 
-@pytest.mark.parametrize("record", SUPPORTED, ids=ids(SUPPORTED))
-def test_ledger_supported_record_routes_are_supported_not_refused(record: Record) -> None:
+def _check_supported_record_routes_are_supported_not_refused(record: Record) -> None:
     for route in record["routes"]:
         if route["status"] == "closed":
             # A permanent in-release closure inside a supported record is allowed; it must be named.
@@ -152,10 +148,7 @@ def test_ledger_supported_record_routes_are_supported_not_refused(record: Record
             assert route["status"] == "supported", route
 
 
-@pytest.mark.parametrize("record", INFERENTIAL, ids=ids(INFERENTIAL))
-def test_ledger_inferential_claim_has_a_construction_check_or_is_not_supported(
-    record: Record,
-) -> None:
+def _check_inferential_claim_has_a_construction_check_or_is_not_supported(record: Record) -> None:
     coverage = record.get("coverage_records", [])
     # Coverage records only annotate the interval's calibration status; any named must exist.
     assert set(coverage) <= COVERAGE_IDS, (record["id"], set(coverage) - COVERAGE_IDS)
@@ -177,16 +170,15 @@ def test_ledger_inferential_claim_has_a_construction_check_or_is_not_supported(
         assert route["refusal_assertion"] in (ROOT / route["refusal_test"]).read_text(
             encoding="utf-8"
         )
+    # An inferential claim that is not promoted contributes at least one closed route.
+    assert any(route["status"] == "closed" for route in record["routes"]), record["id"]
     # The failed gate is recorded in the record, not silently dropped.
     assert "not_measured" in record.get("inference_notes", "") or coverage, record["id"]
     for cell in CELLS_BY_ID.get(record["id"], []):
         assert "not_measured" in cell["calibration"] or cell["calibration"].startswith("cov."), cell
 
 
-@pytest.mark.parametrize("record", CARRIED, ids=ids(CARRIED))
-def test_ledger_not_delivered_routes_are_refused_with_a_registered_code(
-    record: Record,
-) -> None:
+def _check_not_delivered_routes_are_refused_with_a_registered_code(record: Record) -> None:
     assert record["routes"], record["id"]
     for route in record["routes"]:
         assert route["status"] == "closed", (record["id"], route["name"])
@@ -198,6 +190,19 @@ def test_ledger_not_delivered_routes_are_refused_with_a_registered_code(
             record["id"],
             route["name"],
         )
+
+
+@pytest.mark.parametrize("record", A_RECORDS, ids=ids(A_RECORDS))
+def test_ledger_record_is_consistent_with_the_registries(record: Record) -> None:
+    """Every ledger-covered record satisfies the checks its status and claim call for."""
+    _check_ledger_covers_every_a_record_once()
+    if record["status"] == "supported":
+        _check_supported_record_has_provenance_fixtures_and_ledger_cell(record)
+        _check_supported_record_routes_are_supported_not_refused(record)
+    if record in INFERENTIAL:
+        _check_inferential_claim_has_a_construction_check_or_is_not_supported(record)
+    if record in CARRIED:
+        _check_not_delivered_routes_are_refused_with_a_registered_code(record)
 
 
 # ------------------------------------------------------------------ real closed producers
@@ -321,15 +326,6 @@ def test_ledger_unsupported_public_producer_refuses_with_its_typed_cell(
     assert error.reason_code in REGISTERED
     details = [r["detail"] for r in record["refusals"] if r["code"] == route["reason_code"]]
     assert any(detail in str(error) for detail in details), (str(error), details)
-
-
-def test_ledger_registry_closed_routes_are_all_known_producers() -> None:
-    names = {route["name"] for _, route in REGISTERED_CLOSED_ROUTES}
-    assert names <= set(CLOSED_PRODUCERS), names - set(CLOSED_PRODUCERS)
-    # Every A inferential claim that is not promoted contributes at least one closed route.
-    for record in INFERENTIAL:
-        if record["status"] != "supported":
-            assert any(route["status"] == "closed" for route in record["routes"])
 
 
 def test_ledger_no_public_python_consumer_for_an_unsupported_artifact() -> None:

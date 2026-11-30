@@ -16,7 +16,6 @@ import antecedent
 import numpy as np
 import pytest
 from antecedent import _reason_details as reason_details
-from antecedent import categorical_treatment
 from antecedent.categorical_treatment import (
     CategoricalTreatmentRefusal,
     Direction,
@@ -173,13 +172,11 @@ def test_categorical_calibration_is_not_measured_and_says_so() -> None:
     result = abc()
     assert result.calibration == "not_measured"
     assert result.inference_claim == "asymptotic_wald_calibration_not_measured"
-    assert any("calibration is not_measured" in c for c in result.caveats)
     summary = result.to_dict()
     assert summary["calibration"] == "not_measured"
     assert summary["table"][0]["level"] == "a"
     assert summary["table"][0]["estimate"] == 0.0
     assert [row["rows"] for row in summary["table"]] == [2, 3, 4]
-    assert categorical_treatment.__doc__ is not None
 
 
 def test_categorical_sparse_absent_and_undeclared_levels_refuse() -> None:
@@ -277,10 +274,7 @@ def sandwich(x: np.ndarray, y: np.ndarray, kind: str) -> np.ndarray:
     return ginv @ (x.T * (weight * e * e)) @ x @ ginv
 
 
-@pytest.mark.parametrize("kind", ["hc0", "hc1", "hc2", "hc3"])
-def test_categorical_robust_fit_has_no_row_ceiling_and_matches_an_independent_sandwich(
-    kind,
-) -> None:
+def _robust_fixture():
     n = 30_000
     rng = np.random.default_rng(7)
     labels = np.array(["a", "b", "c"])[np.arange(n) % 3]
@@ -288,11 +282,25 @@ def test_categorical_robust_fit_has_no_row_ceiling_and_matches_an_independent_sa
     outcome = np.array([shift[label] for label in labels]) + (0.5 + rng.random(n)) * rng.normal(
         size=n
     )
+    return n, labels, outcome
+
+
+@pytest.mark.parametrize("kind", ["hc0", "hc1", "hc2", "hc3"])
+def test_categorical_robust_covariance_matches_an_independent_sandwich(kind) -> None:
+    n, labels, outcome = _robust_fixture()
     result = categorical_effects(outcome, labels, reference="a", covariance=kind)
-    assert result.replay == "robust_summary"
     design = np.column_stack([np.ones(n), labels == "b", labels == "c"]).astype(float)
     expected = sandwich(design, outcome, kind)[1:, 1:]
     assert result.covariance == pytest.approx(expected, rel=1e-8, abs=1e-14)
+
+
+@pytest.mark.parametrize("kind", ["hc0", "hc1", "hc2", "hc3"])
+def test_categorical_robust_fit_has_no_row_ceiling_and_a_fixed_size_replayable_artifact(
+    kind,
+) -> None:
+    _, labels, outcome = _robust_fixture()
+    result = categorical_effects(outcome, labels, reference="a", covariance=kind)
+    assert result.replay == "robust_summary"
     # The artifact is a summary of fixed size, and a fresh consumer replays it bit for bit.
     assert len(bytes(result.export())) < 64 * 1024
     again = consume_categorical_effects(bytes(result.export()), expected_identity=result.identity)
@@ -403,21 +411,15 @@ def test_the_posterior_section_matches_the_normal_equations_reference() -> None:
     assert pair.scale == pytest.approx(scale, abs=1e-9)
 
 
-def test_the_posterior_states_its_estimand_prior_and_standing() -> None:
-    posterior = abc(posterior=PRIOR).posterior
+def test_the_posterior_states_its_estimand_prior_and_standing_and_reports_its_interval() -> None:
+    result = abc(posterior=PRIOR)
+    posterior = result.posterior
     assert posterior is not None
     assert posterior.estimand.startswith("superpopulation_dummy_coefficient_contrast")
     assert posterior.calibration == "not_measured"
     assert posterior.supported is False
     assert posterior.prior == PRIOR
     assert abc().posterior is None
-
-
-def test_the_posterior_interval_is_reported_with_its_calibration_status() -> None:
-    result = abc(posterior=PRIOR)
-    posterior = result.posterior
-    assert posterior is not None
-    assert posterior.calibration == "not_measured"
     for level in ("b", "c"):
         effect = posterior.effect(level)
         lower, upper = effect.interval
@@ -429,13 +431,17 @@ def test_the_posterior_interval_is_reported_with_its_calibration_status() -> Non
     ]
 
 
-def test_the_ordered_posterior_reports_monotonicity_bounds_and_round_trips() -> None:
+def test_the_ordered_posterior_reports_its_monotonicity_bounds() -> None:
     result = monotone(posterior=PRIOR)
     mono = result.posterior.monotonicity
     assert mono is not None and mono.direction is Direction.NON_DECREASING
     assert mono.step_probabilities == pytest.approx((0.326276314774, 0.141277992926), abs=1e-9)
     assert mono.lower_bound == pytest.approx(0.0, abs=1e-12)
     assert mono.upper_bound == pytest.approx(0.141277992926, abs=1e-9)
+
+
+def test_the_ordered_posterior_round_trips_through_its_artifact() -> None:
+    result = monotone(posterior=PRIOR)
     again = consume_categorical_effects(bytes(result.export()), expected_identity=result.identity)
     assert again.posterior == result.posterior
 

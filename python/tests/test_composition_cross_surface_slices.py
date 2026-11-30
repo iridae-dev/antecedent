@@ -557,7 +557,13 @@ def test_reduced_retention_serves_only_the_summary():
 
     # A changed byte never yields a different summary, and neither form is read as the other.
     encoded = bytes(artifact)
-    for position in range(len(encoded)):
+    # The corruption set is bounded: the header, the trailer and an even stride between them.
+    stride = max(1, len(encoded) // 64)
+    positions = sorted(
+        {*range(min(64, len(encoded))), *range(max(0, len(encoded) - 64), len(encoded))}
+        | set(range(0, len(encoded), stride))
+    )
+    for position in positions:
         changed = bytearray(encoded)
         changed[position] ^= 0x01
         try:

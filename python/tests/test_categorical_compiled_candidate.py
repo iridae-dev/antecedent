@@ -65,34 +65,57 @@ def test_general_shapes_compile_replay_and_differ_by_design(counts):
     assert replayed.inspect() == prepared.inspect()
 
 
-def test_compiled_candidate_requires_distinct_subjects_and_explicit_design():
-    request = _request()
-    request["subject_ids"][1] = request["subject_ids"][0]
-    with pytest.raises(ValueError, match="subject identities"):
-        PreparedCategoricalPosteriorCandidate(**request)
-    request = _request()
-    request["sampling_design"] = "dependent_time_series"
-    with pytest.raises(CausalValueError, match="declare independent_subject_trajectories"):
-        PreparedCategoricalPosteriorCandidate(**request)
-
-
-@pytest.mark.parametrize("counts", [(1, 29), (29, 1), (30,)])
-def test_compiled_candidate_refuses_designs_the_estimator_cannot_define(counts):
-    with pytest.raises(ValueError, match="categorical_posterior"):
-        PreparedCategoricalPosteriorCandidate(**_request(counts))
-
-
 @pytest.mark.parametrize("counts", [(14, 15), (2, 2), (4,) * 9, (4_095, 2)])
 def test_compiled_candidate_has_no_row_or_level_cap(counts):
     assert PreparedCategoricalPosteriorCandidate(**_request(counts)) is not None
 
 
-def test_compiled_candidate_refuses_nonfinite_outcomes_and_undeclared_levels():
-    request = _request()
+def _repeated_subject(request):
+    request["subject_ids"][1] = request["subject_ids"][0]
+
+
+def _dependent_design(request):
+    request["sampling_design"] = "dependent_time_series"
+
+
+def _nonfinite_outcome(request):
     request["outcome"][3] = float("nan")
-    with pytest.raises(ValueError, match="categorical_posterior"):
-        PreparedCategoricalPosteriorCandidate(**request)
-    request = _request()
+
+
+def _undeclared_level(request):
     request["levels"][0] = "other"
-    with pytest.raises(ValueError, match="categorical_posterior"):
+
+
+@pytest.mark.parametrize(
+    ("counts", "edit", "error", "match"),
+    [
+        ((20, 20), _repeated_subject, ValueError, "subject identities"),
+        (
+            (20, 20),
+            _dependent_design,
+            CausalValueError,
+            "declare independent_subject_trajectories",
+        ),
+        # Designs the estimator cannot define.
+        ((1, 29), None, ValueError, "categorical_posterior"),
+        ((29, 1), None, ValueError, "categorical_posterior"),
+        ((30,), None, ValueError, "categorical_posterior"),
+        ((20, 20), _nonfinite_outcome, ValueError, "categorical_posterior"),
+        ((20, 20), _undeclared_level, ValueError, "categorical_posterior"),
+    ],
+    ids=[
+        "repeated-subject",
+        "dependent-design",
+        "one-row-level",
+        "one-row-other-level",
+        "single-level",
+        "nonfinite-outcome",
+        "undeclared-level",
+    ],
+)
+def test_compiled_candidate_refuses_requests_it_cannot_define(counts, edit, error, match):
+    request = _request(counts)
+    if edit is not None:
+        edit(request)
+    with pytest.raises(error, match=match):
         PreparedCategoricalPosteriorCandidate(**request)

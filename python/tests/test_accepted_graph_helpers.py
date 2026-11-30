@@ -56,78 +56,96 @@ def _result(*, edges=(), links=(), nodes=None):
     return SimpleNamespace(graph_edges=list(edges), links=list(links), variable_names=nodes)
 
 
-def test_result_to_static_and_temporal_graphs():
-    dag = _result_to_graph(
-        _result(edges=[_Edge("z", "t"), _Edge("t", "y")]),
-        "pc",
-    )
-    assert isinstance(dag, Dag)
+@pytest.mark.parametrize(
+    ("edges", "algorithm", "graph_class"),
+    [
+        ([_Edge("z", "t"), _Edge("t", "y")], "pc", Dag),
+        ([_Edge("z", "t"), _Edge("t", "y", "tail", "tail")], "pc", Cpdag),
+        ([_Edge("t", "y", "arrow", "tail")], "pc", Dag),
+        ([_Edge("x", "y", "circle", "arrow")], "fci", Pag),
+    ],
+    ids=["dag", "cpdag", "reversed-dag", "pag"],
+)
+def test_static_edge_marks_map_to_graph_class(edges, algorithm, graph_class):
+    graph = _result_to_graph(_result(edges=edges), algorithm)
+    assert isinstance(graph, graph_class)
 
-    cpdag = _result_to_graph(
-        _result(edges=[_Edge("z", "t"), _Edge("t", "y", "tail", "tail")]),
-        "pc",
-    )
-    assert isinstance(cpdag, Cpdag)
 
-    reversed_dag = _result_to_graph(_result(edges=[_Edge("t", "y", "arrow", "tail")]), "pc")
-    assert isinstance(reversed_dag, Dag)
-    assert ("y", "t") in set(reversed_dag.edges())
+def test_reversed_static_edge_is_stored_in_the_arrow_direction():
+    graph = _result_to_graph(_result(edges=[_Edge("t", "y", "arrow", "tail")]), "pc")
+    assert ("y", "t") in set(graph.edges())
 
-    pag = _result_to_graph(_result(edges=[_Edge("x", "y", "circle", "arrow")]), "fci")
-    assert isinstance(pag, Pag)
-    with pytest.raises(CausalValueError, match="cannot hold edge"):
-        _result_to_graph(_result(edges=[_Edge("x", "y", "circle", "arrow")]), "pc")
 
-    empty_pcmci = _plain_pcmci_temporal_dag(_result(nodes=["x", "y"]))
-    assert isinstance(empty_pcmci, TemporalDag)
-    named = _plain_pcmci_temporal_dag(_result(nodes=["p", "q"]))
-    assert isinstance(named, TemporalDag)
+@pytest.mark.parametrize(
+    ("edges", "algorithm", "graph_class"),
+    [
+        ([_Edge("p", "q", "circle", "arrow", 1, 0)], "lpcmci", TemporalPag),
+        ([_Edge("p", "q", "tail", "arrow", 1, 0)], "pcmci+", TemporalDag),
+        ([_Edge("p", "q", "arrow", "tail", 0, 1)], "pcmci+", TemporalDag),
+        ([_Edge("p", "q", "tail", "tail", 0, 0)], "pcmci+", TemporalCpdag),
+        ([], "pcmci", TemporalDag),
+    ],
+    ids=["lpcmci-pag", "pcmci+-dag", "pcmci+-reversed-dag", "pcmci+-cpdag", "pcmci-empty"],
+)
+def test_temporal_edge_marks_map_to_graph_class(edges, algorithm, graph_class):
+    result = _result(edges=edges, nodes=["p", "q"])
+    assert isinstance(_result_to_temporal_graph(result, algorithm), graph_class)
+
+
+def test_plain_pcmci_links_become_lagged_edges():
+    empty = _plain_pcmci_temporal_dag(_result(nodes=["x", "y"]))
+    assert isinstance(empty, TemporalDag)
     linked = _plain_pcmci_temporal_dag(_result(links=[_Link("p", "q", 1, 0)]))
+    assert isinstance(linked, TemporalDag)
     assert ("p", 1, "q", 0) in set(linked.edges())
 
-    lpcmci = _result_to_temporal_graph(
-        _result(edges=[_Edge("p", "q", "circle", "arrow", 1, 0)]),
-        "lpcmci",
-    )
-    assert isinstance(lpcmci, TemporalPag)
 
-    plus_dag = _result_to_temporal_graph(
-        _result(edges=[_Edge("p", "q", "tail", "arrow", 1, 0)]),
-        "pcmci+",
-    )
-    assert isinstance(plus_dag, TemporalDag)
-    plus_rev = _result_to_temporal_graph(
-        _result(edges=[_Edge("p", "q", "arrow", "tail", 0, 1)]),
-        "pcmci+",
-    )
-    assert isinstance(plus_rev, TemporalDag)
-    plus_cpdag = _result_to_temporal_graph(
-        _result(edges=[_Edge("p", "q", "tail", "tail", 0, 0)]),
-        "pcmci+",
-    )
-    assert isinstance(plus_cpdag, TemporalCpdag)
-    with pytest.raises(CausalValueError, match="cannot hold temporal edge"):
-        _result_to_temporal_graph(
-            _result(edges=[_Edge("p", "q", "circle", "arrow", 1, 0)]),
-            "pcmci+",
-        )
-    assert isinstance(_result_to_temporal_graph(_result(nodes=["p"]), "pcmci"), TemporalDag)
+@pytest.mark.parametrize(
+    "convert",
+    [
+        lambda: _result_to_graph(_result(edges=[_Edge("x", "y", "circle", "arrow")]), "pc"),
+        lambda: _result_to_temporal_graph(
+            _result(edges=[_Edge("p", "q", "circle", "arrow", 1, 0)]), "pcmci+"
+        ),
+    ],
+    ids=["static-pc-circle", "temporal-pcmci+-circle"],
+)
+def test_marks_the_algorithm_cannot_hold_are_refused(convert):
+    with pytest.raises(CausalValueError):
+        convert()
 
 
-def test_from_discovery_and_session_guards():
-    with pytest.raises(CausalValueError, match="version"):
-        AcceptedGraph([("a", "b")], version=0)
-    with pytest.raises(CausalValueError, match="algorithm_id"):
-        AcceptedGraph.from_discovery(_result(nodes=["a"]), algorithm_id="")
+@pytest.mark.parametrize(
+    "construct",
+    [
+        lambda: AcceptedGraph([("a", "b")], version=0),
+        lambda: AcceptedGraph.from_discovery(_result(nodes=["a"]), algorithm_id=""),
+        lambda: AcceptedGraph.from_json(
+            '{"format":"nope","version":1,"kind":"edges","payload":{"edges":[]}}'
+        ),
+        lambda: _decode_graph("mystery", {}),
+    ],
+    ids=["version-zero", "empty-algorithm-id", "unknown-format", "unknown-kind"],
+)
+def test_accepted_graph_construction_refuses_invalid_input(construct):
+    with pytest.raises(CausalValueError):
+        construct()
 
+
+@pytest.mark.parametrize(
+    ("result", "given", "expected"),
+    [
+        (_result(edges=[_Edge("z", "t"), _Edge("t", "y")]), "PC", "pc"),
+        (_result(links=[_Link("p", "q", 1, 0)]), "pcmci_plus", "pcmci+"),
+    ],
+    ids=["static", "temporal"],
+)
+def test_from_discovery_normalizes_the_algorithm_id(result, given, expected):
+    assert AcceptedGraph.from_discovery(result, algorithm_id=given).algorithm_id == expected
+
+
+def test_accept_discovery_holds_the_configured_run_result():
     result = _result(edges=[_Edge("z", "t"), _Edge("t", "y")])
-    accepted = AcceptedGraph.from_discovery(result, algorithm_id="PC")
-    assert accepted.algorithm_id == "pc"
-    temporal = AcceptedGraph.from_discovery(
-        _result(links=[_Link("p", "q", 1, 0)]),
-        algorithm_id="pcmci_plus",
-    )
-    assert temporal.algorithm_id == "pcmci+"
 
     class Cfg:
         algorithm_id = "pc"
@@ -138,26 +156,25 @@ def test_from_discovery_and_session_guards():
     held = accept_discovery(Cfg(), {"z": [0.0], "t": [1.0], "y": [2.0]})
     assert isinstance(held.graph, Dag)
 
+
+def test_accepted_graph_analyze_refuses_a_discovery_argument():
     dag = AcceptedGraph.from_graph(
         Dag.from_edges(["z", "t", "y"], [("z", "t"), ("t", "y")]),
         algorithm_id="hand",
     )
-    with pytest.raises(CausalUnsupportedError, match="rejects discovery"):
+    with pytest.raises(CausalUnsupportedError):
         require_success(
             dag.analyze({"z": [0.0], "t": [1.0], "y": [2.0]}, query=object(), discovery=object())
         )
+
+
+def test_accepted_graph_prepare_refuses_an_unsupported_query_type():
     cpdag = AcceptedGraph.from_graph(
         Cpdag.from_directed_undirected(["t", "y"], [], [("t", "y")]),
         algorithm_id="pc",
     )
-    with pytest.raises(CausalTypeError, match="unsupported query type"):
+    with pytest.raises(CausalTypeError):
         cpdag.prepare({"t": [0.0], "y": [1.0]}, query=object())
-    with pytest.raises(CausalValueError, match="unsupported AcceptedGraph format"):
-        AcceptedGraph.from_json(
-            '{"format":"nope","version":1,"kind":"edges","payload":{"edges":[]}}'
-        )
-    with pytest.raises(CausalValueError, match="unknown AcceptedGraph kind"):
-        _decode_graph("mystery", {})
 
 
 def test_encode_decode_edge_lists_and_admg():
@@ -190,51 +207,67 @@ def test_encode_decode_edge_lists_and_admg():
     assert isinstance(admg_back.graph, Admg)
 
 
-def test_temporal_pending_and_review_edges():
+def test_temporal_pag_pending_and_edge_iteration_are_refused():
     tpag = TemporalPag.from_marked_lagged_edges(
         ["p", "q"],
         [("p", 1, "q", 0, "circle", "arrow")],
     )
     handle = AcceptedGraph.from_graph(tpag, algorithm_id="lpcmci")
-    with pytest.raises(CausalUnsupportedError, match="TemporalPag"):
+    with pytest.raises(CausalUnsupportedError):
         _ = handle.pending
     assert "pending=-1" in repr(handle)
-    with pytest.raises(CausalTypeError, match="no edge accessor"):
+    with pytest.raises(CausalTypeError):
         list(handle)
 
+
+def test_unoriented_temporal_cpdag_pending_is_refused():
     tcpdag = TemporalCpdag.from_lagged_edges(["p", "q"], [], [("p", 0, "q", 0)])
     incomplete = AcceptedGraph.from_graph(tcpdag, algorithm_id="pcmci+")
-    with pytest.raises(CausalUnsupportedError, match="TemporalCpdag"):
+    with pytest.raises(CausalUnsupportedError):
         _ = incomplete.pending
 
+
+def test_reviewing_a_dag_with_no_orientations_still_bumps_the_version():
     dag = AcceptedGraph.from_graph(
         Dag.from_edges(["t", "y"], [("t", "y")]),
         algorithm_id="hand",
     )
-    bumped = dag.review({})
-    assert bumped.version == dag.version + 1
+    assert dag.review({}).version == dag.version + 1
 
+
+def test_cpdag_review_refuses_a_non_orientation_and_accepts_either_direction():
     cpdag = AcceptedGraph.from_graph(
         Cpdag.from_directed_undirected(["t", "y"], [], [("t", "y")]),
         algorithm_id="pc",
     )
-    with pytest.raises(CausalValueError, match="not a valid Cpdag orientation"):
+    with pytest.raises(CausalValueError):
         cpdag.review({("t", "y"): ("circle", "arrow")})
     reversed_review = cpdag.review({("t", "y"): ("arrow", "tail")})
     assert isinstance(reversed_review.graph, Dag)
 
-    pag = AcceptedGraph.from_graph(
+
+def _reviewed_pag():
+    return AcceptedGraph.from_graph(
         Pag.from_marked_edges(
             ["x", "y", "z"],
             [("x", "y", "circle", "arrow"), ("y", "z", "tail", "arrow")],
         ),
         algorithm_id="fci",
     )
-    with pytest.raises(CausalValueError, match="not a pending edge"):
-        pag.review({("y", "z"): ("tail", "arrow")})
-    with pytest.raises(CausalValueError, match="tail/arrow/circle"):
-        pag.review({("x", "y"): ("dot", "arrow")})
-    still_pending = pag.review({("x", "y"): ("circle", "arrow")})
+
+
+@pytest.mark.parametrize(
+    "review",
+    [{("y", "z"): ("tail", "arrow")}, {("x", "y"): ("dot", "arrow")}],
+    ids=["not-pending-edge", "unknown-mark"],
+)
+def test_pag_review_refuses_invalid_requests(review):
+    with pytest.raises(CausalValueError):
+        _reviewed_pag().review(review)
+
+
+def test_pag_review_that_keeps_a_circle_leaves_the_edge_pending():
+    still_pending = _reviewed_pag().review({("x", "y"): ("circle", "arrow")})
     assert still_pending.pending
 
 

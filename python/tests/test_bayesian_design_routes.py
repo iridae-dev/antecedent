@@ -45,12 +45,6 @@ def _nig_reference(y, g, scale=100.0, a0=1e-3, b0=1e-3):
     return mean[1], float(np.sqrt(bn / (an - 1) * inv[1, 1]))
 
 
-def test_bayesian_estimator_ids_are_public():
-    assert antecedent.Estimator.BAYESIAN_PANEL_DID.value == "bayesian.panel_did"
-    assert antecedent.Estimator.BAYESIAN_SYNTHETIC_CONTROL.value == "bayesian.synthetic_control"
-    assert antecedent.Estimator.BAYESIAN_LOCAL_RATIO.value == "bayesian.local_ratio"
-
-
 def test_bayesian_panel_did_matches_the_closed_form_and_stays_unsupported():
     data, changes, groups = _panel()
     result = require_success(

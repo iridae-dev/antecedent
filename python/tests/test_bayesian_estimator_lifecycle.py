@@ -7,12 +7,7 @@ import numpy as np
 from antecedent.outcomes import require_success
 
 
-def test_new_bayesian_estimator_ids_are_public_and_basis_result_keeps_metadata():
-    assert antecedent.Estimator.BAYESIAN_BASIS_GCOMP.value == "bayesian.basis.gcomp"
-    assert antecedent.Estimator.BAYESIAN_ROBUST_ATE.value == "bayesian.robust_ate"
-    assert antecedent.Estimator.IV_BAYESIAN_JOINT_LINEAR.value == "iv.bayesian_joint_linear"
-    assert antecedent.Estimator.RD_BAYESIAN_LOCAL_LINEAR.value == "rd.bayesian_local_linear"
-
+def _basis_gcomp_result():
     rng = np.random.default_rng(213)
     n = 120
     x = rng.normal(size=n)
@@ -29,6 +24,11 @@ def test_new_bayesian_estimator_ids_are_public_and_basis_result_keeps_metadata()
             execution=antecedent.Execution(seed=19),
         )
     )
+    return result, x
+
+
+def test_the_basis_result_keeps_its_posterior_metadata():
+    result, x = _basis_gcomp_result()
 
     assert result.estimate.estimator_id == "bayesian.basis.gcomp"
     assert result.evidence_status == "supported"
@@ -45,11 +45,15 @@ def test_new_bayesian_estimator_ids_are_public_and_basis_result_keeps_metadata()
     sample_ate = 1.25 + 0.35 * float(np.mean(x))
     assert result.posterior.q025 < sample_ate < result.posterior.q975
     assert abs(result.ate - sample_ate) < 0.2
-    exported = result.export(quantity="posterior")
-    assert bytes(exported)
     assert any(
         "zero-centered Gaussian prior" in assumption for assumption in result.assumptions or []
     )
+
+
+def test_the_basis_posterior_export_loads_with_the_same_summary():
+    result, _ = _basis_gcomp_result()
+    exported = result.export(quantity="posterior")
+    assert bytes(exported)
 
     artifact = require_success(antecedent.load(exported))
     assert artifact.backend_id == result.posterior.backend

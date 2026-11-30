@@ -59,7 +59,7 @@ def test_system_family_views_share_native_fit_in_both_directions(family_first):
     assert source.inspect()["fits_performed"] == 1
 
 
-def test_typed_world_branch_selects_units_population_and_replays_without_live_source(tmp_path):
+def _typed_world_branch_evidence():
     model = LinearCyclicModel(("A", "B"), (0.0, 0.4, 0.5, 0.0), (1.0, 0.0, 0.0, 1.0))
     original = model.worlds(
         [World(1, Set("A", 1.0))],
@@ -77,17 +77,25 @@ def test_typed_world_branch_selects_units_population_and_replays_without_live_so
     )
     outcome = branch.evidence(schema, [WorldSelector(2, "B")])
     assert isinstance(outcome, Outcome) and outcome.accepted
-    evidence = require_success(outcome)
+    return require_success(outcome)
+
+
+def test_typed_world_branch_selects_units_and_population():
+    evidence = _typed_world_branch_evidence()
     column = evidence.to_dict()["columns"][0]
     # World 2 hard-clamps A at 2, so B = 0.5 * 2 = 1 with unit structural noise variance.
     assert column["samples"] == pytest.approx([1.0])
     assert column["diagnostics"]["variance"] == pytest.approx(1.0)
     assert evidence.quantities[0].units == "meter"
     assert evidence.quantities[0].population_id == "specified population"
+
+
+def test_typed_world_branch_evidence_replays_without_its_live_source(tmp_path):
+    evidence = _typed_world_branch_evidence()
     expected = evidence.identity
     path = tmp_path / "evidence.ant"
     path.write_bytes(bytes(evidence.export()))
-    del evidence, branch, original, model, outcome
+    del evidence
     script = f"""import json,pathlib
 from antecedent import load
 from antecedent.outcomes import require_success

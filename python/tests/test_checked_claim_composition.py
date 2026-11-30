@@ -14,7 +14,6 @@ from dataclasses import replace
 import antecedent as ant
 import numpy as np
 import pytest
-from antecedent import program_claims
 from antecedent.errors import (
     CausalCancelledError,
     CausalResourceError,
@@ -116,41 +115,47 @@ def test_outcome_study_mismatch_is_refused_and_reestimation_preserves_the_parent
     assert after.point == before.point
 
 
-def test_coefficients_or_output_weights_the_parents_do_not_realize_are_refused():
+def _unrealized_coefficients():
     first, second, _, _ = _pair()
-    with pytest.raises(CausalValueError):
-        # The arithmetic would compute 1*a + 1*b, but the declared output is a - b.
-        compose_study_claims(
-            [
-                ClaimParent(first, 1.0, output_weight=1.0),
-                ClaimParent(second, 1.0, output_weight=-1.0),
-            ],
-            operation="contrast",
-        )
-    with pytest.raises(CausalValueError):
-        # The arithmetic is a - b but the declared output is the 0.25/0.75 aggregate.
-        compose_study_claims(
-            [
-                ClaimParent(first, 1.0, output_weight=0.25),
-                ClaimParent(second, -1.0, output_weight=0.75),
-            ],
-            operation="contrast",
-        )
+    # The arithmetic would compute 1*a + 1*b, but the declared output is a - b.
+    return (
+        [
+            ClaimParent(first, 1.0, output_weight=1.0),
+            ClaimParent(second, 1.0, output_weight=-1.0),
+        ],
+        "contrast",
+        None,
+    )
 
 
-def test_a_parent_without_a_completed_estimate_or_a_duplicate_parent_is_refused():
+def _unrealized_aggregate_weights():
     first, second, _, _ = _pair()
-    with pytest.raises(CausalValueError, match="completed estimate"):
-        compose_study_claims(
-            [ClaimParent(_prepared(1.0), 1.0), ClaimParent(second, -1.0)], operation="contrast"
-        )
-    with pytest.raises(CausalValueError):
-        compose_study_claims(
-            [ClaimParent(first, 0.5), ClaimParent(first, 0.5)], operation="aggregate"
-        )
+    # The arithmetic is a - b but the declared output is the 0.25/0.75 aggregate.
+    return (
+        [
+            ClaimParent(first, 1.0, output_weight=0.25),
+            ClaimParent(second, -1.0, output_weight=0.75),
+        ],
+        "contrast",
+        None,
+    )
 
 
-def test_a_parent_that_is_not_an_average_effect_contrast_is_refused():
+def _parent_without_a_completed_estimate():
+    _, second, _, _ = _pair()
+    return (
+        [ClaimParent(_prepared(1.0), 1.0), ClaimParent(second, -1.0)],
+        "contrast",
+        "completed estimate",
+    )
+
+
+def _duplicate_parent():
+    first, _, _, _ = _pair()
+    return [ClaimParent(first, 0.5), ClaimParent(first, 0.5)], "aggregate", None
+
+
+def _parent_that_is_not_an_average_effect_contrast():
     rng = np.random.default_rng(61)
     z = rng.normal(size=500)
     x = 0.5 * z + rng.normal(size=500)
@@ -167,10 +172,34 @@ def test_a_parent_that_is_not_an_average_effect_contrast_is_refused():
         )
     )
     first, _ = _completed(1.0)
-    with pytest.raises(CausalValueError, match="scalar scientific target"):
-        compose_study_claims(
-            [ClaimParent(first, 1.0), ClaimParent(derivative, -1.0)], operation="contrast"
-        )
+    return (
+        [ClaimParent(first, 1.0), ClaimParent(derivative, -1.0)],
+        "contrast",
+        "scalar scientific target",
+    )
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        _unrealized_coefficients,
+        _unrealized_aggregate_weights,
+        _parent_without_a_completed_estimate,
+        _duplicate_parent,
+        _parent_that_is_not_an_average_effect_contrast,
+    ],
+    ids=[
+        "coefficients-not-realized",
+        "aggregate-weights-not-realized",
+        "no-completed-estimate",
+        "duplicate-parent",
+        "not-an-average-effect-contrast",
+    ],
+)
+def test_composition_refuses_parents_and_weights_it_cannot_realize(build):
+    parents, operation, match = build()
+    with pytest.raises(CausalValueError, match=match):
+        compose_study_claims(parents, operation=operation)
 
 
 def test_declarations_are_typed_before_any_native_work():
@@ -219,8 +248,3 @@ def test_compositions_share_execution_memory_without_reserving_the_whole_pool():
     retained = compose_study_claims(pair, operation="contrast", execution=execution)
     another = compose_study_claims(pair, operation="contrast", execution=execution)
     assert retained.point == another.point
-
-
-def test_the_surface_is_exported():
-    for name in ("ClaimParent", "CheckedStudyClaim", "CheckedClaimLimits", "compose_study_claims"):
-        assert name in program_claims.__all__

@@ -206,9 +206,7 @@ def test_choice_preparation_obeys_caller_resource_limit():
     assert refusal.value.reason_code == "execution_resource_limit"
 
 
-def test_hierarchical_next_study_keeps_repeated_choice_dependence():
-    import math
-
+def _hierarchical_session():
     counts = [(3, 1), (1, 3), (2, 2), (4, 0), (0, 4), (3, 1), (2, 2)]
     design = study(
         outcome="repeated_choice",
@@ -218,13 +216,20 @@ def test_hierarchical_next_study_keeps_repeated_choice_dependence():
         sources=(),
         looks=(len(counts),),
     )
-    session = ci.ChoiceInferenceSession.prepare(design)
-    request = ci.Hierarchical(
-        look=0, shapes=(1.0, 1.0), log_concentration_mean=math.log(5), log_concentration_sd=1.0
+    return ci.ChoiceInferenceSession.prepare(design)
+
+
+def _hierarchical(shapes=(1.0, 1.0)):
+    import math
+
+    return ci.Hierarchical(
+        look=0, shapes=shapes, log_concentration_mean=math.log(5), log_concentration_sd=1.0
     )
-    mismatched = ci.Hierarchical(
-        look=0, shapes=(2.0, 1.0), log_concentration_mean=math.log(5), log_concentration_sd=1.0
-    )
+
+
+def test_hierarchical_requests_with_mismatched_shapes_are_refused():
+    session = _hierarchical_session()
+    mismatched = _hierarchical(shapes=(2.0, 1.0))
     with pytest.raises(ChoiceInferenceRefusal):
         require_success(session.analyze(mismatched))
     with pytest.raises(ChoiceInferenceRefusal):
@@ -233,9 +238,13 @@ def test_hierarchical_next_study_keeps_repeated_choice_dependence():
                 mismatched, (1.0, 1.0), (ci.Candidate("one", 1, 0.0),)
             )
         )
+
+
+def test_hierarchical_next_study_keeps_repeated_choice_dependence():
+    session = _hierarchical_session()
     rows = require_success(
         session.rank_hierarchical_studies(
-            request,
+            _hierarchical(),
             (1.0, 1.0),
             (
                 ci.Candidate("one", 1, 0.0),

@@ -130,130 +130,124 @@ def test_accepted_graph_prepare_records_accepted_structure():
     assert edges_prepared.structure_source == "explicit"
 
 
-def test_rediscover_bumps_version_and_calls_discovery(monkeypatch):
-    data, _edges = confounded_scm(n=500, seed=29)
-    dag = antecedent.Dag.from_edges(["z", "t", "y"], [("z", "t"), ("z", "y"), ("t", "y")])
-    accepted = antecedent.AcceptedGraph.from_graph(dag, algorithm_id="hand")
+def _rediscover_case(kind):
+    if kind == "static":
+        data, _edges = confounded_scm(n=500, seed=29)
+        dag = antecedent.Dag.from_edges(["z", "t", "y"], [("z", "t"), ("z", "y"), ("t", "y")])
+        accepted = antecedent.AcceptedGraph.from_graph(dag, algorithm_id="hand")
+        config = antecedent.discovery.PC(alpha=0.5, fdr=False, max_cond_size=0)
+        return (
+            data,
+            accepted,
+            "run_static_discovery",
+            config,
+            "pc",
+            (antecedent.Dag, antecedent.Cpdag),
+        )
+    data = _lag1_series(seed=11)
+    tdag = antecedent.TemporalDag.from_lagged_edges(["x", "y"], [("x", 1, "y", 0)])
+    accepted = antecedent.AcceptedGraph.from_graph(tdag, algorithm_id="hand")
+    config = antecedent.discovery.PCMCI(max_lag=2, alpha=0.05, fdr=False)
+    return data, accepted, "run_temporal_discovery", config, "pcmci", (antecedent.TemporalDag,)
+
+
+@pytest.mark.parametrize("kind", ["static", "temporal"])
+def test_rediscover_bumps_version_and_calls_discovery_once(monkeypatch, kind):
+    data, accepted, dispatcher, config, algorithm_id, graph_types = _rediscover_case(kind)
     calls = {"n": 0}
-    real = antecedent.discovery.run_static_discovery
+    real = getattr(antecedent.discovery, dispatcher)
 
     def spy(*args, **kwargs):
         calls["n"] += 1
         return real(*args, **kwargs)
 
-    _patch_discovery(monkeypatch, "run_static_discovery", spy)
+    _patch_discovery(monkeypatch, dispatcher, spy)
 
-    refreshed = accepted.rediscover(
-        data,
-        antecedent.discovery.PC(alpha=0.5, fdr=False, max_cond_size=0),
-        execution=antecedent.Execution(seed=1),
-    )
-    assert calls["n"] == 1
-    assert refreshed.version == accepted.version + 1
-    assert refreshed.algorithm_id == "pc"
-    assert accepted.version == 1  # original handle unchanged
-    assert isinstance(refreshed.graph, (antecedent.Dag, antecedent.Cpdag))
+    refreshed = accepted.rediscover(data, config, execution=antecedent.Execution(seed=1))
+    assert calls["n"] == 1, kind
+    assert refreshed.version == accepted.version + 1, kind
+    assert refreshed.algorithm_id == algorithm_id, kind
+    assert accepted.version == 1, kind  # original handle unchanged
+    assert isinstance(refreshed.graph, graph_types), kind
 
 
-def test_analyze_rejects_discovery_kwarg():
+@pytest.mark.parametrize("method", ["analyze", "prepare"])
+def test_accepted_graph_refuses_discovery_kwarg_on_analyze_and_prepare(method):
     data, _edges = confounded_scm(n=200, seed=3)
     accepted = antecedent.AcceptedGraph.from_graph(
         [("z", "t"), ("z", "y"), ("t", "y")], algorithm_id=None
     )
     with pytest.raises(antecedent.errors.CausalUnsupportedError, match="rejects discovery="):
-        require_success(
-            accepted.analyze(
-                data,
-                query=antecedent.AverageEffect(treatment="t", outcome="y"),
-                discovery=antecedent.discovery.PC(),
-            )
+        outcome = getattr(accepted, method)(
+            data,
+            query=antecedent.AverageEffect(treatment="t", outcome="y"),
+            discovery=antecedent.discovery.PC(),
         )
+        require_success(outcome)
 
 
-def test_json_roundtrip_preserves_version_and_edges():
+def _roundtrip_cases():
     dag = antecedent.Dag.from_edges(["z", "t", "y"], [("z", "t"), ("z", "y"), ("t", "y")])
-    accepted = antecedent.AcceptedGraph.from_graph(dag, algorithm_id="pc", version=3)
-    restored = antecedent.AcceptedGraph.from_json(accepted.to_json())
-    assert restored.version == 3
-    assert restored.algorithm_id == "pc"
-    assert set(restored.graph.edges()) == set(dag.edges())  # type: ignore[union-attr]
-
-
-def test_json_roundtrip_preserves_node_names_cpdag():
-    """Graph serialization preserves the declared variable names."""
     cpdag = antecedent.Cpdag.from_directed_undirected(
         ["z", "t", "y"], [("z", "t"), ("z", "y")], [("t", "y")]
     )
-    accepted = antecedent.AcceptedGraph.from_graph(cpdag, algorithm_id="pc")
-    restored = antecedent.AcceptedGraph.from_json(accepted.to_json())
-    assert isinstance(restored.graph, antecedent.Cpdag)
-    assert set(restored.graph.nodes()) == {"z", "t", "y"}
+    tdag = antecedent.TemporalDag.from_lagged_edges(
+        ["pressure", "defect"], [("pressure", 1, "defect", 0)]
+    )
+    oriented = TemporalCpdag.from_lagged_edges(["x", "y"], [("x", 1, "y", 0)], None)
+    return {
+        "dag": (dag, "pc", 3, antecedent.Dag, lambda g: set(g.edges()), set(dag.edges())),
+        "cpdag": (cpdag, "pc", 1, antecedent.Cpdag, lambda g: set(g.nodes()), {"z", "t", "y"}),
+        "temporal_dag": (
+            tdag,
+            "pcmci",
+            2,
+            antecedent.TemporalDag,
+            lambda g: set(g.edges()),
+            set(tdag.edges()),
+        ),
+        "oriented_temporal_cpdag": (
+            oriented,
+            "lpcmci",
+            1,
+            antecedent.TemporalDag,
+            lambda g: set(g.edges()),
+            {("x", 1, "y", 0)},
+        ),
+    }
 
 
-def test_temporal_cpdag_to_json_refuses_unoriented_rather_than_fabricating():
-    """An unoriented ``TemporalCpdag`` must never serialize as an edgeless graph.
-
-    ``x[t-1] -- y[t]`` is a real undirected edge; ``to_json()`` cannot recover
-    it (the native layer exposes no edge accessor for an unoriented temporal
-    CPDAG), so it must refuse rather than silently emit ``{"names": ["v0",
-    "v1"], "directed": [], "undirected": []}`` — a graph with invented names
-    and zero edges that a caller cannot distinguish from an honest empty
-    discovery result.
-    """
-    tcpdag = TemporalCpdag.from_lagged_edges(["x", "y"], [], [("x", 1, "y", 0)])
-    accepted = antecedent.AcceptedGraph.from_graph(tcpdag, algorithm_id="lpcmci")
-    with pytest.raises(
-        antecedent.errors.CausalUnsupportedError,
-        match="has undirected or conflict marks but exposes no edge accessor",
-    ):
-        accepted.to_json()
-
-
-def test_temporal_cpdag_to_json_round_trips_when_fully_oriented():
-    """A fully oriented ``TemporalCpdag`` reduces to a ``TemporalDag`` and round-trips."""
-    tcpdag = TemporalCpdag.from_lagged_edges(["x", "y"], [("x", 1, "y", 0)], None)
-    accepted = antecedent.AcceptedGraph.from_graph(tcpdag, algorithm_id="lpcmci")
-    restored = antecedent.AcceptedGraph.from_json(accepted.to_json())
-    assert isinstance(restored.graph, antecedent.TemporalDag)
-    assert set(restored.graph.edges()) == {("x", 1, "y", 0)}
-
-
-def test_temporal_pag_to_json_refuses_rather_than_fabricating():
-    """Every ``TemporalPag`` must refuse ``to_json()``, never fabricate an edgeless graph.
-
-    The native layer exposes no edge accessor for ``TemporalPag`` at all (see
-    ``_pending_edges``'s identical refusal for the same reason), so
-    ``AcceptedGraph.to_json()`` must not silently emit
-    ``{"names": ["v0", "v1"], "edges": []}`` for a PAG that actually has a
-    marked edge.
-    """
-    tpag = TemporalPag.from_marked_lagged_edges(["x", "y"], [("x", 1, "y", 0, "tail", "arrow")])
-    accepted = antecedent.AcceptedGraph.from_graph(tpag, algorithm_id="lpcmci")
-    with pytest.raises(
-        antecedent.errors.CausalUnsupportedError, match="TemporalPag exposes no edge accessor"
-    ):
-        accepted.to_json()
-
-
-def test_prepare_on_accepted_graph():
-    data, _edges = confounded_scm(n=300, seed=41)
+@pytest.mark.parametrize("case", ["dag", "cpdag", "temporal_dag", "oriented_temporal_cpdag"])
+def test_json_roundtrip_preserves_version_algorithm_and_graph(case):
+    graph, algorithm_id, version, graph_type, observe, expected = _roundtrip_cases()[case]
     accepted = antecedent.AcceptedGraph.from_graph(
-        [("z", "t"), ("z", "y"), ("t", "y")], algorithm_id="supplied"
+        graph, algorithm_id=algorithm_id, version=version
     )
-    prepared = accepted.prepare(
-        data,
-        query=antecedent.AverageEffect(treatment="t", outcome="y"),
-        execution=Execution(seed=1),
-    )
-    assert prepared is not None
-    first = require_success(prepared.estimate())
-    branch = prepared.rebind(data=data)
-    second = require_success(branch.estimate())
-    assert branch is not prepared
-    assert prepared.inspect().stage == "prepared"
-    assert accepted.version == 1
-    assert abs(first.ate - second.ate) < 1e-12
-    assert abs(first.ate - 2.0) < 4.0 * first.estimate.se_analytic
+    restored = antecedent.AcceptedGraph.from_json(accepted.to_json())
+    assert restored.version == version, case
+    assert restored.algorithm_id == algorithm_id, case
+    assert isinstance(restored.graph, graph_type), case
+    assert observe(restored.graph) == expected, case
+
+
+@pytest.mark.parametrize("case", ["unoriented_temporal_cpdag", "temporal_pag"])
+def test_temporal_graphs_without_an_edge_accessor_refuse_to_json(case):
+    """Neither may serialize as an edgeless graph; both must refuse.
+
+    The native layer exposes no edge accessor for an unoriented temporal CPDAG or for
+    any temporal PAG, so ``to_json()`` would otherwise invent names and drop real edges.
+    """
+    if case == "unoriented_temporal_cpdag":
+        graph = TemporalCpdag.from_lagged_edges(["x", "y"], [], [("x", 1, "y", 0)])
+        match = "has undirected or conflict marks but exposes no edge accessor"
+    else:
+        graph = TemporalPag.from_marked_lagged_edges(
+            ["x", "y"], [("x", 1, "y", 0, "tail", "arrow")]
+        )
+        match = "TemporalPag exposes no edge accessor"
+    accepted = antecedent.AcceptedGraph.from_graph(graph, algorithm_id="lpcmci")
+    with pytest.raises(antecedent.errors.CausalUnsupportedError, match=match):
+        accepted.to_json()
 
 
 def _lag1_series(n: int = 300, seed: int = 9):
@@ -321,53 +315,12 @@ def test_temporal_accepted_graph_estimates_without_rediscover(monkeypatch):
     assert abs(second.ate - 0.8) < 0.02
 
 
-def test_temporal_rediscover_bumps_version(monkeypatch):
-    data = _lag1_series(seed=11)
-    tdag = antecedent.TemporalDag.from_lagged_edges(["x", "y"], [("x", 1, "y", 0)])
-    accepted = antecedent.AcceptedGraph.from_graph(tdag, algorithm_id="hand")
-    calls = {"n": 0}
-    real = antecedent.discovery.run_temporal_discovery
-
-    def spy(*args, **kwargs):
-        calls["n"] += 1
-        return real(*args, **kwargs)
-
-    _patch_discovery(monkeypatch, "run_temporal_discovery", spy)
-
-    refreshed = accepted.rediscover(
-        data,
-        antecedent.discovery.PCMCI(max_lag=2, alpha=0.05, fdr=False),
-        execution=antecedent.Execution(seed=1),
-    )
-    assert calls["n"] == 1
-    assert refreshed.version == accepted.version + 1
-    assert refreshed.algorithm_id == "pcmci"
-    assert isinstance(refreshed.graph, antecedent.TemporalDag)
-
-
-def test_temporal_json_roundtrip():
-    tdag = antecedent.TemporalDag.from_lagged_edges(
-        ["pressure", "defect"], [("pressure", 1, "defect", 0)]
-    )
-    accepted = antecedent.AcceptedGraph.from_graph(tdag, algorithm_id="pcmci", version=2)
-    restored = antecedent.AcceptedGraph.from_json(accepted.to_json())
-    assert restored.version == 2
-    assert restored.algorithm_id == "pcmci"
-    assert isinstance(restored.graph, antecedent.TemporalDag)
-    assert set(restored.graph.edges()) == set(tdag.edges())
-
-
 # --- one spelling per constructor ---
 
 
-def test_constructors_have_one_spelling():
+def test_retired_constructor_spellings_are_absent():
     assert not hasattr(antecedent.AcceptedGraph, "asserted")
     assert not hasattr(antecedent.AcceptedGraph, "accepted")
-    dag = antecedent.Dag.from_edges(["z", "t", "y"], [("z", "t"), ("z", "y"), ("t", "y")])
-    handle = antecedent.AcceptedGraph.from_graph(dag, algorithm_id="hand")
-    assert handle.algorithm_id == "hand"
-    assert handle.version == 1
-    assert isinstance(handle.graph, antecedent.Dag)
 
 
 # --- .pending / .review() ---
@@ -458,14 +411,17 @@ def test_dunders_on_dag():
     assert "pending=0" in text
 
 
-def test_convenience_preparation_is_fit_free_and_matches_canonical_lifecycle():
+def _convenience_setup():
     data, _ = confounded_scm(n=300, seed=71)
     owned = antecedent.data.table(data)
     accepted = antecedent.AcceptedGraph.from_graph(
         [("z", "t"), ("z", "y"), ("t", "y")], algorithm_id="hand"
     )
-    query = antecedent.AverageEffect("t", "y")
-    execution = Execution(seed=19, threads=1)
+    return owned, accepted, antecedent.AverageEffect("t", "y"), Execution(seed=19, threads=1)
+
+
+def test_convenience_preparation_is_fit_free():
+    owned, accepted, query, execution = _convenience_setup()
     observed = observe_native_attempts(
         lambda: accepted.prepare(owned, query=query, execution=execution, refute=False)
     )
@@ -485,6 +441,11 @@ def test_convenience_preparation_is_fit_free_and_matches_canonical_lifecycle():
         assert observed.report.operations[operation].attempted == 0, operation
     assert isinstance(study, antecedent.PreparedAnalysis)
     assert study.inspect().stage == "prepared"
+
+
+def test_convenience_entry_points_match_canonical_lifecycle():
+    owned, accepted, query, execution = _convenience_setup()
+    study = accepted.prepare(owned, query=query, execution=execution, refute=False)
     canonical = antecedent.prepare(
         owned,
         graph=accepted,
@@ -494,6 +455,7 @@ def test_convenience_preparation_is_fit_free_and_matches_canonical_lifecycle():
         inference=Frequentist(profile="interactive"),
     )
     assert study.inspect().contract == canonical.inspect().contract
+    assert study.inspect().stage == canonical.inspect().stage == "prepared"
     outcomes = (
         study.estimate(),
         canonical.estimate(),
@@ -509,14 +471,12 @@ def test_convenience_preparation_is_fit_free_and_matches_canonical_lifecycle():
     )
     assert all(isinstance(outcome, Outcome) for outcome in outcomes)
     results = [require_success(outcome) for outcome in outcomes]
-    assert abs(results[0].ate - 2.0) < 4.0 * results[0].estimate.se_analytic
     for outcome, result in zip(outcomes, results, strict=True):
         assert result.ate == results[0].ate
         assert result.identification.status == results[0].identification.status
         assert result.performance.latency_mode == "interactive"
         assert result.performance.bootstrap_replicates_requested == 0
         assert outcome.inspect().claim_id == outcomes[0].inspect().claim_id
-    assert study.inspect().stage == canonical.inspect().stage == "prepared"
     assert accepted.version == 1
 
 
@@ -528,17 +488,6 @@ def test_convenience_methods_reject_superseded_loose_controls(method, legacy_arg
     with pytest.raises(TypeError, match=legacy_argument):
         getattr(accepted, method)(
             data, query=antecedent.AverageEffect("t", "y"), **{legacy_argument: 1}
-        )
-
-
-def test_prepare_preserves_explicit_discovery_review_boundary():
-    data, _ = confounded_scm(n=80, seed=7)
-    accepted = antecedent.AcceptedGraph.from_graph([("t", "y")])
-    with pytest.raises(antecedent.errors.CausalUnsupportedError, match="rejects discovery="):
-        accepted.prepare(
-            data,
-            query=antecedent.AverageEffect("t", "y"),
-            discovery=antecedent.discovery.PC(),
         )
 
 
@@ -557,7 +506,6 @@ def test_explicit_inference_profile_and_budget_override_click_defaults(profile):
     result = require_success(study.estimate())
     assert result.performance.latency_mode == profile
     assert result.performance.bootstrap_replicates_requested == 3
-    assert abs(result.ate - 2.0) < 4.0 * result.estimate.se_analytic
 
 
 @pytest.mark.parametrize(

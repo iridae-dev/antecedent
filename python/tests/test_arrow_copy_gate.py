@@ -26,28 +26,6 @@ def test_arrow_load_reports_measured_copy():
     assert info.diagnostic_count > 0
 
 
-def test_numpy_ingestion_copies_each_column_exactly_once():
-    rows = 1000
-    columns = [np.arange(rows, dtype=np.float64) + k for k in range(3)]
-    info = antecedent.data.load_float64_columns(["a", "b", "c"], columns)
-    # One copy per column into the table's own buffer: no Arrow batch in between.
-    assert info.bytes_copied == 3 * rows * 8
-    assert info.bytes_borrowed == 0
-    assert info.diagnostic_count == 3
-    assert info.row_count == rows
-    assert info.column_count == 3
-
-
-def test_a_strided_numpy_column_is_gathered_in_the_same_single_pass():
-    rows = 1000
-    wide = np.arange(2 * rows, dtype=np.float64)
-    strided = wide[::2]
-    assert not strided.flags["C_CONTIGUOUS"]
-    info = antecedent.data.load_float64_columns(["a"], [strided])
-    assert info.bytes_copied == rows * 8
-    assert info.diagnostic_count == 1
-
-
 # --- Copy counts per container type -------------------------------------------------------
 #
 # ``ingestion_receipt`` runs the analysis ingestion and reports every allocation it made: the
@@ -61,21 +39,62 @@ def _kinds(receipt) -> list[str]:
     return sorted(copy.kind for copy in receipt.python_copies)
 
 
-def test_numpy_float64_columns_cost_one_ownership_copy_and_no_python_copy():
-    data = {"a": np.arange(ROWS, dtype=np.float64), "b": np.arange(ROWS, dtype=np.float64) + 1}
-    receipt = antecedent.data.ingestion_receipt(data)
-    assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied == 2 * COLUMN_BYTES
-    assert receipt.bytes_borrowed == 0
-    assert receipt.total_bytes_copied == 2 * COLUMN_BYTES
+def _three_float64_columns():
+    return {k: np.arange(ROWS, dtype=np.float64) + i for i, k in enumerate("abc")}
 
 
-def test_numpy_integer_column_is_widened_while_it_is_copied_once():
-    receipt = antecedent.data.ingestion_receipt({"a": np.arange(ROWS, dtype=np.int64)})
+NUMPY_COPY_CASES = {
+    # case: (builder, also check the float64 loader, also check its exact diagnostics)
+    "float64": (
+        lambda: {
+            "a": np.arange(ROWS, dtype=np.float64),
+            "b": np.arange(ROWS, dtype=np.float64) + 1,
+        },
+        False,
+        False,
+    ),
+    "three-float64": (_three_float64_columns, True, True),
     # No float64 temporary in Python: the native reader widens as it makes its one copy.
-    assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied == COLUMN_BYTES
-    assert receipt.total_bytes_copied == COLUMN_BYTES
+    "int64-widened": (lambda: {"a": np.arange(ROWS, dtype=np.int64)}, False, False),
+    "bool-uint8-float32-widened": (
+        lambda: {
+            "flag": np.arange(ROWS) % 2 == 0,
+            "small": np.arange(ROWS, dtype=np.uint8),
+            "single": np.arange(ROWS, dtype=np.float32),
+        },
+        True,
+        False,
+    ),
+    "strided-gathered": (
+        lambda: {"a": np.arange(2 * ROWS, dtype=np.float64)[::2]},
+        True,
+        True,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", list(NUMPY_COPY_CASES), ids=list(NUMPY_COPY_CASES))
+def test_numpy_ingestion_copies_each_column_exactly_once(case):
+    build, check_loader, check_diagnostics = NUMPY_COPY_CASES[case]
+    data = build()
+    columns = len(data)
+    expected = columns * COLUMN_BYTES
+    if case == "strided-gathered":
+        assert not data["a"].flags["C_CONTIGUOUS"]
+    receipt = antecedent.data.ingestion_receipt(data)
+    assert receipt.python_copy_count == 0, case
+    assert receipt.ownership_bytes_copied == expected, case
+    assert receipt.bytes_borrowed == 0, case
+    assert receipt.total_bytes_copied == expected, case
+    if check_loader:
+        # One copy per column into the table's own buffer: no Arrow batch in between.
+        info = antecedent.data.load_float64_columns(list(data), list(data.values()))
+        assert info.bytes_copied == expected, case
+        assert info.row_count == ROWS, case
+        if check_diagnostics:
+            assert info.bytes_borrowed == 0, case
+            assert info.diagnostic_count == columns, case
+            assert info.column_count == columns, case
 
 
 def test_estimate_click_widens_treatment_in_the_measured_native_copy(monkeypatch):
@@ -110,33 +129,12 @@ def test_estimate_click_widens_treatment_in_the_measured_native_copy(monkeypatch
     assert receipt.ownership_bytes_copied == 2 * COLUMN_BYTES
 
 
-def test_boolean_unsigned_and_float32_columns_are_widened_in_the_same_single_pass():
-    columns = {
-        "flag": np.arange(ROWS) % 2 == 0,
-        "small": np.arange(ROWS, dtype=np.uint8),
-        "single": np.arange(ROWS, dtype=np.float32),
-    }
-    receipt = antecedent.data.ingestion_receipt(columns)
-    assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied == 3 * COLUMN_BYTES
-    # The widened values are the exact ones.
-    info = antecedent.data.load_float64_columns(list(columns), list(columns.values()))
-    assert info.bytes_copied == 3 * COLUMN_BYTES and info.row_count == ROWS
-
-
 def test_an_integer_beyond_2_53_is_refused_by_the_native_widening_too():
     big = np.array([1, 2**60], dtype=np.int64)
     with pytest.raises(Exception, match="2\\*\\*53"):
         antecedent.data.load_float64_columns(["a"], [big])
     with pytest.raises(Exception, match="beyond 2"):
         antecedent.data.ingestion_receipt({"a": big})
-
-
-def test_a_strided_numpy_column_has_no_python_copy_and_one_gathering_copy():
-    strided = np.arange(2 * ROWS, dtype=np.float64)[::2]
-    receipt = antecedent.data.ingestion_receipt({"a": strided})
-    assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied == COLUMN_BYTES
 
 
 def test_object_columns_are_cast_in_one_allocation_unless_values_are_missing():
@@ -189,65 +187,86 @@ def test_pandas_nullable_integer_beyond_2_53_is_still_refused():
         antecedent._data.as_columns(frame)
 
 
-def test_arrow_float64_table_is_borrowed_with_no_copy_at_all():
+def _arrow_float64_table():
     pa = pytest.importorskip("pyarrow")
-    table = pa.table({"a": pa.array(np.arange(ROWS, dtype=np.float64))})
-    receipt = antecedent.data.ingestion_receipt(table)
-    assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied == 0
-    assert receipt.bytes_borrowed == COLUMN_BYTES
+    return pa.table({"a": pa.array(np.arange(ROWS, dtype=np.float64))})
 
 
-def test_arrow_integer_column_is_widened_directly_into_one_owned_buffer():
+def _arrow_int64_table():
     pa = pytest.importorskip("pyarrow")
-    table = pa.table({"a": pa.array(np.arange(ROWS, dtype=np.int64))})
-    receipt = antecedent.data.ingestion_receipt(table)
+    return pa.table({"a": pa.array(np.arange(ROWS, dtype=np.int64))})
+
+
+def _polars_float64_frame():
+    pl = pytest.importorskip("polars")
+    return pl.DataFrame({"a": np.arange(ROWS, dtype=np.float64)})
+
+
+@pytest.mark.parametrize(
+    ("build", "owned", "borrowed"),
+    [
+        # A float64 table is borrowed with no copy at all.
+        pytest.param(_arrow_float64_table, 0, COLUMN_BYTES, id="arrow-float64-borrowed"),
+        # An integer column is widened directly into one owned buffer.
+        pytest.param(_arrow_int64_table, COLUMN_BYTES, 0, id="arrow-int64-widened"),
+        # Polars goes through Arrow without re-sliced copies: owned or borrowed, never both.
+        pytest.param(_polars_float64_frame, None, None, id="polars-via-arrow"),
+    ],
+)
+def test_arrow_ingestion_receipts_account_every_byte(build, owned, borrowed):
+    source = build()
+    receipt = antecedent.data.ingestion_receipt(source)
     assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied == COLUMN_BYTES
-    assert receipt.bytes_borrowed == 0
-    assert receipt.native.diagnostic_count == 1
-    retained = antecedent.data.table(table)
-    assert retained.bytes_copied == COLUMN_BYTES
-    assert retained.bytes_borrowed == 0
-    np.testing.assert_array_equal(retained["a"], np.arange(ROWS))
-    with pytest.raises(Exception, match=r"beyond 2\*\*53"):
-        antecedent.data.table(pa.table({"a": pa.array([2**53 + 1])}))
+    assert receipt.ownership_bytes_copied + receipt.bytes_borrowed == COLUMN_BYTES
+    if owned is not None:
+        assert receipt.ownership_bytes_copied == owned
+        assert receipt.bytes_borrowed == borrowed
+    if build is _arrow_int64_table:
+        assert receipt.native.diagnostic_count == 1
+        retained = antecedent.data.table(source)
+        assert retained.bytes_copied == COLUMN_BYTES
+        assert retained.bytes_borrowed == 0
+        np.testing.assert_array_equal(retained["a"], np.arange(ROWS))
+        pa = pytest.importorskip("pyarrow")
+        with pytest.raises(Exception, match=r"beyond 2\*\*53"):
+            antecedent.data.table(pa.table({"a": pa.array([2**53 + 1])}))
 
 
-def test_arrow_chunks_are_joined_once_by_the_native_loader_not_in_python():
-    pa = pytest.importorskip("pyarrow")
-    chunk = pa.array(np.arange(ROWS // 2, dtype=np.float64))
-    chunked = pa.table({"a": pa.chunked_array([chunk, chunk])})
-    receipt = antecedent.data.ingestion_receipt(chunked)
-    # Python hands the chunks over as they are; the loader makes the table's single owned copy.
-    assert receipt.python_copy_count == 0
-    # The join writes the values once and the column's validity bitmap (one bit per row).
-    assert receipt.ownership_bytes_copied == COLUMN_BYTES + (ROWS + 7) // 8
-    assert receipt.bytes_borrowed == 0
-    single = pa.table({"a": pa.chunked_array([pa.array(np.arange(ROWS, dtype=np.float64))])})
-    one = antecedent.data.ingestion_receipt(single)
-    assert one.python_copy_count == 0 and one.bytes_borrowed == COLUMN_BYTES
+VALIDITY_BYTES = (ROWS + 7) // 8
 
 
-def test_mismatched_arrow_chunks_are_joined_in_one_native_copy():
+@pytest.mark.parametrize("layout", ["equal-chunks", "mismatched-columns"])
+def test_arrow_chunks_are_joined_once_by_the_native_loader_not_in_python(layout):
     pa = pytest.importorskip("pyarrow")
     half = pa.array(np.arange(ROWS // 2, dtype=np.float64))
     whole = pa.array(np.arange(ROWS, dtype=np.float64))
-    mixed = pa.table({"a": pa.chunked_array([half, half]), "b": pa.chunked_array([whole])})
-    receipt = antecedent.data.ingestion_receipt(mixed)
-    assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied == COLUMN_BYTES + (ROWS + 7) // 8
-    assert receipt.bytes_borrowed == COLUMN_BYTES
-    assert receipt.native.diagnostic_count == 1
-    retained = antecedent.data.table(mixed)
-    assert retained.bytes_copied == 2 * COLUMN_BYTES
-    np.testing.assert_array_equal(retained["a"], np.tile(np.arange(ROWS // 2), 2))
-    np.testing.assert_array_equal(retained["b"], np.arange(ROWS))
-    # Agreeing layouts take the same per-column path.
-    same = pa.table({"a": pa.chunked_array([half, half]), "b": pa.chunked_array([half, half])})
-    agreeing = antecedent.data.ingestion_receipt(same)
-    assert agreeing.python_copy_count == 0
-    assert agreeing.ownership_bytes_copied == 2 * (COLUMN_BYTES + (ROWS + 7) // 8)
+    if layout == "equal-chunks":
+        table = pa.table({"a": pa.chunked_array([half, half])})
+        # The join writes the values once and the column's validity bitmap (one bit per row).
+        owned, borrowed = COLUMN_BYTES + VALIDITY_BYTES, 0
+    else:
+        table = pa.table({"a": pa.chunked_array([half, half]), "b": pa.chunked_array([whole])})
+        owned, borrowed = COLUMN_BYTES + VALIDITY_BYTES, COLUMN_BYTES
+    receipt = antecedent.data.ingestion_receipt(table)
+    # Python hands the chunks over as they are; the loader makes the table's single owned copy.
+    assert receipt.python_copy_count == 0, layout
+    assert receipt.ownership_bytes_copied == owned, layout
+    assert receipt.bytes_borrowed == borrowed, layout
+    if layout == "equal-chunks":
+        single = pa.table({"a": pa.chunked_array([whole])})
+        one = antecedent.data.ingestion_receipt(single)
+        assert one.python_copy_count == 0 and one.bytes_borrowed == COLUMN_BYTES
+    else:
+        assert receipt.native.diagnostic_count == 1
+        retained = antecedent.data.table(table)
+        assert retained.bytes_copied == 2 * COLUMN_BYTES
+        np.testing.assert_array_equal(retained["a"], np.tile(np.arange(ROWS // 2), 2))
+        np.testing.assert_array_equal(retained["b"], np.arange(ROWS))
+        # Agreeing layouts take the same per-column path.
+        same = pa.table({"a": pa.chunked_array([half, half]), "b": pa.chunked_array([half, half])})
+        agreeing = antecedent.data.ingestion_receipt(same)
+        assert agreeing.python_copy_count == 0
+        assert agreeing.ownership_bytes_copied == 2 * (COLUMN_BYTES + VALIDITY_BYTES)
 
 
 def test_arrow_nulls_are_filled_into_a_new_buffer_only_when_numpy_is_read():
@@ -274,14 +293,6 @@ def test_a_multi_chunk_table_keeps_its_own_chunks_instead_of_reslicing():
     assert names == ["a"]
     assert ledger.copies == []
     assert len(columns[0].chunks) == 3
-
-
-def test_polars_frame_is_taken_through_arrow_without_resliced_copies():
-    pl = pytest.importorskip("polars")
-    frame = pl.DataFrame({"a": np.arange(ROWS, dtype=np.float64)})
-    receipt = antecedent.data.ingestion_receipt(frame)
-    assert receipt.python_copy_count == 0
-    assert receipt.ownership_bytes_copied + receipt.bytes_borrowed == COLUMN_BYTES
 
 
 def test_panel_columns_are_copied_once_into_per_unit_windows():

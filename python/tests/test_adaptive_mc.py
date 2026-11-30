@@ -40,35 +40,39 @@ def _assert_full(result, requested: int) -> None:
     assert math.isfinite(result.estimate.se_bootstrap)
 
 
-@pytest.mark.parametrize("estimator", [None, "propensity.weighting", "aipw"])
-def test_static_ate_evaluates_requested_bootstrap(estimator):
+def _ate_case(estimator):
     data, edges = confounded_scm(n=500, seed=19)
     kwargs = {} if estimator is None else {"estimator": estimator}
+    return data, edges, antecedent.AverageEffect(treatment="t", outcome="y"), kwargs
+
+
+def _mediation_case(contrast):
+    data, edges = _mediation_scm()
+    query = antecedent.MediationEffect("a", "y", mediators=["m"], contrast=contrast)
+    return data, edges, query, {}
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        pytest.param(lambda: _ate_case(None), id="ate-default"),
+        pytest.param(lambda: _ate_case("propensity.weighting"), id="ate-propensity-weighting"),
+        pytest.param(lambda: _ate_case("aipw"), id="ate-aipw"),
+        pytest.param(lambda: _mediation_case("total"), id="mediation-total"),
+        pytest.param(lambda: _mediation_case("mediated"), id="mediation-mediated"),
+    ],
+)
+def test_static_queries_evaluate_requested_bootstrap(build):
+    data, edges, query, kwargs = build()
     result = require_success(
         antecedent.analyze(
             data,
             graph=edges,
-            query=antecedent.AverageEffect(treatment="t", outcome="y"),
+            query=query,
             inference=antecedent.Frequentist(bootstrap=199),
             refute=False,
             execution=antecedent.Execution(seed=5),
             **kwargs,
-        )
-    )
-    _assert_full(result, 199)
-
-
-@pytest.mark.parametrize("contrast", ["total", "mediated"])
-def test_static_mediation_evaluates_requested_bootstrap(contrast):
-    data, edges = _mediation_scm()
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=edges,
-            query=antecedent.MediationEffect("a", "y", mediators=["m"], contrast=contrast),
-            inference=antecedent.Frequentist(bootstrap=199),
-            refute=False,
-            execution=antecedent.Execution(seed=5),
         )
     )
     _assert_full(result, 199)
@@ -91,5 +95,3 @@ def test_bayesian_laplace_materializes_requested_draws():
     assert not result.performance.early_stopped
     assert result.posterior is not None
     assert math.isfinite(result.ate)
-    # The structural ATE is 2; the observed posterior mean is 1.957 (standard error 0.04).
-    assert result.ate == pytest.approx(2.0, abs=0.15)

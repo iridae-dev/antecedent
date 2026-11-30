@@ -218,47 +218,33 @@ def _assert_derivative(result: Any, case: str, truths: list[float]) -> None:
 
 @pytest.mark.parametrize("case", _DERIVATIVE_CASES)
 @pytest.mark.parametrize("structure", _DERIVATIVE_STRUCTURES)
-@pytest.mark.parametrize("accepted", [False, True], ids=["explicit", "accepted"])
-def test_class_derivative_is_the_adjusted_structural_slope(case, structure, accepted):
+@pytest.mark.parametrize("mode", ["explicit", "accepted", "bayesian"])
+def test_class_derivative_is_the_adjusted_structural_slope(case, structure, mode):
+    bayesian = mode == "bayesian"
     data, graph = _derivative_structure(structure)
     query, truths = _derivative_case(case)
     prepared = ant.prepare(
         data,
-        graph=_bind(graph, accepted),
+        graph=_bind(graph, mode == "accepted"),
         query=query,
         refute="none",
-        inference=_FREQUENTIST,
+        inference=ant.Bayesian(n_draws=24) if bayesian else _FREQUENTIST,
         estimator_config={"bandwidth": 0.35},
         execution=ant.Execution(seed=814),
     )
+    source = "explicit" if bayesian else _source(mode == "accepted")
     assert _coordinate(prepared) == (
-        f"{type(query).__name__}:{structure}:{_source(accepted)}:Frequentist:none"
+        f"{type(query).__name__}:{structure}:{source}:"
+        f"{'Bayesian' if bayesian else 'Frequentist'}:none"
     )
     result = require_success(prepared.estimate())
     _assert_derivative(result, case, truths)
-    # The retained study re-executes the same program.
-    again = require_success(prepared.estimate())
-    assert np.asarray(again.estimate, dtype=float).ravel().tolist() == (
-        np.asarray(result.estimate, dtype=float).ravel().tolist()
-    )
-
-
-@pytest.mark.parametrize("case", _DERIVATIVE_CASES)
-@pytest.mark.parametrize("structure", _DERIVATIVE_STRUCTURES)
-def test_bayesian_class_derivative_is_the_adjusted_structural_slope(case, structure):
-    data, graph = _derivative_structure(structure)
-    query, truths = _derivative_case(case)
-    prepared = ant.prepare(
-        data,
-        graph=graph,
-        query=query,
-        refute="none",
-        inference=ant.Bayesian(n_draws=24),
-        estimator_config={"bandwidth": 0.35},
-        execution=ant.Execution(seed=814),
-    )
-    assert _coordinate(prepared) == f"{type(query).__name__}:{structure}:explicit:Bayesian:none"
-    _assert_derivative(require_success(prepared.estimate()), case, truths)
+    if not bayesian:
+        # The retained study re-executes the same program.
+        again = require_success(prepared.estimate())
+        assert np.asarray(again.estimate, dtype=float).ravel().tolist() == (
+            np.asarray(result.estimate, dtype=float).ravel().tolist()
+        )
 
 
 def _two_member_rows() -> dict[str, np.ndarray]:
@@ -480,52 +466,6 @@ def _mixed_graph_case(pin: dict[str, Any], structure: str, key: str) -> tuple[An
     return case, graph
 
 
-@pytest.mark.parametrize("structure", ["Admg", "TemporalAdmg", "Cpdag", "Pag"])
-@pytest.mark.parametrize("bayesian", [False, True], ids=["frequentist", "bayesian"])
-@pytest.mark.parametrize("accepted", [False, True], ids=["explicit", "accepted"])
-def test_class_mediation_decomposition_is_the_enumerated_truth(structure, bayesian, accepted):
-    key = "covariate_latent" if structure in ("Admg", "TemporalAdmg") else "markov_parents"
-    case, graph = _mixed_graph_case(_MEDIATION_PIN, structure, key)
-    spec = _MEDIATION_PIN["query"]
-    inference = (
-        ant.Bayesian(n_draws=200, prior_scale=10.0, backend="conjugate")
-        if bayesian
-        else _FREQUENTIST
-    )
-    prepared = ant.prepare(
-        _interleaved(case["columns"], case["contingency_table"]),
-        graph=_bind(graph, accepted),
-        query=ant.MediationEffect(
-            spec["treatment"],
-            spec["outcome"],
-            mediators=list(spec["mediators"]),
-            contrast="natural_direct",
-        ),
-        refute="none",
-        inference=inference,
-        execution=ant.Execution(seed=2129),
-    )
-    assert _coordinate(prepared) == (
-        f"MediationEffect:{structure}:{_source(accepted)}:"
-        f"{'Bayesian' if bayesian else 'Frequentist'}:none"
-    )
-    result = require_success(prepared.estimate())
-    tolerance = (
-        float(_MEDIATION_PIN["bayesian"]["posterior_mean_tolerance"])
-        if bayesian
-        else float(_MEDIATION_PIN["frequentist"]["absolute_tolerance"])
-    )
-    truth = case["truth"]
-    assert abs(result.estimate.ate - truth["natural_direct_effect"]) < tolerance
-    assert result.mediation is not None
-    for name, key in (
-        ("total", "total_effect"),
-        ("direct", "natural_direct_effect"),
-        ("mediated", "natural_indirect_effect"),
-    ):
-        assert abs(getattr(result.mediation, name) - truth[key]) < tolerance, name
-
-
 # -- path-specific effect ---------------------------------------------------------------------
 
 
@@ -541,39 +481,87 @@ def _path_query(case: dict[str, Any]) -> Any:
     )
 
 
+def _mediation_query(case: dict[str, Any]) -> Any:
+    spec = _MEDIATION_PIN["query"]
+    return ant.MediationEffect(
+        spec["treatment"],
+        spec["outcome"],
+        mediators=list(spec["mediators"]),
+        contrast="natural_direct",
+    )
+
+
+def _check_mediation(result: Any, truth: dict[str, Any], tolerance: float) -> None:
+    assert abs(result.estimate.ate - truth["natural_direct_effect"]) < tolerance
+    assert result.mediation is not None
+    for name, key in (
+        ("total", "total_effect"),
+        ("direct", "natural_direct_effect"),
+        ("mediated", "natural_indirect_effect"),
+    ):
+        assert abs(getattr(result.mediation, name) - truth[key]) < tolerance, name
+
+
+def _check_path_specific(result: Any, truth: dict[str, Any], tolerance: float) -> None:
+    assert abs(result.estimate.ate - truth["path_specific_effect"]) < tolerance
+    # Neither the total effect nor the unselected-path effect is the answer.
+    assert abs(result.estimate.ate - truth["total_effect"]) > 0.05
+
+
+# route name -> (pin, case key per graph family, Bayesian draws, seed, query, check)
+_ENUMERATED_EFFECT_ROUTES = {
+    "MediationEffect": (
+        _MEDIATION_PIN,
+        ("covariate_latent", "markov_parents"),
+        200,
+        2129,
+        _mediation_query,
+        _check_mediation,
+    ),
+    "PathSpecificEffect": (
+        _PATH_PIN,
+        ("district_admg", "routed_markov"),
+        100,
+        2124,
+        _path_query,
+        _check_path_specific,
+    ),
+}
+
+
+@pytest.mark.parametrize("route", list(_ENUMERATED_EFFECT_ROUTES))
 @pytest.mark.parametrize("structure", ["Admg", "TemporalAdmg", "Cpdag", "Pag"])
 @pytest.mark.parametrize("bayesian", [False, True], ids=["frequentist", "bayesian"])
 @pytest.mark.parametrize("accepted", [False, True], ids=["explicit", "accepted"])
-def test_class_path_specific_effect_is_the_enumerated_truth(structure, bayesian, accepted):
-    key = "district_admg" if structure in ("Admg", "TemporalAdmg") else "routed_markov"
-    case, graph = _mixed_graph_case(_PATH_PIN, structure, key)
+def test_class_mediation_and_path_specific_effects_are_the_enumerated_truth(
+    route, structure, bayesian, accepted
+):
+    pin, (admg_key, markov_key), draws, seed, make_query, check = _ENUMERATED_EFFECT_ROUTES[route]
+    key = admg_key if structure in ("Admg", "TemporalAdmg") else markov_key
+    case, graph = _mixed_graph_case(pin, structure, key)
     inference = (
-        ant.Bayesian(n_draws=100, prior_scale=10.0, backend="conjugate")
+        ant.Bayesian(n_draws=draws, prior_scale=10.0, backend="conjugate")
         if bayesian
         else _FREQUENTIST
     )
     prepared = ant.prepare(
         _interleaved(case["columns"], case["contingency_table"]),
         graph=_bind(graph, accepted),
-        query=_path_query(case),
+        query=make_query(case),
         refute="none",
         inference=inference,
-        execution=ant.Execution(seed=2124),
+        execution=ant.Execution(seed=seed),
     )
     assert _coordinate(prepared) == (
-        f"PathSpecificEffect:{structure}:{_source(accepted)}:"
-        f"{'Bayesian' if bayesian else 'Frequentist'}:none"
+        f"{route}:{structure}:{_source(accepted)}:{'Bayesian' if bayesian else 'Frequentist'}:none"
     )
     result = require_success(prepared.estimate())
     tolerance = (
-        float(_PATH_PIN["bayesian"]["posterior_mean_tolerance"])
+        float(pin["bayesian"]["posterior_mean_tolerance"])
         if bayesian
-        else float(_PATH_PIN["frequentist"]["absolute_tolerance"])
+        else float(pin["frequentist"]["absolute_tolerance"])
     )
-    truth = case["truth"]
-    assert abs(result.estimate.ate - truth["path_specific_effect"]) < tolerance
-    # Neither the total effect nor the unselected-path effect is the answer.
-    assert abs(result.estimate.ate - truth["total_effect"]) > 0.05
+    check(result, case["truth"], tolerance)
 
 
 def test_collider_cpdag_path_specific_effect_publishes_the_enumerated_identified_set():

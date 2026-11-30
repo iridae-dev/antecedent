@@ -93,21 +93,6 @@ def test_ledger_mean_keeps_evidence_and_remains_point_only():
     assert reported["calibration"]["status"] != "calibrated"
 
 
-def test_transported_counterfactual_identity_and_point_only_reading_survive_dispatch():
-    from test_transported_counterfactual import effect
-
-    claim = effect()
-    source = claim.as_mean_source(quantity=quantity("y"))
-    assert source.means == (claim.target_contrast,)
-    assert source.lineage
-    artifact = claim.export()
-    consumed = require_success(ant.load(artifact, expected=artifact.expectation))
-    assert consumed.identity == claim.identity
-    assert consumed.inference_claim == "point_only"
-    assert consumed.target_contrast == claim.target_contrast
-    assert bytes(consumed.export()) == artifact.data
-
-
 def test_observation_probability_preserves_its_functional_semantics():
     from test_observation_query import confounded
 
@@ -173,18 +158,85 @@ def test_compact_and_cohort_artifacts_have_independent_frozen_metadata():
         loaded.summary["mean_contrast"] = 999
 
 
-def test_constancy_dispatch_preserves_uncalibrated_boundary():
+def _transported_counterfactual():
+    from test_transported_counterfactual import effect
+
+    claim = effect()
+    source = claim.as_mean_source(quantity=quantity("y"))
+    assert source.means == (claim.target_contrast,)
+    assert source.lineage
+    return claim
+
+
+def _transported_counterfactual_kept(original, loaded):
+    assert loaded.identity == original.identity
+    assert loaded.inference_claim == "point_only"
+    assert loaded.target_contrast == original.target_contrast
+
+
+def _effect_constancy():
     from antecedent import temporal
 
-    claim = temporal.effect_constancy(
+    return temporal.effect_constancy(
         [("a", 1.0, 0.5), ("b", 2.0, 0.5)],
         estimand=temporal.EffectEstimand("ate_difference", "u", "treated-control", "h2"),
     )
-    envelope = claim.export()
-    loaded = require_success(ant.load(envelope, expected=envelope.expectation))
-    assert loaded.statistic == claim.statistic
+
+
+def _effect_constancy_kept(original, loaded):
+    assert loaded.statistic == original.statistic
     assert loaded.calibration == "not_measured"
-    assert bytes(loaded.export()) == envelope.data
+
+
+def _temporal_counterfactual():
+    from test_temporal_counterfactual import run
+
+    return run()
+
+
+def _temporal_counterfactual_kept(original, loaded):
+    assert type(loaded) is type(original)
+    assert loaded.contrast == original.contrast
+    assert loaded.receipt == original.receipt
+    assert loaded.identity == original.identity
+
+
+def _cross_world_execution():
+    from antecedent import cross_world_execution as cw
+
+    from test_cross_world_execution import _joint_request
+
+    original = require_success(cw.seal(_joint_request()))
+    assert bytes(original.export()) == original.to_bytes() == original.export().data
+    return original
+
+
+def _cross_world_execution_kept(original, loaded):
+    assert loaded.result.value == original.value
+    assert loaded.shared_draws == original.shared_draws
+
+
+@pytest.mark.parametrize(
+    ("build", "kept"),
+    [
+        (_transported_counterfactual, _transported_counterfactual_kept),
+        (_effect_constancy, _effect_constancy_kept),
+        (_temporal_counterfactual, _temporal_counterfactual_kept),
+        (_cross_world_execution, _cross_world_execution_kept),
+    ],
+    ids=[
+        "transported-counterfactual",
+        "effect-constancy",
+        "temporal-counterfactual",
+        "cross-world",
+    ],
+)
+def test_load_dispatch_keeps_the_scientific_reading_and_reexports_identical_bytes(build, kept):
+    original = build()
+    artifact = original.export()
+    loaded = require_success(ant.load(artifact, expected=artifact.expectation))
+    kept(original, loaded)
+    assert bytes(loaded.export()) == artifact.data
 
 
 def _cbor_length(major, length):
@@ -231,33 +283,6 @@ def test_malformed_frames_are_errors_even_without_scientific_consumption(data, m
         ant.artifacts.inspect(data)
     with pytest.raises(ant.errors.CausalSerializationError, match=message):
         require_success(ant.load(data))
-
-
-def test_temporal_counterfactual_shared_dispatch_keeps_shared_abduction():
-    from test_temporal_counterfactual import run
-
-    original = run()
-    artifact = original.export()
-    loaded = require_success(ant.load(artifact, expected=artifact.expectation))
-    assert type(loaded) is type(original)
-    assert loaded.contrast == original.contrast
-    assert loaded.receipt == original.receipt
-    assert loaded.identity == original.identity
-    assert bytes(loaded.export()) == artifact.data
-
-
-def test_cross_world_execution_bytes_first_export_dispatch():
-    from antecedent import cross_world_execution as cw
-
-    from test_cross_world_execution import _joint_request
-
-    original = require_success(cw.seal(_joint_request()))
-    artifact = original.export()
-    assert bytes(original.export()) == original.to_bytes() == artifact.data
-    loaded = require_success(ant.load(artifact, expected=artifact.expectation))
-    assert loaded.result.value == original.value
-    assert loaded.shared_draws == original.shared_draws
-    assert bytes(loaded.export()) == artifact.data
 
 
 def test_adapter_bindings_are_checked_before_decision_and_keep_lineage():

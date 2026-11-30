@@ -8,7 +8,7 @@ import random
 import antecedent
 import numpy as np
 import pytest
-from antecedent.errors import CausalUnsupportedError
+from antecedent.errors import CausalTypeError, CausalUnsupportedError
 from antecedent.outcomes import require_success
 
 
@@ -107,47 +107,50 @@ def test_analyze_many_shares_identical_nuisance_fits_bit_for_bit():
     assert "outcome regressions not shared" in _shared_design_note(batch[0])
 
 
-def test_analyze_many_refuses_other_queries_naming_analyze():
-    data, edges = _two_treatment_scm()
-    ate = antecedent.AverageEffect(treatment="t1", outcome="y")
-    others = [
-        antecedent.InterventionResponse(
-            "y",
-            intervention=[
-                antecedent.intervention.Set("t1", 1.0),
-                antecedent.intervention.Set("t2", 1.0),
-            ],
-        ),
-        antecedent.ConditionalEffect("t1", "y", "z"),
-    ]
-    for other in others:
-        refused = antecedent.estimation.analyze_many(data, graph=edges, queries=[ate, other])
-        assert refused.refusal is not None
-        assert refused.refusal.code == "route_not_supported"
-        assert "analyze" in refused.refusal.message
-        with pytest.raises(CausalUnsupportedError) as prepared:
-            antecedent.estimation.prepare_many(data, graph=edges, queries=[ate, other])
-        assert prepared.value.reason_code == "route_not_supported"
-        assert "antecedent.analyze" in prepared.value.remedy
-
-
-def test_prepare_cells_refuses_non_joint_queries_naming_analyze():
-    data, edges = _two_treatment_scm()
-    joint = antecedent.InterventionResponse(
+def _joint_response():
+    return antecedent.InterventionResponse(
         "y",
         intervention=[
             antecedent.intervention.Set("t1", 1.0),
             antecedent.intervention.Set("t2", 1.0),
         ],
     )
-    single = antecedent.InterventionResponse(
-        "y", intervention=antecedent.intervention.Set("t1", 1.0)
-    )
-    for other in (single, antecedent.AverageEffect(treatment="t1", outcome="y")):
-        with pytest.raises(CausalUnsupportedError) as caught:
-            antecedent.estimation.prepare_many(data, graph=edges, queries=[joint, other])
-        assert caught.value.reason_code == "route_not_supported"
-        assert "antecedent.analyze" in caught.value.remedy
+
+
+def _single_response():
+    return antecedent.InterventionResponse("y", intervention=antecedent.intervention.Set("t1", 1.0))
+
+
+def _ate():
+    return antecedent.AverageEffect(treatment="t1", outcome="y")
+
+
+@pytest.mark.parametrize(
+    ("first", "other", "analyze_many_refuses"),
+    [
+        pytest.param(_ate, _joint_response, True, id="ate-then-joint-response"),
+        pytest.param(
+            _ate,
+            lambda: antecedent.ConditionalEffect("t1", "y", "z"),
+            True,
+            id="ate-then-conditional-effect",
+        ),
+        pytest.param(_joint_response, _single_response, False, id="joint-then-single-response"),
+        pytest.param(_joint_response, _ate, False, id="joint-then-ate"),
+    ],
+)
+def test_many_refuses_non_joint_queries_naming_analyze(first, other, analyze_many_refuses):
+    data, edges = _two_treatment_scm()
+    queries = [first(), other()]
+    if analyze_many_refuses:
+        refused = antecedent.estimation.analyze_many(data, graph=edges, queries=queries)
+        assert refused.refusal is not None
+        assert refused.refusal.code == "route_not_supported"
+        assert "analyze" in refused.refusal.message
+    with pytest.raises(CausalUnsupportedError) as prepared:
+        antecedent.estimation.prepare_many(data, graph=edges, queries=queries)
+    assert prepared.value.reason_code == "route_not_supported"
+    assert "antecedent.analyze" in prepared.value.remedy
 
 
 def test_native_batch_outcomes_retain_completed_member_studies():
@@ -173,27 +176,30 @@ def test_native_batch_outcomes_retain_completed_member_studies():
         assert outcome.study is not None
 
 
-@pytest.mark.parametrize("keyword", ["seed", "threads", "bootstrap", "latency"])
-def test_batch_rejects_removed_loose_operational_keywords(keyword):
+@pytest.mark.parametrize(
+    ("extra", "error", "match"),
+    [
+        pytest.param({"seed": 1}, TypeError, "unexpected keyword", id="removed-seed"),
+        pytest.param({"threads": 1}, TypeError, "unexpected keyword", id="removed-threads"),
+        pytest.param({"bootstrap": 1}, TypeError, "unexpected keyword", id="removed-bootstrap"),
+        pytest.param({"latency": 1}, TypeError, "unexpected keyword", id="removed-latency"),
+        pytest.param(
+            {"execution": {"seed": 1}}, CausalTypeError, "Execution", id="untyped-execution"
+        ),
+        pytest.param(
+            {"inference": antecedent.Bayesian()},
+            CausalTypeError,
+            "Frequentist",
+            id="unsupported-inference",
+        ),
+    ],
+)
+def test_batch_rejects_removed_keywords_and_untyped_declarations(extra, error, match):
     data, graph = _two_treatment_scm()
-    with pytest.raises(TypeError, match="unexpected keyword"):
+    with pytest.raises(error, match=match):
         antecedent.estimation.analyze_many(
-            data,
-            graph=graph,
-            queries=[antecedent.AverageEffect("t1", "y")],
-            **{keyword: 1},
+            data, graph=graph, queries=[antecedent.AverageEffect("t1", "y")], **extra
         )
-
-
-def test_batch_validates_execution_and_supported_inference_declarations():
-    from antecedent.errors import CausalTypeError
-
-    data, graph = _two_treatment_scm()
-    kwargs = dict(graph=graph, queries=[antecedent.AverageEffect("t1", "y")])
-    with pytest.raises(CausalTypeError, match="Execution"):
-        antecedent.estimation.analyze_many(data, **kwargs, execution={"seed": 1})
-    with pytest.raises(CausalTypeError, match="Frequentist"):
-        antecedent.estimation.analyze_many(data, **kwargs, inference=antecedent.Bayesian())
 
 
 def test_batch_execution_honors_cancellation():
