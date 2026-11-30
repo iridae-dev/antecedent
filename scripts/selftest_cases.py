@@ -374,8 +374,8 @@ def schema_cases() -> list[bool]:
             "required_job_not_a_job",
             {
                 "release/release.toml": replace(
-                    '"scientific", "python-wheels", "proofs", "kani", "adversarial"]',
-                    '"scientific", "python-wheels", "proofs", "kani", "adversarial", "pull_request"]',
+                    '"records", "python-wheels", "proofs", "kani", "adversarial"]',
+                    '"records", "python-wheels", "proofs", "kani", "adversarial", "pull_request"]',
                 )
             },
             ["required job 'pull_request' missing from ci.yml"],

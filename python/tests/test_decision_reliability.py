@@ -338,7 +338,7 @@ def test_every_published_route_is_published_with_its_calibration_slot() -> None:
         require_success(dr.publish("not_a_route", result.report.coordinate))
 
 
-@pytest.mark.requires_calibration
+@pytest.mark.requires_measurement
 def test_a_route_inside_a_measured_coverage_record_is_calibrated() -> None:
     # Two candidates, 1000 draws, shared stream, expected-utility selection, level 0.95:
     # inside the measured records (500 to 2000 draws per candidate).

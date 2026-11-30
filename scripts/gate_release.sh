@@ -7,10 +7,10 @@
 #                                                                         cited-tests, benches, deny)
 #   tier 2  engineering    tests of the software, no scientific claim    (sections: python-lint,
 #                                                                         engineering, development)
-#   tier 3  records        every scientific and calibration record is   (section: scientific)
+#   tier 3  records        every verification and measurement record is (section: records)
 #                          current; nothing is executed
 #
-# Scientific assertions and calibration are earned on development machines
+# Verification assertions and measurements are earned on development machines
 # (bash scripts/test.sh), rerunning only the records that are owed, and committed. This
 # gate never executes either lane: it checks that every record is current
 # (assurance/verification/scientific_records.py status --check, assurance/measurement/calibration_status.py --check),
@@ -28,7 +28,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-SECTIONS="static ci-static public-api cited-tests cited-tests-0..7 benches deny python-lint engineering development scientific"
+SECTIONS="static ci-static public-api cited-tests cited-tests-0..7 benches deny python-lint engineering development records"
 section=all
 if [[ "${1:-}" == "--section" && $# -eq 2 ]]; then
   section="$2"
@@ -36,7 +36,7 @@ elif [[ $# -ne 0 ]]; then
   echo "usage: $0 [--section ${SECTIONS// /|}]" >&2
   exit 2
 fi
-case "$section" in all|static|ci-static|public-api|cited-tests|cited-tests-[0-7]|benches|deny|python-lint|engineering|development|scientific) ;; *)
+case "$section" in all|static|ci-static|public-api|cited-tests|cited-tests-[0-7]|benches|deny|python-lint|engineering|development|records) ;; *)
   echo "unknown gate section: $section" >&2; exit 2 ;;
 esac
 wanted() { [[ "$section" == all || "$section" == "$1" ]]; }
@@ -302,7 +302,7 @@ section_end deny
 fi
 
 # ---------------------------------------------------------------------------------------
-# Tier 2: engineering tests. No scientific assertion, no calibration.
+# Tier 2: engineering tests. No verification assertion, no measurement.
 # ---------------------------------------------------------------------------------------
 if wanted python-lint; then
 section_start python-lint
@@ -328,17 +328,17 @@ fi
 # ---------------------------------------------------------------------------------------
 # Tier 3: record currency. Nothing executes; an owed record fails the change.
 # ---------------------------------------------------------------------------------------
-if [[ "$section" == scientific ]]; then
-section_start scientific
+if [[ "$section" == records ]]; then
+section_start records
 start_readers 2
 check_records
 finish_readers
 if (( ${#failed_steps[@]} )); then
-  echo "== scientific: ${#failed_steps[@]} check(s) failed; earn the owed records with bash scripts/test.sh and commit them ==" >&2
+  echo "== records: ${#failed_steps[@]} check(s) failed; earn the owed records with bash scripts/test.sh and commit them ==" >&2
   printf '  FAILED: %s\n' "${failed_steps[@]}" >&2
   exit 1
 fi
-section_end scientific
+section_end records
 fi
 
 if [[ "$section" == all ]]; then

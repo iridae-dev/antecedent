@@ -822,7 +822,7 @@ class Classification(unittest.TestCase):
                 'evidence_assertion = "test_acceptance"\n', encoding="utf-8"
             )
             (root / "python/tests/test_example.py").write_text(
-                'import pytest\n@pytest.mark.requires_calibration\n'
+                'import pytest\n@pytest.mark.requires_measurement\n'
                 'def test_acceptance():\n    assert measured() == expected\n',
                 encoding="utf-8",
             )
@@ -837,15 +837,15 @@ class Classification(unittest.TestCase):
             path = Path(tmp) / "test_activity.py"
             path.write_text(
                 "import pytest\n"
-                "# @pytest.mark.requires_calibration\n"
+                "# @pytest.mark.requires_measurement\n"
                 "def test_ordinary():\n    assert 1 == 1\n"
-                "@pytest.mark.requires_calibration\n"
+                "@pytest.mark.requires_measurement\n"
                 "def test_measured():\n    assert 1 == 1\n",
                 encoding="utf-8",
             )
             marks = evidence.python_test_markers(path)
-            self.assertNotIn("requires_calibration", marks["test_ordinary"])
-            self.assertIn("requires_calibration", marks["test_measured"])
+            self.assertNotIn("requires_measurement", marks["test_ordinary"])
+            self.assertIn("requires_measurement", marks["test_measured"])
             self.assertEqual(evidence.static_python_test(path, "test_measured"), [])
         runner = (Path(__file__).parents[1] / "scripts/test.sh").read_text(
             encoding="utf-8"
@@ -1002,7 +1002,7 @@ class Classification(unittest.TestCase):
         self.assertFalse({(r["evidence_test"], r["evidence_assertion"]) for r in simulations}
                          & {(r["evidence_test"], r["evidence_assertion"]) for r in acceptance})
         selected = subprocess.check_output(
-            [sys.executable, str(root / "scripts/evidence_audit.py"), "rust-calibration-simulation-filter"],
+            [sys.executable, str(root / "scripts/evidence_audit.py"), "rust-measurement-simulation-filter"],
             cwd=root, text=True,
         ).strip()
         self.assertEqual(selected, evidence.nextest_selection(simulations))
@@ -1015,7 +1015,7 @@ class Classification(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scientific evidence incomplete"):
             audit.scientific_rows(rows)
         runner = (root / "scripts/test.sh").read_text(encoding="utf-8")
-        self.assertIn('"$ROOT/scripts/evidence_audit.py" rust-calibration-filter', runner)
+        self.assertIn('"$ROOT/scripts/evidence_audit.py" rust-measurement-filter', runner)
 
     def test_python_engineering_selection_preserves_a_caller_marker(self):
         runner = (Path(__file__).parents[1] / "scripts/test.sh").read_text(encoding="utf-8")
@@ -1028,19 +1028,19 @@ class Classification(unittest.TestCase):
         self.assertEqual(
             args,
             ["tests/test_example.py", "-m",
-             "(slow or integration) and not scientific and not requires_calibration and not calibration_simulation"],
+             "(slow or integration) and not verification and not requires_measurement and not measurement_simulation"],
         )
 
     def test_pytest_defaults_to_the_software_lane(self):
         root = Path(__file__).parents[1]
         config = tomllib.loads((root / "python/pyproject.toml").read_text(encoding="utf-8"))
         addopts = config["tool"]["pytest"]["ini_options"]["addopts"]
-        for excluded in ("scientific", "requires_calibration", "calibration_simulation"):
+        for excluded in ("verification", "requires_measurement", "measurement_simulation"):
             self.assertIn(f"not {excluded}", addopts)
             self.assertIn(excluded, [m.split(":")[0] for m in config["tool"]["pytest"]["ini_options"]["markers"]])
         workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertEqual(
-            workflow.count("-m 'not scientific and not requires_calibration and not calibration_simulation'"),
+            workflow.count("-m 'not verification and not requires_measurement and not measurement_simulation'"),
             2,
         )
 

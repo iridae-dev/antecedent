@@ -22,20 +22,20 @@ for another, and an empty selection fails.
 | `engineering` | Script tests, workspace nextest run, doctests, optional-feature suites and the Python suite, excluding registered scientific assertions and calibration tests. |
 | `rust`, `docs`, `dev` | Workspace nextest run, doctests, or a focused selection. The nextest default filter (`python3 scripts/evidence_audit.py rust-engineering-filter --check`) excludes registered scientific assertions and calibration tests. |
 | (none), `all` | The development-machine run: `engineering`, then the owed `scientific` assertions, then the owed `calibration` measurements; stops at the first failure. See [Earning and checking the records](scientific-verification.md#earning-and-checking-the-records). |
-| `rust-calibration-acceptance` | Only those retained acceptance assertions; no calibration is performed. |
+| `rust-measurement-acceptance` | Only those retained acceptance assertions; no measurement is performed. |
 | `integration` | Integration targets, without library unit tests. |
 | `scientific` | Only the owed scientific assertions (cited by the evidence registries or listed in `assurance/verification/scientific_tests.toml`). Scientific assertions are Rust tests; each owed test target is built once and its passes are recorded as it finishes (`assurance/verification/scientific_records.py run`). `--only PATTERN` limits it to matching owed rows; `--all` (manual) reruns every one. No engineering run. |
 | `calibration` | Only the owed coverage records (`assurance/measurement.sh --owed`); `--only PATTERN` narrows by group, record id/test or route; `--all` (manual) measures every group. |
 | `scripts` | Discovered script unit tests in their locked environment; skips, empty discovery and failures fail. |
 | `python`, `python-test` | pytest without scientific, measured-record acceptance and calibration-simulation assertions (with or without sync and native rebuild). |
-| `python-calibration-acceptance` | pytest with `-m requires_calibration`; it reads the attesting coverage records, so run it when they are current. |
+| `python-measurement-acceptance` | pytest with `-m requires_measurement`; it reads the attesting coverage records, so run it when they are current. |
 | `slow` | The slow correctness sweeps listed in `engineering/slow_correctness_tests.toml` (see [Lanes](#lanes)). |
 
 The pytest modes first check the native extension identity
 (`scripts/native_build_identity.py check`). CI's coverage-floor and wheel tests
 exclude the measured-record acceptance marker. The explicit acceptance lane
 retains those tests for use after calibration. Plain pytest uses the same
-default. `-m requires_calibration` selects the acceptance tests explicitly.
+default. `-m requires_measurement` selects the acceptance tests explicitly.
 For Rust, the default nextest filter is
 `python3 scripts/evidence_audit.py rust-engineering-filter`, which is derived
 from `engineering/test_registry.toml`. After registering a scientific or
@@ -59,9 +59,9 @@ ordinary test is in the software lane, so none falls between lanes.
 | Lane | Command | Contents |
 | --- | --- | --- |
 | Engineering | `bash scripts/test.sh engineering` (Rust tests through `rust`, pytest through `python`, script tests through `scripts`) | Every non-ignored workspace test except the registered scientific assertions and the registered calibration tests. |
-| Scientific evidence | `bash scripts/test.sh scientific` | Only the assertions that `parity/*.toml` claims cite as known-truth or external-oracle evidence (`scientific` role). Discovery proves each cited test exists and is not ignored; only the scientific lane runs them, on a development machine. |
-| Calibration acceptance | `bash scripts/test.sh rust-calibration-acceptance`; `bash scripts/test.sh python-calibration-acceptance` | Tests registered under `calibration_acceptance_assertions` in `engineering/test_registry.toml`, or marked `requires_calibration`. They read attesting coverage records and fail while those records are owed. |
-| Calibration measurement | `bash scripts/test.sh calibration` (`assurance/measurement.sh --owed`) | `#[ignore]`d replicate-heavy coverage, precision and measurement diagnostics. No ordinary lane runs them. |
+| Verification evidence | `bash scripts/test.sh verification` | Only the assertions that claims cite as known-truth or external-oracle evidence (`scientific` role). Discovery proves each cited test exists and is not ignored; only the verification lane runs them, on a development machine. |
+| Measurement acceptance | `bash scripts/test.sh rust-measurement-acceptance`; `bash scripts/test.sh python-measurement-acceptance` | Tests registered under `calibration_acceptance_assertions` in `engineering/test_registry.toml`, or marked `requires_measurement`. They read attesting coverage records and fail while those records are owed. |
+| Measurement | `bash scripts/test.sh measurement` (`assurance/measurement.sh --owed`) | `#[ignore]`d replicate-heavy coverage, precision and measurement diagnostics. No ordinary lane runs them. |
 | Slow correctness | `bash scripts/test.sh slow` | `#[ignore]`d exhaustive enumerations and heavy acceptance fits that are too slow for the ordinary lanes (for example `mag_id_bruteforce::exhaustive_four_observed_two_latent` and the ring-with-triangles sampler references in `graph_posterior_wide`). Selected by exact name from `engineering/slow_correctness_tests.toml`, which gives each a reason and an expected runtime. Manual or nightly; not part of ordinary CI. |
 | Integration | `bash scripts/test.sh integration` | All integration targets, without library unit tests. |
 
@@ -122,7 +122,7 @@ bash scripts/test.sh engineering
 bash scripts/test.sh
 
 # One owed scientific test while iterating.
-bash scripts/test.sh scientific --only graph_posterior
+bash scripts/test.sh verification --only graph_posterior
 
 # Reuse the same runner settings for a focused development loop.
 bash scripts/test.sh rust -p antecedent-identify --test transport_exact_scm

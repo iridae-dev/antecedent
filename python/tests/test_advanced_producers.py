@@ -151,7 +151,7 @@ def test_nested_bayesian_below_measured_row_range_is_annotated_not_borrowed():
         assert scalar.interval[0] <= scalar.point <= scalar.interval[1]
 
 
-@pytest.mark.requires_calibration
+@pytest.mark.requires_measurement
 def test_nested_fisher_measured_interval_and_invalid_level():
     from antecedent.inference import MeasuredInference
 

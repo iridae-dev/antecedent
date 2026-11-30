@@ -660,7 +660,7 @@ jobs:
 
   # Tier 1, builds that run no test. Each job is one section of scripts/gate_release.sh, so the
   # local gate and CI cannot drift. Cheap checks run first; the engineering tests (rust, development,
-  # python-lint, python-wheels) and the record-currency job (scientific) follow.
+  # python-lint, python-wheels) and the record-currency job (records) follow.
 
   # The public API of every published crate matches its reviewed snapshot (rustdoc build).
   public-api:
@@ -689,7 +689,7 @@ jobs:
   # matrix cells run in parallel; shard 0 also takes the graphless and transport citations.
   cited-tests:
     name: Cited tests ${{ matrix.shard }}
-    needs: [python-native, static, scientific, rust]
+    needs: [python-native, static, records, rust]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -833,15 +833,15 @@ jobs:
         if: always()
         run: sccache --show-stats
 
-  # Tier 3, record currency: the scientific and calibration records committed with the change
+  # Tier 3, record currency: the verification and measurement records committed with the change
   # are current (assurance/verification/scientific_records.py status --check, assurance/measurement/calibration_status.py
-  # --check). CI never executes a scientific assertion or a calibration measurement and never
+  # --check). CI never executes a verification assertion or a measurement and never
   # records anything: those are earned on development machines (bash scripts/test.sh), rerunning
   # only what is owed, and committed. A record fingerprints the toolchain, lockfile, features and
   # ANTECEDENT_* environment, so this job pins the same Rust toolchain and test environment as the
   # Rust job; it needs no compiler cache, nextest or native extension because it builds nothing.
-  scientific:
-    name: Scientific and calibration records current
+  records:
+    name: Verification and measurement records current
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -863,17 +863,17 @@ jobs:
           # The record checks run no uv command, which leaves nothing to cache.
           ignore-nothing-to-cache: true
 
-      - name: Scientific and calibration records are current
+      - name: Verification and measurement records are current
         env:
           ANTECEDENT_RC_RECEIPTS: ${{ runner.temp }}/citations
         run: |
           mkdir -p "$ANTECEDENT_RC_RECEIPTS"
-          bash scripts/gate_release.sh --section scientific
+          bash scripts/gate_release.sh --section records
 
       - name: Retain verified citation inputs
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: citation-scientific
+          name: citation-records
           path: ${{ runner.temp }}/citations/current.json
           if-no-files-found: error
 
@@ -965,7 +965,7 @@ jobs:
 
       - name: pytest with coverage floor
         working-directory: python
-        run: uv run --no-sync pytest -q -m 'not scientific and not requires_calibration and not calibration_simulation' --durations=30 --cov=antecedent --cov-report=term-missing --cov-fail-under=85
+        run: uv run --no-sync pytest -q -m 'not verification and not requires_measurement and not measurement_simulation' --durations=30 --cov=antecedent --cov-report=term-missing --cov-fail-under=85
 
       - name: Compiler cache statistics
         if: always()
@@ -1096,7 +1096,7 @@ jobs:
           # hand-maintained file allowlist here: the previous 11-of-56 list silently
           # excluded every test added by the 0.4.0 refactor.
           ROOT="${{ github.workspace }}"
-          python -m pytest -q -m 'not scientific and not requires_calibration and not calibration_simulation' -n auto --maxprocesses=4 --dist worksteal --durations=30 "$ROOT/python/tests"
+          python -m pytest -q -m 'not verification and not requires_measurement and not measurement_simulation' -n auto --maxprocesses=4 --dist worksteal --durations=30 "$ROOT/python/tests"
 
       - name: Upload wheel artifact
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

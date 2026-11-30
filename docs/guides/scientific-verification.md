@@ -75,11 +75,11 @@ Scientific tests and calibration are **earned on development machines**, rerunni
 | `bash scripts/test.sh` | Engineering, then the owed scientific assertions, then the owed calibration measurements. Stops at the first failure and prints what it reran. |
 | `bash scripts/test.sh engineering` | Engineering only. |
 | `python3 scripts/earning_plan.py` | Read-only JSON for the checked unit index. Exact selectors are grouped by Cargo target and features. Obligations lacking a schedulable Rust definition are listed separately. |
-| `bash scripts/test.sh scientific` | Only the owed scientific assertions. Passes are recorded as each Rust test target finishes, so an interrupted run keeps its progress. |
-| `bash scripts/test.sh scientific --only PATTERN` | The owed scientific rows whose selector, test path or id contains `PATTERN` or matches it as a glob. Use it while iterating on one test. |
-| `bash scripts/test.sh calibration` | Only the owed measurement records (`assurance/measurement.sh --owed`). It needs a clean committed tree. |
-| `bash scripts/test.sh calibration --only PATTERN` | Owed work whose group label, record id or test, or route matches `PATTERN`. |
-| `bash scripts/test.sh scientific --all`, `calibration --all` | Rerun everything. Manual; no CI job or release runs them. |
+| `bash scripts/test.sh verification` | Only the owed verification assertions. Passes are recorded as each Rust test target finishes, so an interrupted run keeps its progress. |
+| `bash scripts/test.sh verification --only PATTERN` | The owed verification rows whose selector, test path or id contains `PATTERN` or matches it as a glob. Use it while iterating on one test. |
+| `bash scripts/test.sh measurement` | Only the owed measurement records (`assurance/measurement.sh --owed`). It needs a clean committed tree. |
+| `bash scripts/test.sh measurement --only PATTERN` | Owed work whose group label, record id or test, or route matches `PATTERN`. |
+| `bash scripts/test.sh verification --all`, `measurement --all` | Rerun everything. Manual; no CI job or release runs them. |
 
 After a run, commit `assurance/verification/records.toml` and the coverage records (and the files the collector regenerates). `bash assurance/verification.sh status` and `python3 assurance/measurement/calibration_status.py status` list what is owed without running anything. A run deletes the stored evidence (manifests, input groups, item tables) that no record reaches any more as it finishes. `bash assurance/verification.sh prune` does so on demand. Git history keeps every superseded file.
 

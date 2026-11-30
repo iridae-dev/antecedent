@@ -1080,7 +1080,7 @@ def cmd_check(args: argparse.Namespace) -> int:
 
     CI and releases run this. An owed record (inputs changed or no manifest, a probe that
     does not cover the tree, or an interval route with no record) is measured on a development
-    machine (`bash scripts/test.sh calibration`) and committed. Calibration state still never
+    machine (`bash scripts/test.sh measurement`) and committed. Calibration state still never
     changes support or refuses a route; this check only requires the records to be current."""
     status = 0
     problems = shape_problems()
@@ -1102,7 +1102,7 @@ def cmd_check(args: argparse.Namespace) -> int:
             print(f"  {item['reason']}: {item['id']}")
         if len(items) > 50:
             print(f"  ... and {len(items) - 50} more (python3 assurance/measurement/calibration_status.py status --owed)")
-        print("measure on a development machine: bash scripts/test.sh calibration")
+        print("measure on a development machine: bash scripts/test.sh measurement")
         status = 1
     else:
         print(f"calibration records current: {counts[CURRENT]}")

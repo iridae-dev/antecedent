@@ -8,7 +8,7 @@
 # `--check` and the evidence-audit test fail on drift. Scientific assertions run through
 # `assurance/verification/scientific_records.py run` (owed only) with --ignore-default-filter.
 # Opt in to repeated-sampling checks with:
-# cargo nextest run --ignore-default-filter -E "$(python3 scripts/evidence_audit.py rust-calibration-simulation-filter)"
+# cargo nextest run --ignore-default-filter -E "$(python3 scripts/evidence_audit.py rust-measurement-simulation-filter)"
 default-filter = """
 not (
   (package(=antecedent) and binary(=adaptive_inference_calibration) and test(=adaptive_point_matches_the_fixture)) or

@@ -69,12 +69,12 @@ CI executes no scientific assertion and no calibration measurement:
    engineering nextest selection and doctests; the facade and remaining packages run in parallel on
    Ubuntu, both also on macOS after merge), **`development`** (the development build that runs
    `not_supported` routes), **`python-lint`** (Ruff, mypy, script tests, then pytest without the
-   `requires_calibration` and `calibration_simulation` markers, with an 85% coverage floor) and **`python-wheels`** (builds
+   `requires_measurement` and `measurement_simulation` markers, with an 85% coverage floor) and **`python-wheels`** (builds
    and tests the supported wheel matrix). The optional learner and Gaussian-process feature tests
    run in `features` on every pull request.
-3. **`scientific`** — one job, `bash scripts/gate_release.sh --section scientific`: the same two
-   currency checks as `static`, alone and without a build. It fails while any scientific or
-   calibration record is owed; the records a change owes are earned on a development machine
+3. **`records`** — one job, `bash scripts/gate_release.sh --section records`: the same two
+   currency checks as `static`, alone and without a build. It fails while any verification or
+   measurement record is owed; the records a change owes are earned on a development machine
    (`bash scripts/test.sh`) and committed with it.
 4. **Release candidate** — `scripts/gate_release_candidate.sh`, run locally (below): the CI-run
    check, the record-currency checks, scale cases and the installed wheel. It re-runs no
@@ -82,7 +82,7 @@ CI executes no scientific assertion and no calibration measurement:
 
 Running `scripts/gate_release.sh` without `--section` executes tiers 0 to 3 locally in order.
 
-**Scientific tests and statistical calibration are earned on a development machine, never on
+**Verification tests and measurements are earned on a development machine, never on
 GitHub.** CI only checks that the committed records are current. See [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records) for the
 model and every lane command. Criterion benchmark smokes check
 execution, not timing regressions; a pull request labelled `perf` also runs `bench-regression`,
@@ -237,33 +237,33 @@ Reviewed `unsafe` is concentrated in `antecedent-kernels` (SIMD), the
 (`unsafe open_path_mapped`; safe `open_path` is an owned snapshot).
 New `unsafe` needs justification in review. Dependency and license policy: ADR 0008 and `deny.toml`.
 
-## Recorded scientific tests
+## Recorded verification tests
 
-The scientific assertions (those whose claims carry the `scientific` role, plus the uncited ones in
-`assurance/verification/scientific_tests.toml`; calibration simulations and acceptance measurements are excluded)
+The verification assertions (those whose claims carry the `scientific` role, plus the uncited ones in
+`assurance/verification/scientific_tests.toml`; measurement simulations and acceptance measurements are excluded)
 are recorded in `assurance/verification/records.toml`: per assertion, its exact selector, roles, the
 commit it passed at, a fingerprint of its dependencies and the time. While the fingerprint still
 matches, the recorded pass carries forward and the assertion does not rerun. What the fingerprint
 covers, and what owed means for support, is in [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records).
 
 ```bash
-bash scripts/test.sh                                  # engineering, then owed scientific, then owed calibration
-bash scripts/test.sh scientific                       # owed scientific assertions only
-bash scripts/test.sh scientific --only PATTERN        # owed rows matching PATTERN (substring or glob)
-bash scripts/test.sh scientific --all                 # manual: rerun and re-record everything
+bash scripts/test.sh                                  # engineering, then owed verification, then owed measurement
+bash scripts/test.sh verification                     # owed verification assertions only
+bash scripts/test.sh verification --only PATTERN      # owed rows matching PATTERN (substring or glob)
+bash scripts/test.sh verification --all               # manual: rerun and re-record everything
 bash assurance/verification.sh status          # which assertions are owed
 bash assurance/verification.sh status --check  # exit 1 if any owed; executes nothing (CI)
 ```
 
-Rust owns scientific and calibration records. Python binding tests exercise the public API
-in the engineering lane. The scientific runner builds each owed Rust target once with coverage
-instrumentation and runs the selected assertions. Each scientific pass is
+Rust owns the verification and measurement records. Python binding tests exercise the public API
+in the engineering lane. The verification runner builds each owed Rust target once with coverage
+instrumentation and runs the selected assertions. Each verification pass is
 recorded with its dependency manifest, as each target finishes, only while its inputs still match (see
 [Earning and checking the records](guides/scientific-verification.md#earning-and-checking-the-records)).
 The capability, transport, composition, checked-execution and
 GCM conformance gates only resolve their rows to exact tests (`run_evidence_rows.py`).
 The runner proves the exact assertion executed and was not ignored; failures are reported and never
-recorded. A recorded pass is evidence for support only; it is never a calibration measurement or
+recorded. A recorded pass is evidence for support only; it is never a measurement or
 coverage record.
 
 ## Earning platforms

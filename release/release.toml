@@ -8,4 +8,4 @@ library = "antecedent"
 # so this is the latest minor line; every earlier line is listed as unsupported.
 supported_lines = ["3.0"]
 
-required_jobs = ["static", "rust", "features", "public-api", "cited-tests", "benches", "deny", "development", "python-lint", "scientific", "python-wheels", "proofs", "kani", "adversarial"]
+required_jobs = ["static", "rust", "features", "public-api", "cited-tests", "benches", "deny", "development", "python-lint", "records", "python-wheels", "proofs", "kani", "adversarial"]
