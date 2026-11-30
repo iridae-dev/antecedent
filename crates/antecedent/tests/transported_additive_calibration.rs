@@ -89,7 +89,7 @@ fn request() -> TransportedCounterfactualRequestWire {
 }
 
 #[doc = "antecedent-calibration-group 2130 once"]
-#[doc = "antecedent-calibration-assay capability:counterfactual.transported_additive counterfactual.transported_additive.values.1 cov.transported_contrast.not_applicable.frequentist.none.l95.target_contrast_matches_the_edge_formula.v2_validation_not_applicable.hand_value"]
+#[doc = "antecedent-calibration-assay capability:counterfactual.transported_additive transported_additive_counterfactual.1 cov.transported_contrast.not_applicable.frequentist.none.l95.target_contrast_matches_the_edge_formula.v2_validation_not_applicable.hand_value"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn target_contrast_matches_the_edge_formula() {
@@ -111,7 +111,7 @@ fn target_contrast_matches_the_edge_formula() {
     )
     .labelled("hand_value")
     .measures("capability", "counterfactual.transported_additive")
-    .for_product("counterfactual.transported_additive.values.1");
+    .for_product("transported_additive_counterfactual.1");
     tally.bind_validation(
         &Construction {
             query: "TransportedContrast".into(),
