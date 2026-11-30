@@ -7,8 +7,13 @@
 id = "no_interval_reported"
 applies_to = ["calibration"]
 meaning = "The cell reports no interval; nothing to calibrate."
-# Reconciled with the existing 180 supported point-only cells; no cells were added.
-max_uses = 180
+# 166 supported point-only cells, plus 19 capability records that publish no
+# interval: sensitivity.joint_mechanism, cohort_decision.mean_contrast,
+# design.fallback_evidence_needs, estimate.graph_selection_per_imputation,
+# transport.exact_law, the four choice_inference pooled and hierarchical rows,
+# the four sensitivity.fixed_graph rows, the four composition.flagship rows,
+# composition.checked_study_claim, and transport.temporal_path_sampled.
+max_uses = 185
 # Eligibility: a supported cell may cite this code only for these queries,
 # which report a point quantity without a sampling interval.
 queries = ["Counterfactual", "NestedCounterfactualEffect", "AnomalyAttribution", "ChangeAttribution", "AverageEffect", "ConditionalEffect", "InterventionResponse", "InterventionalDistribution", "PathSpecificEffect", "ResponseCurve", "TransportQuery", "TemporalConditionalPulse", "TemporalConditionalSustained", "AverageDerivative", "PointDerivative", "Elasticity", "SemiElasticity", "DirectionalDerivative", "ResponseJacobian"]
