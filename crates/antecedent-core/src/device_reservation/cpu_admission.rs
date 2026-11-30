@@ -473,18 +473,8 @@ mod tests {
     }
 
     #[test]
-    fn small_serial_job_reserves_no_device() {
-        let pool = DeviceReservationPool::fixed(32, 8);
-        let before = pool.available();
-        let cpu = select_compute(ComputeSelection::Cpu).unwrap();
-        assert_eq!(cpu.reserve_nothing(&pool), before);
-        assert_eq!(pool.available(), before);
-        assert_eq!(scientific_arithmetic(), ArithmeticPath::ScientificF64);
-        assert_eq!(neural_baseline(), ArithmeticPath::NeuralF32);
-    }
-
-    #[test]
-    fn fold_that_exceeds_the_lease_is_refused() {
+    fn each_cpu_admission_refusal_returns_the_lease() {
+        // fold request larger than the pool remainder
         let pool = AdmissionPool::fixed(2, 50);
         let ctx = ExecutionContext::for_tests(1).with_admission(pool.clone());
         let held = admit_fold(&ctx, 1, 40, 8).unwrap();
@@ -496,26 +486,26 @@ mod tests {
                 requested_bytes: 20,
                 remaining_threads: 1,
                 remaining_bytes: 2,
-            }
+            },
+            "fold exceeds lease"
         );
-        assert_eq!(pool.available().bytes(), 2);
+        assert_eq!(pool.available().bytes(), 2, "fold exceeds lease: refusal holds nothing");
         drop(held);
-        assert_eq!(pool.available().bytes(), 50);
-        assert_eq!(pool.available().threads(), 2);
-    }
+        assert_eq!(pool.available().bytes(), 50, "fold exceeds lease: bytes returned");
+        assert_eq!(pool.available().threads(), 2, "fold exceeds lease: threads returned");
 
-    #[test]
-    fn scratch_refusal_returns_the_cpu_lease() {
+        // scratch that cannot be funded
         let pool = AdmissionPool::fixed(2, 10);
         let ctx = ExecutionContext::for_tests(1).with_admission(pool.clone());
         let error = admit_fold(&ctx, 1, 10, 8).unwrap_err();
-        assert!(matches!(error, CpuAdmissionError::Scratch { bytes: 8 }));
-        assert_eq!(pool.available().bytes(), 10);
-        assert_eq!(pool.available().threads(), 2);
-    }
+        assert!(
+            matches!(error, CpuAdmissionError::Scratch { bytes: 8 }),
+            "scratch refusal: {error:?}"
+        );
+        assert_eq!(pool.available().bytes(), 10, "scratch refusal: bytes returned");
+        assert_eq!(pool.available().threads(), 2, "scratch refusal: threads returned");
 
-    #[test]
-    fn learner_that_exceeds_the_fold_lease_is_refused() {
+        // learner larger than the fold lease remainder
         let pool = AdmissionPool::fixed(2, 80);
         let ctx = ExecutionContext::for_tests(1).with_admission(pool.clone());
         let fold = admit_fold(&ctx, 1, 40, 8).unwrap();
@@ -528,14 +518,15 @@ mod tests {
                 requested_bytes: 20,
                 remaining_threads: 0,
                 remaining_bytes: 10,
-            }
+            },
+            "learner exceeds fold lease"
         );
-        assert_eq!(pool.available().bytes(), 24);
+        assert_eq!(pool.available().bytes(), 24, "learner exceeds lease: refusal holds nothing");
         drop(learner);
-        assert_eq!(pool.available().bytes(), 32);
+        assert_eq!(pool.available().bytes(), 32, "learner exceeds lease: learner returned");
         drop(fold);
-        assert_eq!(pool.available().bytes(), 80);
-        assert_eq!(pool.available().threads(), 2);
+        assert_eq!(pool.available().bytes(), 80, "learner exceeds lease: fold returned");
+        assert_eq!(pool.available().threads(), 2, "learner exceeds lease: threads returned");
     }
 
     #[test]

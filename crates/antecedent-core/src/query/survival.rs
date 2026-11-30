@@ -240,25 +240,11 @@ mod tests {
     }
 
     #[test]
-    fn accepts_explicit_marginal_observation_contract() {
-        // Acceptance baseline for the refusal tests that mutate this query.
-        assert!(query().validate().is_ok());
-    }
-
-    #[test]
-    fn refuses_conditional_censoring_without_adjustment() {
-        let mut q = query();
-        q.observation_assumption =
+    fn observation_contract_requires_a_marginal_claim_with_entry_and_known_censoring() {
+        let conditional =
             ObservationAssumption::IndependentGiven(Arc::from([VariableId::from_raw(3)]));
-        assert!(q.validate().is_err());
-    }
-
-    #[test]
-    fn combined_entry_and_known_censoring_requires_marginal_observation_claim() {
-        let mut q = query();
-        q.observation_assumption =
-            ObservationAssumption::IndependentGiven(Arc::from([VariableId::from_raw(3)]));
-        q.known_censoring = Some(KnownCensoringSurvival {
+        let marginal = ObservationAssumption::IndependentGiven(Arc::from([]));
+        let known = KnownCensoringSurvival {
             times: Arc::from([0.0, 1.0, 2.0]),
             columns: Arc::from([
                 VariableId::from_raw(4),
@@ -266,12 +252,28 @@ mod tests {
                 VariableId::from_raw(6),
             ]),
             minimum_probability: 0.01,
-        });
-        assert!(q.validate().is_ok());
-        q.delayed_entry = Some(VariableId::from_raw(7));
-        assert!(q.validate().is_err());
-        q.observation_assumption = ObservationAssumption::IndependentGiven(Arc::from([]));
-        assert!(q.validate().is_ok());
+        };
+        let build = |assumption: &ObservationAssumption, entry: bool, censoring: bool| {
+            let mut q = query();
+            q.observation_assumption = assumption.clone();
+            q.delayed_entry = entry.then(|| VariableId::from_raw(7));
+            q.known_censoring = censoring.then(|| known.clone());
+            q
+        };
+        let cases = [
+            ("marginal claim, no entry, no known censoring", build(&marginal, false, false), true),
+            ("conditional censoring without adjustment", build(&conditional, false, false), false),
+            ("conditional claim with known censoring", build(&conditional, false, true), true),
+            (
+                "conditional claim with entry and known censoring",
+                build(&conditional, true, true),
+                false,
+            ),
+            ("marginal claim with entry and known censoring", build(&marginal, true, true), true),
+        ];
+        for (case, q, accepted) in cases {
+            assert_eq!(q.validate().is_ok(), accepted, "{case}");
+        }
     }
 
     #[test]

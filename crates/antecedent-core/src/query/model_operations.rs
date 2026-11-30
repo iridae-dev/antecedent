@@ -453,8 +453,10 @@ mod tests {
         VariableId::from_raw(raw)
     }
 
+    #[allow(clippy::type_complexity)]
     #[test]
-    fn contrast_refuses_a_null_width_and_a_self_contrast() {
+    fn model_operation_targets_refuse_their_validation_faults() {
+        use crate::value::Value;
         let ok = PopulationDoContrastTarget {
             parent: variable(0),
             child: variable(1),
@@ -462,46 +464,57 @@ mod tests {
             max_units: None,
             seed: 0,
         };
-        assert!(ok.validate().is_ok());
-        let null = PopulationDoContrastTarget { delta: 0.0, ..ok };
-        assert_eq!(null.validate(), Err(ModelOperationFault::ContrastWidth));
-        let same = PopulationDoContrastTarget { child: variable(0), ..ok };
-        assert_eq!(same.validate(), Err(ModelOperationFault::ContrastSameVariable));
-    }
-
-    #[test]
-    fn weighting_sampler_needs_exactly_one_intervention() {
-        let target = DoSamplerTarget {
-            method: DoSamplerMethod::Weighting { root_match_tolerance: None },
-            outcome: variable(1),
-            interventions: Arc::from([]),
-            draws: 0,
-            seed: 1,
-        };
-        assert_eq!(target.validate(), Err(ModelOperationFault::WeightingInterventions));
-    }
-
-    #[test]
-    fn a_nested_counterfactual_refuses_a_frozen_outcome_or_inner_target() {
-        use crate::value::Value;
-        let target = NestedCounterfactualTarget {
+        let nested = NestedCounterfactualTarget {
             outer: Arc::from([Intervention::set(variable(0), Value::f64(0.0))]),
             inner: Arc::from([Intervention::set(variable(0), Value::f64(1.0))]),
             frozen: Arc::from([variable(1)]),
             outcome: variable(2),
         };
-        assert!(target.validate().is_ok());
-        let frozen_outcome =
-            NestedCounterfactualTarget { frozen: Arc::from([variable(2)]), ..target.clone() };
-        assert_eq!(frozen_outcome.validate(), Err(ModelOperationFault::NestedFrozenConflict));
-        let frozen_inner =
-            NestedCounterfactualTarget { frozen: Arc::from([variable(0)]), ..target };
-        assert_eq!(frozen_inner.validate(), Err(ModelOperationFault::NestedFrozenConflict));
-    }
-
-    #[test]
-    fn evaluation_refuses_a_level_outside_the_open_interval() {
-        let target = ModelEvaluationTarget { alpha: 1.0, n_permutations: 5, seed: 0 };
-        assert_eq!(target.validate(), Err(ModelOperationFault::EvaluationLevel));
+        let cases: Vec<(&str, Result<(), ModelOperationFault>, Result<(), ModelOperationFault>)> = vec![
+            ("contrast accepts a valid target", ok.validate(), Ok(())),
+            (
+                "contrast null width",
+                PopulationDoContrastTarget { delta: 0.0, ..ok }.validate(),
+                Err(ModelOperationFault::ContrastWidth),
+            ),
+            (
+                "contrast self contrast",
+                PopulationDoContrastTarget { child: variable(0), ..ok }.validate(),
+                Err(ModelOperationFault::ContrastSameVariable),
+            ),
+            (
+                "weighting sampler without an intervention",
+                DoSamplerTarget {
+                    method: DoSamplerMethod::Weighting { root_match_tolerance: None },
+                    outcome: variable(1),
+                    interventions: Arc::from([]),
+                    draws: 0,
+                    seed: 1,
+                }
+                .validate(),
+                Err(ModelOperationFault::WeightingInterventions),
+            ),
+            ("nested accepts a valid target", nested.validate(), Ok(())),
+            (
+                "nested frozen outcome",
+                NestedCounterfactualTarget { frozen: Arc::from([variable(2)]), ..nested.clone() }
+                    .validate(),
+                Err(ModelOperationFault::NestedFrozenConflict),
+            ),
+            (
+                "nested frozen inner target",
+                NestedCounterfactualTarget { frozen: Arc::from([variable(0)]), ..nested.clone() }
+                    .validate(),
+                Err(ModelOperationFault::NestedFrozenConflict),
+            ),
+            (
+                "evaluation level outside the open interval",
+                ModelEvaluationTarget { alpha: 1.0, n_permutations: 5, seed: 0 }.validate(),
+                Err(ModelOperationFault::EvaluationLevel),
+            ),
+        ];
+        for (case, got, expected) in cases {
+            assert_eq!(got, expected, "{case}");
+        }
     }
 }

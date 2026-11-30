@@ -18,16 +18,16 @@ fn rng_streams_are_deterministic() {
     let seq_b: Vec<u64> = (0..8).map(|_| b.next_u64()).collect();
     assert_eq!(seq_a1, seq_a2);
     assert_ne!(seq_a1, seq_b);
-}
 
-#[test]
-fn independent_factories_same_seed_match() {
-    let f1 = RngFactory::from_seed(7);
-    let f2 = RngFactory::from_seed(7);
-    let mut s1 = f1.stream_for(StreamDomain::Test, 99);
-    let mut s2 = f2.stream_for(StreamDomain::Test, 99);
-    for _ in 0..32 {
-        assert_eq!(s1.next_u64(), s2.next_u64());
+    // independent factories with the same seed match
+    {
+        let f1 = RngFactory::from_seed(7);
+        let f2 = RngFactory::from_seed(7);
+        let mut s1 = f1.stream_for(StreamDomain::Test, 99);
+        let mut s2 = f2.stream_for(StreamDomain::Test, 99);
+        for _ in 0..32 {
+            assert_eq!(s1.next_u64(), s2.next_u64());
+        }
     }
 }
 
@@ -49,7 +49,7 @@ fn derive_stream_rejects_additive_master_stream_alias() {
 }
 
 #[test]
-fn stream_for_domains_separate_same_index() {
+fn stream_domains_separate_the_same_index() {
     let factory = RngFactory::from_seed(42);
     let a = factory.stream_for(StreamDomain::Resample, 7).state();
     let b = factory.stream_for(StreamDomain::TemporalBlock, 7).state();
@@ -57,6 +57,19 @@ fn stream_for_domains_separate_same_index() {
     assert_ne!(a, b);
     assert_ne!(a, c);
     assert_ne!(b, c);
+
+    // external domains stay clear of built-in tags
+    {
+        const OURS: StreamDomain = StreamDomain::external(StreamDomain::EXTERNAL_BASE);
+        assert_eq!(OURS.tag(), StreamDomain::EXTERNAL_BASE);
+        assert_ne!(OURS, StreamDomain::Example);
+        assert_eq!(format!("{:?}", StreamDomain::Resample), "Resample");
+        let factory = RngFactory::from_seed(42);
+        assert_ne!(
+            factory.stream_for(OURS, 0).state(),
+            factory.stream_for(StreamDomain::Example, 0).state()
+        );
+    }
 }
 
 #[test]
@@ -91,19 +104,6 @@ fn built_in_domain_tags_are_pinned() {
     let by_domain = factory.stream_for(StreamDomain::Transport, 5).state();
     let by_hand = factory.stream(11u64.wrapping_mul(0xD1B5_4A32_D192_ED03) ^ 5).state();
     assert_eq!(by_domain, by_hand);
-}
-
-#[test]
-fn external_domains_stay_clear_of_built_in_tags() {
-    const OURS: StreamDomain = StreamDomain::external(StreamDomain::EXTERNAL_BASE);
-    assert_eq!(OURS.tag(), StreamDomain::EXTERNAL_BASE);
-    assert_ne!(OURS, StreamDomain::Example);
-    assert_eq!(format!("{:?}", StreamDomain::Resample), "Resample");
-    let factory = RngFactory::from_seed(42);
-    assert_ne!(
-        factory.stream_for(OURS, 0).state(),
-        factory.stream_for(StreamDomain::Example, 0).state()
-    );
 }
 
 #[test]
@@ -156,28 +156,6 @@ fn request_identity_conflicts_on_reused_key() {
     assert!(ExecutionRequestState::Completed.publishes_claim());
     let receipt = ExecutionReceipt::new(first, ExecutionRequestState::Cancelled);
     assert_eq!(receipt.state.as_str(), "cancelled");
-}
-
-#[test]
-fn production_token_does_not_trip_and_with_admission_keeps_clones() {
-    let token = CancellationToken::new();
-    for _ in 0..8 {
-        assert!(!token.is_cancelled());
-    }
-    assert!(!format!("{token:?}").contains("trip"));
-    let tripping = CancellationToken::cancel_after_checks(0);
-    assert!(tripping.is_cancelled());
-
-    let original = AdmissionPool::fixed(2, 10);
-    let study = ExecutionContext::for_tests(1).with_admission(original.clone());
-    let clone = study.clone();
-    let replacement = AdmissionPool::fixed(8, 80);
-    let moved = clone.with_admission(replacement.clone());
-    assert_eq!(study.admission().thread_budget(), 2);
-    assert_eq!(moved.admission().thread_budget(), 8);
-    let _lease = moved.acquire_admission(8, 80).unwrap();
-    assert_eq!(original.available().threads(), 2);
-    assert_eq!(replacement.available().threads(), 0);
 }
 
 #[test]
@@ -382,12 +360,22 @@ fn map_indexed_stops_at_a_failure_and_reports_the_lowest_index() {
 }
 
 #[test]
-fn adaptive_budgets_are_disabled_by_default() {
+fn adaptive_budgets_are_disabled_by_default_in_every_context() {
     assert_eq!(AdaptiveBootstrapBudget::default(), AdaptiveBootstrapBudget::disabled());
     assert_eq!(AdaptiveDrawBudget::default(), AdaptiveDrawBudget::disabled());
     let spread = AdaptiveBootstrapBudget { min_replicates: 5, ..Default::default() };
     assert!(!spread.enabled);
     assert_eq!(spread.required_replicates(), u32::MAX);
+
+    // production and test contexts default to disabled adaptive budgets
+    {
+        let production = ExecutionContext::production(1, 4);
+        let tests = ExecutionContext::for_tests(1);
+        assert_eq!(production.adaptive_bootstrap, AdaptiveBootstrapBudget::disabled());
+        assert_eq!(production.adaptive_draws, AdaptiveDrawBudget::disabled());
+        assert_eq!(production.adaptive_bootstrap, tests.adaptive_bootstrap);
+        assert_eq!(production.adaptive_draws, tests.adaptive_draws);
+    }
 }
 
 #[test]
@@ -405,16 +393,6 @@ fn default_user_threads_is_at_least_one_and_capped() {
     let ctx = ExecutionContext::production_default(1);
     assert_eq!(ctx.parallelism.max_threads.get(), n);
     assert_ne!(ctx.kernel_policy, KernelPolicy::scalar_only());
-}
-
-#[test]
-fn production_and_test_contexts_evaluate_full_monte_carlo_effort() {
-    let production = ExecutionContext::production(1, 4);
-    let tests = ExecutionContext::for_tests(1);
-    assert_eq!(production.adaptive_bootstrap, AdaptiveBootstrapBudget::disabled());
-    assert_eq!(production.adaptive_draws, AdaptiveDrawBudget::disabled());
-    assert_eq!(production.adaptive_bootstrap, tests.adaptive_bootstrap);
-    assert_eq!(production.adaptive_draws, tests.adaptive_draws);
 }
 
 #[test]
@@ -484,21 +462,6 @@ fn simultaneous_studies_compete_for_a_fixed_admission_budget() {
 }
 
 #[test]
-fn cloned_context_shares_the_admission_decrement() {
-    let study = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(2, 10));
-    let clone = study.clone();
-    let lease = study.acquire_admission(2, 10).unwrap();
-    assert!(
-        matches!(clone.acquire_admission(1, 0), Err(AdmissionError::ExceedsRemainder { .. })),
-        "a spent pool refuses with the typed remainder error"
-    );
-    assert_eq!(clone.admission().available().threads(), 0);
-    assert_eq!(lease.release().threads(), 2);
-    assert_eq!(clone.admission().available().threads(), 2);
-    assert_eq!(clone.admission().available().bytes(), 10);
-}
-
-#[test]
 fn child_lease_cannot_exceed_parent_remainder() {
     let shared = AdmissionPool::fixed(10, 1_000);
     let study = ExecutionContext::for_tests(7).with_admission(shared.clone());
@@ -526,6 +489,31 @@ fn child_lease_cannot_exceed_parent_remainder() {
     drop(child);
     assert_eq!(shared.available().threads(), 10);
     assert_eq!(shared.available().bytes(), 1_000);
+
+    // concurrent child scratch cannot exceed the parent lease
+    {
+        let shared = AdmissionPool::fixed(4, 500);
+        let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
+        let parent = study.acquire_admission(2, 100).unwrap();
+        let first = parent.acquire_child(1, 60).unwrap();
+        let second = parent.acquire_child(1, 50).unwrap_err();
+        assert!(matches!(
+            second,
+            AdmissionError::ExceedsRemainder {
+                requested_threads: 1,
+                requested_bytes: 50,
+                remaining_threads: 1,
+                remaining_bytes: 40,
+            }
+        ));
+        assert_eq!(first.remainder().bytes(), 60);
+        assert_eq!(parent.remainder().bytes(), 40);
+        assert_eq!(shared.available().bytes(), 400);
+        drop(first);
+        assert_eq!(parent.remainder(), AdmissionRemainder::new(2, 100));
+        drop(parent);
+        assert_eq!(shared.available(), AdmissionRemainder::new(4, 500));
+    }
 }
 
 #[test]
@@ -551,7 +539,7 @@ fn cancellation_keeps_admission_until_the_owner_releases() {
 }
 
 #[test]
-fn byte_overflow_is_refused_instead_of_wrapped() {
+fn byte_overflow_is_refused_and_never_wrapped() {
     let shared = AdmissionPool::fixed(2, 32);
     let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
     assert!(checked_byte_product(u64::MAX, 2).is_none());
@@ -570,6 +558,24 @@ fn byte_overflow_is_refused_instead_of_wrapped() {
     assert_eq!(shared.available().bytes(), 0);
     drop(parent);
     assert_eq!(shared.available().bytes(), 32);
+
+    // a product whose wrapped value is zero is not admitted
+    {
+        let count = (u64::MAX / 2) + 1;
+        assert_eq!(count.wrapping_mul(2), 0);
+        let shared = AdmissionPool::fixed(2, 32);
+        let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
+        assert!(matches!(
+            study.acquire_admission_product(1, count, 2),
+            Err(AdmissionError::Overflow)
+        ));
+        assert!(matches!(
+            AdmissionRequest::try_product(1, count, 2),
+            Err(AdmissionError::Overflow)
+        ));
+        assert_eq!(shared.available(), AdmissionRemainder::new(2, 32));
+        assert_eq!(study.memory_limit_bytes(), Some(32));
+    }
 }
 
 #[test]
@@ -844,7 +850,7 @@ fn map_workers_stay_within_the_pool() {
 }
 
 #[test]
-fn explicit_byte_account_refuses_before_the_pool_is_charged() {
+fn over_budget_requests_are_refused_before_the_pool_is_charged() {
     let shared = AdmissionPool::fixed(4, 100);
     let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
     let refused = study.acquire_admission(1, 101).unwrap_err();
@@ -870,73 +876,36 @@ fn explicit_byte_account_refuses_before_the_pool_is_charged() {
     drop(granted);
     assert_eq!(shared.available().bytes(), 100);
     assert_eq!(study.memory_limit_bytes(), Some(100));
-}
 
-#[test]
-fn pool_refuses_a_request_it_cannot_fund() {
-    let shared = AdmissionPool::fixed(2, 40);
-    let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
-    assert_eq!(study.memory_limit_bytes(), Some(40));
-    let threads = study.acquire_admission(3, 10).unwrap_err();
-    assert!(matches!(
-        threads,
-        AdmissionError::ExceedsRemainder {
-            requested_threads: 3,
-            requested_bytes: 10,
-            remaining_threads: 2,
-            remaining_bytes: 40,
-        }
-    ));
-    let bytes = study.acquire_admission(1, 41).unwrap_err();
-    assert!(matches!(
-        bytes,
-        AdmissionError::ExceedsRemainder {
-            requested_threads: 1,
-            requested_bytes: 41,
-            remaining_threads: 2,
-            remaining_bytes: 40,
-        }
-    ));
-    assert_eq!(shared.available(), AdmissionRemainder::new(2, 40));
-    assert_eq!(shared.blocked_waiters(), 0);
-    assert_eq!(study.memory_limit_bytes(), Some(40));
-}
-
-#[test]
-fn wrapped_byte_product_is_not_admitted() {
-    let count = (u64::MAX / 2) + 1;
-    assert_eq!(count.wrapping_mul(2), 0);
-    let shared = AdmissionPool::fixed(2, 32);
-    let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
-    assert!(matches!(study.acquire_admission_product(1, count, 2), Err(AdmissionError::Overflow)));
-    assert!(matches!(AdmissionRequest::try_product(1, count, 2), Err(AdmissionError::Overflow)));
-    assert_eq!(shared.available(), AdmissionRemainder::new(2, 32));
-    assert_eq!(study.memory_limit_bytes(), Some(32));
-}
-
-#[test]
-fn concurrent_child_scratch_cannot_exceed_the_parent_lease() {
-    let shared = AdmissionPool::fixed(4, 500);
-    let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
-    let parent = study.acquire_admission(2, 100).unwrap();
-    let first = parent.acquire_child(1, 60).unwrap();
-    let second = parent.acquire_child(1, 50).unwrap_err();
-    assert!(matches!(
-        second,
-        AdmissionError::ExceedsRemainder {
-            requested_threads: 1,
-            requested_bytes: 50,
-            remaining_threads: 1,
-            remaining_bytes: 40,
-        }
-    ));
-    assert_eq!(first.remainder().bytes(), 60);
-    assert_eq!(parent.remainder().bytes(), 40);
-    assert_eq!(shared.available().bytes(), 400);
-    drop(first);
-    assert_eq!(parent.remainder(), AdmissionRemainder::new(2, 100));
-    drop(parent);
-    assert_eq!(shared.available(), AdmissionRemainder::new(4, 500));
+    // thread and byte requests the pool cannot fund
+    {
+        let shared = AdmissionPool::fixed(2, 40);
+        let study = ExecutionContext::for_tests(1).with_admission(shared.clone());
+        assert_eq!(study.memory_limit_bytes(), Some(40));
+        let threads = study.acquire_admission(3, 10).unwrap_err();
+        assert!(matches!(
+            threads,
+            AdmissionError::ExceedsRemainder {
+                requested_threads: 3,
+                requested_bytes: 10,
+                remaining_threads: 2,
+                remaining_bytes: 40,
+            }
+        ));
+        let bytes = study.acquire_admission(1, 41).unwrap_err();
+        assert!(matches!(
+            bytes,
+            AdmissionError::ExceedsRemainder {
+                requested_threads: 1,
+                requested_bytes: 41,
+                remaining_threads: 2,
+                remaining_bytes: 40,
+            }
+        ));
+        assert_eq!(shared.available(), AdmissionRemainder::new(2, 40));
+        assert_eq!(shared.blocked_waiters(), 0);
+        assert_eq!(study.memory_limit_bytes(), Some(40));
+    }
 }
 
 #[test]

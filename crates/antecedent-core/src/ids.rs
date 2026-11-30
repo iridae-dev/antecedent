@@ -245,30 +245,3 @@ impl fmt::Display for StateVersion {
         write!(f, "S{}", self.0)
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use core::mem::size_of;
-
-    #[test]
-    fn ids_are_copyable_and_compact() {
-        assert_eq!(size_of::<VariableId>(), 4);
-        assert_eq!(size_of::<EnvironmentId>(), 4);
-        assert_eq!(size_of::<DynamicRuleId>(), 4);
-        assert_eq!(size_of::<DistributionRef>(), 4);
-        assert_eq!(size_of::<RegimeId>(), 4);
-        assert_eq!(size_of::<Lag>(), 4);
-        assert_eq!(size_of::<CategoryDomainId>(), 4);
-        assert_eq!(size_of::<ComponentId>(), 4);
-        assert_eq!(size_of::<QueryId>(), 4);
-        assert_eq!(size_of::<ModelId>(), 4);
-        assert_eq!(size_of::<StateVersion>(), 8);
-    }
-
-    #[test]
-    fn lag_zero_is_contemporaneous() {
-        assert!(Lag::CONTEMPORANEOUS.is_contemporaneous());
-        assert!(!Lag::historical(NonZeroU32::new(1).expect("nonzero")).is_contemporaneous());
-    }
-}

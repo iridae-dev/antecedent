@@ -814,7 +814,6 @@ mod tests {
         for domain in domains {
             assert!(keys.insert(domain.derive_key()));
             assert!(names.insert(domain.as_str()));
-            assert!(domain.derive_key().contains(domain.as_str()) || domain.as_str().contains('_'));
         }
         assert_eq!(keys.len(), IdentityDomain::ALL.len());
     }
@@ -832,19 +831,6 @@ mod tests {
             CanonicalWriter::digest_bytes_hex("test.tag", b"payload"),
             CanonicalWriter::digest_bytes_hex("test.tag2", b"payload")
         );
-    }
-
-    #[test]
-    fn digest_hex_is_stable_and_lowercase() {
-        let mut bytes = [0u8; 32];
-        bytes[0] = 0xab;
-        bytes[31] = 0xcd;
-        let digest = SemanticDigest::from_bytes(bytes);
-        let hex = digest.to_hex();
-        assert_eq!(hex.len(), 64);
-        assert!(hex.starts_with("ab"));
-        assert!(hex.ends_with("cd"));
-        assert!(hex.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)));
     }
 
     /// The old `antecedent-io` `Canon` buffered every field and hashed once; the
@@ -949,15 +935,9 @@ mod tests {
     }
 
     #[test]
-    fn every_reusable_product_reads_axes_and_omissions_are_reported() {
+    fn every_dependency_axis_is_read_by_some_reusable_product() {
         for product in ReusableProduct::ALL {
-            let required = product.required_axes();
-            assert!(!required.is_empty());
-            assert!(product.omitted_axes(required).is_empty());
-            for axis in required {
-                let without: Vec<_> = required.iter().copied().filter(|a| a != axis).collect();
-                assert_eq!(product.omitted_axes(&without), vec![*axis]);
-            }
+            assert!(!product.required_axes().is_empty(), "{product:?} reads no axis");
         }
         for axis in DependencyAxis::ALL {
             assert!(

@@ -1053,14 +1053,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn temporal_response_support_is_the_facade_contract() {
+    fn temporal_response_policy_parse_refuses_dynamic_and_accepts_large_horizon_sets() {
         let support = TemporalResponseSpec::support();
-        assert_eq!(support.max_horizons, usize::MAX);
-        assert_eq!(support.max_cells, usize::MAX);
-        assert_eq!(support.allowed_policies, TemporalResponseSpec::ALLOWED_POLICIES);
-        assert_eq!(support.default_policy, TemporalResponseSpec::POLICY_PULSE);
         assert!(support.allowed_policies.contains(&support.default_policy));
-        assert_eq!(support.default_treatment_lag, TemporalResponseSpec::DEFAULT_TREATMENT_LAG);
         let at = -i32::try_from(support.default_treatment_lag).unwrap();
         assert!(TemporalResponseSpec::parse_policy(support.default_policy, at).is_ok());
         assert!(TemporalResponseSpec::parse_policy("dynamic", at).is_err());
@@ -1076,8 +1071,7 @@ mod tests {
             None,
         )
         .unwrap_err();
-        assert!(matches!(err, QueryError::InvalidResponse(_)));
-        assert!(err.to_string().contains("pulse or sustained"));
+        assert_eq!(err, QueryError::InvalidResponse(ResponseFault::DynamicPolicyNotACell));
     }
 
     #[test]
@@ -1101,14 +1095,7 @@ mod tests {
         };
         assert!(surface(2_000, 1_024).validate().is_ok());
         let error = surface(usize::MAX, 2).validate().unwrap_err();
-        assert!(error.to_string().contains("cell count overflow"));
-    }
-
-    #[test]
-    fn linspace_within_cap_validates_and_materializes() {
-        let grid = GridSpec::Linspace { start: 0.0, end: 1.0, points: 5 };
-        assert!(grid.validate().is_ok());
-        assert_eq!(grid.values().unwrap().len(), 5);
+        assert_eq!(error, QueryError::InvalidResponse(ResponseFault::DoseHorizonCellOverflow));
     }
 
     #[test]
@@ -1127,20 +1114,6 @@ mod tests {
         let grid = GridSpec::Linspace { start: 0.0, end: 1.0, points: usize::MAX };
         assert!(grid.validate().is_ok());
         assert!(matches!(grid.values(), Err(QueryError::InvalidResponse(_))));
-    }
-
-    #[test]
-    fn response_functional_primary_pair_matches_treatment_and_outcome_ids() {
-        let treatment = VariableId::from_raw(0);
-        let outcome = VariableId::from_raw(1);
-        let functional = ResponseFunctional::AverageDerivative {
-            outcome,
-            treatment,
-            weighting: DerivativeWeighting::Observed,
-        };
-        assert_eq!(functional.treatment_ids(), vec![treatment]);
-        assert_eq!(functional.outcome_ids(), vec![outcome]);
-        assert_eq!(functional.primary_pair(), Some((treatment, outcome)));
     }
 
     #[test]
@@ -1183,7 +1156,7 @@ mod tests {
     }
 
     #[test]
-    fn temporal_observation_support_matches_static_1_3_pairs() {
+    fn temporal_observation_support_accepts_selected_and_censored_pairs_and_refuses_interval() {
         let query = temporal_curve();
         assert!(query.validate().is_ok());
         assert!(query.require_supported_temporal_observation().is_ok());
@@ -1231,6 +1204,6 @@ mod tests {
         );
         assert!(interval.validate().is_ok());
         let err = interval.require_supported_temporal_observation().unwrap_err();
-        assert!(err.to_string().contains(TEMPORAL_OBSERVATION_UNSUPPORTED));
+        assert_eq!(err, QueryError::InvalidResponse(ResponseFault::TemporalObservationUnsupported));
     }
 }

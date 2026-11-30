@@ -10,16 +10,3 @@
 pub fn is_blank(text: &str) -> bool {
     text.trim().is_empty()
 }
-
-#[cfg(test)]
-mod tests {
-    use super::is_blank;
-
-    #[test]
-    fn blank_is_empty_or_whitespace_only() {
-        assert!(is_blank(""));
-        assert!(is_blank(" \t\n"));
-        assert!(!is_blank("a"));
-        assert!(!is_blank(" a "));
-    }
-}

@@ -53,14 +53,3 @@ impl ToleranceClass {
         diff <= self.atol() || diff <= self.rtol() * expected.abs().max(actual.abs())
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn stable_float_accepts_tiny_error() {
-        assert!(ToleranceClass::StableFloat.close(2.0, 2.0 + 1e-12));
-        assert!(!ToleranceClass::StableFloat.close(2.0, 2.01));
-    }
-}

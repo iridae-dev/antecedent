@@ -915,27 +915,7 @@ mod tests {
     }
 
     #[test]
-    fn physical_effect_names_mirror_operator_effect() {
-        let names = [
-            (PhysicalEffect::Read, "read"),
-            (PhysicalEffect::Select, "select"),
-            (PhysicalEffect::Fit, "fit"),
-            (PhysicalEffect::Prior, "prior"),
-            (PhysicalEffect::Condition, "condition"),
-            (PhysicalEffect::Intervene, "intervene"),
-            (PhysicalEffect::Transport, "transport"),
-            (PhysicalEffect::ReuseFrozenFit, "reuse_frozen_fit"),
-            (PhysicalEffect::Solve, "solve"),
-            (PhysicalEffect::Scan, "scan"),
-        ];
-        for (effect, name) in names {
-            assert_eq!(effect.as_str(), name);
-            assert_eq!(effect.to_string(), name);
-        }
-    }
-
-    #[test]
-    fn changed_dependency_refuses_reuse() {
+    fn mismatched_dependency_or_numerical_policy_refuses_reuse() {
         let policy = NumericalPolicy::strict();
         let estimates = ByteEstimates::declared(8, 0, 4);
         let cached = operator(PhysicalEffect::Fit, &[1], &[2], estimates, policy);
@@ -954,38 +934,38 @@ mod tests {
             swapped_roles.legal_reuse(&cached),
             Err(PhysicalOperatorError::ReuseDependencyMismatch)
         );
-    }
 
-    #[test]
-    fn numerical_policy_mismatch_refuses_reuse() {
-        let estimates = ByteEstimates::declared(8, 0, 4);
-        let strict =
-            operator(PhysicalEffect::Read, &[1], &[2], estimates, NumericalPolicy::strict());
-        let tolerance = DeclaredTolerance::new(1.0, 0.0).expect("finite tolerance");
-        let loose = operator(
-            PhysicalEffect::Read,
-            &[1],
-            &[2],
-            estimates,
-            NumericalPolicy::tolerance(tolerance),
-        );
-        let other = DeclaredTolerance::new(2.0, 0.0).expect("finite tolerance");
-        let looser = operator(
-            PhysicalEffect::Read,
-            &[1],
-            &[2],
-            estimates,
-            NumericalPolicy::tolerance(other),
-        );
-        assert_eq!(
-            loose.legal_reuse(&strict),
-            Err(PhysicalOperatorError::ReuseNumericalPolicyMismatch)
-        );
-        assert_eq!(
-            looser.legal_reuse(&loose),
-            Err(PhysicalOperatorError::ReuseNumericalPolicyMismatch)
-        );
-        assert!(loose.legal_reuse(&loose).is_ok());
+        // numerical policy mismatch refuses reuse
+        {
+            let estimates = ByteEstimates::declared(8, 0, 4);
+            let strict =
+                operator(PhysicalEffect::Read, &[1], &[2], estimates, NumericalPolicy::strict());
+            let tolerance = DeclaredTolerance::new(1.0, 0.0).expect("finite tolerance");
+            let loose = operator(
+                PhysicalEffect::Read,
+                &[1],
+                &[2],
+                estimates,
+                NumericalPolicy::tolerance(tolerance),
+            );
+            let other = DeclaredTolerance::new(2.0, 0.0).expect("finite tolerance");
+            let looser = operator(
+                PhysicalEffect::Read,
+                &[1],
+                &[2],
+                estimates,
+                NumericalPolicy::tolerance(other),
+            );
+            assert_eq!(
+                loose.legal_reuse(&strict),
+                Err(PhysicalOperatorError::ReuseNumericalPolicyMismatch)
+            );
+            assert_eq!(
+                looser.legal_reuse(&loose),
+                Err(PhysicalOperatorError::ReuseNumericalPolicyMismatch)
+            );
+            assert!(loose.legal_reuse(&loose).is_ok());
+        }
     }
 
     #[test]

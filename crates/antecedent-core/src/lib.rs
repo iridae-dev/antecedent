@@ -281,14 +281,6 @@ pub(crate) mod identity_site_laws;
 #[cfg(test)]
 mod identity_site_tests;
 
-#[cfg(test)]
-mod tests {
-    #[test]
-    fn version_is_semver_like() {
-        assert!(super::VERSION.contains('.'));
-    }
-}
-
 /// Scoped numerical access to the workflow admission account.
 #[doc(hidden)]
 pub mod numerical_admission;

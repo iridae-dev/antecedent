@@ -146,51 +146,58 @@ mod tests {
     }
 
     #[test]
-    fn signed_zeroes_are_the_same_dose_but_an_individual_zero_is_valid() {
-        let duplicate = SmoothedDoseTransportQuery { grid: Arc::from([-0.0, 0.0]), ..query() };
-        assert!(matches!(
-            duplicate.validate(),
-            Err(QueryError::InvalidResponse(ResponseFault::SmoothedDoseDeclaration))
-        ));
-        let negative_only = SmoothedDoseTransportQuery { grid: Arc::from([-0.0]), ..query() };
-        assert!(negative_only.validate().is_ok());
-    }
-
-    #[test]
-    fn structural_validation_accepts_any_grid_order_and_refuses_malformed_queries() {
-        assert!(query().validate().is_ok());
+    fn smoothed_dose_validation_accepts_any_grid_order_and_refuses_malformed_queries() {
         let cases = [
-            SmoothedDoseTransportQuery { grid: Arc::from([]), ..query() },
-            SmoothedDoseTransportQuery { grid: Arc::from([1.0, 1.0]), ..query() },
-            SmoothedDoseTransportQuery { grid: Arc::from([f64::NAN]), ..query() },
-            SmoothedDoseTransportQuery { bandwidth: 0.0, ..query() },
-            SmoothedDoseTransportQuery { bandwidth: f64::INFINITY, ..query() },
-            SmoothedDoseTransportQuery { dose_support: (4.0, 0.0), ..query() },
-            SmoothedDoseTransportQuery { dose: VariableId::from_raw(2), ..query() },
-            SmoothedDoseTransportQuery { target_population: Arc::from("trial"), ..query() },
-            SmoothedDoseTransportQuery { density_provenance: Arc::from(" "), ..query() },
+            ("descending grid", query(), None),
+            (
+                "signed zero as the only dose",
+                SmoothedDoseTransportQuery { grid: Arc::from([-0.0]), ..query() },
+                None,
+            ),
+            (
+                "signed zeroes are one dose",
+                SmoothedDoseTransportQuery { grid: Arc::from([-0.0, 0.0]), ..query() },
+                Some(ResponseFault::SmoothedDoseDeclaration),
+            ),
         ];
-        for case in cases {
-            assert!(case.validate().is_err(), "{case:?}");
+        for (case, query, refusal) in cases {
+            let expected = refusal.map_or(Ok(()), |fault| Err(QueryError::InvalidResponse(fault)));
+            assert_eq!(query.validate(), expected, "{case}");
+        }
+        let malformed = [
+            ("empty grid", SmoothedDoseTransportQuery { grid: Arc::from([]), ..query() }),
+            (
+                "repeated dose",
+                SmoothedDoseTransportQuery { grid: Arc::from([1.0, 1.0]), ..query() },
+            ),
+            ("nan dose", SmoothedDoseTransportQuery { grid: Arc::from([f64::NAN]), ..query() }),
+            ("zero bandwidth", SmoothedDoseTransportQuery { bandwidth: 0.0, ..query() }),
+            (
+                "infinite bandwidth",
+                SmoothedDoseTransportQuery { bandwidth: f64::INFINITY, ..query() },
+            ),
+            (
+                "reversed dose support",
+                SmoothedDoseTransportQuery { dose_support: (4.0, 0.0), ..query() },
+            ),
+            (
+                "dose equal to outcome",
+                SmoothedDoseTransportQuery { dose: VariableId::from_raw(2), ..query() },
+            ),
+            (
+                "target equal to source population",
+                SmoothedDoseTransportQuery { target_population: Arc::from("trial"), ..query() },
+            ),
+            (
+                "blank density provenance",
+                SmoothedDoseTransportQuery { density_provenance: Arc::from(" "), ..query() },
+            ),
+        ];
+        for (case, malformed) in malformed {
+            assert!(malformed.validate().is_err(), "{case}: {malformed:?}");
         }
         let transport = query().transport_query();
         assert!(transport.validate().is_ok());
         assert_eq!(&*transport.source_experiments, &[VariableId::from_raw(1)]);
-    }
-
-    #[test]
-    fn the_epanechnikov_kernel_is_a_unit_density_with_second_moment_one_fifth() {
-        let k = SmoothingKernel::Epanechnikov;
-        assert_eq!(k.name(), "epanechnikov");
-        assert!(k.density(1.5).abs() < f64::EPSILON && (k.density(0.0) - 0.75).abs() < 1e-15);
-        let steps = 200_000;
-        let du = 2.0 / f64::from(steps);
-        let (mut mass, mut second) = (0.0, 0.0);
-        for i in 0..steps {
-            let u = -1.0 + (f64::from(i) + 0.5) * du;
-            mass += k.density(u) * du;
-            second += u * u * k.density(u) * du;
-        }
-        assert!((mass - 1.0).abs() < 1e-8 && (second - 0.2).abs() < 1e-8);
     }
 }

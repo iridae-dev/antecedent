@@ -83,34 +83,54 @@ mod tests {
     }
 
     #[test]
-    fn row_total_uses_the_declaration_tolerance() {
-        assert!(row_totals_one(&[0.25, 0.25, 0.5]));
-        assert!(row_totals_one(&[0.25, 0.25, 0.5 + 5e-9]));
-        assert!(!row_totals_one(&[0.25, 0.25, 0.5 + 5e-8]));
+    fn probability_tolerances_split_row_total_from_agreement() {
+        // (case, row total accepted?, expected)
+        let row_totals = [
+            ("exact row total", row_totals_one(&[0.25, 0.25, 0.5]), true),
+            (
+                "row total within declaration tolerance",
+                row_totals_one(&[0.25, 0.25, 0.5 + 5e-9]),
+                true,
+            ),
+            (
+                "row total beyond declaration tolerance",
+                row_totals_one(&[0.25, 0.25, 0.5 + 5e-8]),
+                false,
+            ),
+            ("agreement within the tight tolerance", probabilities_agree(0.5, 0.5 + 1e-13), true),
+            // Agreement is tighter than the row-total tolerance.
+            ("agreement beyond the tight tolerance", probabilities_agree(0.5, 0.5 + 1e-9), false),
+        ];
+        for (case, got, expected) in row_totals {
+            assert_eq!(got, expected, "{case}");
+        }
     }
 
     #[test]
-    fn agreement_is_tighter_than_the_row_total() {
-        assert!(probabilities_agree(0.5, 0.5 + 1e-13));
-        assert!(!probabilities_agree(0.5, 0.5 + 1e-9));
-    }
-
-    #[test]
-    fn public_policy_budget_check_matches_contract_and_rejects_nonfinite() {
-        assert!(policy_assignment_cost_within_budget(0.1 + 0.1 + 0.1, 0.3));
-        assert!(!policy_assignment_cost_within_budget(0.3, 0.2999));
-        assert!(!policy_assignment_cost_within_budget(f64::INFINITY, f64::INFINITY));
-        assert!(!policy_assignment_cost_within_budget(-1.0, 1.0));
-    }
-
-    #[test]
-    fn budget_slack_scales_with_the_cost_unit() {
-        assert!(within_budget(10.0, 10.0));
-        assert!(!within_budget(10.1, 10.0));
-        // Large-unit costs tolerate rounding that would exceed a fixed 1e-12.
+    fn budget_tolerances_scale_with_the_cost_unit_and_reject_nonfinite() {
         let limit = 3.0e9;
-        assert!(within_budget(limit * (1.0 + 5e-13), limit));
-        assert!(!within_budget(limit * (1.0 + 1e-9), limit));
-        assert!(!within_budget(f64::NAN, 1.0));
+        let cases = [
+            (
+                "public: rounded sum within budget",
+                policy_assignment_cost_within_budget(0.1 + 0.1 + 0.1, 0.3),
+                true,
+            ),
+            ("public: cost over budget", policy_assignment_cost_within_budget(0.3, 0.2999), false),
+            (
+                "public: infinite cost",
+                policy_assignment_cost_within_budget(f64::INFINITY, f64::INFINITY),
+                false,
+            ),
+            ("public: negative cost", policy_assignment_cost_within_budget(-1.0, 1.0), false),
+            ("exact budget", within_budget(10.0, 10.0), true),
+            ("small overrun", within_budget(10.1, 10.0), false),
+            // Large-unit costs tolerate rounding that would exceed a fixed 1e-12.
+            ("large-unit rounding", within_budget(limit * (1.0 + 5e-13), limit), true),
+            ("large-unit overrun", within_budget(limit * (1.0 + 1e-9), limit), false),
+            ("nan cost", within_budget(f64::NAN, 1.0), false),
+        ];
+        for (case, got, expected) in cases {
+            assert_eq!(got, expected, "{case}");
+        }
     }
 }

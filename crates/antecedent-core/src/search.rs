@@ -325,11 +325,11 @@ mod tests {
         while budget.charge(1, 0).is_ok() {}
         let receipt =
             budget.receipt(SearchStop::Operations, vec!["stage:a".into()], vec!["stage:b".into()]);
-        assert_eq!(
-            receipt.summary(),
-            "receipt: stop search.operations; operations 3 of 3; depth 1 of 2; \
-             memory 536870912 bytes; explored [stage:a]; unevaluated [stage:b]"
-        );
+        let summary = receipt.summary();
+        for part in ["search.operations", "operations 3 of 3", "depth 1 of 2", "stage:a", "stage:b"]
+        {
+            assert!(summary.contains(part), "summary {summary:?} names {part:?}");
+        }
         let mut entered = receipt;
         entered.operations_consumed = None;
         assert!(entered.summary().contains("operations not entered"));

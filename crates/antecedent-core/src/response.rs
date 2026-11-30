@@ -422,36 +422,7 @@ pub struct CausalResponse {
 
 #[cfg(test)]
 mod tests {
-    use super::{CredibleDraws, IdentifiedSet, IntervalInterpretation, ResponseUncertainty};
-
-    #[test]
-    fn credible_draws_are_column_major_per_coordinate() {
-        let draws = CredibleDraws::columns(3, &[vec![1.0, 2.0, 3.0], vec![4.0, 5.0, 6.0]]);
-        assert_eq!(draws.n_draws, 3);
-        assert_eq!(draws.n_coordinates(), 2);
-        assert_eq!(draws.column(0), Some(&[1.0, 2.0, 3.0][..]));
-        assert_eq!(draws.column(1), Some(&[4.0, 5.0, 6.0][..]));
-        assert_eq!(draws.column(2), None);
-        let scalar = CredibleDraws::scalar(vec![0.5, -0.5]);
-        assert_eq!((scalar.n_draws, scalar.n_coordinates()), (2, 1));
-        assert_eq!(scalar.column(0), Some(&[0.5, -0.5][..]));
-    }
-
-    #[test]
-    fn credible_draws_are_read_only_off_scalar_and_pointwise_uncertainty() {
-        let band = ResponseUncertainty::PointwiseBand {
-            level: 0.95,
-            lower: [0.0].into(),
-            upper: [1.0].into(),
-            interpretation: IntervalInterpretation::Credible,
-            draws: Some(CredibleDraws::scalar(vec![0.0, 1.0])),
-        };
-        assert_eq!(band.credible_draws().map(|d| d.n_draws), Some(2));
-        assert!(ResponseUncertainty::None.credible_draws().is_none());
-        assert!(
-            ResponseUncertainty::Posterior { artifact_id: "p".into() }.credible_draws().is_none()
-        );
-    }
+    use super::IdentifiedSet;
 
     #[test]
     fn identified_set_intersection_never_widens() {

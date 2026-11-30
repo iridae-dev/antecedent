@@ -153,9 +153,15 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mean_is_default() {
-        assert_eq!(OutcomeFunctional::default(), OutcomeFunctional::Mean);
-        assert!(OutcomeFunctional::Mean.is_mean());
+    fn nonfinite_exceedance_thresholds_are_invalid() {
+        assert_eq!(
+            OutcomeFunctional::exceedance(f64::NAN).validate(),
+            Err(QueryError::InvalidOutcomeFunctional)
+        );
+        assert_eq!(
+            OutcomeFunctional::exceedance_grid([f64::NAN, 1.0]).validate(),
+            Err(QueryError::InvalidOutcomeFunctional)
+        );
     }
 
     #[test]

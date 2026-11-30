@@ -9,7 +9,7 @@ use crate::value::Value;
 use super::*;
 
 #[test]
-fn binary_ate_binds_ids_not_names() {
+fn average_effect_validation_binds_ids_and_refuses_treatment_equal_to_outcome() {
     let t = VariableId::from_raw(0);
     let y = VariableId::from_raw(1);
     let q = AverageEffectQuery::binary_ate(t, y);
@@ -24,25 +24,11 @@ fn binary_ate_binds_ids_not_names() {
         }
         other => panic!("expected Set, got {other:?}"),
     }
-}
-
-#[test]
-fn rejects_treatment_equals_outcome() {
-    let id = VariableId::from_raw(0);
-    let q = AverageEffectQuery::binary_ate(id, id);
-    assert!(matches!(q.validate(), Err(QueryError::TreatmentEqualsOutcome { .. })));
-}
-
-#[test]
-fn temporal_pulse_query() {
-    let t = VariableId::from_raw(0);
-    let y = VariableId::from_raw(1);
-    let q = TemporalEffectQuery::pulse(t, y, -0.03).with_horizon_steps(2);
-    q.validate().unwrap();
-    assert_eq!(q.policy, TemporalPolicy::Pulse { at: 0 });
-    assert_eq!(q.horizon_steps, 2);
-    let cq = CausalQuery::temporal_effect(q);
-    cq.validate().unwrap();
+    let same = AverageEffectQuery::binary_ate(t, t);
+    assert!(
+        matches!(same.validate(), Err(QueryError::TreatmentEqualsOutcome { .. })),
+        "treatment equal to outcome"
+    );
 }
 
 #[test]

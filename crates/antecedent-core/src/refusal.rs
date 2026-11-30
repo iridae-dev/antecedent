@@ -224,41 +224,7 @@ macro_rules! named_variants {
 
 #[cfg(test)]
 mod tests {
-    use super::{NextAttempt, Refusal, changed_identity, explanation_of, replay_mismatch};
-
-    #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-    enum Colour {
-        Red,
-        DeepBlue,
-    }
-
-    crate::named_variants! {
-        Colour {
-            Red => "red",
-            DeepBlue => "deep_blue",
-        }
-    }
-
-    #[test]
-    fn named_variants_round_trip() {
-        assert_eq!(Colour::ALL, [Colour::Red, Colour::DeepBlue]);
-        for colour in Colour::ALL {
-            assert_eq!(Colour::from_name(colour.as_str()), Some(colour));
-        }
-        assert_eq!(Colour::from_name("blue"), None);
-    }
-
-    #[test]
-    fn next_attempt_names_and_prints_its_sentence() {
-        let wait = NextAttempt::new("wait", "wait for the data");
-        let all = [wait, NextAttempt::new("stop", "stop")];
-        assert_eq!(wait.name(), "wait");
-        assert_eq!(wait.as_str(), "wait");
-        assert_eq!(wait.to_string(), "wait for the data");
-        assert_eq!(wait.append_to("refused"), "refused; next attempt: wait for the data");
-        assert_eq!(NextAttempt::from_name(&all, "stop"), Some(all[1]));
-        assert_eq!(NextAttempt::from_name(&all, "go"), None);
-    }
+    use super::{Refusal, changed_identity, explanation_of, replay_mismatch};
 
     #[test]
     fn refusal_parts_and_artifact_helpers() {

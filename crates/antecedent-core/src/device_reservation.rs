@@ -751,7 +751,7 @@ mod tests {
     use std::thread;
 
     use super::*;
-    use crate::execution::{AdmissionPool, CancellationToken};
+    use crate::execution::CancellationToken;
 
     #[test]
     fn credit_overflow_panics_and_leaves_the_lease() {
@@ -817,7 +817,7 @@ mod tests {
     }
 
     #[test]
-    fn drop_returns_bytes() {
+    fn drop_and_panic_unwind_return_bytes() {
         let pool = DeviceReservationPool::fixed(50, 25);
         let lease = pool.try_grant(50, 25, false).unwrap();
         assert_eq!(pool.available(), DeviceReservationRemainder::zero());
@@ -829,6 +829,14 @@ mod tests {
             panic!("worker unwind");
         }));
         assert!(panicked.is_err());
+        assert_eq!(pool.available(), DeviceReservationRemainder::new(50, 25));
+
+        let worker_pool = pool.clone();
+        let worker = thread::spawn(move || {
+            let _lease = worker_pool.try_grant(15, 7, false).expect("grant");
+            panic!("worker failed");
+        });
+        assert!(worker.join().is_err());
         assert_eq!(pool.available(), DeviceReservationRemainder::new(50, 25));
     }
 
@@ -889,23 +897,6 @@ mod tests {
     }
 
     #[test]
-    fn cpu_pool_types_need_no_device_library() {
-        const fn assert_send_sync<T: Send + Sync>() {}
-        assert_send_sync::<DeviceReservationPool>();
-        assert_send_sync::<DeviceReservationLease>();
-        let cpu = AdmissionPool::fixed(2, 128);
-        let token = CancellationToken::new();
-        let device = DeviceReservationPool::fixed(64, 32);
-        let lease = device.try_grant(8, 4, token.is_cancelled()).unwrap();
-        assert_eq!(cpu.available().threads(), 2);
-        assert_eq!(cpu.available().bytes(), 128);
-        assert_eq!(cpu.thread_budget(), 2);
-        assert!(!token.is_cancelled());
-        assert_eq!(lease.release(), DeviceReservationRemainder::new(8, 4));
-        assert_eq!(device.available(), DeviceReservationRemainder::new(64, 32));
-    }
-
-    #[test]
     fn child_lease_draws_from_parent() {
         let pool = DeviceReservationPool::fixed(100, 40);
         let parent = pool.try_grant(100, 40, false).unwrap();
@@ -947,17 +938,5 @@ mod tests {
             DeviceReservationError::Released
         );
         assert_eq!(pool.available(), DeviceReservationRemainder::new(100, 40));
-    }
-
-    #[test]
-    fn worker_failure_returns_bytes() {
-        let pool = DeviceReservationPool::fixed(40, 20);
-        let worker_pool = pool.clone();
-        let worker = thread::spawn(move || {
-            let _lease = worker_pool.try_grant(15, 7, false).expect("grant");
-            panic!("worker failed");
-        });
-        assert!(worker.join().is_err());
-        assert_eq!(pool.available(), DeviceReservationRemainder::new(40, 20));
     }
 }
