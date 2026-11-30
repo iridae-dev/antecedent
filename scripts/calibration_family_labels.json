@@ -3590,6 +3590,25 @@
       "review": "Fixed randomized-quantile median-effect design with a known truth and static record key; the quantile and arms are source-declared."
     },
     {
+      "path": "crates/antecedent/tests/raw_native_calibration.rs",
+      "sha256": "e4d4f6d1b06429a1c61438914f584789e6d0bae9a14cb60780df38f1035fed01",
+      "labelled_calls": [
+        {
+          "line": 53,
+          "call": ".labelled(",
+          "argument": "\"independent_reference\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 49,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"independent_reference\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed raw native point per publisher: each closed form is that publisher's own independent reference. The label is that literal point. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/refuter_error_rates_calibration.rs",
       "sha256": "5c25d57443ff72e36891709cc32793fb39eccfc4c899b4bd3d4cd285400f4da7",
       "labelled_calls": [
