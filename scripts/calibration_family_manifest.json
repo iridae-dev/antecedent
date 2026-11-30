@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "68797d832dd84e58367a4e973a079576fff85e3d32d1887d85d51dd1421400bf",
+  "label_audit_sha256": "5089ab18e8b7cce50fcad14b0ec4414df130427cc05b37f91f4616f4cde86d28",
   "groups": [
     {
       "index": 1,
@@ -10482,8 +10482,158 @@
       "index": 2092,
       "label": "composed_forward_calibration: composed_forward_matches_the_enumerated_laws",
       "grid": false
+    },
+    {
+      "index": 2093,
+      "label": "typed_mechanism_moment_calibration: typed_fit_matches_the_sample_moments",
+      "grid": false
+    },
+    {
+      "index": 2094,
+      "label": "typed_mechanism_moment_calibration: typed_refit_matches_the_shifted_moments",
+      "grid": false
+    },
+    {
+      "index": 2095,
+      "label": "typed_mechanism_moment_calibration: typed_point_matches_the_sample_mean",
+      "grid": false
+    },
+    {
+      "index": 2096,
+      "label": "typed_mechanism_moment_calibration: typed_uncertainty_matches_the_mean_variance",
+      "grid": false
+    },
+    {
+      "index": 2097,
+      "label": "enumerated_law_calibration: regression_calibration_matches_the_factorial",
+      "grid": false
+    },
+    {
+      "index": 2098,
+      "label": "enumerated_law_calibration: admg_exact_matches_the_count_table",
+      "grid": false
+    },
+    {
+      "index": 2099,
+      "label": "prior_composition_calibration: prior_composition_matches_the_precision_and_count_updates",
+      "grid": false
+    },
+    {
+      "index": 2100,
+      "label": "finite_scm_calibration: finite_scm_matches_the_mechanism_table",
+      "grid": false
+    },
+    {
+      "index": 2101,
+      "label": "discretized_scm_calibration: discretized_contrast_matches_the_cell_means",
+      "grid": false
+    },
+    {
+      "index": 2102,
+      "label": "z_transport_point_calibration: z_transport_matches_the_enumerated_law",
+      "grid": false
+    },
+    {
+      "index": 2103,
+      "label": "preference_decision_calibration: preference_decision_matches_the_linear_program",
+      "grid": false
+    },
+    {
+      "index": 2104,
+      "label": "preference_set_calibration: compatible_set_matches_the_choice_inequalities",
+      "grid": false
+    },
+    {
+      "index": 2105,
+      "label": "admg_conditional_calibration: admg_conditional_matches_the_enumerated_law",
+      "grid": false
+    },
+    {
+      "index": 2106,
+      "label": "factorized_joint_calibration: joint_cells_match_the_counted_means",
+      "grid": false
+    },
+    {
+      "index": 2107,
+      "label": "observation_recovery_calibration: recovery_matches_the_enumerated_law",
+      "grid": false
+    },
+    {
+      "index": 2108,
+      "label": "two_step_temporal_calibration: two_step_matches_the_enumerated_means",
+      "grid": false
+    },
+    {
+      "index": 2109,
+      "label": "mixed_source_calibration: mixed_source_matches_the_frontdoor",
+      "grid": false
+    },
+    {
+      "index": 2110,
+      "label": "z_transport_composition_calibration: independent_components_match_the_product",
+      "grid": false
+    },
+    {
+      "index": 2111,
+      "label": "z_transport_composition_calibration: factorized_components_match_the_product",
+      "grid": false
+    },
+    {
+      "index": 2112,
+      "label": "closed_form_publishers_calibration: recipe_logistic_matches_the_two_by_two",
+      "grid": false
+    },
+    {
+      "index": 2113,
+      "label": "closed_form_publishers_calibration: temporal_prediction_matches_the_lag_law",
+      "grid": false
+    },
+    {
+      "index": 2114,
+      "label": "closed_form_publishers_calibration: root_cause_ranking_matches_the_absolute_scores",
+      "grid": false
+    },
+    {
+      "index": 2115,
+      "label": "closed_form_publishers_calibration: rank_drop_matches_the_normal_equations",
+      "grid": false
+    },
+    {
+      "index": 2116,
+      "label": "hand_law_calibration: weighted_gaussian_matches_the_normal_equations",
+      "grid": false
+    },
+    {
+      "index": 2117,
+      "label": "hand_law_calibration: fitted_mechanism_matches_the_transported_law",
+      "grid": false
+    },
+    {
+      "index": 2118,
+      "label": "image_and_chain_calibration: identified_set_matches_the_affine_image",
+      "grid": false
+    },
+    {
+      "index": 2119,
+      "label": "image_and_chain_calibration: chain_recovery_matches_the_enumerated_joint",
+      "grid": false
+    },
+    {
+      "index": 2120,
+      "label": "likelihood_correction_calibration: event_likelihood_matches_the_poisson_and_the_intensity",
+      "grid": false
+    },
+    {
+      "index": 2121,
+      "label": "likelihood_correction_calibration: measurement_transport_matches_the_rogan_gladen",
+      "grid": false
+    },
+    {
+      "index": 2122,
+      "label": "likelihood_correction_calibration: cohort_transport_matches_the_weighted_contrasts",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "99ad8c0df855b3ff5044b71b1b551b0dbbb9839e58b3a7a2e20a2aadd6fa25e7",
+  "source_groups_sha256": "ce270b1c5a739bbd1c5e44890aa80c8c497077e8f6bba40726d0735665bf13ea",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

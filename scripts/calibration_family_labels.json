@@ -629,6 +629,25 @@
       "review": "Five source-fixed adaptive-procedure fixtures on one declared Thompson assignment (martingale gap, decision report, anytime exclusion, ordered p-values, weighting simulation). Each label is that literal quantity, scored against the fixture of the published report. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/admg_conditional_calibration.rs",
+      "sha256": "67afd5208a5798e054f6b7b4deccb122c4b12f574239efe8016e5c28431c2ca9",
+      "labelled_calls": [
+        {
+          "line": 52,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 44,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"admg_conditional_matches_the_enumerated_law\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed conditional ADMG transport: the target conditional is that publisher's normalization of the enumerated joint. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs",
       "sha256": "0a1a885947f750ac9d22118fa894291c3eef57d9c80e405a95dcfa07148095fc",
       "labelled_calls": [],
@@ -1297,6 +1316,25 @@
       "review": "Two source-fixed closed forms: the missing-outcome departure at the declared deltas, and the transport assumption range on three declared specifications. Labels are the literal names of those quantities. No label or delta is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/closed_form_publishers_calibration.rs",
+      "sha256": "a20f45206d2f561abdfd469c22faefaa66da22bdcbed9fd46e5ecf4230e52e21",
+      "labelled_calls": [
+        {
+          "line": 34,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 33,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Four source-fixed closed forms: the two-by-two logistic contrast, the lag-law prediction, the absolute root-cause scores, and the reduced normal-equation coefficient. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/cluster_dml_calibration.rs",
       "sha256": "e17156022b2d17d46ed6b499ef0fd57c603ece56767e68d4eb5bc68caa730683",
       "labelled_calls": [],
@@ -1840,6 +1878,25 @@
       "review": "Ten source-fixed structure-search designs (order-MCMC, structure-MCMC, CI-screened, ancestral-graph class, exact edge-marginal and bounded-lag template posteriors) on fixed linear laws with a known true structure class or a prior-drawn indicator, one literal test-named credible-set tally at the declared level each; no outcome selects a search, structure or level."
     },
     {
+      "path": "crates/antecedent/tests/discretized_scm_calibration.rs",
+      "sha256": "5ade25cf3c85938a8e84aa42b489e9f80458046c029fbb57b45a419cffe1ac97",
+      "labelled_calls": [
+        {
+          "line": 143,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 135,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"discretized_contrast_matches_the_cell_means\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed discretized Gaussian contrast: the quantile-cell means and the closed-form intervention means are that publisher's formulas. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/dml_outcome_prior_calibration.rs",
       "sha256": "b6a181c19114b6f9bd258aa6eb00169ba414d18b7d98f44e639ed4153ecd90df",
       "labelled_calls": [],
@@ -1899,6 +1956,25 @@
         }
       ],
       "review": "Five source-fixed bias-aware dose-grid designs (exact quadratic and cubic means with declared third-derivative bounds of zero and M) at the fixed bandwidth: each pointwise label is a literal quantity name (level, derivative) joined to a dose of the constant grid 1, 1.5, 2, 2.5, 3, and the one joint label is the literal band, each scored at the reported 0.95 level against a closed-form truth; no label, level or coordinate is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/enumerated_law_calibration.rs",
+      "sha256": "94a6cda15d40b8c7161f7dd3f010d4945548cc1e4e7a4a6d12b90997362989a2",
+      "labelled_calls": [
+        {
+          "line": 44,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 43,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed enumerated value per publisher: the regression-calibration slope of the factorial design and the frontdoor probability of the count table are those publishers' closed forms. The label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/event_count_calibration.rs",
@@ -1984,6 +2060,44 @@
         }
       ],
       "review": "One source-fixed point per publisher: the policy value, outcome slope, edge effect, response grid, tier E-value, marked likelihood and offspring functionals are those publishers' hand values. The label is that literal point. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/factorized_joint_calibration.rs",
+      "sha256": "2e83b6cbaa6fe8ad048057267331259e97a3b3b3ab2399dcfaef8ed662fa9355",
+      "labelled_calls": [
+        {
+          "line": 76,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 68,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"joint_cells_match_the_counted_means\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed factorized joint-cell mean: the cell means and frequencies are that publisher's fit of the counted table. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/finite_scm_calibration.rs",
+      "sha256": "cb0e6c027a7144fe34e75054e394140877cd1337a0373a472e5a905602378a7b",
+      "labelled_calls": [
+        {
+          "line": 123,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 115,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"finite_scm_matches_the_mechanism_table\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed finite-SCM contrast: the natural direct and indirect effects are that publisher's enumeration of the declared mechanisms. The label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/fitted_dependent_measurement_calibration.rs",
@@ -2424,6 +2538,25 @@
       "review": "One source-fixed enumeration per publisher: the contrast set, the path spread, the conjugate transport posterior and the inverse-odds mean are those publishers' hand values. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/hand_law_calibration.rs",
+      "sha256": "76747a87fe650e5ed450169b9cc9208e572dacc3d4611688f609a3b6cad8d492",
+      "labelled_calls": [
+        {
+          "line": 39,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 38,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed hand laws: the weighted normal equations of a four-row file, and the transported Gaussian mean and variance under do(X=2). Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
       "sha256": "9ca2eb05b26d34a65e8fe84ee8386b36a4681d72ae1e309fe60e13b06d03301a",
       "labelled_calls": [],
@@ -2435,6 +2568,25 @@
         }
       ],
       "review": "One source-fixed IID Gaussian mean and fixed assumption range [0,1]. The 60/120/240 raw-unit grid reruns compiler-generated joint-row resampling and every chain for 200 bootstrap replicates per outer sample. The event is simultaneous coverage of the known identified-set endpoints [1,2], scored at 0.95 through a scalar-equivalent transform; the route's exact basis is bound before coverage is seen."
+    },
+    {
+      "path": "crates/antecedent/tests/image_and_chain_calibration.rs",
+      "sha256": "5c4cf025e49acd4b001f79a9002f566f53c2d6eb1d9cbbd7b3e98d80dc9bf54f",
+      "labelled_calls": [
+        {
+          "line": 34,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 33,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed images: the affine map of an identified interval, and the recovered chain joint of the enumerated structural model. Each label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/integrated_schedule_decision.rs",
@@ -2633,6 +2785,25 @@
         }
       ],
       "review": "Fixed learned continuous procedures and generative configurations; learning is inside each fixed scoring procedure."
+    },
+    {
+      "path": "crates/antecedent/tests/likelihood_correction_calibration.rs",
+      "sha256": "3fce76cd6c593d425ddbdb2682b7d6daf1b88c2908c7714eab1781ab402837a7",
+      "labelled_calls": [
+        {
+          "line": 38,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 37,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Three source-fixed formulas: the Poisson and marked intensities, the Rogan-Gladen correction, and the weighted cohort contrasts. Each label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/local_designs_calibration.rs",
@@ -2987,6 +3158,25 @@
       "review": "Prespecified missingness/outcome constructors and static test identities."
     },
     {
+      "path": "crates/antecedent/tests/mixed_source_calibration.rs",
+      "sha256": "74c46a9bdfdfd660914ade8ade01c93cd4c4b6ecf196187f0881f12143c012f8",
+      "labelled_calls": [
+        {
+          "line": 43,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 35,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"mixed_source_matches_the_frontdoor\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed mixed-source front door: the two interventional risks are that publisher's evaluation of the enumerated structural model. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/mixture_interval_calibration.rs",
       "sha256": "ba313f45379df04501e87eaae37757c7162c53fe27848837a1111de2620ee72f",
       "labelled_calls": [
@@ -3270,6 +3460,25 @@
         }
       ],
       "review": "One source-fixed observation query: the screening posterior, the evidence counts and the confounded conditional are the hand values. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/observation_recovery_calibration.rs",
+      "sha256": "90b50b57a9cd8ff4c84ff4bbc6393c09eaf4ae3d2f38d52c8b0e55233fcda368",
+      "labelled_calls": [
+        {
+          "line": 61,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 53,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"recovery_matches_the_enumerated_law\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed binary observation recovery: the recovered law and the two interventions are that publisher's enumeration of the declared mechanisms. The label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/observational_policy_calibration.rs",
@@ -3571,6 +3780,44 @@
       "review": "Prespecified predictive-score methods/truths/levels and source-fixed test names."
     },
     {
+      "path": "crates/antecedent/tests/preference_decision_calibration.rs",
+      "sha256": "e196f5a27ef6f988bce68832212c7e965a4ffc645aa497a8247f62a75dc16efc",
+      "labelled_calls": [
+        {
+          "line": 139,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 131,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"preference_decision_matches_the_linear_program\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed preference decision: the value ranges, worst-case regrets and switch are that publisher's linear programs. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/preference_set_calibration.rs",
+      "sha256": "c7cf109e923bffe247dfbb6b25fb8caeeaf3871e05f839623b2e2a6a32ea4494",
+      "labelled_calls": [
+        {
+          "line": 80,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 72,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"compatible_set_matches_the_choice_inequalities\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed compatible preference set: the learned rate bounds are the inequalities those choices write. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/prepared_adjusted_retarget_calibration.rs",
       "sha256": "860842491962f9a592a56226e440b143e8fcf3c9a2ce54d0fd774c5cf7ef9447",
       "labelled_calls": [],
@@ -3582,6 +3829,25 @@
         }
       ],
       "review": "Two fixed adjusted-retarget interval procedures with source-declared Fisher/HC1 keys, fixed four-cell target and truth, and one 0.95 confidence level; observed coverage selects no hypothesis."
+    },
+    {
+      "path": "crates/antecedent/tests/prior_composition_calibration.rs",
+      "sha256": "77f1396716cace5e48231392210167ad9dc5807a0c56db46f0a6b042ba5f31eb",
+      "labelled_calls": [
+        {
+          "line": 73,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 65,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"prior_composition_matches_the_precision_and_count_updates\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed external-prior composition: the Gaussian precision sum, the Beta count update and the Gamma count update are that publisher's closed forms. The label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/proposal_arrival_calibration.rs",
@@ -4646,6 +4912,44 @@
       "review": "One source-fixed known-randomization trial and independent target units sharing a Gaussian outcome law with a known treatment effect. Each replicate fits the normalized IPW predictive decision, scores the 0.95 nearest-rank treated-outcome interval against a fresh target outcome, checks the exact interval basis and action-choice scope, and reports the true-optimum choice rate."
     },
     {
+      "path": "crates/antecedent/tests/two_step_temporal_calibration.rs",
+      "sha256": "5d5cf05a5b679fd0b47dbf5384ec00e66b50a0dc586a5e6231ae3b2ba008068c",
+      "labelled_calls": [
+        {
+          "line": 40,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 32,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"two_step_matches_the_enumerated_means\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed two-step temporal transport: the sequence means are that publisher's enumeration of the target mechanisms. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/typed_mechanism_moment_calibration.rs",
+      "sha256": "c888e6e59d25b7fbfc9d9b8af06ad5eb188bbc9bbae266971b0578c2843a85d1",
+      "labelled_calls": [
+        {
+          "line": 41,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 40,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed Gaussian moment per typed-mechanism publisher: the fit, the refit, the transported mean and its parameter variance are those publishers' sample moments. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/typed_transported_mechanism_interval_calibration.rs",
       "sha256": "a813f660c2207530a4ea33b95c6805c0b7de1d9a2756131d9d58477fd08b28f8",
       "labelled_calls": [],
@@ -4757,6 +5061,44 @@
         }
       ],
       "review": "Fixed planted effect-modification design (trial N(0,1), target N(1,1)) with a Gaussian kernel target at a source-declared centre and a source-declared bandwidth grid per test; the centre and bandwidth labels, the closed-form truth and the record key are fixed in source."
+    },
+    {
+      "path": "crates/antecedent/tests/z_transport_composition_calibration.rs",
+      "sha256": "89de4e4c5dc00f1c67a33fb4779cd8665cfdff2a27e0f8448cdb49f59e868e8b",
+      "labelled_calls": [
+        {
+          "line": 172,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 171,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed z-transport combinations: each joint is the product of its component laws. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/z_transport_point_calibration.rs",
+      "sha256": "3f8c63172cb69084c4bedeb20fb2abbaf6a899796f3089055a2d34365d1c0de0",
+      "labelled_calls": [
+        {
+          "line": 186,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 178,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"z_transport_matches_the_enumerated_law\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed z-transport law: the target risks are that publisher's evaluation of the enumerated structural equations. The label is that literal value. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/z_transport_surrogate_calibration.rs",
