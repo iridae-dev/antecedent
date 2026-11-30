@@ -612,6 +612,10 @@ name = "trial_aipw_caller_calibration"
 path = "tests/trial_aipw_caller_calibration.rs"
 
 [[test]]
+name = "external_gain_calibration"
+path = "tests/external_gain_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
