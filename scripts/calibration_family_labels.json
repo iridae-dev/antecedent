@@ -4311,6 +4311,25 @@
       "review": "One source-fixed score pair: a standard normal at 0 has CRPS (sqrt(2) - 1) / sqrt(pi) and log score 0.5 ln(2 pi). The label is that literal pair. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/sensitivity_composition_calibration.rs",
+      "sha256": "8871314be0f75f7c8400821f5beb3635d5d69c95b014c3dadd24a7f265708719",
+      "labelled_calls": [
+        {
+          "line": 116,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 108,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"sensitivity_switch_matches_the_linear_crossing\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed switch: A = 2 - gamma crosses B = 1 between 0.5 and 1.5, so the linear crossing is 1. The label is that literal bracket. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/sequential_policy_calibration.rs",
       "sha256": "58031758e04bc9ad0a06bab803f48bc37475f8986e9fe310c05a092f51ad0457",
       "labelled_calls": [

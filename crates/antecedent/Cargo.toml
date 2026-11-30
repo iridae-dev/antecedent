@@ -652,6 +652,10 @@ name = "inverse_ranking_calibration"
 path = "tests/inverse_ranking_calibration.rs"
 
 [[test]]
+name = "sensitivity_composition_calibration"
+path = "tests/sensitivity_composition_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

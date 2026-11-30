@@ -310,6 +310,7 @@ not (
   (package(=antecedent) and binary(=sampling_assumption_union_known_truth) and test(/^(?:cluster_resampling_widens_the_interval_for_dependent_row_pairs|iid_resampling_reproduces_the_standard_error_of_a_mean|malformed_schedules_are_refused|moving_blocks_carry_the_serial_dependence_that_independent_units_would_miss|the_union_is_the_basic_bootstrap_endpoint_formula_over_the_replicate_endpoints)$/)) or
   (package(=antecedent) and binary(=scenario_claims_exact) and test(=per_scenario_leaders_and_policies_follow_the_hand_derived_utilities)) or
   (package(=antecedent) and binary(=sealed_report_calibration) and test(=sealed_report_matches_the_gaussian_scores)) or
+  (package(=antecedent) and binary(=sensitivity_composition_calibration) and test(=sensitivity_switch_matches_the_linear_crossing)) or
   (package(=antecedent) and binary(=smoothed_dose_caller_calibration) and test(=smoothed_dose_matches_the_oracle)) or
   (package(=antecedent) and binary(=smoothed_dose_posterior_exact) and test(=smoothed_dose_posterior_means_equal_the_hand_update_of_the_route_scores)) or
   (package(=antecedent) and binary(=smoothed_dose_reference) and test(/^(?:clustered_dose_publication_matches_the_independent_reference|clustered_weighted_dose_publication_matches_the_independent_reference|cross_fitted_smoothed_score_matches_the_multiprecision_reference|serial_dose_publication_matches_the_independent_reference|serial_weighted_dose_publication_matches_the_independent_reference|weighted_dose_publication_matches_the_independent_reference)$/)) or
