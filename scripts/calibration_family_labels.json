@@ -3767,6 +3767,25 @@
       "review": "One source-fixed off-policy interval: four logged returns have weighted mean 4 and Wald limits at the hand standard error. The label is that literal interval. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/pag_direct_calibration.rs",
+      "sha256": "942ad35a9e0c315d21270f547e9db2b8fe2ffd19b306012245ad60a06cd7ec26",
+      "labelled_calls": [
+        {
+          "line": 154,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 146,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"equation_14_atoms_match_the_factor_product\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed PAG law: the published beyond-adjustment formula's 32 outcome atoms are the Equation 14 factor product under do(X1=1, X2=0). The label is that literal product. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/panel_calibration.rs",
       "sha256": "4ea5119ea6f2d222f6ae3b43bc7c202ae909c8db13e406b3719402715f899f68",
       "labelled_calls": [

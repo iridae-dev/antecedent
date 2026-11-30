@@ -704,6 +704,10 @@ name = "temporal_path_specific_calibration"
 path = "tests/temporal_path_specific_calibration.rs"
 
 [[test]]
+name = "pag_direct_calibration"
+path = "tests/pag_direct_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
