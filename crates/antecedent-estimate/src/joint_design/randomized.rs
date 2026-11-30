@@ -126,12 +126,7 @@ pub fn randomized_joint_means(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
-    fn factorial_interaction_and_geo_population_use_actual_joint_cells() {
+    fn factorial_fixture() -> (JointRandomizedDesign, Vec<JointRandomizedUnit>) {
         let d = JointRandomizedDesign {
             worlds: vec!["00".into(), "10".into(), "01".into(), "11".into()],
             sampling_unit: "geo".into(),
@@ -151,9 +146,24 @@ mod tests {
                 });
             }
         }
+        (d, units)
+    }
+
+    #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    )]
+    fn factorial_interaction_and_geo_population_use_actual_joint_cells() {
+        let (d, units) = factorial_fixture();
         let fit = randomized_joint_means(&d, &units).unwrap();
         assert_eq!(fit.means, [2.0, 5.0, 7.0, 14.0]);
         assert_eq!(fit.contrast(&[1.0, -1.0, -1.0, 1.0]).unwrap().0, 4.0);
+    }
+
+    #[test]
+    fn randomized_joint_means_refuse_a_missing_premise_and_zero_probability_cells() {
+        let (d, mut units) = factorial_fixture();
         let mut invalid = d.clone();
         invalid.between_unit_isolation.clear();
         assert!(randomized_joint_means(&invalid, &units).is_err());

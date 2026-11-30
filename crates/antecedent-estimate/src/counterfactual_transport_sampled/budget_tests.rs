@@ -243,7 +243,6 @@ fn point_fits_but_gradient_exhausts_shared_budget() {
 #[test]
 fn final_evidence_identity_uses_the_shared_budget_and_checks_cancellation() {
     use super::{SampledWork, evidence_identity};
-    use antecedent_core::identity::CanonicalWriter;
 
     let case = chain_case();
     let derivation = derive(&case, &case.targets[0]);
@@ -260,23 +259,12 @@ fn final_evidence_identity_uses_the_shared_budget_and_checks_cancellation() {
     let error = evidence_identity(&request, &tables, &mut insufficient).unwrap_err();
     assert_eq!(error.reason_code(), Some("transport_budget_cancel"));
 
-    let mut expected = CanonicalWriter::new(super::SAMPLED_TRANSPORT_IDENTITY_TAG);
-    expected.word(tables.len() as u64);
-    for table in &tables {
-        table.write_identity(&mut expected);
-    }
-    request.overlap.write_identity(&mut expected);
-    expected.text(request.unseen_rule.name()).opt_real(request.unseen_rule.parameter());
-    expected.word(request.limits.min_table_total).real(request.limits.max_unseen_fraction);
-    expected.word(u64::from(request.limits.max_envelope_evaluations));
-    expected
-        .word(request.limits.evaluation.operations as u64)
-        .word(request.limits.evaluation.depth as u64);
+    // A sufficient budget yields a stable identity and is charged for the work.
     let mut sufficient = SampledWork { remaining: usize::MAX, ctx: &ctx };
-    assert_eq!(
-        evidence_identity(&request, &tables, &mut sufficient).unwrap(),
-        expected.finish_hex()
-    );
+    let identity = evidence_identity(&request, &tables, &mut sufficient).unwrap();
+    assert!(sufficient.remaining < usize::MAX, "the identity is charged to the shared budget");
+    let mut again = SampledWork { remaining: usize::MAX, ctx: &ctx };
+    assert_eq!(evidence_identity(&request, &tables, &mut again).unwrap(), identity);
 
     ctx.cancellation.cancel();
     let mut cancelled = SampledWork { remaining: usize::MAX, ctx: &ctx };
@@ -457,54 +445,58 @@ fn checked_report_key_copy_meters_and_preserves_identity() {
 }
 
 #[test]
-fn provider_quote_charges_empty_catalog_environments() {
+fn provider_quote_charges_catalog_environments_and_the_worst_case_collision_bucket() {
     use super::{SampledWork, provider_work};
     use antecedent_core::Environment;
     let case = chain_case();
     let data = laws_of(&case);
     let derivation = derive(&case, &case.targets[0]);
+    let mut rng = Rng(404);
+    let table = sample_laws(&data, 20_000, &mut rng).remove(0);
+    let ctx = ExecutionContext::for_tests(7);
+
+    // Case: environments with an empty catalog entry are charged by the scan.
     let mut expanded = derivation.clone();
     let mut environments = expanded.catalog.environments.to_vec();
     for i in 0..64 {
         environments.push(Environment::try_new(format!("unused-{i}"), [], []).unwrap());
     }
     expanded.catalog.environments = environments.into();
-    let mut rng = Rng(404);
-    let table = sample_laws(&data, 20_000, &mut rng).remove(0);
-    let ctx = ExecutionContext::for_tests(7);
     let mut base_work = SampledWork { remaining: usize::MAX - 1, ctx: &ctx };
     let base_quote = provider_work(&derivation, &table, 1, &mut base_work).unwrap();
     let base_scan = usize::MAX - 1 - base_work.remaining;
     let mut enlarged_work = SampledWork { remaining: usize::MAX - 1, ctx: &ctx };
     let enlarged_quote = provider_work(&expanded, &table, 1, &mut enlarged_work).unwrap();
-    assert!(enlarged_quote > base_quote);
-    assert_eq!(usize::MAX - 1 - enlarged_work.remaining, base_scan + 64);
+    assert!(enlarged_quote > base_quote, "empty environments: the quote grows");
+    assert_eq!(
+        usize::MAX - 1 - enlarged_work.remaining,
+        base_scan + 64,
+        "empty environments: the scan is charged per environment"
+    );
     let mut limited = SampledWork { remaining: base_scan + base_quote, ctx: &ctx };
     let quote = provider_work(&derivation, &table, 1, &mut limited).unwrap();
     limited.charge(quote).unwrap();
     let mut limited = SampledWork { remaining: base_scan + base_quote, ctx: &ctx };
     let quote = provider_work(&expanded, &table, 1, &mut limited).unwrap();
-    assert_eq!(limited.charge(quote).unwrap_err().reason_code(), Some("transport_budget_cancel"));
-}
+    assert_eq!(
+        limited.charge(quote).unwrap_err().reason_code(),
+        Some("transport_budget_cancel"),
+        "empty environments: the enlarged quote exceeds the budget"
+    );
 
-#[test]
-fn provider_quote_charges_worst_case_collision_bucket_each_time() {
-    use super::{SampledWork, provider_work};
-    let case = chain_case();
-    let data = laws_of(&case);
-    let derivation = derive(&case, &case.targets[0]);
-    let mut rng = Rng(404);
-    let table = sample_laws(&data, 20_000, &mut rng).remove(0);
-    let ctx = ExecutionContext::for_tests(7);
-    let mut single = SampledWork { remaining: usize::MAX - 1, ctx: &ctx };
-    let quote_one = provider_work(&derivation, &table, 1, &mut single).unwrap();
-    let scan = usize::MAX - 1 - single.remaining;
+    // Case: the worst-case collision bucket is charged each time.
+    let scan = base_scan;
+    let quote_one = base_quote;
     let mut many = SampledWork { remaining: usize::MAX - 1, ctx: &ctx };
     let quote_many = provider_work(&derivation, &table, 64, &mut many).unwrap();
-    assert!(quote_many > quote_one);
+    assert!(quote_many > quote_one, "collision bucket: the quote grows with the bucket");
     let mut tight = SampledWork { remaining: scan + quote_one, ctx: &ctx };
     let quote = provider_work(&derivation, &table, 64, &mut tight).unwrap();
-    assert_eq!(tight.charge(quote).unwrap_err().reason_code(), Some("transport_budget_cancel"));
+    assert_eq!(
+        tight.charge(quote).unwrap_err().reason_code(),
+        Some("transport_budget_cancel"),
+        "collision bucket: the bucket quote exceeds the budget"
+    );
 }
 
 #[test]

@@ -342,29 +342,152 @@ fn categorical_monotonicity_single_step_is_the_exact_one_sided_test() {
 }
 
 #[test]
-fn categorical_refuses_monotonicity_on_unordered_levels() {
-    let mut s = spec(&["a", "b", "c"], LevelScale::Unordered, "a");
-    s.monotonicity = Some(MonotonicityDirection::NonDecreasing);
-    let (code, message) = refusal(fit_categorical_treatment(&abc_input(), &s).unwrap_err());
-    assert_eq!(code, "route_not_supported");
-    assert!(
-        message.contains(
-            antecedent_core::reason_details::categorical_treatment::MONOTONICITY_REQUIRES_ORDERED
-        ),
-        "{message}"
-    );
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+fn categorical_declaration_and_support_refusals_carry_their_code_detail_and_level() {
+    use antecedent_core::reason_details::categorical_treatment as detail;
+
+    struct Case {
+        label: &'static str,
+        spec: CategoricalTreatmentSpec,
+        input: CategoricalTreatmentInput<'static>,
+        code: Option<&'static str>,
+        detail: &'static str,
+        fragments: &'static [&'static str],
+    }
+    let base = spec(&["a", "b", "c"], LevelScale::Unordered, "a");
+    let with = |edit: fn(&mut CategoricalTreatmentSpec)| {
+        let mut declared = base.clone();
+        edit(&mut declared);
+        declared
+    };
+    let mut short = abc_input();
+    short.levels.to_mut().pop();
+    let cases = [
+        Case {
+            label: "monotonicity on unordered levels",
+            spec: {
+                let mut s = spec(&["a", "b", "c"], LevelScale::Unordered, "a");
+                s.monotonicity = Some(MonotonicityDirection::NonDecreasing);
+                s
+            },
+            input: abc_input(),
+            code: Some("route_not_supported"),
+            detail: detail::MONOTONICITY_REQUIRES_ORDERED,
+            fragments: &[],
+        },
+        Case {
+            label: "absent level",
+            spec: spec(&["a", "b", "c", "d"], LevelScale::Unordered, "a"),
+            input: abc_input(),
+            code: Some("arm_not_populated"),
+            detail: detail::ABSENT_LEVEL,
+            fragments: &["`d`"],
+        },
+        Case {
+            label: "sparse level, never dropped",
+            // level `a` has only two rows
+            spec: with(|s| s.min_level_rows = 3),
+            input: abc_input(),
+            code: Some("arm_not_populated"),
+            detail: detail::SPARSE_LEVEL,
+            fragments: &["`a`", "2 rows"],
+        },
+        Case {
+            label: "unknown reference",
+            spec: with(|s| s.reference = "z".into()),
+            input: abc_input(),
+            code: Some("invalid_argument"),
+            detail: detail::UNKNOWN_REFERENCE,
+            fragments: &[],
+        },
+        Case {
+            label: "undeclared level",
+            spec: spec(&["a", "b"], LevelScale::Unordered, "a"),
+            input: abc_input(),
+            code: None,
+            detail: detail::UNDECLARED_LEVEL,
+            fragments: &["`c`"],
+        },
+        Case {
+            label: "a single declared level",
+            spec: spec(&["a"], LevelScale::Unordered, "a"),
+            input: abc_input(),
+            code: None,
+            detail: detail::TOO_FEW_LEVELS,
+            fragments: &[],
+        },
+        Case {
+            label: "zero minimum level rows",
+            spec: with(|s| s.min_level_rows = 0),
+            input: abc_input(),
+            code: None,
+            detail: detail::INVALID_MIN_LEVEL_ROWS,
+            fragments: &[],
+        },
+        Case {
+            label: "a pair of a level with itself",
+            spec: with(|s| s.pairwise = vec![("a".into(), "a".into())]),
+            input: abc_input(),
+            code: None,
+            detail: detail::INVALID_PAIR,
+            fragments: &[],
+        },
+        Case {
+            label: "a pair naming an unknown level",
+            spec: with(|s| s.pairwise = vec![("a".into(), "q".into())]),
+            input: abc_input(),
+            code: None,
+            detail: detail::UNKNOWN_LEVEL,
+            fragments: &[],
+        },
+        Case {
+            label: "level labels shorter than the outcome",
+            spec: base.clone(),
+            input: short,
+            code: Some("route_not_supported"),
+            detail: detail::ROW_COUNT_MISMATCH,
+            fragments: &[],
+        },
+    ];
+    for case in &cases {
+        let (code, message) =
+            refusal(fit_categorical_treatment(&case.input, &case.spec).unwrap_err());
+        if let Some(expected) = case.code {
+            assert_eq!(code, expected, "{}", case.label);
+        }
+        assert!(message.contains(case.detail), "{}: {message}", case.label);
+        for fragment in case.fragments {
+            assert!(message.contains(fragment), "{}: {message}", case.label);
+        }
+    }
+    // The same data pass once the declared minimum of rows per level is met.
+    let mut met = base.clone();
+    met.min_level_rows = 2;
+    assert!(fit_categorical_treatment(&abc_input(), &met).is_ok());
 }
 
 #[test]
-fn categorical_absent_level_is_refused_by_name() {
-    let s = spec(&["a", "b", "c", "d"], LevelScale::Unordered, "a");
-    let (code, message) = refusal(fit_categorical_treatment(&abc_input(), &s).unwrap_err());
-    assert_eq!(code, "arm_not_populated");
+fn categorical_refuses_a_non_finite_outcome_or_adjustment_value_instead_of_dropping_the_row() {
+    let spec = spec(&["a", "b", "c"], LevelScale::Unordered, "a");
+    assert!(fit_categorical_treatment(&abc_input(), &spec).is_ok());
+    let mut missing_outcome = abc_input();
+    missing_outcome.outcome.to_mut()[3] = f64::NAN;
+    let (code, message) = refusal(fit_categorical_treatment(&missing_outcome, &spec).unwrap_err());
+    assert_eq!(code, "invalid_argument");
     assert!(
-        message.contains(antecedent_core::reason_details::categorical_treatment::ABSENT_LEVEL),
+        message.contains(antecedent_core::reason_details::vector_treatment::NON_FINITE_VALUE),
         "{message}"
     );
-    assert!(message.contains("`d`"), "{message}");
+    let mut missing_adjustment = abc_input();
+    missing_adjustment.adjustment =
+        vec![NamedColumn::new("x", vec![1.0, 2.0, f64::NAN, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0])];
+    let (code, message) =
+        refusal(fit_categorical_treatment(&missing_adjustment, &spec).unwrap_err());
+    assert_eq!(code, "invalid_argument");
+    assert!(
+        message.contains(antecedent_core::reason_details::vector_treatment::NON_FINITE_VALUE),
+        "{message}"
+    );
 }
 
 #[test]
@@ -382,6 +505,20 @@ fn categorical_sparse_level_is_refused_by_name_never_dropped() {
     // The same data pass once the declared minimum is met.
     s.min_level_rows = 2;
     assert!(fit_categorical_treatment(&abc_input(), &s).is_ok());
+}
+
+#[test]
+fn categorical_refuses_monotonicity_on_unordered_levels() {
+    let mut s = spec(&["a", "b", "c"], LevelScale::Unordered, "a");
+    s.monotonicity = Some(MonotonicityDirection::NonDecreasing);
+    let (code, message) = refusal(fit_categorical_treatment(&abc_input(), &s).unwrap_err());
+    assert_eq!(code, "route_not_supported");
+    assert!(
+        message.contains(
+            antecedent_core::reason_details::categorical_treatment::MONOTONICITY_REQUIRES_ORDERED
+        ),
+        "{message}"
+    );
 }
 
 #[test]
@@ -453,25 +590,13 @@ fn categorical_refuses_malformed_declarations() {
 }
 
 #[test]
-fn categorical_refuses_a_non_finite_outcome_or_adjustment_value_instead_of_dropping_the_row() {
-    let spec = spec(&["a", "b", "c"], LevelScale::Unordered, "a");
-    assert!(fit_categorical_treatment(&abc_input(), &spec).is_ok());
-    let mut missing_outcome = abc_input();
-    missing_outcome.outcome.to_mut()[3] = f64::NAN;
-    let (code, message) = refusal(fit_categorical_treatment(&missing_outcome, &spec).unwrap_err());
-    assert_eq!(code, "invalid_argument");
+fn categorical_absent_level_is_refused_by_name() {
+    let s = spec(&["a", "b", "c", "d"], LevelScale::Unordered, "a");
+    let (code, message) = refusal(fit_categorical_treatment(&abc_input(), &s).unwrap_err());
+    assert_eq!(code, "arm_not_populated");
     assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::NON_FINITE_VALUE),
+        message.contains(antecedent_core::reason_details::categorical_treatment::ABSENT_LEVEL),
         "{message}"
     );
-    let mut missing_adjustment = abc_input();
-    missing_adjustment.adjustment =
-        vec![NamedColumn::new("x", vec![1.0, 2.0, f64::NAN, 4.0, 5.0, 6.0, 7.0, 8.0, 10.0])];
-    let (code, message) =
-        refusal(fit_categorical_treatment(&missing_adjustment, &spec).unwrap_err());
-    assert_eq!(code, "invalid_argument");
-    assert!(
-        message.contains(antecedent_core::reason_details::vector_treatment::NON_FINITE_VALUE),
-        "{message}"
-    );
+    assert!(message.contains("`d`"), "{message}");
 }

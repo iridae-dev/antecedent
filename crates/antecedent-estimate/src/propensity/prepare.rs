@@ -851,27 +851,18 @@ mod tests {
         assert_eq!(clamp_linear_predictor(0.3, Some(0.01)), 0.3);
     }
 
+    /// Exact 0, 1 or non-finite scores are refused, never floored; the refusal is a
+    /// positivity record that reports the range and quantiles of the scores it refused.
     #[test]
-    fn exact_zero_or_one_propensities_are_refused_not_floored() {
+    fn exact_zero_or_one_propensities_are_refused_and_the_refusal_reports_the_scores() {
         assert!(require_interior_propensities(&[0.2, 1e-12, 1.0 - 1e-12]).is_ok());
         for bad in [0.0, 1.0, f64::NAN] {
-            assert!(require_interior_propensities(&[0.5, bad]).is_err(), "{bad}");
+            let error = require_interior_propensities(&[0.5, bad]).unwrap_err();
+            assert!(matches!(error, EstimationError::OverlapWithFields { .. }), "{bad}: {error:?}");
         }
-    }
-
-    /// The positivity refusal keeps its message and, as a refusal on fitted scores, reports
-    /// their range and quantiles.
-    #[test]
-    fn the_positivity_refusal_reports_the_scores_it_refused() {
         let error = require_interior_propensities(&[0.25, 0.5, 0.75, 1.0]).unwrap_err();
         assert!(matches!(error, EstimationError::OverlapWithFields { .. }), "{error:?}");
-        let text = error.to_string();
-        assert!(
-            text.starts_with("a fitted propensity is 0 or 1 (or not finite) and no clip is set;")
-                && text
-                    .ends_with("the inverse-probability weight is infinite — set an overlap clip"),
-            "{text}"
-        );
+        assert_eq!(error.reason_code(), Some("positivity_violated"), "{error}");
         let fields = error.refusal_fields().unwrap();
         assert_eq!(fields.stage.as_deref(), Some("positivity"));
         assert_eq!(fields.propensity_min.map(|v| v.0), Some(0.25));

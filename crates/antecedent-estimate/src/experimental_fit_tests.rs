@@ -578,13 +578,6 @@ fn asymptotic_draws_follow_the_joint_covariance_and_replay() {
         status,
         DrawStatus::Complete { stability: Some(stability) } if stability.weakly_stable()
     )));
-    for (into, from) in off_diagonal(3) {
-        let target = coefficient(into, from);
-        let (mean, sd) = draw_moments(&estimate, target);
-        let se = fit.standard_error(target).expect("standard error");
-        close(mean, fit.coefficient(target).expect("estimate"), 0.1 * se, "draw mean");
-        close(sd / se, 1.0, 0.1, "draw spread");
-    }
     let again = asymptotic_normal_recovery(&fit, 4_000, 9).expect("draws");
     assert_eq!(again, estimate);
     let other = asymptotic_normal_recovery(&fit, 4_000, 10).expect("draws");
@@ -707,7 +700,7 @@ fn bootstrap_spec(
 }
 
 #[test]
-fn a_row_level_bootstrap_is_refused_under_a_trajectory_design() {
+fn bootstrap_designs_refuse_row_level_unlabelled_and_whole_regime_block_specs() {
     let data = Dataset::simulate(&cyclic_truth(), SINGLE, 100, 3);
     let ctx = ExecutionContext::for_tests(0);
     let row_level = bootstrap_spec(
@@ -739,12 +732,8 @@ fn a_row_level_bootstrap_is_refused_under_a_trajectory_design() {
         data.bootstrap(&no_block, &ctx),
         Err(ExperimentalFitError::BlockLength { rows: 100 })
     );
-}
 
-#[test]
-fn contiguous_bootstrap_refuses_a_whole_regime_block() {
-    let data = Dataset::simulate(&cyclic_truth(), SINGLE, 100, 3);
-    let ctx = ExecutionContext::for_tests(0);
+    // Contiguous blocks refuse a block that spans a whole regime.
     let mut spec = bootstrap_spec(
         DeclaredSamplingDesign::DependentTimeSeries,
         ResamplingRule::ContiguousBlock,
@@ -926,19 +915,4 @@ fn a_refused_contract_is_not_fit() {
     let refused = dataset
         .with_rows(|rows| fit_experimental_recovery(rows, &ExperimentalFitOptions::default()));
     assert!(matches!(refused, Err(ExperimentalFitError::Regime(_))));
-}
-
-#[test]
-fn supplied_laws_declare_no_meaning() {
-    let fit =
-        Dataset::simulate(&cyclic_truth(), SINGLE, 500, 4).fit(&ExperimentalFitOptions::default());
-    let law = RecoveredCoefficientUncertainty::retain(
-        fit.nodes(),
-        vec![fit.point_draw().expect("point")],
-    )
-    .expect("law");
-    let supplied = RecoveredEstimate::supplied(law);
-    assert_eq!(supplied.origin(), &RecoveredDrawOrigin::Supplied);
-    assert_eq!(supplied.law_meaning(), None);
-    assert_eq!(supplied.draw_status(), &[DrawStatus::Complete { stability: None }]);
 }

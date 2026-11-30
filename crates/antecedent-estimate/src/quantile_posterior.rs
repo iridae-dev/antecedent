@@ -316,19 +316,44 @@ mod tests {
     #[test]
     fn a_level_the_grid_cannot_bracket_and_invalid_requests_are_refused() {
         let (outcome, treated) = data();
-        let tail = randomized_quantile_posterior(&outcome, &treated, &GRID, 0.5, 0.999, 400, 1)
-            .unwrap_err();
-        assert!(tail.to_string().contains("threshold grid"));
-        let level = randomized_quantile_posterior(&outcome, &treated, &GRID, 0.5, 1.0, 400, 1);
-        assert!(level.is_err());
-        let prior = randomized_quantile_posterior(&outcome, &treated, &GRID, 0.0, 0.5, 400, 1);
-        assert!(prior.is_err());
-        let unsorted =
-            randomized_quantile_posterior(&outcome, &treated, &[1.0, 0.0], 0.5, 0.5, 400, 1);
-        assert!(unsorted.is_err());
         let one_arm = vec![false; outcome.len()];
-        assert!(
-            randomized_quantile_posterior(&outcome, &one_arm, &GRID, 0.5, 0.5, 400, 1).is_err()
-        );
+        let refusals = [
+            (
+                "a level beyond the grid",
+                randomized_quantile_posterior(&outcome, &treated, &GRID, 0.5, 0.999, 400, 1),
+                "QuantileGridUnresolved",
+            ),
+            (
+                "a level of one",
+                randomized_quantile_posterior(&outcome, &treated, &GRID, 0.5, 1.0, 400, 1),
+                "Unsupported",
+            ),
+            (
+                "a zero prior concentration",
+                randomized_quantile_posterior(&outcome, &treated, &GRID, 0.0, 0.5, 400, 1),
+                "Data",
+            ),
+            (
+                "an unsorted grid",
+                randomized_quantile_posterior(&outcome, &treated, &[1.0, 0.0], 0.5, 0.5, 400, 1),
+                "Data",
+            ),
+            (
+                "a single observed arm",
+                randomized_quantile_posterior(&outcome, &one_arm, &GRID, 0.5, 0.5, 400, 1),
+                "Data",
+            ),
+        ];
+        for (case, result, variant) in refusals {
+            let error = result.map(|_| ()).expect_err(case);
+            let matched = match variant {
+                "QuantileGridUnresolved" => {
+                    matches!(error, EstimationError::QuantileGridUnresolved)
+                }
+                "Unsupported" => matches!(error, EstimationError::Unsupported { .. }),
+                _ => matches!(error, EstimationError::Data(_)),
+            };
+            assert!(matched, "{case}: expected {variant}, got {error:?}");
+        }
     }
 }

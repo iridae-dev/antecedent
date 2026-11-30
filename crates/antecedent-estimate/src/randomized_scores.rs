@@ -522,25 +522,65 @@ mod tests {
     }
 
     #[test]
-    fn sparse_or_low_probability_action_withholds_interval() {
-        let (outcomes, assignments, mut probabilities, _) = study(3, 2, 100);
-        assert!(
-            independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1)
-                .unwrap()
-                .interval_95
-                .is_none()
-        );
-        let (outcomes, assignments, _, _) = study(3, 2, 400);
-        probabilities = vec![vec![0.89, 0.01, 0.10]; 400];
-        assert!(
-            independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1)
-                .unwrap()
-                .interval_95
-                .is_none()
-        );
-        assert!(
-            independent_action_contrast(&outcomes, &assignments, &probabilities, 1, 1).is_none()
-        );
+    fn two_action_interval_is_withheld_by_arm_support_not_by_row_count() {
+        // Sparse or low-probability actions withhold the interval and an out-of-range action
+        // has no contrast.
+        {
+            let (outcomes, assignments, mut probabilities, _) = study(3, 2, 100);
+            assert!(
+                independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1)
+                    .unwrap()
+                    .interval_95
+                    .is_none()
+            );
+            let (outcomes, assignments, _, _) = study(3, 2, 400);
+            probabilities = vec![vec![0.89, 0.01, 0.10]; 400];
+            assert!(
+                independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1)
+                    .unwrap()
+                    .interval_95
+                    .is_none()
+            );
+            assert!(
+                independent_action_contrast(&outcomes, &assignments, &probabilities, 1, 1)
+                    .is_none()
+            );
+        }
+        // 300 balanced rows publish an interval; the same rows declared at 10% treated, or with
+        // fewer than 30 realized treated rows, do not.
+        {
+            let (outcomes, assignments, probabilities, _) = constant_probability_study(300, 0.5, 3);
+            let fit =
+                independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1).unwrap();
+            assert!(fit.interval_95.is_some());
+            let low = vec![vec![0.9, 0.1]; 300];
+            let fit = independent_action_contrast(&outcomes, &assignments, &low, 0, 1).unwrap();
+            assert!(fit.interval_95.is_none());
+            let mut sparse = assignments.clone();
+            let mut kept = 0;
+            for slot in sparse.iter_mut().filter(|slot| **slot == 1) {
+                kept += 1;
+                if kept > 25 {
+                    *slot = 0;
+                }
+            }
+            let fit =
+                independent_action_contrast(&outcomes, &sparse, &probabilities, 0, 1).unwrap();
+            assert_eq!(fit.action_support, 25);
+            assert!(fit.interval_95.is_none());
+            // The expected treated rows are 39 at 130 rows and probability 0.3, 40.2 at 134 rows,
+            // whatever the allocation realized (here 45 treated rows in both).
+            let at = |rows: usize| {
+                let outcomes = (0..rows).map(|i| 1.0 + (0.31 * i as f64).sin()).collect::<Vec<_>>();
+                let assignments = (0..rows).map(|i| usize::from(i < 45)).collect::<Vec<_>>();
+                let probabilities = vec![vec![0.7, 0.3]; rows];
+                independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1)
+                    .unwrap()
+                    .interval_95
+            };
+            assert!(at(130).is_none());
+            assert!(at(134).is_some());
+        }
     }
 
     #[test]
@@ -677,42 +717,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn two_action_interval_follows_arm_support_not_row_count() {
-        // 300 balanced rows publish an interval; the same 300 rows declared at 10% treated, or
-        // with fewer than 30 realized treated rows, do not.
-        let (outcomes, assignments, probabilities, _) = constant_probability_study(300, 0.5, 3);
-        let fit =
-            independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1).unwrap();
-        assert!(fit.interval_95.is_some());
-        let low = vec![vec![0.9, 0.1]; 300];
-        let fit = independent_action_contrast(&outcomes, &assignments, &low, 0, 1).unwrap();
-        assert!(fit.interval_95.is_none());
-        let mut sparse = assignments.clone();
-        let mut kept = 0;
-        for slot in sparse.iter_mut().filter(|slot| **slot == 1) {
-            kept += 1;
-            if kept > 25 {
-                *slot = 0;
-            }
-        }
-        let fit = independent_action_contrast(&outcomes, &sparse, &probabilities, 0, 1).unwrap();
-        assert_eq!(fit.action_support, 25);
-        assert!(fit.interval_95.is_none());
-        // The expected treated rows are 39 at 130 rows and probability 0.3, 40.2 at 134 rows,
-        // whatever the allocation realized (here 45 treated rows in both).
-        let at = |rows: usize| {
-            let outcomes = (0..rows).map(|i| 1.0 + (0.31 * i as f64).sin()).collect::<Vec<_>>();
-            let assignments = (0..rows).map(|i| usize::from(i < 45)).collect::<Vec<_>>();
-            let probabilities = vec![vec![0.7, 0.3]; rows];
-            independent_action_contrast(&outcomes, &assignments, &probabilities, 0, 1)
-                .unwrap()
-                .interval_95
-        };
-        assert!(at(130).is_none());
-        assert!(at(134).is_some());
-    }
-
     fn standard_normal(u1: f64, u2: f64) -> f64 {
         let radius = (-2.0 * u1.max(1e-12).ln()).sqrt();
         radius * (2.0 * std::f64::consts::PI * u2).cos()
@@ -819,18 +823,6 @@ mod tests {
     }
 
     #[test]
-    fn complier_effect_withholds_interval_without_support() {
-        let (outcomes, assignment, received, probabilities) =
-            complier_study(7, 200, 0.5, 0.25, 1.5, false);
-        assert!(
-            complier_wald_effect(&outcomes, &assignment, &received, &probabilities)
-                .unwrap()
-                .interval_95
-                .is_none()
-        );
-    }
-
-    #[test]
     #[allow(
         clippy::float_cmp,
         reason = "the fixed reference fixture preserves its exact values and bounded setup"
@@ -850,16 +842,41 @@ mod tests {
     }
 
     #[test]
-    fn complier_effect_withholds_normal_interval_for_near_zero_first_stage() {
+    fn complier_effect_withholds_the_interval_without_support_or_with_a_near_zero_first_stage() {
         let n = 400;
-        let outcomes = (0..n).map(|i| i as f64 / n as f64).collect::<Vec<_>>();
-        let assignment = (0..n).map(|i| i % 2 == 0).collect::<Vec<_>>();
-        let received =
-            (0..n).map(|i| if i % 2 == 0 { i / 2 < 101 } else { i / 2 < 100 }).collect::<Vec<_>>();
-        let probabilities = vec![0.5; n];
-        let fit = complier_wald_effect(&outcomes, &assignment, &received, &probabilities).unwrap();
-        assert!(fit.first_stage > 0.0);
-        assert!(fit.variance > 0.0);
-        assert!(fit.interval_95.is_none());
+        let near_zero_assignment = (0..n).map(|i| i % 2 == 0).collect::<Vec<_>>();
+        // (case, outcomes, assignment, received, probabilities, first stage and variance stay
+        // positive although the interval is withheld)
+        let (support_outcomes, support_assignment, support_received, support_probabilities) =
+            complier_study(7, 200, 0.5, 0.25, 1.5, false);
+        let cases = [
+            (
+                "no arm support",
+                support_outcomes,
+                support_assignment,
+                support_received,
+                support_probabilities,
+                false,
+            ),
+            (
+                "a near-zero first stage",
+                (0..n).map(|i| i as f64 / n as f64).collect::<Vec<_>>(),
+                near_zero_assignment,
+                (0..n)
+                    .map(|i| if i % 2 == 0 { i / 2 < 101 } else { i / 2 < 100 })
+                    .collect::<Vec<_>>(),
+                vec![0.5; n],
+                true,
+            ),
+        ];
+        for (case, outcomes, assignment, received, probabilities, positive) in cases {
+            let fit =
+                complier_wald_effect(&outcomes, &assignment, &received, &probabilities).unwrap();
+            assert!(fit.interval_95.is_none(), "{case}: the interval must be withheld");
+            if positive {
+                assert!(fit.first_stage > 0.0, "{case}: first stage");
+                assert!(fit.variance > 0.0, "{case}: variance");
+            }
+        }
     }
 }

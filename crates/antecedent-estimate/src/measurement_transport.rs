@@ -665,6 +665,133 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn measurement_transport_refusals_carry_their_code_and_detail() {
+        use antecedent_core::reason_details::measurement_model as detail;
+        let source = model("clinic_a", 0.9, 0.8);
+        let differential = PopulationErrorStructure::Differential { declarer: "analyst".into() };
+        let wrong_target = PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+            "clinic_a", "clinic_c", "analyst", &BOTH,
+        ));
+        let unknown_source = PopulationErrorStructure::Invariant(InvarianceDeclaration::new(
+            "clinic_z", "clinic_b", "analyst", &BOTH,
+        ));
+        let mut other_regime = data("clinic_b");
+        other_regime.regime_id = "do(a=1)".into();
+        let mut replicate = model("clinic_a", 0.9, 0.8);
+        replicate.route = MeasurementRoute::RepeatedMeasurements;
+        replicate.parameters =
+            MeasurementParameters::Repeated { min_replicated_units: 20, min_reliability: 0.1 };
+        let carried = transport_measurement_model(
+            &[model("clinic_a", 0.9, 0.8)],
+            Some(&premise(&BOTH)),
+            &data("clinic_b"),
+        )
+        .unwrap();
+
+        // (case, refusal, registered code when the case pins one, detail identifier).
+        let cases: Vec<(&str, MeasurementError, Option<&str>, &str)> = vec![
+            (
+                "an untransported model is refused on another population",
+                correct_binary_prevalence(&source, &data("clinic_b"), 520, 1000, &ctx())
+                    .unwrap_err(),
+                None,
+                detail::POPULATION_MISMATCH,
+            ),
+            (
+                "a missing premise names the invariance premise",
+                transport_measurement_model(std::slice::from_ref(&source), None, &data("clinic_b"))
+                    .unwrap_err(),
+                Some("transport_missing_evidence"),
+                detail::INVARIANCE_PREMISE_REQUIRED,
+            ),
+            (
+                "a partial premise names the undeclared parameter",
+                transport_measurement_model(
+                    std::slice::from_ref(&source),
+                    Some(&premise(&[ErrorParameter::Specificity])),
+                    &data("clinic_b"),
+                )
+                .unwrap_err(),
+                Some("transport_not_certified"),
+                detail::INVARIANCE_NOT_DECLARED,
+            ),
+            (
+                "a differential population error is not pooled",
+                transport_measurement_model(
+                    std::slice::from_ref(&source),
+                    Some(&differential),
+                    &data("clinic_b"),
+                )
+                .unwrap_err(),
+                Some("differential_error_not_pooled"),
+                detail::DIFFERENTIAL_POPULATION_UNESTABLISHED,
+            ),
+            (
+                "a premise for another target population",
+                transport_measurement_model(
+                    std::slice::from_ref(&source),
+                    Some(&wrong_target),
+                    &data("clinic_b"),
+                )
+                .unwrap_err(),
+                None,
+                detail::INVARIANCE_TARGET_MISMATCH,
+            ),
+            (
+                "a premise for an unknown source population",
+                transport_measurement_model(
+                    std::slice::from_ref(&source),
+                    Some(&unknown_source),
+                    &data("clinic_b"),
+                )
+                .unwrap_err(),
+                None,
+                detail::INVARIANCE_SOURCE_UNKNOWN,
+            ),
+            (
+                "a premise applied to another regime",
+                transport_measurement_model(
+                    std::slice::from_ref(&source),
+                    Some(&premise(&BOTH)),
+                    &other_regime,
+                )
+                .unwrap_err(),
+                None,
+                detail::REGIME_MISMATCH,
+            ),
+            (
+                "a transported model does not serve a third population",
+                carried
+                    .apply(&data("clinic_c"), |m, d| correct_binary_prevalence(m, d, 1, 2, &ctx()))
+                    .unwrap_err(),
+                None,
+                detail::POPULATION_MISMATCH,
+            ),
+            (
+                "the replicate route has nothing to carry",
+                transport_measurement_model(
+                    &[replicate],
+                    Some(&premise(&[ErrorParameter::ErrorVariance])),
+                    &data("clinic_b"),
+                )
+                .unwrap_err(),
+                None,
+                detail::NOTHING_TO_TRANSPORT,
+            ),
+        ];
+        for (case, error, code, expected_detail) in &cases {
+            assert_eq!(error.detail, *expected_detail, "{case}");
+            if let Some(code) = code {
+                assert_eq!(error.code, *code, "{case}");
+            }
+        }
+        // The partial premise names the undeclared parameter, not the declared one.
+        let partial = &cases[2].1;
+        assert!(partial.message.contains("sensitivity"));
+        assert!(!partial.message.contains("specificity,"));
+    }
+    #[test]
     fn differential_case_uses_the_target_populations_own_model() {
         // Different rates per population: the target's own 0.7 / 0.95 are used, not 0.9 / 0.8.
         // (0.52 + 0.95 - 1) / (0.7 + 0.95 - 1) = 0.47 / 0.65.

@@ -1964,28 +1964,50 @@ mod tests {
     }
 
     #[test]
-    fn production_tempering_honors_disabled_bounded_and_admitted_cache_policy() {
+    fn production_tempering_cache_policy_decides_whether_the_process_memo_is_consulted() {
         use antecedent_core::{CachePolicy, ExecutionContext};
         let disabled = ExecutionContext::for_tests(33);
         let mut bounded = disabled.clone();
         bounded.cache_policy = CachePolicy::enabled(Some(1 << 20));
         let mut finite_pool = disabled.clone().with_memory_limit(Some(1 << 26));
         finite_pool.cache_policy = CachePolicy::enabled(None);
-        for (ctx, seed) in [(disabled, 90_100), (bounded, 90_101), (finite_pool, 90_102)] {
+        let mut unbounded = disabled.clone();
+        unbounded.cache_policy = CachePolicy::enabled(None);
+        // (case, context, seed, whether the fit consults the process memo)
+        let cases = [
+            ("disabled", disabled, 90_100, false),
+            ("bounded", bounded, 90_101, false),
+            ("admitted by a finite pool", finite_pool, 90_102, false),
+            ("explicit unbounded", unbounded, 90_103, true),
+        ];
+        for (case, ctx, seed, uses_memo) in cases {
             let d = design(100, 0.7, seed);
+            if uses_memo {
+                FIT_CACHE_ACCESSES.with(|counts| counts.set((0, 0)));
+                let first = fit_tempered_design(&d, &ctx);
+                let (lookups, insertions) = FIT_CACHE_ACCESSES.with(std::cell::Cell::get);
+                assert_eq!((lookups, insertions), (1, 1), "{case}");
+                let second = fit_tempered_design(&d, &ctx);
+                // Both executions consult the memo. Whether an unrelated concurrent fit
+                // evicts the first entry is immaterial to either result or this policy.
+                assert_eq!(FIT_CACHE_ACCESSES.with(std::cell::Cell::get).0, 2, "{case}");
+                assert_eq!(first.draws.values.as_ref(), second.draws.values.as_ref(), "{case}");
+                continue;
+            }
             let source_refs = Arc::strong_count(&d.matrix);
             let outcome_refs = Arc::strong_count(&d.outcome);
             FIT_CACHE_ACCESSES.with(|counts| counts.set((0, 0)));
             let fresh = fit_tempered_design(&d, &ctx);
-            assert_eq!(FIT_CACHE_ACCESSES.with(std::cell::Cell::get), (0, 0));
-            assert_eq!(Arc::strong_count(&d.matrix), source_refs);
-            assert_eq!(Arc::strong_count(&d.outcome), outcome_refs);
+            assert_eq!(FIT_CACHE_ACCESSES.with(std::cell::Cell::get), (0, 0), "{case}");
+            assert_eq!(Arc::strong_count(&d.matrix), source_refs, "{case}");
+            assert_eq!(Arc::strong_count(&d.outcome), outcome_refs, "{case}");
             assert!(
                 FIT_CACHE
                     .lock()
                     .unwrap()
                     .iter()
-                    .all(|entry| { !Arc::ptr_eq(&entry.matrix, &d.matrix) })
+                    .all(|entry| { !Arc::ptr_eq(&entry.matrix, &d.matrix) }),
+                "{case}"
             );
             // A pre-existing identical cached fit must not override this caller's
             // disabled/bounded policy. Count accesses on this test thread only,
@@ -1993,26 +2015,9 @@ mod tests {
             let _warm = residual_fit(&d, ResidualFitReuse::ProcessMemo).unwrap();
             FIT_CACHE_ACCESSES.with(|counts| counts.set((0, 0)));
             let warm = fit_tempered_design(&d, &ctx);
-            assert_eq!(FIT_CACHE_ACCESSES.with(std::cell::Cell::get), (0, 0));
-            assert_eq!(fresh.draws.values.as_ref(), warm.draws.values.as_ref());
+            assert_eq!(FIT_CACHE_ACCESSES.with(std::cell::Cell::get), (0, 0), "{case}");
+            assert_eq!(fresh.draws.values.as_ref(), warm.draws.values.as_ref(), "{case}");
         }
-    }
-
-    #[test]
-    fn production_tempering_explicit_unbounded_cache_uses_the_process_memo() {
-        use antecedent_core::{CachePolicy, ExecutionContext};
-        let mut ctx = ExecutionContext::for_tests(33);
-        ctx.cache_policy = CachePolicy::enabled(None);
-        let d = design(100, 0.7, 90_103);
-        FIT_CACHE_ACCESSES.with(|counts| counts.set((0, 0)));
-        let first = fit_tempered_design(&d, &ctx);
-        let (lookups, insertions) = FIT_CACHE_ACCESSES.with(std::cell::Cell::get);
-        assert_eq!((lookups, insertions), (1, 1));
-        let second = fit_tempered_design(&d, &ctx);
-        // Both executions consult the memo. Whether an unrelated concurrent fit
-        // evicts the first entry is immaterial to either result or this policy.
-        assert_eq!(FIT_CACHE_ACCESSES.with(std::cell::Cell::get).0, 2);
-        assert_eq!(first.draws.values.as_ref(), second.draws.values.as_ref());
     }
 
     #[test]

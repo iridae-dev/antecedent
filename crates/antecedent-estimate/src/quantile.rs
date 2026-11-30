@@ -294,19 +294,6 @@ mod tests {
     }
 
     #[test]
-    fn inverts_linear_cdf() {
-        let thresholds = [0.0, 1.0, 2.0, 3.0];
-        let f_le = [0.0, 1.0 / 3.0, 2.0 / 3.0, 1.0];
-        let n = 8usize;
-        let phi: Vec<Vec<f64>> =
-            (0..4).map(|_| (0..n).map(|i| (i as f64) * 0.01).collect()).collect();
-        let (q, infl, density) = invert_cdf_quantile(&thresholds, &f_le, &phi, 0.5).unwrap();
-        assert!((q - 1.5).abs() < 1e-12);
-        assert!((density - (1.0 / 3.0)).abs() < 1e-12);
-        assert_eq!(infl.len(), n);
-    }
-
-    #[test]
     fn quantile_influence_matches_perturbed_cdf_derivative() {
         let thresholds = [0.0, 1.0, 3.0];
         let cdf = [0.1, 0.4, 0.9];
@@ -350,7 +337,7 @@ mod tests {
             let f_le = [0.1, 0.5, 0.5001, 0.9];
             let phi = vec![vec![0.0; 4]; 4];
             let err = invert_cdf_quantile(&thresholds, &f_le, &phi, 0.50005).unwrap_err();
-            assert!(err.to_string().contains("density"), "scale {scale}: {err}");
+            assert!(matches!(err, EstimationError::Unsupported { .. }), "scale {scale}: {err}");
         }
     }
 
@@ -360,7 +347,7 @@ mod tests {
         let f_le = [0.2, 0.4];
         let phi = vec![vec![0.0; 4], vec![0.0; 4]];
         let err = invert_cdf_quantile(&thresholds, &f_le, &phi, 0.9).unwrap_err();
-        assert!(err.to_string().contains("above the estimated CDF"));
+        assert!(matches!(err, EstimationError::Unsupported { .. }), "{err}");
     }
 }
 
@@ -456,6 +443,6 @@ mod review_tests {
             preparation: None,
         };
         let error = quantile_contrast(&table, None, 0.55).unwrap_err();
-        assert!(error.to_string().contains("projection changes"), "{error}");
+        assert!(matches!(error, EstimationError::Unsupported { .. }), "{error}");
     }
 }

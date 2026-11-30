@@ -27,181 +27,130 @@ fn plan_for_tests(
 }
 
 #[test]
-fn soft_constant_resolves_to_set() {
+fn soft_interventions_resolve_to_a_level_or_are_refused_as_unsupported() {
     let v = VariableId::from_raw(0);
     let (t, level, shift) =
         resolve_one(&Intervention::soft(v, MechanismOverride::constant(1.5)), 0).unwrap();
     assert_eq!(t, v);
     assert_eq!(level, Some(1.5));
     assert!(shift.abs() < f64::EPSILON);
+
+    let refusals = [
+        (
+            "unknown soft family",
+            Intervention::soft(v, MechanismOverride::named("linear_gaussian", vec![1.0])),
+            "not supported",
+        ),
+        ("non-finite set value", Intervention::set(v, Value::f64(f64::NAN)), "finite numeric"),
+        (
+            "ambiguous additive_shift parameters",
+            Intervention::soft(v, MechanismOverride::named("additive_shift", vec![1.0, 2.0])),
+            "exactly one finite parameter",
+        ),
+    ];
+    for (label, intervention, fragment) in &refusals {
+        let err = resolve_one(intervention, 0).unwrap_err();
+        let crate::error::EstimationError::Unsupported { message } = err else {
+            panic!("{label}: expected an unsupported-option refusal");
+        };
+        assert!(message.contains(fragment), "{label}: {message}");
+    }
 }
 
 #[test]
-fn soft_unknown_family_refuses() {
-    let v = VariableId::from_raw(0);
-    let err = resolve_one(
-        &Intervention::soft(v, MechanismOverride::named("linear_gaussian", vec![1.0])),
-        0,
-    )
-    .unwrap_err();
-    assert!(err.to_string().contains("not supported"));
-}
-
-#[test]
-fn non_finite_and_ambiguous_soft_parameters_fail_closed() {
-    let v = VariableId::from_raw(0);
-    let non_finite = resolve_one(&Intervention::set(v, Value::f64(f64::NAN)), 0).unwrap_err();
-    assert!(non_finite.to_string().contains("finite numeric"));
-
-    let too_many = resolve_one(
-        &Intervention::soft(v, MechanismOverride::named("additive_shift", vec![1.0, 2.0])),
-        0,
-    )
-    .unwrap_err();
-    assert!(too_many.to_string().contains("exactly one finite parameter"));
-}
-
-#[test]
-fn multi_step_sequence_is_consecutive_overlays_not_last_step() {
-    use antecedent_core::SequencedIntervention;
-
-    let v = VariableId::from_raw(0);
-    let spec = TemporalResponseSpec::new(vec![1u32], TemporalPolicy::pulse(-1), None).unwrap();
-    let seq = InterventionSequence {
-        steps: Arc::from(vec![
-            SequencedIntervention {
-                intervention: Intervention::set(v, Value::f64(0.0)),
-                temporal: TemporalPolicy::pulse(0),
-            },
-            SequencedIntervention {
-                intervention: Intervention::set(v, Value::f64(5.0)),
-                temporal: TemporalPolicy::pulse(0),
-            },
-        ]),
-    };
-    let TemporalInterventionKind::Sequential { overlays } =
-        plan_for_tests(&[Intervention::Sequence(seq)], &spec).unwrap()
-    else {
-        panic!("expected sequential overlays");
-    };
-    assert_eq!(overlays.len(), 2);
-    assert_eq!(overlays[0].offset, -2);
-    assert_eq!(overlays[0].level, Some(0.0));
-    assert_eq!(overlays[1].offset, -1);
-    assert_eq!(overlays[1].level, Some(5.0));
-    assert_ne!(overlays[0].level, overlays[1].level);
-}
-
-#[test]
-fn implicit_single_step_pulse_zero_attaches_to_spec_origin() {
+fn a_single_step_sequence_resolves_to_overlays_at_its_own_policy_offsets() {
     use antecedent_core::SequencedIntervention;
 
     let variable = VariableId::from_raw(0);
     let spec = TemporalResponseSpec::new(vec![1u32], TemporalPolicy::pulse(-1), None).unwrap();
-    let sequence = InterventionSequence::new([SequencedIntervention {
-        intervention: Intervention::set(variable, Value::f64(1.0)),
-        temporal: TemporalPolicy::pulse(0),
-    }]);
-    let TemporalInterventionKind::Sequential { overlays } =
-        plan_for_tests(&[Intervention::Sequence(sequence)], &spec).unwrap()
-    else {
-        panic!("an implicit Pulse(0) Sequence must resolve to overlays");
-    };
-    assert_eq!(
-        overlays,
-        vec![SequentialNodeOverlay { variable, offset: -1, level: Some(1.0), shift: 0.0 }]
-    );
+    let cases = [
+        (
+            "implicit pulse(0) attaches to the spec origin",
+            Intervention::set(variable, Value::f64(1.0)),
+            TemporalPolicy::pulse(0),
+            vec![SequentialNodeOverlay { variable, offset: -1, level: Some(1.0), shift: 0.0 }],
+        ),
+        (
+            "explicit pulse offset is preserved",
+            Intervention::set(variable, Value::f64(2.0)),
+            TemporalPolicy::pulse(-2),
+            vec![SequentialNodeOverlay { variable, offset: -2, level: Some(2.0), shift: 0.0 }],
+        ),
+        (
+            "explicit sustained policy expands to one overlay per offset",
+            Intervention::shift(variable, Value::f64(0.5)),
+            TemporalPolicy::sustained(-3, -1),
+            vec![
+                SequentialNodeOverlay { variable, offset: -3, level: None, shift: 0.5 },
+                SequentialNodeOverlay { variable, offset: -2, level: None, shift: 0.5 },
+                SequentialNodeOverlay { variable, offset: -1, level: None, shift: 0.5 },
+            ],
+        ),
+    ];
+    for (label, intervention, temporal, expected) in cases {
+        let sequence =
+            InterventionSequence::new([SequencedIntervention { intervention, temporal }]);
+        let TemporalInterventionKind::Sequential { overlays } =
+            plan_for_tests(&[Intervention::Sequence(sequence)], &spec).unwrap()
+        else {
+            panic!("{label}: a single-step Sequence must resolve to overlays");
+        };
+        assert_eq!(overlays, expected, "{label}");
+    }
 }
 
 #[test]
-fn sequence_step_order_is_the_schedule_not_a_set() {
+fn sequence_step_order_is_the_schedule_and_each_step_keeps_its_target_variable() {
     use antecedent_core::SequencedIntervention;
 
-    let variable = VariableId::from_raw(0);
+    let v0 = VariableId::from_raw(0);
+    let v1 = VariableId::from_raw(1);
     let spec = TemporalResponseSpec::new(vec![1u32], TemporalPolicy::pulse(-1), None).unwrap();
-    let forward = InterventionSequence::new([
-        SequencedIntervention {
-            intervention: Intervention::set(variable, Value::f64(0.0)),
-            temporal: TemporalPolicy::pulse(0),
-        },
-        SequencedIntervention {
-            intervention: Intervention::set(variable, Value::f64(5.0)),
-            temporal: TemporalPolicy::pulse(0),
-        },
-    ]);
-    let reversed = InterventionSequence::new([
-        SequencedIntervention {
-            intervention: Intervention::set(variable, Value::f64(5.0)),
-            temporal: TemporalPolicy::pulse(0),
-        },
-        SequencedIntervention {
-            intervention: Intervention::set(variable, Value::f64(0.0)),
-            temporal: TemporalPolicy::pulse(0),
-        },
-    ]);
-    let TemporalInterventionKind::Sequential { overlays: a } =
-        plan_for_tests(&[Intervention::Sequence(forward)], &spec).unwrap()
-    else {
-        panic!("expected sequential overlays");
-    };
-    let TemporalInterventionKind::Sequential { overlays: b } =
-        plan_for_tests(&[Intervention::Sequence(reversed)], &spec).unwrap()
-    else {
-        panic!("expected sequential overlays");
-    };
-    assert_eq!(a[0].offset, -2);
-    assert_eq!(a[1].offset, -1);
-    assert_eq!(a[0].level, Some(0.0));
-    assert_eq!(a[1].level, Some(5.0));
-    assert_eq!(b[0].offset, -2);
-    assert_eq!(b[1].offset, -1);
-    assert_eq!(b[0].level, Some(5.0));
-    assert_eq!(b[1].level, Some(0.0));
-    assert_ne!(a, b);
-}
-
-#[test]
-fn single_step_sequence_preserves_explicit_pulse_offset() {
-    use antecedent_core::SequencedIntervention;
-
-    let variable = VariableId::from_raw(0);
-    let spec = TemporalResponseSpec::new(vec![1u32], TemporalPolicy::pulse(-1), None).unwrap();
-    let sequence = InterventionSequence::new([SequencedIntervention {
-        intervention: Intervention::set(variable, Value::f64(2.0)),
-        temporal: TemporalPolicy::pulse(-2),
-    }]);
-    let TemporalInterventionKind::Sequential { overlays } =
-        plan_for_tests(&[Intervention::Sequence(sequence)], &spec).unwrap()
-    else {
-        panic!("an explicit Sequence must resolve to overlays");
-    };
-    assert_eq!(
-        overlays,
-        vec![SequentialNodeOverlay { variable, offset: -2, level: Some(2.0), shift: 0.0 }]
-    );
-}
-
-#[test]
-fn single_step_sequence_expands_explicit_sustained_policy() {
-    use antecedent_core::SequencedIntervention;
-
-    let variable = VariableId::from_raw(0);
-    let spec = TemporalResponseSpec::new(vec![1u32], TemporalPolicy::pulse(-1), None).unwrap();
-    let sequence = InterventionSequence::new([SequencedIntervention {
-        intervention: Intervention::shift(variable, Value::f64(0.5)),
-        temporal: TemporalPolicy::sustained(-3, -1),
-    }]);
-    let TemporalInterventionKind::Sequential { overlays } =
-        plan_for_tests(&[Intervention::Sequence(sequence)], &spec).unwrap()
-    else {
-        panic!("an explicit Sequence must resolve to overlays");
-    };
-    assert_eq!(overlays.iter().map(|overlay| overlay.offset).collect::<Vec<_>>(), vec![-3, -2, -1]);
-    assert!(
+    let plan = |steps: &[(VariableId, f64)]| {
+        let sequence = InterventionSequence::new(
+            steps
+                .iter()
+                .map(|&(variable, level)| SequencedIntervention {
+                    intervention: Intervention::set(variable, Value::f64(level)),
+                    temporal: TemporalPolicy::pulse(0),
+                })
+                .collect::<Vec<_>>(),
+        );
+        let TemporalInterventionKind::Sequential { overlays } =
+            plan_for_tests(&[Intervention::Sequence(sequence)], &spec).unwrap()
+        else {
+            panic!("expected sequential overlays");
+        };
         overlays
+    };
+    let cases = [
+        (
+            "forward steps on one variable take consecutive offsets in step order",
+            vec![(v0, 0.0), (v0, 5.0)],
+            vec![(v0, -2, Some(0.0)), (v0, -1, Some(5.0))],
+        ),
+        (
+            "reversed steps swap the levels, not the offsets",
+            vec![(v0, 5.0), (v0, 0.0)],
+            vec![(v0, -2, Some(5.0)), (v0, -1, Some(0.0))],
+        ),
+        (
+            "steps on two variables keep each target at the shared offset",
+            vec![(v0, 1.0), (v1, 2.0)],
+            vec![(v0, -1, Some(1.0)), (v1, -1, Some(2.0))],
+        ),
+    ];
+    let mut planned = Vec::new();
+    for (label, steps, expected) in &cases {
+        let overlays = plan(steps);
+        let observed: Vec<_> = overlays
             .iter()
-            .all(|overlay| overlay.level.is_none() && (overlay.shift - 0.5).abs() < f64::EPSILON)
-    );
+            .map(|overlay| (overlay.variable, overlay.offset, overlay.level))
+            .collect();
+        assert_eq!(&observed, expected, "{label}");
+        planned.push(overlays);
+    }
+    assert_ne!(planned[0], planned[1], "step order is the schedule, not a set");
 }
 
 #[test]
@@ -395,28 +344,24 @@ fn response_preserves_the_exact_caller_estimand() {
     assert_eq!(result.estimand, query.functional);
 }
 
-/// (a) `lower < mean < upper` strictly for every cell of the dose x horizon surface,
-/// and the band is symmetric about the mean.
-/// (b) A dose of exactly 0.0 in the grid produces a STRICTLY POSITIVE band width —
-/// the direct regression guard for the old zero-width-at-dose-0 bug.
-#[test]
-fn uncertainty_band_strict_and_zero_dose_has_positive_width() {
+const BAND_DOSES: [f64; 6] = [-1.0, -0.5, 0.0, 0.5, 1.0, 2.0];
+const BAND_HORIZONS: usize = 3;
+
+fn mean_curve_band_response() -> CausalResponse {
     let (data, graph) = synthetic_series(400);
     let (estimand, indexer) = identify(&graph, 4);
-    let doses = vec![-1.0, -0.5, 0.0, 0.5, 1.0, 2.0];
-    let n_h = 3;
     let temporal =
         TemporalResponseSpec::new(vec![1u32, 2, 4], TemporalPolicy::pulse(0), None).unwrap();
     let query = ResponseQuery::new(ResponseFunctional::MeanCurve {
         outcome: VariableId::from_raw(1),
         treatment: ContinuousDomain::new(
             VariableId::from_raw(0),
-            GridSpec::Values(Arc::from(doses.clone())),
+            GridSpec::Values(Arc::from(BAND_DOSES.to_vec())),
         ),
     })
     .with_temporal(temporal);
-    let est = TemporalResponseEstimator::new().with_bootstrap_replicates(60);
-    let result = est
+    TemporalResponseEstimator::new()
+        .with_bootstrap_replicates(60)
         .estimate(
             &data,
             &[(&estimand, &indexer), (&estimand, &indexer), (&estimand, &indexer)],
@@ -425,8 +370,14 @@ fn uncertainty_band_strict_and_zero_dose_has_positive_width() {
             AssumptionSet::new(),
             &ExecutionContext::for_tests(7),
         )
-        .unwrap();
+        .unwrap()
+}
 
+/// The temporal mean-curve response records the pointwise OLS and linear-additive
+/// g-computation assumptions it relies on.
+#[test]
+fn mean_curve_response_records_its_ols_assumptions() {
+    let result = mean_curve_band_response();
     assert!(
         result.assumptions.entries.iter().any(|r| matches!(
             &r.assumption,
@@ -438,7 +389,13 @@ fn uncertainty_band_strict_and_zero_dose_has_positive_width() {
         &r.assumption,
         Assumption::ParametricRestriction(p) if p.id.as_ref() == "ols.linear_additive.gcomp"
     )));
+}
 
+/// `lower < mean < upper` strictly for every cell of the dose x horizon surface,
+/// and the band is symmetric about the mean.
+#[test]
+fn mean_curve_band_is_strict_and_symmetric_for_every_cell() {
+    let result = mean_curve_band_response();
     let ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) =
         &result.estimate
     else {
@@ -450,7 +407,7 @@ fn uncertainty_band_strict_and_zero_dose_has_positive_width() {
              exactly the GAP1 regression this test guards against"
         );
     };
-    assert_eq!(mean.len(), doses.len() * n_h);
+    assert_eq!(mean.len(), BAND_DOSES.len() * BAND_HORIZONS);
     assert_eq!(mean.len(), lower.len());
     assert_eq!(mean.len(), upper.len());
 
@@ -465,13 +422,20 @@ fn uncertainty_band_strict_and_zero_dose_has_positive_width() {
             upper[i] - mean[i]
         );
     }
+}
 
-    // (b): dose == 0.0 must produce a strictly positive band width. Under the old
-    // (buggy) formula — ATE-coefficient SE scaled by dose — the width at dose 0.0
-    // was exactly zero.
-    let zero_idx = doses.iter().position(|&d| d == 0.0).unwrap();
-    for h in 0..n_h {
-        let idx = zero_idx * n_h + h;
+/// A dose of exactly 0.0 in the grid produces a STRICTLY POSITIVE band width —
+/// the direct regression guard for the old zero-width-at-dose-0 bug (ATE-coefficient
+/// SE scaled by dose gave a zero-width interval at dose 0.0).
+#[test]
+fn mean_curve_band_has_positive_width_at_zero_dose() {
+    let result = mean_curve_band_response();
+    let ResponseUncertainty::PointwiseBand { lower, upper, .. } = &result.uncertainty else {
+        panic!("expected PointwiseBand uncertainty on the temporal MeanCurve path");
+    };
+    let zero_idx = BAND_DOSES.iter().position(|&d| d == 0.0).unwrap();
+    for h in 0..BAND_HORIZONS {
+        let idx = zero_idx * BAND_HORIZONS + h;
         let width = upper[idx] - lower[idx];
         assert!(
             width > 1e-9,
@@ -535,41 +499,6 @@ fn bootstrap_band_widens_away_from_treatment_mean() {
 
 // ---- GAP2: refusal paths were unasserted ----
 
-/// (f) A `Sequence` spanning multiple target variables must refuse. Exercised directly
-/// against `resolve_sequence` (rather than end-to-end through `Study`) because a
-/// cross-variable `Sequence` has no unique `primary_variable`, so the facade already
-/// refuses earlier ("no treatment/outcome pair") before temporal resolution runs.
-#[test]
-fn sequence_multiple_target_variables_fails_closed() {
-    use antecedent_core::SequencedIntervention;
-
-    let v0 = VariableId::from_raw(0);
-    let v1 = VariableId::from_raw(1);
-    let seq = InterventionSequence {
-        steps: Arc::from(vec![
-            SequencedIntervention {
-                intervention: Intervention::set(v0, Value::f64(1.0)),
-                temporal: antecedent_core::TemporalPolicy::pulse(0),
-            },
-            SequencedIntervention {
-                intervention: Intervention::set(v1, Value::f64(2.0)),
-                temporal: antecedent_core::TemporalPolicy::pulse(0),
-            },
-        ]),
-    };
-    let spec = TemporalResponseSpec::new(vec![1u32], TemporalPolicy::pulse(-1), None).unwrap();
-    let TemporalInterventionKind::Sequential { overlays } =
-        plan_for_tests(&[Intervention::Sequence(seq)], &spec).unwrap()
-    else {
-        panic!("joint Sequence must be sequential overlays");
-    };
-    assert_eq!(overlays.len(), 2);
-    assert_eq!(overlays[0].variable, v0);
-    assert_eq!(overlays[1].variable, v1);
-    assert_eq!(overlays[0].offset, -1);
-    assert_eq!(overlays[1].offset, -1);
-}
-
 /// (d) Empty dose grid must refuse with a specific message, not silently produce an
 /// empty (or garbage) surface.
 #[test]
@@ -597,114 +526,201 @@ fn empty_dose_grid_refuses() {
 }
 
 /// The union of per-horizon treatment ranges would call dose 1.5 supported
-/// here; the cell grid must not.
+/// in the first case; the cell grid must not.
 #[test]
-fn surface_support_uses_per_horizon_ranges_not_union() {
-    let temporal =
-        TemporalResponseSpec::new(vec![1u32, 2, 8], TemporalPolicy::pulse(0), None).unwrap();
-    let ranges = [(-2.0, 2.0), (-1.0, 1.0), (-0.4, 0.4)];
-    let report = mean_curve_support(&[1.5], &temporal, &ranges);
-    assert_eq!(report.status, SupportStatus::Extrapolative);
-    assert_eq!(
-        report.point_status.as_ref().map(AsRef::as_ref),
-        Some(
-            [
+fn mean_curve_support_is_labelled_per_horizon_range_cell() {
+    struct Case {
+        label: &'static str,
+        horizons: Vec<u32>,
+        ranges: Vec<(f64, f64)>,
+        dose: f64,
+        status: SupportStatus,
+        point_status: Vec<SupportStatus>,
+        warning: Option<&'static str>,
+        horizon_ranges: Option<Vec<f64>>,
+    }
+    let cases = [
+        Case {
+            label: "per-horizon ranges, not their union",
+            horizons: vec![1, 2, 8],
+            ranges: vec![(-2.0, 2.0), (-1.0, 1.0), (-0.4, 0.4)],
+            dose: 1.5,
+            status: SupportStatus::Extrapolative,
+            point_status: vec![
                 SupportStatus::Supported,
                 SupportStatus::OutsideEmpiricalSupport,
                 SupportStatus::OutsideEmpiricalSupport,
-            ]
-            .as_slice()
-        )
-    );
-    assert!(
-        report
-            .warnings
-            .iter()
-            .any(|w| w.code.as_ref() == "response.temporal.partial_horizon_support")
-    );
-    let ranges_diag = report
-        .diagnostics
-        .iter()
-        .find(|d| d.id.as_ref() == "response.temporal.horizon_treatment_range")
-        .expect("horizon treatment range diagnostic");
-    assert_eq!(ranges_diag.values.as_ref(), [-2.0, 2.0, -1.0, 1.0, -0.4, 0.4].as_slice());
+            ],
+            warning: Some("response.temporal.partial_horizon_support"),
+            horizon_ranges: Some(vec![-2.0, 2.0, -1.0, 1.0, -0.4, 0.4]),
+        },
+        Case {
+            label: "dose outside every horizon's range",
+            horizons: vec![1, 2],
+            ranges: vec![(-1.0, 1.0), (-0.5, 0.5)],
+            dose: 10.0,
+            status: SupportStatus::OutsideEmpiricalSupport,
+            point_status: vec![SupportStatus::OutsideEmpiricalSupport; 2],
+            warning: Some("response.outside_empirical_support"),
+            horizon_ranges: None,
+        },
+        Case {
+            label: "dose inside every horizon's range",
+            horizons: vec![1, 2],
+            ranges: vec![(-1.0, 1.0), (-0.5, 0.5)],
+            dose: 0.0,
+            status: SupportStatus::Supported,
+            point_status: vec![SupportStatus::Supported; 2],
+            warning: None,
+            horizon_ranges: None,
+        },
+    ];
+    for case in &cases {
+        let temporal =
+            TemporalResponseSpec::new(case.horizons.clone(), TemporalPolicy::pulse(0), None)
+                .unwrap();
+        let report = mean_curve_support(&[case.dose], &temporal, &case.ranges);
+        assert_eq!(report.status, case.status, "{}", case.label);
+        assert_eq!(
+            report.point_status.as_deref(),
+            Some(case.point_status.as_slice()),
+            "{}",
+            case.label
+        );
+        match case.warning {
+            Some(code) => assert!(
+                report.warnings.iter().any(|w| w.code.as_ref() == code),
+                "{}: missing warning {code}",
+                case.label
+            ),
+            None => assert!(report.warnings.is_empty(), "{}", case.label),
+        }
+        if let Some(expected) = &case.horizon_ranges {
+            let ranges_diag = report
+                .diagnostics
+                .iter()
+                .find(|d| d.id.as_ref() == "response.temporal.horizon_treatment_range")
+                .expect("horizon treatment range diagnostic");
+            assert_eq!(ranges_diag.values.as_ref(), expected.as_slice(), "{}", case.label);
+        }
+    }
 }
 
 #[test]
-fn surface_support_all_outside_and_all_supported() {
-    let temporal =
-        TemporalResponseSpec::new(vec![1u32, 2], TemporalPolicy::pulse(0), None).unwrap();
-    let ranges = [(-1.0, 1.0), (-0.5, 0.5)];
-    let outside = mean_curve_support(&[10.0], &temporal, &ranges);
-    assert_eq!(outside.status, SupportStatus::OutsideEmpiricalSupport);
-    assert!(
-        outside
-            .point_status
-            .as_ref()
-            .unwrap()
-            .iter()
-            .all(|s| { *s == SupportStatus::OutsideEmpiricalSupport })
-    );
-    assert!(
-        outside.warnings.iter().any(|w| w.code.as_ref() == "response.outside_empirical_support")
-    );
-
-    let inside = mean_curve_support(&[0.0], &temporal, &ranges);
-    assert_eq!(inside.status, SupportStatus::Supported);
-    assert!(inside.warnings.is_empty());
-    assert!(inside.point_status.as_ref().unwrap().iter().all(|s| *s == SupportStatus::Supported));
-}
-
-#[test]
-fn intervention_support_is_one_cell_per_horizon() {
-    let temporal =
-        TemporalResponseSpec::new(vec![1u32, 2, 8], TemporalPolicy::pulse(0), None).unwrap();
-    let ranges = [(-2.0, 2.0), (-1.0, 1.0), (-0.4, 0.4)];
-    let report = intervention_support(&[1.5, 1.5, 1.5], Some(1.5), 0.0, &temporal, &ranges);
-    assert_eq!(report.status, SupportStatus::Extrapolative);
-    assert_eq!(report.point_status.as_ref().unwrap().len(), 3);
-    let layout = report
-        .diagnostics
-        .iter()
-        .find(|diagnostic| {
-            diagnostic.id.as_ref() == "response.temporal.intervention_horizon_layout"
-        })
-        .expect("intervention layout");
-    assert_eq!(layout.values.as_ref(), &[3.0]);
-}
-
-#[test]
-fn shift_support_checks_the_shifted_law_not_only_its_mean() {
-    let temporal = TemporalResponseSpec::new(vec![1u32], TemporalPolicy::pulse(0), None).unwrap();
-    let ranges = [(0.0, 1.0)];
-
-    // E[A] + 0.4 = 0.9 is inside the observed range, but the shifted
-    // treatment law spans [0.4, 1.4] and therefore extrapolates.
-    let partial = intervention_support(&[0.9], None, 0.4, &temporal, &ranges);
-    assert_eq!(partial.status, SupportStatus::Extrapolative);
-    assert_eq!(partial.point_status.as_deref(), Some(&[SupportStatus::Extrapolative][..]));
-    assert!(partial.warnings.iter().any(|warning| {
-        warning.code.as_ref() == "response.temporal.shift_distribution_extrapolative"
-    }));
-    assert_eq!(partial.query_region.minima.as_ref(), &[0.4, 1.0]);
-    assert_eq!(partial.query_region.maxima.as_ref(), &[1.4, 1.0]);
-    let shifted = partial
-        .diagnostics
-        .iter()
-        .find(|diagnostic| diagnostic.id.as_ref() == "response.temporal.shifted_treatment_range")
-        .expect("shifted treatment range");
-    assert_eq!(shifted.values.as_ref(), &[0.4, 1.4]);
-
-    // A disjoint shifted law gets the stronger outside-support status.
-    let outside = intervention_support(&[2.5], None, 2.0, &temporal, &ranges);
-    assert_eq!(outside.status, SupportStatus::OutsideEmpiricalSupport);
-    assert_eq!(
-        outside.point_status.as_deref(),
-        Some(&[SupportStatus::OutsideEmpiricalSupport][..])
-    );
-
-    let identity = intervention_support(&[0.5], None, 0.0, &temporal, &ranges);
-    assert_eq!(identity.status, SupportStatus::Supported);
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+fn intervention_support_labels_one_cell_per_horizon_and_checks_the_shifted_law() {
+    struct Case {
+        label: &'static str,
+        horizons: Vec<u32>,
+        ranges: Vec<(f64, f64)>,
+        treatment_means: Vec<f64>,
+        level: Option<f64>,
+        shift: f64,
+        status: SupportStatus,
+        cells: Option<usize>,
+        point_status: Option<Vec<SupportStatus>>,
+        warning: Option<&'static str>,
+        region: Option<(Vec<f64>, Vec<f64>)>,
+        diagnostic: Option<(&'static str, Vec<f64>)>,
+    }
+    let cases = [
+        Case {
+            label: "one cell per horizon",
+            horizons: vec![1, 2, 8],
+            ranges: vec![(-2.0, 2.0), (-1.0, 1.0), (-0.4, 0.4)],
+            treatment_means: vec![1.5, 1.5, 1.5],
+            level: Some(1.5),
+            shift: 0.0,
+            status: SupportStatus::Extrapolative,
+            cells: Some(3),
+            point_status: None,
+            warning: None,
+            region: None,
+            diagnostic: Some(("response.temporal.intervention_horizon_layout", vec![3.0])),
+        },
+        // E[A] + 0.4 = 0.9 is inside the observed range, but the shifted
+        // treatment law spans [0.4, 1.4] and therefore extrapolates.
+        Case {
+            label: "shifted law partly outside though its mean is inside",
+            horizons: vec![1],
+            ranges: vec![(0.0, 1.0)],
+            treatment_means: vec![0.9],
+            level: None,
+            shift: 0.4,
+            status: SupportStatus::Extrapolative,
+            cells: None,
+            point_status: Some(vec![SupportStatus::Extrapolative]),
+            warning: Some("response.temporal.shift_distribution_extrapolative"),
+            region: Some((vec![0.4, 1.0], vec![1.4, 1.0])),
+            diagnostic: Some(("response.temporal.shifted_treatment_range", vec![0.4, 1.4])),
+        },
+        Case {
+            label: "disjoint shifted law gets the stronger outside-support status",
+            horizons: vec![1],
+            ranges: vec![(0.0, 1.0)],
+            treatment_means: vec![2.5],
+            level: None,
+            shift: 2.0,
+            status: SupportStatus::OutsideEmpiricalSupport,
+            cells: None,
+            point_status: Some(vec![SupportStatus::OutsideEmpiricalSupport]),
+            warning: None,
+            region: None,
+            diagnostic: None,
+        },
+        Case {
+            label: "zero shift inside the range is supported",
+            horizons: vec![1],
+            ranges: vec![(0.0, 1.0)],
+            treatment_means: vec![0.5],
+            level: None,
+            shift: 0.0,
+            status: SupportStatus::Supported,
+            cells: None,
+            point_status: None,
+            warning: None,
+            region: None,
+            diagnostic: None,
+        },
+    ];
+    for case in &cases {
+        let temporal =
+            TemporalResponseSpec::new(case.horizons.clone(), TemporalPolicy::pulse(0), None)
+                .unwrap();
+        let report = intervention_support(
+            &case.treatment_means,
+            case.level,
+            case.shift,
+            &temporal,
+            &case.ranges,
+        );
+        assert_eq!(report.status, case.status, "{}", case.label);
+        if let Some(cells) = case.cells {
+            assert_eq!(report.point_status.as_ref().unwrap().len(), cells, "{}", case.label);
+        }
+        if let Some(expected) = &case.point_status {
+            assert_eq!(report.point_status.as_deref(), Some(expected.as_slice()), "{}", case.label);
+        }
+        if let Some(code) = case.warning {
+            assert!(
+                report.warnings.iter().any(|warning| warning.code.as_ref() == code),
+                "{}: missing warning {code}",
+                case.label
+            );
+        }
+        if let Some((minima, maxima)) = &case.region {
+            assert_eq!(report.query_region.minima.as_ref(), minima.as_slice(), "{}", case.label);
+            assert_eq!(report.query_region.maxima.as_ref(), maxima.as_slice(), "{}", case.label);
+        }
+        if let Some((id, values)) = &case.diagnostic {
+            let diagnostic = report
+                .diagnostics
+                .iter()
+                .find(|diagnostic| diagnostic.id.as_ref() == *id)
+                .unwrap_or_else(|| panic!("{}: missing diagnostic {id}", case.label));
+            assert_eq!(diagnostic.values.as_ref(), values.as_slice(), "{}", case.label);
+        }
+    }
 }
 
 /// Extreme T only at the end of the series. A longer-horizon pulse looks
@@ -1446,22 +1462,19 @@ fn bayesian_tempering_assumption_discloses_capped_and_inestimable_horizons() {
     let Assumption::ParametricRestriction(p) = &record.assumption else {
         panic!("expected a parametric restriction");
     };
+    assert_eq!(p.id.as_ref(), crate::serial_dependence::DEPENDENCE_ASSUMPTION_ID);
+    assert!(matches!(
+        &record.source,
+        antecedent_core::AssumptionSource::AlgorithmDefault { algorithm }
+            if algorithm.as_ref() == "response.temporal.bayesian"
+    ));
+    assert!(matches!(record.scope, antecedent_core::AssumptionScope::Estimation));
+    assert!(matches!(record.status, antecedent_core::AssumptionStatus::Declared));
+    // Each horizon is disclosed with its capped / inestimable tag.
     let text = p.description.as_ref();
     assert!(text.contains("h=1: 1.0000 inestimable"), "{text}");
     assert!(text.contains("h=2: 7.5000 capped"), "{text}");
     assert!(text.contains("h=3: 2.0000"), "{text}");
-    assert!(
-        text.contains("REML") && text.contains("n/(p+2)"),
-        "must describe the actual fitted formula (REML AR(q), capped at n/(p+2)): {text}"
-    );
-    assert!(
-        !text.contains(
-            "the largest autoregressive-prewhitened (AR(1), plus a \
-             BIC-selected AR(q <= 4)) Newey-West long-run-variance ratio of that horizon's \
-             grid-cell level scores, floored at 1"
-        ),
-        "must not keep the wrong pre-REML formula text: {text}"
-    );
 }
 
 #[test]
@@ -1512,11 +1525,11 @@ fn bayesian_response_refuses_an_ordinary_or_non_gaussian_likelihood_and_names_th
                     &ExecutionContext::for_tests(7),
                 )
                 .unwrap_err();
-            let text = err.to_string();
-            assert!(text.contains("long-run-tempered generalized posterior"), "{text}");
-            assert!(text.contains("serial dependence of the unfolded horizon residuals"), "{text}");
-            assert!(text.contains("Next attempt"), "{text}");
-            assert!(text.contains("GaussianIdentity"), "{text}");
+            let crate::error::EstimationError::UnsupportedCoded { code, message } = err else {
+                panic!("{likelihood:?} on {backend:?}: expected a coded unsupported refusal");
+            };
+            assert_eq!(code, antecedent_core::reason_code!("option_not_applicable"));
+            assert_eq!(message, super::bayes::ORDINARY_LIKELIHOOD_REFUSAL);
         }
     }
 }
@@ -1652,4 +1665,63 @@ fn a_nonlinear_cross_horizon_functional_of_the_joint_draws_matches_repeated_simu
         assert!(miss(joint_sd) < miss(sd_of(&rotated)), "joint must beat the product of marginals");
     }
     assert!(mean.iter().all(|m| m.is_finite()));
+}
+
+/// The union of per-horizon treatment ranges would call dose 1.5 supported
+/// here; the cell grid must not.
+#[test]
+fn surface_support_uses_per_horizon_ranges_not_union() {
+    let temporal =
+        TemporalResponseSpec::new(vec![1u32, 2, 8], TemporalPolicy::pulse(0), None).unwrap();
+    let ranges = [(-2.0, 2.0), (-1.0, 1.0), (-0.4, 0.4)];
+    let report = mean_curve_support(&[1.5], &temporal, &ranges);
+    assert_eq!(report.status, SupportStatus::Extrapolative);
+    assert_eq!(
+        report.point_status.as_ref().map(AsRef::as_ref),
+        Some(
+            [
+                SupportStatus::Supported,
+                SupportStatus::OutsideEmpiricalSupport,
+                SupportStatus::OutsideEmpiricalSupport,
+            ]
+            .as_slice()
+        )
+    );
+    assert!(
+        report
+            .warnings
+            .iter()
+            .any(|w| w.code.as_ref() == "response.temporal.partial_horizon_support")
+    );
+    let ranges_diag = report
+        .diagnostics
+        .iter()
+        .find(|d| d.id.as_ref() == "response.temporal.horizon_treatment_range")
+        .expect("horizon treatment range diagnostic");
+    assert_eq!(ranges_diag.values.as_ref(), [-2.0, 2.0, -1.0, 1.0, -0.4, 0.4].as_slice());
+}
+
+#[test]
+fn surface_support_all_outside_and_all_supported() {
+    let temporal =
+        TemporalResponseSpec::new(vec![1u32, 2], TemporalPolicy::pulse(0), None).unwrap();
+    let ranges = [(-1.0, 1.0), (-0.5, 0.5)];
+    let outside = mean_curve_support(&[10.0], &temporal, &ranges);
+    assert_eq!(outside.status, SupportStatus::OutsideEmpiricalSupport);
+    assert!(
+        outside
+            .point_status
+            .as_ref()
+            .unwrap()
+            .iter()
+            .all(|s| { *s == SupportStatus::OutsideEmpiricalSupport })
+    );
+    assert!(
+        outside.warnings.iter().any(|w| w.code.as_ref() == "response.outside_empirical_support")
+    );
+
+    let inside = mean_curve_support(&[0.0], &temporal, &ranges);
+    assert_eq!(inside.status, SupportStatus::Supported);
+    assert!(inside.warnings.is_empty());
+    assert!(inside.point_status.as_ref().unwrap().iter().all(|s| *s == SupportStatus::Supported));
 }

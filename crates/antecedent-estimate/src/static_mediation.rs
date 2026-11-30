@@ -916,26 +916,37 @@ mod tests {
 
     #[test]
     fn mediation_product_assumption_reports_hydration_scope() {
-        let text = |record: AssumptionRecord| match record.assumption {
-            Assumption::ParametricRestriction(value) => value.description,
+        let parametric = |record: &AssumptionRecord| match &record.assumption {
+            Assumption::ParametricRestriction(value) => value.clone(),
             _ => panic!("expected a parametric restriction"),
         };
-        assert!(
-            text(mediation_product_assumption(None, &[]))
-                .contains("no treatment-mediator interaction")
-        );
+        let unhydrated = mediation_product_assumption(None, &[]);
         let mapping = HydrateMapping::EffectFunctional { source_quantity: "ate".into() };
         let quantities = [PosteriorQuantityKind::Effect { name: Arc::from("ate") }];
-        let bridge = MediationPriorBridge {
+        let bridge = |mean: &'static [f64]| MediationPriorBridge {
             mapping: &mapping,
             quantities: &quantities,
-            mean: &[2.5],
+            mean,
             sd: &[0.2],
             source_contrast: None,
         };
-        let description = text(mediation_product_assumption(Some(bridge), &[Arc::from("outcome")]));
-        assert!(description.contains("outcome-mechanism [outcome]"));
-        assert!(description.contains("implied NDE/ATE mean 2.5"));
+        let outcome = mediation_product_assumption(Some(bridge(&[2.5])), &[Arc::from("outcome")]);
+        let other_scope =
+            mediation_product_assumption(Some(bridge(&[2.5])), &[Arc::from("mediator")]);
+        let other_mean =
+            mediation_product_assumption(Some(bridge(&[3.5])), &[Arc::from("outcome")]);
+        // Every record is the same declared estimation-scope assumption of the same algorithm.
+        for record in [&unhydrated, &outcome, &other_scope, &other_mean] {
+            assert_eq!(parametric(record).id.as_ref(), "mediation.gaussian_product");
+            assert_eq!(record.scope, AssumptionScope::Estimation);
+            assert_eq!(record.status, AssumptionStatus::Declared);
+            assert!(matches!(&record.source, AssumptionSource::AlgorithmDefault { .. }));
+        }
+        // The description it reports changes with the hydrated mechanisms and the implied mean.
+        let described = |record: &AssumptionRecord| parametric(record).description;
+        assert_ne!(described(&unhydrated), described(&outcome));
+        assert_ne!(described(&outcome), described(&other_scope));
+        assert_ne!(described(&outcome), described(&other_mean));
     }
 
     fn coefficient_summary(n: usize) -> (Vec<PosteriorQuantityKind>, Vec<f64>, Vec<f64>) {

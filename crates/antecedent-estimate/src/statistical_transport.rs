@@ -1076,17 +1076,19 @@ mod tests {
     }
 
     #[test]
-    fn percentile_interval_is_pointwise_and_ordered() {
+    fn percentile_interval_is_the_ordered_type_7_band_and_withheld_for_unusable_input() {
         let (lo, hi) = percentile_interval(&[0.0, 1.0, 2.0, 3.0, 4.0], 0.5).unwrap();
         // Type 7 on five points: p·(n − 1) = 1 and 3.
         assert!((lo - 1.0).abs() < 1e-12 && (hi - 3.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn percentile_interval_withholds_non_finite_and_short_columns() {
-        assert_eq!(percentile_interval(&[0.5], 0.95), None);
-        assert_eq!(percentile_interval(&[0.5, f64::NAN, 0.7], 0.95), None);
-        assert_eq!(percentile_interval(&[0.5, 0.7], 1.0), None);
+        // (case, column, level): the interval is withheld rather than guessed.
+        let withheld: [(&str, &[f64], f64); 3] = [
+            ("a single draw", &[0.5], 0.95),
+            ("a non-finite draw", &[0.5, f64::NAN, 0.7], 0.95),
+            ("a level of one", &[0.5, 0.7], 1.0),
+        ];
+        for (case, column, level) in withheld {
+            assert_eq!(percentile_interval(column, level), None, "{case}");
+        }
     }
 
     #[test]

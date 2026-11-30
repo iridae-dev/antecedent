@@ -987,7 +987,11 @@ mod tests {
         let data = build_frontdoor_data(n, t, y, m);
         let err = fit(&no_bootstrap(FrontDoorOutcomeModel::Auto), &data, &frontdoor_estimand())
             .unwrap_err();
-        assert!(err.to_string().contains("discrete treatment"), "err={err}");
+        assert_eq!(
+            err.reason_code(),
+            Some(antecedent_core::reason_code!("route_not_supported")),
+            "continuous treatment: {err:?}"
+        );
 
         // Levels {0, 1} are observed; contrast 3 vs 0.
         let data = binary_scm_draw(400, 9);
@@ -997,7 +1001,11 @@ mod tests {
         let err = no_bootstrap(FrontDoorOutcomeModel::Auto)
             .fit(&prep, &ctx(), AssumptionSet::new())
             .unwrap_err();
-        assert!(err.to_string().contains("observed"), "err={err}");
+        assert_eq!(
+            err.reason_code(),
+            Some(antecedent_core::reason_code!("positivity_violated")),
+            "unobserved contrasted level: {err:?}"
+        );
     }
 
     #[test]

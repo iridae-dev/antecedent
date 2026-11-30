@@ -2057,113 +2057,119 @@ mod tests {
         assert!(error.to_string().contains("include the treatment"));
     }
 
-    #[test]
-    fn administrative_censoring_flags_the_ipcw_mean_as_restricted() {
-        // Four units with latent outcomes 0.5, 1.5, 2.5, 3.5, independently known because
-        // this is a closed-form fixture, not a fitted model: true E[Y] = 2.0. Administrative
-        // censoring at tau=3 means the last unit is recorded as censored at 3.0 (event=0)
-        // instead of at its true, larger latent value.
-        let observed = [0.5, 1.5, 2.5, 3.0];
-        let censoring = [0.5, 1.5, 2.5, 3.0];
-        let event = [1.0, 1.0, 1.0, 0.0];
-        let true_unrestricted_mean = (0.5 + 1.5 + 2.5 + 3.5) / 4.0;
-
-        let adjusted = ObservationMechanismEstimator::default()
-            .censored_from_columns(
-                &CensoringValues {
-                    observed: &observed,
-                    censoring: &censoring,
-                    event: &event,
-                    covariates: &[],
-                    n_cov: 0,
-                    delayed_entry: None,
-                },
-                false,
-            )
-            .unwrap();
-
-        // Every unit still at risk at tau=3 was censored there: the censoring survival is
-        // driven straight to zero, so no event beyond tau=3 is ever observable and the
-        // fit must say so instead of staying silent.
-        assert_eq!(adjusted.tail_restriction, Some(3.0));
-        assert_passed_censoring(&adjusted);
-
-        // What the estimator actually returns is the restricted mean E[Y * 1{Y<3}],
-        // computed here independently of the implementation: censored rows contribute
-        // zero, uncensored rows contribute their exact latent value with unit weight
-        // (no censoring precedes them).
-        let restricted_mean = adjusted.values.iter().sum::<f64>() / observed.len() as f64;
-        let expected_restricted_mean = (0.5 + 1.5 + 2.5) / 4.0;
-        assert!((restricted_mean - expected_restricted_mean).abs() < 1e-12);
-
-        // The restricted mean is not a stand-in for the unrestricted mean: they differ by
-        // more than 0.5, so silently reporting one as the other would be a materially wrong
-        // answer, not rounding noise.
-        assert!((restricted_mean - true_unrestricted_mean).abs() > 0.5);
+    /// One right-censored fixture and what the IPCW fit must say about its tail.
+    struct RestrictionCase {
+        name: &'static str,
+        observed: Vec<f64>,
+        censoring: Vec<f64>,
+        event: Vec<f64>,
+        covariates: Vec<f64>,
+        n_cov: usize,
+        /// The tail restriction the fit must report.
+        tail: Option<f64>,
+        /// The method identifier the fit must carry, when the case pins it.
+        method: Option<&'static str>,
+        /// The restricted mean the fit returns, the tolerance, and the unrestricted truth it
+        /// must not be mistaken for.
+        restricted_mean: Option<(f64, f64, f64)>,
+        /// How many censoring diagnostics the fit reports, when the case pins it.
+        diagnostics: Option<usize>,
     }
 
     #[test]
-    fn administrative_censoring_flags_the_cox_ipcw_mean_as_restricted() {
-        // Y ~ Exp(1) on a deterministic quantile grid, administratively censored at C = 1,
-        // with a covariate that does not drive censoring. E[Y] = 1 is not identified past
-        // C; the covariate-adjusted (Cox) correction must say so like the marginal one.
+    fn ipcw_flags_a_restricted_mean_only_when_the_censoring_survival_reaches_the_floor() {
+        // Marginal case: four units with latent outcomes 0.5, 1.5, 2.5, 3.5, independently
+        // known because this is a closed-form fixture, not a fitted model: true E[Y] = 2.0.
+        // Administrative censoring at tau=3 means the last unit is recorded as censored at 3.0
+        // (event=0) instead of at its true, larger latent value. Every unit still at risk at
+        // tau=3 was censored there: the censoring survival is driven straight to zero, so no
+        // event beyond tau=3 is ever observable and the fit must say so. What it returns is
+        // the restricted mean E[Y * 1{Y<3}]: censored rows contribute zero, uncensored rows
+        // their exact latent value with unit weight.
+        //
+        // Cox case: Y ~ Exp(1) on a deterministic quantile grid, administratively censored at
+        // C = 1, with a covariate that does not drive censoring. E[Y] = 1 is not identified
+        // past C; the covariate-adjusted correction must say so like the marginal one.
+        //
+        // Floor case: two censoring jumps, each leaving units at risk afterwards, so the
+        // censoring survival never reaches the floor and nothing indicates an unidentified tail.
         let n = 60usize;
         let latent: Vec<f64> = (0..n).map(|i| -(1.0 - (i as f64 + 0.5) / n as f64).ln()).collect();
-        let observed: Vec<f64> = latent.iter().map(|&y| y.min(1.0)).collect();
-        let censoring = vec![1.0; n];
-        let event: Vec<f64> = latent.iter().map(|&y| if y < 1.0 { 1.0 } else { 0.0 }).collect();
-        let covariate: Vec<f64> = (0..n).map(|i| ((i * 7) % 11) as f64 / 11.0).collect();
-
-        let adjusted = ObservationMechanismEstimator::default()
-            .censored_from_columns(
-                &CensoringValues {
-                    observed: &observed,
-                    censoring: &censoring,
-                    event: &event,
-                    covariates: &covariate,
-                    n_cov: 1,
-                    delayed_entry: None,
-                },
-                false,
-            )
-            .unwrap();
-        assert_eq!(adjusted.method.as_ref(), "observation.right_censored.cox_ipcw.v1");
-        assert_eq!(adjusted.tail_restriction, Some(1.0));
-        assert_passed_censoring(&adjusted);
-        let mean = adjusted.values.iter().sum::<f64>() / n as f64;
-        // Uncensored rows carry unit weight (no censoring precedes them), so the result is
-        // the restricted mean E[Y · 1{Y < 1}] of the grid, far from E[Y] = 1.
-        let restricted: f64 = latent.iter().filter(|&&y| y < 1.0).sum::<f64>() / n as f64;
-        assert!((mean - restricted).abs() < 1e-9, "{mean} vs {restricted}");
-        assert!((mean - 1.0).abs() > 0.5);
+        let restricted_grid: f64 = latent.iter().filter(|&&y| y < 1.0).sum::<f64>() / n as f64;
+        let cases = vec![
+            RestrictionCase {
+                name: "marginal administrative censoring",
+                observed: vec![0.5, 1.5, 2.5, 3.0],
+                censoring: vec![0.5, 1.5, 2.5, 3.0],
+                event: vec![1.0, 1.0, 1.0, 0.0],
+                covariates: vec![],
+                n_cov: 0,
+                tail: Some(3.0),
+                method: None,
+                restricted_mean: Some((
+                    (0.5 + 1.5 + 2.5) / 4.0,
+                    1e-12,
+                    (0.5 + 1.5 + 2.5 + 3.5) / 4.0,
+                )),
+                diagnostics: None,
+            },
+            RestrictionCase {
+                name: "Cox administrative censoring",
+                observed: latent.iter().map(|&y| y.min(1.0)).collect(),
+                censoring: vec![1.0; n],
+                event: latent.iter().map(|&y| if y < 1.0 { 1.0 } else { 0.0 }).collect(),
+                covariates: (0..n).map(|i| ((i * 7) % 11) as f64 / 11.0).collect(),
+                n_cov: 1,
+                tail: Some(1.0),
+                method: Some("observation.right_censored.cox_ipcw.v1"),
+                restricted_mean: Some((restricted_grid, 1e-9, 1.0)),
+                diagnostics: None,
+            },
+            RestrictionCase {
+                name: "censoring survival within the floor",
+                observed: vec![1.0, 2.0, 3.0, 4.0],
+                censoring: vec![1.0, 2.0, 3.0, 4.0],
+                event: vec![0.0, 1.0, 0.0, 1.0],
+                covariates: vec![],
+                n_cov: 0,
+                tail: None,
+                method: None,
+                restricted_mean: None,
+                diagnostics: Some(1),
+            },
+        ];
+        for case in cases {
+            let adjusted = ObservationMechanismEstimator::default()
+                .censored_from_columns(
+                    &CensoringValues {
+                        observed: &case.observed,
+                        censoring: &case.censoring,
+                        event: &case.event,
+                        covariates: &case.covariates,
+                        n_cov: case.n_cov,
+                        delayed_entry: None,
+                    },
+                    false,
+                )
+                .unwrap();
+            assert_eq!(adjusted.tail_restriction, case.tail, "{}", case.name);
+            assert_passed_censoring(&adjusted);
+            if let Some(method) = case.method {
+                assert_eq!(adjusted.method.as_ref(), method, "{}", case.name);
+            }
+            if let Some((expected, tolerance, unrestricted)) = case.restricted_mean {
+                let mean = adjusted.values.iter().sum::<f64>() / case.observed.len() as f64;
+                assert!((mean - expected).abs() < tolerance, "{}: {mean} vs {expected}", case.name);
+                // The restricted mean is not a stand-in for the unrestricted mean: they differ
+                // by more than 0.5, so silently reporting one as the other would be a
+                // materially wrong answer, not rounding noise.
+                assert!((mean - unrestricted).abs() > 0.5, "{}", case.name);
+            }
+            if let Some(count) = case.diagnostics {
+                assert_eq!(adjusted.censoring_diagnostics().len(), count, "{}", case.name);
+            }
+        }
     }
-
-    #[test]
-    fn censoring_survival_within_the_floor_is_not_flagged_as_restricted() {
-        // Two censoring jumps, each leaving units at risk afterwards: the censoring
-        // survival never reaches the floor, so nothing in the data indicates the tail is
-        // unidentified.
-        let observed = [1.0, 2.0, 3.0, 4.0];
-        let censoring = [1.0, 2.0, 3.0, 4.0];
-        let event = [0.0, 1.0, 0.0, 1.0];
-        let adjusted = ObservationMechanismEstimator::default()
-            .censored_from_columns(
-                &CensoringValues {
-                    observed: &observed,
-                    censoring: &censoring,
-                    event: &event,
-                    covariates: &[],
-                    n_cov: 0,
-                    delayed_entry: None,
-                },
-                false,
-            )
-            .unwrap();
-        assert_eq!(adjusted.tail_restriction, None);
-        assert_passed_censoring(&adjusted);
-        assert_eq!(adjusted.censoring_diagnostics().len(), 1);
-    }
-
     #[test]
     fn conditional_cox_separation_fails_closed() {
         let values = [1.0, 2.0, 3.0, 4.0];
@@ -2498,7 +2504,7 @@ mod tests {
     }
 
     #[test]
-    fn downstream_design_columns_follow_the_curve_horizons_and_sequence_parents() {
+    fn sequence_parents_are_the_outcome_regressors_and_plain_ipw_keeps_the_declared_row_lag() {
         let mut graph = antecedent_graph::TemporalDag::empty();
         let y0 = antecedent_graph::ensure_lagged(
             &mut graph,

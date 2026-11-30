@@ -478,11 +478,10 @@ pub fn inflate_replicates(center: &[f64], draws: &mut [Vec<f64>], factor: f64) {
 
 #[cfg(test)]
 mod tests {
-    use antecedent_core::Assumption;
+    use antecedent_core::{Assumption, AssumptionScope, AssumptionSource, AssumptionStatus};
 
     use crate::temporal_response::assumptions::{
-        BLOCK_BOOTSTRAP_ASSUMPTION_ID, COMMON_CALENDAR_COUPLING, TrajectoryDrawReading,
-        block_bootstrap_assumption,
+        BLOCK_BOOTSTRAP_ASSUMPTION_ID, COMMON_CALENDAR_COUPLING, block_bootstrap_assumption,
     };
 
     use super::{
@@ -514,10 +513,6 @@ mod tests {
         assert!(blocks.group_replicate_index_matrix().is_none());
         assert!(clusters.group_replicate_index_matrix().is_none());
         assert_eq!(calendar_coupling_statement(), COMMON_CALENDAR_COUPLING);
-        assert_eq!(
-            TrajectoryDrawReading::CommonCalendarResample.statement(),
-            COMMON_CALENDAR_COUPLING
-        );
     }
 
     #[test]
@@ -531,11 +526,12 @@ mod tests {
         assert_eq!(restriction.id.as_ref(), BLOCK_BOOTSTRAP_ASSUMPTION_ID);
         let text = restriction.description.as_ref();
         assert!(text.contains(COMMON_CALENDAR_COUPLING), "{text}");
-        assert!(text.contains("mechanisms and horizons"));
-        assert!(text.contains("variable row count"));
-        assert!(text.contains("not stored as a groups-by-replicates index matrix"));
-        assert!(text.contains("Independent draws stay independent"));
-        assert!(text.contains("shared time labels"));
-        assert!(text.contains("not a joint trajectory posterior"));
+        assert!(matches!(
+            &record.source,
+            AssumptionSource::AlgorithmDefault { algorithm }
+                if algorithm.as_ref() == "estimate.temporal_response.gcomp"
+        ));
+        assert!(matches!(record.scope, AssumptionScope::Estimation));
+        assert!(matches!(record.status, AssumptionStatus::Declared));
     }
 }

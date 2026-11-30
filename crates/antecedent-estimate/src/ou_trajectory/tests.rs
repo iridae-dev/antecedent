@@ -348,15 +348,13 @@ fn observability_and_aliasing_checks_follow_their_definitions() {
     assert_eq!(ou_aliasing_check(&oscillator, 2, Some(0.5)).aliasing_possible, Some(false));
 }
 
-#[test]
-#[allow(
-    clippy::cast_possible_truncation,
-    clippy::cast_sign_loss,
-    clippy::needless_range_loop,
-    clippy::too_many_lines,
-    reason = "the fixed reference fixture preserves its exact values and bounded setup"
-)]
-fn irregular_full_observation_recovers_the_parameters_and_predicts_held_out_interventions() {
+fn irregular_full_fit() -> (
+    OuTrajectoryFit,
+    OuObservationModel,
+    Vec<OuMechanismParameter>,
+    Vec<OuTrajectory>,
+    ExecutionContext,
+) {
     let ctx = ExecutionContext::for_tests(11);
     let trajectories = simulate_units(11, 4, 80, &truth(), &direct_measure);
     let observation = OuObservationModel::direct(2, 0.0);
@@ -364,6 +362,12 @@ fn irregular_full_observation_recovers_the_parameters_and_predicts_held_out_inte
     let fit =
         fit_ou_trajectories(&start(), &observation, &coordinates, &trajectories, policy(), &ctx)
             .unwrap();
+    (fit, observation, coordinates, trajectories, ctx)
+}
+
+#[test]
+fn irregular_full_observation_recovers_the_parameters_and_reports_identification() {
+    let (fit, ..) = irregular_full_fit();
     assert!(fit.fitting.converged, "score {}", fit.fitting.score_norm);
     assert_recovered(&fit, &(0..9).collect::<Vec<_>>());
     assert_eq!(fit.identification.status, OuIdentificationStatus::Identified);
@@ -372,7 +376,11 @@ fn irregular_full_observation_recovers_the_parameters_and_predicts_held_out_inte
     assert_eq!(fit.numerics.drift_stable, Some(true));
     assert!(fit.numerics.expm_reliable, "residual {}", fit.numerics.expm_inverse_residual);
     assert_eq!(fit.observation_count, 320);
+}
 
+#[test]
+fn the_gauss_newton_information_agrees_with_the_observed_information() {
+    let (fit, observation, coordinates, trajectories, ctx) = irregular_full_fit();
     // The Gauss-Newton information agrees with the central-difference observed information
     // at the optimum up to sampling variability of the zero-expectation terms.
     let problem = Problem {
@@ -389,7 +397,18 @@ fn irregular_full_observation_recovers_the_parameters_and_predicts_held_out_inte
         let ratio = analytic[i * 9 + i] / observed[i * 9 + i];
         assert!((0.5..2.0).contains(&ratio), "information diagonal {i}: ratio {ratio}");
     }
+}
 
+#[test]
+#[allow(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    clippy::needless_range_loop,
+    clippy::too_many_lines,
+    reason = "the fixed reference fixture preserves its exact values and bounded setup"
+)]
+fn irregular_full_observation_predicts_held_out_interventions() {
+    let (fit, observation, _, _, ctx) = irregular_full_fit();
     // Held-out: replace equation a at t = 1; the fit never saw this intervention.
     let replacement = OuEquationReplacement {
         equation: "a".into(),
@@ -462,7 +481,11 @@ fn irregular_full_observation_recovers_the_parameters_and_predicts_held_out_inte
     // Observation space carries both uncertainty meanings separately.
     assert_eq!(prediction.observation_mean[0], prediction.state_mean[0]);
     assert!(prediction.observation_mean_parameter_variance.is_some());
+}
 
+#[test]
+fn irregular_full_observation_predicts_the_stationary_law_of_a_sustained_replacement() {
+    let (fit, _, _, _, ctx) = irregular_full_fit();
     // A sustained replacement: the stationary law and its sampling uncertainty.
     let world = OuStationaryDesign {
         id: "sustained".into(),
@@ -531,32 +554,24 @@ fn partial_observation_recovers_the_parameters_and_reports_the_unobserved_compon
 }
 
 #[test]
-fn snapshots_with_no_transition_are_refused_as_unidentified() {
+fn ou_fits_refuse_degenerate_designs_as_unidentified_and_malformed_ones_as_invalid() {
+    // Snapshots with no transition carry no transition information.
     let ctx = ExecutionContext::for_tests(31);
-    let mut trajectories = simulate_units(31, 6, 3, &truth(), &direct_measure);
-    for trajectory in &mut trajectories {
+    let mut snapshots = simulate_units(31, 6, 3, &truth(), &direct_measure);
+    for trajectory in &mut snapshots {
         trajectory.observations.truncate(1);
     }
-    let error = fit_ou_trajectories(
+    let no_transition = fit_ou_trajectories(
         &start(),
         &OuObservationModel::direct(2, 0.0),
         &full_coordinates(),
-        &trajectories,
+        &snapshots,
         policy(),
         &ctx,
     )
     .unwrap_err();
-    assert!(matches!(
-        error,
-        OuTrajectoryError::Unidentified {
-            failure: OuIdentificationFailure::NoTransitionInformation,
-            ..
-        }
-    ));
-}
 
-#[test]
-fn a_coordinate_of_a_decoupled_unobserved_state_is_refused_as_unidentified() {
+    // A coordinate of a decoupled unobserved state leaves the information singular.
     let ctx = ExecutionContext::for_tests(41);
     let decoupled = OuMechanisms {
         equations: vec!["a".into(), "b".into()],
@@ -578,21 +593,58 @@ fn a_coordinate_of_a_decoupled_unobserved_state_is_refused_as_unidentified() {
     let mut template = decoupled.clone();
     template.drift[0] = -0.7;
     template.forcing[0] = 0.3;
-    let error =
+    let singular =
         fit_ou_trajectories(&template, &observation, &coordinates, &trajectories, policy(), &ctx)
             .unwrap_err();
-    assert!(
-        matches!(
-            error,
-            OuTrajectoryError::Unidentified {
-                failure: OuIdentificationFailure::SingularInformation,
-                ..
-            }
-        ),
-        "{error}"
-    );
-}
 
+    // Two observations at one time are a malformed design, not an unidentified one.
+    let ctx = ExecutionContext::for_tests(61);
+    let mut repeated = simulate_units(61, 1, 5, &truth(), &direct_measure);
+    repeated[0].observations[2].time = repeated[0].observations[1].time;
+    let malformed = fit_ou_trajectories(
+        &start(),
+        &OuObservationModel::direct(2, 0.0),
+        &full_coordinates(),
+        &repeated,
+        policy(),
+        &ctx,
+    )
+    .unwrap_err();
+
+    // (case, refusal, whether it is the expected variant).
+    let cases = [
+        (
+            "snapshots with no transition",
+            matches!(
+                no_transition,
+                OuTrajectoryError::Unidentified {
+                    failure: OuIdentificationFailure::NoTransitionInformation,
+                    ..
+                }
+            ),
+            no_transition.to_string(),
+        ),
+        (
+            "a decoupled unobserved state",
+            matches!(
+                singular,
+                OuTrajectoryError::Unidentified {
+                    failure: OuIdentificationFailure::SingularInformation,
+                    ..
+                }
+            ),
+            singular.to_string(),
+        ),
+        (
+            "malformed design",
+            matches!(malformed, OuTrajectoryError::Invalid(_)),
+            malformed.to_string(),
+        ),
+    ];
+    for (case, expected_variant, message) in cases {
+        assert!(expected_variant, "{case}: {message}");
+    }
+}
 #[test]
 fn a_fit_stopped_by_its_iteration_bound_reports_non_convergence_separately() {
     let ctx = ExecutionContext::for_tests(51);
@@ -612,23 +664,6 @@ fn a_fit_stopped_by_its_iteration_bound_reports_non_convergence_separately() {
     // Numerical evidence is still computed and is a separate block from the fit status.
     assert!(fit.numerics.expm_reliable);
     assert!(fit.numerics.spectral_abscissa.is_some());
-}
-
-#[test]
-fn malformed_designs_are_invalid_not_unidentified() {
-    let ctx = ExecutionContext::for_tests(61);
-    let mut trajectories = simulate_units(61, 1, 5, &truth(), &direct_measure);
-    trajectories[0].observations[2].time = trajectories[0].observations[1].time;
-    let error = fit_ou_trajectories(
-        &start(),
-        &OuObservationModel::direct(2, 0.0),
-        &full_coordinates(),
-        &trajectories,
-        policy(),
-        &ctx,
-    )
-    .unwrap_err();
-    assert!(matches!(error, OuTrajectoryError::Invalid(_)));
 }
 
 fn matrix_rows(value: &serde_json::Value) -> Vec<f64> {

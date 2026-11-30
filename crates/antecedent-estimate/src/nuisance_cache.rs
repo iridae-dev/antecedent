@@ -1455,7 +1455,8 @@ mod tests {
         clippy::type_complexity,
         reason = "the fixed reference fixture preserves its exact values and bounded setup"
     )]
-    fn a_key_is_derived_from_the_actual_inputs_and_each_change_is_a_miss() {
+    fn a_key_is_derived_from_the_actual_inputs_each_change_is_a_miss_and_a_propensity_key_ignores_the_outcome()
+     {
         let base = Problem::base();
         let reference = base.key(ReusableProduct::OutcomeFit);
         assert_eq!(reference, Problem::base().key(ReusableProduct::OutcomeFit));
@@ -1489,20 +1490,20 @@ mod tests {
         // Another product over the same inputs is another key.
         let learner = Problem::base().key(ReusableProduct::LearnerBundle);
         assert_eq!(reference.mismatch(&learner), Some(KeyField::Product));
-    }
 
-    #[test]
-    fn a_propensity_key_ignores_the_outcome_but_not_the_weights() {
-        let base = Problem::base();
-        let key = base.key(ReusableProduct::PropensityFit);
-        let mut other_outcome = Problem::base();
-        other_outcome.outcome[0] += 3.0;
-        other_outcome.threshold = 9.0;
-        other_outcome.seed = 99;
-        assert_eq!(key, other_outcome.key(ReusableProduct::PropensityFit));
-        let mut reweighted = Problem::base();
-        reweighted.weights.as_mut().unwrap()[0] += 1.0;
-        assert_ne!(key, reweighted.key(ReusableProduct::PropensityFit));
+        // A propensity key ignores the outcome but not the weights.
+        {
+            let base = Problem::base();
+            let key = base.key(ReusableProduct::PropensityFit);
+            let mut other_outcome = Problem::base();
+            other_outcome.outcome[0] += 3.0;
+            other_outcome.threshold = 9.0;
+            other_outcome.seed = 99;
+            assert_eq!(key, other_outcome.key(ReusableProduct::PropensityFit));
+            let mut reweighted = Problem::base();
+            reweighted.weights.as_mut().unwrap()[0] += 1.0;
+            assert_ne!(key, reweighted.key(ReusableProduct::PropensityFit));
+        }
     }
 
     #[test]

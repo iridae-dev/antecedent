@@ -146,12 +146,7 @@ pub fn rollout_joint_effects(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    #[allow(
-        clippy::float_cmp,
-        reason = "the fixed reference fixture preserves its exact values and bounded setup"
-    )]
-    fn regime_interactions_use_only_supported_untreated_comparisons() {
+    fn rollout_fixture() -> (Vec<JointRolloutUnit>, JointRolloutDesign) {
         let mut units = Vec::new();
         for (regime, effect) in [("00", 0.0), ("10", 2.0), ("01", 3.0), ("11", 9.0)] {
             for i in 0..3 {
@@ -179,6 +174,16 @@ mod tests {
             consistency_and_isolation: "joint versions fixed and independent units".into(),
             population: "cohort 2".into(),
         };
+        (units, design)
+    }
+
+    #[test]
+    #[allow(
+        clippy::float_cmp,
+        reason = "the fixed reference fixture preserves its exact values and bounded setup"
+    )]
+    fn regime_interactions_use_only_supported_untreated_comparisons() {
+        let (units, design) = rollout_fixture();
         let fit = rollout_joint_effects(
             &design,
             &units,
@@ -187,6 +192,11 @@ mod tests {
         .unwrap();
         assert_eq!(fit.means, vec![2.0, 3.0, 9.0]);
         assert_eq!(fit.contrast(&[-1.0, -1.0, 1.0]).unwrap().0, 4.0);
+    }
+
+    #[test]
+    fn rollout_joint_effects_refuse_a_missing_premise_and_no_untreated_comparison() {
+        let (mut units, design) = rollout_fixture();
         let mut invalid = design.clone();
         invalid.parallel_trends.clear();
         assert!(

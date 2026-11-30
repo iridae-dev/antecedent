@@ -662,6 +662,10 @@ mod tests {
         }
     }
 
+    fn refusal_reason(error: &EstimationError) -> Option<String> {
+        error.refusal_fields().and_then(|fields| fields.reason.clone())
+    }
+
     #[test]
     fn attempt_observer_records_actual_score_summary_and_invalid_mass() {
         use antecedent_core::execution_attempt::{Operation, observe_execution};
@@ -688,7 +692,10 @@ mod tests {
         let weights = [1e-16, 2e-16, 1e-16, 1e-16];
         assert!(changes_target(&weights));
         let err = retarget(&table(), &weights, &[], None, None, None).unwrap_err();
-        assert!(err.to_string().contains("nonconstant"));
+        assert_eq!(
+            refusal_reason(&err),
+            RetargetRefusal::UndeclaredNonconstantWeights.fields().reason
+        );
     }
 
     #[test]
@@ -704,17 +711,31 @@ mod tests {
     }
 
     #[test]
-    fn refuses_treatment_in_depends_on() {
+    fn depends_on_refusals_carry_their_structured_reason() {
         let t = table();
-        let err = check_depends_on(&[VariableId::from_raw(0)], &t, None).unwrap_err();
-        assert!(err.to_string().contains("treatment"));
-    }
-
-    #[test]
-    fn nonempty_depends_on_without_directed_graph_refuses() {
-        let t = table();
-        let err = check_depends_on(&[VariableId::from_raw(2)], &t, None).unwrap_err();
-        assert!(err.to_string().contains("descendant closure requires a directed graph"));
+        let nonconstant =
+            retarget(&t, &[1.0, 2.0, 1.0, 1.0], &[], None, Some(&[0.0, 1.0, 0.0, 1.0]), None)
+                .unwrap_err();
+        let cases = [
+            (
+                "treatment in depends_on",
+                check_depends_on(&[VariableId::from_raw(0)], &t, None).unwrap_err(),
+                RetargetRefusal::IllegalDependence,
+            ),
+            (
+                "nonempty depends_on without a directed graph",
+                check_depends_on(&[VariableId::from_raw(2)], &t, None).unwrap_err(),
+                RetargetRefusal::DescendantClosureUnavailable,
+            ),
+            (
+                "nonconstant weights with an empty depends_on",
+                nonconstant,
+                RetargetRefusal::UndeclaredNonconstantWeights,
+            ),
+        ];
+        for (case, error, expected) in cases {
+            assert_eq!(refusal_reason(&error), expected.fields().reason, "{case}: {error}");
+        }
     }
 
     #[test]
@@ -732,14 +753,6 @@ mod tests {
         descendant.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
         let err = check_depends_on(&[VariableId::from_raw(2)], &t, Some(&descendant)).unwrap_err();
         assert!(err.to_string().contains("descendant"), "{err}");
-    }
-
-    #[test]
-    fn nonconstant_weights_require_nonempty_depends_on() {
-        let t = table();
-        let w = [1.0, 2.0, 1.0, 1.0];
-        let err = retarget(&t, &w, &[], None, Some(&[0.0, 1.0, 0.0, 1.0]), None).unwrap_err();
-        assert!(err.to_string().contains("nonempty depends_on is required for nonconstant"));
     }
 
     #[test]

@@ -382,7 +382,28 @@ mod tests {
         let joint = complete_cluster_joint_contrast(&[&o0, &o1], &assigned, rows).unwrap();
         let c = &joint.effect_covariance;
         let (v0, v1, cov) = (c[0], c[3], c[1]);
+        // The cross-covariance is the sum over arms of the sample covariance of the two
+        // outcomes' cluster totals, per the Neyman cluster estimator, written out directly.
+        let scale = sizes.len() as f64 / rows as f64;
+        let expected: f64 = [true, false]
+            .into_iter()
+            .map(|arm| {
+                let members: Vec<usize> =
+                    (0..sizes.len()).filter(|c| assigned[*c] == arm).collect();
+                let n = members.len() as f64;
+                let (mean0, mean1) = (
+                    members.iter().map(|c| o0[*c]).sum::<f64>() / n,
+                    members.iter().map(|c| o1[*c]).sum::<f64>() / n,
+                );
+                let cross: f64 = members.iter().map(|c| (o0[*c] - mean0) * (o1[*c] - mean1)).sum();
+                cross / (n - 1.0) / n * scale * scale
+            })
+            .sum();
         assert!(cov.abs() > 0.0);
+        assert!(
+            (cov - expected).abs() <= 1e-9 * expected.abs().max(1e-12),
+            "cross-covariance {cov} vs hand value {expected}"
+        );
         let with_dependence = v0 + v1 - 2.0 * cov;
         let independence = v0 + v1;
         assert!(

@@ -255,9 +255,7 @@ fn group_sequential_boundaries_and_decisions_follow_the_published_values() {
 }
 
 #[test]
-fn the_standardized_difference_matches_a_hand_calculation() {
-    let z = standardized_difference(&[1.0, 2.0, 3.0], &[2.0, 4.0, 6.0]).unwrap();
-    close(z, 2.0 / (5.0_f64 / 3.0).sqrt(), 1e-14, "welch");
+fn the_standardized_difference_refuses_too_few_outcomes_and_zero_variance() {
     {
         let error = standardized_difference(&[1.0], &[1.0, 2.0]).unwrap_err();
         assert_eq!(
@@ -311,4 +309,32 @@ fn the_interval_constructions_are_reported_and_their_arguments_validated() {
     close(mass, 0.9, 1e-9, "interval mass");
     assert!(beta_credible_interval_internal(&posterior.arms[0], 1.5).is_none());
     let _ = weighted_wald_interval_internal;
+}
+
+#[test]
+fn the_standardized_difference_matches_a_hand_calculation() {
+    let z = standardized_difference(&[1.0, 2.0, 3.0], &[2.0, 4.0, 6.0]).unwrap();
+    close(z, 2.0 / (5.0_f64 / 3.0).sqrt(), 1e-14, "welch");
+    {
+        let error = standardized_difference(&[1.0], &[1.0, 2.0]).unwrap_err();
+        assert_eq!(
+            (error.code, error.detail),
+            (
+                "invalid_argument",
+                antecedent_core::reason_details::adaptive_inference::INPUT_INVALID
+            )
+        );
+        assert!(error.message.contains("at least two observed outcomes"), "{}", error.message);
+    }
+    {
+        let error = standardized_difference(&[1.0, 1.0], &[2.0, 2.0]).unwrap_err();
+        assert_eq!(
+            (error.code, error.detail),
+            (
+                "invalid_argument",
+                antecedent_core::reason_details::adaptive_inference::INPUT_INVALID
+            )
+        );
+        assert!(error.message.contains("zero sample variance"), "{}", error.message);
+    }
 }

@@ -640,24 +640,56 @@ mod tests {
     }
 
     #[test]
-    fn refuses_a_lag_that_does_not_predict_treatment() {
-        let z = binary_instrument(8);
-        let orthogonal = paired_signs(8);
-        let (instrument, treatment_series, outcome_series) = lag1(&z, &orthogonal, &orthogonal);
-        let none =
-            fit_lagged_instrument(&sample(&instrument, &treatment_series, &outcome_series, 1), 0.0)
-                .unwrap_err();
-        assert!(none.to_string().contains("does not predict"));
-        let weak_treatment: Vec<f64> =
-            z.iter().zip(&orthogonal).map(|(zi, ui)| 0.01 * zi + ui).collect();
-        let (weak_instrument, weak_treatment_series, weak_outcome_series) =
-            lag1(&z, &weak_treatment, &weak_treatment);
-        let weak = fit_lagged_instrument(
-            &sample(&weak_instrument, &weak_treatment_series, &weak_outcome_series, 1),
-            10.0,
-        )
-        .unwrap_err();
-        assert!(weak.to_string().contains("weak_instrument"), "{weak}");
+    fn a_lag_that_does_not_predict_treatment_and_a_bad_prior_are_refused() {
+        {
+            // The point fit refuses a lag with no first stage and a weak one.
+            let z = binary_instrument(8);
+            let orthogonal = paired_signs(8);
+            let (instrument, treatment_series, outcome_series) = lag1(&z, &orthogonal, &orthogonal);
+            let none = fit_lagged_instrument(
+                &sample(&instrument, &treatment_series, &outcome_series, 1),
+                0.0,
+            )
+            .unwrap_err();
+            assert!(none.to_string().contains("does not predict"));
+            let weak_treatment: Vec<f64> =
+                z.iter().zip(&orthogonal).map(|(zi, ui)| 0.01 * zi + ui).collect();
+            let (weak_instrument, weak_treatment_series, weak_outcome_series) =
+                lag1(&z, &weak_treatment, &weak_treatment);
+            let weak = fit_lagged_instrument(
+                &sample(&weak_instrument, &weak_treatment_series, &weak_outcome_series, 1),
+                10.0,
+            )
+            .unwrap_err();
+            assert!(weak.to_string().contains("weak_instrument"), "{weak}");
+        }
+        {
+            // The posterior refuses a weak lagged instrument.
+            let z = binary_instrument(8);
+            let noise = paired_signs(8);
+            let treatment: Vec<f64> = z.iter().zip(&noise).map(|(zi, ui)| 0.01 * zi + ui).collect();
+            let (instrument, treatment_series, outcome_series) = lag1(&z, &treatment, &treatment);
+            let weak = fit_lagged_instrument_posterior(
+                &sample(&instrument, &treatment_series, &outcome_series, 1),
+                10.0,
+                DrawSpec::new(20, 3),
+                10.0,
+            )
+            .unwrap_err();
+            assert!(weak.to_string().contains("weak_instrument"), "{weak}");
+        }
+        {
+            // The posterior refuses a nonpositive prior.
+            let (instrument, treatment_series, outcome_series) = noiseless_series();
+            let bad_prior = fit_lagged_instrument_posterior(
+                &sample(&instrument, &treatment_series, &outcome_series, 1),
+                0.0,
+                DrawSpec::new(20, 3),
+                10.0,
+            )
+            .unwrap_err();
+            assert!(bad_prior.to_string().contains("prior_sd"));
+        }
     }
 
     #[test]
@@ -724,34 +756,5 @@ mod tests {
         assert_eq!(tight.first_stage_slope, wald.first_stage_slope);
         assert_eq!(tight.prior_sd, 0.05);
         assert_eq!(diffuse.prior_sd, 100.0);
-    }
-
-    #[test]
-    fn posterior_refuses_a_weak_lagged_instrument() {
-        let z = binary_instrument(8);
-        let noise = paired_signs(8);
-        let treatment: Vec<f64> = z.iter().zip(&noise).map(|(zi, ui)| 0.01 * zi + ui).collect();
-        let (instrument, treatment_series, outcome_series) = lag1(&z, &treatment, &treatment);
-        let weak = fit_lagged_instrument_posterior(
-            &sample(&instrument, &treatment_series, &outcome_series, 1),
-            10.0,
-            DrawSpec::new(20, 3),
-            10.0,
-        )
-        .unwrap_err();
-        assert!(weak.to_string().contains("weak_instrument"), "{weak}");
-    }
-
-    #[test]
-    fn posterior_refuses_a_nonpositive_prior() {
-        let (instrument, treatment_series, outcome_series) = noiseless_series();
-        let bad_prior = fit_lagged_instrument_posterior(
-            &sample(&instrument, &treatment_series, &outcome_series, 1),
-            0.0,
-            DrawSpec::new(20, 3),
-            10.0,
-        )
-        .unwrap_err();
-        assert!(bad_prior.to_string().contains("prior_sd"));
     }
 }

@@ -1589,11 +1589,12 @@ mod tests {
         StaticRegime::new(ActionLevel::Zero, ActionLevel::Zero)
     }
 
-    fn assert_resplit(second: &SequentialIdentity) {
+    fn assert_resplit(second: &SequentialIdentity, case: &str) {
         let first = Marks::balanced().identity();
         assert_ne!(
             first.fit_key(SequentialRole::BaselinePropensity),
-            second.fit_key(SequentialRole::BaselinePropensity)
+            second.fit_key(SequentialRole::BaselinePropensity),
+            "{case}"
         );
         let mut store = SequentialNuisanceStore::new();
         let original = run(&first, &mut store, treated(), untreated());
@@ -1601,11 +1602,14 @@ mod tests {
         let computed = store.computed();
         let rerun = run(second, &mut store, treated(), untreated());
         close(rerun.contrast, 3.0);
-        assert_eq!(store.computed(), computed.saturating_mul(2));
-        assert_eq!(rerun.fits_computed, computed);
+        assert_eq!(store.computed(), computed.saturating_mul(2), "{case}");
+        assert_eq!(rerun.fits_computed, computed, "{case}");
         let original_fit = store.lookup(&first.fit_key(SequentialRole::BaselinePropensity));
         let other_fit = store.lookup(&second.fit_key(SequentialRole::BaselinePropensity));
-        assert!(!std::ptr::eq(original_fit.expect("original"), other_fit.expect("other")));
+        assert!(
+            !std::ptr::eq(original_fit.expect("original"), other_fit.expect("other")),
+            "{case}"
+        );
     }
 
     #[test]
@@ -1624,111 +1628,125 @@ mod tests {
     }
 
     #[test]
-    fn second_call_reuses_the_stored_fit() {
+    fn the_stored_fits_are_reused_in_place_across_calls_and_swapped_regimes() {
         let identity = Marks::balanced().identity();
         let mut store = SequentialNuisanceStore::new();
         let first = run(&identity, &mut store, treated(), untreated());
         assert_eq!(first.fits_computed, 6);
+        close(first.contrast, 3.0);
+        let key = identity.fit_key(SequentialRole::BaselinePropensity);
+        let stored = std::ptr::from_ref(store.lookup(&key).expect("fit"));
+        assert_eq!(std::ptr::from_ref(store.lookup(&key).expect("fit")), stored);
+
         let second = run(&identity, &mut store, treated(), untreated());
         assert_eq!(second.fits_computed, 0);
         assert_eq!(second.fits_reused, 6);
         assert_eq!(store.computed(), 6);
         close(second.contrast, 3.0);
+        assert_eq!(std::ptr::from_ref(store.lookup(&key).expect("fit")), stored);
+
+        let backward = run(&identity, &mut store, untreated(), treated());
+        close(backward.contrast, -3.0);
+        assert_eq!(backward.fits_computed, 0);
+        assert_eq!(backward.fits_reused, 6);
+        assert_eq!(store.computed(), 6);
+        assert_eq!(std::ptr::from_ref(store.lookup(&key).expect("fit")), stored);
     }
 
     #[test]
-    fn lookup_returns_the_stored_fit_in_place() {
-        let identity = Marks::balanced().identity();
-        let mut store = SequentialNuisanceStore::new();
-        let _ = run(&identity, &mut store, treated(), untreated());
-        let key = identity.fit_key(SequentialRole::BaselinePropensity);
-        let first = std::ptr::from_ref(store.lookup(&key).expect("fit"));
-        let second = std::ptr::from_ref(store.lookup(&key).expect("fit"));
-        assert_eq!(first, second);
-        let computed = store.computed();
-        let _ = run(&identity, &mut store, treated(), untreated());
-        assert_eq!(store.computed(), computed);
-        assert_eq!(std::ptr::from_ref(store.lookup(&key).expect("fit")), first);
+    #[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+    fn a_change_to_any_identity_field_refits_instead_of_sharing_a_fit() {
+        let cases: [(&str, fn(&mut Marks)); 6] = [
+            ("target", |marks| marks.target = 9),
+            ("fold assignment", |marks| marks.swap_folds = true),
+            ("treatment", |marks| marks.treatment = "exposure"),
+            ("provider", |marks| marks.provider = 12),
+            ("numerical dependency", |marks| marks.floor = 0.2),
+            ("source", |marks| marks.source = 9),
+        ];
+        for (case, change) in cases {
+            let mut marks = Marks::balanced();
+            change(&mut marks);
+            assert_resplit(&marks.identity(), case);
+        }
     }
 
     #[test]
-    fn changed_target_does_not_share_a_fit() {
-        let mut marks = Marks::balanced();
-        marks.target = 9;
-        assert_resplit(&marks.identity());
-    }
-
-    #[test]
-    fn changed_design_does_not_share_a_fit() {
-        let covariate: Vec<f64> =
-            (0..SUBJECTS).map(|row| f64::from(u8::try_from(row).expect("row"))).collect();
-        let (first, second, outcome) = balanced_columns();
-        let baseline: [&[f64]; 1] = [&covariate];
-        let widened = Marks::balanced().identity_for(SequentialPanel {
-            baseline: &baseline,
-            first_treatment: &first,
-            intermediate: &[],
-            second_treatment: &second,
-            outcome: &outcome,
-        });
-        let original = Marks::balanced().identity();
-        let role = SequentialRole::BaselinePropensity;
-        assert_ne!(original.fit_key(role), widened.fit_key(role));
-        assert_ne!(original.fit_key(role).cache().design(), widened.fit_key(role).cache().design());
-        // An identity derived from other values cannot be run on this panel.
-        let mut store = SequentialNuisanceStore::new();
-        let error = estimate_sequential_contrast(
-            SequentialPanel {
+    fn an_identity_derived_from_other_values_has_other_keys_and_cannot_run_on_the_panel() {
+        // A widened design.
+        {
+            let covariate: Vec<f64> =
+                (0..SUBJECTS).map(|row| f64::from(u8::try_from(row).expect("row"))).collect();
+            let (first, second, outcome) = balanced_columns();
+            let baseline: [&[f64]; 1] = [&covariate];
+            let widened = Marks::balanced().identity_for(SequentialPanel {
+                baseline: &baseline,
+                first_treatment: &first,
+                intermediate: &[],
+                second_treatment: &second,
+                outcome: &outcome,
+            });
+            let original = Marks::balanced().identity();
+            let role = SequentialRole::BaselinePropensity;
+            assert_ne!(original.fit_key(role), widened.fit_key(role));
+            assert_ne!(
+                original.fit_key(role).cache().design(),
+                widened.fit_key(role).cache().design()
+            );
+            // An identity derived from other values cannot be run on this panel.
+            let mut store = SequentialNuisanceStore::new();
+            let error = estimate_sequential_contrast(
+                SequentialPanel {
+                    baseline: &[],
+                    first_treatment: &first,
+                    intermediate: &[],
+                    second_treatment: &second,
+                    outcome: &outcome,
+                },
+                &widened,
+                treated(),
+                untreated(),
+                &mut store,
+            )
+            .expect_err("a panel the identity was not derived from");
+            assert!(matches!(error, SequentialCrossfitError::Refused { .. }), "{error}");
+            assert_eq!(store.computed(), 0);
+        }
+        // A changed outcome.
+        {
+            let (first, second, mut outcome) = balanced_columns();
+            outcome[3] += 0.5;
+            let shifted = Marks::balanced().identity_for(SequentialPanel {
                 baseline: &[],
                 first_treatment: &first,
                 intermediate: &[],
                 second_treatment: &second,
                 outcome: &outcome,
-            },
-            &widened,
-            treated(),
-            untreated(),
-            &mut store,
-        )
-        .expect_err("a panel the identity was not derived from");
-        assert!(matches!(error, SequentialCrossfitError::Refused { .. }), "{error}");
-        assert_eq!(store.computed(), 0);
-    }
-
-    #[test]
-    fn changed_outcome_does_not_share_a_fit() {
-        let (first, second, mut outcome) = balanced_columns();
-        outcome[3] += 0.5;
-        let shifted = Marks::balanced().identity_for(SequentialPanel {
-            baseline: &[],
-            first_treatment: &first,
-            intermediate: &[],
-            second_treatment: &second,
-            outcome: &outcome,
-        });
-        let original = Marks::balanced().identity();
-        let role = SequentialRole::TerminalOutcome { second: ActionLevel::One };
-        assert_ne!(original.fit_key(role), shifted.fit_key(role));
-        assert_ne!(
-            original.fit_key(role).cache().outcome(),
-            shifted.fit_key(role).cache().outcome()
-        );
-        let mut store = SequentialNuisanceStore::new();
-        let (first, second, outcome) = balanced_columns();
-        let stale = estimate_sequential_contrast(
-            SequentialPanel {
-                baseline: &[],
-                first_treatment: &first,
-                intermediate: &[],
-                second_treatment: &second,
-                outcome: &outcome,
-            },
-            &shifted,
-            treated(),
-            untreated(),
-            &mut store,
-        );
-        assert!(matches!(stale, Err(SequentialCrossfitError::Refused { .. })));
+            });
+            let original = Marks::balanced().identity();
+            let role = SequentialRole::TerminalOutcome { second: ActionLevel::One };
+            assert_ne!(original.fit_key(role), shifted.fit_key(role));
+            assert_ne!(
+                original.fit_key(role).cache().outcome(),
+                shifted.fit_key(role).cache().outcome()
+            );
+            let mut store = SequentialNuisanceStore::new();
+            let (first, second, outcome) = balanced_columns();
+            let stale = estimate_sequential_contrast(
+                SequentialPanel {
+                    baseline: &[],
+                    first_treatment: &first,
+                    intermediate: &[],
+                    second_treatment: &second,
+                    outcome: &outcome,
+                },
+                &shifted,
+                treated(),
+                untreated(),
+                &mut store,
+            );
+            assert!(matches!(stale, Err(SequentialCrossfitError::Refused { .. })));
+        }
     }
 
     #[test]
@@ -1785,41 +1803,6 @@ mod tests {
         assert_eq!(cache.retained_entries(), 0);
         assert!(cache.stats().refused_retentions >= 12);
         assert_eq!(pool.available().bytes(), 64);
-    }
-
-    #[test]
-    fn changed_fold_does_not_share_a_fit() {
-        let mut marks = Marks::balanced();
-        marks.swap_folds = true;
-        assert_resplit(&marks.identity());
-    }
-
-    #[test]
-    fn changed_treatment_does_not_share_a_fit() {
-        let mut marks = Marks::balanced();
-        marks.treatment = "exposure";
-        assert_resplit(&marks.identity());
-    }
-
-    #[test]
-    fn changed_provider_does_not_share_a_fit() {
-        let mut marks = Marks::balanced();
-        marks.provider = 12;
-        assert_resplit(&marks.identity());
-    }
-
-    #[test]
-    fn changed_numerical_dependency_does_not_share_a_fit() {
-        let mut marks = Marks::balanced();
-        marks.floor = 0.2;
-        assert_resplit(&marks.identity());
-    }
-
-    #[test]
-    fn changed_source_does_not_share_a_fit() {
-        let mut marks = Marks::balanced();
-        marks.source = 9;
-        assert_resplit(&marks.identity());
     }
 
     #[test]
@@ -1893,20 +1876,6 @@ mod tests {
         )
         .expect_err("positivity");
         assert!(matches!(error, SequentialCrossfitError::Positivity { decision: 0, .. }));
-    }
-
-    #[test]
-    fn swapped_regimes_reuse_fits_and_negate_the_contrast() {
-        let identity = Marks::balanced().identity();
-        let mut store = SequentialNuisanceStore::new();
-        let forward = run(&identity, &mut store, treated(), untreated());
-        close(forward.contrast, 3.0);
-        assert_eq!(forward.fits_computed, 6);
-        let backward = run(&identity, &mut store, untreated(), treated());
-        close(backward.contrast, -3.0);
-        assert_eq!(backward.fits_computed, 0);
-        assert_eq!(backward.fits_reused, 6);
-        assert_eq!(store.computed(), 6);
     }
 
     #[test]

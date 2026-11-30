@@ -531,20 +531,31 @@ mod tests {
         assert!((result.values[0].value.unwrap() - truth).abs() < 1e-14);
         let malformed =
             FrozenGaussianDensity { mean: vec![0.], covariance: vec![], fitted_rows: None };
+        let refused = evaluate_gaussian_cyclic_functional(
+            &source,
+            &law,
+            &assignments,
+            Some(&malformed),
+            &ctx,
+        )
+        .unwrap_err();
         assert!(
-            evaluate_gaussian_cyclic_functional(
-                &source,
-                &law,
-                &assignments,
-                Some(&malformed),
-                &ctx,
-            )
-            .is_err()
+            matches!(
+                refused,
+                EstimationError::Data(antecedent_data::DataError::InvalidArgument { .. })
+            ),
+            "a mismatched retained density buffer: {refused:?}"
         );
         let outside = observational_program(1);
         let source = CyclicFunctionalInputs { program: &outside, ..source };
+        let refused = evaluate_gaussian_cyclic_functional(&source, &law, &assignments, None, &ctx)
+            .unwrap_err();
         assert!(
-            evaluate_gaussian_cyclic_functional(&source, &law, &assignments, None, &ctx).is_err()
+            matches!(
+                refused,
+                EstimationError::Data(antecedent_data::DataError::InvalidArgument { .. })
+            ),
+            "a program variable outside the observational law: {refused:?}"
         );
     }
 }

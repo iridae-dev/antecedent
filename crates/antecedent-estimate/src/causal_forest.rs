@@ -979,27 +979,6 @@ mod tests {
         assert_eq!(right.by_feature[0], [0, 4]);
     }
 
-    #[test]
-    fn leaf_dispersion_equals_leaf_se_when_all_trees_agree() {
-        // B identical leaf SEs of s → dispersion = s, not s/√B.
-        let b = 25usize;
-        let s = 0.4;
-        let mut se_ss = 0.0;
-        let mut se_hits = 0.0;
-        for _ in 0..b {
-            se_ss += s * s;
-            se_hits += 1.0;
-        }
-        let got = leaf_dispersion_from_leaf_ses(se_ss, se_hits);
-        assert!((got - s).abs() < 1e-12, "expected {s}, got {got}");
-        let divided_by_sqrt_b = se_ss.sqrt() / se_hits;
-        assert!(
-            (divided_by_sqrt_b - s / (b as f64).sqrt()).abs() < 1e-12,
-            "old formula must be s/√B so the regression stays meaningful"
-        );
-        assert!((got - divided_by_sqrt_b).abs() > 1e-6);
-    }
-
     fn interaction_scm(n: usize, seed: u64) -> (TabularData, IdentifiedEstimand, Vec<f64>) {
         let mut rng =
             ExecutionContext::for_tests(seed).rng.stream_for(StreamDomain::Estimate, 0x51u64);

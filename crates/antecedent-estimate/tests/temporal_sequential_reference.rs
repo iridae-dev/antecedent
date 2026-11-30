@@ -735,7 +735,7 @@ fn temporal_sequential_bayesian_level_has_the_exact_mechanism_moments_and_a_root
 }
 
 #[test]
-fn temporal_sequential_declared_options_are_read() {
+fn temporal_sequential_declared_bootstrap_bayesian_and_assumption_options_are_read() {
     let reference = reference();
     let data = series(&reference["data"]);
     let unit = point_case(&reference, "contrast_unit");
@@ -747,9 +747,35 @@ fn temporal_sequential_declared_options_are_read() {
     // bayesian: a Bayesian estimator turns the estimate into a posterior.
     let (_, posterior) = estimate_case(unit, &data, 0, Some(&bayes_estimator().with_n_draws(400)));
     assert!(posterior.is_some());
-    // status: an unidentified design is refused.
     let query = window_query(1.0, 0.0);
     let identified = identify_contrast(&query);
+    // assumptions: the premises passed in are carried onto the estimate.
+    let carried = antecedent_estimate::temporal_sequential::SequentialMechanismOverlay::mean_target_assumption();
+    let mut assumptions = AssumptionSet::new();
+    assumptions.push(carried.clone());
+    let (effect, _) = estimate_sustained_window(
+        &identified.problem(&data),
+        &query,
+        SequentialInference {
+            status: identified.status,
+            assumptions,
+            bootstrap_replicates: 0,
+            bayesian: None,
+        },
+        &ctx(),
+    )
+    .unwrap();
+    assert!(effect.provenance.assumptions.entries.contains(&carried));
+}
+
+#[test]
+fn temporal_sequential_refuses_an_unidentified_status_a_restricted_population_a_single_step_window_and_composed_hmc()
+ {
+    let reference = reference();
+    let data = series(&reference["data"]);
+    let query = window_query(1.0, 0.0);
+    let identified = identify_contrast(&query);
+    // status: an unidentified design is refused.
     let refused = estimate_sustained_window(
         &identified.problem(&data),
         &query,
@@ -798,23 +824,6 @@ fn temporal_sequential_declared_options_are_read() {
         ))
         .contains("composed sustained HMC requires derived-contrast chain diagnostics")
     );
-    // assumptions: the premises passed in are carried onto the estimate.
-    let carried = antecedent_estimate::temporal_sequential::SequentialMechanismOverlay::mean_target_assumption();
-    let mut assumptions = AssumptionSet::new();
-    assumptions.push(carried.clone());
-    let (effect, _) = estimate_sustained_window(
-        &identified.problem(&data),
-        &query,
-        SequentialInference {
-            status: identified.status,
-            assumptions,
-            bootstrap_replicates: 0,
-            bayesian: None,
-        },
-        &ctx(),
-    )
-    .unwrap();
-    assert!(effect.provenance.assumptions.entries.contains(&carried));
 }
 
 #[test]

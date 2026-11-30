@@ -1596,7 +1596,7 @@ fn glm_refuses_the_classical_se_under_weights() {
 }
 
 /// The negative-binomial family reads weights through a weighted dispersion update: the fit
-/// is finite under unequal weights and reduces to the unweighted fit at unit weights.
+/// is finite under unequal weights, moves the point, and matches the replicated-rows fit.
 #[test]
 fn the_negative_binomial_glm_reads_weights_through_a_weighted_dispersion() {
     let base = integer_study(300, 44);
@@ -1614,6 +1614,16 @@ fn the_negative_binomial_glm_reads_weights_through_a_weighted_dispersion() {
     );
     // The weighted fit is the replicated-rows fit (integer weights), up to the dispersion update.
     close(weighted.ate, replicated_fit.ate, 2e-3, "weighted negative-binomial point");
+}
+
+/// At unit weights the weighted negative-binomial fit is the unweighted fit.
+#[test]
+fn the_negative_binomial_glm_at_unit_weights_is_the_unweighted_fit() {
+    let base = integer_study(300, 44);
+    let counts = Study {
+        y: base.y.iter().zip(&base.z).map(|(y, z)| (y.abs() * 3.0 + z.abs()).round()).collect(),
+        ..base.clone()
+    };
     let unit = Study { w: vec![1.0; counts.len()], ..counts.clone() };
     let (a, b) = (
         glm(&unit, GlmFamily::NegativeBinomial, true, |e| e),
@@ -1971,7 +1981,13 @@ fn a_clustered_causal_forest_subsamples_whole_clusters_and_reports_a_cluster_se(
     let iid = (a.iter().zip(b).map(|(a, b)| (b - a - tau).powi(2)).sum::<f64>() / (n - 1.0)).sqrt()
         / n.sqrt();
     assert!(fit.se_analytic() > 1.1 * iid, "cluster {} vs iid {iid}", fit.se_analytic());
+}
 
+#[test]
+fn a_clustered_causal_forest_refuses_too_few_clusters_and_half_declared_clusters() {
+    use antecedent_estimate::{CausalForest, ClusterDml};
+    let (study, labels) = clustered_study(40, 12, 33);
+    let (data, estimand) = study.data();
     // Fewer clusters than the declared minimum cannot support a cluster sandwich.
     let few: Vec<u32> = labels.iter().map(|l| l % 8).collect();
     let coarse = CausalForest::new()

@@ -266,8 +266,7 @@ pub fn fit_ode_likelihood(
 mod tests {
     use super::*;
     use antecedent_model::nonlinear_equilibrium::{Activation, Equation};
-    #[test]
-    fn ode_sensitivity_fit_recovers_decay_from_noisy_independent_trajectories() {
+    fn decay_fixture() -> (OdeSystem, Vec<OdeObservation>) {
         let template = OdeSystem {
             equations: vec![Equation {
                 id: "drift".into(),
@@ -296,6 +295,12 @@ mod tests {
                 }
             })
             .collect();
+        (template, data)
+    }
+
+    #[test]
+    fn ode_sensitivity_fit_recovers_decay_from_noisy_independent_trajectories() {
+        let (template, data) = decay_fixture();
         let parameters = [OdeParameter::Decay { equation: 0 }];
         let ctx = ExecutionContext::for_tests(0);
         let fit = fit_ode_likelihood(
@@ -308,6 +313,14 @@ mod tests {
         )
         .unwrap();
         assert!(fit.converged, "{fit:?}");
+        assert!((fit.model.decay[0] - 2.0).abs() < 0.02);
+    }
+
+    #[test]
+    fn an_iteration_bounded_ode_fit_reports_non_convergence() {
+        let (template, data) = decay_fixture();
+        let parameters = [OdeParameter::Decay { equation: 0 }];
+        let ctx = ExecutionContext::for_tests(0);
         let bounded = fit_ode_likelihood(
             &template,
             &parameters,
@@ -322,7 +335,13 @@ mod tests {
             "an iteration-bounded fit reports non-convergence: {bounded:?}"
         );
         assert_eq!(bounded.iterations, 1);
-        assert!((fit.model.decay[0] - 2.0).abs() < 0.02);
+    }
+
+    #[test]
+    fn ode_likelihood_score_matches_a_finite_difference_of_the_likelihood() {
+        let (template, data) = decay_fixture();
+        let parameters = [OdeParameter::Decay { equation: 0 }];
+        let ctx = ExecutionContext::for_tests(0);
         let (_, score) =
             likelihood_score(&template, &parameters, &data, OdePolicy::default(), &ctx).unwrap();
         let h = 1e-5;
@@ -437,8 +456,7 @@ mod ou_fit_tests {
     use antecedent_model::{
         continuous_cyclic::OrnsteinUhlenbeck, nonlinear_equilibrium::RegimeRow,
     };
-    #[test]
-    fn specified_diffusion_scalar_stationary_fit_recovers_drift_and_center() {
+    fn stationary_scalar_fixture() -> (OrnsteinUhlenbeck, Vec<RegimeRow>, ExecutionContext) {
         let template =
             OrnsteinUhlenbeck { drift: vec![-1.0], center: vec![0.0], diffusion: vec![4.0] };
         let ctx = ExecutionContext::for_tests(77);
@@ -449,6 +467,12 @@ mod ou_fit_tests {
                 clamps: vec![],
             })
             .collect();
+        (template, rows, ctx)
+    }
+
+    #[test]
+    fn specified_diffusion_scalar_stationary_fit_recovers_drift_and_center() {
+        let (template, rows, ctx) = stationary_scalar_fixture();
         let fit = fit_ou_likelihood(
             &template,
             &[OuParameter::Drift { row: 0, column: 0 }, OuParameter::Center { variable: 0 }],
@@ -458,6 +482,13 @@ mod ou_fit_tests {
         )
         .unwrap();
         assert!(fit.converged);
+        assert!((fit.model.drift[0] + 2.0).abs() < 0.3);
+        assert!((fit.model.center[0] - 0.5).abs() < 0.12);
+    }
+
+    #[test]
+    fn a_sweep_bounded_stationary_fit_reports_non_convergence() {
+        let (template, rows, ctx) = stationary_scalar_fixture();
         let bounded = fit_ou_likelihood(
             &template,
             &[OuParameter::Drift { row: 0, column: 0 }, OuParameter::Center { variable: 0 }],
@@ -471,7 +502,5 @@ mod ou_fit_tests {
         )
         .unwrap();
         assert!(!bounded.converged, "a sweep-bounded fit reports non-convergence: {bounded:?}");
-        assert!((fit.model.drift[0] + 2.0).abs() < 0.3);
-        assert!((fit.model.center[0] - 0.5).abs() < 0.12);
     }
 }

@@ -59,12 +59,9 @@ mod tests {
         assert_eq!(seed, 0x1715_609F_7C74_6C69);
     }
 
-    #[test]
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one fixture exercised end to end: build the arms, bootstrap twice for determinism, then refuse thin arms"
-    )]
-    fn subject_bootstrap_known_truth_deterministic_and_refuses_thin_arms() {
+    /// 40 control and 40 treated subjects: 20% and 10% have an event at time 1, the rest are
+    /// censored at time 3.
+    fn two_arm_fixture() -> (Vec<f64>, Vec<i64>, Vec<bool>) {
         let mut durations = vec![3.0; 80];
         let mut events = vec![0; 80];
         let treated = (0..80).map(|i| i >= 40).collect::<Vec<_>>();
@@ -80,38 +77,38 @@ mod tests {
                 events[i] = 1;
             }
         }
-        let first = randomized_survival_bootstrap_intervals(
-            &SurvivalRows {
-                duration: &durations,
-                event_code: &events,
-                treated: &treated,
-                delayed_entry: None,
-            },
-            None,
-            3.0,
-            SurvivalEndpoint::Survival,
-            399,
-            17,
-        )
-        .unwrap();
-        let repeated = randomized_survival_bootstrap_intervals(
-            &SurvivalRows {
-                duration: &durations,
-                event_code: &events,
-                treated: &treated,
-                delayed_entry: None,
-            },
-            None,
-            3.0,
-            SurvivalEndpoint::Survival,
-            399,
-            17,
-        )
-        .unwrap();
-        assert_eq!(first, repeated);
+        (durations, events, treated)
+    }
+
+    #[test]
+    fn subject_bootstrap_is_deterministic_and_brackets_the_known_rmst_difference() {
+        let (durations, events, treated) = two_arm_fixture();
+        let run = || {
+            randomized_survival_bootstrap_intervals(
+                &SurvivalRows {
+                    duration: &durations,
+                    event_code: &events,
+                    treated: &treated,
+                    delayed_entry: None,
+                },
+                None,
+                3.0,
+                SurvivalEndpoint::Survival,
+                399,
+                17,
+            )
+            .unwrap()
+        };
+        let first = run();
+        assert_eq!(first, run());
         assert_eq!(first.replicates_ok, 399);
         assert!(first.rmst_difference.unwrap()[0] <= 0.2);
         assert!(first.rmst_difference.unwrap()[1] >= 0.2);
+    }
+
+    #[test]
+    fn subject_bootstrap_refuses_thin_arms_misaligned_censoring_and_too_few_replicates() {
+        let (durations, events, treated) = two_arm_fixture();
         assert!(
             randomized_survival_bootstrap_intervals(
                 &SurvivalRows {
@@ -165,9 +162,14 @@ mod tests {
             )
             .is_err()
         );
-        // Delayed entry is now a supported, separately calibrated bootstrap route
+    }
+
+    #[test]
+    fn subject_bootstrap_accepts_delayed_entry() {
+        // Delayed entry is a supported, separately calibrated bootstrap route
         // (see delayed_entry_subject_bootstrap_covers_left_truncated_survival_truth),
         // so supplying entry times is accepted rather than refused.
+        let (durations, events, treated) = two_arm_fixture();
         assert!(
             randomized_survival_bootstrap_intervals(
                 &SurvivalRows {

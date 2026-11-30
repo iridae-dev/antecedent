@@ -865,65 +865,68 @@ mod tests {
     }
 
     #[test]
-    fn retained_entries_are_charged_to_the_shared_pool_and_returned_on_eviction_and_drop() {
-        let (pool, ctx, cost, budget) = pool_of(2);
-        let cache = CrossfitNuisanceCache::charged_to(&ctx);
-        assert_eq!(fetch(&cache, 1.0), (10, false));
-        assert_eq!(fetch(&cache, 2.0), (20, false));
-        assert_eq!(cache.retained_bytes(), 2 * cost);
-        assert_eq!(pool.available().bytes(), budget - 2 * cost);
-        // Touch the first so the second is the least recently used.
-        assert_eq!(fetch(&cache, 1.0), (10, true));
-        assert_eq!(fetch(&cache, 3.0), (30, false));
-        let stats = cache.stats();
-        assert_eq!((stats.evictions, stats.refused_retentions), (1, 0));
-        assert_eq!(cache.retained_entries(), 2);
-        assert_eq!(pool.available().bytes(), budget - 2 * cost, "the evicted lease came back");
-        assert_eq!(fetch(&cache, 1.0), (10, true), "the touched entry survived");
-        assert_eq!(fetch(&cache, 2.0), (20, false), "the evicted entry is refit");
-        assert_eq!((stats.bundle_fits, stats.bundle_reuses), (3, 1));
-        drop(cache);
-        assert_eq!(pool.available().bytes(), budget, "a dropped cache holds nothing");
-    }
-
-    #[test]
-    fn an_entry_a_fit_still_holds_is_never_evicted_and_a_full_pool_refuses_retention() {
-        let (pool, ctx, cost, budget) = pool_of(2);
-        let cache = CrossfitNuisanceCache::charged_to(&ctx);
-        fetch(&cache, 1.0);
-        fetch(&cache, 2.0);
-        let held = cache.store.hold_all();
-        assert_eq!(held.len(), 2);
-        for _ in 0..2 {
-            assert_eq!(fetch(&cache, 3.0), (30, false), "refused retention still answers");
+    fn cache_pool_retention_charges_evicts_holds_and_refuses_when_the_pool_cannot_admit() {
+        // Case: retained entries are charged to the shared pool and returned on eviction and drop.
+        {
+            let (pool, ctx, cost, budget) = pool_of(2);
+            let cache = CrossfitNuisanceCache::charged_to(&ctx);
+            assert_eq!(fetch(&cache, 1.0), (10, false));
+            assert_eq!(fetch(&cache, 2.0), (20, false));
+            assert_eq!(cache.retained_bytes(), 2 * cost);
+            assert_eq!(pool.available().bytes(), budget - 2 * cost);
+            // Touch the first so the second is the least recently used.
+            assert_eq!(fetch(&cache, 1.0), (10, true));
+            assert_eq!(fetch(&cache, 3.0), (30, false));
+            let stats = cache.stats();
+            assert_eq!((stats.evictions, stats.refused_retentions), (1, 0));
+            assert_eq!(cache.retained_entries(), 2);
+            assert_eq!(pool.available().bytes(), budget - 2 * cost, "the evicted lease came back");
+            assert_eq!(fetch(&cache, 1.0), (10, true), "the touched entry survived");
+            assert_eq!(fetch(&cache, 2.0), (20, false), "the evicted entry is refit");
+            assert_eq!((stats.bundle_fits, stats.bundle_reuses), (3, 1));
+            drop(cache);
+            assert_eq!(pool.available().bytes(), budget, "a dropped cache holds nothing");
         }
-        let stats = cache.stats();
-        assert_eq!((stats.evictions, stats.refused_retentions), (0, 2));
-        assert_eq!(cache.retained_bytes(), 2 * cost);
-        assert_eq!(pool.available().bytes(), budget - 2 * cost, "nothing was over-admitted");
-        drop(held);
-        assert_eq!(fetch(&cache, 3.0), (30, false));
-        assert_eq!(cache.stats().evictions, 1, "idle again, so one is evicted for the new key");
-        assert_eq!(fetch(&cache, 3.0), (30, true));
-    }
 
-    #[test]
-    fn a_pool_smaller_than_one_entry_retains_nothing_and_a_cancelled_study_retains_nothing() {
-        let tiny = AdmissionPool::fixed(1, 8);
-        let ctx = ExecutionContext::for_tests(1).with_admission(tiny.clone());
-        let cache = CrossfitNuisanceCache::charged_to(&ctx);
-        assert_eq!(fetch(&cache, 1.0), (10, false));
-        assert_eq!(fetch(&cache, 1.0), (10, false));
-        assert_eq!(cache.retained_entries(), 0);
-        assert_eq!(cache.stats().refused_retentions, 2);
-        assert_eq!(tiny.available().bytes(), 8);
+        // Case: an entry a fit still holds is never evicted and a full pool refuses retention.
+        {
+            let (pool, ctx, cost, budget) = pool_of(2);
+            let cache = CrossfitNuisanceCache::charged_to(&ctx);
+            fetch(&cache, 1.0);
+            fetch(&cache, 2.0);
+            let held = cache.store.hold_all();
+            assert_eq!(held.len(), 2);
+            for _ in 0..2 {
+                assert_eq!(fetch(&cache, 3.0), (30, false), "refused retention still answers");
+            }
+            let stats = cache.stats();
+            assert_eq!((stats.evictions, stats.refused_retentions), (0, 2));
+            assert_eq!(cache.retained_bytes(), 2 * cost);
+            assert_eq!(pool.available().bytes(), budget - 2 * cost, "nothing was over-admitted");
+            drop(held);
+            assert_eq!(fetch(&cache, 3.0), (30, false));
+            assert_eq!(cache.stats().evictions, 1, "idle again, so one is evicted for the new key");
+            assert_eq!(fetch(&cache, 3.0), (30, true));
+        }
 
-        let (pool, ctx, _, budget) = pool_of(2);
-        ctx.cancellation.cancel();
-        let cancelled = CrossfitNuisanceCache::charged_to(&ctx);
-        assert_eq!(fetch(&cancelled, 1.0), (10, false));
-        assert_eq!(cancelled.retained_entries(), 0);
-        assert_eq!(pool.available().bytes(), budget);
+        // Case: a pool smaller than one entry, or a cancelled study, retains nothing.
+        {
+            let tiny = AdmissionPool::fixed(1, 8);
+            let ctx = ExecutionContext::for_tests(1).with_admission(tiny.clone());
+            let cache = CrossfitNuisanceCache::charged_to(&ctx);
+            assert_eq!(fetch(&cache, 1.0), (10, false));
+            assert_eq!(fetch(&cache, 1.0), (10, false));
+            assert_eq!(cache.retained_entries(), 0);
+            assert_eq!(cache.stats().refused_retentions, 2);
+            assert_eq!(tiny.available().bytes(), 8);
+
+            let (pool, ctx, _, budget) = pool_of(2);
+            ctx.cancellation.cancel();
+            let cancelled = CrossfitNuisanceCache::charged_to(&ctx);
+            assert_eq!(fetch(&cancelled, 1.0), (10, false));
+            assert_eq!(cancelled.retained_entries(), 0);
+            assert_eq!(pool.available().bytes(), budget);
+        }
     }
 
     #[test]

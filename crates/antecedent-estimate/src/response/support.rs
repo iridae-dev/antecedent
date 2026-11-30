@@ -375,10 +375,6 @@ pub(super) fn multivariate_support(
     }
 }
 
-#[cfg(test)]
-mod point_status_tests {
-    use super::*;
-
     #[test]
     fn site_support_report_summary_is_the_worst_point_label() {
         let observed = [0.0, 1.0, 2.0, 3.0];
@@ -419,6 +415,194 @@ mod point_status_tests {
         assert_eq!(inside.status, SupportStatus::Supported);
     }
 
+#[cfg(test)]
+mod point_status_tests {
+    use super::*;
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn support_report_labels_each_point_and_summarizes_to_the_worst_label() {
+        // A site report labels each point and the summary is the worst point label.
+        {
+            let observed = [0.0, 1.0, 2.0, 3.0];
+            let points = [0.5, 1.5, 4.0];
+            let worst = |report: &SupportReport| {
+                report.point_status.as_deref().unwrap().iter().copied().max_by_key(|s| s.severity())
+            };
+            // Outside the observed range is outside support, and the summary is the worst label.
+            let outside =
+                support_report(&points, &observed, &[50.0, 50.0, 50.0], vec![1.0; 4], 10.0, 0);
+            assert_eq!(
+                outside.point_status.as_deref(),
+                Some(
+                    &[
+                        SupportStatus::Supported,
+                        SupportStatus::Supported,
+                        SupportStatus::OutsideEmpiricalSupport
+                    ][..]
+                )
+            );
+            assert_eq!(Some(outside.status), worst(&outside));
+            // Low local ESS is weak overlap; a floored density weakens every coordinate.
+            let weak = support_report(&points[..2], &observed, &[50.0, 2.0], vec![1.0; 4], 10.0, 0);
+            assert_eq!(weak.status, SupportStatus::WeakOverlap);
+            assert_eq!(Some(weak.status), worst(&weak));
+            let floored =
+                support_report(&points[..2], &observed, &[50.0, 50.0], vec![1.0; 4], 10.0, 1);
+            assert!(
+                floored
+                    .point_status
+                    .as_deref()
+                    .unwrap()
+                    .iter()
+                    .all(|s| *s == SupportStatus::WeakOverlap)
+            );
+            assert_eq!(floored.status, SupportStatus::WeakOverlap);
+            // Supported only when every coordinate is inside with enough local mass.
+            let inside =
+                support_report(&points[..2], &observed, &[50.0, 50.0], vec![1.0; 4], 10.0, 0);
+            assert_eq!(inside.status, SupportStatus::Supported);
+        }
+        // A static curve labels each coordinate and summarizes to the worst.
+        {
+            let observed = [0.0, 1.0, 2.0, 3.0];
+            let report = support_report(
+                &[1.0, 2.0, 9.0],
+                &observed,
+                &[50.0, 2.0, 50.0],
+                vec![0.1; 3],
+                10.0,
+                0,
+            );
+            assert_eq!(
+                report.point_status.as_deref(),
+                Some(
+                    &[
+                        SupportStatus::Supported,
+                        SupportStatus::WeakOverlap,
+                        SupportStatus::OutsideEmpiricalSupport
+                    ][..]
+                )
+            );
+            let worst = report.point_status.as_ref().unwrap().iter().max_by_key(|s| s.severity());
+            assert_eq!(worst.copied(), Some(report.status));
+            // Only per-coordinate diagnostics align with the grid; a row count of
+            // floored densities is global and must not read as local support.
+            for diagnostic in &report.diagnostics {
+                match diagnostic.scope {
+                    DiagnosticScope::PerCoordinate => {
+                        assert_eq!(diagnostic.values.len(), 3, "{}", diagnostic.id);
+                    }
+                    DiagnosticScope::Global => {
+                        assert_eq!(&*diagnostic.id, "response.conditional_density_floor_rows");
+                    }
+                    DiagnosticScope::Inapplicable => panic!("{}", diagnostic.id),
+                }
+            }
+            let floored = support_report(&[1.0], &observed, &[50.0], vec![0.1], 10.0, 3);
+            assert_eq!(floored.point_status.as_deref(), Some(&[SupportStatus::WeakOverlap][..]));
+            assert_eq!(floored.status, SupportStatus::WeakOverlap);
+        }
+        // Three doses exclude only the middle and keep local ESS aligned.
+        {
+            let observed = [0.0, 1.0, 2.0, 3.0];
+            let doses = [0.5, 1.5, 2.5];
+            let report =
+                support_report(&doses, &observed, &[40.0, 0.0, 35.0], vec![0.1; 3], 10.0, 0);
+            assert_eq!(
+                report.point_status.as_deref(),
+                Some(
+                    &[
+                        SupportStatus::Supported,
+                        SupportStatus::WeakOverlap,
+                        SupportStatus::Supported
+                    ][..]
+                )
+            );
+            assert_eq!(report.status, SupportStatus::WeakOverlap);
+            let (ess, scope) = local_ess_values(&report);
+            assert_eq!(scope, DiagnosticScope::PerCoordinate);
+            assert_eq!(ess.len(), 3);
+            for (got, want) in ess.iter().zip([40.0, 0.0, 35.0]) {
+                assert!((got - want).abs() < 1e-12, "{got} vs {want}");
+            }
+
+            // Relabeling: reversing the dose order reverses labels and ESS together.
+            let reversed = [2.5, 1.5, 0.5];
+            let flipped =
+                support_report(&reversed, &observed, &[35.0, 0.0, 40.0], vec![0.1; 3], 10.0, 0);
+            assert_eq!(
+                flipped.point_status.as_deref(),
+                Some(
+                    &[
+                        SupportStatus::Supported,
+                        SupportStatus::WeakOverlap,
+                        SupportStatus::Supported
+                    ][..]
+                )
+            );
+            let (flipped_ess, _) = local_ess_values(&flipped);
+            for (got, want) in flipped_ess.iter().zip([35.0, 0.0, 40.0]) {
+                assert!((got - want).abs() < 1e-12, "{got} vs {want}");
+            }
+
+            // Moving the weak dose to the front moves its label with it.
+            let front = support_report(
+                &[1.5, 0.5, 2.5],
+                &observed,
+                &[0.0, 40.0, 35.0],
+                vec![0.1; 3],
+                10.0,
+                0,
+            );
+            assert_eq!(
+                front.point_status.as_deref(),
+                Some(
+                    &[
+                        SupportStatus::WeakOverlap,
+                        SupportStatus::Supported,
+                        SupportStatus::Supported
+                    ][..]
+                )
+            );
+        }
+        // Zero overlap is a support label and never missing evidence.
+        {
+            let observed = [0.0, 1.0, 2.0, 3.0];
+            // Zero local ESS and an out-of-range dose are both supplied-evidence
+            // failures; neither may be relabeled as a missing evidence factor.
+            let report = support_report(
+                &[0.5, 1.5, 9.0],
+                &observed,
+                &[40.0, 0.0, 35.0],
+                vec![0.1; 3],
+                10.0,
+                0,
+            );
+            let labels = report.point_status.as_deref().expect("point status");
+            assert!(labels.iter().all(|s| *s != SupportStatus::MissingEvidence));
+            assert_eq!(labels[1], SupportStatus::WeakOverlap);
+            assert_eq!(labels[2], SupportStatus::OutsideEmpiricalSupport);
+            assert_ne!(report.status, SupportStatus::MissingEvidence);
+
+            // Missing evidence is a distinct label, spelling and severity: the weakest summary.
+            let missing = SupportStatus::MissingEvidence;
+            assert_eq!(missing.as_str(), "missing_evidence");
+            assert_eq!(missing.severity(), 4);
+            for other in [
+                SupportStatus::Supported,
+                SupportStatus::WeakOverlap,
+                SupportStatus::Extrapolative,
+                SupportStatus::OutsideEmpiricalSupport,
+            ] {
+                assert_ne!(missing, other);
+                assert!(missing.severity() > other.severity());
+            }
+            assert_eq!(SupportStatus::OutsideEmpiricalSupport.severity(), 3);
+            assert_eq!(SupportStatus::WeakOverlap.severity(), 1);
+        }
+    }
+
     #[test]
     fn joint_derivative_labels_every_value_component_with_the_joint_status() {
         // Two treatments, four rows each (column-major).
@@ -437,7 +621,7 @@ mod point_status_tests {
     }
 
     #[test]
-    fn joint_support_separates_an_interior_point_from_a_gap_inside_the_marginal_ranges() {
+    fn joint_support_separates_an_interior_point_from_a_gap_and_declares_its_criterion() {
         // Rows lie on two short stretches of the diagonal, (0..1, 0..1) and (2.5..3.5, 2.5..3.5):
         // each coordinate spans 0 to 3.5, but the off-diagonal corners hold no rows.
         let stretch: Vec<f64> = (0..=10)
@@ -451,28 +635,17 @@ mod point_status_tests {
         assert_eq!(corner.status, SupportStatus::Extrapolative, "{:?}", corner.diagnostics);
         let outside = multivariate_support(&[0.5, 9.0], &matrix, 2, 1);
         assert_eq!(outside.status, SupportStatus::OutsideEmpiricalSupport);
-    }
 
-    #[test]
-    fn joint_support_is_a_declared_diagnostic_that_names_its_criterion_distance_and_threshold() {
-        let stretch: Vec<f64> = (0..=10)
-            .map(|i| f64::from(i) / 10.0)
-            .chain((0..=10).map(|i| 2.5 + f64::from(i) / 10.0))
-            .collect();
-        let matrix: Vec<f64> = stretch.iter().chain(stretch.iter()).copied().collect();
+        // The verdict is a declared diagnostic: a criterion warning carries the nearest-row
+        // distance and the threshold it was compared with.
         let note = |report: &SupportReport| {
             report
                 .warnings
                 .iter()
                 .find(|w| w.code.as_ref() == "response.joint_support_criterion")
                 .map(|w| w.message.to_string())
-                .expect("the criterion note")
+                .expect("the criterion warning")
         };
-        let interior = multivariate_support(&[0.5, 0.5], &matrix, 2, 1);
-        assert!(note(&interior).contains("within observed joint support by this criterion"));
-        assert!(note(&interior).contains("not a support guarantee"));
-        let corner = multivariate_support(&[0.0, 3.5], &matrix, 2, 1);
-        assert!(note(&corner).starts_with("not within observed joint support by this criterion"));
         for report in [&interior, &corner] {
             let diagnostic = report
                 .diagnostics
@@ -485,41 +658,6 @@ mod point_status_tests {
             assert!(note(report).contains(&format!("{distance:.4}")));
             assert!(note(report).contains(&format!("{threshold:.4}")));
         }
-    }
-
-    #[test]
-    fn static_curve_labels_each_coordinate_and_summarizes_to_the_worst() {
-        let observed = [0.0, 1.0, 2.0, 3.0];
-        let report =
-            support_report(&[1.0, 2.0, 9.0], &observed, &[50.0, 2.0, 50.0], vec![0.1; 3], 10.0, 0);
-        assert_eq!(
-            report.point_status.as_deref(),
-            Some(
-                &[
-                    SupportStatus::Supported,
-                    SupportStatus::WeakOverlap,
-                    SupportStatus::OutsideEmpiricalSupport
-                ][..]
-            )
-        );
-        let worst = report.point_status.as_ref().unwrap().iter().max_by_key(|s| s.severity());
-        assert_eq!(worst.copied(), Some(report.status));
-        // Only per-coordinate diagnostics align with the grid; a row count of
-        // floored densities is global and must not read as local support.
-        for diagnostic in &report.diagnostics {
-            match diagnostic.scope {
-                DiagnosticScope::PerCoordinate => {
-                    assert_eq!(diagnostic.values.len(), 3, "{}", diagnostic.id);
-                }
-                DiagnosticScope::Global => {
-                    assert_eq!(&*diagnostic.id, "response.conditional_density_floor_rows");
-                }
-                DiagnosticScope::Inapplicable => panic!("{}", diagnostic.id),
-            }
-        }
-        let floored = support_report(&[1.0], &observed, &[50.0], vec![0.1], 10.0, 3);
-        assert_eq!(floored.point_status.as_deref(), Some(&[SupportStatus::WeakOverlap][..]));
-        assert_eq!(floored.status, SupportStatus::WeakOverlap);
     }
 
     fn local_ess_values(report: &SupportReport) -> (Vec<f64>, DiagnosticScope) {
@@ -574,35 +712,5 @@ mod point_status_tests {
                 &[SupportStatus::WeakOverlap, SupportStatus::Supported, SupportStatus::Supported][..]
             )
         );
-    }
-
-    #[test]
-    fn zero_overlap_is_a_support_label_and_never_missing_evidence() {
-        let observed = [0.0, 1.0, 2.0, 3.0];
-        // Zero local ESS and an out-of-range dose are both supplied-evidence
-        // failures; neither may be relabeled as a missing evidence factor.
-        let report =
-            support_report(&[0.5, 1.5, 9.0], &observed, &[40.0, 0.0, 35.0], vec![0.1; 3], 10.0, 0);
-        let labels = report.point_status.as_deref().expect("point status");
-        assert!(labels.iter().all(|s| *s != SupportStatus::MissingEvidence));
-        assert_eq!(labels[1], SupportStatus::WeakOverlap);
-        assert_eq!(labels[2], SupportStatus::OutsideEmpiricalSupport);
-        assert_ne!(report.status, SupportStatus::MissingEvidence);
-
-        // Missing evidence is a distinct label, spelling and severity: the weakest summary.
-        let missing = SupportStatus::MissingEvidence;
-        assert_eq!(missing.as_str(), "missing_evidence");
-        assert_eq!(missing.severity(), 4);
-        for other in [
-            SupportStatus::Supported,
-            SupportStatus::WeakOverlap,
-            SupportStatus::Extrapolative,
-            SupportStatus::OutsideEmpiricalSupport,
-        ] {
-            assert_ne!(missing, other);
-            assert!(missing.severity() > other.severity());
-        }
-        assert_eq!(SupportStatus::OutsideEmpiricalSupport.severity(), 3);
-        assert_eq!(SupportStatus::WeakOverlap.severity(), 1);
     }
 }

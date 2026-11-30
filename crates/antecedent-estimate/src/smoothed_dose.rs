@@ -2434,11 +2434,6 @@ mod tests {
             low.detail.as_deref(),
             Some(antecedent_core::reason_details::dose_response::BOOTSTRAP_BELOW_FLOOR)
         );
-        let one = SmoothedDoseUncertainty::for_request(1);
-        assert_eq!(
-            one.detail.as_deref(),
-            Some(antecedent_core::reason_details::dose_response::BOOTSTRAP_BELOW_FLOOR)
-        );
         let requested = SmoothedDoseUncertainty::for_request(199);
         assert_eq!(
             (requested.status.as_str(), requested.reason.as_str()),

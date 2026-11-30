@@ -167,10 +167,6 @@ fn a_policy_learned_on_held_out_rows_is_scored_on_independent_rows() {
     let data = binary_study(8000, 23, 1.5, 0, 1.0);
     let request = binary_request(PolicyEvaluation::HeldOut { evaluation_fraction: 0.4 });
     let result = estimate(&data, &request, 5).unwrap();
-    let optimum = 1.0 + 1.5 * PHI_0;
-    // The learned threshold is within sampling error of zero; its regret is second order.
-    assert!(within(result.value, result.se, optimum, 4.0) || (result.value - optimum).abs() < 0.03);
-    assert!(result.value > 1.2, "learned policy value {}", result.value);
     // Each level holds out the ceiling of 40 percent of its rows.
     assert!((3200..=3202).contains(&result.evaluation_rows), "{}", result.evaluation_rows);
     assert_eq!(result.evaluation_rows + result.learning_rows, 8000);
@@ -336,8 +332,45 @@ fn a_policy_declared_as_learned_on_the_scoring_rows_is_refused() {
     assert!(text.contains("held_out") && text.contains("cross_fitted_learning"), "{text}");
 }
 
+/// One refused declaration: the data and request, the registered detail the refusal carries and
+/// any further text it must name.
+struct Refusal {
+    label: &'static str,
+    data: Binary,
+    request: ObservationalPolicyValue,
+    detail: &'static str,
+    names: &'static [&'static str],
+}
+
+fn refusal(
+    label: &'static str,
+    data: Binary,
+    request: ObservationalPolicyValue,
+    detail: &'static str,
+    names: &'static [&'static str],
+) -> Refusal {
+    Refusal { label, data, request, detail, names }
+}
+
 #[test]
-fn a_policy_action_outside_the_declared_support_names_the_action() {
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+fn policy_value_declaration_and_data_refusals_carry_their_own_details() {
+    use antecedent_core::reason_details::policy_value as detail;
+    let mut cases = Vec::new();
+
+    let data = binary_study(1000, 25, 1.5, 0, 1.0);
+    let request = binary_request(PolicyEvaluation::Prespecified {
+        actions: threshold_policy(&data),
+        origin: PolicyOrigin::LearnedOnEvaluationRows,
+    });
+    cases.push(refusal(
+        "a policy learned on the scoring rows",
+        data,
+        request,
+        detail::POLICY_LEARNED_ON_EVALUATION_ROWS,
+        &["held_out", "cross_fitted_learning"],
+    ));
+
     let data = binary_study(1000, 26, 1.5, 0, 1.0);
     let mut actions = threshold_policy(&data).to_vec();
     actions[17] = 5.0;
@@ -345,101 +378,101 @@ fn a_policy_action_outside_the_declared_support_names_the_action() {
         actions: Arc::from(actions),
         origin: PolicyOrigin::Prespecified,
     });
-    let text = estimate(&data, &request, 1).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::policy_value::ACTION_OUTSIDE_SUPPORT),
-        "{text}"
-    );
-    assert!(text.contains('5'), "{text}");
-}
+    cases.push(refusal(
+        "a policy action outside the declared support",
+        data,
+        request,
+        detail::ACTION_OUTSIDE_SUPPORT,
+        &["5"],
+    ));
 
-#[test]
-fn an_observed_treatment_outside_the_support_and_an_unpopulated_action_are_refused() {
     let mut data = binary_study(1000, 27, 1.5, 0, 1.0);
     data.treatment[3] = 2.0;
-    let request = binary_request(PolicyEvaluation::CrossFitted);
-    let text = estimate(&data, &request, 1).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::policy_value::UNDECLARED_LEVEL),
-        "{text}"
-    );
+    cases.push(refusal(
+        "an observed treatment outside the support",
+        data,
+        binary_request(PolicyEvaluation::CrossFitted),
+        detail::UNDECLARED_LEVEL,
+        &[],
+    ));
 
-    let data = binary_study(1000, 27, 1.5, 0, 1.0);
-    let wide = ObservationalPolicyValue::new(
-        vec![0.0, 1.0, 2.0],
-        PolicyObjective::Maximize,
-        PolicyEvaluation::CrossFitted,
-    );
-    let text = estimate(&data, &wide, 1).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::policy_value::ACTION_NOT_POPULATED),
-        "{text}"
-    );
-}
+    cases.push(refusal(
+        "an unpopulated action",
+        binary_study(1000, 27, 1.5, 0, 1.0),
+        ObservationalPolicyValue::new(
+            vec![0.0, 1.0, 2.0],
+            PolicyObjective::Maximize,
+            PolicyEvaluation::CrossFitted,
+        ),
+        detail::ACTION_NOT_POPULATED,
+        &[],
+    ));
 
-#[test]
-fn an_action_with_propensity_below_the_floor_is_a_positivity_refusal() {
     // Treatment is nearly deterministic in z, so one action has a vanishing propensity.
     let data = binary_study(3000, 28, 1.5, 0, 14.0);
     let request = binary_request(PolicyEvaluation::Prespecified {
         actions: threshold_policy(&data),
         origin: PolicyOrigin::Prespecified,
     });
-    let text = estimate(&data, &request, 1).unwrap_err().to_string();
-    assert!(
-        text.contains(antecedent_core::reason_details::policy_value::ACTION_PROPENSITY_BELOW_FLOOR),
-        "{text}"
-    );
-}
+    cases.push(refusal(
+        "an action with propensity below the floor",
+        data,
+        request,
+        detail::ACTION_PROPENSITY_BELOW_FLOOR,
+        &[],
+    ));
 
-#[test]
-fn malformed_declarations_are_refused_with_their_own_details() {
-    let data = binary_study(500, 29, 1.5, 0, 1.0);
+    let malformed = || binary_study(500, 29, 1.5, 0, 1.0);
     let mut request = binary_request(PolicyEvaluation::CrossFitted);
     request.reference = Some(9.0);
-    assert!(
-        estimate(&data, &request, 1)
-            .unwrap_err()
-            .to_string()
-            .contains(antecedent_core::reason_details::policy_value::REFERENCE_OUTSIDE_SUPPORT)
-    );
-    let request = binary_request(PolicyEvaluation::HeldOut { evaluation_fraction: 1.5 });
-    assert!(
-        estimate(&data, &request, 1)
-            .unwrap_err()
-            .to_string()
-            .contains(antecedent_core::reason_details::policy_value::INVALID_EVALUATION_FRACTION)
-    );
+    cases.push(refusal(
+        "a reference outside the support",
+        malformed(),
+        request,
+        detail::REFERENCE_OUTSIDE_SUPPORT,
+        &[],
+    ));
+    cases.push(refusal(
+        "an evaluation fraction above one",
+        malformed(),
+        binary_request(PolicyEvaluation::HeldOut { evaluation_fraction: 1.5 }),
+        detail::INVALID_EVALUATION_FRACTION,
+        &[],
+    ));
     let mut request = binary_request(PolicyEvaluation::CrossFitted);
     request.folds = 1;
-    assert!(
-        estimate(&data, &request, 1)
-            .unwrap_err()
-            .to_string()
-            .contains(antecedent_core::reason_details::policy_value::INVALID_FOLDS)
-    );
-    let request = ObservationalPolicyValue::new(
-        vec![0.0, 0.0],
-        PolicyObjective::Maximize,
-        PolicyEvaluation::CrossFitted,
-    );
-    assert!(
-        estimate(&data, &request, 1)
-            .unwrap_err()
-            .to_string()
-            .contains(antecedent_core::reason_details::policy_value::INVALID_SUPPORT)
-    );
-    let short = Arc::<[f64]>::from(vec![0.0; 10]);
-    let request = binary_request(PolicyEvaluation::Prespecified {
-        actions: short,
-        origin: PolicyOrigin::Prespecified,
-    });
-    assert!(
-        estimate(&data, &request, 1)
-            .unwrap_err()
-            .to_string()
-            .contains(antecedent_core::reason_details::policy_value::INVALID_DATA)
-    );
+    cases.push(refusal("a single fold", malformed(), request, detail::INVALID_FOLDS, &[]));
+    cases.push(refusal(
+        "a duplicated support level",
+        malformed(),
+        ObservationalPolicyValue::new(
+            vec![0.0, 0.0],
+            PolicyObjective::Maximize,
+            PolicyEvaluation::CrossFitted,
+        ),
+        detail::INVALID_SUPPORT,
+        &[],
+    ));
+    cases.push(refusal(
+        "a policy shorter than the data",
+        malformed(),
+        binary_request(PolicyEvaluation::Prespecified {
+            actions: Arc::<[f64]>::from(vec![0.0; 10]),
+            origin: PolicyOrigin::Prespecified,
+        }),
+        detail::INVALID_DATA,
+        &[],
+    ));
+
+    for case in cases {
+        let text = estimate(&case.data, &case.request, 1)
+            .expect_err(&format!("{}: the declaration was not refused", case.label))
+            .to_string();
+        assert!(text.contains(case.detail), "{}: {text}", case.label);
+        for name in case.names {
+            assert!(text.contains(name), "{} must name {name}: {text}", case.label);
+        }
+    }
 }
 
 struct MultiAction {

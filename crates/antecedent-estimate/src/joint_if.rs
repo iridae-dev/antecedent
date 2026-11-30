@@ -636,13 +636,6 @@ mod tests {
     }
 
     #[test]
-    fn review_mixture_does_not_turn_overflowing_weight_sum_into_zero_scores() {
-        let mixed =
-            frozen_weight_mixture_scores(&[&[1.0, 3.0], &[5.0, 7.0]], &[1e308, 1e308]).unwrap();
-        assert_eq!(mixed, vec![3.0, 5.0]);
-    }
-
-    #[test]
     fn constant_weights_preserve_covariance_and_invalid_inputs_refuse() {
         let a = [1.0, 2.0, 4.0, 8.0];
         let plain = joint_influence_covariance(&[&a], None).unwrap();
@@ -671,47 +664,23 @@ mod tests {
     }
 
     #[test]
-    fn max_t_total_order_places_nonfinite_draws_after_finite_ones() {
-        // `max_t_critical_with_df_polled` sorts with `total_cmp`, so a non-finite
-        // draw cannot tie with a finite one the way `partial_cmp`'s Equal fallback did.
-        let mut maxima = [1.0, f64::NAN, 0.0, f64::INFINITY];
-        maxima.sort_by(f64::total_cmp);
-        assert_eq!(maxima[0].to_bits(), 0.0_f64.to_bits());
-        assert_eq!(maxima[1].to_bits(), 1.0_f64.to_bits());
-        assert!(maxima[2].is_infinite());
-        assert!(maxima[3].is_nan());
-    }
-
-    #[test]
-    fn unweighted_mean_and_se_match_iid() {
-        let a = [1.0, 2.0, 3.0, 4.0];
-        let b = [2.0, 2.0, 2.0, 6.0];
-        let cov = joint_influence_covariance(&[&a, &b], None).unwrap();
-        assert!((weighted_mean(&a, None).unwrap() - 2.5).abs() < 1e-12);
-        assert!(cov.se(0) > 0.0 && cov.se(1) > 0.0);
-        assert!((cov.get(0, 1) - cov.get(1, 0)).abs() < 1e-12);
-    }
-
-    #[test]
-    fn weighted_mean_is_standardized() {
-        let phi = [0.0, 2.0, 4.0];
-        let w = [1.0, 1.0, 2.0];
-        let theta = weighted_mean(&phi, Some(&w)).unwrap();
-        assert!((theta - 2.5).abs() < 1e-12);
-    }
-
-    #[test]
     fn monotone_decreasing_fixes_a_dip() {
         let raw = [0.4, 0.5, 0.3];
         let adj = monotone_decreasing(&raw);
-        assert!(adj[0] >= adj[1] && adj[1] >= adj[2]);
+        // The violating pair is pooled to its mean; the rest is untouched.
+        for (got, want) in adj.iter().zip([0.45, 0.45, 0.3]) {
+            assert!((got - want).abs() < 1e-12, "{adj:?}");
+        }
     }
 
     #[test]
-    fn mixture_is_mass_weighted() {
+    fn mixture_is_mass_weighted_and_an_overflowing_weight_sum_does_not_zero_the_scores() {
         let a = [1.0, 1.0];
         let b = [3.0, 3.0];
         let mix = frozen_weight_mixture_scores(&[&a, &b], &[0.25, 0.75]).unwrap();
         assert!((mix[0] - 2.5).abs() < 1e-12);
+        let mixed =
+            frozen_weight_mixture_scores(&[&[1.0, 3.0], &[5.0, 7.0]], &[1e308, 1e308]).unwrap();
+        assert_eq!(mixed, vec![3.0, 5.0]);
     }
 }

@@ -304,7 +304,11 @@ fn bayesian_derivatives_refuse_nondefault_backend_and_likelihood() {
                 &ExecutionContext::for_tests(18),
             )
             .unwrap_err();
-        assert!(error.to_string().contains("Rubin Bayesian bootstrap"), "{error}");
+        assert_eq!(
+            error.reason_code(),
+            Some(antecedent_core::reason_code!("option_not_applicable")),
+            "{error}"
+        );
     }
 }
 
@@ -794,7 +798,7 @@ fn pseudo_outcome_additive_hoist_matches_brute_force_double_loop() {
 }
 
 #[test]
-fn simultaneous_band_is_never_narrower_than_the_pointwise_band() {
+fn simultaneous_band_contains_the_pointwise_band_and_is_deterministic() {
     let (data, a, y, x) = confounded_curve(500);
     let query = ResponseQuery::new(ResponseFunctional::MeanCurve {
         outcome: y,
@@ -817,60 +821,34 @@ fn simultaneous_band_is_never_narrower_than_the_pointwise_band() {
     else {
         panic!("expected pointwise band");
     };
-    let ResponseUncertainty::SimultaneousBand { lower: s_lo, upper: s_hi, .. } =
-        run(Some(400)).uncertainty
-    else {
-        panic!("expected simultaneous band");
-    };
-    // Both bands standardize by the same influence-based standard error, so the
-    // simultaneous band can never be the tighter statement at the same level.
-    for index in 0..3 {
+    for requested in [200_u32, 400] {
+        let first = run(Some(requested));
+        // Both bands standardize by the same influence-based standard error, so the
+        // simultaneous band can never be the tighter statement at the same level.
+        let ResponseUncertainty::SimultaneousBand { lower: s_lo, upper: s_hi, replicates, .. } =
+            &first.uncertainty
+        else {
+            panic!("expected simultaneous band");
+        };
+        assert_eq!(*replicates, requested);
+        for index in 0..3 {
+            assert!(
+                s_lo[index] <= p_lo[index] + 1e-12 && s_hi[index] >= p_hi[index] - 1e-12,
+                "{requested} replicates: simultaneous band narrower than pointwise at {index}"
+            );
+        }
+        assert_eq!(first, run(Some(requested)), "{requested} replicates: not deterministic");
+        let ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) =
+            &first.estimate
+        else {
+            panic!("expected surface");
+        };
         assert!(
-            s_lo[index] <= p_lo[index] + 1e-12 && s_hi[index] >= p_hi[index] - 1e-12,
-            "simultaneous band narrower than pointwise at {index}"
+            mean.iter().zip(s_lo.iter()).zip(s_hi.iter()).all(|((m, lo), hi)| lo < m && m < hi),
+            "{requested} replicates: the curve is not inside its band"
         );
+        assert_eq!(first.provenance_id.as_ref(), "estimate.response.kennedy_dr_simultaneous");
     }
-}
-
-#[test]
-fn simultaneous_band_is_deterministic_and_contains_pointwise_curve() {
-    let (data, a, y, x) = confounded_curve(500);
-    let query = ResponseQuery::new(ResponseFunctional::MeanCurve {
-        outcome: y,
-        treatment: ContinuousDomain::new(a, GridSpec::Values(Arc::from([-0.4, 0.0, 0.4]))),
-    });
-    let mut estimator = ContinuousResponseEstimator::new([x]);
-    estimator.options.bandwidth = Some(0.35);
-    estimator.options.simultaneous_replicates = Some(200);
-    let first = estimator
-        .estimate_identified(
-            &data,
-            &query,
-            IdentificationStatus::NonparametricallyIdentified,
-            AssumptionSet::new(),
-        )
-        .unwrap();
-    let second = estimator
-        .estimate_identified(
-            &data,
-            &query,
-            IdentificationStatus::NonparametricallyIdentified,
-            AssumptionSet::new(),
-        )
-        .unwrap();
-    assert_eq!(first, second);
-    let ResponseIdentification::PointIdentified(ResponseValue::Surface { mean, .. }) =
-        &first.estimate
-    else {
-        panic!("expected surface");
-    };
-    let ResponseUncertainty::SimultaneousBand { lower, upper, replicates, .. } = &first.uncertainty
-    else {
-        panic!("expected simultaneous band");
-    };
-    assert_eq!(*replicates, 200);
-    assert!(mean.iter().zip(lower.iter()).zip(upper.iter()).all(|((m, lo), hi)| lo < m && m < hi));
-    assert_eq!(first.provenance_id.as_ref(), "estimate.response.kennedy_dr_simultaneous");
 }
 
 #[test]
@@ -1070,7 +1048,7 @@ fn intervention_response_fails_closed_for_soft_interventions() {
             AssumptionSet::new(),
         )
         .unwrap_err();
-    assert!(error.to_string().contains("structural model"));
+    assert_eq!(error.reason_code(), Some(antecedent_core::reason_code!("route_not_supported")));
 }
 
 #[test]
@@ -1402,12 +1380,10 @@ fn fieller_elasticity_interval_accounts_for_denominator_uncertainty() {
 
 #[test]
 fn elasticity_refuses_nonpositive_fitted_response() {
-    assert!(
-        transform_derivative(1.0, 2.0, 0.0, DerivativeScale::LogLog)
-            .unwrap_err()
-            .to_string()
-            .contains("positive fitted response")
-    );
+    assert!(matches!(
+        transform_derivative(1.0, 2.0, 0.0, DerivativeScale::LogLog),
+        Err(EstimationError::Unsupported { .. })
+    ));
     let n: usize = 80;
     let a: Vec<f64> = (0..n).map(|i| -0.4 + i as f64 * 0.01).collect();
     let y: Vec<f64> = a.iter().map(|av| -4.0 - 2.0 * av).collect();
@@ -1435,7 +1411,7 @@ fn elasticity_refuses_nonpositive_fitted_response() {
             AssumptionSet::new(),
         )
         .unwrap_err();
-    assert!(error.to_string().contains("positive fitted response"), "got {error}");
+    assert!(matches!(error, EstimationError::Unsupported { .. }), "got {error}");
 }
 
 #[test]
@@ -1456,7 +1432,11 @@ fn point_derivative_refuses_default_silverman_bandwidth() {
             AssumptionSet::new(),
         )
         .unwrap_err();
-    assert!(error.to_string().contains("explicit bandwidth"), "got {error}");
+    assert_eq!(
+        error.reason_code(),
+        Some(antecedent_core::reason_code!("required_option_missing")),
+        "got {error}"
+    );
 }
 
 #[test]
@@ -1482,118 +1462,100 @@ fn static_estimator_refuses_temporal_response_attachment() {
             AssumptionSet::new(),
         )
         .unwrap_err();
-    assert!(error.to_string().contains("TemporalResponseEstimator"));
+    assert_eq!(error.reason_code(), Some(antecedent_core::reason_code!("route_not_supported")));
 }
 
 #[test]
-fn point_derivative_interval_is_robust_bias_corrected() {
+fn derivative_interval_is_the_bias_corrected_robust_interval_at_each_order() {
     let (data, a, y, x) = confounded_curve(500);
     let at = 0.2;
-    let bandwidth = 0.35;
-    let query = ResponseQuery::new(ResponseFunctional::PointDerivative {
-        outcome: y,
-        treatment: a,
-        at,
-        order: 1,
-        scale: DerivativeScale::Identity,
-    });
-    let mut estimator = ContinuousResponseEstimator::new([x]);
-    estimator.options.bandwidth = Some(bandwidth);
+    // (order, bandwidth): the first derivative is the local-quadratic coordinate, the second
+    // is centered at the local quartic curvature.
+    for (order, bandwidth) in [(1, 0.35), (2, 0.6)] {
+        let query = ResponseQuery::new(ResponseFunctional::PointDerivative {
+            outcome: y,
+            treatment: a,
+            at,
+            order,
+            scale: DerivativeScale::Identity,
+        });
+        let mut estimator = ContinuousResponseEstimator::new([x]);
+        estimator.options.bandwidth = Some(bandwidth);
 
-    let sample = CompleteSample::read(&data, y, &[a], &[x]).unwrap();
-    let pseudo = estimator.cross_fitted_pseudo_outcome(&sample).unwrap().values;
-    let local = antecedent_stats::gaussian_local_quadratic_influence(
-        &sample.treatments,
-        &pseudo,
-        at,
-        bandwidth,
-    )
-    .unwrap();
-    let corrected = antecedent_stats::gaussian_local_quadratic_bias_corrected(
-        &sample.treatments,
-        &pseudo,
-        at,
-        bandwidth,
-        None,
-    )
-    .unwrap();
-    let response = estimator
-        .estimate_identified(
-            &data,
-            &query,
-            IdentificationStatus::NonparametricallyIdentified,
-            AssumptionSet::new(),
+        let sample = CompleteSample::read(&data, y, &[a], &[x]).unwrap();
+        let pseudo = estimator.cross_fitted_pseudo_outcome(&sample).unwrap().values;
+        let corrected = antecedent_stats::gaussian_local_quadratic_bias_corrected(
+            &sample.treatments,
+            &pseudo,
+            at,
+            bandwidth,
+            None,
         )
         .unwrap();
-    // The point value stays the local-quadratic coordinate.
-    let ResponseIdentification::PointIdentified(ResponseValue::Scalar(value)) = response.estimate
-    else {
-        panic!("expected a scalar derivative");
-    };
-    assert!((value - local.point.first_derivative).abs() < 1e-12);
-    // The interval is the RBC interval: the bias-corrected coordinate ± z·its
-    // own robust SE, not the conventional local-quadratic interval.
-    let ResponseUncertainty::Scalar { standard_error, lower, upper, level, interpretation, .. } =
-        response.uncertainty
-    else {
-        panic!("expected scalar uncertainty");
-    };
-    assert_eq!(interpretation, antecedent_core::IntervalInterpretation::Confidence);
-    let z = normal_ppf(0.5 + level / 2.0);
-    assert!((standard_error - corrected.robust_first_derivative_standard_error).abs() < 1e-12);
-    assert!((0.5 * (lower + upper) - corrected.first_derivative).abs() < 1e-10);
-    assert!((upper - lower - 2.0 * z * standard_error).abs() < 1e-10);
-    assert!(
-        standard_error > local.robust_first_derivative_standard_error,
-        "the bias-corrected SE pays for the bias estimate's variance"
-    );
-    assert!(
-        response
-            .support
-            .warnings
-            .iter()
-            .any(|w| w.code.as_ref() == "response.derivative_interval_bias_corrected"),
-        "a published derivative interval must say it is bias-corrected"
-    );
-}
-
-#[test]
-fn second_derivative_interval_is_centered_at_the_local_quartic_curvature() {
-    let (data, a, y, x) = confounded_curve(500);
-    let (at, bandwidth) = (0.2, 0.6);
-    let query = ResponseQuery::new(ResponseFunctional::PointDerivative {
-        outcome: y,
-        treatment: a,
-        at,
-        order: 2,
-        scale: DerivativeScale::Identity,
-    });
-    let mut estimator = ContinuousResponseEstimator::new([x]);
-    estimator.options.bandwidth = Some(bandwidth);
-    let sample = CompleteSample::read(&data, y, &[a], &[x]).unwrap();
-    let pseudo = estimator.cross_fitted_pseudo_outcome(&sample).unwrap().values;
-    let corrected = antecedent_stats::gaussian_local_quadratic_bias_corrected(
-        &sample.treatments,
-        &pseudo,
-        at,
-        bandwidth,
-        None,
-    )
-    .unwrap();
-    let response = estimator
-        .estimate_identified(
-            &data,
-            &query,
-            IdentificationStatus::NonparametricallyIdentified,
-            AssumptionSet::new(),
-        )
-        .unwrap();
-    let ResponseUncertainty::Scalar { standard_error, lower, upper, .. } = response.uncertainty
-    else {
-        panic!("expected scalar uncertainty");
-    };
-    assert!((standard_error - corrected.robust_second_derivative_standard_error).abs() < 1e-12);
-    assert!((0.5 * (lower + upper) - corrected.second_derivative).abs() < 1e-10);
+        let response = estimator
+            .estimate_identified(
+                &data,
+                &query,
+                IdentificationStatus::NonparametricallyIdentified,
+                AssumptionSet::new(),
+            )
+            .unwrap();
+        if order == 1 {
+            // The point value stays the local-quadratic coordinate.
+            let local = antecedent_stats::gaussian_local_quadratic_influence(
+                &sample.treatments,
+                &pseudo,
+                at,
+                bandwidth,
+            )
+            .unwrap();
+            let ResponseIdentification::PointIdentified(ResponseValue::Scalar(value)) =
+                response.estimate
+            else {
+                panic!("expected a scalar derivative");
+            };
+            assert!((value - local.point.first_derivative).abs() < 1e-12);
+        }
+        // The interval is the RBC interval: the bias-corrected coordinate ± z·its own robust
+        // SE, not the conventional local-quadratic interval.
+        let ResponseUncertainty::Scalar {
+            standard_error, lower, upper, level, interpretation, ..
+        } = response.uncertainty
+        else {
+            panic!("expected scalar uncertainty");
+        };
+        let (expected_se, expected_center) = if order == 1 {
+            (corrected.robust_first_derivative_standard_error, corrected.first_derivative)
+        } else {
+            (corrected.robust_second_derivative_standard_error, corrected.second_derivative)
+        };
+        assert!((standard_error - expected_se).abs() < 1e-12, "order {order}: standard error");
+        assert!((0.5 * (lower + upper) - expected_center).abs() < 1e-10, "order {order}: center");
+        if order == 1 {
+            assert_eq!(interpretation, antecedent_core::IntervalInterpretation::Confidence);
+            let z = normal_ppf(0.5 + level / 2.0);
+            assert!((upper - lower - 2.0 * z * standard_error).abs() < 1e-10);
+            let local = antecedent_stats::gaussian_local_quadratic_influence(
+                &sample.treatments,
+                &pseudo,
+                at,
+                bandwidth,
+            )
+            .unwrap();
+            assert!(
+                standard_error > local.robust_first_derivative_standard_error,
+                "the bias-corrected SE pays for the bias estimate's variance"
+            );
+            assert!(
+                response
+                    .support
+                    .warnings
+                    .iter()
+                    .any(|w| w.code.as_ref() == "response.derivative_interval_bias_corrected"),
+                "a published derivative interval must say it is bias-corrected"
+            );
+        }
+    }
 }
 
 #[test]
@@ -1690,7 +1652,12 @@ fn plugin_jacobian_refuses_mismatched_complete_cases() {
             AssumptionSet::new(),
         )
         .unwrap_err();
-    assert!(error.to_string().contains("shared complete-case"), "got {error}");
+    let (code, message) = error.coded_refusal().expect("a coded refusal");
+    assert_eq!(code, antecedent_core::reason_code!("route_not_supported"));
+    assert_eq!(
+        message.detail(),
+        Some(antecedent_core::reason_details::response_gam_derivative::SHARED_COMPLETE_CASE_ROWS)
+    );
 }
 
 #[test]
@@ -1955,7 +1922,9 @@ fn frequentist_plugin_gradient_reports_its_band_and_a_transformed_scale_says_why
     assert!(withheld.message.contains("identity scale"), "{}", withheld.message);
 }
 
-/// The band is the coefficient sandwich of the published point.
+/// The band is the coefficient sandwich of the published point: it brackets the published
+/// Jacobian coordinate by coordinate with a positive, finite half-width, and a unit direction
+/// reads one Jacobian column, band included.
 #[test]
 fn plugin_gradient_interval_internal_is_a_sandwich_band_around_the_published_point() {
     let data = plugin_gradient_data(1.0, 0.0);
@@ -1972,12 +1941,6 @@ fn plugin_gradient_interval_internal_is_a_sandwich_band_around_the_published_poi
         let half = 0.5 * (upper[j] - lower[j]);
         assert!(half > 0.0 && half < 1.0, "coordinate {j}: half-width {half}");
     }
-    // The truth (∂y1/∂a = 2 + 1.2·0.2, ∂y1/∂b = −0.5, ∂y2/∂a = 0.25, ∂y2/∂b = 1.5)
-    // sits inside a band of a few half-widths on this one dataset.
-    for (j, truth) in [2.24, -0.5, 0.25, 1.5].into_iter().enumerate() {
-        let half = 0.5 * (upper[j] - lower[j]);
-        assert!((values[j] - truth).abs() < 4.0 * half, "coordinate {j}");
-    }
 
     // A unit direction reads one Jacobian column, band included.
     let (dir, dir_lower, dir_upper) = internal_band(&data, &plugin_directional([1.0, 0.0]));
@@ -1992,10 +1955,27 @@ fn plugin_gradient_interval_internal_is_a_sandwich_band_around_the_published_poi
         panic!("expected a vector");
     };
     assert_eq!(dir, public_dir.to_vec());
+}
 
-    // Equivariance: scaling y1 scales its point and band; adding an exact
-    // linear treatment term shifts the point and leaves the band width alone
-    // (the cubic basis spans it, so the residuals do not move).
+/// The truth (∂y1/∂a = 2 + 1.2·0.2, ∂y1/∂b = −0.5, ∂y2/∂a = 0.25, ∂y2/∂b = 1.5) sits inside a
+/// band of a few half-widths on this one dataset.
+#[test]
+fn plugin_gradient_interval_internal_covers_the_known_jacobian_truth() {
+    let data = plugin_gradient_data(1.0, 0.0);
+    let (values, lower, upper) = internal_band(&data, &plugin_jacobian(DerivativeScale::Identity));
+    for (j, truth) in [2.24, -0.5, 0.25, 1.5].into_iter().enumerate() {
+        let half = 0.5 * (upper[j] - lower[j]);
+        assert!((values[j] - truth).abs() < 4.0 * half, "coordinate {j}");
+    }
+}
+
+/// Equivariance: scaling y1 scales its point and band; adding an exact linear treatment term
+/// shifts the point and leaves the band width alone (the cubic basis spans it, so the
+/// residuals do not move).
+#[test]
+fn plugin_gradient_interval_internal_is_equivariant_to_scaling_and_a_linear_shift() {
+    let jacobian = plugin_jacobian(DerivativeScale::Identity);
+    let (values, lower, upper) = internal_band(&plugin_gradient_data(1.0, 0.0), &jacobian);
     let half = |lo: &[f64], hi: &[f64], j: usize| 0.5 * (hi[j] - lo[j]);
     let (scaled, s_lower, s_upper) = internal_band(&plugin_gradient_data(2.0, 0.0), &jacobian);
     let (shifted, t_lower, t_upper) = internal_band(&plugin_gradient_data(1.0, 3.0), &jacobian);

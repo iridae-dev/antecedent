@@ -949,9 +949,11 @@ mod tests {
 
     /// Fuzzy compliance: P(T=1 | R ≥ 0) = 0.75, P(T=1 | R < 0) = 0.25, effect of T = 3.
     /// The outcome jump at the cutoff is the intent-to-treat contrast 0.5·3 = 1.5, not
-    /// the effect of T. The treatment column shows the rule is not sharp, so refuse.
+    /// the effect of T. The treatment column shows the rule is not sharp, so refuse. A
+    /// treatment column that is not 0/1 cannot be checked against the rule, so it is refused
+    /// the same way.
     #[test]
-    fn refuses_when_the_treatment_column_is_not_the_threshold_rule() {
+    fn refuses_a_treatment_column_that_is_not_the_threshold_rule() {
         let n = 4_000;
         let mut rng =
             ExecutionContext::for_tests(13).rng.stream_for(StreamDomain::Estimate, 0x8D17_u64);
@@ -964,29 +966,31 @@ mod tests {
             r[i] = ri;
             y[i] = 1.0 + 0.5 * ri + 3.0 * ti + (rng.next_f64() - 0.5) * 0.2;
         }
-        let data = table_tyr(t, y, r);
-        let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0);
-        let err = est.prepare(&data, &rd_estimand(), &local_query(0.0)).unwrap_err();
-        let EstimationError::Refused { code, message } = err else {
-            panic!("expected a refusal, got {err:?}");
-        };
-        assert_eq!(code, "rd_assignment_not_sharp");
-        // About a quarter of rows on each side break the rule.
-        assert!(message.contains("of 4000 rows"), "{message}");
-    }
-
-    /// A treatment column that is not 0/1 cannot be checked against the rule.
-    #[test]
-    fn refuses_a_non_binary_treatment_column() {
-        let t = vec![0.0, 2.0, 0.0, 2.0];
-        let r = vec![-0.5, 0.5, -0.2, 0.3];
-        let y = vec![1.0, 4.0, 1.1, 4.2];
-        let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0);
-        let err = est.prepare(&table_tyr(t, y, r), &rd_estimand(), &local_query(0.0)).unwrap_err();
-        assert!(
-            matches!(err, EstimationError::Refused { code: "rd_assignment_not_sharp", .. }),
-            "err={err:?}"
-        );
+        // (case, data, expected message fragment)
+        let cases = [
+            ("fuzzy compliance", table_tyr(t, y, r), Some("of 4000 rows")),
+            (
+                "a treatment column that is not 0/1",
+                table_tyr(
+                    vec![0.0, 2.0, 0.0, 2.0],
+                    vec![1.0, 4.0, 1.1, 4.2],
+                    vec![-0.5, 0.5, -0.2, 0.3],
+                ),
+                None,
+            ),
+        ];
+        for (case, data, fragment) in cases {
+            let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0);
+            let err = est.prepare(&data, &rd_estimand(), &local_query(0.0)).unwrap_err();
+            let EstimationError::Refused { code, message } = err else {
+                panic!("{case}: expected a refusal, got {err:?}");
+            };
+            assert_eq!(code, "rd_assignment_not_sharp", "{case}");
+            if let Some(fragment) = fragment {
+                // About a quarter of rows on each side break the rule.
+                assert!(message.contains(fragment), "{case}: {message}");
+            }
+        }
     }
 
     /// Verified sharpness is evidence: the declared assumption becomes `Supported`.
@@ -1084,17 +1088,6 @@ mod tests {
     }
 
     #[test]
-    fn rejects_non_rd_estimand() {
-        let (data, mut estimand) = sharp_rd_scm(200, 2);
-        estimand.method = Arc::from("backdoor.adjustment");
-        let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0);
-        let query =
-            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-        let err = est.prepare(&data, &estimand, &query).unwrap_err();
-        assert!(matches!(err, EstimationError::IncompatibleEstimand { .. }));
-    }
-
-    #[test]
     fn inference_declarations_rd_does_not_read_are_refused() {
         let (data, estimand) = sharp_rd_scm(200, 3);
         let query = local_query(0.0);
@@ -1111,57 +1104,72 @@ mod tests {
         assert!(read.prepare(&data, &estimand, &query).is_ok());
     }
 
+    /// Each way a query or estimator can fall outside the sharp-RD design is refused at
+    /// prepare time, under the error kind that names it.
     #[test]
-    fn rejects_require_diagnostics_overlap() {
-        let (data, estimand) = sharp_rd_scm(200, 3);
-        let est = SharpRegressionDiscontinuity {
-            overlap: OverlapPolicy::require_diagnostics(),
-            ..SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0)
+    #[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+    fn prepare_refuses_what_the_sharp_design_cannot_estimate() {
+        let ate_query =
+            || AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let rd = |cutoff: f64, bandwidth: f64| {
+            SharpRegressionDiscontinuity::new(VariableId::from_raw(2), cutoff, bandwidth)
         };
-        let query =
-            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-        let err = est.prepare(&data, &estimand, &query).unwrap_err();
-        assert!(matches!(err, EstimationError::Overlap { .. }));
-    }
+        let mut refusals: Vec<(&str, EstimationError, fn(&EstimationError) -> bool)> = Vec::new();
 
-    #[test]
-    fn rejects_non_binary_treatment_levels() {
+        let (data, mut estimand) = sharp_rd_scm(200, 2);
+        estimand.method = Arc::from("backdoor.adjustment");
+        refusals.push((
+            "a non-RD estimand",
+            rd(0.0, 1.0).prepare(&data, &estimand, &ate_query()).unwrap_err(),
+            |e| matches!(e, EstimationError::IncompatibleEstimand { .. }),
+        ));
+
+        let (data, estimand) = sharp_rd_scm(200, 3);
+        let overlap = SharpRegressionDiscontinuity {
+            overlap: OverlapPolicy::require_diagnostics(),
+            ..rd(0.0, 1.0)
+        };
+        refusals.push((
+            "a RequireDiagnostics overlap policy",
+            overlap.prepare(&data, &estimand, &ate_query()).unwrap_err(),
+            |e| matches!(e, EstimationError::Overlap { .. }),
+        ));
+
         // Levels 0/2 must be refused rather than doubling the reported jump: the sharp-RD
         // estimand is the raw outcome jump at the cutoff for the 0/1 crossing indicator.
         let (data, estimand) = sharp_rd_scm(200, 6);
-        let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0);
-        let query = AverageEffectQuery::with_levels(
+        let levels = AverageEffectQuery::with_levels(
             VariableId::from_raw(0),
             VariableId::from_raw(1),
             0.0,
             2.0,
         )
         .with_target_population(TargetPopulation::local_at_cutoff(VariableId::from_raw(2), 0.0));
-        let err = est.prepare(&data, &estimand, &query).unwrap_err();
-        assert!(matches!(err, EstimationError::UnsupportedCoded { .. }), "err={err:?}");
-        assert_eq!(err.reason_code(), Some("route_not_supported"));
-    }
+        let err = rd(0.0, 1.0).prepare(&data, &estimand, &levels).unwrap_err();
+        assert_eq!(err.reason_code(), Some("route_not_supported"), "non-binary levels: {err:?}");
+        refusals.push(("non-binary treatment levels", err, |e| {
+            matches!(e, EstimationError::UnsupportedCoded { .. })
+        }));
 
-    #[test]
-    fn rejects_empty_bandwidth_window() {
         // Every unit sits below a cutoff of 100, so a sharp rule treats no one.
         let r: Vec<f64> = (0..200).map(|i| f64::from(i) / 100.0 - 1.0).collect();
         let data = table_tyr(vec![0.0; 200], r.clone(), r);
-        let estimand = rd_estimand();
-        let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 100.0, 0.01);
-        let query = local_query(100.0);
-        let err = est.prepare(&data, &estimand, &query).unwrap_err();
-        assert!(matches!(err, EstimationError::Data(_)));
-    }
+        refusals.push((
+            "an empty bandwidth window",
+            rd(100.0, 0.01).prepare(&data, &rd_estimand(), &local_query(100.0)).unwrap_err(),
+            |e| matches!(e, EstimationError::Data(_)),
+        ));
 
-    #[test]
-    fn rejects_unsupported_target_population() {
         let (data, estimand) = sharp_rd_scm(200, 5);
-        let est = SharpRegressionDiscontinuity::new(VariableId::from_raw(2), 0.0, 1.0);
-        let query =
-            AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1))
-                .with_target_population(TargetPopulation::Treated);
-        let err = est.prepare(&data, &estimand, &query).unwrap_err();
-        assert!(matches!(err, EstimationError::Refused { .. }));
+        let treated = ate_query().with_target_population(TargetPopulation::Treated);
+        refusals.push((
+            "an unsupported target population",
+            rd(0.0, 1.0).prepare(&data, &estimand, &treated).unwrap_err(),
+            |e| matches!(e, EstimationError::Refused { .. }),
+        ));
+
+        for (case, err, expected) in refusals {
+            assert!(expected(&err), "{case}: unexpected refusal {err:?}");
+        }
     }
 }

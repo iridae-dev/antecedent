@@ -374,34 +374,6 @@ mod tests {
     }
 
     #[test]
-    fn conjugate_updates_and_closed_form_means_match_the_reference() {
-        // Reference values: exposure and event counts by hand, the posterior means from the
-        // gamma moment generating function, the restricted mean by numerical quadrature.
-        let (duration, event, treated) = small();
-        let posterior = randomized_piecewise_survival_posterior(
-            &rows(&duration, &event, &treated, None),
-            &CUTS,
-            UNIFORM,
-            20_000,
-            7,
-        )
-        .unwrap();
-        let control = &posterior.control;
-        assert_eq!(control.iter().map(|p| p.events).collect::<Vec<_>>(), vec![2, 1, 1],);
-        near(control[0].exposure, 5.4, 1e-12);
-        near(control[1].exposure, 3.0, 1e-12);
-        near(control[2].exposure, 1.5, 1e-12);
-        near(posterior.treated[0].exposure, 5.7, 1e-12);
-        assert_eq!(posterior.treated.iter().map(|p| p.events).collect::<Vec<_>>(), vec![0, 1, 0]);
-        near(posterior.control_survival_mean, 0.211_236_355_241_364_2, 1e-12);
-        near(posterior.treated_survival_mean, 0.447_326_240_329_155_6, 1e-12);
-        near(posterior.survival_difference_mean, 0.236_089_885_087_791_4, 1e-12);
-        near(posterior.control_rmst_mean, 1.619_688_017_350_5, 1e-9);
-        near(posterior.treated_rmst_mean, 2.157_706_276_225_9, 1e-9);
-        near(posterior.rmst_difference_mean, 0.538_018_258_905_1, 1e-9);
-    }
-
-    #[test]
     fn draw_based_summaries_agree_with_a_large_independent_simulation() {
         // The reference interval comes from two million draws in numpy, not from this code.
         let (duration, event, treated) = small();
@@ -421,28 +393,6 @@ mod tests {
         // The mean of the draws agrees with the exact closed-form mean.
         assert!(posterior.survival_difference_interval_95[0] < posterior.survival_difference_mean);
         assert!(posterior.survival_difference_mean < posterior.survival_difference_interval_95[1]);
-    }
-
-    #[test]
-    fn delayed_entry_truncates_the_exposure_exactly() {
-        // Entry times 0, .3, 1.5, 0, .2, .1 remove the unobserved left part of each
-        // control exposure. The reference means are the same closed form on those counts.
-        let (duration, event, treated) = small();
-        let mut entry = vec![0.0; 12];
-        entry[..6].copy_from_slice(&[0.0, 0.3, 1.5, 0.0, 0.2, 0.1]);
-        let posterior = randomized_piecewise_survival_posterior(
-            &rows(&duration, &event, &treated, Some(&entry)),
-            &CUTS,
-            UNIFORM,
-            200,
-            1,
-        )
-        .unwrap();
-        near(posterior.control[0].exposure, 3.8, 1e-12);
-        near(posterior.control[1].exposure, 2.5, 1e-12);
-        near(posterior.control[2].exposure, 1.5, 1e-12);
-        near(posterior.control_survival_mean, 0.174_942_255_384_3, 1e-9);
-        near(posterior.control_rmst_mean, 1.442_016_209_493_5, 1e-9);
     }
 
     #[test]

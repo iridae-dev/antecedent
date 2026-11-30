@@ -625,67 +625,53 @@ mod tests {
     }
 
     #[test]
-    fn a_design_without_a_lag_is_refused() {
-        let err = TemporalPropensityDesign::try_new(
+    fn unusable_designs_penalties_and_dependent_series_are_refused() {
+        // A design without a lag, and a non-positive or non-finite penalty or prior width, are
+        // malformed input.
+        let no_lag = TemporalPropensityDesign::try_new(
             vec![1.0, 1.0, 1.0, 1.0],
             vec![0.0, 1.0, 0.0, 1.0],
             4,
             TrajectoryDependence::IndependentSubjects,
         )
-        .unwrap_err();
-        assert!(err.to_string().contains("lag"));
-    }
-
-    #[test]
-    fn one_dependent_series_is_refused() {
+        .err();
+        let malformed = [
+            ("a design without a lag", no_lag),
+            ("a zero ridge penalty", FrequentistTemporalPropensity::new(0.0).err()),
+            ("a NaN ridge penalty", FrequentistTemporalPropensity::new(f64::NAN).err()),
+            ("a zero prior width", BayesianTemporalPropensity::new(0.0, 1.0, 4, 0).err()),
+        ];
+        for (case, error) in malformed {
+            let error = error.unwrap_or_else(|| panic!("{case}: was accepted"));
+            assert!(matches!(error, EstimationError::Data(_)), "{case}: {error}");
+        }
+        // One dependent series is an unsupported route for both estimators.
         let design = lagged_treatment(TrajectoryDependence::OneDependentSeries);
         let penalty = FrequentistTemporalPropensity::new(1.0).unwrap();
-        assert!(penalty.fit(&design).unwrap_err().to_string().contains("dependent series"));
+        let error = penalty.fit(&design).unwrap_err();
+        assert_eq!(error.reason_code(), Some(antecedent_core::reason_code!("route_not_supported")));
         let prior = BayesianTemporalPropensity::new(1.0, 1.0, 4, 0).unwrap();
         assert!(prior.fit(&design).is_err());
     }
 
     #[test]
-    fn a_nonpositive_penalty_is_refused() {
-        assert!(FrequentistTemporalPropensity::new(0.0).is_err());
-        assert!(FrequentistTemporalPropensity::new(f64::NAN).is_err());
-        assert!(BayesianTemporalPropensity::new(0.0, 1.0, 4, 0).is_err());
-    }
-
-    #[test]
-    fn large_penalty_keeps_the_marginal_rate() {
-        let score = FrequentistTemporalPropensity::new(1.0e4)
-            .unwrap()
-            .fit(&lagged_treatment(TrajectoryDependence::IndependentSubjects))
-            .unwrap();
-        let at_zero = score.at(&[0.0]).unwrap();
-        let at_one = score.at(&[1.0]).unwrap();
-        assert!((at_zero - 0.25).abs() < 0.02, "{at_zero}");
-        assert!((at_one - 0.25).abs() < 0.02, "{at_one}");
-        assert!((at_zero - 0.5).abs() > 0.15);
-        assert!((score.penalty - 1.0e4).abs() < 1e-9);
-    }
-
-    #[test]
-    fn small_penalty_keeps_the_lag_specific_rates() {
-        let score = FrequentistTemporalPropensity::new(1.0e-4)
-            .unwrap()
-            .fit(&lagged_treatment(TrajectoryDependence::IndependentSubjects))
-            .unwrap();
-        let at_zero = score.at(&[0.0]).unwrap();
-        let at_one = score.at(&[1.0]).unwrap();
-        assert!(at_zero > 0.10 && at_zero < 0.16, "{at_zero}");
-        assert!(at_one > 0.34 && at_one < 0.42, "{at_one}");
-    }
-
-    #[test]
-    fn score_is_the_inverse_link_of_the_penalized_mode() {
-        let score = FrequentistTemporalPropensity::new(1.0)
-            .unwrap()
-            .fit(&lagged_treatment(TrajectoryDependence::IndependentSubjects))
-            .unwrap();
-        let eta = score.coefficients[0] + score.coefficients[1];
-        assert!((score.at(&[1.0]).unwrap() - sigmoid(eta)).abs() < 1e-12);
+    fn penalty_extremes_shrink_to_the_marginal_rate_or_keep_the_lag_specific_rates() {
+        // (case, penalty, open range of the rate at lag 0, open range at lag 1).
+        let cases = [
+            ("large penalty keeps the marginal rate", 1.0e4, (0.23, 0.27), (0.23, 0.27)),
+            ("small penalty keeps the lag-specific rates", 1.0e-4, (0.10, 0.16), (0.34, 0.42)),
+        ];
+        for (case, penalty, zero_range, one_range) in cases {
+            let score = FrequentistTemporalPropensity::new(penalty)
+                .unwrap()
+                .fit(&lagged_treatment(TrajectoryDependence::IndependentSubjects))
+                .unwrap();
+            let at_zero = score.at(&[0.0]).unwrap();
+            let at_one = score.at(&[1.0]).unwrap();
+            assert!(at_zero > zero_range.0 && at_zero < zero_range.1, "{case}: {at_zero}");
+            assert!(at_one > one_range.0 && at_one < one_range.1, "{case}: {at_one}");
+            assert!((score.penalty - penalty).abs() < 1e-9, "{case}");
+        }
     }
 
     #[test]

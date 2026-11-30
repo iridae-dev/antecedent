@@ -934,14 +934,16 @@ mod contrast_arm_tests {
         let t: Vec<f64> = (0..20).map(|i| f64::from(i % 2)).collect();
         for levels in [(5.0, 0.0), (0.5, 0.0), (1.0, -3.0), (7.5, 2.0)] {
             let err = restrict(&t, levels).expect_err("an unvisited level must refuse");
-            let text = err.to_string();
-            assert!(text.starts_with("reason=arm_not_populated:"), "{text}");
-            assert!(text.contains("the treatment takes the levels 0, 1"), "{text}");
+            assert_eq!(err.reason_code(), Some("arm_not_populated"), "{err}");
+            assert!(err.to_string().contains("the treatment takes the levels 0, 1"), "{err}");
         }
-        let text = restrict(&t, (5.0, 0.0)).unwrap_err().to_string();
-        assert!(text.contains("level 5 has no"), "{text}");
+        let err = restrict(&t, (5.0, 0.0)).unwrap_err();
+        assert_eq!(err.reason_code(), Some("arm_not_populated"), "{err}");
+        assert!(err.to_string().contains("level 5 has no"), "{err}");
         // Both levels unvisited are both named.
-        assert!(restrict(&t, (5.0, 6.0)).unwrap_err().to_string().contains("level 5 and 6"));
+        let err = restrict(&t, (5.0, 6.0)).unwrap_err();
+        assert_eq!(err.reason_code(), Some("arm_not_populated"), "{err}");
+        assert!(err.to_string().contains("level 5 and 6"), "{err}");
     }
 
     #[test]

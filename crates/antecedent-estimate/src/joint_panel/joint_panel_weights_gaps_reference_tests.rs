@@ -16,9 +16,10 @@
 use super::{cluster_factor, information_inverse, optimize_target, score};
 use crate::joint_panel::likelihood::{self, CompiledPanel};
 use crate::joint_panel::{
-    PanelChannel, PanelChannelHistory, PanelChannelProgram, PanelData, PanelDraw, PanelFamily,
-    PanelFitOptions, PanelGroup, PanelInference, PanelOptimizerOptions, PanelPrior, PanelProgram,
-    PanelSamplingOptions, PanelScenario, evaluate_panel_programs, validate_fit_options,
+    PanelChannel, PanelChannelHistory, PanelChannelProgram, PanelData, PanelDraw, PanelError,
+    PanelFamily, PanelFitOptions, PanelGroup, PanelInference, PanelOptimizerOptions, PanelPrior,
+    PanelProgram, PanelSamplingOptions, PanelScenario, evaluate_panel_programs,
+    validate_fit_options,
 };
 use antecedent_core::ExecutionContext;
 use serde_json::Value;
@@ -256,67 +257,69 @@ fn build_joint_panel_weighted_fit_reaches_the_dense_weighted_maximum() {
 }
 
 #[test]
-fn build_joint_panel_integer_weights_are_exactly_unit_replication() {
+fn build_joint_panel_weights_are_unit_replication_and_equal_weights_leave_the_fit_scale_free() {
     let reference = reference();
     let case = &reference["model_cases"][0];
-    let mut weighted = panel(case, true);
-    for (group, weight) in weighted.groups.iter_mut().zip([1.0, 2.0, 1.0, 3.0, 1.0]) {
-        group.weight = weight;
-    }
-    let mut replicated = panel(case, false);
-    let mut copies = Vec::new();
-    for (group, count) in replicated.groups.iter().zip([1, 2, 1, 3, 1]) {
-        for copy in 0..count {
-            let mut group = group.clone();
-            group.id = format!("{}-{copy}", group.id);
-            copies.push(group);
+    {
+        // Integer weights are exactly unit replication.
+        let mut weighted = panel(case, true);
+        for (group, weight) in weighted.groups.iter_mut().zip([1.0, 2.0, 1.0, 3.0, 1.0]) {
+            group.weight = weight;
+        }
+        let mut replicated = panel(case, false);
+        let mut copies = Vec::new();
+        for (group, count) in replicated.groups.iter().zip([1, 2, 1, 3, 1]) {
+            for copy in 0..count {
+                let mut group = group.clone();
+                group.id = format!("{}-{copy}", group.id);
+                copies.push(group);
+            }
+        }
+        replicated.groups = copies;
+        let (a, b) =
+            (CompiledPanel::new(&weighted).unwrap(), CompiledPanel::new(&replicated).unwrap());
+        for x in [vector(&case["x"]), vector(&case["mle"])] {
+            let (left, right) =
+                (likelihood::log_likelihood(&a, &x), likelihood::log_likelihood(&b, &x));
+            assert!((left - right).abs() <= 1e-10 * right.abs(), "{left} vs {right}");
+            let sum = |data: &CompiledPanel<'_>, groups: usize| -> Vec<f64> {
+                let mut total = vec![0.0; x.len()];
+                for group in 0..groups {
+                    for (slot, value) in
+                        total.iter_mut().zip(score(data, &x, Some(group), &ctx()).unwrap())
+                    {
+                        *slot += value;
+                    }
+                }
+                total
+            };
+            for (left, right) in sum(&a, 5).iter().zip(sum(&b, 8)) {
+                assert!((left - right).abs() <= 1e-6 * (1.0 + right.abs()), "{left} vs {right}");
+            }
         }
     }
-    replicated.groups = copies;
-    let (a, b) = (CompiledPanel::new(&weighted).unwrap(), CompiledPanel::new(&replicated).unwrap());
-    for x in [vector(&case["x"]), vector(&case["mle"])] {
+    {
+        // Equal weights do not change the fit and the sandwich is scale free.
+        let plain = panel(case, false);
+        let mut scaled = plain.clone();
+        for group in &mut scaled.groups {
+            group.weight = 7.5;
+        }
+        let (a, b) = (CompiledPanel::new(&plain).unwrap(), CompiledPanel::new(&scaled).unwrap());
+        let x = vector(&case["x"]);
+        // The log-likelihood scales with the common weight; the sandwich does not move.
         let (left, right) =
             (likelihood::log_likelihood(&a, &x), likelihood::log_likelihood(&b, &x));
-        assert!((left - right).abs() <= 1e-10 * right.abs(), "{left} vs {right}");
-        let sum = |data: &CompiledPanel<'_>, groups: usize| -> Vec<f64> {
-            let mut total = vec![0.0; x.len()];
-            for group in 0..groups {
-                for (slot, value) in
-                    total.iter_mut().zip(score(data, &x, Some(group), &ctx()).unwrap())
-                {
-                    *slot += value;
-                }
-            }
-            total
+        assert!((right - 7.5 * left).abs() <= 1e-10 * right.abs());
+        let covariance = |data: &CompiledPanel<'_>| {
+            let inverse = information_inverse(data, &x, &ctx()).unwrap().unwrap();
+            cluster_factor(data, &x, &inverse, &ctx()).unwrap()
         };
-        for (left, right) in sum(&a, 5).iter().zip(sum(&b, 8)) {
-            assert!((left - right).abs() <= 1e-6 * (1.0 + right.abs()), "{left} vs {right}");
-        }
-    }
-}
-
-#[test]
-fn build_joint_panel_equal_weights_do_not_change_the_fit_and_the_sandwich_is_scale_free() {
-    let reference = reference();
-    let case = &reference["model_cases"][0];
-    let plain = panel(case, false);
-    let mut scaled = plain.clone();
-    for group in &mut scaled.groups {
-        group.weight = 7.5;
-    }
-    let (a, b) = (CompiledPanel::new(&plain).unwrap(), CompiledPanel::new(&scaled).unwrap());
-    let x = vector(&case["x"]);
-    // The log-likelihood scales with the common weight; the sandwich does not move.
-    let (left, right) = (likelihood::log_likelihood(&a, &x), likelihood::log_likelihood(&b, &x));
-    assert!((right - 7.5 * left).abs() <= 1e-10 * right.abs());
-    let covariance = |data: &CompiledPanel<'_>| {
-        let inverse = information_inverse(data, &x, &ctx()).unwrap().unwrap();
-        cluster_factor(data, &x, &inverse, &ctx()).unwrap()
-    };
-    let (fa, fb) = (covariance(&a), covariance(&b));
-    for (ga, gb) in fa.iter().zip(&fb) {
-        for (u, v) in ga.iter().zip(gb) {
-            assert!((u - v).abs() <= 1e-6 * (1.0 + u.abs()), "{u} vs {v}");
+        let (fa, fb) = (covariance(&a), covariance(&b));
+        for (ga, gb) in fa.iter().zip(&fb) {
+            for (u, v) in ga.iter().zip(gb) {
+                assert!((u - v).abs() <= 1e-6 * (1.0 + u.abs()), "{u} vs {v}");
+            }
         }
     }
 }
@@ -389,8 +392,7 @@ fn build_joint_panel_weighted_response_is_the_weighted_group_average() {
 }
 
 #[test]
-fn build_joint_panel_weighted_pseudo_likelihood_refuses_a_bootstrap_a_posterior_and_a_spatial_law()
-{
+fn build_joint_panel_weighted_pseudo_likelihood_refuses_a_bootstrap_and_a_posterior() {
     let reference = reference();
     let case = &reference["model_cases"][0];
     let data = panel(case, true);
@@ -408,17 +410,23 @@ fn build_joint_panel_weighted_pseudo_likelihood_refuses_a_bootstrap_a_posterior_
         },
     ] {
         let error = validate_fit_options(&data, &options(inference)).unwrap_err();
-        assert!(error.to_string().contains("weighted group-cluster sandwich"), "{error}");
+        assert!(matches!(error, PanelError::Invalid(_)), "{error}");
     }
     // The same inferences are fine for the unweighted panel.
     let plain = panel(case, false);
     validate_fit_options(&plain, &options(PanelInference::FrequentistBootstrap { draws: 2 }))
         .unwrap();
-    // Invalid weights are refused at validation.
+}
+
+#[test]
+fn build_joint_panel_invalid_weights_are_refused_at_validation() {
+    let reference = reference();
+    let case = &reference["model_cases"][0];
+    let data = panel(case, true);
     for bad in [0.0, -1.0, f64::NAN, f64::INFINITY] {
         let mut broken = data.clone();
         broken.groups[0].weight = bad;
-        assert!(broken.validate().is_err(), "weight {bad}");
+        assert!(matches!(broken.validate(), Err(PanelError::Invalid(_))), "weight {bad}");
     }
 }
 

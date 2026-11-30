@@ -530,17 +530,14 @@ mod tests {
     }
 
     #[test]
-    fn cached_moments_equal_a_fresh_build_bit_for_bit() {
+    fn cached_moments_equal_a_fresh_build_and_a_changed_design_never_returns_a_stale_entry() {
         let (basis, inverse) = design(17, 1.0);
         let fresh = LagMoments::new(&basis, &inverse);
         let first = LagMoments::cached(&basis, &inverse);
         let second = LagMoments::cached(&basis, &inverse);
         assert_eq!(bits(&fresh), bits(&first));
         assert_eq!(bits(&fresh), bits(&second));
-    }
 
-    #[test]
-    fn a_changed_design_never_returns_a_stale_entry() {
         let (basis, inverse) = design(19, 1.0);
         let before = LagMoments::cached(&basis, &inverse);
         // Rescaled design, one more row, and a one-ulp change of one entry each miss.

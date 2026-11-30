@@ -81,24 +81,26 @@ mod tests {
         clippy::float_cmp,
         reason = "the fixed reference fixture preserves its exact values and bounded setup"
     )]
-    fn indicator_round_trips_through_arm() {
+    fn arm_codec_round_trips_exact_values_refuses_others_and_classifies_columns() {
+        // Indicator round trip.
         assert_eq!(TreatmentArm::of(0.0), TreatmentArm::Control);
         assert_eq!(TreatmentArm::of(1.0), TreatmentArm::Treated);
         assert_eq!(TreatmentArm::Treated.indicator(), 1.0);
         assert_eq!(TreatmentArm::Control.indicator(), 0.0);
-    }
 
-    #[test]
-    fn exact_refuses_other_values() {
-        assert_eq!(TreatmentArm::exact(0.0), Some(TreatmentArm::Control));
-        assert_eq!(TreatmentArm::exact(-0.0), Some(TreatmentArm::Control));
-        assert_eq!(TreatmentArm::exact(1.0), Some(TreatmentArm::Treated));
-        assert_eq!(TreatmentArm::exact(0.5), None);
-        assert_eq!(TreatmentArm::exact(f64::NAN), None);
-    }
+        // Exact parsing admits only 0 and 1.
+        let exact_cases = [
+            (0.0, Some(TreatmentArm::Control)),
+            (-0.0, Some(TreatmentArm::Control)),
+            (1.0, Some(TreatmentArm::Treated)),
+            (0.5, None),
+            (f64::NAN, None),
+        ];
+        for (value, expected) in exact_cases {
+            assert_eq!(TreatmentArm::exact(value), expected, "exact({value})");
+        }
 
-    #[test]
-    fn classify_reads_a_column() {
+        // Column classification.
         let arms = TreatmentArm::classify(&[0.0, 1.0, 1.0]);
         assert_eq!(arms, [TreatmentArm::Control, TreatmentArm::Treated, TreatmentArm::Treated]);
     }

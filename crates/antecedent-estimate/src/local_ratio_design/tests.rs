@@ -144,35 +144,20 @@ fn in_time(seed: u64) -> Sample {
     sample
 }
 
+const TIME_DESIGN: LocalRatioDesign = LocalRatioDesign {
+    select_bandwidth: false,
+    temporal_replicates: Some(199),
+    density_test: false,
+};
+
+fn fit_in_time(sample: &Sample, ctx: &ExecutionContext) -> super::LocalRatioDesignFit {
+    fit_local_ratio_design(&sample.columns(), &[], 1000.0, 300.0, false, TIME_DESIGN, ctx).unwrap()
+}
+
 #[test]
 fn a_discontinuity_in_time_gets_a_dependence_preserving_interval() {
     let sample = in_time(44);
-    let design = LocalRatioDesign {
-        select_bandwidth: false,
-        temporal_replicates: Some(199),
-        density_test: false,
-    };
-    let serial = fit_local_ratio_design(
-        &sample.columns(),
-        &[],
-        1000.0,
-        300.0,
-        false,
-        design,
-        &ExecutionContext::for_tests(5),
-    )
-    .unwrap();
-    let parallel = fit_local_ratio_design(
-        &sample.columns(),
-        &[],
-        1000.0,
-        300.0,
-        false,
-        design,
-        &ExecutionContext::production(5, 4),
-    )
-    .unwrap();
-    assert_eq!(serial, parallel);
+    let serial = fit_in_time(&sample, &ExecutionContext::for_tests(5));
     let temporal = serial.temporal.unwrap();
     let block_se = temporal.ratio.standard_error.unwrap();
     assert!(
@@ -185,27 +170,22 @@ fn a_discontinuity_in_time_gets_a_dependence_preserving_interval() {
 }
 
 #[test]
+fn the_dependence_preserving_interval_is_the_same_serial_and_parallel() {
+    let sample = in_time(44);
+    let serial = fit_in_time(&sample, &ExecutionContext::for_tests(5));
+    let parallel = fit_in_time(&sample, &ExecutionContext::production(5, 4));
+    assert_eq!(serial, parallel);
+}
+
+fn posterior_in_time(sample: &Sample, ctx: &ExecutionContext) -> super::TemporalRatioPosterior {
+    super::posterior_temporal_local_ratio(&sample.columns(), 1000.0, 300.0, false, 400, ctx)
+        .unwrap()
+}
+
+#[test]
 fn the_block_bayesian_bootstrap_posterior_widens_for_serial_dependence() {
     let sample = in_time(45);
-    let serial = super::posterior_temporal_local_ratio(
-        &sample.columns(),
-        1000.0,
-        300.0,
-        false,
-        400,
-        &ExecutionContext::for_tests(2),
-    )
-    .unwrap();
-    let parallel = super::posterior_temporal_local_ratio(
-        &sample.columns(),
-        1000.0,
-        300.0,
-        false,
-        400,
-        &ExecutionContext::production(2, 4),
-    )
-    .unwrap();
-    assert_eq!(serial, parallel);
+    let serial = posterior_in_time(&sample, &ExecutionContext::for_tests(2));
     let independent = crate::local_polynomial_ratio::fit_local_polynomial_ratio(
         &sample.running,
         &sample.outcome,
@@ -225,6 +205,14 @@ fn the_block_bayesian_bootstrap_posterior_widens_for_serial_dependence() {
     let interval = serial.summary.interval;
     assert!(interval[0] < serial.summary.mean && serial.summary.mean < interval[1]);
     assert!(serial.draws_ok >= 380);
+}
+
+#[test]
+fn the_block_bayesian_bootstrap_posterior_is_the_same_serial_and_parallel() {
+    let sample = in_time(45);
+    let serial = posterior_in_time(&sample, &ExecutionContext::for_tests(2));
+    let parallel = posterior_in_time(&sample, &ExecutionContext::production(2, 4));
+    assert_eq!(serial, parallel);
 }
 
 #[test]

@@ -961,51 +961,44 @@ mod tests {
         }
     }
 
+    /// `solve_spd` accepts ordinary systems and refuses those whose pivots cancel below the
+    /// kernel floor or whose scale is unusable.
     #[test]
-    fn spd_solve_rejects_badly_scaled_near_singular_matrix() {
-        // Rows are nearly parallel at large magnitude — the shape an unnormalized
-        // G = S'S / n takes when two propensity-score residual columns are collinear.
-        // After one elimination step the remaining pivot is ~1e-6 in absolute terms:
-        // comfortably above a fixed 1e-14 absolute threshold (which would wrongly accept
-        // this and hand back a garbage adjustment), but far below 1e-12 * scale (~1e-2)
-        // once the tolerance is scaled to the matrix's own magnitude (~1e10); the kernel
-        // Cholesky refuses it because the second pivot cancels below 64 eps of its diagonal.
-        let a = [1e10, 1e10, 1e10, 1e10 + 1e-6];
+    #[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+    fn spd_solve_accepts_well_scaled_systems_and_refuses_near_singular_or_degenerate_ones() {
         let b = [1.0, 1.0];
-        assert!(solve_spd(&a, &b, 2).is_none());
-    }
-
-    #[test]
-    fn spd_solve_still_solves_well_scaled_system() {
-        // Sanity check that the relative tolerance doesn't reject ordinary,
-        // well-conditioned systems: [4,1;1,3] x = [5,4] ⇒ x = [1,1].
-        let a = [4.0, 1.0, 1.0, 3.0];
-        let b = [5.0, 4.0];
-        let x = solve_spd(&a, &b, 2).expect("well-conditioned");
-        assert!((x[0] - 1.0).abs() < 1e-12, "x0={}", x[0]);
-        assert!((x[1] - 1.0).abs() < 1e-12, "x1={}", x[1]);
-    }
-
-    #[test]
-    fn spd_solve_rejects_degenerate_scale() {
-        // All-zero diagonal (and a non-finite one) leave no usable scale reference.
-        let a = [0.0, 0.0, 0.0, 0.0];
-        let b = [1.0, 1.0];
-        assert!(solve_spd(&a, &b, 2).is_none());
-
-        let a = [f64::INFINITY, 0.0, 0.0, 1.0];
-        let b = [1.0, 1.0];
-        assert!(solve_spd(&a, &b, 2).is_none());
-    }
-
-    #[test]
-    fn spd_solve_boundary_is_the_kernel_pivot_floor() {
-        // The kernel refuses a pivot that cancels below 64 eps (~1.4e-14) of its diagonal. The
-        // former LU used 1e-12 of the largest diagonal, so the band between the two is the
-        // only place the verdict moved: a relative pivot of 1e-13 was refused, now accepted.
-        let above = [1.0, 1.0, 1.0, 1.0 + 1e-13];
-        assert!(solve_spd(&above, &[1.0, 1.0], 2).is_some());
-        let below = [1.0, 1.0, 1.0, 1.0 + 1e-15];
-        assert!(solve_spd(&below, &[1.0, 1.0], 2).is_none());
+        // (case, row-major matrix, right-hand side, expected solution when solvable; an empty
+        // solution only asserts that the system is accepted)
+        let cases: [(&str, [f64; 4], [f64; 2], Option<&[f64]>); 6] = [
+            // Rows nearly parallel at large magnitude, the shape an unnormalized
+            // G = S'S / n takes when two propensity-score residual columns are collinear.
+            // The remaining pivot is ~1e-6 absolute: above a fixed 1e-14 absolute threshold
+            // (which would hand back a garbage adjustment) but far below the kernel floor
+            // scaled to the matrix's own magnitude (~1e10).
+            ("badly scaled near-singular", [1e10, 1e10, 1e10, 1e10 + 1e-6], b, None),
+            // [4,1;1,3] x = [5,4] gives x = [1,1]: the relative tolerance keeps ordinary systems.
+            ("well scaled", [4.0, 1.0, 1.0, 3.0], [5.0, 4.0], Some(&[1.0, 1.0])),
+            // No usable scale reference.
+            ("all-zero diagonal", [0.0, 0.0, 0.0, 0.0], b, None),
+            ("non-finite diagonal", [f64::INFINITY, 0.0, 0.0, 1.0], b, None),
+            // The kernel refuses a pivot that cancels below 64 eps (~1.4e-14) of its diagonal;
+            // the band between it and the former 1e-12 LU floor is the only place the verdict
+            // moved: a relative pivot of 1e-13 is now accepted.
+            ("relative pivot above the kernel floor", [1.0, 1.0, 1.0, 1.0 + 1e-13], b, Some(&[])),
+            ("relative pivot below the kernel floor", [1.0, 1.0, 1.0, 1.0 + 1e-15], b, None),
+        ];
+        for (case, a, rhs, expected) in cases {
+            match (solve_spd(&a, &rhs, 2), expected) {
+                (None, None) => {}
+                (Some(x), Some(want)) => {
+                    for (got, want) in x.iter().zip(want) {
+                        assert!((got - want).abs() < 1e-12, "{case}: x={x:?}");
+                    }
+                }
+                (got, want) => {
+                    panic!("{case}: solved={got:?}, expected solvable={}", want.is_some())
+                }
+            }
+        }
     }
 }

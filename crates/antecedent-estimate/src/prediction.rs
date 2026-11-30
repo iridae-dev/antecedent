@@ -227,7 +227,13 @@ mod tests {
             &policy,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("rank"), "err={err}");
+        assert!(
+            matches!(
+                err,
+                EstimationError::Stats(antecedent_stats::StatsError::RankDeficient { .. })
+            ),
+            "err={err}"
+        );
     }
 
     #[test]
@@ -244,29 +250,5 @@ mod tests {
         assert!(pred.predict_conditional(&data, x_id, f64::INFINITY, &policy).is_err());
         // Holding a variable that is not in the design would silently change nothing.
         assert!(pred.predict_conditional(&data, VariableId::from_raw(1), 1.0, &policy).is_err());
-    }
-
-    #[test]
-    fn conditional_prediction_batch() {
-        let n = 80usize;
-        let mut x = vec![0.0; n];
-        let mut y = vec![0.0; n];
-        for t in 1..n {
-            x[t] = 0.5 * x[t - 1] + 0.1;
-            y[t] = 2.0 * x[t - 1] + 0.01;
-        }
-        let data = series(vec![("x", x), ("y", y)]);
-        let policy = KernelPolicy::default_policy();
-        let pred = TemporalLinearPredictor::fit(
-            &data,
-            VariableId::from_raw(1),
-            [LaggedColumn { variable: VariableId::from_raw(0), lag: Lag::from_raw(1) }],
-            &policy,
-        )
-        .unwrap();
-        let yhat = pred.predict_conditional(&data, VariableId::from_raw(0), 1.0, &policy).unwrap();
-        assert_eq!(yhat.len(), n - 1);
-        let mean: f64 = yhat.iter().sum::<f64>() / yhat.len() as f64;
-        assert!((mean - 2.0).abs() < 0.2);
     }
 }

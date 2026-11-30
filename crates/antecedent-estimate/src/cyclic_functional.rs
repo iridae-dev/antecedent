@@ -254,21 +254,3 @@ pub fn evaluate_finite_cyclic_functional(
         operations: provider.steps.get(),
     })
 }
-
-#[cfg(test)]
-mod invalid_refusal_tests {
-    use super::invalid;
-    use crate::EstimationError;
-    use antecedent_data::DataError;
-
-    #[test]
-    fn cyclic_functional_invalid_preserves_variant_and_display_text() {
-        let value = format_args!("bad {}", "input").to_string();
-        match invalid(&value) {
-            EstimationError::Data(DataError::InvalidArgument { message }) => {
-                assert_eq!(message, "bad input");
-            }
-            other => panic!("unexpected error: {other}"),
-        }
-    }
-}

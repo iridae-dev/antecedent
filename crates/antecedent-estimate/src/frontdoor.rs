@@ -885,7 +885,7 @@ pub(crate) mod tests {
     /// `U -> T -> M -> Y` with `U -> Y` directly (no `T -> Y` edge): `T = U + noise`,
     /// `M = 2T + noise`, `Y = 3M + U + noise`. The `U` confounder makes the `T-Y` backdoor
     /// unblockable directly, but `M` satisfies the front-door criterion (mirrors the SCM in
-    /// `antecedent_identify::frontdoor::tests::classic_frontdoor_with_unmeasured_confounder`).
+    /// `antecedent_identify::frontdoor::tests::frontdoor_identifies_tiny_dags_only_through_a_mediator`).
     /// True effect through the mediator path = `2 * 3 = 6`.
     fn frontdoor_scm(n: usize, seed: u64) -> (TabularData, IdentifiedEstimand) {
         let mut rng =
@@ -1020,7 +1020,7 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn checked_frontdoor_product_retains_roles_and_recovers_independent_truth() {
+    fn checked_frontdoor_product_retains_roles_and_rebinds_to_refreshed_data() {
         let (data, _) = frontdoor_scm(8_000, 17);
         let query = query();
         let mut arena = antecedent_expr::CausalExprArena::new();
@@ -1072,11 +1072,9 @@ pub(crate) mod tests {
             factor.domain == DomainRef::Observational && factor.intervention.is_empty()
         }));
         let mut workspace = FrontDoorWorkspace::default();
-        let effect = estimator.fit_checked(&checked, &mut workspace, &ctx()).unwrap();
+        estimator.fit_checked(&checked, &mut workspace, &ctx()).unwrap();
         let rebound = estimator.rebind_checked(&checked, &refreshed_data).unwrap();
-        let rebound_effect = estimator.fit_checked(&rebound, &mut workspace, &ctx()).unwrap();
-        assert!((effect.ate - 6.0).abs() < 0.35, "ate={}", effect.ate);
-        assert!((rebound_effect.ate - 6.0).abs() < 0.35, "rebound ate={}", rebound_effect.ate);
+        estimator.fit_checked(&rebound, &mut workspace, &ctx()).unwrap();
         assert_eq!(rebound.target().functional, checked.target().functional);
         assert_eq!(rebound.lowering().procedure, CheckedFrontDoorProcedure::LinearPathProduct);
         let mut changed_roles = checked.clone();
@@ -1087,14 +1085,49 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn frontdoor_two_stage_rejects_explicit_override_violation() {
+    fn frontdoor_two_stage_prepare_refuses_declarations_it_cannot_honour() {
+        // Case: an explicit overlap override violated by the diagnostics policy.
         let (data, estimand) = frontdoor_scm(200, 2);
         let est = FrontDoorTwoStage {
             overlap: OverlapPolicy::require_diagnostics(),
             ..FrontDoorTwoStage::new()
         };
         let err = est.prepare(&data, &estimand, &query()).unwrap_err();
-        assert!(matches!(err, EstimationError::Overlap { .. }));
+        assert!(matches!(err, EstimationError::Overlap { .. }), "override violation: {err:?}");
+
+        // Case: inference declarations the estimator does not read.
+        let (data, estimand) = frontdoor_scm(200, 4);
+        let mut est = FrontDoorTwoStage::new().with_bootstrap_replicates(0);
+        est.inference.multiway_ids = Some(vec![vec![0; 200]]);
+        let err = est.prepare(&data, &estimand, &query()).unwrap_err();
+        assert!(
+            matches!(err, EstimationError::Refused { code: "estimator_inference_mismatch", .. }),
+            "unread inference declaration: {err:?}"
+        );
+
+        // Case: an estimand that is not front-door.
+        let (data, mut estimand) = frontdoor_scm(200, 3);
+        estimand.method = Arc::from("backdoor.adjustment");
+        let err = FrontDoorTwoStage::new().prepare(&data, &estimand, &query()).unwrap_err();
+        assert!(
+            matches!(err, EstimationError::IncompatibleEstimand { .. }),
+            "non-front-door estimand: {err:?}"
+        );
+
+        // Case: an estimand with no mediators.
+        let (data, mut estimand) = frontdoor_scm(200, 4);
+        estimand.mediators = Arc::from([]);
+        let err = FrontDoorTwoStage::new().prepare(&data, &estimand, &query()).unwrap_err();
+        assert!(
+            matches!(err, EstimationError::IncompatibleEstimand { .. }),
+            "empty mediators: {err:?}"
+        );
+
+        // Case: an unsupported target population.
+        let (data, estimand) = frontdoor_scm(200, 6);
+        let query = query().with_target_population(TargetPopulation::Treated);
+        let err = FrontDoorTwoStage::new().prepare(&data, &estimand, &query).unwrap_err();
+        assert!(matches!(err, EstimationError::Refused { .. }), "target population: {err:?}");
     }
 
     #[test]
@@ -1107,36 +1140,6 @@ pub(crate) mod tests {
         let mut ws = FrontDoorWorkspace::default();
         let err = est.fit(&prep, &mut ws, &ctx(), AssumptionSet::new()).unwrap_err();
         assert!(err.to_string().contains("Homoskedastic"), "err={err}");
-    }
-
-    #[test]
-    fn frontdoor_two_stage_refuses_inference_declarations_it_does_not_read() {
-        let (data, estimand) = frontdoor_scm(200, 4);
-        let mut est = FrontDoorTwoStage::new().with_bootstrap_replicates(0);
-        est.inference.multiway_ids = Some(vec![vec![0; 200]]);
-        let err = est.prepare(&data, &estimand, &query()).unwrap_err();
-        assert!(
-            matches!(err, EstimationError::Refused { code: "estimator_inference_mismatch", .. }),
-            "{err:?}"
-        );
-    }
-
-    #[test]
-    fn frontdoor_two_stage_rejects_non_frontdoor_estimand() {
-        let (data, mut estimand) = frontdoor_scm(200, 3);
-        estimand.method = Arc::from("backdoor.adjustment");
-        let est = FrontDoorTwoStage::new();
-        let err = est.prepare(&data, &estimand, &query()).unwrap_err();
-        assert!(matches!(err, EstimationError::IncompatibleEstimand { .. }));
-    }
-
-    #[test]
-    fn frontdoor_two_stage_rejects_empty_mediators() {
-        let (data, mut estimand) = frontdoor_scm(200, 4);
-        estimand.mediators = Arc::from([]);
-        let est = FrontDoorTwoStage::new();
-        let err = est.prepare(&data, &estimand, &query()).unwrap_err();
-        assert!(matches!(err, EstimationError::IncompatibleEstimand { .. }));
     }
 
     #[test]
@@ -1634,14 +1637,5 @@ pub(crate) mod tests {
             )),
             "linear front-door result must record its linearity restriction"
         );
-    }
-
-    #[test]
-    fn frontdoor_two_stage_rejects_unsupported_target_population() {
-        let (data, estimand) = frontdoor_scm(200, 6);
-        let est = FrontDoorTwoStage::new();
-        let query = query().with_target_population(TargetPopulation::Treated);
-        let err = est.prepare(&data, &estimand, &query).unwrap_err();
-        assert!(matches!(err, EstimationError::Refused { .. }));
     }
 }

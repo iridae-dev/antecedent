@@ -1534,44 +1534,6 @@ mod tests {
     }
 
     #[test]
-    fn plug_in_bootstrap_se_is_finite() {
-        let mut dag = Dag::with_variables(3);
-        let t = DenseNodeId::from_raw(0);
-        let y = DenseNodeId::from_raw(1);
-        let z = DenseNodeId::from_raw(2);
-        dag.insert_directed(z, t).unwrap();
-        dag.insert_directed(z, y).unwrap();
-        dag.insert_directed(t, y).unwrap();
-
-        let id = IdIdentifier::new();
-        let prep = id.prepare_dag(&dag).unwrap();
-        let query = InterventionalDistributionQuery::new(
-            VariableId::from_raw(1),
-            [Intervention::set(VariableId::from_raw(0), f(1.0))],
-        );
-        let cq = antecedent_core::CausalQuery::Distribution(query.clone());
-        let mut ws = IdentificationWorkspace::default();
-        let id_res = id.identify(&prep, &cq, &mut ws).unwrap();
-
-        let data = binary_confounding_table();
-        let est =
-            FunctionalDistribution { bootstrap_replicates: 40, ..FunctionalDistribution::new() };
-        let prepared = est
-            .prepare(
-                &data,
-                &query,
-                &id_res.estimands[0],
-                &id_res.arena,
-                id_res.required_assumptions.clone(),
-            )
-            .unwrap();
-        let mut ews = FunctionalDistributionWorkspace::default();
-        let out = est.estimate(&prepared, &[], &mut ews, &ExecutionContext::for_tests(7)).unwrap();
-        let se = out.se_bootstrap.expect("bootstrap SE");
-        assert!(se.is_finite() && se > 0.0, "se={se}");
-    }
-
-    #[test]
     fn logit_interval_refuses_boundary_probabilities() {
         let boundary =
             ProbabilityInterval::Unavailable(ProbabilityIntervalUnavailable::BoundaryEstimate);

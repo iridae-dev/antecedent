@@ -80,27 +80,25 @@ mod tests {
     use super::*;
 
     #[test]
-    fn unmodeled_serial_dependence_refuses_the_ordinary_reading_and_names_the_next_attempt() {
-        let refused =
+    fn only_attested_independent_innovations_support_the_ordinary_reading() {
+        let unmodeled =
             require_ordinary_temporal_curve_posterior(SerialErrorModel::Unmodeled).unwrap_err();
-        let text = refused.to_string();
-        assert!(text.contains("temporal_curve.ordinary_posterior_not_supported"));
-        assert!(text.contains("next attempt"));
-        assert_eq!(
-            temporal_curve_posterior_meaning(SerialErrorModel::Unmodeled),
-            TemporalCurvePosteriorMeaning::TemperedGeneralized
-        );
-    }
-
-    #[test]
-    fn attested_independent_innovations_support_the_ordinary_reading() {
+        let (code, message) = unmodeled.coded_refusal().expect("a coded refusal");
+        assert_eq!(code, antecedent_core::reason_code!("distribution_meaning_mismatch"));
+        assert_eq!(message.detail(), Some("temporal_curve.ordinary_posterior_not_supported"));
+        assert!(!message.explanation().is_empty());
         assert!(
             require_ordinary_temporal_curve_posterior(SerialErrorModel::IndependentInnovations)
                 .is_ok()
         );
-        assert_eq!(
-            temporal_curve_posterior_meaning(SerialErrorModel::IndependentInnovations),
-            TemporalCurvePosteriorMeaning::OrdinaryLikelihood
-        );
+        for (serial, meaning) in [
+            (SerialErrorModel::Unmodeled, TemporalCurvePosteriorMeaning::TemperedGeneralized),
+            (
+                SerialErrorModel::IndependentInnovations,
+                TemporalCurvePosteriorMeaning::OrdinaryLikelihood,
+            ),
+        ] {
+            assert_eq!(temporal_curve_posterior_meaning(serial), meaning, "{serial:?}");
+        }
     }
 }

@@ -1732,63 +1732,67 @@ mod recovery_intervention_tests {
         .expect("plan")
     }
 
+    /// A singular clamp, an unstable family and an indefinite disturbance are three distinct
+    /// reasons to withhold a draw; each keeps its fault and its mass.
     #[test]
-    fn singular_clamp_draw_keeps_its_fault_and_its_mass() {
-        // A = B + C, B = A, C = A. do(C) leaves the singular pair (A, B).
-        let retained = three_node_plan(vec![
-            three_node_draw([0.1, 0.1, 0.1, 0.0, 0.1, 0.0], 0.5),
-            three_node_draw([1.0, 1.0, 1.0, 0.0, 1.0, 0.0], 0.5),
-        ]);
-        let evaluation = consume_retained_recovery_plan(&retained);
-        assert!(evaluation.draws()[0].equilibrium().is_some());
-        assert!(matches!(
-            evaluation.draws()[1].certification_fault(),
-            Some(CertificationFault::Request(InterventionRequestError::NotSolvable {
-                refusal: SolvabilityRefusal::Singular { members },
-            })) if members == &vec![0, 1]
-        ));
-        assert!(close(evaluation.withheld_mass(), 0.5));
-        let decision = consume_recovery_evidence(&retained, "solve-note", 0.0).expect("decision");
-        assert!(close(decision.withheld_mass(), 0.5));
-        assert!(close(decision.mass_account().total(), 1.0));
-        assert!(decision.choice().is_none());
-    }
-
-    #[test]
-    fn unstable_equilibrium_draw_is_not_certified_and_keeps_its_mass() {
-        // K = [[0, 2], [2, 0]] is uniquely solvable, so the clamp is not the
-        // fault. rho(|K|) = 2, so the family certificate is.
-        let unstable = RecoveryDrawInput {
-            coefficients: vec![coefficient(0, 1, 2.0), coefficient(1, 0, 2.0)],
-            ..draw(1.0, 0.25, false)
-        };
-        let retained = plan(vec![draw(1.0, 0.75, false), unstable]);
-        let evaluation = consume_retained_recovery_plan(&retained);
-        assert!(evaluation.draws()[0].equilibrium().is_some());
-        assert!(matches!(
-            evaluation.draws()[1].certification_fault(),
-            Some(CertificationFault::FamilyNotAdmitted { rho_abs_upper }) if *rho_abs_upper >= 1.0
-        ));
-        assert!(matches!(
-            evaluation.draws()[1].outcome(),
-            EvaluatedOutcome::NotCertified(CertificationFault::FamilyNotAdmitted { .. })
-        ));
-        assert!(close(evaluation.withheld_mass(), 0.25));
-    }
-
-    #[test]
-    fn an_indefinite_disturbance_is_inadmissible_and_distinct_from_the_clamp_and_the_family() {
-        let indefinite = RecoveryDrawInput {
-            noise_covariance: vec![1.0, 2.0, 2.0, 1.0],
-            ..draw(1.0, 0.5, false)
-        };
-        let retained = plan(vec![draw(1.0, 0.5, false), indefinite]);
-        let evaluation = consume_retained_recovery_plan(&retained);
-        // The covariance has a negative eigenvalue, so the draw is classed inadmissible before any
-        // matrix is completed: neither a clamp fault nor a family-certificate fault.
-        assert!(matches!(evaluation.draws()[1].outcome(), EvaluatedOutcome::Inadmissible(_)));
-        assert!(evaluation.draws()[1].certification_fault().is_none());
-        assert!(close(evaluation.withheld_mass(), 0.5));
+    fn each_withheld_draw_class_keeps_its_own_fault_and_its_mass() {
+        // A singular clamp keeps its fault and its mass.
+        {
+            // A = B + C, B = A, C = A. do(C) leaves the singular pair (A, B).
+            let retained = three_node_plan(vec![
+                three_node_draw([0.1, 0.1, 0.1, 0.0, 0.1, 0.0], 0.5),
+                three_node_draw([1.0, 1.0, 1.0, 0.0, 1.0, 0.0], 0.5),
+            ]);
+            let evaluation = consume_retained_recovery_plan(&retained);
+            assert!(evaluation.draws()[0].equilibrium().is_some());
+            assert!(matches!(
+                evaluation.draws()[1].certification_fault(),
+                Some(CertificationFault::Request(InterventionRequestError::NotSolvable {
+                    refusal: SolvabilityRefusal::Singular { members },
+                })) if members == &vec![0, 1]
+            ));
+            assert!(close(evaluation.withheld_mass(), 0.5));
+            let decision =
+                consume_recovery_evidence(&retained, "solve-note", 0.0).expect("decision");
+            assert!(close(decision.withheld_mass(), 0.5));
+            assert!(close(decision.mass_account().total(), 1.0));
+            assert!(decision.choice().is_none());
+        }
+        // An unstable family is not certified and keeps its mass.
+        {
+            // K = [[0, 2], [2, 0]] is uniquely solvable, so the clamp is not the
+            // fault. rho(|K|) = 2, so the family certificate is.
+            let unstable = RecoveryDrawInput {
+                coefficients: vec![coefficient(0, 1, 2.0), coefficient(1, 0, 2.0)],
+                ..draw(1.0, 0.25, false)
+            };
+            let retained = plan(vec![draw(1.0, 0.75, false), unstable]);
+            let evaluation = consume_retained_recovery_plan(&retained);
+            assert!(evaluation.draws()[0].equilibrium().is_some());
+            assert!(matches!(
+                evaluation.draws()[1].certification_fault(),
+                Some(CertificationFault::FamilyNotAdmitted { rho_abs_upper }) if *rho_abs_upper >= 1.0
+            ));
+            assert!(matches!(
+                evaluation.draws()[1].outcome(),
+                EvaluatedOutcome::NotCertified(CertificationFault::FamilyNotAdmitted { .. })
+            ));
+            assert!(close(evaluation.withheld_mass(), 0.25));
+        }
+        // An indefinite disturbance is inadmissible, distinct from the clamp and the family.
+        {
+            let indefinite = RecoveryDrawInput {
+                noise_covariance: vec![1.0, 2.0, 2.0, 1.0],
+                ..draw(1.0, 0.5, false)
+            };
+            let retained = plan(vec![draw(1.0, 0.5, false), indefinite]);
+            let evaluation = consume_retained_recovery_plan(&retained);
+            // The covariance has a negative eigenvalue, so the draw is classed inadmissible before any
+            // matrix is completed: neither a clamp fault nor a family-certificate fault.
+            assert!(matches!(evaluation.draws()[1].outcome(), EvaluatedOutcome::Inadmissible(_)));
+            assert!(evaluation.draws()[1].certification_fault().is_none());
+            assert!(close(evaluation.withheld_mass(), 0.5));
+        }
     }
 
     #[test]
@@ -1842,71 +1846,100 @@ mod recovery_intervention_tests {
         assert!(close(mixture.withheld_mass, 0.2));
     }
 
+    /// Malformed artifact fields (counts past the buffer, a bad mark byte, a wrong version or
+    /// magic) are refused as artifact faults.
     #[test]
-    fn huge_counts_with_a_tiny_buffer_are_refused_before_allocating() {
-        let counts_at = |build: &dyn Fn(&mut Vec<u8>)| {
-            let mut body = header();
-            build(&mut body);
-            sealed(body)
-        };
-        // Four billion nodes in a buffer that holds none.
-        let nodes = counts_at(&|body| body.extend_from_slice(&u32::MAX.to_le_bytes()));
-        assert_eq!(read_plan(&nodes).expect_err("nodes"), RecoveryInterventionFault::Artifact);
-        // A valid node list, then four billion clamps.
-        let clamps = counts_at(&|body| {
-            body.extend_from_slice(&1_u32.to_le_bytes());
-            body.extend_from_slice(&0_u32.to_le_bytes());
-            body.extend_from_slice(&u32::MAX.to_le_bytes());
-        });
-        assert_eq!(read_plan(&clamps).expect_err("clamps"), RecoveryInterventionFault::Artifact);
-        // Counts whose byte size overflows nothing but exceeds what remains.
-        for claimed in [1_u32 << 31, 1 << 28, 1 << 20, 4] {
-            let bytes = counts_at(&|body| body.extend_from_slice(&claimed.to_le_bytes()));
-            assert_eq!(read_plan(&bytes).expect_err("count"), RecoveryInterventionFault::Artifact);
-        }
-        // A string longer than the buffer.
-        let string = counts_at(&|body| {
-            for word in [1_u32, 0, 0, 0] {
-                body.extend_from_slice(&word.to_le_bytes());
-            }
-            body.extend_from_slice(&u32::MAX.to_le_bytes());
-        });
-        assert_eq!(read_plan(&string).expect_err("string"), RecoveryInterventionFault::Artifact);
-    }
-
-    #[test]
-    fn huge_inner_counts_in_a_draw_are_refused() {
-        let retained = plan(vec![draw(1.0, 1.0, false)]);
-        let bytes = export_retained_recovery_plan(&retained).expect("artifact");
-        // A draw is its weight, its mark, then the coefficient count.
-        let coefficient_count_at = DRAWS_AT + 8 + 1;
-        let mut body = bytes[..bytes.len() - 8].to_vec();
-        body[coefficient_count_at..coefficient_count_at + 4]
-            .copy_from_slice(&u32::MAX.to_le_bytes());
-        assert_eq!(
-            read_plan(&sealed(body)).expect_err("coefficients"),
-            RecoveryInterventionFault::Artifact
-        );
-    }
-
-    #[test]
-    fn mark_byte_other_than_zero_or_one_is_refused() {
-        let retained = plan(vec![draw(1.0, 1.0, false)]);
-        let bytes = export_retained_recovery_plan(&retained).expect("artifact");
-        let mark_at = DRAWS_AT + 8;
-        assert_eq!(bytes[mark_at], 0);
-        for mark in [2_u8, 0x80, 0xff] {
-            let mut body = bytes[..bytes.len() - 8].to_vec();
-            body[mark_at] = mark;
+    fn a_malformed_artifact_field_is_refused_before_allocating_or_trusting_it() {
+        // Huge counts in a tiny buffer are refused before allocating.
+        {
+            let counts_at = |build: &dyn Fn(&mut Vec<u8>)| {
+                let mut body = header();
+                build(&mut body);
+                sealed(body)
+            };
+            // Four billion nodes in a buffer that holds none.
+            let nodes = counts_at(&|body| body.extend_from_slice(&u32::MAX.to_le_bytes()));
+            assert_eq!(read_plan(&nodes).expect_err("nodes"), RecoveryInterventionFault::Artifact);
+            // A valid node list, then four billion clamps.
+            let clamps = counts_at(&|body| {
+                body.extend_from_slice(&1_u32.to_le_bytes());
+                body.extend_from_slice(&0_u32.to_le_bytes());
+                body.extend_from_slice(&u32::MAX.to_le_bytes());
+            });
             assert_eq!(
-                read_plan(&sealed(body)).expect_err("mark"),
+                read_plan(&clamps).expect_err("clamps"),
+                RecoveryInterventionFault::Artifact
+            );
+            // Counts whose byte size overflows nothing but exceeds what remains.
+            for claimed in [1_u32 << 31, 1 << 28, 1 << 20, 4] {
+                let bytes = counts_at(&|body| body.extend_from_slice(&claimed.to_le_bytes()));
+                assert_eq!(
+                    read_plan(&bytes).expect_err("count"),
+                    RecoveryInterventionFault::Artifact
+                );
+            }
+            // A string longer than the buffer.
+            let string = counts_at(&|body| {
+                for word in [1_u32, 0, 0, 0] {
+                    body.extend_from_slice(&word.to_le_bytes());
+                }
+                body.extend_from_slice(&u32::MAX.to_le_bytes());
+            });
+            assert_eq!(
+                read_plan(&string).expect_err("string"),
                 RecoveryInterventionFault::Artifact
             );
         }
-        let mut body = bytes[..bytes.len() - 8].to_vec();
-        body[mark_at] = 1;
-        let marked = read_plan(&sealed(body)).expect("a one is a mark");
-        assert!(marked.uncertainty().draws()[0].marked_inadmissible());
+        // Huge inner counts in a draw are refused.
+        {
+            let retained = plan(vec![draw(1.0, 1.0, false)]);
+            let bytes = export_retained_recovery_plan(&retained).expect("artifact");
+            // A draw is its weight, its mark, then the coefficient count.
+            let coefficient_count_at = DRAWS_AT + 8 + 1;
+            let mut body = bytes[..bytes.len() - 8].to_vec();
+            body[coefficient_count_at..coefficient_count_at + 4]
+                .copy_from_slice(&u32::MAX.to_le_bytes());
+            assert_eq!(
+                read_plan(&sealed(body)).expect_err("coefficients"),
+                RecoveryInterventionFault::Artifact
+            );
+        }
+        // A mark byte other than zero or one is refused.
+        {
+            let retained = plan(vec![draw(1.0, 1.0, false)]);
+            let bytes = export_retained_recovery_plan(&retained).expect("artifact");
+            let mark_at = DRAWS_AT + 8;
+            assert_eq!(bytes[mark_at], 0);
+            for mark in [2_u8, 0x80, 0xff] {
+                let mut body = bytes[..bytes.len() - 8].to_vec();
+                body[mark_at] = mark;
+                assert_eq!(
+                    read_plan(&sealed(body)).expect_err("mark"),
+                    RecoveryInterventionFault::Artifact
+                );
+            }
+            let mut body = bytes[..bytes.len() - 8].to_vec();
+            body[mark_at] = 1;
+            let marked = read_plan(&sealed(body)).expect("a one is a mark");
+            assert!(marked.uncertainty().draws()[0].marked_inadmissible());
+        }
+        // Version and magic are checked before the body.
+        {
+            let retained = plan(vec![draw(1.0, 1.0, false)]);
+            let bytes = export_retained_recovery_plan(&retained).expect("artifact");
+            let mut other = bytes[..bytes.len() - 8].to_vec();
+            other[4..8].copy_from_slice(&2_u32.to_le_bytes());
+            assert_eq!(
+                read_plan(&sealed(other)).expect_err("version"),
+                RecoveryInterventionFault::UnsupportedVersion { found: 2 }
+            );
+            let mut wrong = bytes[..bytes.len() - 8].to_vec();
+            wrong[0] = b'X';
+            assert_eq!(
+                read_plan(&sealed(wrong)).expect_err("magic"),
+                RecoveryInterventionFault::Artifact
+            );
+        }
     }
 
     #[test]
@@ -1924,24 +1957,6 @@ mod recovery_intervention_tests {
         let mut longer = bytes.clone();
         longer.push(0);
         assert!(read_plan(&longer).is_err());
-    }
-
-    #[test]
-    fn version_and_magic_are_checked_before_the_body() {
-        let retained = plan(vec![draw(1.0, 1.0, false)]);
-        let bytes = export_retained_recovery_plan(&retained).expect("artifact");
-        let mut other = bytes[..bytes.len() - 8].to_vec();
-        other[4..8].copy_from_slice(&2_u32.to_le_bytes());
-        assert_eq!(
-            read_plan(&sealed(other)).expect_err("version"),
-            RecoveryInterventionFault::UnsupportedVersion { found: 2 }
-        );
-        let mut wrong = bytes[..bytes.len() - 8].to_vec();
-        wrong[0] = b'X';
-        assert_eq!(
-            read_plan(&sealed(wrong)).expect_err("magic"),
-            RecoveryInterventionFault::Artifact
-        );
     }
 
     fn blocks() -> Vec<AssembledCoefficientRecovery> {

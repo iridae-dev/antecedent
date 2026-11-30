@@ -393,16 +393,40 @@ fn full_population_standardization_refuses_rows_at_an_undeclared_level() {
 }
 
 #[test]
-fn the_contrast_levels_must_be_in_the_declared_set() {
-    let (t, y, z) = three_level_columns(900, 23);
-    let (data, estimand) = dataset(&t, &y, &z);
-    let query = AverageEffectQuery::with_levels(T, Y, 0.0, 3.0);
-    let error = MultiLevelAipw::full_population(vec![0.0, 1.0, 2.0])
-        .fit(&data, &estimand, &query, &ctx(), AssumptionSet::new())
-        .unwrap_err();
-    let (code, message) = checks::coded_refusal(error);
-    assert_eq!(code, "invalid_argument");
-    assert!(message.starts_with("treatment_levels.contrast_level_not_declared:"), "{message}");
+#[allow(clippy::type_complexity, reason = "a table-driven case list or fixture-heavy check")]
+fn a_full_population_fit_refuses_undeclared_rows_and_undeclared_contrast_levels() {
+    // (case, seed, declared set, active, control, refusal code, message prefix)
+    let cases: [(&str, u64, Vec<f64>, f64, f64, &str, &str); 2] = [
+        (
+            "rows at an undeclared level",
+            22,
+            vec![0.0, 2.0],
+            2.0,
+            0.0,
+            "treatment_level_undeclared",
+            "treatment_levels.full_population_undeclared_level:",
+        ),
+        (
+            "contrast level outside the declared set",
+            23,
+            vec![0.0, 1.0, 2.0],
+            3.0,
+            0.0,
+            "invalid_argument",
+            "treatment_levels.contrast_level_not_declared:",
+        ),
+    ];
+    for (case, seed, declared, active, control, expected_code, prefix) in cases {
+        let (t, y, z) = three_level_columns(900, seed);
+        let (data, estimand) = dataset(&t, &y, &z);
+        let query = AverageEffectQuery::with_levels(T, Y, control, active);
+        let error = MultiLevelAipw::full_population(declared)
+            .fit(&data, &estimand, &query, &ctx(), AssumptionSet::new())
+            .unwrap_err();
+        let (code, message) = checks::coded_refusal(error);
+        assert_eq!(code, expected_code, "{case}");
+        assert!(message.starts_with(prefix), "{case}: {message}");
+    }
 }
 
 #[test]

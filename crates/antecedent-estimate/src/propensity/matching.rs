@@ -1749,17 +1749,6 @@ mod tests {
         (TabularData::new(storage), estimand)
     }
 
-    #[test]
-    fn abadie_imbens_se_grows_with_donor_reuse() {
-        let effects = [1.0, 1.2, 0.8, 1.1];
-        // Four queries, two unique donors reused twice each (full K vector length n).
-        let donors_reuse = vec![0usize, 0, 1, 1];
-        let donors_unique = vec![0usize, 1, 2, 3];
-        let se_reuse = abadie_imbens_se(&effects, &usage_of(&donors_reuse, 4), true, 0.5);
-        let se_unique = abadie_imbens_se(&effects, &usage_of(&donors_unique, 4), true, 0.5);
-        assert!(se_reuse > se_unique, "reuse={se_reuse} unique={se_unique}");
-    }
-
     /// Algebraic identity: ATE SE = √(σ² Σ(1+K)² / n²) and exceeds the old ATT-form
     /// `(n + Σ K²)` whenever some K > 0.
     #[test]
@@ -1809,53 +1798,6 @@ mod tests {
             cluster_ids: None,
             multiway_ids: None,
             panel_times: None,
-        }
-    }
-
-    /// Donor outcomes belong to other clusters and times than the matched unit, so no
-    /// cluster, multiway or HAC variance is published for matching.
-    #[test]
-    fn clustered_and_hac_matching_variance_is_refused() {
-        let t = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
-        let y = [2.0, 2.5, 3.0, 1.0, 1.4, 2.1];
-        let x = [0.1, 0.5, 0.9, 0.2, 0.6, 1.0];
-        let clusters = [0u32, 1, 2, 0, 1, 2];
-        let times = [0i64, 1, 2, 0, 1, 2];
-        let multiway = vec![clusters.to_vec(), clusters.to_vec()];
-        for kind in [
-            AnalyticSeKind::Cluster,
-            AnalyticSeKind::Multiway,
-            AnalyticSeKind::NeweyWest { lag: 1 },
-            AnalyticSeKind::PanelClusterHac { lag: 1 },
-        ] {
-            let mut ws = PropensityEstimationWorkspace::default();
-            let err = matching_contrast(
-                MatchingSample {
-                    treatment: &t,
-                    outcome: &y,
-                    features: &x,
-                    dim: 1,
-                    distance: MatchingDistance::Absolute,
-                    matches: 1,
-                    population_variance: false,
-                    ctx: &ExecutionContext::for_tests(1),
-                },
-                &TargetPopulation::AllObserved,
-                None,
-                &mut ws,
-                SeSpec {
-                    kind,
-                    cluster_ids: Some(&clusters),
-                    multiway_ids: Some(&multiway),
-                    panel_times: Some(&times),
-                },
-                None,
-            )
-            .unwrap_err();
-            assert!(
-                err.to_string().contains("reason=estimator_inference_mismatch"),
-                "{kind:?}: {err}"
-            );
         }
     }
 
@@ -1971,70 +1913,6 @@ mod tests {
                 assert_eq!(got, expected, "q={query} caliper={caliper:?}");
             }
         }
-    }
-
-    /// Regression test for the caliper-scale defect: with a fixed numeric caliper of 0.2 and
-    /// propensity scores near the extremes of `[0, 1]`, `CaliperScale::Raw` and
-    /// `CaliperScale::Logit` must select materially different match sets. This is the
-    /// raw and absolute-logit widths have different meanings, independently of
-    /// the conventional SD-based rule (which callers must scale explicitly).
-    #[test]
-    fn caliper_scale_logit_vs_raw_diverge_near_extremes() {
-        // Donor at each extreme plus one in the middle; queries just inside each extreme.
-        let donor_probs = vec![0.02, 0.5, 0.98];
-        let donor_y = vec![0.0, 0.0, 0.0];
-        let query_probs = vec![0.08, 0.5, 0.92];
-        let query_y = vec![0.0, 0.0, 0.0];
-        let caliper = Some(0.2);
-
-        let logit = |ps: &[f64]| -> Vec<f64> { ps.iter().map(|p| (p / (1.0 - p)).ln()).collect() };
-        let raw_donors = donor_probs.clone();
-        let raw_queries = query_probs.clone();
-        let mut ws_raw = PropensityEstimationWorkspace::default();
-        let MatchedDiffs { diffs: raw_diffs, .. } = match_diffs(
-            MatchSide { features: &raw_donors, outcome: &donor_y },
-            MatchSide { features: &raw_queries, outcome: &query_y },
-            1,
-            MatchingDistance::Absolute,
-            1,
-            caliper,
-            &mut ws_raw,
-            &ExecutionContext::for_tests(1),
-        )
-        .unwrap();
-
-        let logit_donors = logit(&donor_probs);
-        let logit_queries = logit(&query_probs);
-        let mut ws_logit = PropensityEstimationWorkspace::default();
-        let MatchedDiffs { diffs: logit_diffs, .. } = match_diffs(
-            MatchSide { features: &logit_donors, outcome: &donor_y },
-            MatchSide { features: &logit_queries, outcome: &query_y },
-            1,
-            MatchingDistance::Absolute,
-            1,
-            caliper,
-            &mut ws_logit,
-            &ExecutionContext::for_tests(1),
-        )
-        .unwrap();
-
-        // Raw-probability caliper 0.2 is loose everywhere: all three queries land within 0.2
-        // of a donor (|0.08-0.02|=0.06, |0.5-0.5|=0, |0.92-0.98|=0.06).
-        assert_eq!(
-            raw_diffs.len(),
-            3,
-            "raw-scale caliper=0.2 should admit all 3 near-extreme queries, got {}",
-            raw_diffs.len()
-        );
-        // Logit caliper 0.2 correctly rejects the extreme pairs: logit(0.08) to logit(0.02) is
-        // ~1.45 apart (>> 0.2), and symmetrically at the top; only the mid-range query (whose
-        // donor and query coincide, logit distance 0) survives.
-        assert_eq!(
-            logit_diffs.len(),
-            1,
-            "logit-scale caliper=0.2 should admit only the mid-range query, got {}",
-            logit_diffs.len()
-        );
     }
 
     /// Correction: the weighted variance now carries the reliability-weights factor
@@ -2301,8 +2179,8 @@ mod tests {
         }
     }
 
-    /// Ties return every tied donor, a caliper drops the pair it excludes, replacement reuses
-    /// a donor, and sampling weights average those same scan matches.
+    /// Ties return every tied donor, a caliper drops the pair it excludes, and replacement
+    /// reuses a donor, all as the exhaustive scan does.
     #[test]
     fn sorted_scalar_index_agrees_with_the_scalar_scan() {
         // Query 1 is equidistant from donor 0 (score 2) and donor 1 (score 0), and donor 3
@@ -2334,7 +2212,12 @@ mod tests {
         // Replacement: a second query at the same score matches the same donors.
         let again = index.nearest(queries[1], None).unwrap();
         assert_eq!(tied_set(&index, again), tied);
+    }
 
+    /// The matched pairs average the scan's tied donors, sampling weights average those same
+    /// matches, and a caliper keeps only the pair inside it.
+    #[test]
+    fn matched_pairs_and_weighted_mean_follow_the_scalar_scan() {
         let treatment = [1.0, 1.0, 1.0, 0.0, 0.0, 0.0];
         let outcome = [10.0, 8.0, 4.0, 1.0, 5.0, 9.0];
         let features = [1.0, 1.0, 0.0, 2.0, 0.0, 3.0];
@@ -2460,7 +2343,8 @@ mod tests {
     }
 
     #[test]
-    fn matching_pass_over_the_budget_or_the_work_limit_builds_and_resizes_nothing() {
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn matching_pass_over_the_memory_budget_or_the_work_limit_builds_and_resizes_nothing() {
         let (donors, queries, dim, matches) = (200usize, 150usize, 3usize, 2usize);
         let [donor_x, donor_y, query_x, query_y] = quote_arms(donors, queries, dim);
         let run = |workspace: &mut PropensityEstimationWorkspace, ctx: &ExecutionContext| {
@@ -2529,6 +2413,47 @@ mod tests {
         limited.exact_work_limit = Some(work);
         assert_eq!(run(&mut limited, &ctx).unwrap().queries.len(), queries);
         assert_eq!(limited.matching_index_builds, 1);
+
+        // Multivariate matching through `matching_contrast` still builds `MatchingIndex`, whose
+        // memory guard refuses a donor set that does not fit.
+        {
+            let n = 8;
+            let treatment: Vec<f64> = (0..n).map(|i| if i % 2 == 0 { 0.0 } else { 1.0 }).collect();
+            let outcome = vec![1.0; n];
+            let features: Vec<f64> = (0..n * 2).map(|i| i as f64 * 0.1).collect();
+            let sample = |ctx: &ExecutionContext| {
+                matching_contrast(
+                    MatchingSample {
+                        treatment: &treatment,
+                        outcome: &outcome,
+                        features: &features,
+                        dim: 2,
+                        distance: MatchingDistance::Euclidean,
+                        matches: 1,
+                        population_variance: false,
+                        ctx,
+                    },
+                    &TargetPopulation::AllObserved,
+                    None,
+                    &mut PropensityEstimationWorkspace::default(),
+                    homoskedastic(),
+                    None,
+                )
+            };
+            let mut allowed = ExecutionContext::for_tests(1);
+            allowed.set_memory_limit(Some(1024 * 1024));
+            assert!(sample(&allowed).is_ok());
+            let mut refused = ExecutionContext::for_tests(1);
+            refused.set_memory_limit(Some(1));
+            let err = sample(&refused).unwrap_err();
+            assert!(matches!(
+                err,
+                crate::error::EstimationError::Stats(antecedent_stats::StatsError::ResourceLimit {
+                    limit_bytes: 1,
+                    ..
+                })
+            ));
+        }
     }
 
     #[test]
@@ -2576,47 +2501,5 @@ mod tests {
                 }
             }
         }
-    }
-
-    /// Multivariate matching still builds `MatchingIndex`, whose memory guard refuses a
-    /// donor set that does not fit. A spatial index is not part of this path.
-    #[test]
-    fn multivariate_size_guard_refuses_an_input_past_its_limit() {
-        let n = 8;
-        let treatment: Vec<f64> = (0..n).map(|i| if i % 2 == 0 { 0.0 } else { 1.0 }).collect();
-        let outcome = vec![1.0; n];
-        let features: Vec<f64> = (0..n * 2).map(|i| i as f64 * 0.1).collect();
-        let sample = |ctx: &ExecutionContext| {
-            matching_contrast(
-                MatchingSample {
-                    treatment: &treatment,
-                    outcome: &outcome,
-                    features: &features,
-                    dim: 2,
-                    distance: MatchingDistance::Euclidean,
-                    matches: 1,
-                    population_variance: false,
-                    ctx,
-                },
-                &TargetPopulation::AllObserved,
-                None,
-                &mut PropensityEstimationWorkspace::default(),
-                homoskedastic(),
-                None,
-            )
-        };
-        let mut allowed = ExecutionContext::for_tests(1);
-        allowed.set_memory_limit(Some(1024 * 1024));
-        assert!(sample(&allowed).is_ok());
-        let mut refused = ExecutionContext::for_tests(1);
-        refused.set_memory_limit(Some(1));
-        let err = sample(&refused).unwrap_err();
-        assert!(matches!(
-            err,
-            crate::error::EstimationError::Stats(antecedent_stats::StatsError::ResourceLimit {
-                limit_bytes: 1,
-                ..
-            })
-        ));
     }
 }

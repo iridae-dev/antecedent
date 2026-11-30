@@ -165,8 +165,7 @@ pub fn instrumented_joint_contrasts(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn world_mean_jackknife_includes_source_covariate_sampling_and_legacy_refuses() {
+    fn jackknife_units() -> Vec<JointInstrumentedUnit> {
         let mut units = Vec::new();
         for rep in 0..4 {
             for z in [-1.0, 1.0] {
@@ -183,6 +182,10 @@ mod tests {
                 }
             }
         }
+        units
+    }
+
+    fn jackknife_fit(units: &[JointInstrumentedUnit]) -> JointInstrumentedModelFit {
         let design = JointInstrumentedDesign {
             contrasts: vec![("dose".into(), vec![1.0])],
             structural_model: "linear structural model".into(),
@@ -191,13 +194,19 @@ mod tests {
         };
         let features =
             JointStructuralFeatureBinding { raw_feature_indices: vec![0], powers: vec![vec![1]] };
-        let fit = fit_instrumented_joint_polynomial(
+        fit_instrumented_joint_polynomial(
             &design,
-            &units,
+            units,
             features,
             &antecedent_core::ExecutionContext::for_tests(3),
         )
-        .unwrap();
+        .unwrap()
+    }
+
+    #[test]
+    fn world_mean_jackknife_includes_source_covariate_sampling() {
+        let units = jackknife_units();
+        let fit = jackknife_fit(&units);
         let (mean, variance) = fit.world_mean(&[0.0]).unwrap();
         let mut values = Vec::new();
         for omitted in 0..units.len() {
@@ -213,6 +222,11 @@ mod tests {
         assert!(mean.abs() < 1e-10);
         assert!(reference > 0.0);
         assert!((variance - reference).abs() < 1e-10);
+    }
+
+    #[test]
+    fn a_fit_round_trips_and_a_legacy_fit_without_world_mean_covariance_refuses() {
+        let fit = jackknife_fit(&jackknife_units());
         let encoded = serde_json::to_value(&fit).unwrap();
         let restored: JointInstrumentedModelFit = serde_json::from_value(encoded.clone()).unwrap();
         assert_eq!(fit.world_mean(&[0.0]).unwrap(), restored.world_mean(&[0.0]).unwrap());
@@ -223,8 +237,7 @@ mod tests {
         assert_eq!(old.covariance, fit.covariance);
     }
 
-    #[test]
-    fn instruments_identify_actual_joint_features_and_refuse_joint_rank_loss() {
+    fn joint_feature_units() -> Vec<JointInstrumentedUnit> {
         let mut units = Vec::new();
         for replicate in 0..3 {
             for a in [-1.0, 1.0] {
@@ -244,7 +257,11 @@ mod tests {
                 }
             }
         }
-        let design = JointInstrumentedDesign {
+        units
+    }
+
+    fn joint_feature_design() -> JointInstrumentedDesign {
+        JointInstrumentedDesign {
             contrasts: vec![
                 ("dose-a".into(), vec![1.0, 0.0, 0.0]),
                 ("interaction".into(), vec![0.0, 0.0, 1.0]),
@@ -253,16 +270,26 @@ mod tests {
             structural_model: "Y=2D1+3D2+4D1D2+intercept+u".into(),
             moment_restrictions: "Z=(A,B,AB) independent u; structural exclusion".into(),
             population: "independent source units under common structural coefficients".into(),
-        };
+        }
+    }
+
+    #[test]
+    fn instruments_identify_actual_joint_features() {
         let fit = instrumented_joint_contrasts(
-            &design,
-            &units,
+            &joint_feature_design(),
+            &joint_feature_units(),
             &antecedent_core::ExecutionContext::for_tests(1),
         )
         .unwrap();
         for (got, want) in fit.means.iter().zip([2.0, 4.0, 9.0]) {
             assert!((got - want).abs() < 1e-9);
         }
+    }
+
+    #[test]
+    fn joint_iv_refuses_an_empty_moment_restriction_and_joint_rank_loss() {
+        let design = joint_feature_design();
+        let mut units = joint_feature_units();
         let mut invalid = design.clone();
         invalid.moment_restrictions.clear();
         assert!(

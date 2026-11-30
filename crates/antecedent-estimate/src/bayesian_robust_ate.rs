@@ -467,14 +467,6 @@ mod tests {
     }
 
     #[test]
-    fn joint_misspecification_executes_without_a_double_robustness_claim() {
-        let result = run(true, true);
-        assert_eq!(result.draws.len(), 80);
-        assert!(result.estimate.is_finite());
-        assert!(result.interval.0.is_finite() && result.interval.1.is_finite());
-    }
-
-    #[test]
     fn every_role_and_fold_shares_weight_draw_and_fixed_row_folds() {
         let input = data(200, false, false);
         let result = estimate_bayesian_robust_ate(

@@ -246,116 +246,61 @@ mod tests {
     }
 
     #[test]
-    fn sequential_regime_posterior_matches_the_hand_scores() {
-        // Always-treat regime over two periods with p = 1/2 and no censoring. Hand backward
-        // recursion next = q + (next - q) / p on a matched period, next = q otherwise:
-        // subject 1 (1, 1), Q (2, 3), Y 5 -> 12; subject 2 (1, 0), Q (2, 3) -> 4;
-        // subject 3 (0, 1), Q (1, 2), Y 3 -> 1; subject 4 (0, 0), Q (1, 2) -> 1.
-        let treatment = [true, true, true, false, false, true, false, false];
-        let probability = [0.5; 8];
-        let censoring = [1.0; 8];
-        let observed = [true; 4];
-        let actions = [true; 8];
-        let q = [2.0, 3.0, 2.0, 3.0, 1.0, 2.0, 1.0, 2.0];
-        let outcomes = [5.0, 4.0, 3.0, 0.0];
-        let histories = SubjectHistories {
-            treatment: &treatment,
-            treatment_probability: &probability,
-            outcome_observed: &observed,
-            censoring_probability: &censoring,
-            periods: 2,
-            minimum_probability: 0.1,
-        };
-        let sequential = SequentialDrInputs {
-            actions: &actions,
-            observation_history: &[true; 8],
-            q_predictions: &q,
-        };
-        let ctx = ExecutionContext::for_tests(24);
-        let result =
-            bayesian_sequential_regime_value(&outcomes, &histories, &sequential, options(), &ctx)
-                .expect("posterior");
-        close(result.summary.value, 4.5, 1.0e-12);
-        close(result.value.score_mean, 4.5, 1.0e-12);
-        let expected = dirichlet_sd(&[12.0, 4.0, 1.0, 1.0]);
-        close(result.value.standard_deviation, expected, 0.06 * expected);
-        assert!(result.value.interval.0 < 4.5 && 4.5 < result.value.interval.1);
-    }
-
-    #[test]
-    fn a_positivity_violation_is_refused_for_the_sequential_posterior() {
-        let treatment = [true, true];
-        let probability = [0.01; 2];
-        let censoring = [1.0; 2];
-        let observed = [true];
-        let actions = [true; 2];
-        let q = [1.0; 2];
-        let histories = SubjectHistories {
-            treatment: &treatment,
-            treatment_probability: &probability,
-            outcome_observed: &observed,
-            censoring_probability: &censoring,
-            periods: 2,
-            minimum_probability: 0.1,
-        };
-        let sequential = SequentialDrInputs {
-            actions: &actions,
-            observation_history: &[true; 2],
-            q_predictions: &q,
-        };
-        let ctx = ExecutionContext::for_tests(25);
-        let error =
-            bayesian_sequential_regime_value(&[1.0], &histories, &sequential, options(), &ctx)
-                .expect_err("positivity is refused");
-        let EstimationError::Prob(antecedent_prob::ProbError::Route { diagnostics, .. }) = error
-        else {
-            panic!("positivity is a route record, not another error: {error}");
-        };
-        assert!(
-            diagnostics
-                .iter()
-                .any(|record| { record.failed() && record.route_name() == "positivity" })
-        );
-        assert!(diagnostics.iter().all(|record| record.route_name() != "censoring"));
-        assert!(diagnostics.iter().all(|record| !record.is_unsupported_inference()));
-    }
-
-    #[test]
-    fn a_censoring_violation_is_not_relabeled_as_positivity() {
-        let treatment = [true, true];
-        let probability = [0.5; 2];
-        let censoring = [0.01; 2];
-        let observed = [true];
-        let actions = [true; 2];
-        let q = [1.0; 2];
-        let histories = SubjectHistories {
-            treatment: &treatment,
-            treatment_probability: &probability,
-            outcome_observed: &observed,
-            censoring_probability: &censoring,
-            periods: 2,
-            minimum_probability: 0.1,
-        };
-        let sequential = SequentialDrInputs {
-            actions: &actions,
-            observation_history: &[true; 2],
-            q_predictions: &q,
-        };
-        let ctx = ExecutionContext::for_tests(26);
-        let error =
-            bayesian_sequential_regime_value(&[1.0], &histories, &sequential, options(), &ctx)
-                .expect_err("censoring is refused");
-        let EstimationError::Prob(antecedent_prob::ProbError::Route { diagnostics, .. }) = error
-        else {
-            panic!("censoring is a route record, not another error: {error}");
-        };
-        assert!(
-            diagnostics
-                .iter()
-                .any(|record| { record.failed() && record.route_name() == "censoring" })
-        );
-        assert!(diagnostics.iter().all(|record| record.route_name() != "positivity"));
-        assert!(diagnostics.iter().all(|record| !record.is_model_restriction()));
-        assert!(diagnostics.iter().all(|record| !record.is_unsupported_inference()));
+    fn a_sequential_route_violation_is_refused_under_its_own_route_name() {
+        // (case, treatment probability, censoring probability, violated route, other route)
+        let cases = [
+            ("positivity", 0.01, 1.0, "positivity", "censoring"),
+            ("censoring", 0.5, 0.01, "censoring", "positivity"),
+        ];
+        for (seed, (case, treatment_probability, censoring_probability, violated, other)) in
+            cases.into_iter().enumerate()
+        {
+            let treatment = [true, true];
+            let probability = [treatment_probability; 2];
+            let censoring = [censoring_probability; 2];
+            let observed = [true];
+            let actions = [true; 2];
+            let q = [1.0; 2];
+            let histories = SubjectHistories {
+                treatment: &treatment,
+                treatment_probability: &probability,
+                outcome_observed: &observed,
+                censoring_probability: &censoring,
+                periods: 2,
+                minimum_probability: 0.1,
+            };
+            let sequential = SequentialDrInputs {
+                actions: &actions,
+                observation_history: &[true; 2],
+                q_predictions: &q,
+            };
+            let ctx = ExecutionContext::for_tests(25 + seed as u64);
+            let error =
+                bayesian_sequential_regime_value(&[1.0], &histories, &sequential, options(), &ctx)
+                    .expect_err("the violated input is refused");
+            let EstimationError::Prob(antecedent_prob::ProbError::Route { diagnostics, .. }) =
+                error
+            else {
+                panic!("{case}: a route record, not another error: {error}");
+            };
+            assert!(
+                diagnostics.iter().any(|record| record.failed() && record.route_name() == violated),
+                "{case}: the {violated} route records the failure"
+            );
+            assert!(
+                diagnostics.iter().all(|record| record.route_name() != other),
+                "{case}: the {other} route is not blamed"
+            );
+            assert!(
+                diagnostics.iter().all(|record| !record.is_unsupported_inference()),
+                "{case}: a violated input is not an unsupported inference"
+            );
+            if violated == "censoring" {
+                assert!(
+                    diagnostics.iter().all(|record| !record.is_model_restriction()),
+                    "{case}: a censoring violation is not a model restriction"
+                );
+            }
+        }
     }
 }

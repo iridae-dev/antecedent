@@ -16,7 +16,7 @@ mod table_support;
 use std::sync::Arc;
 
 use antecedent_core::{AssumptionSet, AverageEffectQuery, ExecutionContext, RoleHint};
-use antecedent_estimate::{FrontDoorFunctional, FrontDoorOutcomeModel};
+use antecedent_estimate::{EstimationError, FrontDoorFunctional, FrontDoorOutcomeModel};
 use antecedent_expr::{ExprId, IdentifiedEstimand};
 use serde_json::Value;
 use table_support::{id, table};
@@ -94,10 +94,5 @@ fn a_mediator_cell_missing_from_an_arm_is_refused_not_extrapolated() {
     let refused = estimator
         .fit(&problem, &ExecutionContext::for_tests(3), AssumptionSet::new())
         .expect_err("a mediator cell missing from an arm must be refused");
-    assert_eq!(
-        refused.to_string(),
-        "frontdoor.functional (saturated): a mediator value observed under a contrasted \
-         treatment level never occurs under another treatment level, so E[Y | M, T] has no data \
-         there; coarsen the mediator or request the arm-linear outcome model"
-    );
+    assert!(matches!(refused, EstimationError::Overlap { .. }), "{refused:?}");
 }

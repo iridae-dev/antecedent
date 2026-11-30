@@ -846,45 +846,65 @@ mod tests {
     }
 
     #[test]
-    fn tied_history_scores_collapse_at_build() {
-        // The tied score 0 is never queried. It still collapses, so three controls become two
-        // index entries before any query is matched.
-        let units = vec![
-            unit(&[0.0, 0.0], 1.0, false, 1.0),
-            unit(&[0.0, 0.0], 9.0, false, 1.0),
-            unit(&[5.0, 5.0], 4.0, false, 1.0),
-            unit(&[5.0, 5.0], 7.0, true, 1.0),
-        ];
-        let estimate = FrequentistHistoryContrast::new().contrast(&units).unwrap();
-        assert_eq!(estimate.collapsed_donors, 2);
-        assert_eq!(estimate.matched_donors, vec![2]);
-        assert_eq!(estimate.contrast.to_bits(), 3.0_f64.to_bits());
-    }
-
-    #[test]
-    fn opposite_history_slopes_stay_tied() {
+    fn tied_history_scores_collapse_and_the_lower_index_donor_is_kept() {
+        // (case, units, collapsed donors, matched donors, contrast).
+        type Case = (&'static str, Vec<HistoryUnit>, usize, Vec<usize>, Option<f64>);
         let sample = hand_sample();
+        // The two opposite-slope controls tie on score. A regression of history on time would
+        // give slopes +2 and -2; the kept donor is the lower index, whose outcome is 10.
         assert_eq!(sample[0].score().to_bits(), sample[1].score().to_bits());
-        // A regression of history on time would give slopes +2 and -2. The kept donor is the
-        // lower index, whose outcome is 10, not the later slope's outcome of 100.
-        let estimate = FrequentistHistoryContrast::new().contrast(&sample).unwrap();
-        assert_eq!(estimate.matched_donors[0], 0);
-        assert_eq!(estimate.collapsed_donors, 2);
-    }
-
-    #[test]
-    fn equidistant_histories_keep_the_lower_index() {
-        // Query score 1 is equidistant from donor 0 (score 2) and donor 1 (score 0). Donor 0 is
-        // the right-hand neighbour and still wins, because its index is lower.
-        let units = vec![
-            unit(&[2.0], 7.0, false, 1.0),
-            unit(&[0.0], 9.0, false, 1.0),
-            unit(&[1.0], 10.0, true, 1.0),
+        let cases: Vec<Case> = vec![
+            (
+                // The tied score 0 is never queried. It still collapses, so three controls
+                // become two index entries before any query is matched.
+                "tied scores collapse at build",
+                vec![
+                    unit(&[0.0, 0.0], 1.0, false, 1.0),
+                    unit(&[0.0, 0.0], 9.0, false, 1.0),
+                    unit(&[5.0, 5.0], 4.0, false, 1.0),
+                    unit(&[5.0, 5.0], 7.0, true, 1.0),
+                ],
+                2,
+                vec![2],
+                Some(3.0),
+            ),
+            (
+                // Query score 1 is equidistant from donor 0 (score 2) and donor 1 (score 0).
+                // Donor 0 is the right-hand neighbour and still wins, because its index is lower.
+                "equidistant histories keep the lower index",
+                vec![
+                    unit(&[2.0], 7.0, false, 1.0),
+                    unit(&[0.0], 9.0, false, 1.0),
+                    unit(&[1.0], 10.0, true, 1.0),
+                ],
+                2,
+                vec![0],
+                Some(3.0),
+            ),
+            (
+                "a repeated query reuses the collapsed donor",
+                vec![
+                    unit(&[0.0, 2.0], 2.0, false, 1.0),
+                    unit(&[2.0, 0.0], 8.0, false, 1.0),
+                    unit(&[1.0, 1.0], 5.0, true, 1.0),
+                    unit(&[1.0, 1.0], 6.0, true, 1.0),
+                ],
+                1,
+                vec![0, 0],
+                None,
+            ),
         ];
-        let estimate = FrequentistHistoryContrast::new().contrast(&units).unwrap();
-        assert_eq!(estimate.matched_donors, vec![0]);
-        assert_eq!(estimate.contrast.to_bits(), 3.0_f64.to_bits());
-        assert_eq!(estimate.collapsed_donors, 2);
+        for (case, units, collapsed, donors, contrast) in cases {
+            let estimate = FrequentistHistoryContrast::new().contrast(&units).unwrap();
+            assert_eq!(estimate.collapsed_donors, collapsed, "{case}");
+            assert_eq!(estimate.matched_donors, donors, "{case}");
+            if let Some(contrast) = contrast {
+                assert_eq!(estimate.contrast.to_bits(), contrast.to_bits(), "{case}");
+            }
+        }
+        let estimate = FrequentistHistoryContrast::new().contrast(&sample).unwrap();
+        assert_eq!(estimate.matched_donors[0], 0, "opposite history slopes stay tied");
+        assert_eq!(estimate.collapsed_donors, 2, "opposite history slopes stay tied");
     }
 
     #[test]
@@ -906,19 +926,6 @@ mod tests {
             .contrast(&hand_sample())
             .unwrap();
         assert_eq!(farther.matched_queries, vec![3, 4]);
-    }
-
-    #[test]
-    fn repeated_query_reuses_the_collapsed_donor() {
-        let units = vec![
-            unit(&[0.0, 2.0], 2.0, false, 1.0),
-            unit(&[2.0, 0.0], 8.0, false, 1.0),
-            unit(&[1.0, 1.0], 5.0, true, 1.0),
-            unit(&[1.0, 1.0], 6.0, true, 1.0),
-        ];
-        let estimate = FrequentistHistoryContrast::new().contrast(&units).unwrap();
-        assert_eq!(estimate.collapsed_donors, 1);
-        assert_eq!(estimate.matched_donors, vec![0, 0]);
     }
 
     #[test]
@@ -984,7 +991,7 @@ mod tests {
     }
 
     #[test]
-    fn bayesian_contrast_refuses_a_posterior() {
+    fn bayesian_contrast_refuses_a_posterior_and_names_the_premise_and_next_attempt() {
         let prior = ContrastPrior::try_new(0.0, 1.0).unwrap();
         let bayesian = BayesianHistoryContrast::try_new(prior, Some(0.5)).unwrap();
         let refused = bayesian.refuse_posterior(&hand_sample());
@@ -994,6 +1001,12 @@ mod tests {
         let empty = bayesian.refuse_posterior(&[]);
         assert!(empty.to_string().contains("treated and control histories"), "{empty}");
         assert!(!empty.to_string().contains("a prior is not a sampling weight"));
+
+        // A refusal with no caliper names the missing premise and the next attempt.
+        let bayesian = BayesianHistoryContrast::try_new(prior, None).unwrap();
+        let message = bayesian.refuse_posterior(&periodic_sample()).to_string();
+        assert!(message.contains("no likelihood"), "{message}");
+        assert!(message.contains("next attempt: declare a Bayesian outcome model"), "{message}");
     }
 
     #[test]
@@ -1108,14 +1121,5 @@ mod tests {
         let estimate = PeriodHistoryContrast::try_new(None).unwrap().contrast(&units).unwrap();
         close(estimate.contrast, 3.0);
         assert!(estimate.standard_error.is_none());
-    }
-
-    #[test]
-    fn the_bayesian_refusal_names_the_premise_and_the_next_attempt() {
-        let prior = ContrastPrior::try_new(0.0, 1.0).unwrap();
-        let bayesian = BayesianHistoryContrast::try_new(prior, None).unwrap();
-        let message = bayesian.refuse_posterior(&periodic_sample()).to_string();
-        assert!(message.contains("no likelihood"), "{message}");
-        assert!(message.contains("next attempt: declare a Bayesian outcome model"), "{message}");
     }
 }

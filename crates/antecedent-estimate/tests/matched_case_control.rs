@@ -185,55 +185,64 @@ fn a_set_order_or_label_change_does_not_move_the_estimate() {
 }
 
 #[test]
-fn no_informative_set_is_refused_with_the_counts() {
+fn matched_case_control_fit_refusals_carry_their_code_and_detail() {
+    use antecedent_core::reason_details::matched_case_control as detail;
+    // `(label, stratum, case, exposed, code, detail, text the refusal must also name)`.
+    type Case =
+        (&'static str, Vec<String>, Vec<f64>, Vec<f64>, &'static str, &'static str, &'static str);
+    let mut cases: Vec<Case> = Vec::new();
+
+    // No informative set: the refusal names the number of sets it counted.
     let mut sets = repeat(&[(1.0, 1.0), (0.0, 1.0)], 3);
     sets.extend(repeat(&[(1.0, 0.0), (0.0, 0.0)], 2));
     sets.push(vec![(1.0, 1.0)]);
-    let (code, message) = refused(fit(&sets).unwrap_err());
-    assert_eq!(code, "effect_not_identified");
-    assert!(
-        message
-            .contains(antecedent_core::reason_details::matched_case_control::NO_INFORMATIVE_SETS),
-        "{message}"
-    );
-    assert!(message.contains("6 matched sets"), "{message}");
-}
+    let (stratum, case, exposed) = rows(&sets);
+    cases.push((
+        "no informative set",
+        stratum,
+        case,
+        exposed,
+        "effect_not_identified",
+        detail::NO_INFORMATIVE_SETS,
+        "6 matched sets",
+    ));
 
-#[test]
-fn a_monotone_likelihood_has_no_finite_estimate() {
     // Only case-exposed discordant pairs: the odds ratio diverges; only control-exposed: zero.
-    let up = fit(&repeat(&[(1.0, 1.0), (0.0, 0.0)], 4)).unwrap_err();
-    let down = fit(&repeat(&[(1.0, 0.0), (0.0, 1.0)], 4)).unwrap_err();
-    for error in [up, down] {
-        let (code, message) = refused(error);
-        assert_eq!(code, "route_not_supported");
-        assert!(
-            message.contains(
-                antecedent_core::reason_details::matched_case_control::ESTIMATE_NOT_FINITE
-            ),
-            "{message}"
-        );
+    for (label, set) in [
+        ("monotone likelihood, case exposed", [(1.0, 1.0), (0.0, 0.0)]),
+        ("monotone likelihood, control exposed", [(1.0, 0.0), (0.0, 1.0)]),
+    ] {
+        let (stratum, case, exposed) = rows(&repeat(&set, 4));
+        cases.push((
+            label,
+            stratum,
+            case,
+            exposed,
+            "route_not_supported",
+            detail::ESTIMATE_NOT_FINITE,
+            "",
+        ));
     }
-}
 
-#[test]
-fn malformed_rows_are_refused() {
+    // Malformed rows.
     let two = || vec!["a".to_string(), "a".to_string()];
-    let cases: Vec<(Vec<String>, Vec<f64>, Vec<f64>)> = vec![
-        (two(), vec![1.0, 0.0], vec![1.0]),
-        (two(), vec![1.0, 2.0], vec![1.0, 0.0]),
-        (two(), vec![1.0, 0.0], vec![f64::NAN, 0.0]),
-        (two(), vec![1.0, 0.5], vec![1.0, 0.0]),
-        (vec![], vec![], vec![]),
-    ];
-    for (stratum, case, exposed) in cases {
-        let (code, message) =
-            refused(conditional_odds_ratio(&stratum, &case, &exposed, &ctx()).unwrap_err());
-        assert_eq!(code, "invalid_argument");
-        assert!(
-            message.contains(antecedent_core::reason_details::matched_case_control::INVALID_DATA),
-            "{message}"
-        );
+    for (label, stratum, case, exposed) in [
+        ("exposure shorter than the rows", two(), vec![1.0, 0.0], vec![1.0]),
+        ("case indicator outside {0, 1}", two(), vec![1.0, 2.0], vec![1.0, 0.0]),
+        ("non-finite exposure", two(), vec![1.0, 0.0], vec![f64::NAN, 0.0]),
+        ("fractional case indicator", two(), vec![1.0, 0.5], vec![1.0, 0.0]),
+        ("no rows", vec![], vec![], vec![]),
+    ] {
+        cases.push((label, stratum, case, exposed, "invalid_argument", detail::INVALID_DATA, ""));
+    }
+
+    for (label, stratum, case, exposed, code, expected, text) in cases {
+        let error = conditional_odds_ratio(&stratum, &case, &exposed, &ctx())
+            .expect_err(&format!("{label}: the fit was not refused"));
+        let (got_code, message) = refused(error);
+        assert_eq!(got_code, code, "{label}: {message}");
+        assert!(message.contains(expected), "{label}: {message}");
+        assert!(message.contains(text), "{label}: {message}");
     }
 }
 
@@ -312,4 +321,57 @@ fn a_cancelled_solve_is_a_budget_stop_never_a_verdict() {
     );
     // The same rows then solve under a live context.
     assert!(conditional_odds_ratio(&stratum, &case, &exposed, &ctx()).is_ok());
+}
+
+#[test]
+fn no_informative_set_is_refused_with_the_counts() {
+    let mut sets = repeat(&[(1.0, 1.0), (0.0, 1.0)], 3);
+    sets.extend(repeat(&[(1.0, 0.0), (0.0, 0.0)], 2));
+    sets.push(vec![(1.0, 1.0)]);
+    let (code, message) = refused(fit(&sets).unwrap_err());
+    assert_eq!(code, "effect_not_identified");
+    assert!(
+        message
+            .contains(antecedent_core::reason_details::matched_case_control::NO_INFORMATIVE_SETS),
+        "{message}"
+    );
+    assert!(message.contains("6 matched sets"), "{message}");
+}
+
+#[test]
+fn malformed_rows_are_refused() {
+    let two = || vec!["a".to_string(), "a".to_string()];
+    let cases: Vec<(Vec<String>, Vec<f64>, Vec<f64>)> = vec![
+        (two(), vec![1.0, 0.0], vec![1.0]),
+        (two(), vec![1.0, 2.0], vec![1.0, 0.0]),
+        (two(), vec![1.0, 0.0], vec![f64::NAN, 0.0]),
+        (two(), vec![1.0, 0.5], vec![1.0, 0.0]),
+        (vec![], vec![], vec![]),
+    ];
+    for (stratum, case, exposed) in cases {
+        let (code, message) =
+            refused(conditional_odds_ratio(&stratum, &case, &exposed, &ctx()).unwrap_err());
+        assert_eq!(code, "invalid_argument");
+        assert!(
+            message.contains(antecedent_core::reason_details::matched_case_control::INVALID_DATA),
+            "{message}"
+        );
+    }
+}
+
+#[test]
+fn a_monotone_likelihood_has_no_finite_estimate() {
+    // Only case-exposed discordant pairs: the odds ratio diverges; only control-exposed: zero.
+    let up = fit(&repeat(&[(1.0, 1.0), (0.0, 0.0)], 4)).unwrap_err();
+    let down = fit(&repeat(&[(1.0, 0.0), (0.0, 1.0)], 4)).unwrap_err();
+    for error in [up, down] {
+        let (code, message) = refused(error);
+        assert_eq!(code, "route_not_supported");
+        assert!(
+            message.contains(
+                antecedent_core::reason_details::matched_case_control::ESTIMATE_NOT_FINITE
+            ),
+            "{message}"
+        );
+    }
 }
