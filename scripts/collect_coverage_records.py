@@ -214,6 +214,8 @@ def performance_record_problem(record: dict) -> str | None:
         return None
     if record.get("role") == "exact_fixture":
         digests = record.get("prefix_digests")
+        if digests is None and isinstance(record.get("probe"), dict) and len(record["probe"]) == 1:
+            digests = next(iter(record["probe"].values()))
         if (record.get("replicates") != 1 or record.get("one_sided") is not None
                 or not isinstance(digests, dict) or set(map(str, digests)) != {"1"}):
             return "an exact fixture is one comparison of its returned values, not a success rate"

@@ -226,7 +226,7 @@ def _match_fragment(kind: str, text: str, index: int) -> int | None:
     return None
 
 
-def _parse_matcher(pattern: str) -> list:
+def _parse_matcher(pattern: str) -> list | None:
     """Matcher items: `("meta", kind)`, `("lit", token)`, `("opt"|"rep", items, sep)`."""
     items = []
     index = 0
@@ -243,9 +243,12 @@ def _parse_matcher(pattern: str) -> list:
                 separator = pattern[index]
                 index += 1
             if index >= len(pattern) or pattern[index] not in "?*+":
-                return []
+                return None
             kind = "opt" if pattern[index] == "?" else "rep"
-            items.append((kind, _parse_matcher(inner), separator))
+            nested = _parse_matcher(inner)
+            if nested is None:
+                return None
+            items.append((kind, nested, separator))
             index += 1
             continue
         meta = re.match(r"\$(\w+):(\w+)", pattern[index:])
@@ -255,7 +258,7 @@ def _parse_matcher(pattern: str) -> list:
             continue
         token = re.match(r"[A-Za-z_@]\w*|=>|#[\[]?|::|[()\[\]{},;]", pattern[index:])
         if token is None:
-            return []
+            return None
         items.append(("lit", token[0]))
         index += token.end()
     return items
@@ -298,21 +301,33 @@ def _match_items(items: list, text: str, index: int, *, whole: bool) -> int | No
     return index
 
 
-def _arm_matches(matcher: str, invocation: str) -> bool:
+def _arm_matches(matcher: str, invocation: str) -> bool | None:
+    """Whether this arm matches, or `None` when its matcher cannot be read.
+
+    An unreadable matcher may be the arm Rust selects. Callers stop rather than
+    try a later arm.
+    """
     if not matcher.startswith("(") or matcher[-1] != ")":
-        return False
-    return _match_items(_parse_matcher(matcher[1:-1]), invocation, 0, whole=True) is not None
+        return None
+    parsed = _parse_matcher(matcher[1:-1])
+    if parsed is None:
+        return None
+    return _match_items(parsed, invocation, 0, whole=True) is not None
 
 
 def _invoked_arm(source: str, macro: str, invocation: str) -> tuple[str, bool] | None:
     """The test expanded by the arm this invocation uses, and its ignored status.
 
     Rust tries arms in order. An ordinary function on the matching arm is not a
-    test, and a later arm that does expand to `#[test]` does not apply. Ignored
-    status is the `#[ignore]` on that expanded function.
+    test, and a later arm that does expand to `#[test]` does not apply. A matcher
+    this scanner cannot read stops the walk: that arm may be the one Rust selects.
+    Ignored status is the `#[ignore]` on the expanded function.
     """
     for matcher, transcriber in _macro_arms(source, macro):
-        if not _arm_matches(matcher, invocation):
+        matched = _arm_matches(matcher, invocation)
+        if matched is None:
+            return None
+        if not matched:
             continue
         governed = _governed_test(transcriber)
         if governed is None or re.search(rf"\${governed[0]}:ident\b", matcher) is None:

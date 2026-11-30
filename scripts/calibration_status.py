@@ -947,15 +947,18 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
             problems.append(f"{where}: unknown role {point['role']}")
     if "probe" in rec:
         table = rec["probe"]
+        exact = role == "exact_fixture"
+        prefixes = (1,) if exact else collector.DIGEST_PREFIXES
         if not (
             isinstance(table, dict)
             and sorted(table) == [f"p{point}" for point in expected_points]
             and all(
                 isinstance(digests, dict)
                 and digests
+                and (not exact or set(map(str, digests)) == {"1"})
                 and all(
                     str(k).isdigit()
-                    and int(k) in collector.DIGEST_PREFIXES
+                    and int(k) in prefixes
                     and isinstance(v, str)
                     and re.fullmatch(r"[0-9a-f]{32}", v)
                     for k, v in digests.items()
@@ -964,8 +967,13 @@ def record_shape_problems(rec: dict, collector, root: Path, *, resolves=_resolve
             )
         ):
             problems.append(
-                f"{label}: probe must hold prefix digests ({', '.join(map(str, collector.DIGEST_PREFIXES))}) "
-                f"for measured points {expected_points}"
+                f"{label}: probe must hold "
+                + (
+                    "the one comparison"
+                    if exact
+                    else f"prefix digests ({', '.join(map(str, collector.DIGEST_PREFIXES))})"
+                )
+                + f" for measured points {expected_points}"
             )
     confirmation = rec.get("confirmation")
     stated_range = rec.get("confirmed_passing_range")

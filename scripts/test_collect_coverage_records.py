@@ -792,16 +792,30 @@ class OneSidedRoleTest(unittest.TestCase):
     def test_an_exact_fixture_records_one_returned_output(self) -> None:
         payload = _point(
             1, 1.0, "exact_fixture", interval_method="none", replicates=1, bound_replicates=1,
+            graph_class="Admg", inference="Frequentist", structure="fixed", modality="tabular",
+            estimator="fixture", se_kind="", dependence="iid", posterior="", functional="point",
+            identification="point", result_unit=["capability", "fixture"],
+            test="crates/example/tests/study.rs::t", dgp="crates/example/tests/study.rs::dgp",
             prefix_digests={"1": "ab" * 16},
         )
-        record = collector.merge_grid("rid", {1: payload}, fixed=True)
+        payload["id"] = payload["id"].replace("percentile_bootstrap", "none")
+        record = collector.merge_grid(payload["id"], {1: payload}, fixed=True)
         self.assertEqual((record["role"], record["replicates"]), ("exact_fixture", 1))
         self.assertNotIn("one_sided", record)
         self.assertEqual(record["probe"]["p1"], {"1": "ab" * 16})
+        record["calibration_sha"] = "a" * 40
+        problems = collector.calibration_status.record_shape_problems(
+            record, collector, Path("."), resolves=lambda *args: True,
+        )
+        self.assertFalse(any("missing" in problem or "probe must" in problem or "exact fixture" in problem for problem in problems))
         grown = {**payload, "replicates": 400, "bound_replicates": 400,
                  "prefix_digests": {"10": "cd" * 16}}
         with self.assertRaisesRegex(SystemExit, "exact fixture"):
             collector.merge_grid("rid", {1: grown}, fixed=True)
+        record["probe"] = {"p1": {"10": "cd" * 16}}
+        self.assertTrue(any("one comparison" in problem for problem in collector.calibration_status.record_shape_problems(
+            record, collector, Path("."), resolves=lambda *args: True,
+        )))
 
     def test_a_one_sided_record_keeps_its_side_and_target(self) -> None:
         points = {

@@ -329,6 +329,22 @@ effect_gate!(active_test, 1, 2);
         self.assertEqual(groups[4]["tests"], ["active_test"])
         self.assertFalse(groups[4]["ignored"])
 
+    def test_an_unparsed_earlier_arm_is_not_scheduled(self):
+        self.write(self.source, """
+macro_rules! effect_gate {
+    ($name:ident, 0) => { fn $name() {} };
+    ($name:ident, $rest:expr) => {
+        #[test]
+        #[ignore = "calibration"]
+        fn $name() {}
+    };
+}
+#[doc = "antecedent-calibration-group 3 grid"]
+effect_gate!(ordinary_function, 0);
+""")
+        with self.assertRaisesRegex(ValueError, "expands to #\\[test\\]"):
+            load_groups(self.root)
+
     def test_an_arrow_test_without_ignore_stays_active(self):
         self.write(self.source, """
 macro_rules! dag_coverage {

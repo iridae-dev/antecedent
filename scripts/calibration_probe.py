@@ -146,15 +146,28 @@ def required_k(record: dict) -> int | None:
 
 def bounded_k(record: dict) -> int | None:
     """Smallest stored prefix at least `3/margin`; `None` (owed) when the record
-    stores no digests or its margin needs more replicates than any stored prefix."""
+    stores no digests or its margin needs more replicates than any stored prefix.
+
+    An exact fixture has no rate margin. Its one stored comparison is the replay.
+    """
+    if _exact_comparison(record):
+        return 1 if stored_prefixes(record) == [1] else None
     need = required_k(record)
     if need is None:
         return None
     return next((k for k in stored_prefixes(record) if k >= need), None)
 
 
+def _exact_comparison(record: dict) -> bool:
+    """An exact fixture is one comparison. Its digest is that comparison, not a trial prefix."""
+    return record.get("role") == "exact_fixture"
+
+
 def quick_k(record: dict) -> int | None:
-    return QUICK_K if QUICK_K in stored_prefixes(record) else None
+    prefixes = stored_prefixes(record)
+    if _exact_comparison(record):
+        return 1 if prefixes == [1] else None
+    return QUICK_K if QUICK_K in prefixes else None
 
 
 # --------------------------------------------------------------------------
@@ -235,11 +248,16 @@ def attestation_problems(rows: list[dict], records: list[dict]) -> list[str]:
             problems.append(f"{label}: sha and calibration_sha must be full commit ids")
         if not FINGERPRINT.fullmatch(str(row["fingerprint"])):
             problems.append(f"{label}: fingerprint must be a sha256 hex digest")
-        if type(row["k"]) is not int or row["k"] not in PREFIXES:
-            problems.append(f"{label}: k must be one of {', '.join(map(str, PREFIXES))}")
+        record = by_id.get(str(row["record_id"]))
+        allowed = (1,) if record is not None and _exact_comparison(record) else PREFIXES
+        if type(row["k"]) is not int or row["k"] not in allowed:
+            problems.append(
+                f"{label}: an exact fixture is replayed at its one comparison"
+                if record is not None and _exact_comparison(record)
+                else f"{label}: k must be one of {', '.join(map(str, PREFIXES))}"
+            )
         elif not math.isclose(float(row["bound"]), RULE_OF_THREE / row["k"], rel_tol=1e-9):
             problems.append(f"{label}: bound must be 3/k")
-        record = by_id.get(str(row["record_id"]))
         if record is None:
             problems.append(f"{label}: no such coverage record; delete the row")
         elif record.get("calibration_sha") != row["calibration_sha"]:
@@ -330,6 +348,9 @@ def plan(records: list[dict], mode: str) -> list[Probe]:
     for rec in records:
         if not stored_prefixes(rec):
             out.append(Probe(rec, None, "no digests are stored with this measurement"))
+        elif _exact_comparison(rec):
+            k = 1 if stored_prefixes(rec) == [1] else None
+            out.append(Probe(rec, k, None if k else "an exact fixture stores one comparison"))
         elif mode == "quick":
             k = quick_k(rec)
             out.append(Probe(rec, k, None if k else "no stored prefix of 10 replicates"))

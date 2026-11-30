@@ -128,6 +128,22 @@ class SizingTests(unittest.TestCase):
             self.assertIsNone(item.k)
             self.assertIn("no digests", item.owed_reason)
 
+    def test_an_exact_fixture_is_replayed_at_its_one_comparison(self) -> None:
+        rec = record(
+            role="exact_fixture",
+            fixed_design=True,
+            grid=[grid_entry(1, observed=1.0, replicates=1, role="exact_fixture")],
+            probe={"p1": {"1": digest(1, 1)}},
+        )
+        for mode in ("quick", "bounded"):
+            (item,) = probe.plan([rec], mode)
+            self.assertEqual(item.k, 1)
+            self.assertIsNone(item.owed_reason)
+        self.assertEqual(probe.attestation_problems([row(k=1, bound=3.0)], [rec]), [])
+        self.assertTrue(probe.attestation_problems([row(k=10, bound=0.3)], [rec]))
+        ordinary = record()
+        self.assertTrue(probe.attestation_problems([row(k=1, bound=3.0)], [ordinary]))
+
     def test_plan_modes(self) -> None:
         rec = record()
         (quick,) = probe.plan([rec], "quick")
