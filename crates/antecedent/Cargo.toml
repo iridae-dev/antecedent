@@ -668,6 +668,10 @@ name = "assessed_bridge_calibration"
 path = "tests/assessed_bridge_calibration.rs"
 
 [[test]]
+name = "propagation_chain_calibration"
+path = "tests/propagation_chain_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

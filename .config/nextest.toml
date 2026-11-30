@@ -128,6 +128,7 @@ not (
   (package(=antecedent) and binary(=preference_decision_calibration) and test(=preference_decision_matches_the_linear_program)) or
   (package(=antecedent) and binary(=preference_set_calibration) and test(=compatible_set_matches_the_choice_inequalities)) or
   (package(=antecedent) and binary(=prior_composition_calibration) and test(=prior_composition_matches_the_precision_and_count_updates)) or
+  (package(=antecedent) and binary(=propagation_chain_calibration) and test(=chain_values_match_the_hand_algebra)) or
   (package(=antecedent) and binary(=proposal_arrival_calibration) and test(=unequal_arms_match_the_generating_model)) or
   (package(=antecedent) and binary(=published_hand_calibration) and test(/^(?:cohort_mean_matches_the_weighted_rows|cohort_shift_keeps_the_weighted_rows|finite_discrete_matches_the_hand_table|planning_matches_the_published_tables)$/)) or
   (package(=antecedent) and binary(=randomized_interval_calibration) and test(/^(?:cluster_estimated_cuped_interval|cluster_fixed_cuped_interval|cluster_neyman_interval|complier_wald_influence_interval|estimated_cuped_balanced_interval|factorial_bernoulli_intervals|factorial_fixed_cell_intervals|fixed_cuped_balanced_interval|multi_arm_action_intervals|one_sided_tot_influence_interval|stratified_blocked_neyman_interval|switchback_student_interval)$/)) or

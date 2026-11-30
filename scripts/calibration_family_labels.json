@@ -4002,6 +4002,25 @@
       "review": "One source-fixed external-prior composition: the Gaussian precision sum, the Beta count update and the Gamma count update are that publisher's closed forms. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/propagation_chain_calibration.rs",
+      "sha256": "b38c3d4e22973f6c5bbc2b8c67e2449abd9a692082c87f10e3c4a284e019999b",
+      "labelled_calls": [
+        {
+          "line": 141,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 133,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"chain_values_match_the_hand_algebra\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed algebra: the independent product mean is 1, the enclosure of 2 e - c is [-0.4, 1.9], and the sampling draws plus a unit bias average to [2, 3]. The label is that literal algebra. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/proposal_arrival_calibration.rs",
       "sha256": "8f120cefe8ecae75c6514ae879def745882bc314298e1e6b03a7cff48e45d3d1",
       "labelled_calls": [
