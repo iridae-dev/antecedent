@@ -568,48 +568,42 @@ mod tests {
     }
 
     #[test]
-    fn row_index_reads_base_minus_lag() {
-        let map = LagMap::new(20, 2).unwrap();
-        assert_eq!(map.row_index(Lag::from_raw(2), 0), 0);
-        assert_eq!(map.row_index(Lag::CONTEMPORANEOUS, 17), 19);
+    fn lag_map_row_index_is_base_minus_lag() {
+        // (case, rows, max lag, lag, effective row, expected source row)
+        let cases = [
+            ("max lag at first row", 20, 2, 2, 0, 0),
+            ("contemporaneous at last row", 20, 2, 0, 17, 19),
+            ("contemporaneous at first row", 10, 2, 0, 0, 2),
+            ("max lag at first row, short series", 10, 2, 2, 0, 0),
+            ("lag 1 at row 3", 10, 2, 1, 3, 2 + 3 - 1),
+        ];
+        for (case, rows, max_lag, lag, row, expected) in cases {
+            let map = LagMap::new(rows, max_lag).unwrap();
+            assert_eq!(map.row_index(Lag::from_raw(lag), row), expected, "{case}");
+        }
+        assert_eq!(LagMap::new(10, 2).unwrap().n_effective(), 8);
     }
 
     #[test]
-    fn prepare_rejects_missing_values() {
-        let data = float_series_with_gap(20, 1, 3);
-        let cols = Arc::from([LaggedColumn {
-            variable: VariableId::from_raw(0),
-            lag: Lag::CONTEMPORANEOUS,
-        }]);
-        let plan = data.plan_lagged_sample(2, cols).unwrap();
-        let mut ws = LaggedSampleWorkspace::default();
-        let err = plan.prepare(&data, &mut ws, &KernelPolicy::default_policy()).unwrap_err();
-        assert!(matches!(
-            err,
-            DataError::IncompleteSeries { id: Some(v), .. } if v == VariableId::from_raw(0)
-        ));
-    }
-
-    #[test]
-    fn prepare_rejects_row_hiding_analysis_mask() {
-        let data = float_series_with_mask(20, 1, 3);
-        let cols = Arc::from([LaggedColumn {
-            variable: VariableId::from_raw(0),
-            lag: Lag::CONTEMPORANEOUS,
-        }]);
-        let plan = data.plan_lagged_sample(2, cols).unwrap();
-        let mut ws = LaggedSampleWorkspace::default();
-        let err = plan.prepare(&data, &mut ws, &KernelPolicy::default_policy()).unwrap_err();
-        assert!(matches!(err, DataError::IncompleteSeries { id: None, .. }));
-    }
-
-    #[test]
-    fn lag_map_row_indexes() {
-        let map = LagMap::new(10, 2).unwrap();
-        assert_eq!(map.n_effective(), 8);
-        assert_eq!(map.row_index(Lag::CONTEMPORANEOUS, 0), 2);
-        assert_eq!(map.row_index(Lag::from_raw(2), 0), 0);
-        assert_eq!(map.row_index(Lag::from_raw(1), 3), 2 + 3 - 1);
+    fn prepare_refuses_a_missing_value_and_a_row_hiding_analysis_mask() {
+        // (case, series, the variable the refusal names)
+        let cases = [
+            ("missing value", float_series_with_gap(20, 1, 3), Some(VariableId::from_raw(0))),
+            ("analysis mask", float_series_with_mask(20, 1, 3), None),
+        ];
+        for (case, data, named) in cases {
+            let cols = Arc::from([LaggedColumn {
+                variable: VariableId::from_raw(0),
+                lag: Lag::CONTEMPORANEOUS,
+            }]);
+            let plan = data.plan_lagged_sample(2, cols).unwrap();
+            let mut ws = LaggedSampleWorkspace::default();
+            let err = plan.prepare(&data, &mut ws, &KernelPolicy::default_policy()).unwrap_err();
+            assert!(
+                matches!(err, DataError::IncompleteSeries { id, .. } if id == named),
+                "{case}: {err:?}"
+            );
+        }
     }
 
     #[test]

@@ -453,31 +453,6 @@ mod tests {
         }
     }
 
-    #[test]
-    fn time_index_changes_the_lazy_view() {
-        use crate::temporal::{SamplingRegularity, TimeIndex};
-
-        let owned = source(&[("x", &[1.0, 2.0, 3.0, 4.0])]);
-        let timed = owned
-            .clone()
-            .with_time_index(TimeIndex {
-                regularity: SamplingRegularity::Regular { interval_ns: 5 },
-                length: 4,
-            })
-            .unwrap();
-        let view = |source: &OwnedSource| {
-            let full = FullContentIdentity::try_from_source(source).unwrap();
-            let lazy = LazyViewIdentity::from_chunk(&full, &source.chunk(0, 2).unwrap()).unwrap();
-            (full, lazy)
-        };
-        let (base_full, base_view) = view(&owned);
-        let (timed_full, timed_view) = view(&timed);
-        assert_eq!(base_full.digest(), timed_full.digest());
-        assert_ne!(base_full.binding(), timed_full.binding());
-        assert_ne!(base_view.digest(), timed_view.digest());
-        assert_ne!(base_view.binding(), timed_view.binding());
-    }
-
     fn series(values: &[f64], interval_ns: u64) -> crate::dataset::TimeSeriesData {
         crate::dataset::TimeSeriesData::from_f64_columns([("x", values)], interval_ns).unwrap()
     }
@@ -567,7 +542,7 @@ mod tests {
     }
 
     #[test]
-    fn source_setters_each_change_the_contract_binding() {
+    fn source_setters_each_change_the_contract_binding_and_the_time_index_moves_the_lazy_view() {
         use crate::temporal::{SamplingRegularity, TimeIndex};
 
         let base = source(&[("x", &[1.0, 2.0, 3.0, 4.0])]);
@@ -582,23 +557,38 @@ mod tests {
             })
             .unwrap();
         let variants = [
-            base.clone().with_unit("u0"),
-            base.clone().with_cohort(CohortOrder::Labeled("arrival".into())),
-            base.clone()
-                .with_splits(vec![crate::source::SplitSpan { label: "fit".into(), rows: 0..2 }])
-                .unwrap(),
-            timed,
+            ("unit", base.clone().with_unit("u0")),
+            ("cohort", base.clone().with_cohort(CohortOrder::Labeled("arrival".into()))),
+            (
+                "splits",
+                base.clone()
+                    .with_splits(vec![crate::source::SplitSpan { label: "fit".into(), rows: 0..2 }])
+                    .unwrap(),
+            ),
+            ("time index", timed.clone()),
         ];
         let mut seen = vec![reference];
-        for variant in &variants {
+        for (case, variant) in &variants {
             let value = binding(variant);
-            assert!(!seen.contains(&value));
+            assert!(!seen.contains(&value), "{case}: binding must be new");
             seen.push(value);
         }
         assert_eq!(
             binding(&base.clone().with_validity(ValidityPolicy::F64InvalidIffNan).unwrap()),
             reference
         );
+
+        // A time index leaves the storage digest alone and still moves the lazy view.
+        let view = |source: &OwnedSource| {
+            let full = FullContentIdentity::try_from_source(source).unwrap();
+            let lazy = LazyViewIdentity::from_chunk(&full, &source.chunk(0, 2).unwrap()).unwrap();
+            (full, lazy)
+        };
+        let (base_full, base_view) = view(&base);
+        let (timed_full, timed_view) = view(&timed);
+        assert_eq!(base_full.digest(), timed_full.digest());
+        assert_ne!(base_view.digest(), timed_view.digest());
+        assert_ne!(base_view.binding(), timed_view.binding());
     }
 
     #[test]

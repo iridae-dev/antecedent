@@ -323,32 +323,6 @@ mod tests {
         assert!(pooled.time_dummy_variables.is_empty());
     }
 
-    /// Requesting a subset of the schema must not let a dummy alias a real, un-requested
-    /// variable: with 3 schema variables and only variable 0 requested, dummies start at 3.
-    #[test]
-    fn dummy_ids_start_above_the_whole_schema() {
-        let multi = MultiEnvironmentData::try_new(Arc::from([
-            float_series(16, 3),
-            float_series(16, 3),
-            float_series(16, 3),
-        ]))
-        .unwrap();
-        let pooled = pool_multi_env_lagged_frame(
-            &multi,
-            &[VariableId::from_raw(0)],
-            2,
-            DummyOptions {
-                include_space_dummy: true,
-                include_time_dummy: false,
-                ..DummyOptions::default()
-            },
-            &KernelPolicy::default_policy(),
-        )
-        .unwrap();
-        let ids: Vec<u32> = pooled.space_dummy_variables.iter().map(|v| v.raw()).collect();
-        assert_eq!(ids, vec![3, 4]);
-    }
-
     #[test]
     fn space_dummy_one_hot_m_minus_1() {
         let a = float_series(16, 2);
@@ -378,31 +352,60 @@ mod tests {
         assert!((col[14]).abs() < 1e-12);
     }
 
+    /// Requesting a subset of the schema must not let a dummy alias a real, un-requested
+    /// variable: dummy ids start above the whole schema, not above the requested variables.
     #[test]
-    fn dummies_never_alias_unrequested_schema_variables() {
-        // Schema has variables 0..4 but only 0 and 1 are pooled: the space dummy
-        // must not take the id of the real variables 2 or 3.
-        let multi =
-            MultiEnvironmentData::try_new(Arc::from([float_series(16, 4), float_series(16, 4)]))
-                .unwrap();
-        let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
-        let pooled = pool_multi_env_lagged_frame(
-            &multi,
-            &vars,
-            2,
-            DummyOptions {
-                include_space_dummy: true,
-                include_time_dummy: true,
-                time_dummy_encoding: TimeDummyEncoding::IntegerIndex,
-                ..DummyOptions::default()
-            },
-            &KernelPolicy::default_policy(),
-        )
-        .unwrap();
-        assert_eq!(pooled.space_dummy_variables.as_ref(), &[VariableId::from_raw(4)]);
-        assert_eq!(pooled.time_dummy_variables.as_ref(), &[VariableId::from_raw(5)]);
-        assert!(pooled.is_dummy(VariableId::from_raw(4)));
-        assert!(!pooled.is_dummy(VariableId::from_raw(2)));
+    fn dummy_ids_start_above_the_whole_schema_not_the_requested_variables() {
+        let space_only = DummyOptions {
+            include_space_dummy: true,
+            include_time_dummy: false,
+            ..DummyOptions::default()
+        };
+        let space_and_time = DummyOptions {
+            include_space_dummy: true,
+            include_time_dummy: true,
+            time_dummy_encoding: TimeDummyEncoding::IntegerIndex,
+            ..DummyOptions::default()
+        };
+        // (case, schema variables, environments, requested variables, options,
+        //  expected space dummy ids, expected time dummy ids)
+        let cases = [
+            ("3 schema variables, only 0 requested", 3, 3, vec![0], space_only, vec![3, 4], vec![]),
+            (
+                "4 schema variables, 0 and 1 requested",
+                4,
+                2,
+                vec![0, 1],
+                space_and_time,
+                vec![4],
+                vec![5],
+            ),
+        ];
+        for (case, n_schema, n_envs, requested, options, space, time) in cases {
+            let environments: Vec<_> = (0..n_envs).map(|_| float_series(16, n_schema)).collect();
+            let multi = MultiEnvironmentData::try_new(environments).unwrap();
+            let vars: Vec<VariableId> = requested.into_iter().map(VariableId::from_raw).collect();
+            let pooled = pool_multi_env_lagged_frame(
+                &multi,
+                &vars,
+                2,
+                options,
+                &KernelPolicy::default_policy(),
+            )
+            .unwrap();
+            let raw = |ids: &[VariableId]| ids.iter().map(|v| v.raw()).collect::<Vec<u32>>();
+            assert_eq!(raw(pooled.space_dummy_variables.as_ref()), space, "{case}: space dummies");
+            assert_eq!(raw(pooled.time_dummy_variables.as_ref()), time, "{case}: time dummies");
+            for id in space.iter().chain(&time) {
+                assert!(pooled.is_dummy(VariableId::from_raw(*id)), "{case}: {id} is a dummy");
+            }
+            for id in 0..u32::try_from(n_schema).unwrap() {
+                assert!(
+                    !pooled.is_dummy(VariableId::from_raw(id)),
+                    "{case}: schema variable {id} is not a dummy"
+                );
+            }
+        }
     }
 
     #[test]
@@ -516,7 +519,10 @@ mod tests {
             &tight,
         )
         .unwrap_err();
-        assert!(err.to_string().contains("memory budget"), "unexpected error: {err}");
+        assert!(
+            matches!(err, DataError::BudgetRefused { what: "time one-hot block", .. }),
+            "unexpected error: {err:?}"
+        );
         assert_eq!(tight.admission().available().bytes(), 64, "a refusal holds nothing");
 
         let roomy = ExecutionContext::for_tests(1).with_admission(AdmissionPool::fixed(1, 1 << 20));

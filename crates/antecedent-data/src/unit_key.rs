@@ -257,12 +257,19 @@ mod tests {
         let keyed = table.clone().with_unit_key(key.clone()).unwrap();
         assert_eq!(keyed.unit_key(), Some(&key));
         assert_eq!(keyed.storage().content_digest(), table.storage().content_digest());
-        let short = UnitKey::from_row_labels(["a", "b"]).unwrap();
-        assert!(table.with_unit_key(short).is_err());
     }
 
     #[test]
-    fn no_rows_have_no_key() {
-        assert!(UnitKey::from_row_labels(std::iter::empty::<&str>()).is_err());
+    fn a_unit_key_is_refused_without_rows_or_for_another_tables_rows() {
+        let values = [1.0, 2.0, 3.0];
+        let table = crate::TabularData::from_f64_columns([("y", values.as_slice())]).unwrap();
+        let short = UnitKey::from_row_labels(["a", "b"]).unwrap();
+        let refusals = [
+            ("no rows", UnitKey::from_row_labels(std::iter::empty::<&str>()).is_err()),
+            ("a key for fewer rows than the table", table.with_unit_key(short).is_err()),
+        ];
+        for (case, refused) in refusals {
+            assert!(refused, "{case}: must be refused");
+        }
     }
 }

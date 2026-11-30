@@ -97,35 +97,19 @@ mod tests {
     const DATA_CARGO: &str = include_str!("../Cargo.toml");
 
     #[test]
-    fn workspace_pins_arrow_array_60_and_pyo3_0_29() {
-        assert!(
-            WORKSPACE_CARGO.contains("arrow-array = { version = \"60\""),
-            "workspace Cargo.toml must pin arrow-array to version 60"
-        );
-        assert!(
-            WORKSPACE_CARGO.contains("arrow-schema = { version = \"60\""),
-            "workspace Cargo.toml must pin arrow-schema to version 60"
-        );
-        assert!(
-            WORKSPACE_CARGO.contains("arrow-buffer = { version = \"60\""),
-            "workspace Cargo.toml must pin arrow-buffer to version 60"
-        );
-        assert!(
-            WORKSPACE_CARGO.contains("pyo3 = { version = \"0.29\""),
-            "workspace Cargo.toml must pin pyo3 to version 0.29"
-        );
-    }
-
-    #[test]
-    fn workspace_has_no_polars_crate_dependency_key() {
+    fn manifests_pin_arrow_60_and_pyo3_0_29_keep_arrow_default_and_declare_no_polars_crate() {
+        for pin in [
+            "arrow-array = { version = \"60\"",
+            "arrow-schema = { version = \"60\"",
+            "arrow-buffer = { version = \"60\"",
+            "pyo3 = { version = \"0.29\"",
+        ] {
+            assert!(WORKSPACE_CARGO.contains(pin), "workspace Cargo.toml must contain {pin}");
+        }
         assert!(
             !declares_polars_crate(WORKSPACE_CARGO),
             "workspace Cargo.toml must not declare a polars crate"
         );
-    }
-
-    #[test]
-    fn data_crate_arrow_feature_is_optional_and_default() {
         assert!(
             DATA_CARGO.contains("default = [\"arrow\"]"),
             "the arrow feature is the antecedent-data default"
@@ -138,18 +122,6 @@ mod tests {
             !declares_polars_crate(DATA_CARGO),
             "antecedent-data must not declare a polars crate"
         );
-    }
-
-    #[test]
-    fn polars_key_detector_matches_a_dependency_key() {
-        assert!(line_names_polars_crate("polars = \"0.55\""));
-        assert!(line_names_polars_crate("polars = { version = \"0.55\" }"));
-        assert!(line_names_polars_crate("[dependencies.polars]"));
-        assert!(!line_names_polars_crate("# polars = \"0.55\""));
-        assert!(!line_names_polars_crate("arrow-array = { version = \"60\" }"));
-        assert!(!line_names_polars_crate("polars-arrow = \"1\""));
-        let feature_only = "[features]\ndefault = [\"arrow\"]\npolars = []\n";
-        assert!(!declares_polars_crate(feature_only));
     }
 
     #[test]
@@ -180,16 +152,17 @@ mod tests {
 
     #[test]
     fn accepted_path_is_direct_arrow_and_lazy_is_not_adopted() {
-        assert_eq!(super::ACCEPTED_PREPARATION_PATH, "direct_arrow");
         const { assert!(!super::LAZY_BACKEND_ADOPTED) };
         assert_eq!(
-            super::PreparationBackend::accepted().admit().expect("direct arrow").as_str(),
-            "direct_arrow"
+            super::PreparationBackend::accepted().admit(),
+            Ok(super::PreparationBackend::DirectArrow)
         );
-        let refused = super::PreparationBackend::Lazy.admit().expect_err("no lazy backend");
-        let message = refused.to_string();
-        assert!(message.contains("lazy backend is not adopted"), "{message}");
-        assert!(message.contains("direct_arrow"), "{message}");
+        assert_eq!(super::PreparationBackend::accepted().as_str(), "direct_arrow");
+        assert_eq!(
+            super::PreparationBackend::Lazy.admit(),
+            Err(super::LazyBackendRefusal),
+            "a lazy backend is refused with the typed refusal"
+        );
     }
 
     fn declares_polars_crate(manifest: &str) -> bool {

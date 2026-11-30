@@ -173,11 +173,6 @@ mod tests {
     use crate::testing::float_series;
 
     #[test]
-    fn rejects_empty() {
-        assert!(PanelData::try_new(Arc::from([])).is_err());
-    }
-
-    #[test]
     fn builds_two_unit_panel() {
         let panel = PanelData::try_new(Arc::from([
             PanelUnit { unit_id: 0, series: float_series(10, 2) },
@@ -193,7 +188,11 @@ mod tests {
     }
 
     #[test]
-    fn rejects_a_repeated_unit_id() {
+    fn construction_refuses_an_empty_panel_and_a_repeated_unit_id() {
+        assert!(matches!(
+            PanelData::try_new(Arc::from([])),
+            Err(DataError::EmptyInput { what: "panel data units" })
+        ));
         assert!(matches!(
             PanelData::try_new(Arc::from([unit(3), unit(4), unit(3)])),
             Err(DataError::Duplicate { what: "panel unit id" })

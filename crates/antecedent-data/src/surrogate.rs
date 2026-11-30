@@ -263,32 +263,34 @@ mod tests {
         assert!(surrogate_phase_randomize(&all, &mut CausalRng::from_seed(1)).is_ok());
     }
 
-    #[test]
-    fn permutation_preserves_observed_marginal_and_missing_positions() {
-        let data = single_column(&[1.0, f64::NAN, 2.0, 3.0]);
-        for seed in 0..16 {
-            let out = surrogate_permute_columns(&data, &mut CausalRng::from_seed(seed)).unwrap();
-            let ColumnView::Float64(column) = out.column(VariableId::from_raw(0)).unwrap() else {
-                panic!("float");
-            };
-            assert!(!column.validity.is_valid(1));
-            let mut observed: Vec<f64> = column
-                .values
-                .iter()
-                .enumerate()
-                .filter(|(index, _)| column.validity.is_valid(*index))
-                .map(|(_, &value)| value)
-                .collect();
-            observed.sort_by(f64::total_cmp);
-            assert_eq!(observed, vec![1.0, 2.0, 3.0]);
-        }
+    /// The observed values of one column, sorted, with the validity of every row.
+    fn observed_sorted(column: &Float64Column) -> (Vec<f64>, Vec<bool>) {
+        let validity: Vec<bool> =
+            (0..column.values.len()).map(|i| column.validity.is_valid(i)).collect();
+        let mut observed: Vec<f64> = column
+            .values
+            .iter()
+            .zip(&validity)
+            .filter(|(_, valid)| **valid)
+            .map(|(&value, _)| value)
+            .collect();
+        observed.sort_by(f64::total_cmp);
+        (observed, validity)
     }
 
     #[test]
-    fn phase_randomization_refuses_missing_or_infinite_observations() {
-        for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-            let data = single_column(&[1.0, invalid, 2.0, 3.0]);
-            assert!(surrogate_phase_randomize(&data, &mut CausalRng::from_seed(7)).is_err());
+    fn phase_randomization_refuses_non_finite_observations_and_a_short_series() {
+        let mut cases = vec![("short series", single_column(&[1.0, 2.0, 3.0]))];
+        for (name, invalid) in
+            [("NaN", f64::NAN), ("+inf", f64::INFINITY), ("-inf", f64::NEG_INFINITY)]
+        {
+            cases.push((name, single_column(&[1.0, invalid, 2.0, 3.0])));
+        }
+        for (case, data) in cases {
+            assert!(
+                surrogate_phase_randomize(&data, &mut CausalRng::from_seed(7)).is_err(),
+                "{case}: phase randomization must refuse"
+            );
         }
     }
 
@@ -347,22 +349,28 @@ mod tests {
     }
 
     #[test]
-    fn column_permute_preserves_marginal_sorted() {
-        let data = two_col_ar1();
-        let mut rng = CausalRng::from_seed(7);
-        let out = surrogate_permute_columns(&data, &mut rng).unwrap();
-        for id in [VariableId::from_raw(0), VariableId::from_raw(1)] {
-            let ColumnView::Float64(a) = data.column(id).unwrap() else {
-                panic!("float");
-            };
-            let ColumnView::Float64(b) = out.column(id).unwrap() else {
-                panic!("float");
-            };
-            let mut sa = a.values.to_vec();
-            let mut sb = b.values.to_vec();
-            sa.sort_by(f64::total_cmp);
-            sb.sort_by(f64::total_cmp);
-            assert_eq!(sa, sb);
+    fn permutation_preserves_each_observed_marginal_and_the_missing_positions() {
+        let cases = [
+            ("one column with a missing cell", single_column(&[1.0, f64::NAN, 2.0, 3.0]), 1u32),
+            ("two autoregressive columns", two_col_ar1(), 2),
+        ];
+        for (case, data, n_columns) in cases {
+            for seed in 0..16 {
+                let out =
+                    surrogate_permute_columns(&data, &mut CausalRng::from_seed(seed)).unwrap();
+                for id in (0..n_columns).map(VariableId::from_raw) {
+                    let ColumnView::Float64(before) = data.column(id).unwrap() else {
+                        panic!("{case}: float");
+                    };
+                    let ColumnView::Float64(after) = out.column(id).unwrap() else {
+                        panic!("{case}: float");
+                    };
+                    let (observed_before, valid_before) = observed_sorted(before);
+                    let (observed_after, valid_after) = observed_sorted(after);
+                    assert_eq!(valid_after, valid_before, "{case} seed {seed}: missing positions");
+                    assert_eq!(observed_after, observed_before, "{case} seed {seed}: marginal");
+                }
+            }
         }
     }
 
@@ -386,36 +394,5 @@ mod tests {
             b.values.iter().map(|v| (v - m).powi(2)).sum::<f64>() / b.values.len() as f64
         };
         assert!((var_a - var_b).abs() / var_a.max(1e-12) < 0.05, "var {var_a} vs {var_b}");
-    }
-
-    #[test]
-    fn phase_randomize_rejects_short() {
-        let mut b = CausalSchemaBuilder::new();
-        b.add_variable(
-            "x",
-            ValueType::Continuous,
-            SmallRoleSet::from_hint(RoleHint::Context),
-            None,
-            None,
-            MeasurementSpec::default(),
-        )
-        .unwrap();
-        let schema = b.build().unwrap();
-        let col = Float64Column::new(
-            VariableId::from_raw(0),
-            Arc::from([1.0, 2.0, 3.0]),
-            ValidityBitmap::all_valid(3),
-        )
-        .unwrap();
-        let storage =
-            OwnedColumnarStorage::try_new(schema, vec![OwnedColumn::Float64(col)], None, None)
-                .unwrap();
-        let data = TimeSeriesData::try_new(
-            storage,
-            TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: 3 },
-        )
-        .unwrap();
-        let mut rng = CausalRng::from_seed(1);
-        assert!(surrogate_phase_randomize(&data, &mut rng).is_err());
     }
 }

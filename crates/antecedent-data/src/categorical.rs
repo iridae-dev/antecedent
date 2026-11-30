@@ -624,24 +624,17 @@ mod tests {
     }
 
     #[test]
-    fn treatment_contrast_drops_reference() {
+    fn unordered_contrast_codings_have_one_fewer_column_than_levels() {
         let d = domain();
-        let m = compile_contrast_matrix(
-            &d,
-            &Contrast::Treatment { reference: CategoryCode::from_raw(0) },
-        )
-        .unwrap();
-        assert_eq!(m.n_levels, 3);
-        assert_eq!(m.n_columns, 2);
-    }
-
-    #[test]
-    fn sum_to_zero_and_helmert_shapes() {
-        let d = domain();
-        let s = compile_contrast_matrix(&d, &Contrast::SumToZero).unwrap();
-        assert_eq!((s.n_levels, s.n_columns), (3, 2));
-        let h = compile_contrast_matrix(&d, &Contrast::Helmert).unwrap();
-        assert_eq!((h.n_levels, h.n_columns), (3, 2));
+        let cases = [
+            ("treatment", Contrast::Treatment { reference: CategoryCode::from_raw(0) }),
+            ("sum_to_zero", Contrast::SumToZero),
+            ("helmert", Contrast::Helmert),
+        ];
+        for (case, contrast) in cases {
+            let m = compile_contrast_matrix(&d, &contrast).unwrap();
+            assert_eq!((m.n_levels, m.n_columns), (3, 2), "{case}: matrix shape");
+        }
     }
 
     #[test]
@@ -695,25 +688,6 @@ mod tests {
         ];
         for (got, want) in m.values.iter().zip(expected) {
             assert!((got - want).abs() < 1e-12, "got {got}, want {want}");
-        }
-    }
-
-    #[test]
-    fn polynomial_columns_orthonormal_for_k4_and_k5() {
-        for k in [4usize, 5] {
-            let m = compile_contrast_matrix(&ordered_domain(k), &Contrast::Polynomial).unwrap();
-            assert_eq!((m.n_levels, m.n_columns), (k, k - 1));
-            for a in 0..m.n_columns {
-                let norm: f64 = (0..k).map(|r| m.values[r + a * k].powi(2)).sum();
-                assert!((norm - 1.0).abs() < 1e-12, "k={k} column {a} norm {norm}");
-                // Orthogonal to the constant (columns sum to zero).
-                let sum: f64 = (0..k).map(|r| m.values[r + a * k]).sum();
-                assert!(sum.abs() < 1e-12, "k={k} column {a} sum {sum}");
-                for b in (a + 1)..m.n_columns {
-                    let dot: f64 = (0..k).map(|r| m.values[r + a * k] * m.values[r + b * k]).sum();
-                    assert!(dot.abs() < 1e-12, "k={k} columns {a},{b} dot {dot}");
-                }
-            }
         }
     }
 

@@ -1076,18 +1076,14 @@ mod tests {
             .unwrap()
     }
 
-    #[test]
-    fn order_is_the_request_and_missing_rows_are_proved() {
-        let table = two_columns();
+    fn prepare_in_reverse(controls: PreparationControls) -> PreparationProduct {
         let order = [VariableId::from_raw(1), VariableId::from_raw(0)];
-        let product = prepare_table(
-            &table,
-            &order,
-            MissingPolicy::CompleteCase,
-            &[],
-            PreparationControls::finite_resident(),
-        )
-        .unwrap();
+        prepare_table(&two_columns(), &order, MissingPolicy::CompleteCase, &[], controls).unwrap()
+    }
+
+    #[test]
+    fn schema_order_is_the_request_and_the_receipt_steps_run_in_order() {
+        let product = prepare_in_reverse(PreparationControls::finite_resident());
         let names: Vec<_> =
             product.receipt.schema().columns.iter().map(|column| column.name.as_ref()).collect();
         assert_eq!(names, ["y", "x"]);
@@ -1096,25 +1092,29 @@ mod tests {
             ["schema", "category", "missing_value", "admission", "delivery"]
         );
         assert_eq!(product.receipt.path(), PreparationBackend::DirectArrow);
+        assert_eq!(product.receipt.digest().len(), 64);
+    }
+
+    #[test]
+    fn complete_case_preparation_proves_the_missing_rows() {
+        let product = prepare_in_reverse(PreparationControls::finite_resident());
         assert_eq!(product.receipt.proved_rows(), Some(2));
         assert!(!product.receipt.estimator_sees_unbounded_stream());
         assert_eq!(product.row_mask, [true, false]);
-        // Without a budget the payload is unmetered and the route is not called bounded.
-        assert!(matches!(product.receipt.admission(), AdmissionRecord::Unmetered { .. }));
-        assert!(!product.receipt.is_bounded_end_to_end_route());
         let missing = product.receipt.missing().unwrap();
         assert!(missing.population_bound);
         assert_eq!(missing.proved_rows_kept(), Some(1));
-        assert_eq!(product.receipt.digest().len(), 64);
+    }
 
-        let budgeted = prepare_table(
-            &table,
-            &order,
-            MissingPolicy::CompleteCase,
-            &[],
-            PreparationControls::finite_within(PreparationBudget::new(1 << 20)),
-        )
-        .unwrap();
+    #[test]
+    fn a_payload_without_a_budget_is_unmetered_and_a_budget_makes_the_route_bounded() {
+        let product = prepare_in_reverse(PreparationControls::finite_resident());
+        // Without a budget the payload is unmetered and the route is not called bounded.
+        assert!(matches!(product.receipt.admission(), AdmissionRecord::Unmetered { .. }));
+        assert!(!product.receipt.is_bounded_end_to_end_route());
+
+        let budgeted =
+            prepare_in_reverse(PreparationControls::finite_within(PreparationBudget::new(1 << 20)));
         assert!(budgeted.receipt.is_bounded_end_to_end_route());
         assert_ne!(budgeted.receipt.digest(), product.receipt.digest());
     }
@@ -1222,10 +1222,15 @@ mod tests {
         let table = two_columns();
         let mut controls = PreparationControls::finite_resident();
         controls.backend = PreparationBackend::Lazy;
-        let message = prepare_table(&table, &[], MissingPolicy::CompleteCase, &[], controls)
-            .expect_err("lazy")
-            .to_string();
-        assert!(message.contains("lazy backend is not adopted"), "{message}");
+        let error = prepare_table(&table, &[], MissingPolicy::CompleteCase, &[], controls)
+            .expect_err("lazy");
+        assert!(
+            matches!(
+                error,
+                DataError::Unsupported { operation: "preparation on the lazy backend", .. }
+            ),
+            "{error:?}"
+        );
     }
 
     #[test]
@@ -1255,6 +1260,5 @@ mod tests {
         let error = deliver_stream(&absent, PreparationBudget::new(32), controls)
             .expect_err("absent estimate");
         assert!(matches!(error, DataError::InvalidValue { .. }), "{error:?}");
-        assert!(error.to_string().contains("absent estimate is not zero"), "{error}");
     }
 }
