@@ -32,7 +32,7 @@ use serde_json::Value as Json;
 
 fn pin() -> Json {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/functional_graph_posterior_mixtures/expected.json"
+        "../../../assurance/verification/conformance/estimate/functional_graph_posterior_mixtures/expected.json"
     ))
     .unwrap()
 }

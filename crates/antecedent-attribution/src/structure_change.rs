@@ -744,7 +744,7 @@ mod tests {
             absolute_tolerance: f64,
         }
         let fixture: Fixture = serde_json::from_str(include_str!(
-            "../../../conformance/attribution/structure_change_grid/expected.json"
+            "../../../assurance/verification/conformance/attribution/structure_change_grid/expected.json"
         ))
         .unwrap();
         let expected = fixture.cases.iter().find(|case| case.id == "single_parent_swap").unwrap();

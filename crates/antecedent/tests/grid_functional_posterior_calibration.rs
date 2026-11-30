@@ -378,7 +378,7 @@ fn med_fixture() -> &'static Value {
     static FIXTURE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     FIXTURE.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../conformance/estimate/mediation_mixed_graphs/expected.json"
+            "../../../assurance/verification/conformance/estimate/mediation_mixed_graphs/expected.json"
         ))
         .unwrap()
     })
@@ -475,7 +475,7 @@ const CW_WIDE_N: usize = 14_000;
 /// The cross-world class fixture: the count tables and each case's exact functional.
 fn cw_class_pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .unwrap()
 }
@@ -559,7 +559,7 @@ const TW_NATURAL_INDIRECT: f64 = 0.125;
 /// closed form `(P(M(1) = 1) - P(M(0) = 1)) / 2 = (5/8 - 3/8) / 2`.
 fn tw_truth() -> f64 {
     let fixture: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_window_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_window_truth/expected.json"
     ))
     .unwrap();
     let value = fixture["mediation"]["truth"]["natural_indirect_effect"].as_f64().unwrap();

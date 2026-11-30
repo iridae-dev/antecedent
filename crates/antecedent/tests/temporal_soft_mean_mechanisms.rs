@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 fn frozen() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_soft_mean_mechanisms/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_soft_mean_mechanisms/expected.json"
     ))
     .unwrap()
 }

@@ -42,7 +42,7 @@ const W: u32 = 3;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_admg_derivative_states/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_admg_derivative_states/expected.json"
     ))
     .expect("temporal_admg_derivative_states fixture parses")
 }

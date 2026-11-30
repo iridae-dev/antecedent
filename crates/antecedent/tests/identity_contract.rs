@@ -1017,7 +1017,7 @@ fn supported_family_conditional_effect_bayesian_consumes() {
 
 fn staged_static_kinds() -> (TabularData, Dag, serde_json::Value) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
@@ -2692,7 +2692,7 @@ fn capability_rank_designs_uses_scoped_operation_not_matrix_row() {
 
 fn temporal_dose_horizon() -> (TimeSeriesData, TemporalDag, serde_json::Value) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_dose_horizon/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_dose_horizon/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(pin["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -2997,7 +2997,7 @@ fn supported_family_conditional_effect_cheap_validation_consumes() {
 
 fn pag_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/pag_ate_envelope_identified/expected.json"
+        "../../../assurance/verification/conformance/estimate/pag_ate_envelope_identified/expected.json"
     ))
     .unwrap()
 }
@@ -3332,7 +3332,7 @@ fn lag1_gp_posterior() -> GraphPosterior {
 
 fn intervention_response_fixture() -> (TabularData, Dag, ResponseQuery, f64, f64) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/intervention_response/expected.json"
+        "../../../assurance/verification/conformance/response/intervention_response/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(pin["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -3802,7 +3802,7 @@ fn supported_family_temporal_pag_response_curve_inspects() {
 
 fn identified_pag_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_envelope/identified_pag.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json"
     ))
     .unwrap()
 }

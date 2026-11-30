@@ -606,9 +606,10 @@ mod tests {
     }
 
     fn run_fixture_case(index: usize, seed: u64) -> (serde_json::Value, FixtureRun) {
-        let fixture: serde_json::Value =
-            serde_json::from_str(include_str!("../../../conformance/discovery/rfci/expected.json"))
-                .unwrap();
+        let fixture: serde_json::Value = serde_json::from_str(include_str!(
+            "../../../assurance/verification/conformance/discovery/rfci/expected.json"
+        ))
+        .unwrap();
         let case = fixture["cases"][index].clone();
         let variables: Vec<String> = case["variables"]
             .as_array()

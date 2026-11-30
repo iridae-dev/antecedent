@@ -48,7 +48,7 @@ fn on_large_stack(body: impl FnOnce() + Send + 'static) {
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/class_attribution_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/class_attribution_truth/expected.json"
     ))
     .expect("class_attribution_truth fixture parses")
 }
@@ -1221,7 +1221,7 @@ fn a_hedged_class_attribution_is_refused_with_the_witness_and_the_masses_are_sta
 
 fn refuter_fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/class_attribution_refuter_states/expected.json"
+        "../../../assurance/verification/conformance/estimate/class_attribution_refuter_states/expected.json"
     ))
     .expect("class_attribution_refuter_states fixture parses")
 }

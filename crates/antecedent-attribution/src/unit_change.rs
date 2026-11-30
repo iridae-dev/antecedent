@@ -241,7 +241,7 @@ mod tests {
             mean_contribution: f64,
         }
         let fixture: Fixture = serde_json::from_str(include_str!(
-            "../../../conformance/attribution/mechanism_unit_change/expected.json"
+            "../../../assurance/verification/conformance/attribution/mechanism_unit_change/expected.json"
         ))
         .unwrap();
         let n = fixture.unit_case.x.len();

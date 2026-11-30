@@ -50,7 +50,7 @@ const ROWS: u32 = 600;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/curve_refuter_states/expected.json"
+        "../../../assurance/verification/conformance/response/curve_refuter_states/expected.json"
     ))
     .expect("curve_refuter_states fixture parses")
 }
@@ -411,7 +411,7 @@ fn class_case(
 /// Returns the table, the graph, the curve query on the grid `[0, 1]` and the fixture document.
 fn admg_fixture() -> (TabularData, Admg, ResponseQuery, Value) {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let columns: Vec<&str> =

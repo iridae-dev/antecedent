@@ -365,7 +365,7 @@ fn attribution_temporal_pag_gp(n_vars: usize) -> GraphPosterior {
 
 fn pag_envelope_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/pag_ate_envelope_identified/expected.json"
+        "../../../assurance/verification/conformance/estimate/pag_ate_envelope_identified/expected.json"
     ))
     .unwrap()
 }
@@ -451,7 +451,7 @@ fn visible_mediation_pag() -> TemporalPag {
 
 fn identified_pag_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_envelope/identified_pag.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json"
     ))
     .unwrap()
 }
@@ -466,7 +466,7 @@ fn uses_pag_response_curve(cell: antecedent::SupportCell) -> bool {
 
 fn pag_response_curve_fixture() -> (TabularData, Pag) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/class_aware_envelope/pag_identified.json"
+        "../../../assurance/verification/conformance/response/class_aware_envelope/pag_identified.json"
     ))
     .unwrap();
     let spec = &pin["curve"];
@@ -1037,7 +1037,7 @@ fn mixture_setup(cell: antecedent::SupportCell) -> Option<Result<CellSetup, Stri
         _ => return None,
     };
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/functional_graph_posterior_mixtures/expected.json"
+        "../../../assurance/verification/conformance/estimate/functional_graph_posterior_mixtures/expected.json"
     ))
     .expect("mixture fixture");
     let fixture_class = if class == "temporal_admg" { "admg" } else { class };
@@ -1208,7 +1208,7 @@ fn cross_world_setup(cell: antecedent::SupportCell) -> Option<Result<CellSetup, 
         return None;
     }
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .expect("class fixture");
     let table = |name: &str| {
@@ -1516,7 +1516,7 @@ fn temporal_window_setup(cell: antecedent::SupportCell) -> Option<Result<CellSet
         return None;
     }
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_window_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_window_truth/expected.json"
     ))
     .expect("temporal window fixture");
     let expected = cell_coordinate(cell);
@@ -6115,7 +6115,7 @@ mod temporal_admg_compiler_fixture {
 
     pub(super) fn fixture() -> Value {
         serde_json::from_str(include_str!(
-            "../../../conformance/response/temporal_admg_derivative_states/expected.json"
+            "../../../assurance/verification/conformance/response/temporal_admg_derivative_states/expected.json"
         ))
         .expect("temporal_admg_derivative_states fixture parses")
     }

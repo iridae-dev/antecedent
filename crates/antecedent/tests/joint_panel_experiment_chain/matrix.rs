@@ -5,7 +5,7 @@ use super::*;
 mod acceptance_record {
     include!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/response/joint_panel/acceptance_record.rs"
+        "/../../assurance/verification/conformance/response/joint_panel/acceptance_record.rs"
     ));
 }
 
@@ -649,7 +649,7 @@ fn verify_fitless_native_law_adapter(original: &JointPanelResult, ctx: &Executio
 #[test]
 fn finite_experiment_likelihood_matches_separately_generated_reference() {
     let reference: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/response/joint_panel/experiment_reference.json"
+        "../../../../assurance/verification/conformance/response/joint_panel/experiment_reference.json"
     ))
     .unwrap();
     let weights = antecedent_prob::finite_belief::AffineGaussianExperiment {

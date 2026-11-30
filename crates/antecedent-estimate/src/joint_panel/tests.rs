@@ -4,11 +4,11 @@ use super::*;
 
 pub(super) fn fixture() -> (PanelData, PanelDraw, serde_json::Value) {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/response/joint_panel/expected.json"
+        "../../../../assurance/verification/conformance/response/joint_panel/expected.json"
     ))
     .unwrap();
     let rows: Vec<Vec<_>> =
-        include_str!("../../../../conformance/response/joint_panel/randomized_interaction.csv")
+        include_str!("../../../../assurance/verification/conformance/response/joint_panel/randomized_interaction.csv")
             .lines()
             .skip(1)
             .map(|line| line.split(',').collect())

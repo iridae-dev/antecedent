@@ -1327,7 +1327,7 @@ mod tests {
     #[test]
     fn gaussian_process_matches_exact_logdet_oracle() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../conformance/gcm/gaussian_process/expected.json"
+            "../../../../assurance/verification/conformance/gcm/gaussian_process/expected.json"
         ))
         .unwrap();
         let (data, y) = gp_oracle_table(1.0, 1.0, 0.0);

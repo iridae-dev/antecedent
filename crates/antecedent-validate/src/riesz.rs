@@ -429,7 +429,7 @@ mod tests {
     #[test]
     fn riesz_reports_positive_robustness() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/validate/riesz_sensitivity/expected.json"
+            "../../../assurance/verification/conformance/validate/riesz_sensitivity/expected.json"
         ))
         .unwrap();
         assert_eq!(fixture["balanced_case"]["alpha_l2"].as_f64().unwrap(), 2.0);

@@ -52,8 +52,8 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_graph::{Admg, Cpdag, Dag, DenseNodeId, Pag, TemporalAdmg, TemporalPag};
 use antecedent_prob::InferenceDiagnostics;
 use common::calibration::{
-    Construction, CoverageSide,     CoverageTally, RecordKey, ScopeFacts, gaussian, grid_for, grid_n, map_replicates, n_sim,
-    smoke_budget, stream_seed, uniform,
+    Construction, CoverageSide, CoverageTally, RecordKey, ScopeFacts, gaussian, grid_for, grid_n,
+    map_replicates, n_sim, smoke_budget, stream_seed, uniform,
 };
 use common::calibration_bind::constructions;
 use common::reported::REPORTED_LEVEL;
@@ -536,7 +536,7 @@ fn measure_identified_set(
 /// Known-truth fixture of the path-specific laws on mixed graphs and classes.
 fn ps_fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/path_specific_mixed_graphs/expected.json"
+        "../../../assurance/verification/conformance/estimate/path_specific_mixed_graphs/expected.json"
     ))
     .unwrap()
 }
@@ -1234,7 +1234,8 @@ const MED_BASE_N: usize = 2200;
 const MED_NATURAL_DIRECT: f64 = 0.156_25;
 
 /// The generator every mediation design samples.
-const MED_DGP: &str = "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent";
+const MED_DGP: &str =
+    "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent";
 
 /// The directed edges of the `covariate_latent` structure.
 const MED_DIRECTED: [(&str, &str); 6] =
@@ -1270,7 +1271,7 @@ fn med_fixture() -> &'static Value {
     static FIXTURE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     FIXTURE.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../conformance/estimate/mediation_mixed_graphs/expected.json"
+            "../../../assurance/verification/conformance/estimate/mediation_mixed_graphs/expected.json"
         ))
         .unwrap()
     })
@@ -1732,7 +1733,7 @@ const CW_WIDE_N: usize = 14_000;
 /// The cross-world class fixture: the count tables and each case's exact functional.
 fn cw_class_pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .unwrap()
 }
@@ -1741,7 +1742,7 @@ fn cw_class_pin() -> Value {
 /// tables and their effects on the treated.
 fn cw_posterior_pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_counterfactual_posterior/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/expected.json"
     ))
     .unwrap()
 }
@@ -1952,13 +1953,7 @@ fn cw_point(
     design: &CwDesign,
 ) {
     measure_published_scalar(
-        Cell {
-            test,
-            dgp,
-            interval: "none",
-            estimator: FUNCTIONAL,
-            variants: variants.len(),
-        },
+        Cell { test, dgp, interval: "none", estimator: FUNCTIONAL, variants: variants.len() },
         &Target::new(design.truth),
         |rep, variant| {
             let seed = stream_seed(family, rep);
@@ -1991,13 +1986,7 @@ fn gcm_point(
     study: impl Fn(Variant) -> Study + Sync,
 ) {
     measure_published_scalar(
-        Cell {
-            test,
-            dgp,
-            interval: "none",
-            estimator: "gcm.fit",
-            variants: variants.len(),
-        },
+        Cell { test, dgp, interval: "none", estimator: "gcm.fit", variants: variants.len() },
         &Target::new(truth),
         |rep, variant| {
             let _ = stream_seed(family, rep);
@@ -2009,12 +1998,7 @@ fn gcm_point(
             (study, result)
         },
         |_| vec![[None, None]],
-        ScalarAccuracy {
-            level: 0.95,
-            tolerance,
-            criterion,
-            point: StudyResult::effect,
-        },
+        ScalarAccuracy { level: 0.95, tolerance, criterion, point: StudyResult::effect },
     );
 }
 
@@ -2180,8 +2164,7 @@ fn cpdag_line() -> (TabularData, Structure, antecedent_core::CausalQuery) {
     let pin = cw_class_pin();
     let line = &pin["line"];
     let rows = line["rows"].as_u64().unwrap();
-    let (intercept, slope) =
-        (line["intercept"].as_f64().unwrap(), line["slope"].as_f64().unwrap());
+    let (intercept, slope) = (line["intercept"].as_f64().unwrap(), line["slope"].as_f64().unwrap());
     let x: Vec<f64> = (0..rows).map(|i| i as f64 / 20.0 - 2.0).collect();
     let y: Vec<f64> = x.iter().map(|value| intercept + slope * value).collect();
     let data = TabularData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())]).unwrap();
@@ -2190,7 +2173,12 @@ fn cpdag_line() -> (TabularData, Structure, antecedent_core::CausalQuery) {
     (data, Structure::Cpdag(graph), cw_counterfactual(0, 1))
 }
 
-fn dag_counterfactual(treatment: u32, outcome: u32, active: f64, control: f64) -> antecedent_core::CausalQuery {
+fn dag_counterfactual(
+    treatment: u32,
+    outcome: u32,
+    active: f64,
+    control: f64,
+) -> antecedent_core::CausalQuery {
     antecedent_core::CausalQuery::Counterfactual(
         antecedent_core::CounterfactualQuery::new(
             v(outcome),
@@ -2206,7 +2194,7 @@ fn dag_counterfactual(treatment: u32, outcome: u32, active: f64, control: f64) -
 /// `a -> m -> y`, `a -> y` on the staged static-kinds table.
 fn staged_dag_counterfactual() -> (TabularData, Structure, antecedent_core::CausalQuery, f64) {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
@@ -2258,9 +2246,12 @@ fn validation_dag_counterfactual() -> (TabularData, Structure, antecedent_core::
     let mut noise = ValidationNoise(20_241_029);
     let y: Vec<f64> =
         t.iter().zip(&z).map(|(t, z)| 1.0 + 2.0 * t + z + 0.4 * noise.next()).collect();
-    let data =
-        TabularData::from_f64_columns([("z", z.as_slice()), ("t", t.as_slice()), ("y", y.as_slice())])
-            .unwrap();
+    let data = TabularData::from_f64_columns([
+        ("z", z.as_slice()),
+        ("t", t.as_slice()),
+        ("y", y.as_slice()),
+    ])
+    .unwrap();
     (
         data,
         Structure::Dag { nodes: 3, edges: vec![(0, 1), (0, 2), (1, 2)] },
@@ -2279,19 +2270,28 @@ fn gcm_given(
     structure: Structure,
     query: antecedent_core::CausalQuery,
 ) {
-    gcm_point(test, dgp, family, truth, tolerance, "absolute_error_of_the_published_point", variants, |via| {
-        structure
-            .attach(
-                Study::tabular(data.clone())
-                    .query(query.clone())
-                    .inference(InferenceMode::Frequentist)
-                    .refute(via.1)
-                    .bootstrap_replicates(0),
-                via.0,
-            )
-            .build()
-            .unwrap_or_else(|e| panic!("{test} {via:?}: {e}"))
-    });
+    gcm_point(
+        test,
+        dgp,
+        family,
+        truth,
+        tolerance,
+        "absolute_error_of_the_published_point",
+        variants,
+        |via| {
+            structure
+                .attach(
+                    Study::tabular(data.clone())
+                        .query(query.clone())
+                        .inference(InferenceMode::Frequentist)
+                        .refute(via.1)
+                        .bootstrap_replicates(0),
+                    via.0,
+                )
+                .build()
+                .unwrap_or_else(|e| panic!("{test} {via:?}: {e}"))
+        },
+    );
 }
 
 #[doc = "antecedent-calibration-group 1919 grid"]
@@ -2400,7 +2400,7 @@ fn dag_mixture_posterior() -> GraphPosterior {
 #[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_dag_graph_posterior_frequentist_point() {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_counterfactual_posterior/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/expected.json"
     ))
     .unwrap();
     let (data, _, query) = validation_dag_counterfactual();
@@ -2863,7 +2863,7 @@ fn linear_nested_table(seed: u64, n: usize) -> TabularData {
 /// The structural direct effect pinned by `cross_world_dag_validation`.
 fn linear_nested_truth() -> f64 {
     let pin: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_dag_validation/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_dag_validation/expected.json"
     ))
     .unwrap();
     pin["nested"]["structural_direct_effect"].as_f64().unwrap()
@@ -3145,7 +3145,7 @@ fn ae_frontdoor_fixture() -> &'static Value {
     static FIXTURE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     FIXTURE.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+            "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
         ))
         .unwrap()
     })
@@ -3157,7 +3157,7 @@ fn ae_strata_fixture() -> &'static Value {
     static FIXTURE: std::sync::OnceLock<Value> = std::sync::OnceLock::new();
     FIXTURE.get_or_init(|| {
         serde_json::from_str(include_str!(
-            "../../../conformance/estimate/admg_conditional_strata/expected.json"
+            "../../../assurance/verification/conformance/estimate/admg_conditional_strata/expected.json"
         ))
         .unwrap()
     })
@@ -4028,7 +4028,7 @@ impl RsSpec {
 
 fn rs_frontdoor_pin() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap()
 }
@@ -4081,7 +4081,7 @@ fn rs_frontdoor_truths(pin: &Value) -> [f64; 2] {
     let ate = pin["frequentist"]["expected_ate"].as_f64().unwrap();
     assert!((truths[1] - truths[0] - ate).abs() < 1e-12, "front-door contrast {truths:?}");
     let states: Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/response_curve_posterior_refuter_states/expected.json"
+        "../../../assurance/verification/conformance/estimate/response_curve_posterior_refuter_states/expected.json"
     ))
     .unwrap();
     let closed = &states["closed_form"];
@@ -4801,7 +4801,7 @@ const TW_MEDIATION_BASE_N: usize = 1_000;
 /// Fixture of the exact enumerated window truths.
 fn tw_fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_window_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_window_truth/expected.json"
     ))
     .unwrap()
 }

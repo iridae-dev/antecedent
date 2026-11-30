@@ -20,7 +20,7 @@ use antecedent_graph::{Dag, DenseNodeId};
 #[test]
 fn accepted_counterfactual_matches_the_closed_form_mean_effect() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_static_kinds/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
     ))
     .unwrap();
     let control = pin["control"].as_f64().unwrap();

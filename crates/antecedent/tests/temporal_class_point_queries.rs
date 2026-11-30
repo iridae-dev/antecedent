@@ -277,7 +277,7 @@ fn temporal_class_points_refuse_a_weighted_series_they_would_fit_unweighted() {
 )]
 fn temporal_class_conditional_pulse_and_sustained_publish_the_marginal_point() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_conditional/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_conditional/expected.json"
     ))
     .unwrap();
     let truth = pin["marginal_effect"].as_f64().unwrap();
@@ -455,7 +455,7 @@ fn derivative_values() -> Vec<(&'static str, ResponseFunctional)> {
 #[test]
 fn temporal_class_derivatives_publish_the_linear_slope() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_derivative/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_derivative/expected.json"
     ))
     .unwrap();
     // Observed deviations are at most 0.0066 across the sixteen routes.
@@ -640,7 +640,7 @@ fn temporal_class_nested_contract_encodes() {
 #[test]
 fn temporal_class_cross_world_points_match_the_linear_mechanism() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_cross_world/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_cross_world/expected.json"
     ))
     .unwrap();
     // Observed deviations are at most 0.0071 across the sixteen routes.

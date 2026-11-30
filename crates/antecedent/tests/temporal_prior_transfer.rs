@@ -19,7 +19,7 @@ use antecedent_io::{
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/temporal_prior_transfer/expected.json"
+        "../../../assurance/verification/conformance/bayesian/temporal_prior_transfer/expected.json"
     ))
     .unwrap()
 }

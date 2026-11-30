@@ -49,7 +49,7 @@ fn outlier_chain() -> (TabularData, Dag) {
 #[test]
 fn anomaly_attribution_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_attribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_attribution/expected.json"
     ))
     .unwrap();
     let (data, dag) = outlier_chain();
@@ -79,7 +79,7 @@ fn anomaly_attribution_known_truth() {
 #[test]
 fn change_attribution_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_attribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_attribution/expected.json"
     ))
     .unwrap();
     let (data, dag) = two_period_chain();
@@ -112,7 +112,7 @@ fn change_attribution_known_truth() {
     // Exact mechanism Shapley of the planted y-only intercept shift: the whole change
     // belongs to y and none to the unchanged x (assurance/verification/conformance/attribution grid fixture).
     let grid: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/attribution/distribution_change_grid/expected.json"
+        "../../../assurance/verification/conformance/attribution/distribution_change_grid/expected.json"
     ))
     .unwrap();
     let case = grid["cases"]
@@ -143,7 +143,7 @@ fn change_attribution_known_truth() {
 #[test]
 fn bayesian_attribution_shared_row_weight_known_truth() {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_attribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_attribution/expected.json"
     ))
     .unwrap();
     let (anomaly_data, anomaly_dag) = outlier_chain();
@@ -221,7 +221,7 @@ fn bayesian_attribution_shared_row_weight_known_truth() {
 #[test]
 fn accepted_dag_attribution_known_truth() {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_attribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_attribution/expected.json"
     ))
     .unwrap();
     let top_row = usize::try_from(truth["anomaly"]["top_row"].as_u64().unwrap()).unwrap();
@@ -286,7 +286,7 @@ fn accepted_dag_attribution_known_truth() {
 #[test]
 fn transport_direct_trial_ipw_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_transport/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_transport/expected.json"
     ))
     .unwrap();
     let data = TabularData::from_f64_columns([
@@ -334,7 +334,7 @@ fn transport_direct_trial_ipw_known_truth() {
 #[test]
 fn interference_bernoulli_neighbor_count_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/randomized_interference/expected.json"
+        "../../../assurance/verification/conformance/response/randomized_interference/expected.json"
     ))
     .unwrap();
     let outcomes: Vec<f64> =
@@ -393,7 +393,7 @@ fn interference_bernoulli_neighbor_count_known_truth() {
 #[test]
 fn bayesian_interference_fixed_network_posterior_matches_known_truth() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_interference/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_interference/expected.json"
     ))
     .unwrap();
     let outcomes: Vec<f64> =
@@ -656,7 +656,7 @@ fn transport_outside_the_supported_construction_is_refused() {
 fn interference_is_stated_under_every_static_structure_class_with_the_design_identification() {
     use antecedent::AcceptedGraph;
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/randomized_interference/expected.json"
+        "../../../assurance/verification/conformance/response/randomized_interference/expected.json"
     ))
     .unwrap();
     let outcomes: Vec<f64> =

@@ -30,21 +30,21 @@ use antecedent_graph::{MarkedEdge, TemporalCpdag, TemporalPag};
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/temporal_class_envelope/expected.json"
+        "../../../assurance/verification/conformance/bayesian/temporal_class_envelope/expected.json"
     ))
     .unwrap()
 }
 
 fn transfer_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/temporal_class_prior_transfer/expected.json"
+        "../../../assurance/verification/conformance/bayesian/temporal_class_prior_transfer/expected.json"
     ))
     .unwrap()
 }
 
 fn observation_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_class_observation/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_class_observation/expected.json"
     ))
     .unwrap()
 }
@@ -334,7 +334,7 @@ fn temporal_class_multi_step_is_not_last_step_collapse() {
 /// omitted-variable-bias line through the sample means.
 fn horizon_one_truth(kind: &str, adjustment: &[(usize, i32)]) -> (Vec<f64>, f64) {
     let truth: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_response_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_response_truth/expected.json"
     ))
     .unwrap();
     let key = match adjustment {

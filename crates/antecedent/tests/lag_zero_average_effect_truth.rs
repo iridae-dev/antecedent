@@ -25,8 +25,9 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_graph::{TemporalCpdag, TemporalDag, TemporalPag};
 use antecedent_prob::InferenceDiagnostics;
 
-const FIXTURE: &str =
-    include_str!("../../../conformance/estimate/lag_zero_average_effect/expected.json");
+const FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/estimate/lag_zero_average_effect/expected.json"
+);
 const N: usize = 1500;
 
 struct Truth {

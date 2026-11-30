@@ -18,7 +18,7 @@ fn summary(case: &serde_json::Value) -> McmcSummary {
 #[test]
 fn rank_rhat_and_compatible_ess_cases_match_pinned_arviz_chains() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/validate/bayesian_checks/diagnostics_oracle.json"
+        "../../../assurance/verification/conformance/validate/bayesian_checks/diagnostics_oracle.json"
     ))
     .unwrap();
     assert_eq!(fixture["oracle"]["version"], "0.20.0");
@@ -49,7 +49,7 @@ fn rank_rhat_and_compatible_ess_cases_match_pinned_arviz_chains() {
 #[test]
 fn full_pair_diagnostics_match_the_high_precision_primary_equations() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/validate/bayesian_checks/independent_ips.json"
+        "../../../assurance/verification/conformance/validate/bayesian_checks/independent_ips.json"
     ))
     .unwrap();
     assert_eq!(fixture["oracle"]["kind"], "independent_reimplementation");

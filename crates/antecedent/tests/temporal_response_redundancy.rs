@@ -22,14 +22,14 @@ use antecedent_identify::{
 
 fn confounded_fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_confounded_pulse/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_confounded_pulse/expected.json"
     ))
     .unwrap()
 }
 
 fn horizon_support_fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_horizon_support/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_horizon_support/expected.json"
     ))
     .unwrap()
 }

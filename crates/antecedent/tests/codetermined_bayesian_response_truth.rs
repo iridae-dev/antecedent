@@ -20,8 +20,9 @@ use antecedent_core::{
 use antecedent_data::{TableView, TabularData};
 use antecedent_graph::{TieredBackground, WithinTier};
 
-const FIXTURE: &str =
-    include_str!("../../../conformance/estimate/codetermined_joint_level/expected.json");
+const FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/estimate/codetermined_joint_level/expected.json"
+);
 
 struct Fixture {
     cells: Vec<([f64; 3], usize)>,

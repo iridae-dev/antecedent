@@ -16,7 +16,7 @@ use antecedent_graph::{TemporalDag, ensure_lagged};
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_observation/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_observation/expected.json"
     ))
     .unwrap()
 }

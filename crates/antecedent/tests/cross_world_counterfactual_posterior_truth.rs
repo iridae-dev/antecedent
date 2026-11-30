@@ -31,7 +31,7 @@ use std::sync::Arc;
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_counterfactual_posterior/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_counterfactual_posterior/expected.json"
     ))
     .unwrap()
 }

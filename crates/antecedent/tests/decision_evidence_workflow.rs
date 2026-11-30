@@ -1790,7 +1790,7 @@ fn pinned_expression(value: &serde_json::Value) -> UtilityExpr {
 )]
 fn the_margin_interval_equals_the_independent_delta_method_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/design/decision_margin_interval/expected.json"
+        "../../../assurance/verification/conformance/design/decision_margin_interval/expected.json"
     ))
     .unwrap();
     let relative = pin["tolerance"]["relative"].as_f64().unwrap();

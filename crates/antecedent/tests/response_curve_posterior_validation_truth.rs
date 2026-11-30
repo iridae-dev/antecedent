@@ -30,10 +30,11 @@ use antecedent_graph::{Admg, Cpdag, DenseNodeId, Endpoint, MarkedEdge, MiddleMar
 use antecedent_prob::InferenceDiagnostics;
 
 const FIXTURE: &str = include_str!(
-    "../../../conformance/estimate/response_curve_posterior_refuter_states/expected.json"
+    "../../../assurance/verification/conformance/estimate/response_curve_posterior_refuter_states/expected.json"
 );
-const FRONTDOOR: &str =
-    include_str!("../../../conformance/estimate/admg_frontdoor_functional/expected.json");
+const FRONTDOOR: &str = include_str!(
+    "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
+);
 const WEIGHTS: [f64; 2] = [0.65, 0.35];
 
 struct Truth {

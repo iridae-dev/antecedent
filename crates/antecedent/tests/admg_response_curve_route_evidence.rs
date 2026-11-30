@@ -24,7 +24,7 @@ use antecedent_prob::InferenceDiagnostics;
 
 fn fixture() -> (TabularData, Admg, ResponseQuery) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let columns: Vec<&str> =

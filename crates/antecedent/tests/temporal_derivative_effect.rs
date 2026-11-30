@@ -100,7 +100,7 @@ fn functionals() -> Vec<(&'static str, ResponseFunctional)> {
 )]
 fn temporal_dag_derivatives_publish_the_linear_slope() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_derivative/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_derivative/expected.json"
     ))
     .unwrap();
     let data = series();

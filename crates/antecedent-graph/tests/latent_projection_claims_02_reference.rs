@@ -18,7 +18,7 @@ fn names(value: &serde_json::Value) -> Vec<&str> {
 #[test]
 fn latent_projection_claims_02_every_fixture_case_matches_the_full_edge_set() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/graph/latent_projection/expected.json"
+        "../../../assurance/verification/conformance/graph/latent_projection/expected.json"
     ))
     .unwrap();
     let cases = fixture["cases"].as_array().unwrap();

@@ -203,7 +203,7 @@ fn execute_one(r: &DesignRequest, seed: u64, critical: f64, check_replay: bool) 
 #[ignore = "calibration: final measurement only"]
 fn checked_design_iv_ar_full_method_error_rate_and_weak_boundaries() {
     let pins: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/recalculation/design_ar/expected.json"
+        "../../../assurance/verification/conformance/recalculation/design_ar/expected.json"
     ))
     .unwrap();
     assert!((pins["effect"].as_f64().unwrap() - 2.).abs() < f64::EPSILON);
@@ -250,7 +250,7 @@ fn checked_design_iv_ar_full_method_error_rate_and_weak_boundaries() {
 fn checked_design_iv_roles_and_source_diagnostics_match_independent_quadratic() {
     // Fixed engineering fixture: exact source/diagnostic parity, no empirical rate.
     let pins: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/recalculation/design_ar/expected.json"
+        "../../../assurance/verification/conformance/recalculation/design_ar/expected.json"
     ))
     .unwrap();
     assert!((pins["effect"].as_f64().unwrap() - 2.).abs() < f64::EPSILON);

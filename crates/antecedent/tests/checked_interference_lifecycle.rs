@@ -111,7 +111,7 @@ fn cluster_partial_interference_total_effect_passes_public_prepare_estimate_arti
 
 fn design_fixture() -> (TabularData, Vec<bool>, Vec<NetworkEdge>, serde_json::Value) {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/randomized_interference/expected.json"
+        "../../../assurance/verification/conformance/response/randomized_interference/expected.json"
     ))
     .unwrap();
     let outcomes = fixture["outcomes"]
@@ -148,7 +148,7 @@ fn design_fixture() -> (TabularData, Vec<bool>, Vec<NetworkEdge>, serde_json::Va
 
 fn bayesian_fixture() -> (TabularData, Vec<bool>, Vec<NetworkEdge>, serde_json::Value) {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_interference/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_interference/expected.json"
     ))
     .unwrap();
     let outcomes = fixture["outcomes"]

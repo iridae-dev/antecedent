@@ -24,8 +24,9 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_graph::{Admg, DenseNodeId, TemporalAdmg};
 use antecedent_prob::InferenceDiagnostics;
 
-const FIXTURE: &str =
-    include_str!("../../../conformance/estimate/admg_conditional_strata/expected.json");
+const FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/estimate/admg_conditional_strata/expected.json"
+);
 
 struct Truth {
     cells: Vec<(Vec<f64>, usize)>,

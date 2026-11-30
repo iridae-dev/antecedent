@@ -20,7 +20,7 @@ use antecedent_io::replay_analysis_result;
 fn static_oracle() -> serde_json::Value {
     serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/recalculation/checked_static_design/expected.json"
+        "/../../assurance/verification/conformance/recalculation/checked_static_design/expected.json"
     )))
     .unwrap()
 }
@@ -29,7 +29,7 @@ fn utility() -> UtilitySpec {
 }
 fn response() -> StaticResponseRequest {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let names = ["t", "m", "y"];

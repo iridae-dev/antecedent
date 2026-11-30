@@ -84,7 +84,7 @@ fn queries() -> Vec<(&'static str, CausalQuery, f64)> {
 )]
 fn temporal_dag_cross_world_points_match_the_linear_mechanism() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_cross_world/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_cross_world/expected.json"
     ))
     .unwrap();
     let data = series();

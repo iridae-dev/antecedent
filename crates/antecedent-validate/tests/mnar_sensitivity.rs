@@ -355,7 +355,7 @@ fn mnar_refuses_malformed_data_and_options() {
 )]
 fn mnar_matches_the_independent_reference() {
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/validate/mnar_sensitivity/expected.json");
+        .join("../../assurance/verification/conformance/validate/mnar_sensitivity/expected.json");
     let document: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let level = document["level"].as_f64().unwrap();

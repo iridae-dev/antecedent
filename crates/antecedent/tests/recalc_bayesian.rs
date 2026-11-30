@@ -15,7 +15,7 @@ use antecedent_prob::{GaussianCoefficientPrior, PriorSet, PriorSpec};
 fn oracle() -> serde_json::Value {
     serde_json::from_str(include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/recalculation/bayesian_retention/expected.json"
+        "/../../assurance/verification/conformance/recalculation/bayesian_retention/expected.json"
     )))
     .unwrap()
 }

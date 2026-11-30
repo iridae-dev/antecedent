@@ -17,7 +17,7 @@ use std::sync::Arc;
 )]
 fn conditional_response_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/conditional_ipcw/response_truth.json"
+        "../../../assurance/verification/conformance/response/conditional_ipcw/response_truth.json"
     ))
     .unwrap();
     let ctx = ExecutionContext::for_tests(1300);

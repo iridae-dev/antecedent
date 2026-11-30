@@ -833,7 +833,7 @@ mod tests {
     #[test]
     fn observation_primitives_match_frozen_paper_equation_fixture() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/observation_primitives/expected.json"
+            "../../../assurance/verification/conformance/response/observation_primitives/expected.json"
         ))
         .unwrap();
         let atol = fixture["tolerance"]["atol"].as_f64().unwrap();

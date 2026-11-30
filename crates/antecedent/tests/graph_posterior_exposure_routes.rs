@@ -313,7 +313,7 @@ fn the_selection_targets_decide_how_much_posterior_mass_identifies() {
 fn bayesian_transport_mixes_the_trial_row_posterior_over_certified_atoms() {
     on_large_stack(|| {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/bayesian_trial_transport/expected.json"
+            "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
         ))
         .unwrap();
         let study = transport_study(
@@ -635,7 +635,7 @@ fn the_cluster_total_effect_runs_the_checked_design_over_a_posterior() {
 fn the_gaussian_exposure_posterior_is_conditional_on_the_design_and_carries_the_atom_mass() {
     on_large_stack(|| {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/bayesian_interference/expected.json"
+            "../../../assurance/verification/conformance/estimate/bayesian_interference/expected.json"
         ))
         .unwrap();
         let outcomes: Vec<f64> = fixture["outcomes"]
@@ -810,7 +810,7 @@ fn a_cpdag_whose_members_agree_is_a_point() {
 fn a_bayesian_cpdag_transport_publishes_the_trial_row_posterior() {
     on_large_stack(|| {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/bayesian_trial_transport/expected.json"
+            "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
         ))
         .unwrap();
         let result = class_study(
@@ -997,7 +997,7 @@ fn a_posterior_of_cpdag_atoms_mixes_the_class_envelope_of_sid_outcomes() {
 fn a_bayesian_posterior_of_cpdag_atoms_publishes_the_trial_row_posterior() {
     on_large_stack(|| {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/bayesian_trial_transport/expected.json"
+            "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
         ))
         .unwrap();
         let study = transport_study(

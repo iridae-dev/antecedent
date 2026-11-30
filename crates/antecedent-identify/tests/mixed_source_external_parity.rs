@@ -51,7 +51,7 @@ use serde_json::Value;
 fn fixture() -> Value {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/identify/mixed_source_external/expected.json"
+        "/../../assurance/verification/conformance/identify/mixed_source_external/expected.json"
     );
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }

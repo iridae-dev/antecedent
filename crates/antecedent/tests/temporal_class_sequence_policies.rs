@@ -20,14 +20,14 @@ use antecedent_graph::{TemporalCpdag, TemporalPag};
 
 fn dose_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_dose_horizon/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_dose_horizon/expected.json"
     ))
     .unwrap()
 }
 
 fn soft_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_soft_mean_mechanisms/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_soft_mean_mechanisms/expected.json"
     ))
     .unwrap()
 }

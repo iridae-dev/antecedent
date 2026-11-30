@@ -15,7 +15,7 @@ use std::{collections::HashMap, sync::Arc};
 
 fn fixture() -> (TimeSeriesData, TemporalPag, serde_json::Value) {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_class_envelope/latent.json"
+        "../../../assurance/verification/conformance/estimate/temporal_class_envelope/latent.json"
     ))
     .unwrap();
     let n = usize::try_from(pin["n"].as_u64().unwrap()).unwrap();

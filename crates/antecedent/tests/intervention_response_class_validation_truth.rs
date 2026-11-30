@@ -26,7 +26,7 @@ use antecedent_graph::{
 };
 
 const FIXTURE: &str = include_str!(
-    "../../../conformance/estimate/intervention_response_class_refuter_states/expected.json"
+    "../../../assurance/verification/conformance/estimate/intervention_response_class_refuter_states/expected.json"
 );
 
 struct Truth {

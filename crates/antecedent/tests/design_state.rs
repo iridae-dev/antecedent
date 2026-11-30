@@ -32,7 +32,7 @@ use common::fixtures::confounded_scm;
 
 fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/design_state")
+        .join("../../assurance/verification/conformance/design_state")
         .join(name)
         .join("expected.json")
 }

@@ -382,7 +382,7 @@ fn a_temporal_admg_conditional_is_the_contemporaneous_projection_contrast() {
 #[test]
 fn the_static_admg_average_effect_posterior_names_its_procedure() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap();
     let columns: Vec<&str> =

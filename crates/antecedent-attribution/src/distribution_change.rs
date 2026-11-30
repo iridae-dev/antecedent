@@ -989,7 +989,7 @@ mod tests {
             sampled_absolute_tolerance: f64,
         }
         let fixture: Fixture = serde_json::from_str(include_str!(
-            "../../../conformance/attribution/distribution_change_grid/expected.json"
+            "../../../assurance/verification/conformance/attribution/distribution_change_grid/expected.json"
         ))
         .unwrap();
         let expected =

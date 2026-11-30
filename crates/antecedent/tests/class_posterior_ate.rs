@@ -39,7 +39,7 @@ fn ate() -> AverageEffectQuery {
 
 fn known_truth_mixture_pin() -> serde_json::Value {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     expected["static_average_effect"].clone()

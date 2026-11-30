@@ -49,9 +49,10 @@ fn reference_eq_14(x1: usize, x2: usize, y: &[usize]) -> f64 {
 }
 
 fn published_atoms() -> Vec<f64> {
-    let fixtures: std::collections::BTreeMap<String, Fixture> =
-        serde_json::from_str(include_str!("../../../conformance/pag_direct_reference.json"))
-            .expect("published PAG fixtures");
+    let fixtures: std::collections::BTreeMap<String, Fixture> = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/pag_direct_reference.json"
+    ))
+    .expect("published PAG fixtures");
     let Fixture { names, edges, actions, outcomes, given } = fixtures
         .into_iter()
         .find(|(name, _)| name == "marginal_beyond_adjustment")

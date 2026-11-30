@@ -29,7 +29,7 @@ use antecedent_prob::InferenceDiagnostics;
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/cross_world_class_truth/expected.json"
+        "../../../assurance/verification/conformance/estimate/cross_world_class_truth/expected.json"
     ))
     .unwrap()
 }

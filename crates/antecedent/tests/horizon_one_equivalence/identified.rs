@@ -439,7 +439,7 @@ fn horizon_one_transport_is_the_static_contrast_with_a_long_run_variance() {
     // 517/483, so 1.0873 is the defined value (3.3 SE above the effect 1), not a defect. The
     // exact-Fraction derivation lives in the retained reference script and frozen JSON.
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/response/horizon_one_transport/expected.json"
+        "../../../../assurance/verification/conformance/response/horizon_one_transport/expected.json"
     ))
     .unwrap();
     let expected = oracle["ipw"].as_f64().unwrap();

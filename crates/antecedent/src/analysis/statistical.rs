@@ -2013,7 +2013,7 @@ mod tests {
     #[test]
     fn bayesian_transport_providers_match_independent_dirichlet_moments() {
         let oracle: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../conformance/estimate/bayesian_structural_transport/expected.json"
+            "../../../../assurance/verification/conformance/estimate/bayesian_structural_transport/expected.json"
         ))
         .unwrap();
         let counts: [usize; 4] = oracle["counts_x0y0_x0y1_x1y0_x1y1"]

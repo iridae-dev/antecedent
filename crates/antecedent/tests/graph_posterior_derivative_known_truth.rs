@@ -37,7 +37,7 @@ const CYCLIC_EDGES: [(usize, usize); 2] = [(0, 2), (2, 0)];
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/graph_posterior_derivative_states/expected.json"
+        "../../../assurance/verification/conformance/response/graph_posterior_derivative_states/expected.json"
     ))
     .expect("graph_posterior_derivative_states fixture parses")
 }

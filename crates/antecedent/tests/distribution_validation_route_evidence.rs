@@ -39,14 +39,14 @@ const REFIT_TOLERANCE: f64 = 2.0e-2;
 
 fn front_door_pin() -> Json {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_distribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_distribution/expected.json"
     ))
     .unwrap()
 }
 
 fn class_pin() -> Json {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/interventional_distribution_classes/expected.json"
+        "../../../assurance/verification/conformance/estimate/interventional_distribution_classes/expected.json"
     ))
     .unwrap()
 }

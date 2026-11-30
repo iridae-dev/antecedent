@@ -32,7 +32,7 @@ use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/bayesian/dag_posterior/expected.json");
+        .join("../../assurance/verification/conformance/bayesian/dag_posterior/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("dag_posterior fixture"))
         .expect("parse dag_posterior fixture")
 }

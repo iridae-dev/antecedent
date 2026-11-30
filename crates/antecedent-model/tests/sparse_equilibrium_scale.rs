@@ -605,7 +605,7 @@ fn nearly_singular_systems_are_flagged_ill_conditioned_and_singular_ones_are_not
 fn solutions_match_the_retained_numpy_reference_document() {
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../conformance/gcm/sparse_feedback_equilibrium/expected.json"
+        "/../../assurance/verification/conformance/gcm/sparse_feedback_equilibrium/expected.json"
     );
     let document: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();

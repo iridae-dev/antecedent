@@ -32,7 +32,7 @@ fn input(n: f64) -> NestedMarkovInput {
 #[test]
 fn nested_fisher_delta_covariance_matches_independent_stratified_variance() {
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/transport/nested_fisher/expected.json"
+        "../../../assurance/verification/conformance/transport/nested_fisher/expected.json"
     ))
     .unwrap();
     let n = oracle["sample_size"].as_f64().unwrap();

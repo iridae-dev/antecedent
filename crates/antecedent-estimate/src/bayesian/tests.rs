@@ -729,7 +729,7 @@ fn hierarchical_unit_effects_widen_posterior_vs_stacked() {
     );
     assert!(sd_s < 0.5 * cluster_se, "stacked sd {sd_s} must understate {cluster_se}");
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/estimate/panel_hierarchical_vs_stacked/expected.json"
+        "../../../../assurance/verification/conformance/estimate/panel_hierarchical_vs_stacked/expected.json"
     ))
     .unwrap();
     let min_ratio = pin["min_posterior_sd_ratio_hierarchical_over_stacked"].as_f64().unwrap();

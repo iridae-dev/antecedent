@@ -33,7 +33,7 @@ fn mean_curve_query(treatment: VariableId, outcome: VariableId) -> TransportQuer
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/causaleffect_transport_subset/expected.json"
+        "../../../assurance/verification/conformance/response/causaleffect_transport_subset/expected.json"
     ))
     .unwrap()
 }

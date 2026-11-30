@@ -19,7 +19,7 @@ use antecedent_graph::{Cpdag, DenseNodeId, Endpoint, MarkedEdge, MiddleMark, Pag
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/class_aware_envelope/expected.json"
+        "../../../assurance/verification/conformance/response/class_aware_envelope/expected.json"
     ))
     .unwrap()
 }

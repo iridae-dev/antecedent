@@ -40,7 +40,7 @@ const fn bit(word: usize, index: usize) -> usize {
 
 fn fixture() -> Json {
     serde_json::from_str(include_str!(
-        "../../../conformance/identify/numeric_identification_cases/expected.json"
+        "../../../assurance/verification/conformance/identify/numeric_identification_cases/expected.json"
     ))
     .unwrap()
 }

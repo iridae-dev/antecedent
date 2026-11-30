@@ -1012,7 +1012,7 @@ fn conditional_temporal_query() -> TemporalEffectQuery {
 fn the_dynamic_conditional_mixture_states_the_lost_mass_and_publishes_a_shared_interval() {
     on_large_stack(|| {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/temporal_conditional/expected.json"
+            "../../../assurance/verification/conformance/estimate/temporal_conditional/expected.json"
         ))
         .unwrap();
         let truth = pin["marginal_effect"].as_f64().unwrap();
@@ -1048,7 +1048,7 @@ fn the_dynamic_conditional_mixture_states_the_lost_mass_and_publishes_a_shared_i
 fn the_bayesian_dynamic_conditional_pools_the_atoms_draws() {
     on_large_stack(|| {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/temporal_conditional/expected.json"
+            "../../../assurance/verification/conformance/estimate/temporal_conditional/expected.json"
         ))
         .unwrap();
         let truth = pin["marginal_effect"].as_f64().unwrap();
@@ -1078,7 +1078,7 @@ fn attach(functional: ResponseFunctional) -> ResponseQuery {
 fn the_dynamic_derivative_mixture_matches_the_pinned_slope() {
     on_large_stack(|| {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/temporal_derivative/expected.json"
+            "../../../assurance/verification/conformance/estimate/temporal_derivative/expected.json"
         ))
         .unwrap();
         let tolerance = pin["tolerance"].as_f64().unwrap();
@@ -1124,7 +1124,7 @@ fn the_dynamic_derivative_mixture_matches_the_pinned_slope() {
 fn the_dynamic_cross_world_points_match_the_linear_mechanism() {
     on_large_stack(|| {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/temporal_cross_world/expected.json"
+            "../../../assurance/verification/conformance/estimate/temporal_cross_world/expected.json"
         ))
         .unwrap();
         let tolerance = pin["tolerance"].as_f64().unwrap();
@@ -1184,7 +1184,7 @@ fn the_dynamic_cross_world_points_match_the_linear_mechanism() {
 
 fn frontdoor_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
     ))
     .unwrap()
 }

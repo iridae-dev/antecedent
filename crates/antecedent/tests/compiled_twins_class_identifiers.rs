@@ -107,7 +107,7 @@ fn assert_same_envelope<G>(
 
 fn pin() -> Json {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/interventional_distribution_classes/expected.json"
+        "../../../assurance/verification/conformance/estimate/interventional_distribution_classes/expected.json"
     ))
     .unwrap()
 }

@@ -26,7 +26,7 @@ use serde_json::Value as JsonValue;
 
 fn fixture_expected() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/estimate/refuters/expected.json");
+        .join("../../assurance/verification/conformance/estimate/refuters/expected.json");
     let raw = fs::read_to_string(path).expect("refuters expected.json");
     serde_json::from_str(&raw).expect("parse expected.json")
 }

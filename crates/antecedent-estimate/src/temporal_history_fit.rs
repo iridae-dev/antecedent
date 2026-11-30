@@ -309,7 +309,7 @@ mod tests {
     use antecedent_core::ExecutionContext;
     fn candidate_pin(key: &str) -> f64 {
         let oracle: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/recalculation/temporal_history/expected.json"
+            "../../../assurance/verification/conformance/recalculation/temporal_history/expected.json"
         ))
         .unwrap();
         oracle["paired_additive_candidate"][key].as_f64().unwrap()

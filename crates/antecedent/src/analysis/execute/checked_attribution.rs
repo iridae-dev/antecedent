@@ -1711,7 +1711,7 @@ mod bayesian_checked_attribution_tests {
         assert_eq!(posterior.draws.n_draws, 24);
         assert!(posterior.summaries.mean[0].is_finite());
         let truth: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../conformance/estimate/staged_attribution/expected.json"
+            "../../../../../assurance/verification/conformance/estimate/staged_attribution/expected.json"
         ))
         .unwrap();
         let expected = truth["change"]["total_change"].as_f64().unwrap();

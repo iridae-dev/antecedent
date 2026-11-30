@@ -370,7 +370,7 @@ fn end_to_end_interventional_distribution() {
     // nothing — this test hardcoded the same values, so the two could
     // drift apart with neither noticing.
     let fx: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/interventional_distribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/interventional_distribution/expected.json"
     ))
     .unwrap();
     assert_eq!(fx["method"], "general.id");
@@ -519,7 +519,7 @@ fn end_to_end_path_specific_natural_effect() {
     // values (found by the evidence-reachability gate's word-boundary
     // scan — the fixture basename matched this function's *name*).
     let ctxfx: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/context/path_specific_natural/expected.json"
+        "../../../assurance/verification/conformance/context/path_specific_natural/expected.json"
     ))
     .unwrap();
     let (ate, tol) = (ctxfx["ate"].as_f64().unwrap(), ctxfx["tolerance"].as_f64().unwrap());
@@ -530,7 +530,7 @@ fn end_to_end_path_specific_natural_effect() {
     );
     assert_eq!(result.estimand.method.as_ref(), ctxfx["method"].as_str().unwrap());
     let idfx: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/identify/path_specific_natural/expected.json"
+        "../../../assurance/verification/conformance/identify/path_specific_natural/expected.json"
     ))
     .unwrap();
     assert_eq!(idfx["method"], "path_specific.natural");

@@ -1470,7 +1470,7 @@ mod checked_interference_tests {
     #[test]
     fn design_based_operation_replays_fixed_network_truth_after_builder_drop() {
         let truth: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../conformance/response/randomized_interference/expected.json"
+            "../../../../../assurance/verification/conformance/response/randomized_interference/expected.json"
         ))
         .unwrap();
         let outcomes = truth["outcomes"]
@@ -1507,7 +1507,7 @@ mod checked_interference_tests {
     #[test]
     fn bayesian_operation_retains_conjugate_model_and_known_finite_network_truth() {
         let truth: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../conformance/estimate/bayesian_interference/expected.json"
+            "../../../../../assurance/verification/conformance/estimate/bayesian_interference/expected.json"
         ))
         .unwrap();
         let outcomes = truth["outcomes"]

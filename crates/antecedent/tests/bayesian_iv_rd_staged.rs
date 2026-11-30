@@ -59,7 +59,7 @@ fn rd_graph() -> Dag {
 #[test]
 fn bayesian_iv_joint_fixed_loading_executes_staged_with_known_truth() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_iv/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_iv/expected.json"
     ))
     .unwrap();
     let truth = expected["true_structural_effect"].as_f64().unwrap();
@@ -130,7 +130,7 @@ fn bayesian_iv_joint_fixed_loading_executes_staged_with_known_truth() {
 #[test]
 fn bayesian_rd_executes_staged_and_checks_bandwidth_conditioning() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_rd/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_rd/expected.json"
     ))
     .unwrap();
     let truth = expected["true_jump"].as_f64().unwrap();

@@ -52,7 +52,7 @@ fn query(sustained: bool) -> TemporalEffectQuery {
 #[test]
 fn temporal_dag_conditional_pulse_and_sustained_publish_the_marginal_point() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/temporal_conditional/expected.json"
+        "../../../assurance/verification/conformance/estimate/temporal_conditional/expected.json"
     ))
     .unwrap();
     let data = series();

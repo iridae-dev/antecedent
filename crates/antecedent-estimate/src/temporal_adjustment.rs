@@ -1687,7 +1687,7 @@ mod tests {
         est2.inner.inference.bootstrap_replicates = 0;
         let effect = est2.fit(&prep, &mut ws, &ctx, id_res.result.required_assumptions).unwrap();
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/temporal_adjustment/expected.json"
+            "../../../assurance/verification/conformance/estimate/temporal_adjustment/expected.json"
         ))
         .unwrap();
         let expected = fixture["reference"]["coefficient"].as_f64().unwrap();

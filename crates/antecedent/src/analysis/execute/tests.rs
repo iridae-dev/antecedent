@@ -573,7 +573,7 @@ mod identify_only_tests {
         // estimands withhold the scalar; posterior BMA and structural_response
         // still publish P(tau | identified) and the identified set [2, 3].
         let expected: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../conformance/bayesian/known_truth_mixtures/expected.json"
+            "../../../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
         ))
         .unwrap();
         let pin = &expected["static_average_effect"];
@@ -782,7 +782,7 @@ mod identify_only_tests {
         // withheld under GraphDependentAtoms; structural_response publishes
         // the identified set and per-atom values.
         let expected: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../../../conformance/bayesian/known_truth_mixtures/expected.json"
+            "../../../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
         ))
         .unwrap();
         let pin = &expected["static_average_effect"];

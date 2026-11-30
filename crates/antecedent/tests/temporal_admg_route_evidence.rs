@@ -35,19 +35,19 @@ const BAYESIAN_BOOTSTRAP_BAND: f64 = 0.02;
 fn load_pin(path: &str) -> serde_json::Value {
     match path {
         "assurance/verification/conformance/estimate/admg_frontdoor_functional" => serde_json::from_str(include_str!(
-            "../../../conformance/estimate/admg_frontdoor_functional/expected.json"
+            "../../../assurance/verification/conformance/estimate/admg_frontdoor_functional/expected.json"
         ))
         .unwrap(),
         "assurance/verification/conformance/estimate/admg_frontdoor_distribution" => serde_json::from_str(include_str!(
-            "../../../conformance/estimate/admg_frontdoor_distribution/expected.json"
+            "../../../assurance/verification/conformance/estimate/admg_frontdoor_distribution/expected.json"
         ))
         .unwrap(),
         "assurance/verification/conformance/estimate/staged_transport" => serde_json::from_str(include_str!(
-            "../../../conformance/estimate/staged_transport/expected.json"
+            "../../../assurance/verification/conformance/estimate/staged_transport/expected.json"
         ))
         .unwrap(),
         "assurance/verification/conformance/estimate/bayesian_trial_transport" => serde_json::from_str(include_str!(
-            "../../../conformance/estimate/bayesian_trial_transport/expected.json"
+            "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
         ))
         .unwrap(),
         other => panic!("unloaded fixture {other}"),
@@ -626,7 +626,8 @@ fn temporal_admg_interventional_distribution_explicit_and_accepted() {
 #[test]
 fn temporal_admg_transport_explicit() {
     let ipw_pin = load_pin("assurance/verification/conformance/estimate/staged_transport");
-    let bayesian_pin = load_pin("assurance/verification/conformance/estimate/bayesian_trial_transport");
+    let bayesian_pin =
+        load_pin("assurance/verification/conformance/estimate/bayesian_trial_transport");
     let ipw = ipw_pin["ipw"].as_f64().unwrap();
     let ipw_tolerance = ipw_pin["tolerance"].as_f64().unwrap();
     let data = TabularData::from_f64_columns([

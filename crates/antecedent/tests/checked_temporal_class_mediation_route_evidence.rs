@@ -350,7 +350,7 @@ struct MediationPin {
 
 fn mediation_pin() -> MediationPin {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["temporal_mediation"];

@@ -29,7 +29,7 @@ use antecedent_validate::PredictiveCheckKind;
 
 fn pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/pag_ate_envelope_identified/expected.json"
+        "../../../assurance/verification/conformance/estimate/pag_ate_envelope_identified/expected.json"
     ))
     .unwrap()
 }
@@ -508,7 +508,7 @@ fn pag_identified_envelope_conditional_effect_pins() {
 
 fn response_pin() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/class_aware_envelope/pag_identified.json"
+        "../../../assurance/verification/conformance/response/class_aware_envelope/pag_identified.json"
     ))
     .unwrap()
 }
@@ -567,7 +567,10 @@ fn pag_identified_envelope_intervention_response_matches_completion_effects() {
     let pin = pin();
     let rpin = response_pin();
     let spec = &rpin["intervention"];
-    assert_eq!(spec["source"], "assurance/verification/conformance/estimate/pag_ate_envelope_identified");
+    assert_eq!(
+        spec["source"],
+        "assurance/verification/conformance/estimate/pag_ate_envelope_identified"
+    );
     let data = expand_contingency(&pin);
     let pag = pag_from_pin(&pin);
     let reference: Vec<f64> = pin["frequentist"]["completion_effects"]

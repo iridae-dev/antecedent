@@ -82,11 +82,11 @@ fn transport_trial_executes_from_retained_sid_proof_after_builder_drop() {
 
 fn transport_trial_executes_from_retained_sid_proof_after_builder_drop_body() {
     let ipw_pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_transport/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_transport/expected.json"
     ))
     .unwrap();
     let bayesian_pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_trial_transport/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_trial_transport/expected.json"
     ))
     .unwrap();
     let ipw = ipw_pin["ipw"].as_f64().unwrap();
@@ -235,7 +235,7 @@ fn dag_study(
 fn a_dag_is_the_confounder_free_selection_diagram_of_a_transport_query() {
     run_on_large_stack(|| {
         let ipw_pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/staged_transport/expected.json"
+            "../../../assurance/verification/conformance/estimate/staged_transport/expected.json"
         ))
         .unwrap();
         let ipw = ipw_pin["ipw"].as_f64().unwrap();

@@ -26,7 +26,7 @@ const ROWS: u32 = 800;
 
 fn fixture() -> Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/derivative_refuter_states/expected.json"
+        "../../../assurance/verification/conformance/response/derivative_refuter_states/expected.json"
     ))
     .expect("derivative_refuter_states fixture parses")
 }

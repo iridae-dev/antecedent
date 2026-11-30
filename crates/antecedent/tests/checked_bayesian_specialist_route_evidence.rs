@@ -27,7 +27,7 @@ fn columns(t: &[f64], y: &[f64], z: &[f64]) -> TabularData {
 /// Joint linear IV design with a binary instrument and a shared disturbance.
 fn iv_fixture() -> Fixture {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_iv/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_iv/expected.json"
     ))
     .unwrap();
     let n = 1200_u16;
@@ -59,7 +59,7 @@ fn iv_fixture() -> Fixture {
 /// Sharp local-linear design with a known jump at the cutoff.
 fn rd_fixture() -> Fixture {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/bayesian_rd/expected.json"
+        "../../../assurance/verification/conformance/estimate/bayesian_rd/expected.json"
     ))
     .unwrap();
     let n = 400_u16;

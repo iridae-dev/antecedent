@@ -32,9 +32,10 @@ struct Fixture {
 }
 
 fn fixture(case: &str) -> PagIdentificationProblem {
-    let fixtures: std::collections::BTreeMap<String, Fixture> =
-        serde_json::from_str(include_str!("../../../conformance/pag_direct_reference.json"))
-            .unwrap();
+    let fixtures: std::collections::BTreeMap<String, Fixture> = serde_json::from_str(include_str!(
+        "../../../assurance/verification/conformance/pag_direct_reference.json"
+    ))
+    .unwrap();
     let Fixture { names, edges, actions, outcomes, given } =
         fixtures.into_iter().find(|(name, _)| name == case).unwrap().1;
     let endpoint = |mark: &str| match mark {

@@ -60,7 +60,7 @@ fn complete_window_mean_shift(second_shift: f64) -> f64 {
 
 fn staged_attribution() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/estimate/staged_attribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/staged_attribution/expected.json"
     ))
     .unwrap()
 }

@@ -47,8 +47,9 @@ use antecedent_identify::counterfactual_id::{
 use latent_scm::{LatentScm, Rng};
 use serde_json::Value as Json;
 
-const EXPECTED: &str =
-    include_str!("../../../conformance/identify/counterfactual_id_y0/expected.json");
+const EXPECTED: &str = include_str!(
+    "../../../assurance/verification/conformance/identify/counterfactual_id_y0/expected.json"
+);
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Y0Class {

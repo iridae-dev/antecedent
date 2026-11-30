@@ -28,7 +28,7 @@ type LinkKey = (String, u32, String);
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/discovery/lpcmci_matrix/expected.json");
+        .join("../../assurance/verification/conformance/discovery/lpcmci_matrix/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("LPCMCI fixture"))
         .expect("parse LPCMCI fixture")
 }
@@ -189,7 +189,7 @@ fn lpcmci_fixture_records_retained_harness_and_historical_pins() {
     for name in ["reference.py", "reference.py.lock"] {
         assert!(
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../conformance/discovery/lpcmci_matrix")
+                .join("../../assurance/verification/conformance/discovery/lpcmci_matrix")
                 .join(name)
                 .is_file()
         );

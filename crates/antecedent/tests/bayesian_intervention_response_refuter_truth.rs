@@ -25,8 +25,9 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_graph::{Dag, DenseNodeId};
 use antecedent_prob::InferenceDiagnostics;
 
-const FIXTURE: &str =
-    include_str!("../../../conformance/estimate/bayesian_level_refuter_states/expected.json");
+const FIXTURE: &str = include_str!(
+    "../../../assurance/verification/conformance/estimate/bayesian_level_refuter_states/expected.json"
+);
 
 /// Deterministic uniform stream (xorshift64*), so the noise needs no RNG crate.
 struct Stream(u64);

@@ -17,7 +17,7 @@ use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/discovery/multiplicity/expected.json");
+        .join("../../assurance/verification/conformance/discovery/multiplicity/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("multiplicity fixture"))
         .expect("parse multiplicity fixture")
 }

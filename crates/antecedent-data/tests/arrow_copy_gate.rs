@@ -17,7 +17,7 @@ use serde_json::Value;
 
 fn fixture_path() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/gates/arrow_copy_fixture.json")
+        .join("../../assurance/verification/conformance/gates/arrow_copy_fixture.json")
 }
 
 fn fixture_batch() -> RecordBatch {
