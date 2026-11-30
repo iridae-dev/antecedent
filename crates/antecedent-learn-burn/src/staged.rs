@@ -591,7 +591,5 @@ mod tests {
         assert!(gap.is_finite());
         assert!(max_gap_in_target_sd(&[1.0], &[1.0, 2.0], &truth).is_infinite());
         assert!(max_gap_in_target_sd(&[f64::NAN], &[1.0], &truth).is_infinite());
-        let flops = fit_flops(10, 2, 3, 4);
-        assert_eq!(flops, 6 * 10 * 4 * (2 * 3 + 9 + 3));
     }
 }

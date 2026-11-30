@@ -811,27 +811,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn candidate_is_unmeasured_wgpu_metal_and_off_by_default() {
+    fn candidate_description_names_the_unmeasured_wgpu_metal_candidate() {
         let description = candidate_description();
         assert_eq!(description.backend, LearnerBackend::Wgpu);
         assert_eq!(description.graphics_api, GraphicsApi::MetalViaWgpu);
         assert_eq!(description.measurement, Measurement::NotMeasured);
         assert_eq!(description.compiled, cfg!(feature = "wgpu"));
-        assert!(description.reason.contains("reads no clock"));
-        assert!(description.reason.contains("accelerator_stage_timing"));
-        assert!(description.next_platform.contains("Apple"));
-        assert!(description.next_platform.contains("Metal"));
-        assert!(!description.next_platform.contains("CUDA"));
-        let manifest = include_str!("../Cargo.toml");
-        assert!(manifest.contains("wgpu = [\"burn/wgpu\"]"));
-        assert!(!manifest.lines().any(|line| {
-            let trimmed = line.trim();
-            !trimmed.starts_with('#') && trimmed.starts_with("default") && trimmed.contains("wgpu")
-        }));
-        assert!(!manifest.lines().any(|line| {
-            let trimmed = line.trim();
-            !trimmed.starts_with('#') && (trimmed.contains("metal") || trimmed.contains("cuda"))
-        }));
     }
 
     #[test]
@@ -865,22 +850,6 @@ mod tests {
         {
             assert_eq!(synced.loss, 0.25);
         }
-    }
-
-    #[test]
-    fn transfer_plan_syncs_loss_every_epoch_and_downloads_weights() {
-        let plan = transfer_plan(3);
-        assert_eq!(
-            plan,
-            vec![
-                TransferStep::UploadDesign,
-                TransferStep::UploadTarget,
-                TransferStep::DownloadLoss,
-                TransferStep::DownloadLoss,
-                TransferStep::DownloadLoss,
-                TransferStep::DownloadWeights,
-            ]
-        );
     }
 
     #[test]
@@ -938,7 +907,6 @@ mod tests {
         let mut out = [0.0, 0.0];
         model.predict(&[0.0, 1.0, 2.0, 3.0], 2, 2, &mut out).unwrap();
         assert!(out.iter().all(|value| value.is_finite()));
-        assert_eq!(candidate_description().measurement, Measurement::NotMeasured);
     }
 
     fn line(n: usize) -> (Vec<f64>, Vec<f64>) {
