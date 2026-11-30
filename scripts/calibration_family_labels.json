@@ -2005,6 +2005,25 @@
       "review": "One source-fixed point per publisher: the policy value, outcome slope, edge effect, response grid, tier E-value, marked likelihood and offspring functionals are those publishers' hand values. The label is that literal point. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/finite_scm_calibration.rs",
+      "sha256": "cb0e6c027a7144fe34e75054e394140877cd1337a0373a472e5a905602378a7b",
+      "labelled_calls": [
+        {
+          "line": 123,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 115,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"finite_scm_matches_the_mechanism_table\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed finite-SCM contrast: the natural direct and indirect effects are that publisher's enumeration of the declared mechanisms. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/fitted_dependent_measurement_calibration.rs",
       "sha256": "58a10af842e37db683019540913b5a1727bb2886e24901a19b7c0fd5b931ea7e",
       "labelled_calls": [],

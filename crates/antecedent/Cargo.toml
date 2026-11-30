@@ -544,6 +544,10 @@ name = "prior_composition_calibration"
 path = "tests/prior_composition_calibration.rs"
 
 [[test]]
+name = "finite_scm_calibration"
+path = "tests/finite_scm_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
