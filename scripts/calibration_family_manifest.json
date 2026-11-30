@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "abf0f6425a12138478fd59a77964a3b9ec908856e0831256c1396f9b602c96ac",
+  "label_audit_sha256": "25c75725e4b465421ccc43733b3e9dbc42743158852a656c3d6ff447e9bb6519",
   "groups": [
     {
       "index": 1,
@@ -10752,8 +10752,13 @@
       "index": 2146,
       "label": "procedure_law_calibration: design_effects_match_the_hand_variances",
       "grid": false
+    },
+    {
+      "index": 2147,
+      "label": "grid_exact_calibration: executable_coordinate_matches_the_supplied_mean",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "3a6ee57803ef3586b5c3ae7350e6593a45f70d1ff0dcabfc508a4cdc1ac6e3cd",
+  "source_groups_sha256": "c7704114b1908b5dceeea431d8e330db9c670aa4aa3c86778b00b91ab2c8257f",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

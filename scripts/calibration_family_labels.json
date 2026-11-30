@@ -2515,6 +2515,25 @@
       "review": "Source-fixed designs that repeat base designs of the cluster Bayesian bootstrap, synthetic control, panel difference-in-differences, binary-instrument bounds and association routes at support ranges the base grids do not reach (more clusters per arm, more donors, other post-period counts, pre-period counts that are not multiples of twenty, and sizes four times the base grid's largest); each scores the route's published 0.95 interval against the generated truth with static record keys, and no label, size or level is chosen from outcomes. For the Bayesian predictive average reserve a second construction slot for the within-path average on the independent fixed stream xor 0x5041544800000000. The original marginal-average slot and observations are retained. Donors and post horizon are fixed inside each group, pre-treatment periods index its three planned grid looks, and returned-interval counts add no hypothesis."
     },
     {
+      "path": "crates/antecedent/tests/grid_exact_calibration.rs",
+      "sha256": "6a31e3dc69e95c465edd216132ffe2574e480062555f13146e637eb75bb83ae4",
+      "labelled_calls": [
+        {
+          "line": 126,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 118,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"executable_coordinate_matches_the_supplied_mean\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed mean: the supplied law P(y = 1 | do(x = 1)) = 0.7 is the executable coordinate. The label is that literal mean. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/grid_functional_effect_calibration.rs",
       "sha256": "666823df4c1bf186ecf7ef70a527ae1a91bc7a534e551b48bf5c2204077e3cef",
       "labelled_calls": [],

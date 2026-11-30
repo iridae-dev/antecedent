@@ -676,6 +676,10 @@ name = "procedure_law_calibration"
 path = "tests/procedure_law_calibration.rs"
 
 [[test]]
+name = "grid_exact_calibration"
+path = "tests/grid_exact_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
