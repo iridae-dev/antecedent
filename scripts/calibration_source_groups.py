@@ -142,17 +142,65 @@ def _calibration_attrs(attrs: list[str]) -> bool:
     return any(attr.startswith("#[") and _MARKERS.search(attr) for attr in attrs)
 
 
-def _macro_expands_to_test(source: str, macro: str) -> bool:
-    """The macro body must itself declare `#[test] fn $name`."""
+_GOVERNED_TEST = re.compile(
+    r"#\[test\](?:\s*#\[[^\[\]]*\])*\s*fn\s+\$(name|test)\b"
+)
+
+
+def _macro_arms(source: str, macro: str) -> list[tuple[str, str]]:
+    """Each `(matcher, transcriber)` of `macro_rules! macro` in this file."""
     definition = re.search(rf"\bmacro_rules!\s*{re.escape(macro)}\b", source)
     if definition is None:
-        return False
+        return []
     start = source.find("{", definition.end())
     if start < 0:
-        return False
-    stop = _match_bracket(source, start) + 1
-    body = source[start:stop]
-    return "#[test]" in body and re.search(r"\bfn\s+\$name\b", body) is not None
+        return []
+    body = source[start + 1:_match_bracket(source, start)]
+    arms = []
+    pos = 0
+    while pos < len(body):
+        pos += re.match(r"\s*", body[pos:]).end()
+        if pos >= len(body) or body[pos] not in "({":
+            break
+        close = _match_bracket(body, pos)
+        matcher = body[pos:close + 1]
+        pos = close + 1 + re.match(r"\s*", body[close + 1:]).end()
+        if not body.startswith("=>", pos):
+            break
+        pos += 2 + re.match(r"\s*", body[pos + 2:]).end()
+        if pos < len(body) and body[pos] in "({":
+            end = _match_bracket(body, pos) + 1
+            transcriber = body[pos:end]
+            pos = end
+        else:
+            end = body.find(";", pos)
+            transcriber = body[pos:end if end >= 0 else len(body)]
+            pos = end if end >= 0 else len(body)
+        if pos < len(body) and body[pos] == ";":
+            pos += 1
+        arms.append((matcher, transcriber))
+    return arms
+
+
+def _macro_expands_to_test(source: str, macro: str, *, arrow: bool = False) -> bool:
+    """The arm that names the test must expand to `#[test] fn` of that name.
+
+    `#[test]` on a different arm, or on a helper inside the same arm, does not
+    make an ordinary `fn $name` a Cargo test. A `name =>` arm is a test only
+    when its own transcriber puts `#[test]` on `fn $name` or `fn $test`.
+    """
+    for matcher, transcriber in _macro_arms(source, macro):
+        governed = _GOVERNED_TEST.search(transcriber)
+        if governed is None:
+            continue
+        var = governed.group(1)
+        if arrow:
+            names_arm = re.search(rf"\${var}:ident\b", matcher) and "=>" in matcher
+        else:
+            names_arm = re.search(rf"\${var}:ident\s*,", matcher) is not None
+        if names_arm:
+            return True
+    return False
 
 
 def invocation_tests(masked) -> list[tuple[str, list[str]]]:
@@ -210,6 +258,10 @@ def arrow_macro_tests(masked) -> list[tuple[str, list[str]]]:
             if arm is None:
                 raise ValueError(f"{call[1]}: unsupported calibration arm")
             if _calibration_attrs(attrs):
+                if not _macro_expands_to_test(source, call[1], arrow=True):
+                    raise ValueError(
+                        f"{call[1]}: calibration declaration is not on a macro that expands to #[test] fn $name"
+                    )
                 result.append((arm[1], ["#[test]", "#[ignore]", *attrs]))
             pos += arm.end()
             while pos < close and source[pos] != ";":

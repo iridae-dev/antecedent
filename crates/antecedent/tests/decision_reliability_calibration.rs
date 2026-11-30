@@ -22,7 +22,7 @@ use antecedent_design::decision_reliability::{
 };
 use antecedent_kernels::{NORMAL_Q975, norm_inv, standard_normal};
 use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
+    Construction, CoverageTally, RecordKey, SampleGrid, ScopeFacts, grid_n, map_replicates, n_sim,
 };
 
 const LEVEL: f64 = 0.95;
@@ -103,17 +103,34 @@ fn carrier(columns: &[(&str, Vec<f64>)]) -> DecisionDraws {
     }
 }
 
+fn tile(pattern: &[f64], n: usize) -> Vec<f64> {
+    pattern.iter().cycle().take(n).copied().collect()
+}
+
+/// Wilson interval at probability 1/2 and `n` trials.
+fn wilson_half(n: usize) -> (f64, f64) {
+    let n = n as f64;
+    let z = NORMAL_Q975;
+    let denom = 1.0 + z * z / n;
+    let center = (0.5 + z * z / (2.0 * n)) / denom;
+    let margin = z * (0.25 / n + z * z / (4.0 * n * n)).sqrt() / denom;
+    (center - margin, center + margin)
+}
+
 #[doc = "antecedent-calibration-group 1991 grid"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.ranking_statement decision_reliability.ranking_statement.1 cov.ranking_probability.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.ranking"]
-#[doc = "antecedent-calibration-assay capability:decision_reliability.selection_aware_evaluation decision_reliability.selection_aware_evaluation.1 cov.winners_curse.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.curse"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.derived_numerical_interval decision_reliability.derived_numerical_interval.values.1 cov.wilson_interval.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.wilson"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn decision_reliability_matches_the_fixture() {
-    let a = vec![3.0, 3.0, 2.0, 2.0];
-    let b = vec![2.0, 1.0, 3.0, 2.0];
-    let c = vec![1.0, 2.0, 1.0, 2.0];
-    let draws = carrier(&[("A", a), ("B", b), ("C", c)]);
+    // The four-state law is tiled so each grid point is a longer copy of the same
+    // frequencies. Standard factors of base 8 are 4, 8 and 16, all multiples of 4.
+    let n = SampleGrid::STANDARD.n(8);
+    let draws = carrier(&[
+        ("A", tile(&[3.0, 3.0, 2.0, 2.0], n)),
+        ("B", tile(&[2.0, 1.0, 3.0, 2.0], n)),
+        ("C", tile(&[1.0, 2.0, 1.0, 2.0], n)),
+    ]);
     let request = RankingRequest {
         baseline: Some("B".into()),
         top_k: vec![2],
@@ -127,7 +144,7 @@ fn decision_reliability_matches_the_fixture() {
         "decision_reliability.ranking_statement.1",
         "four_equally_likely_states",
         "RankingProbability",
-        4,
+        n as u64,
         || {
             let report = program.execute(&ctx()).unwrap();
             let get =
@@ -155,38 +172,12 @@ fn decision_reliability_matches_the_fixture() {
         ],
     );
 
-    let se = |s: f64| McEstimate {
-        value: 0.0,
-        standard_error: s,
-        effective_sample_size: 100.0,
-        n_draws: 100,
-        method: StandardErrorMethod::IidSampleVariance,
-    };
-    score_components(
-        "decision_reliability_matches_the_fixture",
-        "curse",
-        "decision_reliability.selection_aware_evaluation",
-        "decision_reliability.selection_aware_evaluation.1",
-        "two_independent_unit_normals",
-        "WinnersCurse",
-        2,
-        || {
-            let bound = selection_aware_winners_curse(
-                &[se(1.0), se(1.0)],
-                2,
-                NoiseDependence::IndependentStreams,
-                0.0,
-                &ctx(),
-            )
-            .unwrap();
-            vec![bound.bound, bound.union_bound]
-        },
-        &[(1.0 / std::f64::consts::PI.sqrt(), 1e-8), ((2.0 * 2.0_f64.ln()).sqrt(), 1e-12)],
-    );
-
-    let n = 100;
-    let series_a: Vec<f64> = (0..n).map(|i| if i < 50 { 1.0 } else { 0.0 }).collect();
-    let series_b: Vec<f64> = (0..n).map(|i| if i < 50 { 0.0 } else { 1.0 }).collect();
+    // Half the trials succeed. Standard factors of base 100 are 50, 100 and 200.
+    let n = SampleGrid::STANDARD.n(100);
+    let wins = n / 2;
+    let (lower, upper) = wilson_half(n);
+    let series_a: Vec<f64> = (0..n).map(|i| if i < wins { 1.0 } else { 0.0 }).collect();
+    let series_b: Vec<f64> = (0..n).map(|i| if i < wins { 0.0 } else { 1.0 }).collect();
     let draws = carrier(&[("A", series_a), ("B", series_b)]);
     let wilson = compile_decision_reliability_derivation(
         draws,
@@ -210,7 +201,7 @@ fn decision_reliability_matches_the_fixture() {
         "decision_reliability.derived_numerical_interval.values.1",
         "fifty_wins_of_one_hundred",
         "WilsonInterval",
-        100,
+        n as u64,
         || {
             let derived = wilson.execute(&ctx()).unwrap();
             let best = derived
@@ -221,7 +212,42 @@ fn decision_reliability_matches_the_fixture() {
                 .unwrap();
             vec![best.interval.lower, best.interval.upper]
         },
-        &[(0.403_83, 1e-4), (0.596_17, 1e-4)],
+        &[(lower, 1e-4), (upper, 1e-4)],
+    );
+}
+
+#[doc = "antecedent-calibration-group 2001 once"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.selection_aware_evaluation decision_reliability.selection_aware_evaluation.1 cov.winners_curse.not_applicable.frequentist.none.l95.decision_curse_matches_the_fixture.v2_validation_not_applicable.curse"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn decision_curse_matches_the_fixture() {
+    let se = |s: f64| McEstimate {
+        value: 0.0,
+        standard_error: s,
+        effective_sample_size: 100.0,
+        n_draws: 100,
+        method: StandardErrorMethod::IidSampleVariance,
+    };
+    score_components(
+        "decision_curse_matches_the_fixture",
+        "curse",
+        "decision_reliability.selection_aware_evaluation",
+        "decision_reliability.selection_aware_evaluation.1",
+        "two_independent_unit_normals",
+        "WinnersCurse",
+        2,
+        || {
+            let bound = selection_aware_winners_curse(
+                &[se(1.0), se(1.0)],
+                2,
+                NoiseDependence::IndependentStreams,
+                0.0,
+                &ctx(),
+            )
+            .unwrap();
+            vec![bound.bound, bound.union_bound]
+        },
+        &[(1.0 / std::f64::consts::PI.sqrt(), 1e-8), ((2.0 * 2.0_f64.ln()).sqrt(), 1e-12)],
     );
 }
 
@@ -270,8 +296,11 @@ fn tail(mass: f64) -> f64 {
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn decision_interval_matches_the_fixture() {
+    // Even lengths, so the alternating series stays mean-centered. Standard factors
+    // of base 100 are 50, 100 and 200; the standard error is 1/sqrt(n - 1).
+    let rows = SampleGrid::STANDARD.n(100);
     let derived = compile_decision_reliability_derivation(
-        three(100),
+        three(rows),
         None,
         ReliabilityRequest::expected_utility(),
         IntervalRequest::marginal(0.95),
@@ -285,7 +314,7 @@ fn decision_interval_matches_the_fixture() {
         "decision_reliability.optimality_confidence_set.values.1",
         "three_alternating_candidates",
         "OptimalitySet",
-        100,
+        rows as u64,
         || {
             let derived = derived.execute(&ctx()).unwrap();
             let set = &derived.selection.confidence_set;
@@ -297,7 +326,7 @@ fn decision_interval_matches_the_fixture() {
         &[(NORMAL_Q975, 1e-9), (0.95, 1e-12), (1.0, 0.0)],
     );
 
-    let se = (1.0_f64 / 99.0).sqrt();
+    let se = (1.0 / (rows as f64 - 1.0)).sqrt();
     let (ordinary, simultaneous) = (tail(0.025), tail(0.05 / 6.0));
     score_components(
         "decision_interval_matches_the_fixture",
@@ -306,7 +335,7 @@ fn decision_interval_matches_the_fixture() {
         "decision_reliability.selection_corrected_interval.values.1",
         "three_alternating_candidates",
         "SelectionCorrected",
-        100,
+        rows as u64,
         || {
             let derived = derived.execute(&ctx()).unwrap();
             let corrected = derived.selection.corrected.as_ref().unwrap();
@@ -331,7 +360,7 @@ fn decision_interval_matches_the_fixture() {
         ],
     );
 
-    let (phi, n) = (0.9_f64, 200_000_usize);
+    let (phi, n) = (0.9_f64, grid_n(200_000));
     let sigma2 = 1.0 / (1.0 - phi * phi);
     let theory_se = (sigma2 * (1.0 + phi) / ((1.0 - phi) * n as f64)).sqrt();
     let theory_ess = n as f64 * (1.0 - phi) / (1.0 + phi);

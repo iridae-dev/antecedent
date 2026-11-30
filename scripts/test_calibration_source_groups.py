@@ -274,6 +274,46 @@ effect_gate!(ordinary_function, 1);
         with self.assertRaisesRegex(ValueError, "expands to #\\[test\\]"):
             load_groups(self.root)
 
+    def test_an_unrelated_test_attribute_does_not_make_an_ordinary_function_a_test(self):
+        self.write(self.source, """
+macro_rules! effect_gate {
+    ($name:ident, $rest:expr) => { fn $name() {} };
+    (decoy) => { #[test] fn helper() {} };
+}
+#[doc = "antecedent-calibration-group 3 grid"]
+effect_gate!(ordinary_function, 1);
+""")
+        with self.assertRaisesRegex(ValueError, "expands to #\\[test\\]"):
+            load_groups(self.root)
+
+    def test_a_name_arrow_macro_that_expands_to_an_ordinary_function_is_not_a_test(self):
+        self.write(self.source, """
+macro_rules! dag_coverage {
+    ($($name:ident => $body:expr;)*) => {$( fn $name() { $body; } )*};
+    (decoy) => { #[test] fn helper() {} };
+}
+dag_coverage! {
+    #[doc = "antecedent-calibration-group 3 grid"]
+    ordinary_function => (1);
+}
+""")
+        with self.assertRaisesRegex(ValueError, "expands to #\\[test\\]"):
+            load_groups(self.root)
+
+    def test_a_macro_whose_arm_declares_the_test_is_a_test(self):
+        self.write(self.source, """
+macro_rules! effect_gate {
+    ($name:ident, $rest:expr) => {
+        #[test]
+        #[ignore = "calibration"]
+        fn $name() {}
+    };
+}
+#[doc = "antecedent-calibration-group 3 grid"]
+effect_gate!(real_test, 1);
+""")
+        self.assertEqual(load_groups(self.root)[1].tests, ("real_test",))
+
     def test_immutable_source_is_read_independently_of_checkout(self):
         self.write(self.source, DECLARATION)
 
