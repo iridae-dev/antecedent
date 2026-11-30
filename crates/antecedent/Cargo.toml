@@ -1804,6 +1804,10 @@ path = "tests/adaptive_procedure_calibration.rs"
 name = "closed_form_calibration"
 path = "tests/closed_form_calibration.rs"
 
+[[test]]
+name = "diagnostic_fixture_calibration"
+path = "tests/diagnostic_fixture_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
