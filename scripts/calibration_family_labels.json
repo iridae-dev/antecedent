@@ -2825,6 +2825,25 @@
       "review": "Three source-fixed formulas: the Poisson and marked intensities, the Rogan-Gladen correction, and the weighted cohort contrasts. Each label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/linear_equilibrium_calibration.rs",
+      "sha256": "e83798cb340fe2f5c44cb3fc7c6c71ec5420811e193432237ce0fb4da423dcab",
+      "labelled_calls": [
+        {
+          "line": 110,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 102,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"linear_equilibrium_matches_the_closed_form\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed equilibrium: x0 = 0.4 x1 + 1 and x1 = 0.5 x0, so the solve is (1.25, 0.625). The label is that literal pair. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/local_designs_calibration.rs",
       "sha256": "96f3e38a5f92c884ea76451d6f84b671303f7c4afdb71e8b3da1d45bd0250baa",
       "labelled_calls": [],

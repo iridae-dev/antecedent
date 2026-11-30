@@ -620,6 +620,10 @@ name = "smoothed_dose_caller_calibration"
 path = "tests/smoothed_dose_caller_calibration.rs"
 
 [[test]]
+name = "linear_equilibrium_calibration"
+path = "tests/linear_equilibrium_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
