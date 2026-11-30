@@ -644,6 +644,10 @@ name = "structural_robustness_calibration"
 path = "tests/structural_robustness_calibration.rs"
 
 [[test]]
+name = "composition_boundary_calibration"
+path = "tests/composition_boundary_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

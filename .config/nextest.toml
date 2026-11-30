@@ -42,6 +42,7 @@ not (
   (package(=antecedent) and binary(=compiled_twins_interval_families) and test(/^(?:choice_point_table|compiled_interval_table)$/)) or
   (package(=antecedent) and binary(=compiled_twins_z_mechanism_sensitivity) and test(=assumption_range_table)) or
   (package(=antecedent) and binary(=composed_forward_calibration) and test(=composed_forward_matches_the_enumerated_laws)) or
+  (package(=antecedent) and binary(=composition_boundary_calibration) and test(=boundary_matches_the_four_draw_law)) or
   (package(=antecedent) and binary(=composition_chain) and test(=pooled_imputation_posterior_interval)) or
   (package(=antecedent) and binary(=conjugate_routes_calibration) and test(/^(?:association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95|association_exceedance_beta_stated_prior_posterior_equal_tailed_l95|association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95|select_alpha_prior_beta_binomial_bias_aware_interval_l95|select_alpha_prior_beta_binomial_uniform_interval_l95|select_alpha_prior_gamma_poisson_bias_aware_interval_l95|select_alpha_prior_gamma_poisson_uniform_interval_l95|select_alpha_prior_linear_bias_aware_interval_l95|select_alpha_prior_linear_uniform_interval_l95)$/)) or
   (package(=antecedent) and binary(=continuous_chain_transport_calibration) and test(=continuous_chain_transport_l95)) or
