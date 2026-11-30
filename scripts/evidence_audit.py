@@ -914,9 +914,25 @@ def scientific_rust_rows(root: Path) -> list[dict]:
     return rust
 
 
+def recorded_scientific_rows(root: Path) -> list[dict]:
+    """Every Rust test that holds a scientific record, from its `crate::target::path` selector.
+
+    A recorded pass is scientific evidence whether or not a claim currently cites the test."""
+    path = root / "parity" / "scientific_records.toml"
+    rows = []
+    for record in (_repo.load_toml(path).get("record", []) if path.is_file() else []):
+        crate, target, *rest = record["test"].split("::")
+        if rest:
+            rows.append({"crate": crate, "cargo_target": target, "libtest_name": "::".join(rest)})
+    return rows
+
+
 def engineering_filter_lines(root: Path) -> list[str]:
-    """The nextest default-filter: every Rust test that is neither calibration nor scientific."""
-    calibration, scientific = grouped_selection(calibration_rows(root)), grouped_selection(scientific_rust_rows(root))
+    """The nextest default-filter: every Rust test that is neither calibration nor scientific.
+
+    Scientific covers the cited and registered assertions and every test holding a scientific record."""
+    calibration = grouped_selection(calibration_rows(root))
+    scientific = grouped_selection(scientific_rust_rows(root) + recorded_scientific_rows(root))
     if not calibration:
         raise ValueError("calibration selection is empty")
 
