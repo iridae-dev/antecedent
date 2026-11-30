@@ -1591,6 +1591,25 @@
       "review": "Fixed derivative-coordinate indices from the declared finite target dimension."
     },
     {
+      "path": "crates/antecedent/tests/design_bound_ranking_calibration.rs",
+      "sha256": "6df432fc10c5777b28c752274b2a47c7843d745a6d641670cd75047c5485b6da",
+      "labelled_calls": [
+        {
+          "line": 98,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 97,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed design rankings: the conjugate-normal preposterior regret of two sample sizes, and the repair ranking that credits only the verified confounder measurement. Each label is that literal ranking, scored against the hand relation. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/diagnostic_fixture_calibration.rs",
       "sha256": "19ac3c10a5fe7b3de0420599043a40c295a6785fcc5db349cdd0e4135cb14a05",
       "labelled_calls": [

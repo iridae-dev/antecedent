@@ -420,6 +420,10 @@ name = "design_ar_precision_calibration"
 path = "tests/design_ar_precision_calibration.rs"
 
 [[test]]
+name = "design_bound_ranking_calibration"
+path = "tests/design_bound_ranking_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 
