@@ -416,29 +416,28 @@ mod tests {
     }
 
     #[test]
-    fn dense_index_respects_small_cache_budgets_without_changing_payoffs() {
-        let mut c = CoalitionCache::from_policy(CachePolicy::enabled(Some(32)));
-        c.enable_dense_index(DENSE_MASK_MAX_PLAYERS);
-        assert!(c.dense.is_none());
-        let first = CoalitionKey { mask: Coalition::empty(), tag: 0 };
-        let second = CoalitionKey { mask: Coalition::from_bits(1), tag: 0 };
-        c.insert(first.clone(), 1.5);
-        c.insert(second.clone(), 2.5);
-        assert_eq!(c.get(&first), Some(1.5));
-        assert!(c.get(&second).is_none());
-        assert_eq!(c.stats().bytes, 32);
-        assert!(c.stats().saturated);
-    }
-
-    #[test]
-    fn refuse_when_full_sets_saturated() {
-        let mut c = CoalitionCache::from_policy(CachePolicy::enabled(Some(32)));
-        let k1 = CoalitionKey { mask: Coalition::from_bits(1), tag: 1 };
-        let k2 = CoalitionKey { mask: Coalition::from_bits(2), tag: 1 };
-        c.insert(k1, 1.0);
-        c.insert(k2.clone(), 2.0);
-        assert!(c.stats().saturated);
-        assert_eq!(c.stats().entries, 1);
-        assert!(c.get(&k2).is_none());
+    fn a_full_cache_refuses_new_entries_and_reports_saturation() {
+        // (case, request a dense index, key tag): the same 32-byte budget holds for the dense
+        // index (which must stay disabled under a small budget) and for the hash map.
+        let cases = [("dense index requested", true, 0u64), ("hash map only", false, 1u64)];
+        for (case, dense, tag) in cases {
+            let mut c = CoalitionCache::from_policy(CachePolicy::enabled(Some(32)));
+            if dense {
+                c.enable_dense_index(DENSE_MASK_MAX_PLAYERS);
+                assert!(c.dense.is_none(), "{case}: dense index must respect the budget");
+            }
+            let first = CoalitionKey { mask: Coalition::from_bits(1), tag };
+            let second = CoalitionKey { mask: Coalition::from_bits(2), tag };
+            c.insert(first.clone(), 1.5);
+            c.insert(second.clone(), 2.5);
+            assert_eq!(c.get(&first), Some(1.5), "{case}: first entry kept");
+            assert!(c.get(&second).is_none(), "{case}: entry over budget refused");
+            assert!(c.stats().saturated, "{case}: saturated");
+            if dense {
+                assert_eq!(c.stats().bytes, 32, "{case}: bytes");
+            } else {
+                assert_eq!(c.stats().entries, 1, "{case}: entries");
+            }
+        }
     }
 }

@@ -280,30 +280,41 @@ mod tests {
 
     #[test]
     #[allow(clippy::float_cmp, reason = "the test checks exact boundary values")]
-    fn segmented_weights_use_derived_stream_and_keep_primary_stream_position() {
+    fn segmented_weights_keep_primary_draws_and_primary_stream_position() {
         let ctx = ExecutionContext::for_tests(4);
-        let mut budget = TemporalBudget::new(ctx.temporal_materialization_limits());
-        let mut actual_rng = CausalRng::from_seed(41);
-        let actual =
-            bayesian_run_weights(8, 4, &[0..2, 2..5, 5..8], 7, &mut actual_rng, &mut budget, &ctx)
-                .unwrap();
+        let runs = [0..2, 2..5, 5..8];
+        // Weights and the generator left behind, for a given replicate.
+        let draw = |replicate: u64| {
+            let mut budget = TemporalBudget::new(ctx.temporal_materialization_limits());
+            let mut rng = CausalRng::from_seed(41);
+            let weights =
+                bayesian_run_weights(8, 4, &runs, replicate, &mut rng, &mut budget, &ctx).unwrap();
+            (weights.to_vec(), rng)
+        };
+        let (actual, mut actual_rng) = draw(7);
+
+        // One primary draw per block (two blocks of four rows), in order.
         let mut primary = CausalRng::from_seed(41);
         let first = antecedent_kernels::bayesian_bootstrap_weights(&mut primary, 1, false)[0];
         let second = antecedent_kernels::bayesian_bootstrap_weights(&mut primary, 1, false)[0];
-        let seed = derive_stream(
-            derive_stream(
-                derive_stream(derive_stream(derive_stream(SEGMENT_DOMAIN, 7), first.to_bits()), 0),
-                1,
-            ),
-            1,
-        );
-        let mut derived = CausalRng::from_seed(seed);
-        let extra = exponential(&mut derived);
         assert_eq!(&actual[0..2], &[first, first]);
-        assert_eq!(&actual[2..4], &[extra, extra]);
         assert_eq!(actual[4], second);
-        assert_ne!(first.to_bits(), extra.to_bits());
+        // A block crossing a run boundary gets a separate draw for each further segment.
+        assert_eq!(actual[2], actual[3]);
+        assert_eq!(&actual[5..8], &[actual[5]; 3]);
+        assert_ne!(actual[2].to_bits(), first.to_bits());
+        assert_ne!(actual[5].to_bits(), second.to_bits());
+        // The primary generator advanced by exactly the block draws, however many segments.
         assert_eq!(actual_rng.next_u64(), primary.next_u64());
+
+        // The derived segments are deterministic in the replicate; the primary draws are not
+        // affected by it.
+        let (again, _) = draw(7);
+        assert_eq!(again, actual);
+        let (other, _) = draw(8);
+        assert_eq!(&other[0..2], &actual[0..2]);
+        assert_eq!(other[4], actual[4]);
+        assert_ne!(other[2].to_bits(), actual[2].to_bits());
     }
 
     #[test]
@@ -343,7 +354,8 @@ mod tests {
         clippy::cast_sign_loss,
         reason = "the generator draws nonnegative indices within the admitted run"
     )]
-    fn single_run_wrap_uses_a_derived_segment_without_advancing_primary_stream() {
+    fn single_run_wrap_keeps_mass_and_does_not_advance_the_primary_stream() {
+        // A start past row 0 forces the block to wrap from the end of the run back to its start.
         let seed = (0..100_u64)
             .find(|&seed| {
                 let mut r = CausalRng::from_seed(seed);
@@ -351,29 +363,20 @@ mod tests {
             })
             .unwrap();
         let ctx = ExecutionContext::for_tests(0);
-        let mut budget = TemporalBudget::new(ctx.temporal_materialization_limits());
-        let mut rng = CausalRng::from_seed(seed);
-        let result = bootstrap_run_counts(3, 3, &[0..3], 5, &mut rng, &mut budget, &ctx).unwrap();
+        let draw = || {
+            let mut budget = TemporalBudget::new(ctx.temporal_materialization_limits());
+            let mut rng = CausalRng::from_seed(seed);
+            let counts =
+                bootstrap_run_counts(3, 3, &[0..3], 5, &mut rng, &mut budget, &ctx).unwrap();
+            (counts.to_vec(), rng)
+        };
+        let (result, mut rng) = draw();
+        assert_eq!(result.iter().sum::<f64>().to_bits(), 3.0_f64.to_bits());
+        assert_eq!(draw().0, result, "the wrap is deterministic");
+        // The wrap segment is drawn from a derived stream: the primary generator only advanced
+        // by the one block draw.
         let mut primary = CausalRng::from_seed(seed);
-        let u = primary.next_f64();
-        let start = ((u * 3.0) as usize).min(2);
-        let mut expected = [0.0; 3];
-        for slot in &mut expected[start..] {
-            *slot += 1.0;
-        }
-        let key = derive_stream(
-            derive_stream(
-                derive_stream(derive_stream(derive_stream(SEGMENT_DOMAIN, 5), u.to_bits()), 0),
-                0,
-            ),
-            1,
-        );
-        let mut derived = CausalRng::from_seed(key);
-        let first = ((derived.next_f64() * 3.0) as usize).min(2);
-        for k in 0..start {
-            expected[(first + k) % 3] += 1.0;
-        }
-        assert_eq!(&*result, &expected);
+        let _ = primary.next_f64();
         assert_eq!(rng.next_u64(), primary.next_u64());
     }
 

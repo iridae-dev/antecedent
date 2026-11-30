@@ -307,52 +307,51 @@ fn singleton_blocks_reproduce_the_ungrouped_anomaly_scores() {
     assert_eq!(plain, grouped);
 }
 
+/// Block scores are efficient (the blocks' contributions sum to `score − baseline`, row by row) and
+/// each block is named by its smallest member: one block over every ancestor carries the whole
+/// score, and two blocks share it.
 #[test]
-fn one_block_for_every_ancestor_carries_the_whole_score() {
+fn anomaly_blocks_are_efficient_and_named_by_their_smallest_member() {
     let data = anomaly_table();
     let model = fitted(collider_dag(), &data);
     let query = AnomalyAttributionQuery::new([variable(2)], 1000);
     let ctx = ExecutionContext::for_tests(7);
-    let blocks = vec![vec![variable(0), variable(1), variable(2)]];
-    let scores = score_anomalies_blocks_with(&model, &data, &query, &blocks, &ctx).unwrap();
-    let target = &scores[0];
-    assert_eq!(target.noise_components.as_ref(), &[ComponentId::from_variable(variable(0))]);
-    for row in 0..target.rows.len() {
-        let expected = target.scores[row] - target.baseline_scores[row];
-        assert!(
-            (target.noise_contributions[row] - expected).abs() < 1e-9,
-            "row {row}: {} vs {expected}",
-            target.noise_contributions[row]
-        );
+    // (case, blocks, the component naming each block).
+    let cases = [
+        (
+            "one block for every ancestor",
+            vec![vec![variable(0), variable(1), variable(2)]],
+            vec![ComponentId::from_variable(variable(0))],
+        ),
+        (
+            "two blocks",
+            vec![vec![variable(1), variable(0)], vec![variable(2)]],
+            vec![ComponentId::from_variable(variable(0)), ComponentId::from_variable(variable(2))],
+        ),
+    ];
+    for (case, blocks, components) in cases {
+        let scores = score_anomalies_blocks_with(&model, &data, &query, &blocks, &ctx).unwrap();
+        let target = &scores[0];
+        let k = blocks.len();
+        assert_eq!(target.noise_components.as_ref(), components.as_slice(), "{case}");
+        for row in 0..target.rows.len() {
+            let share: f64 = target.noise_contributions[row * k..(row + 1) * k].iter().sum();
+            let expected = target.scores[row] - target.baseline_scores[row];
+            assert!((share - expected).abs() < 1e-9, "{case}, row {row}: {share} vs {expected}");
+        }
+        if k == 2 {
+            // The outlying row is the anomaly, and the block that holds `b` carries it.
+            let last = target.rows.len() - 1;
+            let mut by_row: Vec<usize> = (0..target.rows.len()).collect();
+            by_row.sort_by(|x, y| target.scores[*y].total_cmp(&target.scores[*x]));
+            assert_eq!(by_row[0], last, "{case}");
+            assert!(
+                target.noise_contributions[last * 2].abs()
+                    > target.noise_contributions[last * 2 + 1].abs(),
+                "{case}"
+            );
+        }
     }
-}
-
-#[test]
-fn two_blocks_are_efficient_and_named_by_their_smallest_member() {
-    let data = anomaly_table();
-    let model = fitted(collider_dag(), &data);
-    let query = AnomalyAttributionQuery::new([variable(2)], 1000);
-    let ctx = ExecutionContext::for_tests(7);
-    let blocks = vec![vec![variable(1), variable(0)], vec![variable(2)]];
-    let scores = score_anomalies_blocks_with(&model, &data, &query, &blocks, &ctx).unwrap();
-    let target = &scores[0];
-    assert_eq!(
-        target.noise_components.as_ref(),
-        &[ComponentId::from_variable(variable(0)), ComponentId::from_variable(variable(2))]
-    );
-    for row in 0..target.rows.len() {
-        let share: f64 = target.noise_contributions[row * 2..row * 2 + 2].iter().sum();
-        let expected = target.scores[row] - target.baseline_scores[row];
-        assert!((share - expected).abs() < 1e-9, "row {row}: {share} vs {expected}");
-    }
-    // The outlying row is the anomaly, and the block that holds `b` carries it.
-    let last = target.rows.len() - 1;
-    let mut by_row: Vec<usize> = (0..target.rows.len()).collect();
-    by_row.sort_by(|x, y| target.scores[*y].total_cmp(&target.scores[*x]));
-    assert_eq!(by_row[0], last);
-    assert!(
-        target.noise_contributions[last * 2].abs() > target.noise_contributions[last * 2 + 1].abs()
-    );
 }
 
 #[test]
@@ -361,6 +360,7 @@ fn blocks_must_partition_the_ancestors() {
     let model = fitted(collider_dag(), &data);
     let query = AnomalyAttributionQuery::new([variable(2)], 1000);
     let ctx = ExecutionContext::for_tests(7);
+    // Anomaly blocks must partition the ancestors: neither a missing ancestor nor an overlap.
     let missing = vec![vec![variable(0)], vec![variable(2)]];
     assert!(matches!(
         score_anomalies_blocks_with(&model, &data, &query, &missing, &ctx),
@@ -369,6 +369,26 @@ fn blocks_must_partition_the_ancestors() {
     let overlapping = vec![vec![variable(0), variable(1)], vec![variable(1), variable(2)]];
     assert!(matches!(
         score_anomalies_blocks_with(&model, &data, &query, &overlapping, &ctx),
+        Err(AttributionError::InvalidInput { .. })
+    ));
+
+    // A change attribution must likewise place every ancestor in a block.
+    let rows = 60;
+    let data = two_populations(rows, 1.0, 1.0, 0.0, 2.0);
+    let model = fitted(collider_dag(), &data);
+    let options = DistributionChangeOptions::default();
+    let ctx = ExecutionContext::for_tests(1);
+    let missing = vec![vec![variable(0)], vec![variable(2)]];
+    assert!(matches!(
+        distribution_change_blocks(
+            &model,
+            &data,
+            &change_query(rows),
+            &options,
+            &missing,
+            None,
+            &ctx
+        ),
         Err(AttributionError::InvalidInput { .. })
     ));
 }
@@ -494,26 +514,4 @@ fn the_noise_of_a_block_is_resampled_jointly() {
         independent.total_change,
         joint.total_change
     );
-}
-
-#[test]
-fn a_change_attribution_needs_every_ancestor_in_a_block() {
-    let rows = 60;
-    let data = two_populations(rows, 1.0, 1.0, 0.0, 2.0);
-    let model = fitted(collider_dag(), &data);
-    let options = DistributionChangeOptions::default();
-    let ctx = ExecutionContext::for_tests(1);
-    let missing = vec![vec![variable(0)], vec![variable(2)]];
-    assert!(matches!(
-        distribution_change_blocks(
-            &model,
-            &data,
-            &change_query(rows),
-            &options,
-            &missing,
-            None,
-            &ctx
-        ),
-        Err(AttributionError::InvalidInput { .. })
-    ));
 }

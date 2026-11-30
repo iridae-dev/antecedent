@@ -879,17 +879,23 @@ mod tests {
     }
 
     /// A non-finite target value is an error, not an "ordinary" score of 0.
-    #[allow(
-        clippy::float_cmp,
-        reason = "a finite value at the centre has z exactly 0, and the tail score of z = 0 is exactly 0"
-    )]
     #[test]
     fn score_refuses_non_finite_values() {
         let tail = OutlierTail { center: 0.0, scale: 1.0 };
         assert!(tail.score(f64::NAN).is_err());
         assert!(tail.score(f64::INFINITY).is_err());
-        // A finite value at the centre is exactly 0, and |z| = 1 has two-sided tail
-        // 2Φ(−1) = 0.317310507862914 → −ln = 1.1481...
+        assert!(tail.score(f64::NEG_INFINITY).is_err());
+    }
+
+    /// A finite value at the centre scores exactly 0, and `|z| = 1` has two-sided tail
+    /// `2Φ(−1) = 0.317310507862914`, so the score is its negative log.
+    #[allow(
+        clippy::float_cmp,
+        reason = "a finite value at the centre has z exactly 0, and the tail score of z = 0 is exactly 0"
+    )]
+    #[test]
+    fn outlier_tail_score_is_the_negative_log_two_sided_tail() {
+        let tail = OutlierTail { center: 0.0, scale: 1.0 };
         assert_eq!(tail.score(0.0).unwrap(), 0.0);
         let expected = -(0.317_310_507_862_914_1_f64).ln();
         assert!((tail.score(-1.0).unwrap() - expected).abs() < 1e-9);

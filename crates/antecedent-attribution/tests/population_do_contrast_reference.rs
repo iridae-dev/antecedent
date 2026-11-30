@@ -13,7 +13,7 @@
 
 use std::sync::Arc;
 
-use antecedent_attribution::population_do_contrast;
+use antecedent_attribution::{AttributionError, population_do_contrast};
 use antecedent_core::{
     CausalSchemaBuilder, ExecutionContext, MeasurementSpec, RoleHint, SmallRoleSet, ValueType,
     VariableId,
@@ -121,5 +121,9 @@ fn a_table_over_the_row_cap_is_refused_not_truncated() {
     let (model, data) = (model(), data());
     let ctx = ExecutionContext::for_tests(17);
     let v = VariableId::from_raw;
-    assert!(population_do_contrast(&model, &data, v(0), v(2), 1.0, ROWS - 1, &ctx).is_err());
+    let err = population_do_contrast(&model, &data, v(0), v(2), 1.0, ROWS - 1, &ctx).unwrap_err();
+    assert!(
+        matches!(err, AttributionError::SizeLimit { requested, max, .. } if requested == ROWS && max == ROWS - 1),
+        "{err:?}"
+    );
 }

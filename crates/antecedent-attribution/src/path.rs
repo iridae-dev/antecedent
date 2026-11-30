@@ -370,46 +370,10 @@ mod tests {
         assert!(matches!(err, AttributionError::Unsupported { .. }));
     }
 
+    /// Two sources with disjoint ancestry: each contributes its own edge coefficient
+    /// (`x → y` = 2, `z → y` = 3) over its single path, and the total is their signed sum.
     #[test]
     fn disjoint_multi_source_succeeds() {
-        let n = 30usize;
-        let mut b = CausalSchemaBuilder::new();
-        for name in ["x", "z", "y"] {
-            b.add_variable(
-                name,
-                ValueType::Continuous,
-                SmallRoleSet::from_hint(RoleHint::Context),
-                None,
-                None,
-                MeasurementSpec::default(),
-            )
-            .unwrap();
-        }
-        let schema = b.build().unwrap();
-        let xv: Vec<f64> = (0..n).map(|i| i as f64 * 0.1).collect();
-        let zv: Vec<f64> = (0..n).map(|i| (n - i) as f64 * 0.05).collect();
-        let yv: Vec<f64> = xv
-            .iter()
-            .zip(zv.iter())
-            .enumerate()
-            .map(|(i, (x, z))| 2.0 * x + 3.0 * z + 0.3 * (i as f64 * 0.13).sin())
-            .collect();
-        let validity = ValidityBitmap::all_valid(n);
-        let cols = vec![
-            OwnedColumn::Float64(
-                Float64Column::new(VariableId::from_raw(0), Arc::from(xv), validity.clone())
-                    .unwrap(),
-            ),
-            OwnedColumn::Float64(
-                Float64Column::new(VariableId::from_raw(1), Arc::from(zv), validity.clone())
-                    .unwrap(),
-            ),
-            OwnedColumn::Float64(
-                Float64Column::new(VariableId::from_raw(2), Arc::from(yv), validity).unwrap(),
-            ),
-        ];
-        let _data =
-            TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
         let mut g = Dag::with_variables(3);
         g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
         g.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
@@ -436,6 +400,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(result.contributions.len(), 2);
-        assert!(result.total_change > 0.0);
+        assert_eq!(result.path_breakdown.len(), 2);
+        for (raw, coefficient) in [(0u32, 2.0), (1, 3.0)] {
+            let component = ComponentId::from_variable(VariableId::from_raw(raw));
+            let share = result
+                .contributions
+                .iter()
+                .find(|c| c.component == component)
+                .unwrap_or_else(|| panic!("source {raw} has a contribution"))
+                .contribution;
+            assert!((share - coefficient).abs() < 1e-12, "source {raw}: {share}");
+        }
+        assert!((result.total_change - 5.0).abs() < 1e-12, "total={}", result.total_change);
     }
 }

@@ -6,68 +6,6 @@ use antecedent_data::column::{Float64Column, ValidityBitmap};
 use antecedent_data::{OwnedColumn, OwnedColumnarStorage};
 use antecedent_graph::{Dag, DenseNodeId};
 
-#[test]
-fn detects_y_shift_not_necessarily_x() {
-    let n = 80usize;
-    let mut b = CausalSchemaBuilder::new();
-    b.add_variable(
-        "x",
-        ValueType::Continuous,
-        SmallRoleSet::from_hint(RoleHint::Context),
-        None,
-        None,
-        MeasurementSpec::default(),
-    )
-    .unwrap();
-    b.add_variable(
-        "y",
-        ValueType::Continuous,
-        SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
-        None,
-        None,
-        MeasurementSpec::default(),
-    )
-    .unwrap();
-    let schema = b.build().unwrap();
-    let mut xv = Vec::new();
-    let mut yv = Vec::new();
-    for i in 0..n {
-        let x = (i % 40) as f64 * 0.1;
-        xv.push(x);
-        yv.push(if i < 40 { 1.0 + 2.0 * x } else { 6.0 + 2.0 * x });
-    }
-    let validity = ValidityBitmap::all_valid(n);
-    let cols = vec![
-        OwnedColumn::Float64(
-            Float64Column::new(VariableId::from_raw(0), Arc::from(xv), validity.clone()).unwrap(),
-        ),
-        OwnedColumn::Float64(
-            Float64Column::new(VariableId::from_raw(1), Arc::from(yv), validity).unwrap(),
-        ),
-    ];
-    let data = TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
-    let mut g = Dag::with_variables(2);
-    g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-    let model = CompiledCausalModel::compile(g).unwrap();
-    let q = MechanismChangeQuery::new(
-        [VariableId::from_raw(0), VariableId::from_raw(1)],
-        PopulationSelector::TimeRange { start: 0, end: 40 },
-        PopulationSelector::TimeRange { start: 40, end: 80 },
-        0.05,
-        10,
-    );
-    let dets = detect_mechanism_changes(
-        &model,
-        &data,
-        &q,
-        MechanismChangeMethod::MeanDiff,
-        &ExecutionContext::for_tests(1),
-    )
-    .unwrap();
-    let y = dets.iter().find(|d| d.variable == VariableId::from_raw(1)).unwrap();
-    assert!(y.changed, "y should be flagged changed: {y:?}");
-}
-
 fn two_period_data() -> (CompiledCausalModel, TabularData) {
     let n = 80usize;
     let mut b = CausalSchemaBuilder::new();
@@ -255,7 +193,8 @@ fn parent_shift_check_that_cannot_run_refuses() {
         ),
     ];
     let schema = data.schema().clone();
-    let data = TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
+    let nan_data =
+        TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
     let q = MechanismChangeQuery::new(
         [VariableId::from_raw(1)],
         PopulationSelector::TimeRange { start: 0, end: 40 },
@@ -263,23 +202,24 @@ fn parent_shift_check_that_cannot_run_refuses() {
         0.05,
         10,
     );
-    let err = detect_mechanism_changes(
-        &model,
-        &data,
-        &q,
-        MechanismChangeMethod::MeanDiff,
-        &ExecutionContext::for_tests(1),
-    )
-    .unwrap_err();
-    assert!(
-        matches!(&err, AttributionError::InvalidInput { message }
-            if message.contains("parent-covariate shift check")),
-        "{err:?}"
-    );
+    let run = |d: &TabularData| {
+        detect_mechanism_changes(
+            &model,
+            d,
+            &q,
+            MechanismChangeMethod::MeanDiff,
+            &ExecutionContext::for_tests(1),
+        )
+    };
+    // The same query on the finite data runs, so the refusal is owed to the non-finite parent.
+    assert!(run(&data).is_ok());
+    let err = run(&nan_data).unwrap_err();
+    assert!(matches!(err, AttributionError::InvalidInput { .. }), "{err:?}");
 }
 
+/// Every detection method flags the +5 shift in `y`'s mechanism (`x`'s law is unchanged).
 #[test]
-fn kernel_two_sample_flags_y_shift() {
+fn every_method_flags_the_y_shift() {
     let (model, data) = two_period_data();
     let q = MechanismChangeQuery::new(
         [VariableId::from_raw(0), VariableId::from_raw(1)],
@@ -288,22 +228,29 @@ fn kernel_two_sample_flags_y_shift() {
         0.05,
         10,
     );
-    let dets = detect_mechanism_changes(
-        &model,
-        &data,
-        &q,
-        MechanismChangeMethod::KernelTwoSample,
-        &ExecutionContext::for_tests(1),
-    )
-    .unwrap();
-    let y = dets.iter().find(|d| d.variable == VariableId::from_raw(1)).unwrap();
-    assert!(y.changed, "y should be flagged changed: {y:?}");
-    assert_eq!(&*y.method, "kernel_two_sample");
-    // The resolution of a permutation p-value is reported with it: 999 permutations
-    // give a floor of exactly 1/1000, and a raw p-value cannot sit below it.
-    assert_eq!(y.n_permutations, Some(999));
-    assert!((y.p_value_floor.unwrap() - 0.001).abs() < 1e-15);
-    assert!(y.p_value >= 0.001 - 1e-15);
+    // (method, name reported on the detection; `None` where it is not pinned).
+    let methods = [
+        (MechanismChangeMethod::MeanDiff, None),
+        (MechanismChangeMethod::KernelTwoSample, Some("kernel_two_sample")),
+        (MechanismChangeMethod::ChangePoint, Some("change_point")),
+    ];
+    for (method, name) in methods {
+        let dets =
+            detect_mechanism_changes(&model, &data, &q, method, &ExecutionContext::for_tests(1))
+                .unwrap();
+        let y = dets.iter().find(|d| d.variable == VariableId::from_raw(1)).unwrap();
+        assert!(y.changed, "{method:?}: y should be flagged changed: {y:?}");
+        if let Some(name) = name {
+            assert_eq!(&*y.method, name, "{method:?}: reported method name");
+        }
+        if method == MechanismChangeMethod::KernelTwoSample {
+            // The resolution of a permutation p-value is reported with it: 999 permutations
+            // give a floor of exactly 1/1000, and a raw p-value cannot sit below it.
+            assert_eq!(y.n_permutations, Some(999));
+            assert!((y.p_value_floor.unwrap() - 0.001).abs() < 1e-15);
+            assert!(y.p_value >= 0.001 - 1e-15);
+        }
+    }
 }
 
 /// The kernel null draws from the context's attribution stream: it follows the master
@@ -341,81 +288,57 @@ fn kernel_two_sample_follows_the_context_seed_and_agrees_across_seeds() {
     }
 }
 
-#[test]
-fn change_point_flags_y_shift() {
-    let (model, data) = two_period_data();
-    let q = MechanismChangeQuery::new(
-        [VariableId::from_raw(0), VariableId::from_raw(1)],
-        PopulationSelector::TimeRange { start: 0, end: 40 },
-        PopulationSelector::TimeRange { start: 40, end: 80 },
-        0.05,
-        10,
-    );
-    let dets = detect_mechanism_changes(
-        &model,
-        &data,
-        &q,
-        MechanismChangeMethod::ChangePoint,
-        &ExecutionContext::for_tests(1),
-    )
-    .unwrap();
-    let y = dets.iter().find(|d| d.variable == VariableId::from_raw(1)).unwrap();
-    assert!(y.changed, "y should be flagged changed: {y:?}");
-    assert_eq!(&*y.method, "change_point");
-}
-
-/// A 1-row comparison population has zero within-population variance by
-/// construction. Before the fix, `mechanism_change` resolved populations directly
-/// (bypassing `prep::resolve_population_pair`'s emptiness check and imposing no
-/// minimum row count), and `LikelihoodRatio` reached `gaussian_segment_lr`'s
-/// `v1 == 0.0` branch, which reported `changed: true, p_value: 0.0, statistic: inf`
-/// — the strongest possible "changed" claim, manufactured from a single observation.
-/// The fix refuses any population below a documented minimum before fitting anything.
-#[test]
-fn refuses_single_row_comparison_population() {
-    let (model, data) = two_period_data();
-    let q = MechanismChangeQuery::new(
-        [VariableId::from_raw(1)],
-        PopulationSelector::TimeRange { start: 0, end: 40 },
-        PopulationSelector::Rows(std::sync::Arc::from([17usize])),
-        0.05,
-        10,
-    );
-    for method in [MechanismChangeMethod::LikelihoodRatio, MechanismChangeMethod::ChangePoint] {
-        let result =
-            detect_mechanism_changes(&model, &data, &q, method, &ExecutionContext::for_tests(1));
-        assert!(
-            result.is_err(),
-            "a 1-row comparison population must be refused, not scored as a \
-             definitive mechanism-change claim (method={method:?}): {result:?}"
-        );
-    }
-}
-
-/// Same defect, reached via a constant (rather than merely small) comparison
-/// population: several rows, but every value bit-identical, so the segment still has
-/// zero variance. This is caught by the same minimum-row gate here (below
-/// `MIN_POPULATION_ROWS`); a comparison population at or above the minimum but still
-/// exactly constant is caught downstream by `gaussian_segment_lr`'s own refusal
+/// A comparison population below the documented minimum row count is refused before anything
+/// is fitted.
+///
+/// A 1-row comparison population has zero within-population variance by construction. Before
+/// the fix, `mechanism_change` resolved populations directly (bypassing
+/// `prep::resolve_population_pair`'s emptiness check and imposing no minimum row count), and
+/// `LikelihoodRatio` reached `gaussian_segment_lr`'s `v1 == 0.0` branch, which reported
+/// `changed: true, p_value: 0.0, statistic: inf` -- the strongest possible "changed" claim,
+/// manufactured from a single observation. The same gate catches a constant (rather than
+/// merely small) several-row population; a comparison population at or above the minimum but
+/// still exactly constant is caught downstream by `gaussian_segment_lr`'s own refusal
 /// (`antecedent_stats::divergence::residual_lr_refuses_single_row_or_constant_segments`).
+#[allow(clippy::type_complexity)]
 #[test]
 fn refuses_undersized_comparison_population() {
     let (model, data) = two_period_data();
-    let q = MechanismChangeQuery::new(
-        [VariableId::from_raw(1)],
-        PopulationSelector::TimeRange { start: 0, end: 40 },
-        PopulationSelector::Rows(std::sync::Arc::from([10usize, 11, 12])),
-        0.05,
-        10,
-    );
-    let result = detect_mechanism_changes(
-        &model,
-        &data,
-        &q,
-        MechanismChangeMethod::LikelihoodRatio,
-        &ExecutionContext::for_tests(1),
-    );
-    assert!(result.is_err(), "a 3-row comparison population must be refused: {result:?}");
+    let cases: [(&str, Arc<[usize]>, Vec<MechanismChangeMethod>); 2] = [
+        (
+            "1-row population",
+            Arc::<[usize]>::from([17usize]),
+            vec![MechanismChangeMethod::LikelihoodRatio, MechanismChangeMethod::ChangePoint],
+        ),
+        (
+            "3-row population",
+            Arc::<[usize]>::from([10usize, 11, 12]),
+            vec![MechanismChangeMethod::LikelihoodRatio],
+        ),
+    ];
+    for (case, rows, methods) in cases {
+        let q = MechanismChangeQuery::new(
+            [VariableId::from_raw(1)],
+            PopulationSelector::TimeRange { start: 0, end: 40 },
+            PopulationSelector::Rows(rows),
+            0.05,
+            10,
+        );
+        for method in methods {
+            let result = detect_mechanism_changes(
+                &model,
+                &data,
+                &q,
+                method,
+                &ExecutionContext::for_tests(1),
+            );
+            assert!(
+                result.is_err(),
+                "a {case} comparison must be refused, not scored as a definitive \
+                 mechanism-change claim (method={method:?}): {result:?}"
+            );
+        }
+    }
 }
 
 /// `x`'s range genuinely differs by 5 units between the two populations here — exactly

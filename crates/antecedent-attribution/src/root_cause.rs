@@ -309,33 +309,38 @@ mod tests {
     }
 
     #[test]
-    fn zero_block_size_is_an_invalid_argument_not_a_budget() {
+    fn root_cause_ranking_refuses_invalid_arguments() {
+        use antecedent_prob::GraphIdentFlag;
+        // A zero block size is an invalid argument, not a budget.
         let draws = contribution_posterior_from_rows(1, 2, &[1.0, 2.0]).unwrap();
         let err = posterior_contribution_ranks(&draws, &[ComponentId::from_raw(0)], 0).unwrap_err();
-        assert!(matches!(err, AttributionError::InvalidInput { .. }), "{err:?}");
-    }
+        assert!(matches!(err, AttributionError::InvalidInput { .. }), "zero block size: {err:?}");
 
-    #[test]
-    fn graph_ranks_require_aligned_samples_and_valid_mass() {
-        use antecedent_prob::GraphIdentFlag;
+        // One contribution draw is required per graph sample.
         let graphs = WeightedGraphSamples::new(
             vec![0.5, 0.5],
             vec![GraphIdentFlag::Identified; 2],
             vec![1, 2],
         )
         .unwrap();
-        let draws = contribution_posterior_from_rows(1, 1, &[2.0]).unwrap();
+        let misaligned = contribution_posterior_from_rows(1, 1, &[2.0]).unwrap();
         assert!(
             root_cause_rank(
                 &attribution(2.0),
                 Some(&graphs),
-                Some(&draws),
+                Some(&misaligned),
                 &ExecutionContext::for_tests(1)
             )
-            .is_err()
+            .is_err(),
+            "misaligned graph samples and contribution draws"
         );
+
+        // Model weights must be positive and finite.
         for weight in [-1.0, 0.0, f64::NAN, f64::INFINITY] {
-            assert!(aggregate_model_collection_ranks(&[(weight, attribution(2.0))]).is_err());
+            assert!(
+                aggregate_model_collection_ranks(&[(weight, attribution(2.0))]).is_err(),
+                "weight {weight}"
+            );
         }
     }
 

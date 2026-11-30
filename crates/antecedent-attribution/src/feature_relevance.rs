@@ -229,7 +229,11 @@ mod tests {
             &ExecutionContext::for_tests(2),
         )
         .unwrap();
+        // `y = 3x`: shifting the causal parent by δ = 1 moves E[Y] by about 3 (within the
+        // sampling error of the fitted root law), while the non-parent `z` cannot move Y at all.
         assert_eq!(scores[0].feature, VariableId::from_raw(0));
-        assert!(scores[0].score >= scores[1].score);
+        assert_eq!(scores[1].feature, VariableId::from_raw(1));
+        assert!(scores[0].score > 1.5 && scores[0].score < 4.5, "x score {}", scores[0].score);
+        assert!(scores[1].score < 1e-9, "non-parent z score {}", scores[1].score);
     }
 }

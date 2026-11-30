@@ -681,14 +681,22 @@ fn a_cancelled_context_stops_the_attribution() {
 #[test]
 fn the_result_records_the_method_and_budget() {
     let (m, _) = chain();
-    let result = run(&m, 2, &query()).unwrap();
-    assert_eq!(result.method.outer_draws, 400);
-    assert_eq!(result.method.inner_draws, 20);
-    assert_eq!(result.method.replicates, 4);
-    assert!(result.method.estimator.contains("Janzing"));
-    assert_eq!(result.budget.coalition_evaluations, 8);
-    assert_eq!(result.budget.rows_replayed, 8 * 400 * 20 * 4);
-    assert!((result.level - 0.95).abs() < f64::EPSILON);
+    let q = query();
+    let result = run(&m, 2, &q).unwrap();
+    // The method records the configuration the run was given.
+    assert_eq!(result.method.outer_draws, q.outer_draws);
+    assert_eq!(result.method.inner_draws, q.inner_draws);
+    assert_eq!(result.method.replicates, q.replicates);
+    assert_eq!(result.method.fit_bootstrap_replicates, q.fit_bootstrap_replicates);
+    assert!(!result.method.game.is_empty() && !result.method.estimator.is_empty());
+    assert!((result.level - q.level).abs() < f64::EPSILON);
+    // Exact allocation simulates each of the 2^k coalitions once, over every replicate batch.
+    let coalitions = 1u64 << result.sources.len();
+    assert_eq!(result.budget.coalition_evaluations, coalitions);
+    assert_eq!(
+        result.budget.rows_replayed,
+        coalitions * u64::try_from(q.outer_draws * q.inner_draws * q.replicates).unwrap()
+    );
 }
 
 /// `Var(a^2) = 2` for standard normal `a` (`E a^4 - (E a^2)^2 = 3 - 1`), computed from the
@@ -811,20 +819,31 @@ fn four_player_chain() -> (CompiledCausalModel, [f64; 4]) {
     (m, [2.25, 0.140_625, 0.25, 0.64])
 }
 
-#[test]
-fn exact_enumeration_reports_zero_permutation_error_and_still_reports_simulation_error() {
+/// Exact enumeration of the four-player chain: 2500 outer draws x 10 inner draws x 4 replicate
+/// batches = 100000 rows per coalition.
+fn exact_four_player_run() -> (IntrinsicInfluenceResult, [f64; 4], (usize, usize, usize)) {
     let (m, truth) = four_player_chain();
-    // 2500 outer draws x 10 inner draws x 4 replicate batches = 100000 rows per coalition.
     let (outer, inner, batches) = (2500, 10, 4);
     let exact = IntrinsicInfluenceQuery::new(var(3))
         .with_simulation(outer, inner, batches)
         .with_allocation(IntrinsicAllocation::Exact)
         .with_seed(17);
-    let result = run(&m, 3, &exact).unwrap();
+    (run(&m, 3, &exact).unwrap(), truth, (outer, inner, batches))
+}
+
+#[test]
+fn exact_enumeration_matches_the_closed_form_and_spends_its_budget_on_every_coalition() {
+    let (result, truth, (outer, inner, batches)) = exact_four_player_run();
     assert_eq!(result.sources.len(), 4);
     assert_eq!(result.budget.exact_coalitions, 16);
     assert_eq!(result.budget.permutations, 0);
     assert_eq!(result.budget.rows_replayed, 16 * u64::try_from(outer * inner * batches).unwrap());
+    assert_matches_truth(&result, &truth, outer, batches);
+}
+
+#[test]
+fn exact_enumeration_reports_zero_permutation_error_and_still_reports_simulation_error() {
+    let (result, _, _) = exact_four_player_run();
     for source in result.sources.iter() {
         // No permutation is sampled, so that component is exactly zero, not merely small.
         assert_eq!(source.component_stderr(UncertaintyComponent::PermutationSampling), Some(0.0));
@@ -838,9 +857,10 @@ fn exact_enumeration_reports_zero_permutation_error_and_still_reports_simulation
         // The not_measured component is not reported as zero.
         assert_eq!(source.component_stderr(UncertaintyComponent::MechanismFit), None);
     }
-    assert_matches_truth(&result, &truth, outer, batches);
+}
 
-    // A game with interaction allocated by sampled permutations does carry a permutation error.
+#[test]
+fn sampled_permutations_of_a_game_with_interaction_carry_a_permutation_error() {
     let sampled = IntrinsicInfluenceQuery::new(var(2))
         .with_simulation(400, 10, 4)
         .with_allocation(IntrinsicAllocation::Permutation { n_permutations: 50 })

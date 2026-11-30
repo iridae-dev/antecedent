@@ -503,49 +503,38 @@ mod tests {
         }
     }
 
+    #[allow(clippy::type_complexity)]
     #[test]
-    fn sequential_order_must_cover_all_players() {
+    fn sequential_order_must_name_exactly_the_players() {
         let players = [ComponentId::from_raw(1), ComponentId::from_raw(2)];
-        let allocation =
-            AllocationMethod::Sequential { order: Arc::from([ComponentId::from_raw(1)]) };
-        let request = ChangeAllocation {
-            outcome: VariableId::from_raw(9),
-            players: &players,
-            allocation: &allocation,
-            model_for_paths: None,
-        };
-        let err = run_change_allocation(
-            &request,
-            &mut AdditivePayoff,
-            2.0,
-            Arc::from([]),
-            &ExecutionContext::for_tests(1),
-        )
-        .unwrap_err();
-        assert!(matches!(err, AttributionError::InvalidInput { .. }));
-    }
-
-    #[test]
-    fn sequential_order_rejects_unknown_player() {
-        let players = [ComponentId::from_raw(1), ComponentId::from_raw(2)];
-        let allocation = AllocationMethod::Sequential {
-            order: Arc::from([ComponentId::from_raw(1), ComponentId::from_raw(3)]),
-        };
-        let request = ChangeAllocation {
-            outcome: VariableId::from_raw(9),
-            players: &players,
-            allocation: &allocation,
-            model_for_paths: None,
-        };
-        let err = run_change_allocation(
-            &request,
-            &mut AdditivePayoff,
-            2.0,
-            Arc::from([]),
-            &ExecutionContext::for_tests(1),
-        )
-        .unwrap_err();
-        assert_eq!(err, AttributionError::UnknownPlayer);
+        let cases: [(&str, Vec<ComponentId>, fn(&AttributionError) -> bool); 2] = [
+            ("order missing a player", vec![ComponentId::from_raw(1)], |e| {
+                matches!(e, AttributionError::InvalidInput { .. })
+            }),
+            (
+                "order naming an unknown player",
+                vec![ComponentId::from_raw(1), ComponentId::from_raw(3)],
+                |e| matches!(e, AttributionError::UnknownPlayer),
+            ),
+        ];
+        for (case, order, expected) in cases {
+            let allocation = AllocationMethod::Sequential { order: Arc::from(order) };
+            let request = ChangeAllocation {
+                outcome: VariableId::from_raw(9),
+                players: &players,
+                allocation: &allocation,
+                model_for_paths: None,
+            };
+            let err = run_change_allocation(
+                &request,
+                &mut AdditivePayoff,
+                2.0,
+                Arc::from([]),
+                &ExecutionContext::for_tests(1),
+            )
+            .unwrap_err();
+            assert!(expected(&err), "{case}: got {err:?}");
+        }
     }
 
     #[test]
@@ -673,14 +662,15 @@ mod tests {
     }
 
     #[test]
-    fn path_efficiency_refuses_zero_share_for_nonzero_change() {
+    fn path_efficiency_scale_by_total_change() {
+        // A zero path share is refused when the total change is non-zero.
         let err = path_efficiency_scale(0.0, 2.0).unwrap_err();
-        assert!(matches!(err, AttributionError::Unsupported { .. }));
-    }
-
-    #[test]
-    fn path_efficiency_allows_zero_share_for_zero_change() {
-        assert_eq!(path_efficiency_scale(0.0, 0.0).unwrap(), None);
-        assert_eq!(path_efficiency_scale(2.0, 6.0).unwrap(), Some(3.0));
+        assert!(
+            matches!(err, AttributionError::Unsupported { .. }),
+            "zero share, change 2: {err:?}"
+        );
+        // A zero path share is allowed (no rescaling) when the total change is zero.
+        assert_eq!(path_efficiency_scale(0.0, 0.0).unwrap(), None, "zero share, zero change");
+        assert_eq!(path_efficiency_scale(2.0, 6.0).unwrap(), Some(3.0), "share 2, change 6");
     }
 }

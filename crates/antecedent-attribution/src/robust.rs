@@ -647,8 +647,7 @@ mod tests {
     /// full sampled `distribution_change` (Monte Carlo draws from the fitted
     /// mechanisms) must agree, since the mechanism's fitted residual noise is
     /// negligible. This is the only real check of `distribution_change_robust`'s
-    /// numeric output against an independent computation — the sole prior test
-    /// (`robust_linear_still_runs`) only asserted `total_change.abs() > 0.5`.
+    /// numeric output against an independent computation.
     #[test]
     fn robust_matches_distribution_change_on_deterministic_linear_data() {
         let (model, data) = deterministic_linear_chain();
@@ -713,106 +712,6 @@ mod tests {
         assert!((robust_y - 2.0).abs() < 0.05, "robust_y={robust_y}");
     }
 
-    #[test]
-    fn robust_linear_still_runs() {
-        let n = 60usize;
-        let mut b = CausalSchemaBuilder::new();
-        b.add_variable(
-            "x",
-            ValueType::Continuous,
-            SmallRoleSet::from_hint(RoleHint::Context),
-            None,
-            None,
-            MeasurementSpec::default(),
-        )
-        .unwrap();
-        b.add_variable(
-            "y",
-            ValueType::Continuous,
-            SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
-            None,
-            None,
-            MeasurementSpec::default(),
-        )
-        .unwrap();
-        let schema = b.build().unwrap();
-        let mut xv = Vec::with_capacity(n);
-        let mut yv = Vec::with_capacity(n);
-        for i in 0..n {
-            let x = (i % 30) as f64 * 0.1;
-            xv.push(x);
-            yv.push(if i < 30 { x } else { x + 2.0 });
-        }
-        let validity = ValidityBitmap::all_valid(n);
-        let cols = vec![
-            OwnedColumn::Float64(
-                Float64Column::new(VariableId::from_raw(0), Arc::from(xv), validity.clone())
-                    .unwrap(),
-            ),
-            OwnedColumn::Float64(
-                Float64Column::new(VariableId::from_raw(1), Arc::from(yv), validity).unwrap(),
-            ),
-        ];
-        let data =
-            TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
-        let mut g = Dag::with_variables(2);
-        g.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let model = CompiledCausalModel::compile(g).unwrap();
-        let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &data, SelectionPolicy::BestScore)
-            .unwrap();
-        let model = model.with_mechanisms(store);
-        let query = ChangeAttributionQuery::new(
-            VariableId::from_raw(1),
-            PopulationSelector::Rows(Arc::from((0..30).collect::<Vec<_>>())),
-            PopulationSelector::Rows(Arc::from((30..60).collect::<Vec<_>>())),
-        )
-        .with_allocation(AllocationMethod::Shapley { approximation: ShapleyConfig::exact() });
-        let ctx = ExecutionContext::for_tests(1);
-        let result = distribution_change_robust(
-            &model,
-            &data,
-            &query,
-            &RobustChangeOptions::default(),
-            &ctx,
-        )
-        .unwrap();
-        assert!(result.total_change.abs() > 0.5);
-    }
-
-    /// `.robust(true)` used to drop `with_sampling`. A non-mean measure is refused,
-    /// and an explicit mean-diff sample budget does not change the exact linear result
-    /// or replace the robust default when sampling was not set.
-    #[test]
-    fn robust_builder_honors_sampling_without_changing_the_linear_mean() {
-        let (model, data) = deterministic_linear_chain();
-        let (store, _) = MechanismRegistry::standard()
-            .assign_and_fit(&model, &data, SelectionPolicy::BestScore)
-            .unwrap();
-        let model = model.with_mechanisms(store);
-        let ctx = ExecutionContext::for_tests(1);
-        let baseline = PopulationSelector::Rows(Arc::from((0..30).collect::<Vec<_>>()));
-        let comparison = PopulationSelector::Rows(Arc::from((30..60).collect::<Vec<_>>()));
-        let run = |sampling: Option<(DifferenceMeasure, usize, u64)>| {
-            let mut built = crate::builder::ChangeAttribution::new()
-                .outcome(VariableId::from_raw(1))
-                .baseline(baseline.clone())
-                .comparison(comparison.clone())
-                .robust(true);
-            if let Some((measure, n, seed)) = sampling {
-                built = built.with_sampling(measure, n, seed);
-            }
-            built.run(&model, &data, &ctx)
-        };
-        let refused = run(Some((DifferenceMeasure::GaussianKl, 10, 1))).unwrap_err();
-        assert!(matches!(refused, AttributionError::Unsupported { .. }), "{refused:?}");
-        let plain = run(None).unwrap();
-        for n in [0, 1, 1_000, usize::MAX] {
-            let sampled = run(Some((DifferenceMeasure::MeanDiff, n, 9))).unwrap();
-            assert_eq!(plain.total_change.to_bits(), sampled.total_change.to_bits());
-        }
-    }
-
     /// Swapping a zero-effect root from a constant to a Gaussian family must not change
     /// the downstream mechanism's Monte Carlo noise. The structural truth is zero: Y has
     /// coefficient 0 on X and identical noise under both populations. This catches a
@@ -848,17 +747,6 @@ mod tests {
         let unchanged_x = payoff.value(&Coalition::empty()).unwrap();
         let changed_x_only = payoff.value(&Coalition::from_bits(1)).unwrap();
         assert_eq!(unchanged_x.to_bits(), changed_x_only.to_bits());
-    }
-
-    #[test]
-    fn robust_sample_budget_respects_the_selected_path() {
-        assert_eq!(robust_samples_per_eval(true, 0).unwrap(), 1);
-        assert_eq!(robust_samples_per_eval(true, usize::MAX).unwrap(), 1);
-        assert!(matches!(
-            robust_samples_per_eval(false, 0),
-            Err(AttributionError::InvalidInput { .. })
-        ));
-        assert_eq!(robust_samples_per_eval(false, 1).unwrap(), 1);
     }
 
     /// `X -> Y`, `Y = X²` exactly (zero-noise quadratic mechanism), `X`'s mean held
@@ -947,6 +835,11 @@ mod tests {
         );
     }
 
+    /// `.robust(true)` used to drop `with_sampling`. A non-mean measure is refused; the exact
+    /// linear path makes no draws however large a sample count is supplied (an explicit
+    /// mean-diff budget neither changes the result nor replaces the robust default when sampling
+    /// was not set), while its coalition-work ceiling still applies; and the per-evaluation
+    /// sample count follows the selected path.
     #[test]
     fn robust_builder_honors_sampling_and_refuses_other_measures() {
         use crate::builder::ChangeAttribution;
@@ -959,41 +852,65 @@ mod tests {
         let outcome = VariableId::from_raw(1);
         let baseline = PopulationSelector::Rows(Arc::from((0..30).collect::<Vec<_>>()));
         let comparison = PopulationSelector::Rows(Arc::from((30..60).collect::<Vec<_>>()));
-        let err = ChangeAttribution::new()
-            .outcome(outcome)
-            .baseline(baseline.clone())
-            .comparison(comparison.clone())
-            .robust(true)
-            .with_sampling(DifferenceMeasure::VarianceDiff, 10, 1)
-            .run(&model, &data, &ctx)
-            .unwrap_err();
-        assert!(matches!(err, AttributionError::Unsupported { .. }), "{err:?}");
+        let robust = || {
+            ChangeAttribution::new()
+                .outcome(outcome)
+                .baseline(baseline.clone())
+                .comparison(comparison.clone())
+                .robust(true)
+        };
 
-        // This exact linear path makes no draws, even when a huge draw count
-        // is supplied through the builder. Its coalition-work ceiling still applies.
-        let result = ChangeAttribution::new()
-            .outcome(outcome)
-            .baseline(baseline.clone())
-            .comparison(comparison.clone())
+        // A non-mean measure is refused.
+        for (measure, seed) in
+            [(DifferenceMeasure::GaussianKl, 1), (DifferenceMeasure::VarianceDiff, 1)]
+        {
+            let refused = robust().with_sampling(measure, 10, seed).run(&model, &data, &ctx);
+            assert!(
+                matches!(refused, Err(AttributionError::Unsupported { .. })),
+                "{measure:?}: {refused:?}"
+            );
+        }
+
+        // A mean-diff sample budget does not change the exact linear result.
+        let plain = robust().run(&model, &data, &ctx).unwrap();
+        for n in [0, 1, 1_000, usize::MAX] {
+            let sampled = robust()
+                .with_sampling(DifferenceMeasure::MeanDiff, n, 9)
+                .run(&model, &data, &ctx)
+                .unwrap();
+            assert_eq!(
+                plain.total_change.to_bits(),
+                sampled.total_change.to_bits(),
+                "sample count {n}"
+            );
+        }
+
+        // The exact path makes no draws, even when a huge draw count is supplied.
+        let result = robust()
             .allocation(AllocationMethod::Shapley { approximation: ShapleyConfig::exact() })
-            .robust(true)
             .with_sampling(DifferenceMeasure::MeanDiff, usize::MAX, 1)
             .run(&model, &data, &ctx)
             .unwrap();
         assert!((result.total_change - 2.0).abs() < 1e-12);
         assert_eq!(result.budget.samples, 0);
 
-        let err = ChangeAttribution::new()
-            .outcome(outcome)
-            .baseline(baseline)
-            .comparison(comparison)
+        // Its coalition-work ceiling still applies.
+        let err = robust()
             .allocation(AllocationMethod::Shapley {
                 approximation: ShapleyConfig::exact().with_sample_budget(3),
             })
-            .robust(true)
             .with_sampling(DifferenceMeasure::MeanDiff, 0, 1)
             .run(&model, &data, &ctx)
             .unwrap_err();
         assert!(matches!(err, AttributionError::SizeLimit { .. }), "{err:?}");
+
+        // The per-evaluation sample count follows the selected path.
+        assert_eq!(robust_samples_per_eval(true, 0).unwrap(), 1);
+        assert_eq!(robust_samples_per_eval(true, usize::MAX).unwrap(), 1);
+        assert!(matches!(
+            robust_samples_per_eval(false, 0),
+            Err(AttributionError::InvalidInput { .. })
+        ));
+        assert_eq!(robust_samples_per_eval(false, 1).unwrap(), 1);
     }
 }
