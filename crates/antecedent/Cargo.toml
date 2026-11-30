@@ -536,6 +536,10 @@ name = "typed_mechanism_moment_calibration"
 path = "tests/typed_mechanism_moment_calibration.rs"
 
 [[test]]
+name = "enumerated_law_calibration"
+path = "tests/enumerated_law_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
