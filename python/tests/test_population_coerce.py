@@ -41,8 +41,23 @@ def test_helpers_and_registry_round_trip():
     assert registry_wire(None) == ({}, {})
 
 
-@pytest.mark.parametrize("rows", [[True, False], [np.bool_(True)], [2.7], [2.0], [-1]])
-def test_row_indices_reject_masks_fractional_and_negative_values(rows):
+@pytest.mark.parametrize(
+    ("rows", "accepted"),
+    [
+        pytest.param([np.int64(2)], [2], id="numpy-integer"),
+        pytest.param([True, False], None, id="bool-mask"),
+        pytest.param([np.bool_(True)], None, id="numpy-bool"),
+        pytest.param([2.7], None, id="fractional"),
+        pytest.param([2.0], None, id="integral-float"),
+        pytest.param([-1], None, id="negative"),
+    ],
+)
+def test_row_indices_accept_integers_and_reject_masks_fractional_and_negative_values(
+    rows, accepted
+):
+    if accepted is not None:
+        assert target_rows(rows)._wire() == {"kind": "rows", "rows": accepted}
+        return
     with pytest.raises(ValueError, match="row indices"):
         target_rows(rows)
     with pytest.raises(ValueError, match="row indices"):
@@ -51,10 +66,6 @@ def test_row_indices_reject_masks_fractional_and_negative_values(rows):
         PopulationRegistry().insert_predicate("bad", rows)
     with pytest.raises(ValueError, match="row indices"):
         registry_wire(PopulationRegistry(predicates={"bad": rows}))
-
-
-def test_row_indices_accept_numpy_integers():
-    assert target_rows([np.int64(2)])._wire() == {"kind": "rows", "rows": [2]}
 
 
 def test_coerce_accepts_instances_strings_and_mappings():

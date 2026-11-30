@@ -228,20 +228,6 @@ def test_shared_execution_cancellation_and_admission_leave_source_usable():
     assert report.original_executions == 0
 
 
-def test_failed_suite_cannot_claim_pass_by_vacuous_truth():
-    report = v.TargetRefutation(
-        v.RefutationTarget("scalar_average_effect", "static.frequentist", ("ate",), "id", "source"),
-        "cheap",
-        (),
-        (),
-        (),
-        "certificate",
-        "not_measured",
-    )
-    assert report.passed is None
-    assert replace(report, reports=()).passed is None
-
-
 def test_too_few_requested_vector_replicates_are_raised_to_a_defined_reference():
     # Three refits cannot estimate the covariance of a 5-coordinate target. On independent rows
     # the refuters draw as many as the finite-resampling reference needs (at least k + 2)

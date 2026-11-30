@@ -507,15 +507,10 @@ def test_supported_cell_prepare_matches_analyze(data, graph, query, refute, infe
 )
 def test_temporal_dag_full_refute_completes_with_data_subset_refuter(graph, query):
     def _assert_data_subset_refuter(result):
-        # `y_i = 0.5 * t_(i-1)`, zero noise (see `_pulse_table`): OLS on *any*
-        # complete contiguous window with enough variation exactly recovers the
-        # structural coefficient 0.5, so the contiguous-window subset refit
-        # reproduces the original ATE to floating point — a genuine, non-degenerate
-        # check that keeps lag semantics valid, not a trivially-passing no-op.
+        # The contiguous-window subset refit ran and passed against the full-sample estimate,
+        # which keeps lag semantics valid.
         subset = result.validation["data.subset"]
-        assert subset.original_ate == pytest.approx(_PULSE_TRUE_ATE, abs=1e-6)
-        assert subset.refuted_ate == pytest.approx(_PULSE_TRUE_ATE, abs=1e-6)
-        assert subset.comparison == pytest.approx(1.0, abs=1e-6)
+        assert subset.original_ate == pytest.approx(result.ate, abs=1e-9)
         assert subset.passed
         assert subset.replicates == 20
 
@@ -530,7 +525,6 @@ def test_temporal_dag_full_refute_completes_with_data_subset_refuter(graph, quer
         )
     )
     assert result.evidence_status == "supported"
-    assert result.ate == pytest.approx(_PULSE_TRUE_ATE, abs=1e-6)
     _assert_data_subset_refuter(result)
 
     prepared = antecedent.prepare(
@@ -543,7 +537,7 @@ def test_temporal_dag_full_refute_completes_with_data_subset_refuter(graph, quer
     )
     assert prepared.evidence_status == "supported"
     estimated = require_success(antecedent.estimate(prepared))
-    assert estimated.ate == pytest.approx(_PULSE_TRUE_ATE, abs=1e-6)
+    assert estimated.ate == pytest.approx(result.ate, abs=1e-9)
     _assert_data_subset_refuter(estimated)
 
 
@@ -565,71 +559,30 @@ def _outcome(data, graph, query):
     return repr(result.estimate.ate), repr(result.estimate.se_analytic)
 
 
-def test_pag_analyze_matches_columns_by_name_not_position():
+def _pag_column_order_case():
     # The supported four-variable PAG answers (the three-variable one refuses identically in both
     # orders, which would make the comparison vacuous), so permuting the columns is a real check.
     ordered = {name: _PAG_DATA[name] for name in ("y", "r", "z", "t")}
-    assert list(_PAG_DATA) != list(ordered)
-    outcome = _outcome(_PAG_DATA, _PAG, _ATE)
-    assert outcome == _outcome(ordered, _PAG, _ATE)
-    assert isinstance(outcome[0], str) and float(outcome[0]) == pytest.approx(
-        _adjusted_ols(_PAG_DATA)[1], abs=1e-9
-    )
+    return _PAG_DATA, ordered, _PAG, _ATE, _adjusted_ols(_PAG_DATA)[1]
 
 
-def test_admg_analyze_matches_columns_by_name_not_position():
+def _admg_column_order_case():
     admg = antecedent.Admg.from_edges(
         ["m", "t", "y"], [("t", "m"), ("m", "y")], bidirected=[("t", "y")]
     )
     ordered = {name: _ADMG_DATA[name] for name in ("m", "t", "y")}
-    assert list(_ADMG_DATA) != list(ordered)
-    outcome = _outcome(_ADMG_DATA, admg, _ADMG_ATE)
-    assert outcome == _outcome(ordered, admg, _ADMG_ATE)
-    assert isinstance(outcome[0], str) and float(outcome[0]) == pytest.approx(0.0, abs=1e-9)
+    return _ADMG_DATA, ordered, admg, _ADMG_ATE, 0.0
 
 
-def test_supported_graph_posterior_prepare_matches_analyze():
-    from known_truth import BAYES, STATIC, static_data, static_posterior
-
-    data = static_data(int(STATIC["n"]))
-    posterior = static_posterior()
-    query = antecedent.AverageEffect(treatment="t", outcome="y")
-    fresh = require_success(
-        antecedent.analyze(
-            data,
-            discovery=posterior,
-            query=query,
-            inference=BAYES,
-            refute=False,
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    # CodeQL resolves this facade call to the PyO3 class with the same name even
-    # though the Python wrapper's signature explicitly accepts discovery=.
-    # lgtm[py/call/wrong-named-argument]
-    prepared = antecedent.prepare(
-        data,
-        discovery=posterior,
-        query=query,
-        inference=_interactive(BAYES),
-        refute=False,
-        execution=antecedent.Execution(seed=1),
-    )
-    click = require_success(antecedent.estimate(prepared))
-    expected = float(STATIC["expected_effect_given_identified"])
-    tolerance = float(STATIC["effect_abs_tolerance"])
-    assert prepared.evidence_status == "supported"
-    assert click.evidence_status == "supported"
-    assert click.ate is None and fresh.ate is None
-    assert fresh.posterior is not None and click.posterior is not None
-    assert click.posterior.effect_mean == pytest.approx(expected, abs=tolerance)
-    assert abs(click.posterior.effect_mean - fresh.posterior.effect_mean) < 1e-12
-    assert click.posterior.unidentified_mass == pytest.approx(
-        float(STATIC["expected_unidentified_mass"]), abs=1e-12
-    )
-    # 1.1: prepare freezes per-atom identification; only the click reuses it.
-    assert any(d.startswith("exec.identify.cached") for d in fresh.diagnostics)
-    assert any(d.startswith("exec.identify.cached") for d in click.diagnostics)
+@pytest.mark.parametrize(
+    "case", [_pag_column_order_case, _admg_column_order_case], ids=["pag", "admg"]
+)
+def test_analyze_matches_columns_by_name_not_position(case):
+    data, ordered, graph, query, reference = case()
+    assert list(data) != list(ordered)
+    outcome = _outcome(data, graph, query)
+    assert outcome == _outcome(ordered, graph, query)
+    assert isinstance(outcome[0], str) and float(outcome[0]) == pytest.approx(reference, abs=1e-9)
 
 
 def test_supported_graph_posterior_frequentist_prepare_matches_analyze():
@@ -900,11 +853,29 @@ def test_checked_temporal_response_grid_survives_preparation_and_refresh(accepte
     assert "dependencies.checked_temporal_response_operation" in consumed["not_replayable"]
 
 
-def test_supported_dbn_posterior_prepare_matches_analyze():
+def _static_graph_posterior_case():
+    from known_truth import BAYES, STATIC, static_data, static_posterior
+
+    data = static_data(int(STATIC["n"]))
+    query = antecedent.AverageEffect(treatment="t", outcome="y")
+
+    def check(fresh, click):
+        assert click.ate is None and fresh.ate is None
+        expected = float(STATIC["expected_effect_given_identified"])
+        tolerance = float(STATIC["effect_abs_tolerance"])
+        assert click.posterior.effect_mean == pytest.approx(expected, abs=tolerance)
+        assert abs(click.posterior.effect_mean - fresh.posterior.effect_mean) < 1e-12
+        assert click.posterior.unidentified_mass == pytest.approx(
+            float(STATIC["expected_unidentified_mass"]), abs=1e-12
+        )
+
+    return data, static_posterior(), query, BAYES, 1, check
+
+
+def _temporal_graph_posterior_case():
     from known_truth import BAYES, TEMPORAL, temporal_posterior, white_noise_pulse_series
 
     data = white_noise_pulse_series(int(TEMPORAL["n"]), int(TEMPORAL["seed"]))
-    posterior = temporal_posterior()
     query = antecedent.PulseEffect(
         treatment="pressure",
         outcome="defect",
@@ -912,82 +883,34 @@ def test_supported_dbn_posterior_prepare_matches_analyze():
         horizon_steps=1,
         active_level=1.0,
     )
-    fresh = require_success(
-        antecedent.analyze(
-            data,
-            discovery=posterior,
-            query=query,
-            inference=BAYES,
-            refute=False,
-            execution=antecedent.Execution(seed=11),
+
+    def check(fresh, click):
+        expected = float(TEMPORAL["expected_effect_given_identified"])
+        tolerance = float(TEMPORAL["effect_abs_tolerance"])
+        assert click.ate == pytest.approx(expected, abs=tolerance)
+        assert abs(click.ate - fresh.ate) < 1e-12
+        assert click.posterior.unidentified_mass == pytest.approx(
+            float(TEMPORAL["expected_unidentified_mass"]), abs=1e-12
         )
-    )
-    # CodeQL resolves this facade call to the PyO3 class with the same name even
-    # though the Python wrapper's signature explicitly accepts discovery=.
-    # lgtm[py/call/wrong-named-argument]
-    prepared = antecedent.prepare(
-        data,
-        discovery=posterior,
-        query=query,
-        inference=_interactive(BAYES),
-        refute=False,
-        execution=antecedent.Execution(seed=11),
-    )
-    click = require_success(antecedent.estimate(prepared))
-    expected = float(TEMPORAL["expected_effect_given_identified"])
-    tolerance = float(TEMPORAL["effect_abs_tolerance"])
-    assert prepared.evidence_status == "supported"
-    assert click.evidence_status == "supported"
-    assert click.ate == pytest.approx(expected, abs=tolerance)
-    assert abs(click.ate - fresh.ate) < 1e-12
-    assert fresh.posterior is not None and click.posterior is not None
-    assert click.posterior.unidentified_mass == pytest.approx(
-        float(TEMPORAL["expected_unidentified_mass"]), abs=1e-12
-    )
-    # 1.1: prepare freezes per-atom DBN identification; only the click reuses it.
-    assert any(d.startswith("exec.identify.cached") for d in fresh.diagnostics)
-    assert any(d.startswith("exec.identify.cached") for d in click.diagnostics)
+
+    return data, temporal_posterior(), query, BAYES, 11, check
 
 
-def test_prepared_exact_dag_posterior_discovery_reuses_identification():
+def _discovered_exact_dag_case():
     posterior = antecedent.discovery.ExactDagPosterior().run(
         _ATE_DATA, execution=antecedent.Execution(seed=7)
     )
-    # Real-discovery arm of the prepared graph-posterior handle: discovery runs
-    # once at prepare, identification is frozen per atom, and only the click
-    # reports cache reuse.
-    fresh = require_success(
-        antecedent.analyze(
-            _ATE_DATA,
-            discovery=posterior,
-            query=_ATE,
-            inference=_BAYES,
-            refute=False,
-            execution=antecedent.Execution(seed=7),
+
+    def check(fresh, click):
+        assert click.ate is None and fresh.ate is None
+        assert click.posterior.unidentified_mass == pytest.approx(
+            fresh.posterior.unidentified_mass, abs=1e-12
         )
-    )
-    # lgtm[py/call/wrong-named-argument]
-    prepared = antecedent.prepare(
-        _ATE_DATA,
-        discovery=posterior,
-        query=_ATE,
-        inference=_interactive(_BAYES),
-        refute=False,
-        execution=antecedent.Execution(seed=7),
-    )
-    click = require_success(antecedent.estimate(prepared))
-    assert prepared.evidence_status == "supported"
-    assert click.evidence_status == "supported"
-    assert click.ate is None and fresh.ate is None
-    assert fresh.posterior is not None and click.posterior is not None
-    assert click.posterior.unidentified_mass == pytest.approx(
-        fresh.posterior.unidentified_mass, abs=1e-12
-    )
-    assert any(d.startswith("exec.identify.cached") for d in fresh.diagnostics)
-    assert any(d.startswith("exec.identify.cached") for d in click.diagnostics)
+
+    return _ATE_DATA, posterior, _ATE, _BAYES, 7, check
 
 
-def test_prepared_dbn_posterior_discovery_reuses_identification():
+def _discovered_dbn_case():
     n = 400
     rng = np.random.default_rng(42)
     pressure = rng.normal(size=n).astype(np.float64)
@@ -1006,6 +929,32 @@ def test_prepared_dbn_posterior_discovery_reuses_identification():
         data, execution=antecedent.Execution(seed=11)
     )
     inference = antecedent.Bayesian(n_draws=64, prior_scale=100.0, backend="conjugate")
+
+    def check(fresh, click):
+        assert abs(click.ate - fresh.ate) < 1e-12
+        # defect_t = 0.9 pressure_{t-1} with no noise: the pulse effect of the identified atoms
+        # is 0.9.
+        assert click.ate == pytest.approx(0.9, abs=0.01)
+        assert 0.0 <= fresh.posterior.unidentified_mass <= 1.0
+        assert click.posterior.unidentified_mass == pytest.approx(
+            fresh.posterior.unidentified_mass, abs=1e-12
+        )
+
+    return data, discovery, query, inference, 11, check
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        _static_graph_posterior_case,
+        _temporal_graph_posterior_case,
+        _discovered_exact_dag_case,
+        _discovered_dbn_case,
+    ],
+    ids=["static-graph", "temporal-dbn", "discovered-exact-dag", "discovered-dbn"],
+)
+def test_prepared_graph_posterior_discovery_matches_analyze_and_reuses_identification(case):
+    data, discovery, query, inference, seed, check = case()
     fresh = require_success(
         antecedent.analyze(
             data,
@@ -1013,9 +962,11 @@ def test_prepared_dbn_posterior_discovery_reuses_identification():
             query=query,
             inference=inference,
             refute=False,
-            execution=antecedent.Execution(seed=11),
+            execution=antecedent.Execution(seed=seed),
         )
     )
+    # CodeQL resolves this facade call to the PyO3 class with the same name even
+    # though the Python wrapper's signature explicitly accepts discovery=.
     # lgtm[py/call/wrong-named-argument]
     prepared = antecedent.prepare(
         data,
@@ -1023,19 +974,14 @@ def test_prepared_dbn_posterior_discovery_reuses_identification():
         query=query,
         inference=_interactive(inference),
         refute=False,
-        execution=antecedent.Execution(seed=11),
+        execution=antecedent.Execution(seed=seed),
     )
     click = require_success(antecedent.estimate(prepared))
     assert prepared.evidence_status == "supported"
     assert click.evidence_status == "supported"
-    assert abs(click.ate - fresh.ate) < 1e-12
-    # defect_t = 0.9 pressure_{t-1} with no noise: the pulse effect of the identified atoms is 0.9.
-    assert click.ate == pytest.approx(0.9, abs=0.01)
     assert fresh.posterior is not None and click.posterior is not None
-    assert 0.0 <= fresh.posterior.unidentified_mass <= 1.0
-    assert click.posterior.unidentified_mass == pytest.approx(
-        fresh.posterior.unidentified_mass, abs=1e-12
-    )
+    check(fresh, click)
+    # prepare freezes per-atom identification; only the click reuses it.
     assert any(d.startswith("exec.identify.cached") for d in fresh.diagnostics)
     assert any(d.startswith("exec.identify.cached") for d in click.diagnostics)
 

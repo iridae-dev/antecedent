@@ -276,13 +276,6 @@ def test_proxy_relabelling_is_refused_never_aligned():
     assert reason_details.recovery.INVALID_QUERY in str(refused.value)
 
 
-def test_budget_stop_is_a_receipt_never_a_verdict():
-    with pytest.raises(CausalUnsupportedError) as refused:
-        decide(max_operations=3)
-    assert refused.value.reason_code == "transport_budget_cancel"
-    assert reason_details.recovery.BUDGET in str(refused.value)
-
-
 def test_python_values_are_validated():
     with pytest.raises(CausalValueError):
         transport.PartiallyObservedVariable("t", "t", "t_obs")
@@ -294,19 +287,16 @@ def test_python_values_are_validated():
         )
 
 
-def test_a_budget_or_cancellation_stop_shows_its_receipt():
+def test_a_budget_or_cancellation_stop_is_a_refusal_with_the_transport_stop_code():
     from antecedent.errors import CausalError
     from antecedent.state import CancellationToken
 
-    with pytest.raises(CausalError) as stopped:
+    with pytest.raises(CausalUnsupportedError) as stopped:
         decide(max_operations=3)
-    text = str(stopped.value)
     assert stopped.value.reason_code == "transport_budget_cancel"
-    assert "receipt: stop search.operations" in text
-    assert "unevaluated [" in text
+    assert reason_details.recovery.BUDGET in str(stopped.value)
     token = CancellationToken()
     token.cancel()
     with pytest.raises(CausalError) as cancelled:
         decide(execution=Execution(cancel=token))
     assert cancelled.value.reason_code == "transport_budget_cancel"
-    assert "receipt: stop search.cancelled" in str(cancelled.value)

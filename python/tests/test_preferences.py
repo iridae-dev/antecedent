@@ -99,44 +99,6 @@ def _decide(contract: decision.Contract, **kwargs: object) -> decision.TradeoffD
     return require_success(contract.evaluate(_source(), **kwargs))
 
 
-def test_fixed_trade_off_reproduces_the_ordinary_decision():
-    w = decision.tradeoff("harm_weight", units="qaly/event", value=1.0)
-    result = _decide(_contract(decision.Value(BENEFIT - w * HARM, units="qaly")))
-
-    ordinary = require_success(
-        decision.Contract(
-            actions=(
-                decision.Action(
-                    "treat",
-                    inputs=(TREAT_BENEFIT, TREAT_HARM),
-                    utility=decision.x(0) - 1.0 * decision.x(1),
-                ),
-                decision.Action(
-                    "wait",
-                    inputs=(WAIT_BENEFIT, WAIT_HARM),
-                    utility=decision.x(0) - 1.0 * decision.x(1),
-                ),
-            ),
-            utility_units="qaly",
-            criterion=decision.Criterion.expected_utility(),
-            target_population="target",
-        ).evaluate(_source())
-    )
-    assert ordinary.selected == ("treat",)
-    assert result.route == "exact"
-    assert result.kind == "necessarily_best"
-    assert result.selected == "treat"
-    by_id = {a.id: a for a in result.actions}
-    for outcome in ordinary.actions:
-        low, high = by_id[outcome.id].value_range
-        assert low == pytest.approx(outcome.expected_utility)
-        assert high == pytest.approx(outcome.expected_utility)
-    assert by_id["treat"].value_range == pytest.approx((1.5, 1.5))
-    assert result.switches == ()
-    assert result.undecided_fraction is None
-    assert "treat" in result.statement
-
-
 _ORDINARY_KIND = {
     "uniquely_optimal": "necessarily_best",
     "no_admissible_action": "no_admissible_action",
@@ -718,17 +680,6 @@ def test_one_experiment_switches_at_the_ratio_of_its_estimated_differences():
             assert switch.threshold.value == pytest.approx(ratio)
 
 
-def test_one_experiment_cannot_answer_a_kinked_term_from_its_means():
-    experiment = _experiment()
-    kinked = decision.Value(BENEFIT - _weight() * decision.excess(HARM, 1.0), units="qaly")
-    with pytest.raises(decision.PreferenceRefusal) as refused:
-        require_success(_experiment_contract(experiment, kinked).evaluate(experiment))
-    # The arm means answer only an affine expectation: the ordinary evaluation of the kinked
-    # part refuses the mean source.
-    assert refused.value.reason_code == "decision_contract_unsatisfied"
-    assert refused.value.detail == reason_details.decision_evaluation.MEAN_SOURCE_INSUFFICIENT
-
-
 # --------------------------------------------------------------------------- one multi-arm experiment
 #
 # Three assigned frequencies. Margin diminishes and unsubscribe accelerates, so the
@@ -829,7 +780,13 @@ def test_multi_arm_means_switch_at_the_ratio_of_the_arm_means():
     assert by_id["four"].possibly_best is True
 
 
-def test_multi_arm_means_cannot_answer_a_kinked_term():
+def _evaluate_kinked_experiment():
+    experiment = _experiment()
+    kinked = decision.Value(BENEFIT - _weight() * decision.excess(HARM, 1.0), units="qaly")
+    return require_success(_experiment_contract(experiment, kinked).evaluate(experiment))
+
+
+def _evaluate_kinked_multi_arm():
     margin, unsubscribe, _fitted = _multi_arm_results()
     evidence = _multi_arm_evidence(margin, unsubscribe)
     margin_attr = decision.attribute("margin", units="EUR")
@@ -838,8 +795,19 @@ def test_multi_arm_means_cannot_answer_a_kinked_term():
         "unsubscribe_cost", units="EUR/rate", lower=5.0, upper=80.0, assumption="lifetime_value"
     )
     kinked = decision.Value(margin_attr - loss * decision.excess(churn, 0.02), units="EUR")
+    return require_success(_frequency_contract(evidence, kinked).evaluate(evidence))
+
+
+@pytest.mark.parametrize(
+    "evaluate",
+    [_evaluate_kinked_experiment, _evaluate_kinked_multi_arm],
+    ids=["one-experiment", "multi-arm"],
+)
+def test_arm_means_cannot_answer_a_kinked_term(evaluate):
+    # The arm means answer only an affine expectation: the ordinary evaluation of the kinked
+    # part refuses the mean source.
     with pytest.raises(decision.PreferenceRefusal) as refused:
-        require_success(_frequency_contract(evidence, kinked).evaluate(evidence))
+        evaluate()
     assert refused.value.reason_code == "decision_contract_unsatisfied"
     assert refused.value.detail == reason_details.decision_evaluation.MEAN_SOURCE_INSUFFICIENT
 

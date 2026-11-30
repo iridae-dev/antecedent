@@ -10,18 +10,20 @@ import pytest
 from antecedent.outcomes import require_success
 
 
-def test_manufacturing_bayesian_pulse_recovers_effect():
+@pytest.mark.parametrize("query_type", ["pulse", "sustained"])
+def test_manufacturing_bayesian_temporal_effect_recovers_effect(query_type):
     n = 400
     pressure = np.array([math.sin(0.04 * t) for t in range(n)], dtype=np.float64)
     defect = np.zeros(n, dtype=np.float64)
     for t in range(1, n):
         defect[t] = 0.9 * pressure[t - 1]
+    query_class = antecedent.PulseEffect if query_type == "pulse" else antecedent.SustainedEffect
 
     result = require_success(
         antecedent.analyze(
             {"pressure": pressure, "defect": defect},
             graph=[("pressure", 1, "defect", 0)],
-            query=antecedent.PulseEffect(
+            query=query_class(
                 treatment="pressure",
                 outcome="defect",
                 treatment_lag=1,
@@ -36,6 +38,9 @@ def test_manufacturing_bayesian_pulse_recovers_effect():
     assert result.posterior is not None
     # The series is noiseless, so the posterior is concentrated on 0.9 (sd 4e-4, mean error 5e-5).
     assert abs(result.posterior.effect_mean - 0.9) < 0.005
+    if query_type == "sustained":
+        assert result.evidence_status == "supported"
+        return
     assert abs(result.ate - result.posterior.effect_mean) < 1e-12
     assert np.isfinite(result.posterior.p_below_zero)
     assert result.estimate.estimator_id == "bayesian.temporal.gcomp"
@@ -43,34 +48,6 @@ def test_manufacturing_bayesian_pulse_recovers_effect():
     # Full draw artifacts are opt-in on static analyze; temporal defaults to summaries.
     assert result.posterior.n_draws is not None and result.posterior.n_draws > 0
     assert result.posterior.artifact is None
-
-
-def test_manufacturing_bayesian_sustained_recovers_effect():
-    n = 400
-    pressure = np.array([math.sin(0.04 * t) for t in range(n)], dtype=np.float64)
-    defect = np.zeros(n, dtype=np.float64)
-    for t in range(1, n):
-        defect[t] = 0.9 * pressure[t - 1]
-
-    result = require_success(
-        antecedent.analyze(
-            {"pressure": pressure, "defect": defect},
-            graph=[("pressure", 1, "defect", 0)],
-            query=antecedent.SustainedEffect(
-                treatment="pressure",
-                outcome="defect",
-                treatment_lag=1,
-                horizon_steps=1,
-                active_level=1.0,
-            ),
-            inference=antecedent.Bayesian(n_draws=256),
-            refute=False,
-            execution=antecedent.Execution(seed=42),
-        )
-    )
-    assert result.posterior is not None
-    assert abs(result.posterior.effect_mean - 0.9) < 0.005
-    assert result.evidence_status == "supported"
 
 
 def _pulse_query_and_data(n: int = 200):
@@ -192,25 +169,6 @@ def test_temporal_pulse_bayesian_prior_artifact_and_mapping_are_hydrated():
                 execution=antecedent.Execution(seed=42),
             )
         )
-
-
-def test_temporal_pulse_bayesian_without_composed_prior_still_works():
-    """Control case: plain `Bayesian(...)` (no `prior_from`/`mapping`) is unaffected by the
-    new guard — it is the explicitly documented supported combination.
-    """
-    data, graph, query = _pulse_query_and_data()
-
-    result = require_success(
-        antecedent.analyze(
-            data,
-            graph=graph,
-            query=query,
-            inference=antecedent.Bayesian(n_draws=64),
-            refute=False,
-            execution=antecedent.Execution(seed=42),
-        )
-    )
-    assert result.posterior is not None
 
 
 def _pulse_with_residual_ar(coefficient: float, n: int = 300, seed: int = 5):

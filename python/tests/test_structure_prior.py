@@ -8,7 +8,6 @@ import antecedent
 import numpy as np
 import pytest
 from antecedent.discovery import (
-    BackgroundKnowledge,
     CiScreenedPosterior,
     DbnPosterior,
     EquivalenceClassPosterior,
@@ -132,16 +131,14 @@ def test_samplers_and_class_posteriors_carry_the_prior() -> None:
     assert classes.atom_kind == "Cpdag"
 
 
-def test_hard_background_tiers_are_a_separate_statement() -> None:
-    # The soft tiers state a prior; BackgroundKnowledge tiers forbid. They are different types.
-    assert not hasattr(StructurePrior(), "tiers")
-    assert BackgroundKnowledge(tiers=(("a",), ("b",))).tiers == (("a",), ("b",))
-
-
-def test_the_wire_carries_the_prior_only_when_one_is_set() -> None:
+@pytest.mark.parametrize(
+    "posterior",
+    [StructureMcmc, CiScreenedPosterior, DbnPosterior],
+)
+def test_the_wire_carries_the_prior_only_when_one_is_set(posterior) -> None:
     assert "prior" not in ExactDagPosterior()._wire()
-    assert "prior" not in StructureMcmc()._wire()
-    wire = StructureMcmc(prior=StructurePrior(default_edge_probability=0.2))._wire()
+    assert "prior" not in posterior()._wire()
+    wire = posterior(prior=StructurePrior(default_edge_probability=0.2))._wire()
     assert wire["prior"] == {"default_edge_probability": 0.2}
 
 
@@ -192,12 +189,7 @@ def test_a_callers_edge_probability_is_kept_by_the_screened_route() -> None:
     assert stated.edge_marginal_matrix()[2][1] < plain.edge_marginal_matrix()[2][1]
 
 
-def test_ci_screened_and_dbn_posteriors_carry_the_prior() -> None:
-    prior = StructurePrior(default_edge_probability=0.1)
-    assert CiScreenedPosterior(prior=prior)._wire()["prior"] == {"default_edge_probability": 0.1}
-    assert DbnPosterior(prior=prior)._wire()["prior"] == {"default_edge_probability": 0.1}
-    assert "prior" not in CiScreenedPosterior()._wire()
-    assert "prior" not in DbnPosterior()._wire()
+def test_a_ci_screened_posterior_runs_under_a_sparse_prior() -> None:
     data = _two_chains()
     sparse = CiScreenedPosterior(
         prior=StructurePrior(default_edge_probability=0.02),

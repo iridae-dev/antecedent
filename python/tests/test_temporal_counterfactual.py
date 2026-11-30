@@ -186,20 +186,6 @@ def test_unpaired_histories_refuse_with_the_offending_unit_as_witness() -> None:
     )
 
 
-def test_misaligned_times_and_missing_histories_refuse() -> None:
-    error = refusal_of(plus=ActionHistory("always_treat", PLUS, times=(0, 2)))
-    assert error.reason_code == "route_not_supported"
-    assert error.detail == reason_details.temporal_counterfactual.TIME_MISALIGNED
-    assert error.witness["unit"] == "unit-0"
-    assert error.witness["world"] == "always_treat"
-    empty = refusal_of(
-        histories=[],
-        plus=ActionHistory("always_treat", PLUS, units=()),
-        minus=ActionHistory("never_treat", MINUS, units=()),
-    )
-    assert empty.detail == reason_details.temporal_counterfactual.SHARED_HISTORY_MISSING
-
-
 def test_refuting_history_retains_node_residual_and_bound() -> None:
     # Unit 0's outcome noise is 0.5, outside the declared half-width 0.45.
     error = refusal_of(mechanisms=mechanisms(halfwidth=0.45))
@@ -214,32 +200,90 @@ def test_refuting_history_retains_node_residual_and_bound() -> None:
     assert run(mechanisms=mechanisms(halfwidth=2.0)).contrast == pytest.approx(4.9, abs=1e-9)
 
 
-def test_structure_outside_the_theorem_refuses() -> None:
-    error = refusal_of(latent_confounding=True)
-    assert (error.reason_code, error.detail) == (
+def _partial_fit():
+    return {"mechanisms": TemporalMechanisms("partial-fit", mechanisms().mechanisms[:2])}
+
+
+def _unknown_node():
+    return {
+        "mechanisms": TemporalMechanisms(
+            "unknown-node", (*mechanisms().mechanisms[:2], NodeMechanism("revenue", 0.0, {}))
+        )
+    }
+
+
+_DECLARATION_REFUSALS = [
+    (
+        lambda: {"plus": ActionHistory("always_treat", PLUS, times=(0, 2))},
+        "route_not_supported",
+        reason_details.temporal_counterfactual.TIME_MISALIGNED,
+        {"unit": "unit-0", "world": "always_treat"},
+    ),
+    (
+        lambda: {
+            "histories": [],
+            "plus": ActionHistory("always_treat", PLUS, units=()),
+            "minus": ActionHistory("never_treat", MINUS, units=()),
+        },
+        None,
+        reason_details.temporal_counterfactual.SHARED_HISTORY_MISSING,
+        {},
+    ),
+    (
+        lambda: {"latent_confounding": True},
         "route_not_supported",
         reason_details.temporal_counterfactual.LATENT_CONFOUNDING,
-    )
-    error = refusal_of(horizon=3)
-    assert (error.reason_code, error.detail) == (
+        {},
+    ),
+    (
+        lambda: {"horizon": 3},
         "invalid_argument",
         reason_details.temporal_counterfactual.HORIZON_EXCEEDED,
-    )
-    partial = TemporalMechanisms("partial-fit", mechanisms().mechanisms[:2])
-    error = refusal_of(mechanisms=partial)
-    assert (error.reason_code, error.detail) == (
+        {},
+    ),
+    (
+        _partial_fit,
         "invalid_argument",
         reason_details.temporal_counterfactual.FIT_MISMATCH,
-    )
-    same_name = refusal_of(minus=ActionHistory("always_treat", MINUS))
-    assert same_name.detail == reason_details.temporal_counterfactual.HISTORY_NAME_INVALID
-    unknown = TemporalMechanisms(
-        "unknown-node", (*mechanisms().mechanisms[:2], NodeMechanism("revenue", 0.0, {}))
-    )
-    assert (
-        refusal_of(mechanisms=unknown).detail
-        == reason_details.temporal_counterfactual.INVALID_GRAPH
-    )
+        {},
+    ),
+    (
+        lambda: {"minus": ActionHistory("always_treat", MINUS)},
+        None,
+        reason_details.temporal_counterfactual.HISTORY_NAME_INVALID,
+        {},
+    ),
+    (
+        _unknown_node,
+        None,
+        reason_details.temporal_counterfactual.INVALID_GRAPH,
+        {},
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("overrides", "reason_code", "detail", "witness"),
+    _DECLARATION_REFUSALS,
+    ids=[
+        "misaligned-times",
+        "missing-histories",
+        "latent-confounding",
+        "horizon-exceeded",
+        "partial-fit",
+        "same-world-name",
+        "unknown-node",
+    ],
+)
+def test_a_declaration_outside_the_theorem_refuses_with_its_registered_detail(
+    overrides, reason_code, detail, witness
+) -> None:
+    error = refusal_of(**overrides())
+    assert error.detail == detail
+    if reason_code is not None:
+        assert error.reason_code == reason_code
+    for key, value in witness.items():
+        assert error.witness[key] == value
 
 
 def test_non_finite_inputs_refuse_and_bad_types_raise() -> None:

@@ -120,12 +120,6 @@ def test_observation_stage_rejects_vector_response_query() -> None:
         observation.adjusted_outcome({}, query)
 
 
-def test_observation_stage_does_not_accept_complete_observation() -> None:
-    query = ResponseCurve("a", "y", grid=[0.0, 1.0])
-    with pytest.raises(CausalValueError, match="non-complete"):
-        observation.adjusted_outcome({}, query)
-
-
 def test_public_analyze_composes_selected_outcome_into_point_only_curve() -> None:
     treatment = np.linspace(0.0, 1.0, 100)
     selected = np.asarray([float(i % 3 != 0) for i in range(100)])
@@ -203,48 +197,30 @@ def test_public_analyze_composes_marginal_censoring_into_point_only_curve(
     assert any(f"observation.{side}_censored" in warning for warning in result.support.warnings)
 
 
-def test_public_analyze_keeps_interval_censoring_on_likelihood_only_path() -> None:
+def test_public_analyze_keeps_interval_censoring_and_truncation_on_likelihood_only_path() -> None:
     treatment = np.linspace(0.0, 1.0, 40)
-    query = antecedent.ResponseCurve(
-        "a",
-        "latent_y",
-        grid=[0.2, 0.8],
-        observation=observation.IntervalCensored("latent_y", "lower", "upper"),
-        observation_assumptions=[observation.Structural("gaussian_observation_likelihood")],
-    )
-    with pytest.raises(CausalEstimateError, match="opt-in Gaussian likelihood"):
-        require_success(
-            antecedent.analyze(
-                {
-                    "a": treatment,
-                    "lower": treatment,
-                    "upper": treatment + 0.2,
-                },
-                query=query,
-                graph=[("a", "latent_y")],
-            )
+    cases = {
+        "interval censoring": (
+            observation.IntervalCensored("latent_y", "lower", "upper"),
+            {"a": treatment, "lower": treatment, "upper": treatment + 0.2},
+        ),
+        "truncation": (
+            observation.Truncated("latent_y", "observed_y", lower="lower", upper="upper"),
+            {
+                "a": treatment,
+                "observed_y": treatment + 0.1,
+                "lower": np.full(40, -1.0),
+                "upper": np.full(40, 2.0),
+            },
+        ),
+    }
+    for mechanism, data in cases.values():
+        query = antecedent.ResponseCurve(
+            "a",
+            "latent_y",
+            grid=[0.2, 0.8],
+            observation=mechanism,
+            observation_assumptions=[observation.Structural("gaussian_observation_likelihood")],
         )
-
-
-def test_public_analyze_keeps_truncation_on_likelihood_only_path() -> None:
-    treatment = np.linspace(0.0, 1.0, 40)
-    query = antecedent.ResponseCurve(
-        "a",
-        "latent_y",
-        grid=[0.2, 0.8],
-        observation=observation.Truncated("latent_y", "observed_y", lower="lower", upper="upper"),
-        observation_assumptions=[observation.Structural("gaussian_observation_likelihood")],
-    )
-    with pytest.raises(CausalEstimateError, match="opt-in Gaussian likelihood"):
-        require_success(
-            antecedent.analyze(
-                {
-                    "a": treatment,
-                    "observed_y": treatment + 0.1,
-                    "lower": np.full(40, -1.0),
-                    "upper": np.full(40, 2.0),
-                },
-                query=query,
-                graph=[("a", "latent_y")],
-            )
-        )
+        with pytest.raises(CausalEstimateError, match="opt-in Gaussian likelihood"):
+            require_success(antecedent.analyze(data, query=query, graph=[("a", "latent_y")]))

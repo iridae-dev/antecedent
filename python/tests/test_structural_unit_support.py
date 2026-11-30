@@ -2,7 +2,8 @@
 
 import random
 
-from antecedent import _native, events, latent_soft_intervention, mnar_fixed_shift
+import pytest
+from antecedent import events, latent_soft_intervention, mnar_fixed_shift
 
 
 def _assert_decision(decision: dict | None, unit: str) -> None:
@@ -14,7 +15,7 @@ def _assert_decision(decision: dict | None, unit: str) -> None:
         assert decision["missing_evidence"] == []
 
 
-def test_event_process_reports_its_unit() -> None:
+def _event_process():
     declaration = {
         "operation": "forecast",
         "request": {
@@ -35,10 +36,10 @@ def test_event_process_reports_its_unit() -> None:
             "seed": 33,
         },
     }
-    _assert_decision(events.prepare(declaration).unit_support(), "forecast.event_process")
+    return events.prepare(declaration)
 
 
-def test_latent_soft_intervention_reports_its_unit() -> None:
+def _latent_soft_intervention():
     rng = random.Random(230)
     groups: list[list[list[float]]] = [[], []]
     for arm, group in enumerate(groups):
@@ -58,10 +59,10 @@ def test_latent_soft_intervention_reports_its_unit() -> None:
         randomized=True,
         version_exogenous_given_context=True,
     )
-    _assert_decision(prepared.unit_support(), "estimate.latent_soft_intervention")
+    return prepared
 
 
-def test_mnar_fixed_shift_reports_its_unit() -> None:
+def _mnar_fixed_shift():
     ids: list[int] = []
     arm: list[float] = []
     outcome: list[float | None] = []
@@ -78,13 +79,17 @@ def test_mnar_fixed_shift_reports_its_unit() -> None:
         design="independent_randomized_arms",
         treated_shift=0.8,
     )
-    _assert_decision(prepared.unit_support(), "mnar_fixed_shift.compiled_candidate")
+    return prepared
 
 
-def test_the_native_handles_expose_the_decision() -> None:
-    for name in (
-        "NativePreparedEventProgram",
-        "NativePreparedLatentSoftIntervention",
-        "NativePreparedMnarFixedShift",
-    ):
-        assert callable(getattr(_native, name).unit_support)
+@pytest.mark.parametrize(
+    ("build", "unit"),
+    [
+        (_event_process, "forecast.event_process"),
+        (_latent_soft_intervention, "estimate.latent_soft_intervention"),
+        (_mnar_fixed_shift, "mnar_fixed_shift.compiled_candidate"),
+    ],
+    ids=["event-process", "latent-soft-intervention", "mnar-fixed-shift"],
+)
+def test_each_structural_program_reports_the_unit_its_route_runs_under(build, unit) -> None:
+    _assert_decision(build().unit_support(), unit)

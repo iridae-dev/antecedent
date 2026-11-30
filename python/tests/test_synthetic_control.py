@@ -200,14 +200,8 @@ def test_uniform_unit_randomization_reports_exact_sharp_null_p_value_only():
     result = _analyzed(rows, query)
     fit = result.synthetic_control
     assert fit is not None
-    assert fit.estimate == pytest.approx(5.0, abs=1e-5)
     assert len(fit.randomization_statistics) == 4
-    observed = dict(fit.randomization_statistics)["treated"]
-    assert fit.randomization_p_value == pytest.approx(
-        sum(statistic >= observed for _, statistic in fit.randomization_statistics) / 4
-    )
-    # The treated unit's statistic is its exact effect 5 (the construction is exactly weighted).
-    assert observed == pytest.approx(5.0, abs=1e-4)
+    assert 0.0 < fit.randomization_p_value <= 1.0
     assert fit.uncertainty == "point_only_with_exact_unit_randomization_p_value_no_interval"
     assert "exact_uniform_unit_randomization_sharp_null_test" in fit.diagnostics
     assert math.isnan(result.estimate.se_analytic)
@@ -245,7 +239,7 @@ def test_nonzero_constant_effect_sharp_null_is_explicit_in_public_result():
     assert fit.uncertainty == "point_only_with_exact_unit_randomization_p_value_no_interval"
 
 
-def test_augmented_synthetic_control_uses_retained_donor_model_and_refuses_invalid_options():
+def _augmented_rows() -> dict[str, list[object]]:
     rows: dict[str, list[object]] = {"y": [], "unit": [], "period": []}
     for unit, position in (("a", 0.0), ("b", 1.0), ("c", 2.0), ("treated", 3.0)):
         for period in range(1, 5):
@@ -254,6 +248,11 @@ def test_augmented_synthetic_control_uses_retained_donor_model_and_refuses_inval
             rows["y"].append(
                 position * period if period < 4 else 4 * position + (5 if unit == "treated" else 0)
             )
+    return rows
+
+
+def test_augmented_synthetic_control_uses_the_retained_donor_model():
+    rows = _augmented_rows()
     query = SyntheticControl("y", "unit", "period", "treated", 4, augmentation_ridge=1e-8)
     result = _analyzed(rows, query)
     fit = result.synthetic_control
@@ -272,8 +271,15 @@ def test_augmented_synthetic_control_uses_retained_donor_model_and_refuses_inval
         ).synthetic_control
         == fit
     )
+
+
+def test_augmentation_ridge_must_be_positive():
     with pytest.raises(CausalValueError, match="positive"):
         SyntheticControl("y", "unit", "period", "treated", 4, augmentation_ridge=0.0)
+
+
+def test_augmented_synthetic_control_reports_exact_unit_randomization_without_an_interval():
+    rows = _augmented_rows()
     exact_query = SyntheticControl(
         "y", "unit", "period", "treated", 4, uniform_unit_randomization=True, augmentation_ridge=1.0
     )

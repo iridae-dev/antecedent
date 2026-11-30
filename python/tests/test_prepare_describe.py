@@ -16,21 +16,19 @@ def _data(n: int = 60):
     return {"z": z, "t": t, "y": 2.0 * t + z}
 
 
-def test_on_refusal_typo_refused():
-    with pytest.raises(CausalValueError, match="on_refusal"):
+@pytest.mark.parametrize(
+    ("option", "error", "match"),
+    [
+        ({"on_refusal": "describ"}, CausalValueError, "on_refusal"),
+        ({"evidence_candidates": [object()]}, CausalUnsupportedError, "evidence_candidates"),
+    ],
+    ids=["on-refusal-typo", "candidates-without-describe"],
+)
+def test_prepare_refuses_invalid_refusal_handling_options(option, error, match):
+    with pytest.raises(error, match=match):
         _PreparedEngine.prepare(
             _data(),
             graph=[("z", "t"), ("z", "y"), ("t", "y")],
             query=ant.AverageEffect("t", "y"),
-            on_refusal="describ",
-        )
-
-
-def test_candidates_without_describe_refused():
-    with pytest.raises(CausalUnsupportedError, match="evidence_candidates"):
-        _PreparedEngine.prepare(
-            _data(),
-            graph=[("z", "t"), ("z", "y"), ("t", "y")],
-            query=ant.AverageEffect("t", "y"),
-            evidence_candidates=[object()],
+            **option,
         )

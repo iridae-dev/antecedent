@@ -9,25 +9,15 @@ def _state():
     return antecedent.state.CausalState(execution=Execution(cache=CachePolicy.bounded(1 << 20)))
 
 
-def test_ols_ensure_different_dimension_refused():
+@pytest.mark.parametrize("family", ["ols", "cov"])
+def test_ensure_keeps_its_dimension_and_refuses_a_different_or_unbounded_one(family):
     state = _state()
-    state.ols_ensure("k", 2)
+    ensure = getattr(state, f"{family}_ensure")
+    ensure("k", 2)
     with pytest.raises(ValueError, match="already holds"):
-        state.ols_ensure("k", 3)
-    state.ols_ensure("k", 2)
-    assert state.ols_get("k")["ncols"] == 2
-
-
-def test_ols_ensure_huge_dimension_refused():
-    state = _state()
+        ensure("k", 3)
+    ensure("k", 2)
+    if family == "ols":
+        assert state.ols_get("k")["ncols"] == 2
     with pytest.raises(ValueError, match="exceeds the bound"):
-        state.ols_ensure("k", 10**9)
-
-
-def test_cov_ensure_different_dimension_refused():
-    state = _state()
-    state.cov_ensure("c", 2)
-    with pytest.raises(ValueError, match="already holds"):
-        state.cov_ensure("c", 4)
-    with pytest.raises(ValueError, match="exceeds the bound"):
-        state.cov_ensure("big", 10**9)
+        ensure("big", 10**9)

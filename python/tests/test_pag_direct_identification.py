@@ -127,7 +127,7 @@ def test_cidp_exchanges_observation_and_intervention_and_reports_a_blocking_path
     assert refused.value.detail == reason_details.pag_identification.RESOURCE_EXHAUSTED
 
 
-def test_visible_nonnull_effect_and_retained_search_stop() -> None:
+def test_visible_nonnull_effect_law_value() -> None:
     plan = _compile("visible_collider_parent")
     result = require_success(plan.execute())
     probabilities = [
@@ -138,6 +138,8 @@ def test_visible_nonnull_effect_and_retained_search_stop() -> None:
         law = require_success(result.evaluate([[0, 1]] * 4, probabilities, {"B": b}))
         assert law.probabilities[1] == pytest.approx(expected)
 
+
+def test_retained_search_stop_round_trips_through_the_consumer() -> None:
     plan = _compile("conditional_obstruction")
     stopped = require_success(plan.execute(steps=2, retain_resource_stop=True))
     assert stopped.status == "resource_stop"

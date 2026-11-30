@@ -40,16 +40,6 @@ def test_asarray_default_is_readonly_view():
         arr[0] = 99.0
 
 
-def test_asarray_copy_true_is_independent():
-    art = _artifact_with_draws()
-    view = np.asarray(art, copy=False)
-    owned = np.asarray(art, copy=True)
-    assert np.allclose(view, owned)
-    assert owned.flags.writeable
-    owned[0] = -1.0
-    assert np.asarray(art)[0] == 1.0
-
-
 def test_asarray_keeps_artifact_alive_after_name_drop():
     art = _artifact_with_draws()
     arr = np.asarray(art)
@@ -59,25 +49,33 @@ def test_asarray_keeps_artifact_alive_after_name_drop():
     assert float(arr.sum()) == 10.0
 
 
-def test_asarray_copy_false_dtype_cast_errors():
+@pytest.mark.parametrize(
+    ("kwargs", "dtype", "writeable"),
+    [
+        ({"copy": True}, np.float64, True),
+        ({"dtype": np.float32}, np.float32, None),
+        ({"dtype": np.float32, "copy": True}, np.float32, True),
+        ({"dtype": np.float32, "copy": False}, None, None),
+    ],
+    ids=["copy-true", "dtype-default-copy", "dtype-copy-true", "dtype-copy-false-errors"],
+)
+def test_asarray_copy_and_dtype_combinations(kwargs, dtype, writeable):
     art = _artifact_with_draws()
-    with pytest.raises(ValueError, match="copy"):
-        np.asarray(art, dtype=np.float32, copy=False)
-
-
-def test_asarray_default_dtype_cast_copies_if_needed():
-    art = _artifact_with_draws()
-    cast = np.asarray(art, dtype=np.float32)
-    assert cast.dtype == np.float32
-    assert np.allclose(cast, [1.0, 2.0, 3.0, 4.0])
-
-
-def test_asarray_copy_true_dtype_cast_ok():
-    art = _artifact_with_draws()
-    cast = np.asarray(art, dtype=np.float32, copy=True)
-    assert cast.dtype == np.float32
-    assert np.allclose(cast, [1.0, 2.0, 3.0, 4.0])
-    assert cast.flags.writeable
+    if dtype is None:
+        with pytest.raises(ValueError, match="copy"):
+            np.asarray(art, **kwargs)
+        return
+    result = np.asarray(art, **kwargs)
+    assert result.dtype == dtype
+    assert np.allclose(result, [1.0, 2.0, 3.0, 4.0])
+    if writeable:
+        assert result.flags.writeable
+        view = np.asarray(art, copy=False)
+        assert view.dtype == np.float64 and not view.flags.writeable
+        # An owned copy is independent of the artifact and of the zero-copy view.
+        result[0] = -1.0
+        assert np.asarray(art)[0] == 1.0
+        assert view[0] == 1.0
 
 
 def test_posterior_view_forwards_copy():
