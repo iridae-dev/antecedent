@@ -444,6 +444,10 @@ name = "binary_recovery_calibration"
 path = "tests/binary_recovery_calibration.rs"
 
 [[test]]
+name = "counterfactual_transport_point_calibration"
+path = "tests/counterfactual_transport_point_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

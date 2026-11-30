@@ -42,6 +42,7 @@ not (
   (package(=antecedent) and binary(=composition_chain) and test(=pooled_imputation_posterior_interval)) or
   (package(=antecedent) and binary(=conjugate_routes_calibration) and test(/^(?:association_count_rate_gamma_stated_prior_posterior_equal_tailed_l95|association_exceedance_beta_stated_prior_posterior_equal_tailed_l95|association_exceedance_prior_from_source_counts_posterior_equal_tailed_l95|select_alpha_prior_beta_binomial_bias_aware_interval_l95|select_alpha_prior_beta_binomial_uniform_interval_l95|select_alpha_prior_gamma_poisson_bias_aware_interval_l95|select_alpha_prior_gamma_poisson_uniform_interval_l95|select_alpha_prior_linear_bias_aware_interval_l95|select_alpha_prior_linear_uniform_interval_l95)$/)) or
   (package(=antecedent) and binary(=continuous_chain_transport_calibration) and test(=continuous_chain_transport_l95)) or
+  (package(=antecedent) and binary(=counterfactual_transport_point_calibration) and test(=front_door_district_matches_the_fixture)) or
   (package(=antecedent) and binary(=cyclic_posterior_predictive_calibration) and test(=cyclic_posterior_population_outcome_l95)) or
   (package(=antecedent) and binary(=decision_reliability_calibration) and test(/^(?:decision_curse_matches_the_fixture|decision_interval_matches_the_fixture|decision_reliability_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=delayed_entry_incidence_calibration) and test(/^(?:delayed_entry_difference_bands|delayed_entry_incidence_contrasts|graphless_survival_known_points|stratified_censoring_refit_band)$/)) or

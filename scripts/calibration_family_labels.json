@@ -1509,6 +1509,25 @@
       "review": "Two fixed conjugate-count designs (Beta exceedance, Gamma rate) with literal test-named tallies at the declared level; truths are drawn from the stated prior and no outcome selects a label."
     },
     {
+      "path": "crates/antecedent/tests/counterfactual_transport_point_calibration.rs",
+      "sha256": "91fb9164cee01116d9dc5974ca40e5e96f4a6538dfc080e7895b7ef1551e4e53",
+      "labelled_calls": [
+        {
+          "line": 71,
+          "call": ".labelled(",
+          "argument": "\"enumerated\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 67,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"front_door_latent_district\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed counterfactual transport: the front-door latent district probability equals the value enumerated from the finite structural model. The label is that literal probability. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/cross_world_interval_calibration.rs",
       "sha256": "06fc89d8b38b5336744c92f0953b5bd190ab22c44f6e116d96362c74d6ab0f6c",
       "labelled_calls": [],
