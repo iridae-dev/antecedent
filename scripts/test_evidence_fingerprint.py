@@ -301,11 +301,11 @@ class EmbeddedAndRuntimeInputTests(_InputCase):
             "../../parity/lit.toml": 'const P: &str = "../../parity/lit.toml";\n',
             "parity/cat.toml": 'fn f() { let _ = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/cat.toml"); }\n',
             "tests/data/rel.csv": 'fn f() { let _ = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/data/rel.csv"); }\n',
-            "assurance/verification/conformance/x/expected.json": 'fn f() { let _ = Path::new("conformance").join("x").join("expected.json"); }\n',
-            "assurance/verification/conformance/dir/a.json": 'fn f() { let _ = root.join("conformance").join("dir").join(name); }\n',
+            "assurance/verification/conformance/x/expected.json": 'fn f() { let _ = Path::new("assurance/verification/conformance").join("x").join("expected.json"); }\n',
+            "assurance/verification/conformance/dir/a.json": 'fn f() { let _ = root.join("assurance/verification/conformance").join("dir").join(name); }\n',
         }
         for target, source in forms.items():
-            rel = target if target.startswith(("parity", "conformance")) else f"crates/top/{target}"
+            rel = target if target.startswith(("parity", "assurance")) else f"crates/top/{target}"
             self.write(rel, "v1")
             self.write("crates/top/src/lib.rs", source)
             before = self.closure_fp()
