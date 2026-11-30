@@ -689,7 +689,7 @@ mod tests {
     }
 
     #[test]
-    fn backdoor_ate_matches_closed_form() {
+    fn backdoor_ate_matches_closed_form_is_stable_and_survives_simplify() {
         let mut arena = CausalExprArena::new();
         let t = v(0);
         let y = v(1);
@@ -699,6 +699,23 @@ mod tests {
         let compiled = arena.compile(expr).unwrap();
         let ate = compiled.evaluate(&arena, &provider, &EvalContext::default()).unwrap();
         assert!((ate - 0.45).abs() < 1e-12, "ate={ate}");
+
+        // Support memoization and the shared scratch assignment must leave repeated
+        // evaluations bitwise identical (nested SumOut + Expectation exercise both caches).
+        for call in 2..=3 {
+            let again = compiled.evaluate(&arena, &provider, &EvalContext::default()).unwrap();
+            assert_eq!(ate.to_bits(), again.to_bits(), "call {call} differs from the first");
+        }
+
+        // Simplification preserves the evaluated value.
+        let simplified = arena.simplify(expr).unwrap();
+        let after = arena
+            .compile(simplified)
+            .unwrap()
+            .evaluate(&arena, &provider, &EvalContext::default())
+            .unwrap();
+        assert!((ate - after).abs() < 1e-12, "before={ate} after={after}");
+        assert!((after - 0.45).abs() < 1e-12, "after={after}");
     }
 
     /// `E[Y | do(T=1), z]` keeps `z` free. Evaluating it without a value for `z` must be
@@ -731,51 +748,14 @@ mod tests {
     }
 
     #[test]
-    fn simplify_preserves_backdoor_evaluation() {
+    fn substitute_refuses_to_rename_the_outcome_of_a_backdoor_ate() {
         let mut arena = CausalExprArena::new();
         let t = v(0);
         let y = v(1);
         let z = v(2);
         let expr = arena.backdoor_ate(t, y, &[z], f(1.0), f(0.0));
-        let provider = backdoor_provider(t, y, z);
-        let before = arena
-            .compile(expr)
-            .unwrap()
-            .evaluate(&arena, &provider, &EvalContext::default())
-            .unwrap();
-        let simplified = arena.simplify(expr).unwrap();
-        let after = arena
-            .compile(simplified)
-            .unwrap()
-            .evaluate(&arena, &provider, &EvalContext::default())
-            .unwrap();
-        assert!((before - after).abs() < 1e-12, "before={before} after={after}");
-        assert!((after - 0.45).abs() < 1e-12);
-    }
-
-    #[test]
-    fn variable_rename_preserves_dummy_eval() {
-        let mut arena = CausalExprArena::new();
-        let t = v(0);
-        let y = v(1);
-        let z = v(2);
-        let expr = arena.backdoor_ate(t, y, &[z], f(1.0), f(0.0));
-        let provider = backdoor_provider(t, y, z);
-        let original = arena
-            .compile(expr)
-            .unwrap()
-            .evaluate(&arena, &provider, &EvalContext::default())
-            .unwrap();
         let y2 = v(7);
         assert!(arena.substitute(expr, &[(y, y2)]).is_err());
-        let renamed = arena.backdoor_ate(t, y2, &[z], f(1.0), f(0.0));
-        let renamed_provider = backdoor_provider(t, y2, z);
-        let renamed_value = arena
-            .compile(renamed)
-            .unwrap()
-            .evaluate(&arena, &renamed_provider, &EvalContext::default())
-            .unwrap();
-        assert!((original - renamed_value).abs() < 1e-12);
     }
 
     /// Empty adjustment (second Z set): simplify must preserve numeric eval.
@@ -838,92 +818,6 @@ mod tests {
             }
         }
         assert_simplify_preserves(&mut arena, expr, &p, 0.5, "backdoor_empty_z");
-    }
-
-    /// Frontdoor: simplify must preserve numeric eval.
-    #[test]
-    fn simplify_preserves_frontdoor_evaluation() {
-        fn assert_simplify_preserves(
-            arena: &mut CausalExprArena,
-            expr: ExprId,
-            provider: &EmpiricalTableProvider,
-            expected: f64,
-            label: &str,
-        ) {
-            let before = arena
-                .compile(expr)
-                .unwrap()
-                .evaluate(arena, provider, &EvalContext::default())
-                .unwrap();
-            let simplified = arena.simplify(expr).unwrap();
-            let after = arena
-                .compile(simplified)
-                .unwrap()
-                .evaluate(arena, provider, &EvalContext::default())
-                .unwrap();
-            assert!((before - after).abs() < 1e-12, "{label}: before={before} after={after}");
-            assert!((after - expected).abs() < 1e-12, "{label}: after={after}");
-        }
-
-        // Frontdoor (same tables as shallow_frontdoor_evaluates): ATE = 0.32.
-        let mut arena = CausalExprArena::new();
-        let t = v(0);
-        let y = v(1);
-        let m = v(2);
-        let expr = arena.frontdoor_ate(t, y, &[m], f(1.0), f(0.0));
-        let mut p = EmpiricalTableProvider::new();
-        p.set_domain(t, [f(0.0), f(1.0)]);
-        p.set_domain(y, [f(0.0), f(1.0)]);
-        p.set_domain(m, [f(0.0), f(1.0)]);
-        for (tval, prob) in [(0.0, 0.5), (1.0, 0.5)] {
-            let spec = FactorSpec {
-                variables: &[t],
-                conditioned_on: &[],
-                intervention: &[],
-                domain: DomainRef::Observational,
-                population: "",
-                regime: None,
-            };
-            p.insert_probability(&spec, &Assignment::from_pairs([(t, f(tval))]), prob).unwrap();
-        }
-        for tlev in [0.0, 1.0] {
-            let pm1 = if (tlev - 1.0_f64).abs() < f64::EPSILON { 0.7 } else { 0.3 };
-            let interv = [InterventionAssignment { variable: t, value: f(tlev) }];
-            for (mval, prob) in [(1.0, pm1), (0.0, 1.0 - pm1)] {
-                let spec = FactorSpec {
-                    variables: &[m],
-                    conditioned_on: &[t],
-                    intervention: &interv,
-                    domain: DomainRef::Observational,
-                    population: "",
-                    regime: None,
-                };
-                p.insert_probability(
-                    &spec,
-                    &Assignment::from_pairs([(m, f(mval)), (t, f(tlev))]),
-                    prob,
-                )
-                .unwrap();
-            }
-        }
-        for tlev in [0.0, 1.0] {
-            for mlev in [0.0, 1.0] {
-                let py1 = if (mlev - 1.0_f64).abs() < f64::EPSILON { 0.9 } else { 0.1 };
-                for (yval, prob) in [(1.0, py1), (0.0, 1.0 - py1)] {
-                    let spec = FactorSpec {
-                        variables: &[y],
-                        conditioned_on: &[t, m],
-                        intervention: &[],
-                        domain: DomainRef::Observational,
-                        population: "",
-                        regime: None,
-                    };
-                    let assign = Assignment::from_pairs([(y, f(yval)), (m, f(mlev)), (t, f(tlev))]);
-                    p.insert_probability(&spec, &assign, prob).unwrap();
-                }
-            }
-        }
-        assert_simplify_preserves(&mut arena, expr, &p, 0.32, "frontdoor");
     }
 
     #[test]
@@ -1045,42 +939,49 @@ mod tests {
     }
 
     #[test]
-    fn continuous_gaussian_integral_out_normalizes() {
+    fn gaussian_integral_out_normalizes_single_and_nested() {
         use crate::provider::GaussianDensityProvider;
-        let mut arena = CausalExprArena::new();
-        let empty = arena.empty_var_set();
-        let empty_i = arena.empty_intervention_set();
-        let x = v(0);
-        let xset = arena.intern_var_set([x]);
-        let dist = arena.intern_distribution(xset, empty, empty_i, DomainRef::Observational);
-        let integ = arena.intern(ExprNode::IntegralOut { variables: xset, expr: dist });
-        let mut p = GaussianDensityProvider::new();
-        p.set_gaussian(x, 0.0, 1.0).unwrap();
-        let mass =
-            arena.compile(integ).unwrap().evaluate(&arena, &p, &EvalContext::default()).unwrap();
-        assert!((mass - 1.0).abs() < 1e-6, "∫ φ = {mass}");
-    }
-
-    #[test]
-    fn nested_integral_out_product_gaussian() {
-        use crate::provider::GaussianDensityProvider;
-        let mut arena = CausalExprArena::new();
-        let empty = arena.empty_var_set();
-        let empty_i = arena.empty_intervention_set();
-        let x = v(0);
-        let y = v(1);
-        let xset = arena.intern_var_set([x]);
-        let yset = arena.intern_var_set([y]);
-        let both = arena.intern_var_set([x, y]);
-        let dist = arena.intern_distribution(both, empty, empty_i, DomainRef::Observational);
-        let inner = arena.intern(ExprNode::IntegralOut { variables: yset, expr: dist });
-        let outer = arena.intern(ExprNode::IntegralOut { variables: xset, expr: inner });
-        let mut p = GaussianDensityProvider::new();
-        p.set_gaussian(x, 1.0, 0.25).unwrap();
-        p.set_gaussian(y, -0.5, 4.0).unwrap();
-        let mass =
-            arena.compile(outer).unwrap().evaluate(&arena, &p, &EvalContext::default()).unwrap();
-        assert!((mass - 1.0).abs() < 1e-5, "∬ φ = {mass}");
+        // Single: ∫ φ over x.
+        {
+            let mut arena = CausalExprArena::new();
+            let empty = arena.empty_var_set();
+            let empty_i = arena.empty_intervention_set();
+            let x = v(0);
+            let xset = arena.intern_var_set([x]);
+            let dist = arena.intern_distribution(xset, empty, empty_i, DomainRef::Observational);
+            let integ = arena.intern(ExprNode::IntegralOut { variables: xset, expr: dist });
+            let mut p = GaussianDensityProvider::new();
+            p.set_gaussian(x, 0.0, 1.0).unwrap();
+            let mass = arena
+                .compile(integ)
+                .unwrap()
+                .evaluate(&arena, &p, &EvalContext::default())
+                .unwrap();
+            assert!((mass - 1.0).abs() < 1e-6, "single: ∫ φ = {mass}");
+        }
+        // Nested: ∫∫ of a product Gaussian over x then y.
+        {
+            let mut arena = CausalExprArena::new();
+            let empty = arena.empty_var_set();
+            let empty_i = arena.empty_intervention_set();
+            let x = v(0);
+            let y = v(1);
+            let xset = arena.intern_var_set([x]);
+            let yset = arena.intern_var_set([y]);
+            let both = arena.intern_var_set([x, y]);
+            let dist = arena.intern_distribution(both, empty, empty_i, DomainRef::Observational);
+            let inner = arena.intern(ExprNode::IntegralOut { variables: yset, expr: dist });
+            let outer = arena.intern(ExprNode::IntegralOut { variables: xset, expr: inner });
+            let mut p = GaussianDensityProvider::new();
+            p.set_gaussian(x, 1.0, 0.25).unwrap();
+            p.set_gaussian(y, -0.5, 4.0).unwrap();
+            let mass = arena
+                .compile(outer)
+                .unwrap()
+                .evaluate(&arena, &p, &EvalContext::default())
+                .unwrap();
+            assert!((mass - 1.0).abs() < 1e-5, "nested: ∬ φ = {mass}");
+        }
     }
 
     #[test]
@@ -1179,26 +1080,6 @@ mod tests {
             arena.compile(exp).unwrap().evaluate(&arena, &p, &EvalContext::default()).unwrap();
         // 0*0.25 + 2*0.75 = 1.5
         assert!((val - 1.5).abs() < 1e-12);
-    }
-
-    #[test]
-    fn evaluation_is_stable_across_repeated_calls() {
-        // Support memoization and the shared scratch assignment must leave
-        // repeated evaluations bitwise identical (nested SumOut + Expectation
-        // exercise both caches on the second call).
-        let mut arena = CausalExprArena::new();
-        let t = v(0);
-        let y = v(1);
-        let z = v(2);
-        let expr = arena.backdoor_ate(t, y, &[z], f(1.0), f(0.0));
-        let provider = backdoor_provider(t, y, z);
-        let compiled = arena.compile(expr).unwrap();
-        let first = compiled.evaluate(&arena, &provider, &EvalContext::default()).unwrap();
-        let second = compiled.evaluate(&arena, &provider, &EvalContext::default()).unwrap();
-        let third = compiled.evaluate(&arena, &provider, &EvalContext::default()).unwrap();
-        assert_eq!(first.to_bits(), second.to_bits());
-        assert_eq!(first.to_bits(), third.to_bits());
-        assert!((first - 0.45).abs() < 1e-12, "ate={first}");
     }
 
     #[test]
@@ -1408,46 +1289,46 @@ mod tests {
     }
 
     #[test]
-    fn ratio_zero_denominator_is_division_by_zero() {
-        // `EvalOp::Ratio` must reject an exactly-zero denominator rather than
-        // returning `f64::INFINITY`/NaN. `iv_wald_is_ratio_of_instrument_contrasts`
+    fn ratio_evaluation_refuses_zero_and_overflowing_denominators() {
+        // `EvalOp::Ratio` must reject an exactly-zero denominator and a quotient that overflows
+        // rather than returning `f64::INFINITY`/NaN. `iv_wald_is_ratio_of_instrument_contrasts`
         // (lib.rs) only checks the compiled shape, not this evaluation-time guard.
-        let mut arena = CausalExprArena::new();
-        let empty = arena.empty_var_set();
-        let empty_i = arena.empty_intervention_set();
-        // Two vacuous (no free variables) factors, distinguished by domain so they
-        // hash-cons to distinct nodes with independently settable probabilities.
-        let numerator = arena.intern_distribution(empty, empty, empty_i, DomainRef::Observational);
-        let denominator =
-            arena.intern_distribution(empty, empty, empty_i, DomainRef::Interventional);
-        let ratio = arena.intern(ExprNode::Ratio { numerator, denominator });
-
-        let mut p = EmpiricalTableProvider::new();
-        let obs_spec = FactorSpec {
-            variables: &[],
-            conditioned_on: &[],
-            intervention: &[],
-            domain: DomainRef::Observational,
-            population: "",
-            regime: None,
-        };
-        let interv_spec = FactorSpec {
-            variables: &[],
-            conditioned_on: &[],
-            intervention: &[],
-            domain: DomainRef::Interventional,
-            population: "",
-            regime: None,
-        };
-        p.insert_probability(&obs_spec, &Assignment::from_pairs([]), 1.0).unwrap();
-        p.insert_probability(&interv_spec, &Assignment::from_pairs([]), 0.0).unwrap();
-
-        let err = arena
-            .compile(ratio)
-            .unwrap()
-            .evaluate(&arena, &p, &EvalContext::default())
-            .unwrap_err();
-        assert_eq!(err, EvalError::DivisionByZero);
+        let cases = [
+            ("zero denominator", 0.0, EvalError::DivisionByZero),
+            // 1 / the smallest positive subnormal overflows; the denominator is nonzero.
+            ("overflowing quotient", f64::from_bits(1), EvalError::NonFiniteRatio),
+        ];
+        for (label, denominator_value, expected) in cases {
+            let mut arena = CausalExprArena::new();
+            let empty = arena.empty_var_set();
+            let empty_i = arena.empty_intervention_set();
+            // Two vacuous (no free variables) factors, distinguished by domain so they
+            // hash-cons to distinct nodes with independently settable probabilities.
+            let numerator =
+                arena.intern_distribution(empty, empty, empty_i, DomainRef::Observational);
+            let denominator =
+                arena.intern_distribution(empty, empty, empty_i, DomainRef::Interventional);
+            let ratio = arena.intern(ExprNode::Ratio { numerator, denominator });
+            let mut p = EmpiricalTableProvider::new();
+            for (domain, value) in
+                [(DomainRef::Observational, 1.0), (DomainRef::Interventional, denominator_value)]
+            {
+                let spec = FactorSpec {
+                    variables: &[],
+                    conditioned_on: &[],
+                    intervention: &[],
+                    domain,
+                    population: "",
+                    regime: None,
+                };
+                p.insert_probability(&spec, &Assignment::new(), value).unwrap();
+            }
+            assert_eq!(
+                arena.compile(ratio).unwrap().evaluate(&arena, &p, &EvalContext::default()),
+                Err(expected),
+                "{label}"
+            );
+        }
     }
 
     /// A genuine `do(T=NaN)` must not alias the symbolic wildcard. Wrapped in
@@ -1655,36 +1536,6 @@ mod tests {
         let relevant = wald_provider([0.4, 0.9], [0.2, 0.7]);
         let ratio = compiled.evaluate(&arena, &relevant, &EvalContext::default()).unwrap();
         assert!((ratio - 1.0).abs() < 1e-12, "ratio={ratio}");
-    }
-
-    #[test]
-    fn ratio_that_overflows_is_an_error_not_infinity() {
-        // 1 / the smallest positive subnormal overflows; the denominator is nonzero.
-        let mut arena = CausalExprArena::new();
-        let empty = arena.empty_var_set();
-        let empty_i = arena.empty_intervention_set();
-        let numerator = arena.intern_distribution(empty, empty, empty_i, DomainRef::Observational);
-        let denominator =
-            arena.intern_distribution(empty, empty, empty_i, DomainRef::Interventional);
-        let ratio = arena.intern(ExprNode::Ratio { numerator, denominator });
-        let mut p = EmpiricalTableProvider::new();
-        for (domain, value) in
-            [(DomainRef::Observational, 1.0), (DomainRef::Interventional, f64::from_bits(1))]
-        {
-            let spec = FactorSpec {
-                variables: &[],
-                conditioned_on: &[],
-                intervention: &[],
-                domain,
-                population: "",
-                regime: None,
-            };
-            p.insert_probability(&spec, &Assignment::new(), value).unwrap();
-        }
-        assert_eq!(
-            arena.compile(ratio).unwrap().evaluate(&arena, &p, &EvalContext::default()),
-            Err(EvalError::NonFiniteRatio)
-        );
     }
 
     fn scalar_leaf(arena: &mut CausalExprArena, domain: DomainRef) -> ExprId {

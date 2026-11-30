@@ -417,119 +417,147 @@ mod tests {
     }
 
     #[test]
-    fn rejects_invalid_table_references() {
-        let mut arena = CausalExprArena::new();
-        let root = arena.intern(ExprNode::SumOut {
-            variables: VarSetId::from_raw(99),
-            expr: ExprId::from_raw(0),
-        });
-        let error = FunctionalProgram::new(
-            arena,
-            ProgramSchema::default(),
-            root,
-            root,
-            ProgramLimits::default(),
-        )
-        .unwrap_err();
-        assert_eq!(error, ProgramError::InvalidReference("marginalization"));
-    }
-
-    #[test]
-    fn rejects_missing_schema_variables_and_forward_references() {
-        let (arena, root) = distribution_arena();
-        assert_eq!(
-            FunctionalProgram::new(
-                arena.clone(),
+    #[allow(clippy::too_many_lines)] // one case table per refusal cause
+    fn functional_program_construction_refuses_invalid_programs() {
+        // Invalid table reference.
+        {
+            let mut arena = CausalExprArena::new();
+            let root = arena.intern(ExprNode::SumOut {
+                variables: VarSetId::from_raw(99),
+                expr: ExprId::from_raw(0),
+            });
+            let error = FunctionalProgram::new(
+                arena,
                 ProgramSchema::default(),
                 root,
                 root,
-                ProgramLimits::default()
+                ProgramLimits::default(),
             )
-            .unwrap_err(),
-            ProgramError::MissingSchemaVariable(VariableId::from_raw(1))
-        );
-
-        let mut cyclic = arena;
-        let next = ExprId::from_raw(
-            u32::try_from(cyclic.len()).expect("test arena length fits in expression ids") + 1,
-        );
-        let parent = cyclic.intern(crate::ExprNode::Kernel {
-            body: next,
-            bound: VarSetId::from_raw(0),
-            population: PopulationKeyId::from_raw(0),
-            regime: None,
-        });
-        let schema = ProgramSchema::new([(
-            VariableId::from_raw(1),
-            ProgramVariable { name: Arc::from("outcome") },
-        )]);
-        assert!(matches!(
-            FunctionalProgram::new(cyclic, schema, parent, parent, ProgramLimits::default()),
-            Err(ProgramError::InvalidReference("kernel body"))
-        ));
-    }
-
-    #[test]
-    fn rejects_duplicate_schema_and_resource_limit_overruns() {
-        let (arena, root) = distribution_arena();
-        let duplicate = ProgramSchema::new([
-            (VariableId::from_raw(1), ProgramVariable { name: Arc::from("first") }),
-            (VariableId::from_raw(1), ProgramVariable { name: Arc::from("second") }),
-        ]);
-        assert_eq!(
-            FunctionalProgram::new(arena.clone(), duplicate, root, root, ProgramLimits::default())
-                .unwrap_err(),
-            ProgramError::DuplicateSchemaVariable
-        );
-        let schema = ProgramSchema::new([(
-            VariableId::from_raw(1),
-            ProgramVariable { name: Arc::from("outcome") },
-        )]);
-        assert_eq!(
-            FunctionalProgram::new(
-                arena.clone(),
-                schema.clone(),
-                root,
-                root,
-                ProgramLimits { max_nodes: 10, max_table_entries: 1, max_depth: 10 },
-            )
-            .unwrap_err(),
-            ProgramError::Limit("tables")
-        );
-        assert_eq!(
-            FunctionalProgram::new(
-                arena,
-                schema,
-                root,
-                root,
-                ProgramLimits { max_nodes: 10, max_table_entries: 10, max_depth: 0 },
-            )
-            .unwrap_err(),
-            ProgramError::Limit("depth")
-        );
-    }
-
-    #[test]
-    fn bounds_dependency_depth_before_recursive_compilation() {
-        let (mut arena, mut root) = distribution_arena();
-        let empty = arena.empty_var_set();
-        for _ in 0..4 {
-            root = arena.intern_kernel(root, empty, "", None);
+            .unwrap_err();
+            assert_eq!(
+                error,
+                ProgramError::InvalidReference("marginalization"),
+                "invalid table reference"
+            );
         }
-        let schema = ProgramSchema::new([(
-            VariableId::from_raw(1),
-            ProgramVariable { name: Arc::from("outcome") },
-        )]);
-        assert_eq!(
-            FunctionalProgram::new(
-                arena,
-                schema,
-                root,
-                root,
-                ProgramLimits { max_nodes: 10, max_table_entries: 20, max_depth: 3 },
-            )
-            .unwrap_err(),
-            ProgramError::Limit("depth")
-        );
+
+        // Missing schema variable and forward reference.
+        {
+            let (arena, root) = distribution_arena();
+            assert_eq!(
+                FunctionalProgram::new(
+                    arena.clone(),
+                    ProgramSchema::default(),
+                    root,
+                    root,
+                    ProgramLimits::default()
+                )
+                .unwrap_err(),
+                ProgramError::MissingSchemaVariable(VariableId::from_raw(1)),
+                "missing schema variable"
+            );
+
+            let mut cyclic = arena;
+            let next = ExprId::from_raw(
+                u32::try_from(cyclic.len()).expect("test arena length fits in expression ids") + 1,
+            );
+            let parent = cyclic.intern(crate::ExprNode::Kernel {
+                body: next,
+                bound: VarSetId::from_raw(0),
+                population: PopulationKeyId::from_raw(0),
+                regime: None,
+            });
+            let schema = ProgramSchema::new([(
+                VariableId::from_raw(1),
+                ProgramVariable { name: Arc::from("outcome") },
+            )]);
+            assert!(
+                matches!(
+                    FunctionalProgram::new(
+                        cyclic,
+                        schema,
+                        parent,
+                        parent,
+                        ProgramLimits::default()
+                    ),
+                    Err(ProgramError::InvalidReference("kernel body"))
+                ),
+                "forward reference"
+            );
+        }
+
+        // Duplicate schema variable and table/depth limit overruns.
+        {
+            let (arena, root) = distribution_arena();
+            let duplicate = ProgramSchema::new([
+                (VariableId::from_raw(1), ProgramVariable { name: Arc::from("first") }),
+                (VariableId::from_raw(1), ProgramVariable { name: Arc::from("second") }),
+            ]);
+            assert_eq!(
+                FunctionalProgram::new(
+                    arena.clone(),
+                    duplicate,
+                    root,
+                    root,
+                    ProgramLimits::default()
+                )
+                .unwrap_err(),
+                ProgramError::DuplicateSchemaVariable,
+                "duplicate schema variable"
+            );
+            let schema = ProgramSchema::new([(
+                VariableId::from_raw(1),
+                ProgramVariable { name: Arc::from("outcome") },
+            )]);
+            assert_eq!(
+                FunctionalProgram::new(
+                    arena.clone(),
+                    schema.clone(),
+                    root,
+                    root,
+                    ProgramLimits { max_nodes: 10, max_table_entries: 1, max_depth: 10 },
+                )
+                .unwrap_err(),
+                ProgramError::Limit("tables"),
+                "table limit"
+            );
+            assert_eq!(
+                FunctionalProgram::new(
+                    arena,
+                    schema,
+                    root,
+                    root,
+                    ProgramLimits { max_nodes: 10, max_table_entries: 10, max_depth: 0 },
+                )
+                .unwrap_err(),
+                ProgramError::Limit("depth"),
+                "zero depth limit"
+            );
+        }
+
+        // Dependency depth is bounded before recursive compilation.
+        {
+            let (mut arena, mut root) = distribution_arena();
+            let empty = arena.empty_var_set();
+            for _ in 0..4 {
+                root = arena.intern_kernel(root, empty, "", None);
+            }
+            let schema = ProgramSchema::new([(
+                VariableId::from_raw(1),
+                ProgramVariable { name: Arc::from("outcome") },
+            )]);
+            assert_eq!(
+                FunctionalProgram::new(
+                    arena,
+                    schema,
+                    root,
+                    root,
+                    ProgramLimits { max_nodes: 10, max_table_entries: 20, max_depth: 3 },
+                )
+                .unwrap_err(),
+                ProgramError::Limit("depth"),
+                "deep dependency chain"
+            );
+        }
     }
 }

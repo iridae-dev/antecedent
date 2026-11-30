@@ -1299,16 +1299,15 @@ mod tests {
     }
 
     #[test]
-    fn var_sets_are_sorted_and_interned() {
+    fn var_sets_nodes_and_intervention_sets_intern_to_canonical_ids() {
+        // Var sets are sorted and interned.
         let mut a = CausalExprArena::new();
         let s1 = a.intern_var_set([VariableId::from_raw(2), VariableId::from_raw(1)]);
         let s2 = a.intern_var_set([VariableId::from_raw(1), VariableId::from_raw(2)]);
         assert_eq!(s1, s2);
         assert_eq!(a.var_set(s1), &[VariableId::from_raw(1), VariableId::from_raw(2)]);
-    }
 
-    #[test]
-    fn hash_cons_reuses_nodes() {
+        // Identical distribution nodes hash-cons.
         let mut a = CausalExprArena::new();
         let empty = a.empty_var_set();
         let empty_i = a.empty_intervention_set();
@@ -1316,29 +1315,49 @@ mod tests {
         let n2 = a.intern_distribution(empty, empty, empty_i, DomainRef::Observational);
         assert_eq!(n1, n2);
         assert_eq!(a.len(), 1);
+
+        // Symbolic intervention sets hash-cons independent of order.
+        let mut arena = CausalExprArena::new();
+        let t = VariableId::from_raw(0);
+        let z = VariableId::from_raw(2);
+        let a = arena.intern_intervention_set([t, z]);
+        let b = arena.intern_intervention_set([z, t]);
+        assert_eq!(a, b, "symbolic sets must hash-cons (NaN sentinel never did)");
+        let assignments = arena.intervention_assignments(a);
+        assert_eq!(assignments.len(), 2);
+        assert!(assignments.iter().all(InterventionAssignment::is_symbolic));
+        assert!(!assignments.iter().any(|x| matches!(
+            x.value,
+            Value::Float64(v) if v.is_nan()
+        )));
     }
 
     #[test]
-    fn backdoor_ate_contrasts_distinct_levels() {
-        let mut a = CausalExprArena::new();
-        let id = a.backdoor_ate(
-            VariableId::from_raw(0),
-            VariableId::from_raw(1),
-            &[VariableId::from_raw(2)],
-            Value::f64(1.0),
-            Value::f64(0.0),
-        );
-        let meta = a.derivation(id).unwrap();
-        assert_eq!(&*meta.rule, "backdoor.adjustment");
-        let ExprNode::Contrast { left, right, .. } = a.node(id) else {
-            panic!("expected contrast");
-        };
-        assert_ne!(left, right);
-        let pretty = a.pretty(id);
-        assert!(pretty.contains('−') || pretty.contains("E["));
-        let latex = a.latex(id);
-        assert!(latex.contains("\\mathbb{E}") || latex.contains("\\mathrm{do}"));
-        assert!(latex.contains('-'));
+    fn ate_builders_yield_rule_tagged_contrasts_of_distinct_arms() {
+        for (rule, frontdoor) in [("backdoor.adjustment", false), ("frontdoor", true)] {
+            let mut a = CausalExprArena::new();
+            let (t, y, z) =
+                (VariableId::from_raw(0), VariableId::from_raw(1), [VariableId::from_raw(2)]);
+            let (one, zero) = (Value::f64(1.0), Value::f64(0.0));
+            let id = if frontdoor {
+                a.frontdoor_ate(t, y, &z, one, zero)
+            } else {
+                a.backdoor_ate(t, y, &z, one, zero)
+            };
+            let meta = a.derivation(id).unwrap();
+            assert_eq!(&*meta.rule, rule);
+            let ExprNode::Contrast { left, right, .. } = a.node(id) else {
+                panic!("{rule}: expected contrast");
+            };
+            assert_ne!(left, right, "{rule}");
+            if !frontdoor {
+                let pretty = a.pretty(id);
+                assert!(pretty.contains('−') || pretty.contains("E["));
+                let latex = a.latex(id);
+                assert!(latex.contains("\\mathbb{E}") || latex.contains("\\mathrm{do}"));
+                assert!(latex.contains('-'));
+            }
+        }
     }
 
     #[test]
@@ -1388,24 +1407,6 @@ mod tests {
                 .all(InterventionAssignment::is_symbolic),
             "the treatment level stays symbolic"
         );
-    }
-
-    #[test]
-    fn frontdoor_ate_contrasts_distinct_levels() {
-        let mut a = CausalExprArena::new();
-        let id = a.frontdoor_ate(
-            VariableId::from_raw(0),
-            VariableId::from_raw(1),
-            &[VariableId::from_raw(2)],
-            Value::f64(1.0),
-            Value::f64(0.0),
-        );
-        let meta = a.derivation(id).unwrap();
-        assert_eq!(&*meta.rule, "frontdoor");
-        let ExprNode::Contrast { left, right, .. } = a.node(id) else {
-            panic!("expected contrast");
-        };
-        assert_ne!(left, right);
     }
 
     #[test]
@@ -1461,23 +1462,6 @@ mod tests {
         let err =
             a.substitute(id, &[(VariableId::from_raw(9), VariableId::from_raw(8))]).unwrap_err();
         assert_eq!(err, ExprError::MissingBinding);
-    }
-
-    #[test]
-    fn identical_symbolic_intervention_sets_intern_to_same_id() {
-        let mut arena = CausalExprArena::new();
-        let t = VariableId::from_raw(0);
-        let z = VariableId::from_raw(2);
-        let a = arena.intern_intervention_set([t, z]);
-        let b = arena.intern_intervention_set([z, t]);
-        assert_eq!(a, b, "symbolic sets must hash-cons (NaN sentinel never did)");
-        let assignments = arena.intervention_assignments(a);
-        assert_eq!(assignments.len(), 2);
-        assert!(assignments.iter().all(InterventionAssignment::is_symbolic));
-        assert!(!assignments.iter().any(|x| matches!(
-            x.value,
-            Value::Float64(v) if v.is_nan()
-        )));
     }
 
     #[test]
