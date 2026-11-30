@@ -1222,6 +1222,25 @@
       "review": "Two source-fixed chain decisions: the finite-sum utilities of a retained predictive law, and the robust dominance bounds of a bounded count model. Each label is that literal decision, scored against the hand sum. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/chain_recovery_calibration.rs",
+      "sha256": "e072a2262a150a511c8dd5d7dfcb1e92ac2f3b012c5ce6da7ac6e3e9722595cf",
+      "labelled_calls": [
+        {
+          "line": 123,
+          "call": ".labelled(",
+          "argument": "\"enumerated\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 119,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"dependent_ordered_response\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed chain-recovery posterior: a concentration of 1e-8 on the enumerated ordered-response pattern stays at that pattern's recovery. The label is that literal recovery. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/class_posterior_calibration.rs",
       "sha256": "92041d70a1c9547fde09d41662c40db8a865e50c7845d256bf59ae0d6188565f",
       "labelled_calls": [],

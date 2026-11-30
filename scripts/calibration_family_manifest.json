@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "14cf66b168f05cde58242c967f31f8ca2d0e76c81b5a32a2efb3c36492a641b2",
+  "label_audit_sha256": "5e5c61deeb3881c5762a53d117bce6216c5522e1d72853b4b1698a2f33c591a0",
   "groups": [
     {
       "index": 1,
@@ -10122,8 +10122,13 @@
       "index": 2020,
       "label": "joint_bayesian_candidate_calibration: joint_bayesian_candidate_matches_the_fixture",
       "grid": false
+    },
+    {
+      "index": 2021,
+      "label": "chain_recovery_calibration: chain_recovery_posterior_matches_the_fixture",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "758b7ebb34e1fd3b255978ba1503a7bb4c0f42d32bd9ef63ba0dcb5c4305b7af",
+  "source_groups_sha256": "f5c8b8535ab9f456a7d1e8028bf471e1daafd682ec7a2eb8f51853b241842ccf",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }
