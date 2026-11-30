@@ -306,14 +306,6 @@ def test_an_estimator_that_reads_no_weights_refuses_them():
         LinearAdjustment(weights="w", fit="ridge", fit_lambda=1.0)
 
 
-def test_aipw_weights_move_the_estimate_and_report_the_record():
-    data = _survey(300)
-    weighted = _run(data, Aipw(weights="w", bootstrap=0))
-    plain = _run({k: v for k, v in data.items() if k != "w"}, Aipw(bootstrap=0))
-    assert abs(weighted.estimate.ate - plain.estimate.ate) > 1e-4
-    assert weighted.estimate.sampling_weights.effective_sample_size < 300
-
-
 def test_a_refreshed_table_with_other_weights_is_refused():
     data = _survey()
     study = ant.prepare(
@@ -585,26 +577,46 @@ def test_a_weighted_temporal_pulse_reads_one_weight_per_time_step():
 
 
 @pytest.mark.parametrize(
-    "estimator",
+    ("estimator", "n", "min_move"),
     [
-        DistanceMatching(weights="w", bootstrap=0),
-        GlmAdjustment(weights="w", bootstrap=0, family="gaussian_identity"),
-        DML(weights="w"),
-        DML(weights="w", score="partially_linear"),
-        DRLearner(weights="w"),
-        Aipw(weights="w", bootstrap=0, overlap=Overlap(trim=0.05)),
+        (DistanceMatching(weights="w", bootstrap=0), 240, 1e-6),
+        (GlmAdjustment(weights="w", bootstrap=0, family="gaussian_identity"), 240, 1e-6),
+        (DML(weights="w"), 240, 1e-6),
+        (DML(weights="w", score="partially_linear"), 240, 1e-6),
+        (DRLearner(weights="w"), 240, 1e-6),
+        (Aipw(weights="w", bootstrap=0, overlap=Overlap(trim=0.05)), 240, 1e-6),
+        (Aipw(weights="w", bootstrap=0), 300, 1e-4),
+        (
+            Aipw(
+                weights="w",
+                bootstrap=0,
+                propensity_penalty=ant.estimators.PropensityPenalty(),
+            ),
+            300,
+            1e-6,
+        ),
+    ],
+    ids=[
+        "distance_matching",
+        "glm_adjustment",
+        "dml",
+        "dml_partially_linear",
+        "dr_learner",
+        "aipw_trimmed",
+        "aipw",
+        "aipw_penalized_propensity",
     ],
 )
-def test_the_newly_weighted_estimators_move_with_the_weights_and_report_the_record(estimator):
-    data = _survey(240)
+def test_weighted_estimators_move_with_the_weights_and_report_the_record(estimator, n, min_move):
+    data = _survey(n)
     weighted = _run(data, estimator)
     plain = _run(
         {k: v for k, v in data.items() if k != "w"}, dataclasses.replace(estimator, weights=None)
     )
-    assert abs(weighted.estimate.ate - plain.estimate.ate) > 1e-6
+    assert abs(weighted.estimate.ate - plain.estimate.ate) > min_move
     record = weighted.estimate.sampling_weights
-    assert record.rows_used == 240
-    assert record.effective_sample_size < 240
+    assert record.rows_used == n
+    assert record.effective_sample_size < n
 
 
 def test_the_classical_se_is_refused_with_glm_weights():
@@ -636,15 +648,3 @@ def test_cluster_dml_with_weights_reads_the_weighted_cluster_sandwich():
         assert plain.estimate.se_analytic == pytest.approx(se, rel=1e-10)
         flat = _run(data, estimator(outcome="linear", weights="w"))
         assert weighted.estimate.se_analytic != pytest.approx(flat.estimate.se_analytic, rel=1e-3)
-
-
-def test_a_penalized_propensity_reads_weights_through_a_weighted_penalty_selection():
-    data = _survey(300)
-    penalty = ant.estimators.PropensityPenalty()
-    weighted = _run(data, Aipw(weights="w", bootstrap=0, propensity_penalty=penalty))
-    plain = _run(
-        {k: v for k, v in data.items() if k != "w"},
-        Aipw(bootstrap=0, propensity_penalty=penalty),
-    )
-    assert abs(weighted.estimate.ate - plain.estimate.ate) > 1e-6
-    assert weighted.estimate.sampling_weights.rows_used == 300

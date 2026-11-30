@@ -12,25 +12,26 @@ from antecedent.outcomes import require_success
 from test_temporal_response_api import _EDGES, _fixture_data
 
 
-@pytest.mark.parametrize(
-    "name", ["max_offsets", "max_work", "max_bytes", "max_graph_nodes", "max_graph_edges"]
+_LIMIT_FIELDS = ("max_offsets", "max_work", "max_bytes", "max_graph_nodes", "max_graph_edges")
+_BAD_LIMITS = (
+    (None, CausalTypeError),
+    (True, CausalTypeError),
+    (1.0, CausalTypeError),
+    (-1, CausalValueError),
+    (2**64, CausalValueError),
 )
-@pytest.mark.parametrize(
-    "value, error",
-    [
-        (None, CausalTypeError),
-        (True, CausalTypeError),
-        (1.0, CausalTypeError),
-        (-1, CausalValueError),
-        (2**64, CausalValueError),
-    ],
-)
-def test_temporal_limits_require_finite_u64_integers(name, value, error):
-    with pytest.raises(error):
-        TemporalMaterializationLimits(**{name: value})
 
 
-def test_temporal_limits_are_immutable_and_allow_zero():
+def test_temporal_limits_validate_their_fields_and_the_execution_argument():
+    for name in _LIMIT_FIELDS:
+        for value, error in _BAD_LIMITS:
+            try:
+                TemporalMaterializationLimits(**{name: value})
+            except error:
+                continue
+            except Exception as raised:  # noqa: BLE001
+                raise AssertionError(f"{name}={value!r} raised {type(raised).__name__}") from raised
+            raise AssertionError(f"{name}={value!r} was accepted")
     limits = TemporalMaterializationLimits(max_offsets=0)
     assert limits.max_offsets == 0
     with pytest.raises(FrozenInstanceError):

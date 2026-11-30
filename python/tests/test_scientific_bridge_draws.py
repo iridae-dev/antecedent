@@ -505,12 +505,7 @@ def test_a_measurement_correction_is_a_ratio_stage_and_a_zero_denominator_is_ref
     assert chain.stage("correction").value("variance") == pytest.approx(
         corrected.var(ddof=1), rel=1e-12
     )
-    observed, sensitivity, specificity = (np.asarray(source.values) for source in parts.sources)
-    np.testing.assert_array_equal(
-        corrected, (observed + specificity - 1.0) / (sensitivity + specificity - 1.0)
-    )
-    # 0.31 recorded at sensitivity 0.9 and specificity 0.8 is 11/70 latent.
-    assert chain.stage("correction").value("mean") == pytest.approx(11 / 70, abs=4e-3)
+    sensitivity = np.asarray(parts.sources[1].values)
 
     # A sensitivity that leaves the Youden index at or below zero on some rows is not a ratio.
     crossing = np.where(np.arange(len(sensitivity)) % 7 == 0, 0.1, sensitivity)

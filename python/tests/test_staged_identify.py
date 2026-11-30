@@ -176,33 +176,47 @@ def test_identification_composes_with_common_prepare_and_estimate():
     assert abs(via_function.ate - via_method.ate) < 1e-12
 
 
-def test_identification_bool_false_when_not_identified():
+@pytest.mark.parametrize(
+    ("status", "method", "adjustment_set", "graph", "verdict", "truthy", "exact", "fragments"),
+    [
+        (
+            "NotIdentified",
+            "none",
+            [],
+            [("z", "t"), ("z", "y")],
+            "not identified",
+            False,
+            "AverageEffect of y from t is not identified.",
+            (),
+        ),
+        (
+            "GraphDependent",
+            "class.mixture",
+            ["z"],
+            [("z", "t"), ("z", "y"), ("t", "y")],
+            "graph-dependent",
+            None,
+            None,
+            ("not a single identified effect", "adjusting for z"),
+        ),
+    ],
+    ids=["not_identified", "graph_dependent"],
+)
+def test_identification_statement_and_verdict_follow_the_status(
+    status, method, adjustment_set, graph, verdict, truthy, exact, fragments
+):
     query = antecedent.AverageEffect(treatment="t", outcome="y")
-    not_identified = Identification(
-        status="NotIdentified",
-        method="none",
-        adjustment_set=[],
-        graph=[("z", "t"), ("z", "y")],
-        query=query,
+    identification = Identification(
+        status=status, method=method, adjustment_set=adjustment_set, graph=graph, query=query
     )
-    assert bool(not_identified) is False
-    assert not_identified.verdict == "not identified"
-    assert not_identified.statement == "AverageEffect of y from t is not identified."
-    assert repr(not_identified) == "<Identification AverageEffect of y from t is not identified.>"
-
-
-def test_identification_statement_is_honest_about_graph_dependence():
-    query = antecedent.AverageEffect(treatment="t", outcome="y")
-    dependent = Identification(
-        status="GraphDependent",
-        method="class.mixture",
-        adjustment_set=["z"],
-        graph=[("z", "t"), ("z", "y"), ("t", "y")],
-        query=query,
-    )
-    assert dependent.verdict == "graph-dependent"
-    assert "not a single identified effect" in dependent.statement
-    assert "adjusting for z" in dependent.statement
+    if truthy is not None:
+        assert bool(identification) is truthy
+    assert identification.verdict == verdict
+    if exact is not None:
+        assert identification.statement == exact
+        assert repr(identification) == f"<Identification {exact}>"
+    for fragment in fragments:
+        assert fragment in identification.statement
 
 
 def test_from_view_carries_assumption_counts():

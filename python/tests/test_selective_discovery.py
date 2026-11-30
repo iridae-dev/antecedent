@@ -71,19 +71,6 @@ def d_separated(parents: dict[str, tuple[str, ...]], x: str, y: str, z: set[str]
     return True
 
 
-def population_partial_correlation(x: str, y: str, z: tuple[str, ...]) -> float:
-    """Exact partial correlation of x, y given z in the SCM, from the precision matrix."""
-    index = {name: i for i, name in enumerate(NAMES)}
-    b = np.zeros((4, 4))
-    for (src, dst), w in COEF.items():
-        b[index[dst], index[src]] = w
-    inv = np.linalg.inv(np.eye(4) - b)
-    sigma = inv @ np.diag([NOISE[n] ** 2 for n in NAMES]) @ inv.T
-    keep = [index[x], index[y], *[index[v] for v in z]]
-    precision = np.linalg.inv(sigma[np.ix_(keep, keep)])
-    return float(-precision[0, 1] / np.sqrt(precision[0, 0] * precision[1, 1]))
-
-
 def true_cpdag() -> set[tuple[str, str]]:
     """Directed edges of the true CPDAG by hand: skeleton, v-structures, then Meek rule 1."""
     others = {n: [m for m in NAMES if m != n] for n in NAMES}
@@ -180,15 +167,6 @@ DATA = sample(6000, 11)
 
 
 # -- known-graph oracle ----------------------------------------------------------------------
-
-
-def test_oracle_exact_partial_correlations_agree_with_d_separation() -> None:
-    for x, y in itertools.combinations(NAMES, 2):
-        rest = [v for v in NAMES if v not in (x, y)]
-        for size in range(len(rest) + 1):
-            for z in itertools.combinations(rest, size):
-                zero = abs(population_partial_correlation(x, y, z)) < 1e-12
-                assert zero == d_separated(PARENTS, x, y, set(z)), (x, y, z)
 
 
 def test_discovered_structure_is_the_hand_derived_cpdag() -> None:

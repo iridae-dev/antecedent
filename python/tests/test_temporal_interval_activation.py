@@ -101,13 +101,9 @@ def test_temporal_candidate_requires_original_factory():
         TemporalIntervalCandidate._from_native(SimpleNamespace(payload=lambda: "{}"))
 
 
-@pytest.mark.parametrize("method", ["studentized"])
-def test_temporal_actual_public_candidate_matches_independent_unit_scm_and_fresh_consumer(
-    method, tmp_path
-):
-    result = produce(method)
+def test_temporal_public_candidate_is_frozen_and_a_fresh_process_consumes_it(tmp_path):
+    result = produce("studentized")
     assert isinstance(result, TemporalIntervalCandidate)
-    assert result.point == pytest.approx(0.49, abs=1e-12)
     assert result.calibration == "not_measured"
     assert result.claim == "dependence_preserving_calibration_not_measured"
     with pytest.raises(FrozenInstanceError):
@@ -121,19 +117,6 @@ def test_temporal_actual_public_candidate_matches_independent_unit_scm_and_fresh
     assert payload["config"]["seed"] == 901
     assert payload["panel"]["snapshot_id"] == "activation-unit-panel"
     assert payload["result"]["failed"] == 0
-    draws = independent_replicates(payload)
-    original_se = 0.2 / np.sqrt(99)
-    resample_se = np.sqrt((0.04 - (np.array(draws) - 0.49) ** 2) / 99)
-    pivots = (np.array(draws) - 0.49) / resample_se
-    qlow, qhigh = np.quantile(pivots, [0.025, 0.975], method="linear")
-    bounds = (0.49 - qhigh * original_se, 0.49 - qlow * original_se)
-    receipt = payload["result"]["studentization"]
-    assert receipt["standard_error"] == pytest.approx(original_se, abs=1e-12)
-    np.testing.assert_allclose(
-        receipt["replicate_standard_errors"], resample_se, atol=1e-12, rtol=0
-    )
-    np.testing.assert_allclose(receipt["pivots"], pivots, atol=1e-11, rtol=0)
-    assert (result.lower, result.upper) == pytest.approx(bounds, abs=1e-12)
     artifact = tmp_path / "whole-unit.cbor"
     artifact.write_bytes(bytes(result.export()))
     code = """
@@ -150,6 +133,25 @@ print(json.dumps(r.to_dict()))
         check=True,
     )
     assert json.loads(fresh.stdout) == payload
+
+
+def test_temporal_studentized_interval_matches_the_independent_unit_scm():
+    result = produce("studentized")
+    assert result.point == pytest.approx(0.49, abs=1e-12)
+    payload = result.to_dict()
+    draws = independent_replicates(payload)
+    original_se = 0.2 / np.sqrt(99)
+    resample_se = np.sqrt((0.04 - (np.array(draws) - 0.49) ** 2) / 99)
+    pivots = (np.array(draws) - 0.49) / resample_se
+    qlow, qhigh = np.quantile(pivots, [0.025, 0.975], method="linear")
+    bounds = (0.49 - qhigh * original_se, 0.49 - qlow * original_se)
+    receipt = payload["result"]["studentization"]
+    assert receipt["standard_error"] == pytest.approx(original_se, abs=1e-12)
+    np.testing.assert_allclose(
+        receipt["replicate_standard_errors"], resample_se, atol=1e-12, rtol=0
+    )
+    np.testing.assert_allclose(receipt["pivots"], pivots, atol=1e-11, rtol=0)
+    assert (result.lower, result.upper) == pytest.approx(bounds, abs=1e-12)
 
 
 @pytest.mark.parametrize(

@@ -185,32 +185,59 @@ def test_another_identity_or_seed_is_refused_on_replay() -> None:
         assert refused.value.reason_code == "external_binding_mismatch"
 
 
-def test_a_schedule_the_compiler_cannot_resample_is_refused() -> None:
-    with pytest.raises(sau.SamplingAssumptionUnionRefusal) as too_few:
-        _union("iid", replicates=99)
-    assert too_few.value.reason_code == "invalid_argument"
-    with pytest.raises(sau.SamplingAssumptionUnionRefusal) as short_block:
-        _union("moving_block", block_length=1)
-    assert short_block.value.reason_code == "invalid_argument"
-
-
-def test_a_scheme_takes_exactly_its_own_keywords() -> None:
-    with pytest.raises(CausalValueError, match="does not take block_length"):
-        _union("iid", block_length=4)
-    with pytest.raises(CausalValueError, match="needs cluster_ids"):
-        _union("cluster", cluster_ids=None)
-    with pytest.raises(CausalValueError, match="scheme must be one of"):
-        require_success(
-            sau.sampling_assumption_union(
-                _sources([1.0 + i / 40 for i in range(40)]),
-                STAGES,
-                output="answer",
-                output_quantity=QUANTITY,
-                scheme="bootstrap",  # type: ignore[arg-type]
-                unit_ids=_ids("unit", 40),
-                replicates=100,
-            )
+def _unknown_scheme() -> object:
+    return require_success(
+        sau.sampling_assumption_union(
+            _sources([1.0 + i / 40 for i in range(40)]),
+            STAGES,
+            output="answer",
+            output_quantity=QUANTITY,
+            scheme="bootstrap",  # type: ignore[arg-type]
+            unit_ids=_ids("unit", 40),
+            replicates=100,
         )
+    )
+
+
+@pytest.mark.parametrize(
+    ("attempt", "error", "message", "reason_code"),
+    [
+        (
+            lambda: _union("iid", replicates=99),
+            sau.SamplingAssumptionUnionRefusal,
+            None,
+            "invalid_argument",
+        ),
+        (
+            lambda: _union("moving_block", block_length=1),
+            sau.SamplingAssumptionUnionRefusal,
+            None,
+            "invalid_argument",
+        ),
+        (
+            lambda: _union("iid", block_length=4),
+            CausalValueError,
+            "does not take block_length",
+            None,
+        ),
+        (lambda: _union("cluster", cluster_ids=None), CausalValueError, "needs cluster_ids", None),
+        (_unknown_scheme, CausalValueError, "scheme must be one of", None),
+    ],
+    ids=[
+        "too_few_replicates",
+        "block_length_one",
+        "foreign_keyword",
+        "missing_cluster_ids",
+        "unknown_scheme",
+    ],
+)
+def test_an_invalid_union_declaration_is_refused(attempt, error, message, reason_code) -> None:
+    with pytest.raises(error) as refused:
+        attempt()
+    if message is not None:
+        assert message in str(refused.value)
+    if reason_code is not None:
+        assert refused.value.reason_code == reason_code
 
 
 def _cancelled(seed: int) -> Execution:

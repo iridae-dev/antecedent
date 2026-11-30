@@ -250,11 +250,10 @@ def test_derivative_stages_and_artifacts(kind, pin_key, accepted):
 
 @pytest.mark.parametrize("kind", ["jacobian", "directional"])
 def test_frequentist_plugin_gradient_reports_a_pointwise_band(kind):
-    """The Frequentist Jacobian / directional derivative publishes no interval.
+    """The Frequentist Jacobian / directional derivative reports a pointwise band.
 
-    Its coefficient-sandwich band is wired for calibration but stays closed until
-    its coverage is measured; the warning names that, and Bayesian inference is
-    the route with a band.
+    The band is the additive-GAM coefficient sandwich, reported like every other route
+    and not disclosed as withheld.
     """
     rng = np.random.default_rng(23)
     x = rng.normal(size=400)
@@ -578,21 +577,35 @@ def test_static_mediation_recanting_witness_refuses():
     assert_registered_refusal(caught.value)
 
 
-def test_v13_named_refusals():
+def test_a_counterfactual_on_an_accepted_graph_equals_the_same_graph_supplied_as_a_dag():
     data, dag = fixture()
-    posterior = ac.discovery.ExactDagPosterior().run(data, execution=ac.Execution(seed=1))
     cf = ac.Counterfactual("a", "y", control_level=0.2, active_level=0.8)
-    med = ac.MediationEffect("a", "y", mediators=["m"], contrast="natural_direct")
     accepted_cf = require_success(
         ac.analyze(data, graph=ac.AcceptedGraph.from_graph(dag), query=cf, refute="none")
     )
     assert accepted_cf.effect == pytest.approx(
         require_success(ac.analyze(data, graph=dag, query=cf, refute="none")).effect
     )
-    # Cheap validation of a counterfactual on a supplied Dag runs the functional refuter state
-    # and is supported (the supported table has an evidence row for the cell).
+
+
+def test_counterfactual_validation_runs_the_functional_refuter_state_and_is_supported():
+    data, dag = fixture()
+    cf = ac.Counterfactual("a", "y", control_level=0.2, active_level=0.8)
+    # The supported table has an evidence row for each of these validations.
     validated_cf = require_success(ac.analyze(data, graph=dag, query=cf, refute="cheap"))
     assert validated_cf.evidence_status == "supported"
+    assert (
+        require_success(ac.analyze(data, graph=dag, query=cf, refute="full")).evidence_status
+        == "supported"
+    )
+    prepared_cf = _prepare(data, graph=dag, query=cf, refute="cheap")
+    assert require_success(prepared_cf.estimate()).evidence_status == "supported"
+
+
+def test_bayesian_mediation_counterfactual_and_point_derivative_report_a_posterior():
+    data, dag = fixture()
+    cf = ac.Counterfactual("a", "y", control_level=0.2, active_level=0.8)
+    med = ac.MediationEffect("a", "y", mediators=["m"], contrast="natural_direct")
     med_bayes = require_success(
         ac.analyze(data, graph=dag, query=med, inference=ac.Bayesian(n_draws=64), refute="none")
     )
@@ -612,8 +625,15 @@ def test_v13_named_refusals():
         )
     )
     assert deriv.response is not None or deriv.ate is not None
-    # A counterfactual and a mediation both mix over a graph posterior: every atom is answered
-    # by the executor of its own structure and the atoms are mixed by posterior probability.
+
+
+def test_a_counterfactual_and_a_mediation_mix_over_a_graph_posterior():
+    # Every atom is answered by the executor of its own structure and the atoms are mixed by
+    # posterior probability.
+    data, _ = fixture()
+    posterior = ac.discovery.ExactDagPosterior().run(data, execution=ac.Execution(seed=1))
+    cf = ac.Counterfactual("a", "y", control_level=0.2, active_level=0.8)
+    med = ac.MediationEffect("a", "y", mediators=["m"], contrast="natural_direct")
     mixed_cf = require_success(
         ac.analyze(
             data,
@@ -638,16 +658,12 @@ def test_v13_named_refusals():
     )
     assert np.isfinite(mixed.effect)
     assert mixed.evidence_status == "supported"
-    # Full validation and a prepared cheap suite run the same functional refuter state, and the
-    # supported table has an evidence row for each.
-    assert (
-        require_success(ac.analyze(data, graph=dag, query=cf, refute="full")).evidence_status
-        == "supported"
-    )
-    prepared_cf = _prepare(data, graph=dag, query=cf, refute="cheap")
-    assert require_success(prepared_cf.estimate()).evidence_status == "supported"
-    # A Frequentist replicate count runs the mechanism-refit row bootstrap, which has its own
-    # evidence row; the Bayesian cell keeps its posterior and refuses bootstrap=.
+
+
+def test_a_frequentist_replicate_count_runs_the_mechanism_refit_bootstrap_and_bayesian_has_none():
+    data, dag = fixture()
+    cf = ac.Counterfactual("a", "y", control_level=0.2, active_level=0.8)
+    # The mechanism-refit row bootstrap has its own evidence row.
     bootstrapped = require_success(
         ac.analyze(data, graph=dag, query=cf, refute="none", inference=ac.Frequentist(bootstrap=10))
     )

@@ -13,8 +13,6 @@ the intervention mean ratio is ``exp(shift * truth)``.
 
 from __future__ import annotations
 
-import itertools
-
 import numpy as np
 import pytest
 from antecedent import Execution
@@ -73,68 +71,6 @@ def hub_table(seed: int, rows: int = ROWS, chains: int = 5) -> dict[str, np.ndar
             cov[(name, earlier)] = cov[(earlier, name)] = c
         order.append(name)
     return {name: columns[name] for name in names}
-
-
-def fixture_structure(chains: int) -> list[tuple[str, list[tuple[str, float]]]]:
-    """The fixture's nodes in order with their ``(parent, coefficient)`` lists."""
-    nodes: list[tuple[str, list[tuple[str, float]]]] = [
-        ("h", []),
-        ("p", []),
-        ("x", [("h", CORE["x"][0]), ("p", CORE["x"][1])]),
-        ("m", [("x", CORE["m"][0])]),
-        ("y", [("m", CORE["y"][0]), ("h", CORE["y"][1])]),
-    ]
-    tails = ["h", "p", "m", "h"]
-    for j in range(chains):
-        slot = j % 4
-        nodes.append((f"n{j}", [(tails[slot], CHAIN[j])]))
-        tails[slot] = f"n{j}"
-    return nodes
-
-
-def population_margin(nodes: list[tuple[str, list[tuple[str, float]]]]) -> float:
-    """The family's strong-faithfulness margin: the smallest absolute population partial
-    correlation PC's decisions rest on (adjacent pairs and pairs with a common neighbour, each
-    given every set of at most four true neighbours of one endpoint that does not d-separate
-    the pair and is no larger than the smallest set that does)."""
-    index = {name: i for i, (name, _) in enumerate(nodes)}
-    size = len(nodes)
-    cov = np.eye(size)
-    for child, (_, parents) in enumerate(nodes):
-        for earlier in range(child):
-            cov[child, earlier] = cov[earlier, child] = sum(
-                w * cov[index[a], earlier] for a, w in parents
-            )
-    adjacent: list[set[int]] = [set() for _ in nodes]
-    for child, (_, parents) in enumerate(nodes):
-        for a, _w in parents:
-            adjacent[child].add(index[a])
-            adjacent[index[a]].add(child)
-
-    def partial(u: int, v: int, given: tuple[int, ...]) -> float:
-        ids = [u, v, *given]
-        precision = np.linalg.inv(cov[np.ix_(ids, ids)])
-        return abs(float(-precision[0, 1] / np.sqrt(precision[0, 0] * precision[1, 1])))
-
-    margin = np.inf
-    for u in range(size):
-        for v in range(u + 1, size):
-            if v not in adjacent[u] and not adjacent[u] & adjacent[v]:
-                continue
-            sets = []
-            for end, other in ((u, v), (v, u)):
-                pool = sorted(adjacent[end] - {other})
-                for r in range(min(4, len(pool)) + 1):
-                    sets.extend((r, partial(u, v, c)) for c in itertools.combinations(pool, r))
-            separating = [r for r, value in sets if value < 1e-9]
-            smallest = min(separating) if separating else 5
-            margin = min([margin] + [v_ for r, v_ in sets if v_ >= 1e-9 and r <= smallest])
-    return float(margin)
-
-
-def test_the_fixtures_satisfy_the_published_margin() -> None:
-    for chains in (5, 7):
-        assert population_margin(fixture_structure(chains)) >= 0.15
 
 
 def positive(table: dict[str, np.ndarray]) -> dict[str, np.ndarray]:

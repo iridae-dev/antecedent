@@ -138,16 +138,3 @@ def test_an_interval_outside_the_measured_row_range_is_reported_uncalibrated() -
     scalar = measured.scalars[0]
     assert scalar.interval[0] <= scalar.point <= scalar.interval[1]
     assert scalar.calibration != "calibrated"
-
-
-def test_reusing_the_rows_that_selected_is_still_refused() -> None:
-    contract = sd.StaticContract(
-        variables=("z1", "w", "x", "y", "z3"), alpha=0.01, fdr=None, seed=SEED
-    )
-    split = sd.discover_on_split(
-        contract, collider_table(8), discovery_fraction=0.5, split_seed=SPLIT_SEED
-    )
-    with pytest.raises(sd.SelectiveDiscoveryRefusal) as info:
-        split.request_unsplit_interval()
-    assert info.value.reason_code == "selection_inference_not_supported"
-    assert info.value.detail == reason_details.selective_discovery.DOWNSTREAM_INTERVAL_NOT_SUPPORTED

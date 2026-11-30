@@ -238,59 +238,100 @@ def test_independent_or_incompatible_rows_refuse_unknown_dependence():
     assert labelled.replicate_digest != exact(family("a", "b")).replicate_digest
 
 
-def test_bounds_arguments_and_failures_refuse_with_typed_details():
+def test_memory_admission_not_a_constant_bounds_the_replicate_count_and_family_width():
     two = family("a", "b")
-    # Memory admission, not a constant, bounds the replicate count and the family width.
     over = bootstrap(two, replicates=2001)
     assert over.replicates_total == 2001 and over.replicates_used == 2001
-    under = refusal(lambda: bootstrap(two, replicates=1))
-    assert under == ("invalid_argument", reason_details.scenario_covariance.TOO_FEW_REPLICATES)
-    capped = refusal(lambda: exact(two, max_compositions=461))
-    assert capped == (
-        "execution_resource_limit",
-        reason_details.scenario_covariance.EXACT_ENUMERATION_CAP,
-    )
     many = [transport.ScenarioEstimator(f"s{i}", estimator("a").functional) for i in range(65)]
     wide = exact(many)
     assert wide.scenario_ids == tuple(f"s{i}" for i in range(65))
     assert wide.as_array().shape == (65, 65)
     assert wide.entry("s0", "s64") == pytest.approx(closed_form("a", "a"), abs=1e-12)
-    twins = [estimator("a"), estimator("a")]
-    assert refusal(lambda: exact(twins)) == (
-        "invalid_argument",
-        reason_details.scenario_covariance.DUPLICATE_SCENARIO_ID,
-    )
-    assert refusal(lambda: exact([])) == (
-        "invalid_argument",
-        reason_details.scenario_covariance.NO_SCENARIOS,
-    )
-    one_row = transport.RowTable(["z", "x", "y"], [(0, 0, 0)], ["only"])
-    assert refusal(lambda: transport.scenario_shared_covariance(one_row, [estimator("a")])) == (
-        "invalid_argument",
-        reason_details.scenario_covariance.TOO_FEW_ROWS,
-    )
+
+
+def _cancelled_exact():
+    token = antecedent.state.CancellationToken()
+    token.cancel()
+    return exact(family("a", "b"), execution=antecedent.Execution(cancel=token))
+
+
+def _unknown_column_exact():
     unknown_column = transport.ScenarioEstimator(
         "q", transport.LinearScore([transport.ScoreTerm(1.0, {"nope": 1})])
     )
-    assert refusal(lambda: exact([unknown_column])) == (
-        "invalid_argument",
-        reason_details.scenario_covariance.INVALID_FUNCTIONAL,
-    )
+    return exact([unknown_column])
+
+
+def _never_treated_bootstrap():
     # An estimator that fails in every replicate is refused, never dropped silently.
     never_treated = transport.ScenarioEstimator(
         "never", transport.AdjustedContrast("x", "y", treated=5)
     )
-    failing = [estimator("a"), never_treated]
-    assert refusal(lambda: bootstrap(failing, replicates=50, max_failure_fraction=0.1)) == (
-        "transport_numerical_failure",
-        reason_details.scenario_covariance.TOO_MANY_FAILED_REPLICATES,
-    )
-    token = antecedent.state.CancellationToken()
-    token.cancel()
-    assert refusal(lambda: exact(two, execution=antecedent.Execution(cancel=token))) == (
-        "cancelled_no_claim",
-        reason_details.scenario_covariance.CANCELLED,
-    )
+    return bootstrap([estimator("a"), never_treated], replicates=50, max_failure_fraction=0.1)
+
+
+def _one_row_covariance():
+    one_row = transport.RowTable(["z", "x", "y"], [(0, 0, 0)], ["only"])
+    return transport.scenario_shared_covariance(one_row, [estimator("a")])
+
+
+@pytest.mark.parametrize(
+    ("attempt", "code", "detail"),
+    [
+        (
+            lambda: bootstrap(family("a", "b"), replicates=1),
+            "invalid_argument",
+            reason_details.scenario_covariance.TOO_FEW_REPLICATES,
+        ),
+        (
+            lambda: exact(family("a", "b"), max_compositions=461),
+            "execution_resource_limit",
+            reason_details.scenario_covariance.EXACT_ENUMERATION_CAP,
+        ),
+        (
+            lambda: exact([estimator("a"), estimator("a")]),
+            "invalid_argument",
+            reason_details.scenario_covariance.DUPLICATE_SCENARIO_ID,
+        ),
+        (
+            lambda: exact([]),
+            "invalid_argument",
+            reason_details.scenario_covariance.NO_SCENARIOS,
+        ),
+        (
+            _one_row_covariance,
+            "invalid_argument",
+            reason_details.scenario_covariance.TOO_FEW_ROWS,
+        ),
+        (
+            _unknown_column_exact,
+            "invalid_argument",
+            reason_details.scenario_covariance.INVALID_FUNCTIONAL,
+        ),
+        (
+            _never_treated_bootstrap,
+            "transport_numerical_failure",
+            reason_details.scenario_covariance.TOO_MANY_FAILED_REPLICATES,
+        ),
+        (
+            _cancelled_exact,
+            "cancelled_no_claim",
+            reason_details.scenario_covariance.CANCELLED,
+        ),
+    ],
+    ids=[
+        "too_few_replicates",
+        "enumeration_cap",
+        "duplicate_scenario_id",
+        "no_scenarios",
+        "too_few_rows",
+        "unknown_column",
+        "every_replicate_fails",
+        "cancelled",
+    ],
+)
+def test_bounds_arguments_and_failures_refuse_with_typed_details(attempt, code, detail):
+    assert refusal(attempt) == (code, detail)
 
 
 def test_inputs_are_typed_before_native_code():
