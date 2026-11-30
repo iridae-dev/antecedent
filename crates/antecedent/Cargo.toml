@@ -424,6 +424,10 @@ name = "design_bound_ranking_calibration"
 path = "tests/design_bound_ranking_calibration.rs"
 
 [[test]]
+name = "chain_decision_calibration"
+path = "tests/chain_decision_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

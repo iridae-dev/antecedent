@@ -1203,6 +1203,25 @@
       "review": "Level-count and row-multiplier labels k2_r1 to k8_r16 from finite source loops; the three imbalances cycled inside a record are fixed settings, not outcomes."
     },
     {
+      "path": "crates/antecedent/tests/chain_decision_calibration.rs",
+      "sha256": "f6d356a5a6b2da3d06108d55047b9da5b660dbc6fc6977cdf526327c50115bce",
+      "labelled_calls": [
+        {
+          "line": 61,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 60,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed chain decisions: the finite-sum utilities of a retained predictive law, and the robust dominance bounds of a bounded count model. Each label is that literal decision, scored against the hand sum. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/class_posterior_calibration.rs",
       "sha256": "92041d70a1c9547fde09d41662c40db8a865e50c7845d256bf59ae0d6188565f",
       "labelled_calls": [],
