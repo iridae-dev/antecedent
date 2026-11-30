@@ -516,6 +516,10 @@ name = "joint_law_readings_calibration"
 path = "tests/joint_law_readings_calibration.rs"
 
 [[test]]
+name = "transported_constructor_calibration"
+path = "tests/transported_constructor_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

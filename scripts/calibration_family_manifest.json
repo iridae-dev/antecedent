@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "d9e8133a5ae07215dce8e99205bb65239f64d8e5d5f54d5c9d69f1c5586ca758",
+  "label_audit_sha256": "d5a66e83ef328ad25f98dada73b643e2e0b5548c4365473aae0ac59c2880c74f",
   "groups": [
     {
       "index": 1,
@@ -10392,8 +10392,43 @@
       "index": 2074,
       "label": "joint_law_readings_calibration: product_spread_matches_the_enumerated_rows",
       "grid": false
+    },
+    {
+      "index": 2075,
+      "label": "transported_constructor_calibration: policy_value_matches_the_hand_law",
+      "grid": false
+    },
+    {
+      "index": 2076,
+      "label": "transported_constructor_calibration: period_shift_matches_the_hand_law",
+      "grid": false
+    },
+    {
+      "index": 2077,
+      "label": "transported_constructor_calibration: adaptive_trial_matches_the_stratum_law",
+      "grid": false
+    },
+    {
+      "index": 2078,
+      "label": "transported_constructor_calibration: pooled_estimate_matches_the_inverse_variance",
+      "grid": false
+    },
+    {
+      "index": 2079,
+      "label": "transported_constructor_calibration: borrowed_posterior_matches_the_point_mass",
+      "grid": false
+    },
+    {
+      "index": 2080,
+      "label": "transported_constructor_calibration: transported_prior_matches_the_precision_update",
+      "grid": false
+    },
+    {
+      "index": 2081,
+      "label": "transported_constructor_calibration: bridged_value_matches_the_trial_line",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "b32b8ee6abe9f84d32d96c53cdf03278facdbcac8556123932a8dddf1df9f0c8",
+  "source_groups_sha256": "1351ed2fdd4b81e658218ee80784d802a9a903b73e90110b7f5f1e052a46026d",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }
