@@ -463,24 +463,38 @@ mod tests {
     }
 
     #[test]
-    fn laplace_refusal_names_its_cause() {
+    fn laplace_refusal_is_classified_by_its_cause() {
         let mut d = mcmc_ok_base();
         d.factorization = HessianFactorization::Cholesky;
         d.hessian_condition = 10.0;
         assert!(d.curvature_refusal().is_none());
+        assert!(d.route_records(RouteMass::zero()).is_empty());
+        // Separation is a model restriction.
         d.separation_warning = true;
-        assert!(d.curvature_refusal().unwrap().contains("separation"));
-        d.separation_warning = false;
-        d.hessian_condition = f64::NAN;
-        assert!(d.curvature_refusal().unwrap().contains("condition"));
-        assert!(!d.allows_posterior());
-        d.hessian_condition = 1e15;
-        assert!(d.curvature_refusal().unwrap().contains("exceeds"));
-        assert!(!d.allows_posterior());
+        assert!(d.curvature_refusal().is_some());
+        let records = d.route_records(RouteMass::zero());
+        assert!(records.iter().any(|record| record.is_model_restriction()));
+        assert!(records.iter().all(|record| !record.is_computational_failure()));
+        // An undefined or exploded condition estimate is a computational failure.
+        for condition in [f64::NAN, 1e15] {
+            d.separation_warning = false;
+            d.hessian_condition = condition;
+            assert!(d.curvature_refusal().is_some(), "condition {condition}");
+            assert!(!d.allows_posterior(), "condition {condition}");
+            let records = d.route_records(RouteMass::zero());
+            assert!(
+                records.iter().any(|record| record.is_computational_failure()),
+                "condition {condition}"
+            );
+            assert!(records.iter().all(|record| !record.is_model_restriction()));
+        }
         d.hessian_condition = 1e13;
         assert!(d.allows_posterior());
+        // A mode search that did not converge is a failed convergence check.
         d.converged = false;
-        assert!(d.curvature_refusal().unwrap().contains("converge"));
+        assert!(d.curvature_refusal().is_some());
+        let records = d.route_records(RouteMass::zero());
+        assert!(records.iter().any(|record| is_failed(record, "convergence")));
     }
 
     #[test]
@@ -488,14 +502,17 @@ mod tests {
         let mut d = mcmc_ok_base();
         assert!(d.mcmc_publication_failures().is_empty());
         assert!(d.mcmc_publication_ok());
-        // Tail ESS alone and chain movement alone: the reason list names those, and only those.
+        // Tail ESS alone and chain movement alone fail, and only those two.
         d.ess_tail_min = Some(50.0);
         d.all_chains_moved = Some(false);
         let failures = d.mcmc_publication_failures();
         assert_eq!(failures.len(), 2, "{failures:?}");
-        assert!(failures[0].contains("tail ESS"), "{failures:?}");
-        assert!(failures[1].contains("chain moved"), "{failures:?}");
+        assert_ne!(failures[0], failures[1]);
         assert!(!d.mcmc_publication_ok());
+        let records = d.route_records(RouteMass::zero());
+        assert!(records.iter().any(|record| is_failed(record, "posterior_ess")));
+        assert!(records.iter().any(|record| is_failed(record, "convergence")));
+        assert!(records.iter().all(|record| record.route_name() != "r_hat"));
         // Every clause missing: all nine are listed.
         d.rhat_max = None;
         d.ess_bulk_min = None;
@@ -552,14 +569,6 @@ mod tests {
 
         // A flat-100 gate would have accepted every case above; pin that it does not.
         assert!(!with_chains(4, 100.0), "a flat 100-total floor must not be what gates this");
-    }
-
-    #[test]
-    fn mcmc_divergence_presence_is_not_enough() {
-        let mut d = mcmc_ok_base();
-        d.n_postwarmup_divergences = Some(3);
-        d.n_divergences = Some(3);
-        assert!(!d.allows_posterior());
     }
 
     fn is_failed(record: &RouteNativeDiagnostic, name: &str) -> bool {

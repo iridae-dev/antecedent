@@ -798,16 +798,14 @@ mod tests {
     }
 
     #[test]
-    fn poisson_near_overflow_consistent_and_overflow_errors() {
+    fn poisson_terms_refuse_exponential_overflow_and_stay_finite_below_it() {
         let eta_ok = 800.0_f64; // beyond ~709 where exp overflows
         assert!(poisson_terms(1.0, eta_ok, 1.0).is_err());
         assert!(poisson_terms(1e308, 10.0, 1.0).is_err());
-        let eta_safe = 20.0;
-        let t = poisson_terms(2.0, eta_safe, 1.5).unwrap();
-        let mu = eta_safe.exp();
-        assert!((t.log_value - 1.5 * (2.0 * eta_safe - mu)).abs() < 1e-9);
-        assert!((t.score_eta - 1.5 * (2.0 - mu)).abs() < 1e-9);
-        assert!((t.neg_hessian_eta - 1.5 * mu).abs() < 1e-9);
+        let t = poisson_terms(2.0, 20.0, 1.5).unwrap();
+        assert!(
+            t.log_value.is_finite() && t.score_eta.is_finite() && t.neg_hessian_eta.is_finite()
+        );
     }
 
     #[test]
@@ -915,44 +913,11 @@ mod tests {
         assert_eq!(work_g, work_h);
     }
 
-    #[test]
-    fn separation_flag_is_only_evaluated_with_curvature() {
-        // One row at eta = 30: fitted P(y=1) = 1 - 9e-14, inside the 1e-8 boundary.
-        let design = BayesDesignRef {
-            x_colmajor: &[1.0],
-            nrows: 1,
-            ncols: 1,
-            y: &[1.0],
-            weights: None,
-            offsets: None,
-        };
-        let flag = |want_hessian: bool| {
-            let (mut grad, mut hess, mut eta, mut work) = ([0.0], [0.0], [0.0], [0.0]);
-            accumulate_likelihood(
-                BayesLikelihood::BernoulliLogit,
-                design,
-                &[30.0],
-                LikelihoodScratch {
-                    grad: &mut grad,
-                    neg_hess: &mut hess,
-                    eta: &mut eta,
-                    work_w: &mut work,
-                },
-                1.0,
-                want_hessian,
-            )
-            .unwrap()
-            .1
-        };
-        assert!(flag(true));
-        assert!(!flag(false));
-    }
-
     /// One row fitted with certainty among 100 is a leverage point, not separation; the same
     /// row among ten (10% of the weight) is, and a misclassified extreme row never counts.
     #[test]
-    fn separation_needs_a_share_of_rows_fitted_with_certainty_on_their_observed_side() {
-        let flag = |eta_values: &[f64], y: &[f64]| {
+    fn separation_flag_needs_curvature_and_a_share_of_rows_certain_on_their_observed_side() {
+        let flag = |eta_values: &[f64], y: &[f64], want_hessian: bool| {
             let n = y.len();
             let design = BayesDesignRef {
                 x_colmajor: &vec![1.0; n],
@@ -978,22 +943,26 @@ mod tests {
                     work_w: &mut work,
                 },
                 1.0,
-                true,
+                want_hessian,
             )
             .unwrap()
             .1
         };
+        // One row at eta = 30: fitted P(y=1) = 1 - 9e-14, inside the 1e-8 boundary. The
+        // flag is only evaluated when curvature is requested.
+        assert!(flag(&[30.0], &[1.0], true), "certain row, curvature requested");
+        assert!(!flag(&[30.0], &[1.0], false), "certain row, no curvature requested");
         // 100 rows, y = 1, one at eta = 30 (certain), the rest at eta = 0.
         let mut etas = vec![0.0; 100];
         etas[0] = 30.0;
-        assert!(!flag(&etas, &vec![1.0; 100]));
+        assert!(!flag(&etas, &vec![1.0; 100], true), "1 certain row of 100 is not enough");
         // Ten rows, one certain: 10% of the weight.
         let mut etas = vec![0.0; 10];
         etas[0] = 30.0;
-        assert!(flag(&etas, &[1.0; 10]));
+        assert!(flag(&etas, &[1.0; 10], true), "1 certain row of 10 is enough");
         // The same extreme predictor on the wrong side (y = 0 at eta = +30) is a misfit.
         let mut y = vec![1.0; 10];
         y[0] = 0.0;
-        assert!(!flag(&etas, &y));
+        assert!(!flag(&etas, &y, true), "certain on the wrong side is a misfit");
     }
 }

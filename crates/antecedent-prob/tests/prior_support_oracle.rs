@@ -62,27 +62,6 @@ fn coefficient_effect_variance_and_inverse_gamma_support_matches_oracle() {
     }
 }
 
-// Fixture sanity only: these integrations were performed by the retained SciPy
-// harness. They do not exercise a product density or prove posterior calibration.
-#[test]
-fn frozen_distribution_normalization_context_is_consistent() {
-    let fixture = fixture();
-    let tolerance = fixture["tolerance"]["normalization_atol"].as_f64().unwrap();
-    assert_eq!(tolerance.to_bits(), 2e-8_f64.to_bits());
-    for case in fixture["coefficient_priors"].as_array().unwrap() {
-        if let Some(integrals) = case["normal_integrals"].as_array() {
-            for integral in integrals {
-                assert!((integral.as_f64().unwrap() - 1.0).abs() <= tolerance);
-            }
-        }
-    }
-    for case in fixture["inverse_gamma_priors"].as_array().unwrap() {
-        if let Some(integral) = case["integral"].as_f64() {
-            assert!((integral - 1.0).abs() <= tolerance);
-        }
-    }
-}
-
 #[test]
 fn prior_set_residual_and_contrast_rules_match_frozen_contract() {
     let fixture = fixture();

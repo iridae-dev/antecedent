@@ -1143,58 +1143,6 @@ mod tests {
     }
 
     #[test]
-    fn laplace_and_hmc_share_gaussian_target_density() {
-        let n = 15;
-        let mut x = vec![0.0; n * 2];
-        let mut y = vec![0.0; n];
-        for r in 0..n {
-            x[r] = 1.0;
-            x[n + r] = r as f64 * 0.1;
-            y[r] = 1.0 + 0.5 * (r as f64) * 0.1;
-        }
-        let coef = GaussianCoefficientPrior::shared(2, 0.0, 2.0).unwrap();
-        let prior = PriorSet {
-            specs: vec![
-                PriorSpec::GaussianCoefficients(coef.clone()),
-                PriorSpec::KnownResidualVariance(1.5),
-            ],
-            contrast: None,
-            categorical: Vec::new(),
-            restrictions: Vec::new(),
-        };
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: n,
-            ncols: 2,
-            y: &y,
-            weights: None,
-            offsets: None,
-        };
-        let mut ws = LaplaceWorkspace::default();
-        let opts = BayesFitOptions { n_draws: 50, seed: 2, max_iter: 50, grad_tol: 1e-10 };
-        let fit =
-            fit_laplace_glm(BayesLikelihood::GaussianIdentity, design, &prior, &opts, &mut ws)
-                .unwrap();
-        let mut t1 = gaussian_target_from_model(
-            design,
-            coef.clone(),
-            GaussianVarianceModel::Known { sigma2: 1.5 },
-        )
-        .unwrap();
-        let mut t2 =
-            gaussian_target_from_model(design, coef, GaussianVarianceModel::Known { sigma2: 1.5 })
-                .unwrap();
-        let mut g1 = vec![0.0; 2];
-        let mut g2 = vec![0.0; 2];
-        let lp1 = t1.logp_and_grad(&fit.map, &mut g1).unwrap();
-        let lp2 = t2.logp_and_grad(&fit.map, &mut g2).unwrap();
-        assert!((lp1 - lp2).abs() < 1e-12);
-        for i in 0..2 {
-            assert!((g1[i] - g2[i]).abs() < 1e-12);
-        }
-    }
-
-    #[test]
     fn poisson_laplace_and_hmc_agree_on_value_and_score() {
         let n = 20;
         let mut x = vec![0.0; n * 2];
@@ -1290,8 +1238,12 @@ mod tests {
         let opts = BayesFitOptions { n_draws: 20, seed: 3, max_iter: 30, grad_tol: 1e-8 };
         let fit =
             fit_laplace_glm(BayesLikelihood::PoissonLog, design, &prior, &opts, &mut ws).unwrap();
-        assert!(fit.diagnostics.converged || fit.map[0].is_finite());
-        assert!(fit.map[0].abs() < 50.0, "map exploded: {}", fit.map[0]);
+        // y = 1 everywhere, so the MLE of the log mean is 0; the weak prior barely moves it.
+        assert!(
+            fit.diagnostics.converged,
+            "Newton must converge after rejecting the overflow trial"
+        );
+        assert!(fit.map[0].abs() < 0.1, "MAP must sit near log(1) = 0, got {}", fit.map[0]);
     }
 
     #[test]
@@ -1362,85 +1314,83 @@ mod tests {
     }
 
     #[test]
-    fn validate_design_rejects_nonfinite_and_invalid_outcomes() {
-        let x = [1.0, f64::NAN];
-        let y = [0.0, 1.0];
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 2,
-            ncols: 1,
-            y: &y,
-            weights: None,
-            offsets: None,
-        };
-        assert!(validate_design(BayesLikelihood::BernoulliLogit, design).is_err());
-
-        let x = [1.0, 1.0];
-        let y = [0.0, 2.0];
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 2,
-            ncols: 1,
-            y: &y,
-            weights: None,
-            offsets: None,
-        };
-        assert!(validate_design(BayesLikelihood::BernoulliLogit, design).is_err());
-        assert!(validate_design(BayesLikelihood::PoissonLog, design).is_ok());
-
-        let y = [1.0, -1.0];
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 2,
-            ncols: 1,
-            y: &y,
-            weights: None,
-            offsets: None,
-        };
-        assert!(validate_design(BayesLikelihood::PoissonLog, design).is_err());
-    }
-
-    #[test]
-    fn validate_design_allows_zero_weights_with_positive_mass() {
-        let x = [1.0, 1.0, 1.0];
-        let y = [0.0, 1.0, 0.0];
-        let w_ok = [1.0, 0.0, 1.0];
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 3,
-            ncols: 1,
-            y: &y,
-            weights: Some(&w_ok),
-            offsets: None,
-        };
-        assert!(validate_design(BayesLikelihood::BernoulliLogit, design).is_ok());
-
-        let w_bad = [1.0, -0.1, 1.0];
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 3,
-            ncols: 1,
-            y: &y,
-            weights: Some(&w_bad),
-            offsets: None,
-        };
-        assert!(validate_design(BayesLikelihood::BernoulliLogit, design).is_err());
-
-        let w_zero = [0.0, 0.0, 0.0];
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 3,
-            ncols: 1,
-            y: &y,
-            weights: Some(&w_zero),
-            offsets: None,
-        };
-        assert!(validate_design(BayesLikelihood::BernoulliLogit, design).is_err());
-    }
-
-    #[test]
-    fn refuses_without_diagnostics() {
-        let d = InferenceDiagnostics::laplace("laplace", false, 1, 10.0, 1.0, false, Vec::new());
-        assert!(!d.allows_posterior());
+    fn validate_design_accepts_and_refuses_by_values_weights_and_likelihood() {
+        struct Case {
+            name: &'static str,
+            likelihood: BayesLikelihood,
+            x: Vec<f64>,
+            y: Vec<f64>,
+            weights: Option<Vec<f64>>,
+            ok: bool,
+        }
+        let cases = [
+            Case {
+                name: "non-finite design entry",
+                likelihood: BayesLikelihood::BernoulliLogit,
+                x: vec![1.0, f64::NAN],
+                y: vec![0.0, 1.0],
+                weights: None,
+                ok: false,
+            },
+            Case {
+                name: "Bernoulli outcome of 2",
+                likelihood: BayesLikelihood::BernoulliLogit,
+                x: vec![1.0, 1.0],
+                y: vec![0.0, 2.0],
+                weights: None,
+                ok: false,
+            },
+            Case {
+                name: "Poisson accepts a count of 2",
+                likelihood: BayesLikelihood::PoissonLog,
+                x: vec![1.0, 1.0],
+                y: vec![0.0, 2.0],
+                weights: None,
+                ok: true,
+            },
+            Case {
+                name: "Poisson negative outcome",
+                likelihood: BayesLikelihood::PoissonLog,
+                x: vec![1.0, 1.0],
+                y: vec![1.0, -1.0],
+                weights: None,
+                ok: false,
+            },
+            Case {
+                name: "zero weight beside positive mass",
+                likelihood: BayesLikelihood::BernoulliLogit,
+                x: vec![1.0; 3],
+                y: vec![0.0, 1.0, 0.0],
+                weights: Some(vec![1.0, 0.0, 1.0]),
+                ok: true,
+            },
+            Case {
+                name: "negative weight",
+                likelihood: BayesLikelihood::BernoulliLogit,
+                x: vec![1.0; 3],
+                y: vec![0.0, 1.0, 0.0],
+                weights: Some(vec![1.0, -0.1, 1.0]),
+                ok: false,
+            },
+            Case {
+                name: "all weights zero",
+                likelihood: BayesLikelihood::BernoulliLogit,
+                x: vec![1.0; 3],
+                y: vec![0.0, 1.0, 0.0],
+                weights: Some(vec![0.0; 3]),
+                ok: false,
+            },
+        ];
+        for case in cases {
+            let design = BayesDesignRef {
+                x_colmajor: &case.x,
+                nrows: case.y.len(),
+                ncols: 1,
+                y: &case.y,
+                weights: case.weights.as_deref(),
+                offsets: None,
+            };
+            assert_eq!(validate_design(case.likelihood, design).is_ok(), case.ok, "{}", case.name);
+        }
     }
 }

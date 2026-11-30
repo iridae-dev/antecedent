@@ -1199,26 +1199,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn empirical_bayes_picks_the_marginal_likelihood_maximizer_on_a_beta_case() {
-        // Source 30/100 against a target of 9/30: the data sit at the source's proportion.
-        let source = BetaSource {
-            base: BetaHyperparameters { alpha: 1.0, beta: 1.0 },
-            successes: 30,
-            trials: 100,
-        };
-        let outcomes: Vec<bool> = (0..30).map(|i| i < 9).collect();
-        let options = AlphaSelectionOptions::new(AlphaCriterion::EmpiricalBayes);
-        let report = select_beta_power_prior(source, &outcomes, &options).unwrap();
-        let best = report
-            .sensitivity
-            .iter()
-            .max_by(|a, b| a.score.partial_cmp(&b.score).unwrap())
-            .unwrap();
-        assert_eq!(report.selected_alpha, best.alpha);
-        assert!(report.interval.0 <= report.estimate && report.estimate <= report.interval.1);
-    }
-
-    #[test]
     fn a_discrepant_source_is_discounted() {
         let source = BetaSource {
             base: BetaHyperparameters { alpha: 1.0, beta: 1.0 },

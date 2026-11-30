@@ -1158,13 +1158,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn weakly_informative_validates() {
-        let p = PriorSet::weakly_informative(3);
-        p.validate().unwrap();
-        assert_eq!(p.gaussian_coefficients().unwrap().len(), 3);
-    }
-
-    #[test]
     fn categorical_requires_contrast() {
         let mut p = PriorSet::weakly_informative(2);
         p.categorical.push(VariableId::from_raw(0));
@@ -1198,21 +1191,24 @@ mod tests {
     }
 
     #[test]
-    fn residual_specs_must_be_unique() {
-        let mut p = PriorSet::new();
-        p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(1, 1.0)));
-        p.push(PriorSpec::KnownResidualVariance(1.0));
-        p.push(PriorSpec::ResidualInvGamma(InvGammaPrior::weakly_informative()));
-        assert!(p.validate().is_err());
-        assert!(GaussianVarianceModel::from_prior_set(&p).is_err());
-    }
+    fn duplicate_coefficient_or_residual_specs_are_refused() {
+        // Two coefficient priors are refused.
+        {
+            let mut p = PriorSet::new();
+            p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(1, 1.0)));
+            p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(1, 2.0)));
+            assert!(p.validate().is_err());
+        }
 
-    #[test]
-    fn coefficient_priors_must_be_unique() {
-        let mut p = PriorSet::new();
-        p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(1, 1.0)));
-        p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(1, 2.0)));
-        assert!(p.validate().is_err());
+        // A known variance and an inverse-gamma residual together are refused.
+        {
+            let mut p = PriorSet::new();
+            p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(1, 1.0)));
+            p.push(PriorSpec::KnownResidualVariance(1.0));
+            p.push(PriorSpec::ResidualInvGamma(InvGammaPrior::weakly_informative()));
+            assert!(p.validate().is_err());
+            assert!(GaussianVarianceModel::from_prior_set(&p).is_err());
+        }
     }
 
     #[test]
@@ -1245,25 +1241,31 @@ mod tests {
     }
 
     #[test]
-    fn variance_model_defaults_to_weak_inv_gamma() {
-        let mut p = PriorSet::new();
-        p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(2, 1.0)));
-        p.validate().unwrap();
-        let model = GaussianVarianceModel::from_prior_set(&p).unwrap();
-        let weak = InvGammaPrior::weakly_informative();
-        assert_eq!(model, GaussianVarianceModel::InvGamma { shape: weak.shape, scale: weak.scale });
-        assert_eq!(model.state_dim(2), 3);
-        assert!(model.include_sigma2());
-    }
+    fn variance_model_follows_the_residual_spec_in_the_prior_set() {
+        // No residual spec defaults to the weak inverse-gamma.
+        {
+            let mut p = PriorSet::new();
+            p.push(PriorSpec::GaussianCoefficients(GaussianCoefficientPrior::isotropic(2, 1.0)));
+            p.validate().unwrap();
+            let model = GaussianVarianceModel::from_prior_set(&p).unwrap();
+            let weak = InvGammaPrior::weakly_informative();
+            assert_eq!(
+                model,
+                GaussianVarianceModel::InvGamma { shape: weak.shape, scale: weak.scale }
+            );
+            assert_eq!(model.state_dim(2), 3);
+            assert!(model.include_sigma2());
+        }
 
-    #[test]
-    fn variance_model_known() {
-        let mut p = PriorSet::new();
-        p.push(PriorSpec::KnownResidualVariance(2.5));
-        let model = GaussianVarianceModel::from_prior_set(&p).unwrap();
-        assert_eq!(model, GaussianVarianceModel::Known { sigma2: 2.5 });
-        assert_eq!(model.state_dim(4), 4);
-        assert!(!model.include_sigma2());
+        // A known residual variance selects the Known model.
+        {
+            let mut p = PriorSet::new();
+            p.push(PriorSpec::KnownResidualVariance(2.5));
+            let model = GaussianVarianceModel::from_prior_set(&p).unwrap();
+            assert_eq!(model, GaussianVarianceModel::Known { sigma2: 2.5 });
+            assert_eq!(model.state_dim(4), 4);
+            assert!(!model.include_sigma2());
+        }
     }
 
     fn dense_set() -> PriorSet {

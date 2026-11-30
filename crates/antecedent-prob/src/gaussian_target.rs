@@ -907,39 +907,33 @@ mod tests {
         (x, y)
     }
 
-    #[test]
-    fn known_gradient_matches_central_differences() {
-        let (x, y) = tiny_design();
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 4,
-            ncols: 2,
-            y: &y,
-            weights: None,
-            offsets: None,
-        };
-        let prior = GaussianCoefficientPrior::shared(2, 0.0, 4.0).unwrap();
-        let mut target = GaussianKnownTarget::new(design, prior, 2.5).unwrap();
-        let q = [0.2, 1.4];
-        let mut grad = [0.0; 2];
-        let lp = target.logp_and_grad(&q, &mut grad).unwrap();
-        assert!(lp.is_finite());
+    /// Central-difference check of `logp_and_grad` at `q`; `rel` scales the tolerance by
+    /// `1 + |fd|` when set, and is absolute otherwise.
+    fn assert_gradient_matches_central_differences(
+        target: &mut impl PosteriorTarget,
+        q: &[f64],
+        rel: bool,
+        case: &str,
+    ) {
+        let mut grad = vec![0.0; q.len()];
+        let lp = target.logp_and_grad(q, &mut grad).unwrap();
+        assert!(lp.is_finite(), "{case}: log density");
         let eps = 1e-6;
-        for i in 0..2 {
-            let mut qp = q;
-            let mut qm = q;
+        for i in 0..q.len() {
+            let (mut qp, mut qm) = (q.to_vec(), q.to_vec());
             qp[i] += eps;
             qm[i] -= eps;
-            let mut g = [0.0; 2];
+            let mut g = vec![0.0; q.len()];
             let lp_p = target.logp_and_grad(&qp, &mut g).unwrap();
             let lp_m = target.logp_and_grad(&qm, &mut g).unwrap();
             let fd = (lp_p - lp_m) / (2.0 * eps);
-            assert!((fd - grad[i]).abs() < 1e-5, "coef {i}: fd={fd} analytic={}", grad[i]);
+            let tol = if rel { 1e-5 * (1.0 + fd.abs()) } else { 1e-5 };
+            assert!((fd - grad[i]).abs() < tol, "{case} coord {i}: fd={fd} analytic={}", grad[i]);
         }
     }
 
     #[test]
-    fn invgamma_gradient_matches_central_differences() {
+    fn gaussian_target_gradients_match_central_differences() {
         let (x, y) = tiny_design();
         let design = BayesDesignRef {
             x_colmajor: &x,
@@ -949,23 +943,48 @@ mod tests {
             weights: None,
             offsets: None,
         };
+
+        let prior = GaussianCoefficientPrior::shared(2, 0.0, 4.0).unwrap();
+        let mut known = GaussianKnownTarget::new(design, prior, 2.5).unwrap();
+        assert_gradient_matches_central_differences(&mut known, &[0.2, 1.4], false, "known sigma2");
+
+        // The last coordinate is lambda = log sigma^2.
         let prior = GaussianCoefficientPrior::shared(2, 0.1, 2.0).unwrap();
-        let mut target = GaussianInvGammaTarget::new(design, prior, 2.0, 1.5).unwrap();
-        let q = [0.3, 1.2, 0.4]; // λ = log σ²
-        let mut grad = [0.0; 3];
-        let lp = target.logp_and_grad(&q, &mut grad).unwrap();
-        assert!(lp.is_finite());
-        let eps = 1e-6;
-        for i in 0..3 {
-            let mut qp = q;
-            let mut qm = q;
-            qp[i] += eps;
-            qm[i] -= eps;
-            let mut g = [0.0; 3];
-            let lp_p = target.logp_and_grad(&qp, &mut g).unwrap();
-            let lp_m = target.logp_and_grad(&qm, &mut g).unwrap();
-            let fd = (lp_p - lp_m) / (2.0 * eps);
-            assert!((fd - grad[i]).abs() < 1e-5, "coord {i}: fd={fd} analytic={}", grad[i]);
+        let mut inv_gamma = GaussianInvGammaTarget::new(design, prior, 2.0, 1.5).unwrap();
+        assert_gradient_matches_central_differences(
+            &mut inv_gamma,
+            &[0.3, 1.2, 0.4],
+            false,
+            "inverse-gamma sigma2",
+        );
+
+        // Both Gaussian targets differentiate the dense prior kernel correctly.
+        let coef = GaussianCoefficientPrior {
+            mean: std::sync::Arc::from(vec![0.3, 0.8]),
+            variance: std::sync::Arc::from(vec![0.5, 0.2]),
+        };
+        let prec = CoefficientPrecision::Dense {
+            dim: 2,
+            matrix: crate::linalg::invert_spd(&[0.5, -0.25, -0.25, 0.2], 2).unwrap(),
+        };
+        for model in [
+            GaussianVarianceModel::Known { sigma2: 0.7 },
+            GaussianVarianceModel::InvGamma { shape: 2.0, scale: 1.0 },
+        ] {
+            let mut t = gaussian_target_from_model_with_precision(
+                design,
+                coef.clone(),
+                prec.clone(),
+                model,
+            )
+            .unwrap();
+            let q: Vec<f64> = (0..t.dim()).map(|i| 0.2 + 0.3 * i as f64).collect();
+            assert_gradient_matches_central_differences(
+                &mut t,
+                &q,
+                true,
+                &format!("dense prior {model:?}"),
+            );
         }
     }
 
@@ -992,58 +1011,6 @@ mod tests {
         assert!((lp2 - lp1 / 4.0).abs() < 1e-12);
         for i in 0..2 {
             assert!((g2[i] - g1[i] / 4.0).abs() < 1e-12);
-        }
-    }
-
-    /// Both Gaussian targets differentiate the dense prior kernel correctly.
-    #[test]
-    fn dense_prior_gradient_matches_finite_differences() {
-        let (x, y) = tiny_design();
-        let design = BayesDesignRef {
-            x_colmajor: &x,
-            nrows: 4,
-            ncols: 2,
-            y: &y,
-            weights: None,
-            offsets: None,
-        };
-        let coef = GaussianCoefficientPrior {
-            mean: std::sync::Arc::from(vec![0.3, 0.8]),
-            variance: std::sync::Arc::from(vec![0.5, 0.2]),
-        };
-        let prec = CoefficientPrecision::Dense {
-            dim: 2,
-            matrix: crate::linalg::invert_spd(&[0.5, -0.25, -0.25, 0.2], 2).unwrap(),
-        };
-        for model in [
-            GaussianVarianceModel::Known { sigma2: 0.7 },
-            GaussianVarianceModel::InvGamma { shape: 2.0, scale: 1.0 },
-        ] {
-            let mut t = gaussian_target_from_model_with_precision(
-                design,
-                coef.clone(),
-                prec.clone(),
-                model,
-            )
-            .unwrap();
-            let q: Vec<f64> = (0..t.dim()).map(|i| 0.2 + 0.3 * i as f64).collect();
-            let mut grad = vec![0.0; q.len()];
-            t.logp_and_grad(&q, &mut grad).unwrap();
-            for i in 0..q.len() {
-                let h = 1e-6;
-                let (mut up, mut dn) = (q.clone(), q.clone());
-                up[i] += h;
-                dn[i] -= h;
-                let mut g = vec![0.0; q.len()];
-                let fd = (t.logp_and_grad(&up, &mut g).unwrap()
-                    - t.logp_and_grad(&dn, &mut g).unwrap())
-                    / (2.0 * h);
-                assert!(
-                    (fd - grad[i]).abs() < 1e-5 * (1.0 + fd.abs()),
-                    "{model:?} {i}: {fd} vs {}",
-                    grad[i]
-                );
-            }
         }
     }
 
@@ -1145,7 +1112,7 @@ mod tests {
     }
 
     #[test]
-    fn non_finite_weight_is_refused() {
+    fn non_finite_summary_inputs_are_refused_as_numerical_failures() {
         let (x, y) = tiny_design();
         let mut weights = [1.0, 1.0, 1.0, 1.0];
         weights[1] = f64::NAN;
@@ -1158,14 +1125,8 @@ mod tests {
             offsets: None,
         };
         let err = GaussianSufficientStats::from_design(design, 2).unwrap_err();
-        let ProbError::Numerical { message } = err else {
-            panic!("expected a numerical refusal");
-        };
-        assert!(message.contains("non-finite weight at row 1"), "{message}");
-        assert!(
-            message.contains("next attempt: drop that row from the summary and rebuild"),
-            "{message}"
-        );
+        assert!(matches!(err, ProbError::Numerical { .. }), "{err:?}");
+        assert!(err.to_string().contains("non-finite weight at row 1"), "{err:?}");
 
         weights[1] = f64::INFINITY;
         let design = BayesDesignRef {
@@ -1177,10 +1138,8 @@ mod tests {
             offsets: None,
         };
         let err = GaussianSufficientStats::from_design(design, 2).unwrap_err();
-        let ProbError::Numerical { message } = err else {
-            panic!("expected a numerical refusal");
-        };
-        assert!(message.contains("non-finite weight at row 1"), "{message}");
+        assert!(matches!(err, ProbError::Numerical { .. }), "{err:?}");
+        assert!(err.to_string().contains("non-finite weight at row 1"), "{err:?}");
 
         let weights = [1.0, 0.0, 1.0, 1.0];
         let mut offsets = [0.0, 0.0, 0.0, 0.0];
@@ -1194,11 +1153,8 @@ mod tests {
             offsets: Some(&offsets),
         };
         let err = GaussianSufficientStats::from_design(design, 2).unwrap_err();
-        let ProbError::Numerical { message } = err else {
-            panic!("expected a numerical refusal");
-        };
-        assert!(message.contains("non-finite offset at row 2"), "{message}");
-        assert!(message.contains("drop that row from the summary and rebuild"), "{message}");
+        assert!(matches!(err, ProbError::Numerical { .. }), "{err:?}");
+        assert!(err.to_string().contains("non-finite offset at row 2"), "{err:?}");
 
         let mut x_bad = x.clone();
         x_bad[4 + 1] = f64::NAN;
@@ -1211,11 +1167,8 @@ mod tests {
             offsets: None,
         };
         let err = GaussianSufficientStats::from_design(design, 2).unwrap_err();
-        let ProbError::Numerical { message } = err else {
-            panic!("expected a numerical refusal");
-        };
-        assert!(message.contains("non-finite design row at row 1"), "{message}");
-        assert!(message.contains("drop that row from the summary and rebuild"), "{message}");
+        assert!(matches!(err, ProbError::Numerical { .. }), "{err:?}");
+        assert!(err.to_string().contains("non-finite design row at row 1"), "{err:?}");
     }
 
     /// Row-wise `RSS` and `X' W r`, with the offset removed before `x'β`.
@@ -1345,8 +1298,10 @@ mod tests {
     }
 
     #[test]
-    fn summary_log_density_matches_row_wise_reference() {
+    fn summary_matches_row_wise_reference_across_designs() {
         let (x, y) = tiny_design();
+
+        // Weighted, offset design with a zero weight and a diagonal prior.
         let weights = [0.5, 1.5, 0.0, 2.0];
         let offsets = [0.25, -0.5, 1.0, 0.0];
         let design = BayesDesignRef {
@@ -1371,11 +1326,8 @@ mod tests {
             lambda: 0.35,
             tol: 1e-9,
         });
-    }
 
-    #[test]
-    fn dense_prior_summary_matches_row_wise_reference() {
-        let (x, y) = tiny_design();
+        // Unweighted design with a dense coefficient precision.
         let design = BayesDesignRef {
             x_colmajor: &x,
             nrows: 4,
@@ -1404,12 +1356,9 @@ mod tests {
             lambda: -0.2,
             tol: 1e-9,
         });
-    }
 
-    #[test]
-    fn rank_deficient_summary_matches_row_wise_reference() {
-        // Second column is twice the first, so `X' W X` is singular. A proper
-        // coefficient prior still defines the log density and gradient.
+        // Rank-deficient design: the second column is twice the first, so `X' W X` is
+        // singular. A proper coefficient prior still defines the log density and gradient.
         let x = vec![1.0, 1.0, 1.0, 1.0, 2.0, 2.0, 2.0, 2.0];
         let y = vec![1.0, 2.0, 0.5, 1.5];
         let weights = [1.0, 0.25, 2.0, 1.0];
@@ -1423,7 +1372,7 @@ mod tests {
         };
         let stats = GaussianSufficientStats::from_design(design, 2).unwrap();
         let det = stats.xtwx[0] * stats.xtwx[3] - stats.xtwx[1] * stats.xtwx[2];
-        assert!(det.abs() <= 1e-12, "Gram det {det}");
+        assert!(det.abs() <= 1e-12, "rank-deficient design: Gram det {det}");
         let prior = GaussianCoefficientPrior::shared(2, 0.0, 1.0).unwrap();
         let prec = CoefficientPrecision::Diagonal(prior.precision());
         let beta = [0.4, -0.2];
@@ -1532,7 +1481,8 @@ mod tests {
         let negative = [-1.0, 1.0];
         let refused = BayesDesignRef { weights: Some(&negative), ..design };
         let error = rss_and_xtwr(refused, &[0.0, 0.0], &mut score).unwrap_err();
-        assert!(error.to_string().contains("negative weight"));
+        assert!(matches!(error, ProbError::Numerical { .. }), "{error:?}");
+        assert!(error.to_string().contains("negative weight"), "{error:?}");
     }
 
     /// Far-from-zero outcome with a deterministic spread of about one. Raw

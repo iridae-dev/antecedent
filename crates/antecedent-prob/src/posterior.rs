@@ -382,39 +382,42 @@ mod tests {
     }
 
     #[test]
-    fn summarize_reports_undefined_not_zero() {
-        let empty = PosteriorDraws::from_column_major(
-            PosteriorSchema::coefficients(1),
-            0,
-            Arc::from(Vec::<f64>::new()),
-        )
-        .unwrap()
-        .summarize();
-        assert!(empty.mean[0].is_nan() && empty.sd[0].is_nan());
-        assert!(empty.q025[0].is_nan() && empty.q975[0].is_nan());
+    fn summarize_reports_undefined_not_zero_for_degenerate_or_nan_draws() {
+        // Empty and single-draw columns report undefined summaries, not zero.
+        {
+            let empty = PosteriorDraws::from_column_major(
+                PosteriorSchema::coefficients(1),
+                0,
+                Arc::from(Vec::<f64>::new()),
+            )
+            .unwrap()
+            .summarize();
+            assert!(empty.mean[0].is_nan() && empty.sd[0].is_nan());
+            assert!(empty.q025[0].is_nan() && empty.q975[0].is_nan());
 
-        let one = PosteriorDraws::from_column_major(
-            PosteriorSchema::coefficients(1),
-            1,
-            Arc::from(vec![3.0]),
-        )
-        .unwrap()
-        .summarize();
-        assert_eq!(one.mean[0], 3.0);
-        assert!(one.sd[0].is_nan());
-        assert_eq!(one.q025[0], 3.0);
-    }
+            let one = PosteriorDraws::from_column_major(
+                PosteriorSchema::coefficients(1),
+                1,
+                Arc::from(vec![3.0]),
+            )
+            .unwrap()
+            .summarize();
+            assert_eq!(one.mean[0], 3.0);
+            assert!(one.sd[0].is_nan());
+            assert_eq!(one.q025[0], 3.0);
+        }
 
-    #[test]
-    fn summarize_propagates_nan_draws() {
-        let d = PosteriorDraws::from_column_major(
-            PosteriorSchema::coefficients(1),
-            4,
-            Arc::from(vec![1.0, f64::NAN, 3.0, 2.0]),
-        )
-        .unwrap()
-        .summarize();
-        assert!(d.mean[0].is_nan());
-        assert!(d.q025[0].is_nan() && d.q975[0].is_nan());
+        // NaN draws propagate to the summary.
+        {
+            let d = PosteriorDraws::from_column_major(
+                PosteriorSchema::coefficients(1),
+                4,
+                Arc::from(vec![1.0, f64::NAN, 3.0, 2.0]),
+            )
+            .unwrap()
+            .summarize();
+            assert!(d.mean[0].is_nan());
+            assert!(d.q025[0].is_nan() && d.q975[0].is_nan());
+        }
     }
 }

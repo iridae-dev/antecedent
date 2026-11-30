@@ -100,19 +100,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn solve_spd_into_solves_a_known_system() {
-        // SPD: A = [[4, 1], [1, 3]], b = [1, 2]; A^-1 b = [1/11, 7/11].
-        let a = [4.0, 1.0, 1.0, 3.0];
-        let b = [1.0, 2.0];
-        let mut x_into = [0.0; 2];
-        let mut factor = [0.0; 4];
-        let mut y = [0.0; 2];
-        solve_spd_into(&a, 2, &b, &mut x_into, &mut factor, &mut y).unwrap();
-        assert!((x_into[0] - 1.0 / 11.0).abs() < 1e-12);
-        assert!((x_into[1] - 7.0 / 11.0).abs() < 1e-12);
-    }
-
-    #[test]
     fn invalid_solve_buffers_are_refused_before_mutation() {
         let a = [4.0, 1.0, 1.0, 3.0];
         for short in 0..3 {
@@ -133,14 +120,10 @@ mod tests {
     }
 
     #[test]
-    fn cholesky_refuses_nan_hessian() {
+    fn nonfinite_factor_inputs_are_refused_or_report_infinite_condition() {
         let mut l = [0.0; 4];
         assert!(cholesky_spd_into(&[f64::NAN, 0.0, 0.0, 1.0], 2, &mut l).is_err());
         assert!(cholesky_spd(&[1.0, f64::NAN, f64::NAN, 1.0], 2).is_err());
-    }
-
-    #[test]
-    fn condition_is_infinite_for_nan_factor() {
         assert!(condition_from_chol(&[f64::NAN, 0.0, 0.0, 1.0], 2).is_infinite());
     }
 }

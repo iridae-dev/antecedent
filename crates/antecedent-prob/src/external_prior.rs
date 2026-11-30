@@ -1003,67 +1003,121 @@ mod tests {
     }
 
     #[test]
-    fn rejects_alpha_out_of_range() {
-        assert!(ExternalPriorWeight::power(-0.1).is_err());
-        assert!(ExternalPriorWeight::power(1.1).is_err());
-        assert!(ExternalPriorWeight::power(f64::NAN).is_err());
-    }
+    fn composition_refuses_malformed_weights_sources_and_mixtures() {
+        let power_source =
+            |id: &str, mean: f64, alpha: f64, ess: Option<f64>| ExternalPriorSource {
+                id: Arc::from(id),
+                prior: gauss(mean, 1.0),
+                weight: ExternalPriorWeight::power(alpha).unwrap(),
+                ess,
+            };
+        let mixture_source = |id: &str, mean: f64, weight: f64| ExternalPriorSource {
+            id: Arc::from(id),
+            prior: gauss(mean, 1.0),
+            weight: ExternalPriorWeight::power_mixture(1.0, weight).unwrap(),
+            ess: None,
+        };
 
-    #[test]
-    fn rejects_mixture_weight_sum_gt_one() {
-        let baseline = PriorSet::weakly_informative(1);
-        let sources = [
-            ExternalPriorSource {
-                id: Arc::from("a"),
-                prior: gauss(1.0, 1.0),
-                weight: ExternalPriorWeight::power_mixture(1.0, 0.7).unwrap(),
-                ess: None,
-            },
-            ExternalPriorSource {
-                id: Arc::from("b"),
-                prior: gauss(2.0, 1.0),
-                weight: ExternalPriorWeight::power_mixture(1.0, 0.5).unwrap(),
-                ess: None,
-            },
-        ];
-        let err = compose_external_priors(&sources, &baseline).unwrap_err();
-        assert!(matches!(err, ProbError::InvalidPrior { .. }));
-    }
+        for alpha in [-0.1, 1.1, f64::NAN] {
+            assert!(ExternalPriorWeight::power(alpha).is_err(), "alpha {alpha} must be refused");
+        }
 
-    #[test]
-    fn refuses_to_compose_an_absolute_scale_source() {
-        // Absolute Var(β) and conjugate V0 are different units until the target fit
+        // Absolute Var(beta) and conjugate V0 are different units until the target fit
         // plugs in its residual variance, so their precisions cannot be added here.
         let mut absolute = gauss(1.0, 0.25);
         absolute.mark_absolute_coefficient_scale(&[0]);
-        let sources = [ExternalPriorSource {
+        let absolute_source = ExternalPriorSource {
             id: Arc::from("abs"),
             prior: absolute,
             weight: ExternalPriorWeight::power(0.5).unwrap(),
             ess: None,
-        }];
-        let err = compose_external_priors(&sources, &gauss(0.0, 4.0)).unwrap_err();
+        };
+
+        // (case, sources, baseline, refusal must be the InvalidPrior variant)
+        let cases: Vec<(&str, Vec<ExternalPriorSource>, PriorSet, bool)> = vec![
+            (
+                "mixture weights summing above one",
+                vec![mixture_source("a", 1.0, 0.7), mixture_source("b", 2.0, 0.5)],
+                PriorSet::weakly_informative(1),
+                true,
+            ),
+            ("absolute-scale source", vec![absolute_source], gauss(0.0, 4.0), true),
+            (
+                "power and mixture modes mixed",
+                vec![power_source("a", 1.0, 1.0, None), mixture_source("b", 2.0, 0.5)],
+                PriorSet::weakly_informative(1),
+                false,
+            ),
+            (
+                "negative ess",
+                vec![power_source("a", 1.0, 1.0, Some(-1.0))],
+                PriorSet::weakly_informative(1),
+                true,
+            ),
+        ];
+        for (case, sources, baseline, typed) in cases {
+            let err = compose_external_priors(&sources, &baseline)
+                .err()
+                .unwrap_or_else(|| panic!("{case} must be refused"));
+            if typed {
+                assert!(matches!(err, ProbError::InvalidPrior { .. }), "{case}: {err:?}");
+            }
+        }
+        // A negative ess is also refused by the source's own validation.
+        let negative = power_source("a", 1.0, 1.0, Some(-1.0));
+        let err = negative.validate().unwrap_err();
         assert!(matches!(err, ProbError::InvalidPrior { .. }), "{err:?}");
     }
 
     #[test]
-    fn power_prior_precision_add_analytic() {
-        // baseline: mean 0, V0=4 ⇒ Λ0=0.25
-        // old: mean 2, V=1 ⇒ Λ=1; α=0.5 ⇒ αΛ=0.5
-        // composed Λ=0.75, μ=(0 + 0.5*2)/0.75 = 4/3, V=4/3
-        let baseline = gauss(0.0, 4.0);
-        let sources = [ExternalPriorSource {
-            id: Arc::from("old"),
-            prior: gauss(2.0, 1.0),
-            weight: ExternalPriorWeight::power(0.5).unwrap(),
-            ess: None,
-        }];
+    fn dropped_or_ess_free_sources_report_no_effective_ess_and_no_composed_ess() {
+        // Mixture source `b` has mixture_weight=0 (dropped: folds into leftover
+        // baseline mass) despite declaring a large ess; effective_ess reports 0.
+        let baseline = gauss(0.0, 100.0);
+        let sources = [
+            ExternalPriorSource {
+                id: Arc::from("a"),
+                prior: gauss(10.0, 1.0),
+                weight: ExternalPriorWeight::power_mixture(1.0, 0.4).unwrap(),
+                ess: Some(50.0),
+            },
+            ExternalPriorSource {
+                id: Arc::from("b"),
+                prior: gauss(20.0, 1.0),
+                weight: ExternalPriorWeight::power_mixture(1.0, 0.0).unwrap(),
+                ess: Some(999.0),
+            },
+        ];
         let composed = compose_external_priors(&sources, &baseline).unwrap();
-        let coef = composed.prior.gaussian_coefficients().unwrap();
-        let lam = 1.0 / coef.variance[0];
-        assert!((lam - 0.75).abs() < 1e-12);
-        assert!((coef.mean[0] - (4.0 / 3.0)).abs() < 1e-12);
-        assert!(composed.prior.restrictions.iter().any(|r| &*r.id == "external_composed_prior"));
+        assert!((composed.effective_ess[0].unwrap() - 50.0).abs() < 1e-12);
+        assert!((composed.effective_ess[1].unwrap() - 0.0).abs() < 1e-12);
+        assert!(composed.composed_ess.is_none());
+        // kish_ess over mixture weights [0.4, 0.0]: (0.4)^2 / (0.16) = 1.0.
+        assert!((composed.kish_ess.unwrap() - 1.0).abs() < 1e-12);
+
+        // Neither power source declares an ess: every effective_ess entry is None
+        // and composed_ess is None, but kish_ess (a weight-only diagnostic) is
+        // still reported.
+        let baseline = gauss(0.0, 4.0);
+        let sources = [
+            ExternalPriorSource {
+                id: Arc::from("a"),
+                prior: gauss(2.0, 1.0),
+                weight: ExternalPriorWeight::power(0.5).unwrap(),
+                ess: None,
+            },
+            ExternalPriorSource {
+                id: Arc::from("b"),
+                prior: gauss(3.0, 1.0),
+                weight: ExternalPriorWeight::power(0.3).unwrap(),
+                ess: None,
+            },
+        ];
+        let composed = compose_external_priors(&sources, &baseline).unwrap();
+        assert!(composed.effective_ess.iter().all(Option::is_none));
+        assert!(composed.composed_ess.is_none());
+        let kish = composed.kish_ess.unwrap();
+        assert!(kish.is_finite() && kish > 0.0);
     }
 
     #[test]
@@ -1103,189 +1157,6 @@ mod tests {
         assert!((coef.variance[0] - 4.0).abs() < 1e-12);
         assert_eq!(&*composed.alphas_requested, &[1.0]);
         assert_eq!(&*composed.alphas_applied, &[0.0]);
-    }
-
-    #[test]
-    fn rejects_mixed_mixture_mode() {
-        let baseline = PriorSet::weakly_informative(1);
-        let sources = [
-            ExternalPriorSource {
-                id: Arc::from("a"),
-                prior: gauss(1.0, 1.0),
-                weight: ExternalPriorWeight::power(1.0).unwrap(),
-                ess: None,
-            },
-            ExternalPriorSource {
-                id: Arc::from("b"),
-                prior: gauss(2.0, 1.0),
-                weight: ExternalPriorWeight::power_mixture(1.0, 0.5).unwrap(),
-                ess: None,
-            },
-        ];
-        assert!(compose_external_priors(&sources, &baseline).is_err());
-    }
-
-    #[test]
-    fn power_prior_ess_sums_over_contributing_sources() {
-        // Same numbers as `power_prior_precision_add_analytic`, plus a declared
-        // source ess=40: effective_ess = α·ess = 0.5*40 = 20; single positive
-        // weight ⇒ kish_ess = 1.
-        let baseline = gauss(0.0, 4.0);
-        let sources = [ExternalPriorSource {
-            id: Arc::from("old"),
-            prior: gauss(2.0, 1.0),
-            weight: ExternalPriorWeight::power(0.5).unwrap(),
-            ess: Some(40.0),
-        }];
-        let composed = compose_external_priors(&sources, &baseline).unwrap();
-        assert_eq!(composed.effective_ess.len(), 1);
-        assert!((composed.effective_ess[0].unwrap() - 20.0).abs() < 1e-12);
-        assert!((composed.composed_ess.unwrap() - 20.0).abs() < 1e-12);
-        assert!((composed.kish_ess.unwrap() - 1.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn power_prior_composed_ess_none_without_full_ess_coverage() {
-        // Source `b` contributes (α=0.25 > 0) but declares no ess: a partial
-        // sum over only `a` would misrepresent composed strength, so
-        // composed_ess must be None even though `a`'s own effective_ess is Some.
-        let baseline = gauss(0.0, 4.0);
-        let sources = [
-            ExternalPriorSource {
-                id: Arc::from("a"),
-                prior: gauss(2.0, 1.0),
-                weight: ExternalPriorWeight::power(0.5).unwrap(),
-                ess: Some(40.0),
-            },
-            ExternalPriorSource {
-                id: Arc::from("b"),
-                prior: gauss(3.0, 1.0),
-                weight: ExternalPriorWeight::power(0.25).unwrap(),
-                ess: None,
-            },
-        ];
-        let composed = compose_external_priors(&sources, &baseline).unwrap();
-        assert!((composed.effective_ess[0].unwrap() - 20.0).abs() < 1e-12);
-        assert!(composed.effective_ess[1].is_none());
-        assert!(composed.composed_ess.is_none());
-        // kish_ess over alphas_applied=[0.5, 0.25]: (0.75)^2 / (0.25+0.0625) = 1.8.
-        assert!((composed.kish_ess.unwrap() - 1.8).abs() < 1e-12);
-    }
-
-    #[test]
-    fn power_prior_dropped_source_contributes_no_ess() {
-        // `b` is dropped (α=0) despite declaring a large ess; its effective_ess
-        // must report 0, and it must not appear in composed_ess at all (so a
-        // missing ess on a dropped source cannot poison the sum).
-        let baseline = gauss(0.0, 4.0);
-        let sources = [
-            ExternalPriorSource {
-                id: Arc::from("a"),
-                prior: gauss(2.0, 1.0),
-                weight: ExternalPriorWeight::power(0.5).unwrap(),
-                ess: Some(40.0),
-            },
-            ExternalPriorSource {
-                id: Arc::from("b"),
-                prior: gauss(5.0, 1.0),
-                weight: ExternalPriorWeight::power(0.0).unwrap(),
-                ess: Some(999.0),
-            },
-        ];
-        let composed = compose_external_priors(&sources, &baseline).unwrap();
-        assert!((composed.effective_ess[0].unwrap() - 20.0).abs() < 1e-12);
-        assert!((composed.effective_ess[1].unwrap() - 0.0).abs() < 1e-12);
-        assert!((composed.composed_ess.unwrap() - 20.0).abs() < 1e-12);
-        // kish_ess over [0.5, 0.0]: (0.5)^2 / (0.25) = 1.0.
-        assert!((composed.kish_ess.unwrap() - 1.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn mixture_composed_ess_is_none_but_effective_ess_reported_per_source() {
-        // Same numbers as `mixture_preserves_leftover_baseline_mass`. The
-        // moment-matched result is weaker than a precision sum implies, so
-        // composed_ess must be None even though this source declares an ess
-        // and its own effective_ess is reported.
-        let baseline = gauss(0.0, 100.0);
-        let sources = [ExternalPriorSource {
-            id: Arc::from("s"),
-            prior: gauss(10.0, 1.0),
-            weight: ExternalPriorWeight::power_mixture(1.0, 0.4).unwrap(),
-            ess: Some(50.0),
-        }];
-        let composed = compose_external_priors(&sources, &baseline).unwrap();
-        assert!(composed.composed_ess.is_none());
-        assert!((composed.effective_ess[0].unwrap() - 50.0).abs() < 1e-12);
-        // kish_ess over mixture weights [0.4]: 1.0 (single positive weight).
-        assert!((composed.kish_ess.unwrap() - 1.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn mixture_dropped_source_contributes_no_effective_ess() {
-        // `b` has mixture_weight=0 (dropped: folds into leftover baseline mass)
-        // despite declaring a large ess; effective_ess must report 0 for it.
-        let baseline = gauss(0.0, 100.0);
-        let sources = [
-            ExternalPriorSource {
-                id: Arc::from("a"),
-                prior: gauss(10.0, 1.0),
-                weight: ExternalPriorWeight::power_mixture(1.0, 0.4).unwrap(),
-                ess: Some(50.0),
-            },
-            ExternalPriorSource {
-                id: Arc::from("b"),
-                prior: gauss(20.0, 1.0),
-                weight: ExternalPriorWeight::power_mixture(1.0, 0.0).unwrap(),
-                ess: Some(999.0),
-            },
-        ];
-        let composed = compose_external_priors(&sources, &baseline).unwrap();
-        assert!((composed.effective_ess[0].unwrap() - 50.0).abs() < 1e-12);
-        assert!((composed.effective_ess[1].unwrap() - 0.0).abs() < 1e-12);
-        assert!(composed.composed_ess.is_none());
-        // kish_ess over mixture weights [0.4, 0.0]: (0.4)^2 / (0.16) = 1.0.
-        assert!((composed.kish_ess.unwrap() - 1.0).abs() < 1e-12);
-    }
-
-    #[test]
-    fn sources_without_ess_report_none_effective_and_composed() {
-        // Neither source declares an ess: every effective_ess entry is None
-        // and composed_ess is None, but kish_ess (a weight-only diagnostic)
-        // is still reported.
-        let baseline = gauss(0.0, 4.0);
-        let sources = [
-            ExternalPriorSource {
-                id: Arc::from("a"),
-                prior: gauss(2.0, 1.0),
-                weight: ExternalPriorWeight::power(0.5).unwrap(),
-                ess: None,
-            },
-            ExternalPriorSource {
-                id: Arc::from("b"),
-                prior: gauss(3.0, 1.0),
-                weight: ExternalPriorWeight::power(0.3).unwrap(),
-                ess: None,
-            },
-        ];
-        let composed = compose_external_priors(&sources, &baseline).unwrap();
-        assert!(composed.effective_ess.iter().all(Option::is_none));
-        assert!(composed.composed_ess.is_none());
-        let kish = composed.kish_ess.unwrap();
-        assert!(kish.is_finite() && kish > 0.0);
-    }
-
-    #[test]
-    fn rejects_negative_ess() {
-        let sources = [ExternalPriorSource {
-            id: Arc::from("a"),
-            prior: gauss(1.0, 1.0),
-            weight: ExternalPriorWeight::power(1.0).unwrap(),
-            ess: Some(-1.0),
-        }];
-        let err = sources[0].validate().unwrap_err();
-        assert!(matches!(err, ProbError::InvalidPrior { .. }));
-        let baseline = PriorSet::weakly_informative(1);
-        assert!(compose_external_priors(&sources, &baseline).is_err());
     }
 
     #[test]

@@ -126,155 +126,194 @@ fn invalid_hmc_metric_step_and_target_are_refused() {
     }
 }
 
+#[allow(clippy::too_many_lines)]
 #[test]
-fn absolute_scale_preprocessing_obeys_work_and_memory_before_ols() {
-    let n = 128;
-    let x = vec![1.0; n];
-    let y: Vec<f64> = (0..n).map(|i| (i % 7) as f64).collect();
-    let design =
-        BayesDesignRef { x_colmajor: &x, nrows: n, ncols: 1, y: &y, weights: None, offsets: None };
-    let mut prior = PriorSet::weakly_informative(1);
-    prior.mark_absolute_coefficient_scale(&[0]);
-    let options = BayesFitOptions { n_draws: 2, seed: 1, max_iter: 50, grad_tol: 1e-8 };
-    let hmc = HmcOptions { n_warmup: 1, n_chains: 2, leapfrog_steps: 1, ..HmcOptions::default() };
-    let mut workspace = LaplaceWorkspace::default();
-    let limited = ExecutionContext::for_tests(1).with_hmc_work_limit(1);
-    assert!(matches!(
-        fit_hmc_glm_with_context(
-            BayesLikelihood::GaussianIdentity,
-            design,
-            &prior,
-            &options,
-            hmc,
-            &mut workspace,
-            &limited
-        ),
-        Err(ProbError::Refused { code, .. }) if code == antecedent_core::reason_code!("hmc_work_budget")
-    ));
-    let constrained = ExecutionContext::for_tests(1).with_memory_limit(Some(1));
-    assert!(matches!(
-        fit_hmc_glm_with_context(
-            BayesLikelihood::GaussianIdentity,
-            design,
-            &prior,
-            &options,
-            hmc,
-            &mut workspace,
-            &constrained
-        ),
-        Err(ProbError::Admission(_))
-    ));
-}
+fn hmc_resource_admission_refuses_before_work_or_allocation() {
+    // Absolute-scale preprocessing obeys the work and memory limits before OLS.
+    {
+        let n = 128;
+        let x = vec![1.0; n];
+        let y: Vec<f64> = (0..n).map(|i| (i % 7) as f64).collect();
+        let design = BayesDesignRef {
+            x_colmajor: &x,
+            nrows: n,
+            ncols: 1,
+            y: &y,
+            weights: None,
+            offsets: None,
+        };
+        let mut prior = PriorSet::weakly_informative(1);
+        prior.mark_absolute_coefficient_scale(&[0]);
+        let options = BayesFitOptions { n_draws: 2, seed: 1, max_iter: 50, grad_tol: 1e-8 };
+        let hmc =
+            HmcOptions { n_warmup: 1, n_chains: 2, leapfrog_steps: 1, ..HmcOptions::default() };
+        let mut workspace = LaplaceWorkspace::default();
+        let limited = ExecutionContext::for_tests(1).with_hmc_work_limit(1);
+        assert!(matches!(
+            fit_hmc_glm_with_context(
+                BayesLikelihood::GaussianIdentity,
+                design,
+                &prior,
+                &options,
+                hmc,
+                &mut workspace,
+                &limited
+            ),
+            Err(ProbError::Refused { code, .. }) if code == antecedent_core::reason_code!("hmc_work_budget")
+        ));
+        let constrained = ExecutionContext::for_tests(1).with_memory_limit(Some(1));
+        assert!(matches!(
+            fit_hmc_glm_with_context(
+                BayesLikelihood::GaussianIdentity,
+                design,
+                &prior,
+                &options,
+                hmc,
+                &mut workspace,
+                &constrained
+            ),
+            Err(ProbError::Admission(_))
+        ));
+    }
 
-#[test]
-fn direct_hmc_admits_workspace_growth_before_allocation() {
-    let n = 4096;
-    let x = vec![1.0; n];
-    let y = vec![0.0; n];
-    let design =
-        BayesDesignRef { x_colmajor: &x, nrows: n, ncols: 1, y: &y, weights: None, offsets: None };
-    let options = BayesFitOptions { n_draws: 2, seed: 1, max_iter: 50, grad_tol: 1e-8 };
-    let hmc = HmcOptions { n_warmup: 1, n_chains: 2, leapfrog_steps: 1, ..HmcOptions::default() };
-    let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(16 * 1024));
-    let mut workspace = LaplaceWorkspace::default();
-    assert!(matches!(
-        fit_hmc_glm_with_context(
-            BayesLikelihood::BernoulliLogit,
-            design,
-            &PriorSet::default(),
-            &options,
-            hmc,
-            &mut workspace,
-            &ctx
-        ),
-        Err(ProbError::Admission(_))
-    ));
-    assert!(workspace.eta.is_empty(), "workspace did not grow before admission");
-}
+    // Direct HMC admits workspace growth before allocating it.
+    {
+        let n = 4096;
+        let x = vec![1.0; n];
+        let y = vec![0.0; n];
+        let design = BayesDesignRef {
+            x_colmajor: &x,
+            nrows: n,
+            ncols: 1,
+            y: &y,
+            weights: None,
+            offsets: None,
+        };
+        let options = BayesFitOptions { n_draws: 2, seed: 1, max_iter: 50, grad_tol: 1e-8 };
+        let hmc =
+            HmcOptions { n_warmup: 1, n_chains: 2, leapfrog_steps: 1, ..HmcOptions::default() };
+        let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(16 * 1024));
+        let mut workspace = LaplaceWorkspace::default();
+        assert!(matches!(
+            fit_hmc_glm_with_context(
+                BayesLikelihood::BernoulliLogit,
+                design,
+                &PriorSet::default(),
+                &options,
+                hmc,
+                &mut workspace,
+                &ctx
+            ),
+            Err(ProbError::Admission(_))
+        ));
+        assert!(workspace.eta.is_empty(), "workspace did not grow before admission");
+    }
 
-#[test]
-fn hmc_work_ceiling_refuses_without_truncating_schedule() {
-    let x = [1.0; 4];
-    let y = [0.0; 4];
-    let design =
-        BayesDesignRef { x_colmajor: &x, nrows: 4, ncols: 1, y: &y, weights: None, offsets: None };
-    let prior = PriorSet::default();
-    let options = BayesFitOptions { n_draws: 10, seed: 1, max_iter: 50, grad_tol: 1e-8 };
-    let hmc = HmcOptions { leapfrog_steps: u32::MAX, ..HmcOptions::default() };
-    let ctx = ExecutionContext::for_tests(1).with_hmc_work_limit(100);
-    let error = fit_hmc_glm_with_context(
-        BayesLikelihood::BernoulliLogit,
-        design,
-        &prior,
-        &options,
-        hmc,
-        &mut LaplaceWorkspace::default(),
-        &ctx,
-    )
-    .unwrap_err();
-    assert!(matches!(
-        error,
-        ProbError::Refused { code, .. } if code == antecedent_core::reason_code!("hmc_work_budget")
-    ));
-}
-
-#[test]
-fn hmc_pre_cancel_and_admission_cancellation_keep_the_typed_stage() {
-    let x = [1.0, 1.0];
-    let y = [0.0, 1.0];
-    let design =
-        BayesDesignRef { x_colmajor: &x, nrows: 2, ncols: 1, y: &y, weights: None, offsets: None };
-    let prior = PriorSet::weakly_informative(1);
-    let options = BayesFitOptions { n_draws: 2, seed: 1, max_iter: 50, grad_tol: 1e-8 };
-    let ctx = ExecutionContext::for_tests(1);
-    ctx.cancellation.cancel();
-    assert!(matches!(
-        fit_hmc_impl(
+    // A work ceiling refuses rather than truncating the schedule.
+    {
+        let x = [1.0; 4];
+        let y = [0.0; 4];
+        let design = BayesDesignRef {
+            x_colmajor: &x,
+            nrows: 4,
+            ncols: 1,
+            y: &y,
+            weights: None,
+            offsets: None,
+        };
+        let prior = PriorSet::default();
+        let options = BayesFitOptions { n_draws: 10, seed: 1, max_iter: 50, grad_tol: 1e-8 };
+        let hmc = HmcOptions { leapfrog_steps: u32::MAX, ..HmcOptions::default() };
+        let ctx = ExecutionContext::for_tests(1).with_hmc_work_limit(100);
+        let error = fit_hmc_glm_with_context(
             BayesLikelihood::BernoulliLogit,
             design,
             &prior,
             &options,
-            hmc_opts(1, 2),
+            hmc,
             &mut LaplaceWorkspace::default(),
-            Some(&ctx)
-        ),
-        Err(ProbError::Cancelled { stage: "hmc.cancelled" })
-    ));
-    assert!(matches!(
-        hmc_cancel_error(ProbError::Admission(
-            antecedent_core::execution::AdmissionError::Cancelled
-        )),
-        ProbError::Cancelled { stage: "hmc.cancelled" }
-    ));
-    assert!(matches!(
-        hmc_cancel_error(ProbError::Admission(
-            antecedent_core::execution::AdmissionError::Overflow
-        )),
-        ProbError::Admission(antecedent_core::execution::AdmissionError::Overflow)
-    ));
+            &ctx,
+        )
+        .unwrap_err();
+        assert!(matches!(
+            error,
+            ProbError::Refused { code, .. } if code == antecedent_core::reason_code!("hmc_work_budget")
+        ));
+    }
 }
 
 #[test]
-fn hmc_worker_inherits_cancellation_and_reports_operational_refusal() {
-    let x = [1.0, 1.0];
-    let y = [0.0, 1.0];
-    let design =
-        BayesDesignRef { x_colmajor: &x, nrows: 2, ncols: 1, y: &y, weights: None, offsets: None };
-    let prior = PriorSet::weakly_informative(1);
-    let fit_opts = BayesFitOptions { n_draws: 100, seed: 1, max_iter: 50, grad_tol: 1e-8 };
-    let mut ctx = ExecutionContext::for_tests(1);
-    ctx.cancellation = antecedent_core::CancellationToken::cancel_after_checks(5);
-    let error = fit_hmc_impl(
-        BayesLikelihood::BernoulliLogit,
-        design,
-        &prior,
-        &fit_opts,
-        hmc_opts(10, 2),
-        &mut LaplaceWorkspace::default(),
-        Some(&ctx),
-    )
-    .unwrap_err();
-    assert!(matches!(error, ProbError::Cancelled { stage: "hmc.cancelled" }));
+fn hmc_cancellation_keeps_the_typed_stage_before_and_during_the_run() {
+    // Pre-cancelled runs and admission cancellations keep the typed stage.
+    {
+        let x = [1.0, 1.0];
+        let y = [0.0, 1.0];
+        let design = BayesDesignRef {
+            x_colmajor: &x,
+            nrows: 2,
+            ncols: 1,
+            y: &y,
+            weights: None,
+            offsets: None,
+        };
+        let prior = PriorSet::weakly_informative(1);
+        let options = BayesFitOptions { n_draws: 2, seed: 1, max_iter: 50, grad_tol: 1e-8 };
+        let ctx = ExecutionContext::for_tests(1);
+        ctx.cancellation.cancel();
+        assert!(matches!(
+            fit_hmc_impl(
+                BayesLikelihood::BernoulliLogit,
+                design,
+                &prior,
+                &options,
+                hmc_opts(1, 2),
+                &mut LaplaceWorkspace::default(),
+                Some(&ctx)
+            ),
+            Err(ProbError::Cancelled { stage: "hmc.cancelled" })
+        ));
+        assert!(matches!(
+            hmc_cancel_error(ProbError::Admission(
+                antecedent_core::execution::AdmissionError::Cancelled
+            )),
+            ProbError::Cancelled { stage: "hmc.cancelled" }
+        ));
+        assert!(matches!(
+            hmc_cancel_error(ProbError::Admission(
+                antecedent_core::execution::AdmissionError::Overflow
+            )),
+            ProbError::Admission(antecedent_core::execution::AdmissionError::Overflow)
+        ));
+    }
+
+    // A worker inherits cancellation raised mid-run and reports it with the same stage.
+    {
+        let x = [1.0, 1.0];
+        let y = [0.0, 1.0];
+        let design = BayesDesignRef {
+            x_colmajor: &x,
+            nrows: 2,
+            ncols: 1,
+            y: &y,
+            weights: None,
+            offsets: None,
+        };
+        let prior = PriorSet::weakly_informative(1);
+        let fit_opts = BayesFitOptions { n_draws: 100, seed: 1, max_iter: 50, grad_tol: 1e-8 };
+        let mut ctx = ExecutionContext::for_tests(1);
+        ctx.cancellation = antecedent_core::CancellationToken::cancel_after_checks(5);
+        let error = fit_hmc_impl(
+            BayesLikelihood::BernoulliLogit,
+            design,
+            &prior,
+            &fit_opts,
+            hmc_opts(10, 2),
+            &mut LaplaceWorkspace::default(),
+            Some(&ctx),
+        )
+        .unwrap_err();
+        assert!(matches!(error, ProbError::Cancelled { stage: "hmc.cancelled" }));
+    }
 }
 
 #[test]
@@ -305,35 +344,30 @@ fn hmc_context_accounts_for_each_worker_workspace() {
         BayesDesignRef { x_colmajor: &x, nrows: 2, ncols: 1, y: &y, weights: None, offsets: None };
     let prior = PriorSet::weakly_informative(1);
     let fit_opts = BayesFitOptions { n_draws: 2, seed: 1, max_iter: 50, grad_tol: 1e-8 };
-    // Two chains reserve 928 bytes of sampler/diagnostic state and 96 bytes
-    // of draws. The full 1024-byte budget leaves no worker workspace.
-    let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(1024));
-    let result = fit_hmc_impl(
-        BayesLikelihood::BernoulliLogit,
-        design,
-        &prior,
-        &fit_opts,
-        hmc_opts(1, 2),
-        &mut LaplaceWorkspace::default(),
-        Some(&ctx),
-    );
-    assert!(matches!(
-        result,
-        Err(ProbError::Admission(antecedent_core::execution::AdmissionError::ExceedsRemainder {
-            requested_bytes: 96,
-            remaining_bytes: 0,
-            ..
-        }))
-    ));
-}
-
-#[test]
-fn metric_windows_handle_the_largest_warmup_count() {
-    let windows = metric_windows(usize::MAX);
-    assert_eq!(windows.first().unwrap().0, 75);
-    assert_eq!(windows.last().unwrap().1, usize::MAX - 50);
-    assert!(windows.windows(2).all(|pair| pair[0].1 == pair[1].0));
-    assert!(windows.iter().all(|&(start, end)| start < end));
+    // Sweep the memory budget. At some budget the sampler/diagnostic state and the draws
+    // use everything except the worker workspace, so the worker admission is the refusal:
+    // it asks for a positive number of bytes and nothing remains.
+    let refused_on_worker_workspace = (0..=512).any(|step| {
+        let ctx = ExecutionContext::for_tests(1).with_memory_limit(Some(step * 8));
+        let result = fit_hmc_impl(
+            BayesLikelihood::BernoulliLogit,
+            design,
+            &prior,
+            &fit_opts,
+            hmc_opts(1, 2),
+            &mut LaplaceWorkspace::default(),
+            Some(&ctx),
+        );
+        matches!(
+            result,
+            Err(ProbError::Admission(antecedent_core::execution::AdmissionError::ExceedsRemainder {
+                requested_bytes,
+                remaining_bytes: 0,
+                ..
+            })) if requested_bytes > 0
+        )
+    });
+    assert!(refused_on_worker_workspace, "no budget exhausted exactly at the worker workspace");
 }
 
 #[test]
@@ -841,6 +875,12 @@ fn metric_windows_follow_the_stan_schedule() {
         assert!(windows.iter().all(|(s, e)| s < e), "n={n}");
         assert!(windows.last().unwrap().1 < n, "n={n}");
     }
+    // The largest warmup count neither overflows nor leaves gaps.
+    let windows = metric_windows(usize::MAX);
+    assert_eq!(windows.first().unwrap().0, 75);
+    assert_eq!(windows.last().unwrap().1, usize::MAX - 50);
+    assert!(windows.windows(2).all(|pair| pair[0].1 == pair[1].0));
+    assert!(windows.iter().all(|&(start, end)| start < end));
 }
 
 #[test]

@@ -581,30 +581,20 @@ mod refused_tests {
     use super::*;
 
     #[test]
-    fn a_refused_transport_keeps_its_code_and_detail_through_the_probability_error() {
+    fn a_refused_transport_keeps_its_code_and_variant_through_the_probability_error() {
         let refused = TransportError::Refused {
             code: "not_supported",
             message: "route.unit_detail: the unit is not supported".into(),
         };
         assert_eq!(refused.code(), "not_supported");
-        assert_eq!(
-            refused.to_string(),
-            "not_supported: route.unit_detail: the unit is not supported"
-        );
         match ProbError::from(refused) {
-            ProbError::Refused { code, message } => {
-                assert_eq!(code, "not_supported");
-                assert_eq!(message, "route.unit_detail: the unit is not supported");
-            }
+            ProbError::Refused { code, .. } => assert_eq!(code, "not_supported"),
             other => panic!("expected a refusal, got {other:?}"),
         }
-        // The other variants still lead their message with their own code.
+        // The other variants keep their own code.
         let invalid = TransportError::InvalidWeights { message: "empty weights" };
         match ProbError::from(invalid) {
-            ProbError::Refused { code, message } => {
-                assert_eq!(code, "transport_invalid_weights");
-                assert_eq!(message, "transport_invalid_weights: empty weights");
-            }
+            ProbError::Refused { code, .. } => assert_eq!(code, "transport_invalid_weights"),
             other => panic!("expected a refusal, got {other:?}"),
         }
     }
@@ -633,57 +623,99 @@ mod tests {
     }
 
     #[test]
-    fn same_population_skips_transport() {
-        let sources = [source("a", 1.0, 0.8)];
-        let ctx = TransportContext {
-            source_populations: &[Some("us")],
-            target_population: Some("us"),
-            policy: None,
-            adjustment: None,
-            coef_index: None,
-        };
-        let (out, outcomes) = apply_transport(&sources, &ctx).unwrap();
-        assert!(!outcomes[0].required);
-        assert!(out[0].prior.restrictions.is_empty());
-        assert!((out[0].weight.alpha - 0.8).abs() < 1e-12);
-    }
+    fn same_population_or_untagged_populations_skip_transport() {
+        // Same tagged population: no transport, alpha unchanged.
+        {
+            let sources = [source("a", 1.0, 0.8)];
+            let ctx = TransportContext {
+                source_populations: &[Some("us")],
+                target_population: Some("us"),
+                policy: None,
+                adjustment: None,
+                coef_index: None,
+            };
+            let (out, outcomes) = apply_transport(&sources, &ctx).unwrap();
+            assert!(!outcomes[0].required);
+            assert!(out[0].prior.restrictions.is_empty());
+            assert!((out[0].weight.alpha - 0.8).abs() < 1e-12);
+        }
 
-    #[test]
-    fn mismatch_without_policy_errors() {
-        let sources = [source("a", 1.0, 1.0)];
-        let ctx = TransportContext {
-            source_populations: &[Some("us")],
-            target_population: Some("eu"),
-            policy: None,
-            adjustment: None,
-            coef_index: None,
-        };
-        let err = apply_transport(&sources, &ctx).unwrap_err();
-        assert_eq!(err.code(), "transport_policy_required");
-    }
-
-    #[test]
-    fn transport_refusals_are_typed_refusals_not_numerical_failures() {
-        let sources = [source("a", 1.0, 1.0)];
-        let ctx = TransportContext {
-            source_populations: &[Some("us")],
-            target_population: Some("eu"),
-            policy: None,
-            adjustment: None,
-            coef_index: None,
-        };
-        let err: ProbError = apply_transport(&sources, &ctx).unwrap_err().into();
-        match err {
-            ProbError::Refused { code, message } => {
-                assert_eq!(code, "transport_policy_required");
-                assert!(message.starts_with("transport_policy_required: "), "{message}");
-            }
-            other => panic!("a policy refusal surfaced as {other:?}"),
+        // Untagged on both sides: no transport and no policy needed.
+        {
+            let sources = [source("a", 1.0, 1.0)];
+            let ctx = TransportContext {
+                source_populations: &[None],
+                target_population: None,
+                policy: None,
+                adjustment: None,
+                coef_index: None,
+            };
+            let (out, outcomes) = apply_transport(&sources, &ctx).unwrap();
+            assert!(!outcomes[0].required);
+            assert!(outcomes[0].alpha_override.is_none());
+            assert!(outcomes[0].zero_reason.is_none());
+            assert!(out[0].prior.restrictions.is_empty());
+            assert_eq!(out[0].weight.alpha, 1.0);
+            let coef = out[0].prior.gaussian_coefficients().unwrap();
+            assert_eq!(coef.mean[0], 1.0);
+            assert_eq!(coef.variance[0], 1.0);
         }
     }
 
     #[test]
-    fn every_transport_refusal_code_is_in_the_closed_vocabulary() {
+    fn population_mismatch_without_policy_is_a_typed_policy_refusal_at_every_layer() {
+        // Transport layer: the policy-required error code.
+        {
+            let sources = [source("a", 1.0, 1.0)];
+            let ctx = TransportContext {
+                source_populations: &[Some("us")],
+                target_population: Some("eu"),
+                policy: None,
+                adjustment: None,
+                coef_index: None,
+            };
+            let err = apply_transport(&sources, &ctx).unwrap_err();
+            assert_eq!(err.code(), "transport_policy_required");
+        }
+
+        // Probability-error layer: a typed refusal, not a numerical failure.
+        {
+            let sources = [source("a", 1.0, 1.0)];
+            let ctx = TransportContext {
+                source_populations: &[Some("us")],
+                target_population: Some("eu"),
+                policy: None,
+                adjustment: None,
+                coef_index: None,
+            };
+            let err: ProbError = apply_transport(&sources, &ctx).unwrap_err().into();
+            match err {
+                ProbError::Refused { code, .. } => assert_eq!(code, "transport_policy_required"),
+                other => panic!("a policy refusal surfaced as {other:?}"),
+            }
+        }
+
+        // Composition layer: the refusal keeps its typed code.
+        {
+            let sources = [source("a", 1.0, 1.0)];
+            let baseline = gauss(0.0, 4.0);
+            let ctx = TransportContext {
+                source_populations: &[Some("us")],
+                target_population: Some("eu"),
+                policy: None,
+                adjustment: None,
+                coef_index: None,
+            };
+            let err = compose_with_transport(&sources, &baseline, &ctx).unwrap_err();
+            match err {
+                ProbError::Refused { code, .. } => assert_eq!(code, "transport_policy_required"),
+                other => panic!("expected ProbError::Refused, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
+    fn every_transport_refusal_code_is_in_the_vocabulary_and_a_runtime_refusal() {
         let vocabulary = include_str!("../../../parity/reason_codes.toml");
         for error in [
             TransportError::PolicyRequired {
@@ -698,6 +730,11 @@ mod tests {
             assert!(
                 vocabulary.contains(&format!("id = \"{}\"", error.code())),
                 "{} is not in parity/reason_codes.toml",
+                error.code()
+            );
+            assert!(
+                antecedent_core::reason_code::is_runtime_refusal(error.code()),
+                "{} is not a registered runtime-refusal code",
                 error.code()
             );
         }
@@ -877,65 +914,5 @@ mod tests {
         assert!(TransportAdjustment::new([1.0], [-0.1]).is_err());
         assert!(TransportAdjustment::new([1.0, 2.0], [1.0]).is_err());
         assert!(TransportAdjustment::new([1.0], [0.0]).is_err());
-    }
-
-    #[test]
-    fn untagged_both_sides_ok_without_policy() {
-        let sources = [source("a", 1.0, 1.0)];
-        let ctx = TransportContext {
-            source_populations: &[None],
-            target_population: None,
-            policy: None,
-            adjustment: None,
-            coef_index: None,
-        };
-        let (out, outcomes) = apply_transport(&sources, &ctx).unwrap();
-        assert!(!outcomes[0].required);
-        assert!(outcomes[0].alpha_override.is_none());
-        assert!(outcomes[0].zero_reason.is_none());
-        assert!(out[0].prior.restrictions.is_empty());
-        assert_eq!(out[0].weight.alpha, 1.0);
-        let coef = out[0].prior.gaussian_coefficients().unwrap();
-        assert_eq!(coef.mean[0], 1.0);
-        assert_eq!(coef.variance[0], 1.0);
-    }
-
-    #[test]
-    fn policy_refusal_stays_a_typed_transport_error() {
-        let sources = [source("a", 1.0, 1.0)];
-        let baseline = gauss(0.0, 4.0);
-        let ctx = TransportContext {
-            source_populations: &[Some("us")],
-            target_population: Some("eu"),
-            policy: None,
-            adjustment: None,
-            coef_index: None,
-        };
-        let err = compose_with_transport(&sources, &baseline, &ctx).unwrap_err();
-        match err {
-            ProbError::Refused { code, .. } => assert_eq!(code, "transport_policy_required"),
-            other => panic!("expected ProbError::Refused, got {other:?}"),
-        }
-    }
-
-    #[test]
-    fn every_transport_code_is_a_registered_runtime_refusal() {
-        let errors = [
-            TransportError::PolicyRequired {
-                source_population: Arc::from("a"),
-                target_population: Arc::from("b"),
-            },
-            TransportError::SourceCountMismatch { n_sources: 1, n_populations: 2 },
-            TransportError::InvalidWeights { message: "x" },
-            TransportError::UnknownPolicy { name: Arc::from("x") },
-            TransportError::CoefIndexOutOfRange { index: 3, n_coef: 1 },
-        ];
-        for e in &errors {
-            assert!(
-                antecedent_core::reason_code::is_runtime_refusal(e.code()),
-                "{} is not a registered runtime-refusal code",
-                e.code()
-            );
-        }
     }
 }

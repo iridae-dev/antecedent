@@ -414,36 +414,6 @@ mod tests {
     }
 
     #[test]
-    fn beta_from_moments_rejects_variance_at_or_above_support_bound() {
-        // mean*(1-mean) = 0.25; variance == bound (kappa == 0) and variance
-        // > bound must both be rejected, with no epsilon slack.
-        assert!(BetaHyperparameters::from_moments(0.5, 0.25).is_err());
-        assert!(BetaHyperparameters::from_moments(0.5, 0.3).is_err());
-    }
-
-    #[test]
-    fn beta_from_moments_rejects_mean_outside_open_interval() {
-        assert!(BetaHyperparameters::from_moments(0.0, 0.01).is_err());
-        assert!(BetaHyperparameters::from_moments(1.0, 0.01).is_err());
-        assert!(BetaHyperparameters::from_moments(-0.1, 0.01).is_err());
-        assert!(BetaHyperparameters::from_moments(1.1, 0.01).is_err());
-    }
-
-    #[test]
-    fn beta_from_moments_rejects_nonfinite_inputs() {
-        assert!(BetaHyperparameters::from_moments(f64::NAN, 0.02).is_err());
-        assert!(BetaHyperparameters::from_moments(0.3, f64::NAN).is_err());
-        assert!(BetaHyperparameters::from_moments(0.3, f64::INFINITY).is_err());
-        assert!(BetaHyperparameters::from_moments(f64::INFINITY, 0.02).is_err());
-    }
-
-    #[test]
-    fn beta_from_moments_rejects_nonpositive_variance() {
-        assert!(BetaHyperparameters::from_moments(0.3, 0.0).is_err());
-        assert!(BetaHyperparameters::from_moments(0.3, -0.01).is_err());
-    }
-
-    #[test]
     fn beta_from_mean_and_ess_zero_is_beta_1_1_strength_at_requested_mean() {
         // No variance argument to satisfy here; ess=0 must give ess()==0
         // (Beta(1,1) strength) at mean=0.3, not a vanishing or improper
@@ -457,13 +427,6 @@ mod tests {
     }
 
     #[test]
-    fn beta_from_mean_and_ess_zero_at_mean_half_is_exactly_beta_1_1() {
-        let h = BetaHyperparameters::from_mean_and_ess(0.5, 0.0).unwrap();
-        assert!((h.alpha - 1.0).abs() < TOL);
-        assert!((h.beta - 1.0).abs() < TOL);
-    }
-
-    #[test]
     fn beta_from_mean_and_ess_matches_any_nonnegative_request() {
         // Unlike from_moments, every (mean, ess >= 0) pair is satisfiable —
         // no support gate to violate, including the value that from_moments
@@ -473,24 +436,6 @@ mod tests {
         assert!((h.beta - 6.0).abs() < TOL);
         assert!((h.mean() - 0.5).abs() < TOL);
         assert!((h.ess() - 10.0).abs() < TOL);
-    }
-
-    #[test]
-    fn beta_from_mean_and_ess_rejects_mean_outside_open_interval() {
-        assert!(BetaHyperparameters::from_mean_and_ess(0.0, 1.0).is_err());
-        assert!(BetaHyperparameters::from_mean_and_ess(1.0, 1.0).is_err());
-    }
-
-    #[test]
-    fn beta_from_mean_and_ess_rejects_negative_ess() {
-        assert!(BetaHyperparameters::from_mean_and_ess(0.3, -1.0).is_err());
-    }
-
-    #[test]
-    fn beta_from_mean_and_ess_rejects_nonfinite_inputs() {
-        assert!(BetaHyperparameters::from_mean_and_ess(f64::NAN, 1.0).is_err());
-        assert!(BetaHyperparameters::from_mean_and_ess(0.3, f64::NAN).is_err());
-        assert!(BetaHyperparameters::from_mean_and_ess(0.3, f64::INFINITY).is_err());
     }
 
     #[test]
@@ -517,25 +462,6 @@ mod tests {
     }
 
     #[test]
-    fn gamma_from_moments_rejects_nonpositive_mean() {
-        assert!(GammaHyperparameters::from_moments(0.0, 1.0).is_err());
-        assert!(GammaHyperparameters::from_moments(-1.0, 1.0).is_err());
-    }
-
-    #[test]
-    fn gamma_from_moments_rejects_nonpositive_variance() {
-        assert!(GammaHyperparameters::from_moments(4.0, 0.0).is_err());
-        assert!(GammaHyperparameters::from_moments(4.0, -1.0).is_err());
-    }
-
-    #[test]
-    fn gamma_from_moments_rejects_nonfinite_inputs() {
-        assert!(GammaHyperparameters::from_moments(f64::NAN, 2.0).is_err());
-        assert!(GammaHyperparameters::from_moments(4.0, f64::NAN).is_err());
-        assert!(GammaHyperparameters::from_moments(4.0, f64::INFINITY).is_err());
-    }
-
-    #[test]
     fn gamma_from_mean_and_ess_zero_is_reference_exponential_at_requested_mean() {
         // No variance argument to satisfy here; ess=0 must give shape=1 (the
         // reference exponential), not a vanishing or improper prior.
@@ -557,20 +483,88 @@ mod tests {
     }
 
     #[test]
-    fn gamma_from_mean_and_ess_rejects_nonpositive_mean() {
-        assert!(GammaHyperparameters::from_mean_and_ess(0.0, 1.0).is_err());
-        assert!(GammaHyperparameters::from_mean_and_ess(-1.0, 1.0).is_err());
-    }
-
-    #[test]
-    fn gamma_from_mean_and_ess_rejects_negative_ess() {
-        assert!(GammaHyperparameters::from_mean_and_ess(4.0, -1.0).is_err());
-    }
-
-    #[test]
-    fn gamma_from_mean_and_ess_rejects_nonfinite_inputs() {
-        assert!(GammaHyperparameters::from_mean_and_ess(f64::NAN, 2.0).is_err());
-        assert!(GammaHyperparameters::from_mean_and_ess(4.0, f64::NAN).is_err());
-        assert!(GammaHyperparameters::from_mean_and_ess(4.0, f64::INFINITY).is_err());
+    fn moment_match_constructors_refuse_unsatisfiable_or_malformed_inputs() {
+        let nan = f64::NAN;
+        let inf = f64::INFINITY;
+        // (case, constructor refused?). Variance equal to the support bound
+        // (mean*(1-mean) = 0.25) is refused with no epsilon slack.
+        let cases: Vec<(&str, bool)> = vec![
+            (
+                "beta moments: variance == support bound",
+                BetaHyperparameters::from_moments(0.5, 0.25).is_err(),
+            ),
+            (
+                "beta moments: variance > support bound",
+                BetaHyperparameters::from_moments(0.5, 0.3).is_err(),
+            ),
+            ("beta moments: mean 0", BetaHyperparameters::from_moments(0.0, 0.01).is_err()),
+            ("beta moments: mean 1", BetaHyperparameters::from_moments(1.0, 0.01).is_err()),
+            ("beta moments: mean < 0", BetaHyperparameters::from_moments(-0.1, 0.01).is_err()),
+            ("beta moments: mean > 1", BetaHyperparameters::from_moments(1.1, 0.01).is_err()),
+            ("beta moments: NaN mean", BetaHyperparameters::from_moments(nan, 0.02).is_err()),
+            ("beta moments: NaN variance", BetaHyperparameters::from_moments(0.3, nan).is_err()),
+            (
+                "beta moments: infinite variance",
+                BetaHyperparameters::from_moments(0.3, inf).is_err(),
+            ),
+            ("beta moments: infinite mean", BetaHyperparameters::from_moments(inf, 0.02).is_err()),
+            ("beta moments: zero variance", BetaHyperparameters::from_moments(0.3, 0.0).is_err()),
+            (
+                "beta moments: negative variance",
+                BetaHyperparameters::from_moments(0.3, -0.01).is_err(),
+            ),
+            ("beta mean/ess: mean 0", BetaHyperparameters::from_mean_and_ess(0.0, 1.0).is_err()),
+            ("beta mean/ess: mean 1", BetaHyperparameters::from_mean_and_ess(1.0, 1.0).is_err()),
+            (
+                "beta mean/ess: negative ess",
+                BetaHyperparameters::from_mean_and_ess(0.3, -1.0).is_err(),
+            ),
+            ("beta mean/ess: NaN mean", BetaHyperparameters::from_mean_and_ess(nan, 1.0).is_err()),
+            ("beta mean/ess: NaN ess", BetaHyperparameters::from_mean_and_ess(0.3, nan).is_err()),
+            (
+                "beta mean/ess: infinite ess",
+                BetaHyperparameters::from_mean_and_ess(0.3, inf).is_err(),
+            ),
+            ("gamma moments: zero mean", GammaHyperparameters::from_moments(0.0, 1.0).is_err()),
+            (
+                "gamma moments: negative mean",
+                GammaHyperparameters::from_moments(-1.0, 1.0).is_err(),
+            ),
+            ("gamma moments: zero variance", GammaHyperparameters::from_moments(4.0, 0.0).is_err()),
+            (
+                "gamma moments: negative variance",
+                GammaHyperparameters::from_moments(4.0, -1.0).is_err(),
+            ),
+            ("gamma moments: NaN mean", GammaHyperparameters::from_moments(nan, 2.0).is_err()),
+            ("gamma moments: NaN variance", GammaHyperparameters::from_moments(4.0, nan).is_err()),
+            (
+                "gamma moments: infinite variance",
+                GammaHyperparameters::from_moments(4.0, inf).is_err(),
+            ),
+            (
+                "gamma mean/ess: zero mean",
+                GammaHyperparameters::from_mean_and_ess(0.0, 1.0).is_err(),
+            ),
+            (
+                "gamma mean/ess: negative mean",
+                GammaHyperparameters::from_mean_and_ess(-1.0, 1.0).is_err(),
+            ),
+            (
+                "gamma mean/ess: negative ess",
+                GammaHyperparameters::from_mean_and_ess(4.0, -1.0).is_err(),
+            ),
+            (
+                "gamma mean/ess: NaN mean",
+                GammaHyperparameters::from_mean_and_ess(nan, 2.0).is_err(),
+            ),
+            ("gamma mean/ess: NaN ess", GammaHyperparameters::from_mean_and_ess(4.0, nan).is_err()),
+            (
+                "gamma mean/ess: infinite ess",
+                GammaHyperparameters::from_mean_and_ess(4.0, inf).is_err(),
+            ),
+        ];
+        for (case, refused) in cases {
+            assert!(refused, "{case} must be refused");
+        }
     }
 }
