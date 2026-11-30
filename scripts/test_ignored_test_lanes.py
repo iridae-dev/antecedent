@@ -60,45 +60,58 @@ class IgnoredTestLanes(unittest.TestCase):
             {"measured": "calibration", "write_golden": "writer", "timing_probe": "timing", "sweep": "slow"},
         )
 
-    def test_a_new_ignored_test_in_no_class_fails(self):
-        extra = SOURCE.replace("fn ordinary()", '#[ignore = "slow for now"]\n    fn newcomer() {}\n    #[test]\n    fn ordinary()')
-        _, problems = lanes.classify(tree(extra))
-        self.assertEqual(len(problems), 1)
-        self.assertIn("newcomer", problems[0])
-        self.assertIn("in no class", problems[0])
+    def test_a_misclassified_or_mis_registered_ignored_test_fails(self):
+        def new_ignored_test_in_no_class():
+            extra = SOURCE.replace("fn ordinary()", '#[ignore = "slow for now"]\n    fn newcomer() {}\n    #[test]\n    fn ordinary()')
+            _, problems = lanes.classify(tree(extra))
+            self.assertEqual(len(problems), 1)
+            self.assertIn("newcomer", problems[0])
+            self.assertIn("in no class", problems[0])
 
-    def test_an_ignore_without_a_reason_fails(self):
-        bare = SOURCE.replace('#[ignore = "timing harness"]', "#[ignore]")
-        _, problems = lanes.classify(tree(bare))
-        self.assertEqual(len(problems), 1)
-        self.assertIn("needs a written reason", problems[0])
+        def ignore_without_a_reason():
+            bare = SOURCE.replace('#[ignore = "timing harness"]', "#[ignore]")
+            _, problems = lanes.classify(tree(bare))
+            self.assertEqual(len(problems), 1)
+            self.assertIn("needs a written reason", problems[0])
 
-    def test_a_registered_test_that_is_no_longer_ignored_fails(self):
-        live = SOURCE.replace('#[ignore = "exhaustive sweep; minutes in a debug build"]', "")
-        _, problems = lanes.classify(tree(live))
-        self.assertEqual(len(problems), 1)
-        self.assertIn("no longer #[ignore]d", problems[0])
+        def registered_test_no_longer_ignored():
+            live = SOURCE.replace('#[ignore = "exhaustive sweep; minutes in a debug build"]', "")
+            _, problems = lanes.classify(tree(live))
+            self.assertEqual(len(problems), 1)
+            self.assertIn("no longer #[ignore]d", problems[0])
 
-    def test_a_registered_test_that_no_longer_exists_fails(self):
-        gone = SOURCE.replace("fn sweep()", "fn renamed_sweep()")
-        _, problems = lanes.classify(tree(gone))
-        self.assertTrue(any("sweep" in p and "no such test" in p for p in problems), problems)
-        # the renamed test is also unclassified, so the rename cannot hide
-        self.assertTrue(any("renamed_sweep" in p and "in no class" in p for p in problems), problems)
+        def registered_test_no_longer_exists():
+            gone = SOURCE.replace("fn sweep()", "fn renamed_sweep()")
+            _, problems = lanes.classify(tree(gone))
+            self.assertTrue(any("sweep" in p and "no such test" in p for p in problems), problems)
+            # the renamed test is also unclassified, so the rename cannot hide
+            self.assertTrue(any("renamed_sweep" in p and "in no class" in p for p in problems), problems)
 
-    def test_a_registered_test_in_a_missing_file_fails(self):
-        registry = REGISTRY.replace("src/lib.rs", "src/missing.rs")
-        _, problems = lanes.classify(tree(registry=registry))
-        self.assertTrue(any("file does not exist" in p for p in problems), problems)
+        def registered_test_in_a_missing_file():
+            registry = REGISTRY.replace("src/lib.rs", "src/missing.rs")
+            _, problems = lanes.classify(tree(registry=registry))
+            self.assertTrue(any("file does not exist" in p for p in problems), problems)
 
-    def test_a_registry_row_cannot_shadow_a_rule_or_repeat_or_omit_a_field(self):
-        shadow = REGISTRY + '\n[[other]]\npath = "crates/p/src/lib.rs"\nname = "timing_probe"\nreason = "x"\n'
-        self.assertTrue(any("already classifies it" in p for p in lanes.classify(tree(registry=shadow))[1]))
-        twice = REGISTRY + REGISTRY
-        self.assertTrue(any("listed twice" in p for p in lanes.classify(tree(registry=twice))[1]))
-        for broken in (REGISTRY.replace("expected_seconds = 60", ""), REGISTRY.replace("expected_seconds = 60", "expected_seconds = 0"),
-                       REGISTRY.replace('reason = "exhaustive"', 'reason = ""')):
-            self.assertTrue(lanes.classify(tree(registry=broken))[1], broken)
+        def registry_row_cannot_shadow_a_rule_or_repeat_or_omit_a_field():
+            shadow = REGISTRY + '\n[[other]]\npath = "crates/p/src/lib.rs"\nname = "timing_probe"\nreason = "x"\n'
+            self.assertTrue(any("already classifies it" in p for p in lanes.classify(tree(registry=shadow))[1]))
+            twice = REGISTRY + REGISTRY
+            self.assertTrue(any("listed twice" in p for p in lanes.classify(tree(registry=twice))[1]))
+            for broken in (REGISTRY.replace("expected_seconds = 60", ""), REGISTRY.replace("expected_seconds = 60", "expected_seconds = 0"),
+                           REGISTRY.replace('reason = "exhaustive"', 'reason = ""')):
+                self.assertTrue(lanes.classify(tree(registry=broken))[1], broken)
+
+        for name, scenario in (
+            ("a new ignored test in no class", new_ignored_test_in_no_class),
+            ("an ignore without a reason", ignore_without_a_reason),
+            ("a registered test that is no longer ignored", registered_test_no_longer_ignored),
+            ("a registered test that no longer exists", registered_test_no_longer_exists),
+            ("a registered test in a missing file", registered_test_in_a_missing_file),
+            ("a registry row cannot shadow a rule or repeat or omit a field",
+             registry_row_cannot_shadow_a_rule_or_repeat_or_omit_a_field),
+        ):
+            with self.subTest(name):
+                scenario()
 
     def test_slow_selection_is_the_exact_libtest_identity(self):
         root = tree()

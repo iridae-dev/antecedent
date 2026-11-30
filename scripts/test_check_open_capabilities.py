@@ -51,17 +51,21 @@ class GateUnsupportedCapabilities(unittest.TestCase):
         self.assertEqual(ids.count("x.declared"), 1)
         self.assertEqual(ids.count("x.gate_only"), 1)
 
-    def test_require_zero_fails_on_a_gate_unsupported_unit(self):
-        out = io.StringIO()
-        unsupported = [("capability", "u", "no provenance")]
-        with patch.object(check, "open_items", return_value=unsupported), redirect_stdout(out):
-            self.assertEqual(check.main(["--require-zero"]), 1)
-            self.assertEqual(check.main([]), 0)
-        self.assertIn("capability   u: no provenance", out.getvalue())
-
-    def test_require_zero_passes_when_nothing_is_open(self):
-        with patch.object(check, "open_items", return_value=[]), redirect_stdout(io.StringIO()):
-            self.assertEqual(check.main(["--require-zero"]), 0)
+    def test_require_zero_fails_on_an_open_unit_and_passes_when_nothing_is_open(self):
+        cases = [
+            ("a gate-unsupported unit fails", [("capability", "u", "no provenance")], 1),
+            ("nothing open passes", [], 0),
+        ]
+        for name, open_items, expected in cases:
+            with self.subTest(name):
+                out = io.StringIO()
+                with patch.object(check, "open_items", return_value=open_items), redirect_stdout(out):
+                    self.assertEqual(check.main(["--require-zero"]), expected, name)
+                    if open_items:
+                        # Without --require-zero the same listing is reported but not a failure.
+                        self.assertEqual(check.main([]), 0)
+                if open_items:
+                    self.assertIn("capability   u: no provenance", out.getvalue())
 
 
 if __name__ == "__main__":

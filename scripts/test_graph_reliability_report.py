@@ -60,20 +60,28 @@ class ReliabilityReportTests(unittest.TestCase):
                             "test result: ok. 1 passed; 0 failed;\n", encoding="utf-8")
             self.assertTrue(any("smoke" in why for why in log_problems(path)[0]))
 
-    def test_rejects_false_pass_and_inconsistent_cluster_denominator(self):
-        report = two_populated_bins(0)
-        report["reliability_passed"] = True
-        with self.assertRaisesRegex(ValueError, "scientific verdict"):
-            check_report(report)
-        report["bins"][0]["cluster_residual_squares"] = 40_000
-        with self.assertRaisesRegex(ValueError, "cluster_residual_squares"):
-            check_report(report)
+    def test_rejects_inconsistent_or_incomplete_reports(self):
+        def false_pass_and_inconsistent_cluster_denominator():
+            report = two_populated_bins(0)
+            report["reliability_passed"] = True
+            with self.assertRaisesRegex(ValueError, "scientific verdict"):
+                check_report(report)
+            report["bins"][0]["cluster_residual_squares"] = 40_000
+            with self.assertRaisesRegex(ValueError, "cluster_residual_squares"):
+                check_report(report)
 
-    def test_rejects_missing_dataset_and_missing_edges(self):
-        report = two_populated_bins(1)
-        report["dataset_bins"][1][0][0] = 19
-        with self.assertRaisesRegex(ValueError, "all 30"):
-            check_report(report)
-        report["dataset_bins"].pop()
-        with self.assertRaisesRegex(ValueError, "400 complete datasets"):
-            check_report(report)
+        def missing_dataset_and_missing_edges():
+            report = two_populated_bins(1)
+            report["dataset_bins"][1][0][0] = 19
+            with self.assertRaisesRegex(ValueError, "all 30"):
+                check_report(report)
+            report["dataset_bins"].pop()
+            with self.assertRaisesRegex(ValueError, "400 complete datasets"):
+                check_report(report)
+
+        for name, scenario in (
+            ("false pass and inconsistent cluster denominator", false_pass_and_inconsistent_cluster_denominator),
+            ("missing edges and missing dataset", missing_dataset_and_missing_edges),
+        ):
+            with self.subTest(name):
+                scenario()

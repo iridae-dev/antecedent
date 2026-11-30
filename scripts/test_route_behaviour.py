@@ -97,9 +97,19 @@ class Committed(unittest.TestCase):
             self.assertTrue(all("code" not in row for row in r["refusals"]) or r["status"] != "supported")
 
     def test_load_stage_routes_reads_generated_status(self):
+        from _repo import REPO_ROOT, load_toml
+
+        generated = rb.load(REPO_ROOT / rb.GENERATED)
+        owned = {r["route"]: r for entry in generated.values() for r in entry["routes"]}
+        stage_rows = load_toml(REPO_ROOT / rb.STAGES).get("routes", [])
         rows = rb.load_stage_routes()
-        self.assertTrue(rows)
-        self.assertTrue(all(r.get("stage") and r.get("status") for r in rows))
+        by_route = {r["route"]: r for r in rows}
+        # Every stage row and every generated route appears once, and no route is invented.
+        self.assertEqual(len(by_route), len(rows))
+        self.assertEqual(set(by_route), {r["route"] for r in stage_rows} | set(owned))
+        for name, gen in owned.items():
+            for field in ("stage", "status"):
+                self.assertEqual(by_route[name][field], gen[field], f"{name}: {field} comes from the generated status")
 
 
 if __name__ == "__main__":

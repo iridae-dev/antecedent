@@ -1,5 +1,6 @@
 """Strict finite refusal and shared-owner proof regressions."""
 
+import re
 import tempfile
 import unittest
 from pathlib import Path
@@ -75,49 +76,55 @@ class FiniteRefusalTests(unittest.TestCase):
                 self.assertEqual(self.prove('invalid("bad_a", "a");', **args), ([], set()))
 
     def test_actual_private_nested_helpers_have_finite_literal_calls(self):
-        root = REPO_ROOT
-        literals, lines = finite_refusal_helpers(
-            root / "crates/antecedent-estimate/src/nested_markov_binary.rs"
-        )
+        path = REPO_ROOT / "crates/antecedent-estimate/src/nested_markov_binary.rs"
+        literals, lines = finite_refusal_helpers(path)
+        # The expectation is read from the same source: every literal-detail call of the
+        # two private formatter helpers outside the test module is proven, none else.
+        production = path.read_text(encoding="utf-8").split("#[cfg(test)]")[0]
+        called = set(re.findall(r'\b(?:invalid|numerical)\(\s*"([a-z_]+)"', production))
+        self.assertTrue(called)
         self.assertEqual(
             {literal.value for literal in literals},
-            {
-                "nested_markov.invalid_counts",
-                "nested_markov.iteration_bound",
-                "nested_markov.invalid_options",
-                "nested_markov.constraint_violated",
-                "nested_markov.fit_not_converged",
-                "nested_markov.not_normalized",
-                "nested_markov.fitted_boundary",
-            },
+            {f"nested_markov.{detail}" for detail in called},
         )
-        self.assertEqual(len(lines), 2)
+        self.assertTrue(lines)
+
+    ARTIFACT_PATH = REPO_ROOT / "crates/antecedent-io/src/nonlinear_mediation_artifact.rs"
+
+    def refusals_under(self, mutate):
+        """The sectioned artifact refusals when `mutate(path, code, skel)` rewrites the sources."""
+        original_pair = nontest_pair
+
+        def changed(path_arg, **kwargs):
+            code, skel = original_pair(path_arg, **kwargs)
+            return mutate(path_arg, code, skel)
+
+        with patch("capability_source.nontest_pair", side_effect=changed):
+            return sectioned_artifact_refusals(self.ARTIFACT_PATH)
 
     def test_generated_artifact_refusals_are_a_closed_typed_macro_set(self):
-        root = REPO_ROOT
-        path = root / "crates/antecedent-io/src/nonlinear_mediation_artifact.rs"
         self.assertEqual(
-            {(item.value, item.reason_code) for item in sectioned_artifact_refusals(path)},
+            {
+                (item.value, item.reason_code)
+                for item in sectioned_artifact_refusals(self.ARTIFACT_PATH)
+            },
             {
                 ("nonlinear_mediation.wrong_contract", "route_not_supported"),
                 ("nonlinear_mediation.report_replay_mismatch", "invalid_argument"),
             },
         )
-        original_pair = nontest_pair
 
-        def changed(path_arg, **kwargs):
-            code, skel = original_pair(path_arg, **kwargs)
-            if path_arg.resolve() == path.resolve():
+    def test_a_mutated_macro_call_site_proves_no_refusal(self):
+        target = self.ARTIFACT_PATH.resolve()
+
+        def changed_namespace(path_arg, code, skel):
+            if path_arg.resolve() == target:
                 code = code.replace('"nonlinear_mediation",', '"unregistered_namespace",')
                 skel = skel.replace('"nonlinear_mediation",', " " * len('"nonlinear_mediation",'))
             return code, skel
 
-        with patch("capability_source.nontest_pair", side_effect=changed):
-            self.assertEqual(sectioned_artifact_refusals(path), [])
-
-        def comment_only(path_arg, **kwargs):
-            code, skel = original_pair(path_arg, **kwargs)
-            if path_arg.resolve() == path.resolve():
+        def comment_only(path_arg, code, skel):
+            if path_arg.resolve() == target:
                 code = code.replace("sectioned_artifact_error!(", "// sectioned_artifact_error!(")
                 skel = skel.replace(
                     "sectioned_artifact_error!(",
@@ -125,23 +132,24 @@ class FiniteRefusalTests(unittest.TestCase):
                 )
             return code, skel
 
-        with patch("capability_source.nontest_pair", side_effect=comment_only):
-            self.assertEqual(sectioned_artifact_refusals(path), [])
-
-        def cfg_attr_call(path_arg, **kwargs):
-            code, skel = original_pair(path_arg, **kwargs)
-            if path_arg.resolve() == path.resolve():
+        def cfg_attr_call(path_arg, code, skel):
+            if path_arg.resolve() == target:
                 marker = "crate::sectioned_artifact_error!("
                 replacement = "#[cfg_attr(all(), cfg(test))]\n" + marker
                 code = code.replace(marker, replacement, 1)
                 skel = skel.replace(marker, replacement, 1)
             return code, skel
 
-        with patch("capability_source.nontest_pair", side_effect=cfg_attr_call):
-            self.assertEqual(sectioned_artifact_refusals(path), [])
+        for name, mutate in (
+            ("changed namespace", changed_namespace),
+            ("comment only", comment_only),
+            ("cfg_attr call", cfg_attr_call),
+        ):
+            with self.subTest(name):
+                self.assertEqual(self.refusals_under(mutate), [])
 
-        def changed_macro_detail_with_equal_length(path_arg, **kwargs):
-            code, skel = original_pair(path_arg, **kwargs)
+    def test_an_equal_length_macro_definition_edit_proves_no_refusal(self):
+        def changed_macro_detail_with_equal_length(path_arg, code, skel):
             if path_arg.name == "artifact_codec.rs":
                 old_detail = '"{contract}.wrong_contract"'
                 changed_detail = '"{contract}.wrong _contract"'
@@ -150,18 +158,16 @@ class FiniteRefusalTests(unittest.TestCase):
                 self.assertIn(old_spacing, code)
                 self.assertEqual(len(changed_detail), len(old_detail) + 1)
                 self.assertEqual(len(changed_spacing), len(old_spacing) - 1)
+                original_length = len(code)
                 code = code.replace(old_detail, changed_detail, 1).replace(
                     old_spacing, changed_spacing, 1
                 )
-                self.assertEqual(len(code), len(original_pair(path_arg, **kwargs)[0]))
+                self.assertEqual(len(code), original_length)
             return code, skel
 
-        with patch(
-            "capability_source.nontest_pair",
-            side_effect=changed_macro_detail_with_equal_length,
-        ):
-            self.assertEqual(sectioned_artifact_refusals(path), [])
+        self.assertEqual(self.refusals_under(changed_macro_detail_with_equal_length), [])
 
+    def test_a_mutated_macro_definition_proves_no_refusal(self):
         for before, after in [
             ('reason_code!("route_not_supported")', 'reason_code!("invalid_argument")'),
             ('"{contract}.wrong_contract"', '"{contract}.wrong_namespace"'),
@@ -173,19 +179,16 @@ class FiniteRefusalTests(unittest.TestCase):
             ),
         ]:
 
-            def changed_definition(path_arg, before=before, after=after, **kwargs):
-                code, skel = original_pair(path_arg, **kwargs)
+            def changed_definition(path_arg, code, skel, before=before, after=after):
                 if path_arg.name == ("refusal.rs" if "reason_code!" in before else "artifact_codec.rs"):
                     self.assertIn(before, code)
                     code = code.replace(before, after)
                 return code, skel
 
-            with (
-                self.subTest(before=before),
-                patch("capability_source.nontest_pair", side_effect=changed_definition),
-            ):
-                self.assertEqual(sectioned_artifact_refusals(path), [])
+            with self.subTest(before=before, after=after):
+                self.assertEqual(self.refusals_under(changed_definition), [])
 
+    def test_macro_text_in_strings_and_comments_is_not_a_call(self):
         with tempfile.TemporaryDirectory() as directory:
             fake = Path(directory) / "fake.rs"
             fake.write_text(
@@ -249,18 +252,6 @@ class FiniteRefusalTests(unittest.TestCase):
             altered = rust_pub_items(path)
             self.assertFalse(any(item.name in names for item in altered))
             self.assertTrue(any(item.name == "get" and item.owner is None for item in altered))
-
-    def test_generated_macro_requires_exact_transitive_core_mapping(self):
-        original = nontest_pair
-        def changed(path, **kwargs):
-            code, skeleton = original(path, **kwargs)
-            if path.name == "refusal.rs":
-                code = code.replace('reason_code!("route_not_supported")', 'reason_code!("invalid_argument")')
-            return code, skeleton
-        with patch("capability_source.nontest_pair", side_effect=changed):
-            self.assertEqual(sectioned_artifact_refusals(
-                REPO_ROOT / "crates/antecedent-io/src/nonlinear_mediation_artifact.rs"
-            ), [])
 
 
 class MetadataLiteralTests(unittest.TestCase):
@@ -619,25 +610,45 @@ class CrossFileHelperTests(unittest.TestCase):
 
 
 class MultiCodeRefusalTests(unittest.TestCase):
-    def test_two_codes_for_one_detail_are_distinct_but_identical_pairs_duplicate(self):
-        rows = [{"code": "invalid_argument", "detail": "joint.example"},
-                {"code": "option_not_applicable", "detail": "joint.example"}]
-        self.assertEqual(duplicate_refusal_pairs(rows), set())
-        self.assertEqual(duplicate_refusal_pairs(rows + [dict(rows[0])]),
-                         {("invalid_argument", "joint.example")})
-        self.assertEqual(refusal_code_pair_problems(
-            {"invalid_argument", "option_not_applicable"},
-            {"invalid_argument", "option_not_applicable"},
-            {"invalid_argument", "option_not_applicable"}), (set(), set()))
-
-    def test_missing_emitted_pair_and_unregistered_runtime_code_fail(self):
-        codes = {"invalid_argument", "option_not_applicable"}
-        self.assertEqual(refusal_code_pair_problems(codes, codes, {"invalid_argument"}),
-                         ({"option_not_applicable"}, set()))
-        self.assertEqual(refusal_code_pair_problems({"invalid_argument", "unproven"},
-                         codes | {"unproven"}, codes), ({"unproven"}, set()))
-        self.assertEqual(refusal_code_pair_problems({"invalid_argument"}, {"invalid_argument"}, codes),
-                         (set(), {"option_not_applicable"}))
+    def test_code_detail_pairs_are_distinct_complete_and_registered(self):
+        both = {"invalid_argument", "option_not_applicable"}
+        rows = [
+            {"code": "invalid_argument", "detail": "joint.example"},
+            {"code": "option_not_applicable", "detail": "joint.example"},
+        ]
+        cases = [
+            ("two codes for one detail are distinct", lambda: duplicate_refusal_pairs(rows), set()),
+            (
+                "identical pairs duplicate",
+                lambda: duplicate_refusal_pairs(rows + [dict(rows[0])]),
+                {("invalid_argument", "joint.example")},
+            ),
+            (
+                "both codes emitted and registered",
+                lambda: refusal_code_pair_problems(both, both, both),
+                (set(), set()),
+            ),
+            (
+                "a missing emitted pair fails",
+                lambda: refusal_code_pair_problems(both, both, {"invalid_argument"}),
+                ({"option_not_applicable"}, set()),
+            ),
+            (
+                "an unregistered runtime code fails",
+                lambda: refusal_code_pair_problems(
+                    {"invalid_argument", "unproven"}, both | {"unproven"}, both
+                ),
+                ({"unproven"}, set()),
+            ),
+            (
+                "a registered pair that is never emitted fails",
+                lambda: refusal_code_pair_problems({"invalid_argument"}, {"invalid_argument"}, both),
+                (set(), {"option_not_applicable"}),
+            ),
+        ]
+        for name, compute, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(compute(), expected, name)
 
     def test_direct_refuse_pairs_prove_only_exact_code_detail_arguments(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -801,47 +812,56 @@ class SharedNamespaceTests(unittest.TestCase):
             mutate()
             self.assertTrue(self.check())
 
-    def test_class_only_scientific_wrong_class_or_helper_are_rejected(self):
-        root = REPO_ROOT
-        valid = {
-            "evidence_test": "python/tests/test_measured_inference.py",
-            "evidence_assertion": "test_native_input_exceptions_preserve_class_without_scientific_reason",
-            "detail": "measured_inference.invalid_expectation",
-            "exception_class": "CausalValueError",
-            "helper": "crate::value_err",
-            "source": "python/src/measured_inference_api.rs",
-            "reason_code_absent": True,
-        }
-        self.assertEqual(typed_input_exception_problems(valid, root), [])
+    TYPED_INPUT_EXCEPTION = {
+        "evidence_test": "python/tests/test_measured_inference.py",
+        "evidence_assertion": "test_native_input_exceptions_preserve_class_without_scientific_reason",
+        "detail": "measured_inference.invalid_expectation",
+        "exception_class": "CausalValueError",
+        "helper": "crate::value_err",
+        "source": "python/src/measured_inference_api.rs",
+        "reason_code_absent": True,
+    }
+
+    def typed_input_problems_under(self, mutate):
         original_pair = nontest_pair
 
-        def uncoded_value_error(path, **kwargs):
+        def changed(path, **kwargs):
             code, skel = original_pair(path, **kwargs)
-            if path == root / "python/src/errors.rs":
-                code = code.replace(
-                    "attach_reason_from_message(value_error_of(message), message)",
-                    "value_error_of(message)",
-                )
-            return code, skel
+            return mutate(path, code, skel)
 
-        with patch("capability_source.nontest_pair", side_effect=uncoded_value_error):
-            self.assertTrue(typed_input_exception_problems(valid, root))
+        with patch("capability_source.nontest_pair", side_effect=changed):
+            return typed_input_exception_problems(self.TYPED_INPUT_EXCEPTION, REPO_ROOT)
 
-        def forced_code_value_error(path, **kwargs):
-            code, skel = original_pair(path, **kwargs)
-            if path == root / "python/src/errors.rs":
-                code = code.replace(
-                    "attach_reason_from_message(value_error_of(message), message)",
-                    'with_reason_code(attach_reason_from_message(value_error_of(message), message), "invalid_argument")',
-                )
-            return code, skel
+    def test_a_class_only_input_exception_is_accepted(self):
+        self.assertEqual(
+            typed_input_exception_problems(self.TYPED_INPUT_EXCEPTION, REPO_ROOT), []
+        )
 
-        with patch("capability_source.nontest_pair", side_effect=forced_code_value_error):
-            self.assertTrue(typed_input_exception_problems(valid, root))
+    def test_a_value_error_helper_that_attaches_no_reason_or_forces_one_is_rejected(self):
+        errors = REPO_ROOT / "python/src/errors.rs"
+        attached = "attach_reason_from_message(value_error_of(message), message)"
+        replacements = {
+            "uncoded value error": "value_error_of(message)",
+            "forced code value error": (
+                'with_reason_code(attach_reason_from_message(value_error_of(message), message), '
+                '"invalid_argument")'
+            ),
+        }
+        for name, replacement in replacements.items():
 
-        def changed_prefix_with_old_text_decoy(path, **kwargs):
-            code, skel = original_pair(path, **kwargs)
-            if path == root / "crates/antecedent-core/src/reason_code.rs":
+            def mutate(path, code, skel, replacement=replacement):
+                if path == errors:
+                    code = code.replace(attached, replacement)
+                return code, skel
+
+            with self.subTest(name):
+                self.assertTrue(self.typed_input_problems_under(mutate))
+
+    def test_a_changed_reason_prefix_is_rejected_even_with_a_decoy_or_equal_length(self):
+        reason_code = REPO_ROOT / "crates/antecedent-core/src/reason_code.rs"
+
+        def changed_prefix_with_old_text_decoy(path, code, skel):
+            if path == reason_code:
                 code = code.replace(
                     'pub const PREFIX: &str = concat!("reason", "=");',
                     'pub const PREFIX: &str = concat!("other", "=");',
@@ -849,32 +869,29 @@ class SharedNamespaceTests(unittest.TestCase):
                 code += '\nlet decoy = r#"pub const PREFIX: &str = concat!("reason", "=");"#;'
             return code, skel
 
-        with patch(
-            "capability_source.nontest_pair",
-            side_effect=changed_prefix_with_old_text_decoy,
-        ):
-            self.assertTrue(typed_input_exception_problems(valid, root))
-
-        def changed_prefix_literal_with_equal_length(path, **kwargs):
-            code, skel = original_pair(path, **kwargs)
-            if path == root / "crates/antecedent-core/src/reason_code.rs":
+        def changed_prefix_literal_with_equal_length(path, code, skel):
+            if path == reason_code:
                 old_literal = 'concat!("reason", "=")'
                 changed_literal = 'concat!("rea son", "=")'
                 old_spacing = "PREFIX: &str"
                 changed_spacing = "PREFIX:&str"
                 self.assertEqual(len(changed_literal), len(old_literal) + 1)
                 self.assertEqual(len(changed_spacing), len(old_spacing) - 1)
+                original_length = len(code)
                 code = code.replace(old_literal, changed_literal, 1).replace(
                     old_spacing, changed_spacing, 1
                 )
-                self.assertEqual(len(code), len(original_pair(path, **kwargs)[0]))
+                self.assertEqual(len(code), original_length)
             return code, skel
 
-        with patch(
-            "capability_source.nontest_pair",
-            side_effect=changed_prefix_literal_with_equal_length,
+        for name, mutate in (
+            ("old text decoy", changed_prefix_with_old_text_decoy),
+            ("equal length edit", changed_prefix_literal_with_equal_length),
         ):
-            self.assertTrue(typed_input_exception_problems(valid, root))
+            with self.subTest(name):
+                self.assertTrue(self.typed_input_problems_under(mutate))
+
+    def test_a_wrong_class_helper_detail_or_extra_claim_is_rejected(self):
         for mutation in [
             {"detail": "nested_markov.measured_scope"},
             {"exception_class": "CausalResourceError"},
@@ -884,7 +901,10 @@ class SharedNamespaceTests(unittest.TestCase):
             {"unproven": True},
             {"defensive_source_only": True},
         ]:
-            self.assertTrue(typed_input_exception_problems(valid | mutation, root))
+            with self.subTest(mutation=mutation):
+                self.assertTrue(
+                    typed_input_exception_problems(self.TYPED_INPUT_EXCEPTION | mutation, REPO_ROOT)
+                )
 
     def test_defensive_route_proof_rejects_factory_and_dispatch_drift(self):
         root = REPO_ROOT

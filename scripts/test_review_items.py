@@ -63,22 +63,22 @@ class ItemBinding(unittest.TestCase):
         artifact["sha256"] = artifact_digest(self.root, artifact)[0] or ""
         return artifact
 
-    def test_rust_edit_outside_the_items_keeps_the_binding(self):
-        self.write("a.rs", RUST)
-        bound = self.artifact("a.rs", ["fn solve", "const TOL", "impl Kernel"])
-        self.assertIsNone(artifact_problem(self.root, bound, "review"))
-        self.write(
-            "a.rs",
+    def test_rust_edits_outside_the_bound_items_keep_the_binding(self):
+        unrelated_edit = (
             RUST.replace("pub fn unrelated() -> u32 { 1 }", "pub fn unrelated() -> u32 { 2 }")
-            .replace("assert_eq!(unrelated(), 1)", "assert_eq!(unrelated(), 2)"),
+            .replace("assert_eq!(unrelated(), 1)", "assert_eq!(unrelated(), 2)")
         )
-        self.assertIsNone(artifact_problem(self.root, bound, "review"))
-
-    def test_rust_formatting_and_comments_keep_the_binding(self):
-        self.write("a.rs", RUST)
-        bound = self.artifact("a.rs", ["fn solve"])
-        self.write("a.rs", RUST.replace("// note", "// reworded note\n").replace("x * TOL", "x  *  TOL"))
-        self.assertIsNone(artifact_problem(self.root, bound, "review"))
+        formatting_edit = RUST.replace("// note", "// reworded note\n").replace("x * TOL", "x  *  TOL")
+        for case, items, edited in (
+            ("edit outside the items", ["fn solve", "const TOL", "impl Kernel"], unrelated_edit),
+            ("formatting and comments", ["fn solve"], formatting_edit),
+        ):
+            with self.subTest(case=case):
+                self.write("a.rs", RUST)
+                bound = self.artifact("a.rs", items)
+                self.assertIsNone(artifact_problem(self.root, bound, "review"))
+                self.write("a.rs", edited)
+                self.assertIsNone(artifact_problem(self.root, bound, "review"))
 
     def test_rust_edit_inside_an_item_stales_the_binding(self):
         self.write("a.rs", RUST)

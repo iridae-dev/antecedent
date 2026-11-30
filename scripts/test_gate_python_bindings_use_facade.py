@@ -24,25 +24,38 @@ def run_gate(manifest: str, src: str):
 
 
 class PythonBindingsUseFacade(unittest.TestCase):
-    def test_facade_only_passes(self):
-        result = run_gate(CLEAN_MANIFEST, CLEAN_SRC)
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_internal_source_path_fails(self):
-        result = run_gate(CLEAN_MANIFEST, CLEAN_SRC + "fn f() { let _ = antecedent_core::VERSION; }\n")
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("antecedent_core", result.stderr)
-
-    def test_internal_dependency_fails(self):
-        result = run_gate(CLEAN_MANIFEST + "antecedent-core = { workspace = true }\n", CLEAN_SRC)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("antecedent-core", result.stderr)
-
-    def test_internal_feature_forward_fails(self):
-        manifest = CLEAN_MANIFEST.replace('["antecedent/ml-neural"]', '["antecedent-estimate/ml-neural"]')
-        result = run_gate(manifest, CLEAN_SRC)
-        self.assertEqual(result.returncode, 1)
-        self.assertIn("antecedent-estimate", result.stderr)
+    def test_the_facade_passes_and_each_internal_use_fails(self):
+        # (name, manifest, source, expected return code, text the failure must name or None)
+        cases = [
+            ("facade only passes", CLEAN_MANIFEST, CLEAN_SRC, 0, None),
+            (
+                "internal source path fails",
+                CLEAN_MANIFEST,
+                CLEAN_SRC + "fn f() { let _ = antecedent_core::VERSION; }\n",
+                1,
+                "antecedent_core",
+            ),
+            (
+                "internal dependency fails",
+                CLEAN_MANIFEST + "antecedent-core = { workspace = true }\n",
+                CLEAN_SRC,
+                1,
+                "antecedent-core",
+            ),
+            (
+                "internal feature forward fails",
+                CLEAN_MANIFEST.replace('["antecedent/ml-neural"]', '["antecedent-estimate/ml-neural"]'),
+                CLEAN_SRC,
+                1,
+                "antecedent-estimate",
+            ),
+        ]
+        for name, manifest, src, returncode, named in cases:
+            with self.subTest(name):
+                result = run_gate(manifest, src)
+                self.assertEqual(result.returncode, returncode, result.stderr)
+                if named is not None:
+                    self.assertIn(named, result.stderr)
 
 
 if __name__ == "__main__":

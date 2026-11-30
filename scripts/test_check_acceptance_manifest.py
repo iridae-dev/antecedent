@@ -100,27 +100,43 @@ class ClosureTest(unittest.TestCase):
         evidence = {"status": "bound", "test": f"{rel}::{name}", **evidence}
         return manifest.evidence_problems("c", evidence, self.root, kind)
 
-    def test_multiline_signature_and_numpy_assertion(self) -> None:
-        source = ("class Suite:\n"
-                  "    def test_case(\n        self,\n    ):\n"
-                  "        np.testing.assert_allclose(actual, expected)\n")
-        path = self.put("scripts/test_s.py", source)
-        self.assertEqual(self.problems(path, "test_case"), [])
-        path = self.put("scripts/test_s.py", source.replace("np.testing.assert_allclose(actual, expected)", "verify_allclose(actual, expected)"))
-        self.assertTrue(any("asserts nothing" in p for p in self.problems(path, "test_case")))
-
-    def test_indented_python_method_and_helper_are_checked_separately(self) -> None:
-        source = ("class Suite:\n"
-                  "    def test_case(self):\n"
-                  "        check_value()\n"
-                  "        self.assertEqual(1, 1)\n"
-                  "def check_value():\n"
-                  "    return 1\n")
-        path = self.put("scripts/test_s.py", source)
-        self.assertEqual(self.problems(path, "test_case"), [])
-        source = source.replace("        self.assertEqual(1, 1)\n", "")
-        path = self.put("scripts/test_s.py", source)
-        self.assertTrue(any("asserts nothing" in p for p in self.problems(path, "test_case")))
+    def test_python_assertions_are_detected_across_signature_and_helper_forms(self) -> None:
+        multiline = (
+            "class Suite:\n"
+            "    def test_case(\n        self,\n    ):\n"
+            "        np.testing.assert_allclose(actual, expected)\n"
+        )
+        indented_with_helper = (
+            "class Suite:\n"
+            "    def test_case(self):\n"
+            "        check_value()\n"
+            "        self.assertEqual(1, 1)\n"
+            "def check_value():\n"
+            "    return 1\n"
+        )
+        cases = [
+            (
+                "multiline signature and numpy assertion",
+                multiline,
+                multiline.replace(
+                    "np.testing.assert_allclose(actual, expected)",
+                    "verify_allclose(actual, expected)",
+                ),
+            ),
+            (
+                "indented method and helper checked separately",
+                indented_with_helper,
+                indented_with_helper.replace("        self.assertEqual(1, 1)\n", ""),
+            ),
+        ]
+        for name, asserting, silent in cases:
+            with self.subTest(name):
+                path = self.put("scripts/test_s.py", asserting)
+                self.assertEqual(self.problems(path, "test_case"), [])
+                path = self.put("scripts/test_s.py", silent)
+                self.assertTrue(
+                    any("asserts nothing" in p for p in self.problems(path, "test_case"))
+                )
 
     def test_helper_names_do_not_substitute_for_real_assertions(self) -> None:
         for helper in ("expect_value", "verify_result", "require_success", "gate"):
@@ -146,8 +162,12 @@ class ClosureTest(unittest.TestCase):
         for kind in ("audit", "limit", "failed_measurement", "documentation_only", "deferral"):
             found = self.problems(rust, "refuses", **{kind: "recorded"})
             self.assertTrue(any(f"evidence.{kind} cannot close a case" in p for p in found), kind)
-        self.assertTrue(any("not a test function" in p for p in self.problems(rust, "not_a_test")))
 
+    def test_a_case_binds_a_real_test_function_that_asserts(self) -> None:
+        rust = self.put(
+            "crates/c/tests/t.rs", GOOD_RUST + "\nfn not_a_test() {\n    assert!(true);\n}\n"
+        )
+        self.assertTrue(any("not a test function" in p for p in self.problems(rust, "not_a_test")))
         silent = self.put(
             "crates/c/tests/s.rs", '#[test]\nfn documents() {\n    println!("limit is 4");\n}\n'
         )
@@ -157,6 +177,12 @@ class ClosureTest(unittest.TestCase):
             "#[test]\nfn delegates() {\n    check_all();\n}\n\nfn check_all() {\n    assert_eq!(1, 1);\n}\n",
         )
         self.assertEqual(self.problems(helped, "delegates"), [])
+        script = self.put("scripts/doc.py", 'def documents_a_limit():\n    print("limit")\n')
+        self.assertTrue(
+            any("not a test function" in p for p in self.problems(script, "documents_a_limit"))
+        )
+
+    def test_a_test_that_defers_cannot_close_a_case(self) -> None:
         deferred = self.put(
             "crates/c/tests/d.rs",
             "#[test]\nfn later() {\n    " + DEFER + "\n    assert!(true);\n}\n",
@@ -166,10 +192,6 @@ class ClosureTest(unittest.TestCase):
             "scripts/test_s.py", "@pytest.mark." + SKIP + "\ndef test_later():\n    assert 1\n"
         )
         self.assertTrue(any("defers" in p for p in self.problems(skipped, "test_later")))
-        script = self.put("scripts/doc.py", 'def documents_a_limit():\n    print("limit")\n')
-        self.assertTrue(
-            any("not a test function" in p for p in self.problems(script, "documents_a_limit"))
-        )
 
     def test_an_ignored_test_closes_only_a_calibrated_case_or_a_wired_scale_case(self) -> None:
         ignored = self.put(

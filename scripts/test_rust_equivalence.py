@@ -245,14 +245,35 @@ class RustEquivalenceTests(unittest.TestCase):
             proof.prove("rust_pub_use_addition", PATH, OLD, NEW, old_tree, new_tree)
         )
 
-    def test_actual_facade_history_has_exact_qualified_reference_proof(self):
-        repo = Repo()
-        old = repo.rust_sources("c30e10304f4bd85a01ad81dd133a360ddc95c2f1")
-        new = repo.rust_sources("e15c4b0c33daf638d11f64b6a7fff6e3bc216022")
-        path = "crates/antecedent/src/analysis/sample_split_parent_set_effect.rs"
-        self.assertIn(path, old)
+    def test_facade_shaped_export_addition_with_qualified_references_is_certified(self):
+        # The shape of a real facade change: a documentation edit plus one name appended to a
+        # multi-line re-export, while other modules reach the facade by qualified paths to the
+        # names it already exported. Built synthetically so it does not depend on git history.
+        old = (
+            "//! The effect after discovery on a split.\n"
+            "//! 2. the rows are split by a seeded permutation.\n"
+            "use super::table::table_roles;\n"
+            "pub use engine::split::{\n    ACCEPTANCE, Knowledge, TOTAL_EFFECT, Transformation,\n};\n"
+            "pub fn estimate() -> f64 { 1.0 }\n"
+        )
+        new = (
+            "//! The effect after discovery on a split.\n"
+            "//! 2. a seeded permutation assigns three quarters of the rows to discovery.\n"
+            "use super::table::table_roles;\n"
+            "pub use engine::split::{\n    ACCEPTANCE, DISCOVERY_FRACTION, Knowledge, TOTAL_EFFECT, Transformation,\n};\n"
+            "pub fn estimate() -> f64 { 1.0 }\n"
+        )
+        caller = (
+            "use example::analysis::parent::{Knowledge, Transformation};\n"
+            "fn f() -> f64 { example::analysis::parent::estimate() + example::analysis::parent::ACCEPTANCE }\n"
+        )
         self.assertIsNone(
-            proof.prove("rust_pub_use_addition", path, old[path], new[path], old, new)
+            proof.prove("rust_pub_use_addition", PATH, old, new, tree(old, caller), tree(new, caller))
+        )
+        # The same facade is refused once an old caller resolves the added name through it.
+        reaching = caller + "fn g() { example::analysis::parent::DISCOVERY_FRACTION; }\n"
+        self.assertIsNotNone(
+            proof.prove("rust_pub_use_addition", PATH, old, new, tree(old, reaching), tree(new, reaching))
         )
 
 

@@ -17,26 +17,38 @@ def tree(source: str) -> Path:
 
 
 class ChildTestSelectors(unittest.TestCase):
-    def test_a_module_path_name_with_a_run_assertion_passes(self):
-        self.assertEqual(selectors.check(tree(selectors.GOOD)), [])
-
-    def test_a_bare_name_is_refused(self):
-        bare = selectors.GOOD.replace("module_path!()", "other()")
-        problems = selectors.check(tree(bare))
-        self.assertEqual(len(problems), 1)
-        self.assertIn("module_path!()", problems[0])
-
-    def test_a_hard_coded_module_path_is_refused(self):
-        hard = selectors.GOOD.replace("module_path!()", '"suite::m"')
-        self.assertEqual(len(selectors.check(tree(hard))), 1)
-
-    def test_a_missing_run_assertion_is_refused(self):
-        problems = selectors.check(tree(selectors.GOOD.replace("running 1 test", "ok")))
-        self.assertEqual(len(problems), 1)
-        self.assertIn("running 1 test", problems[0])
-
-    def test_files_without_a_child_spawn_are_ignored(self):
-        self.assertEqual(selectors.check(tree('#[ignore = "run with --exact"]\nfn f() {}')), [])
+    def test_child_selectors_are_accepted_or_refused(self):
+        cases = [
+            ("a module path name with a run assertion passes", selectors.GOOD, None),
+            (
+                "a bare name is refused",
+                selectors.GOOD.replace("module_path!()", "other()"),
+                "module_path!()",
+            ),
+            (
+                "a hard-coded module path is refused",
+                selectors.GOOD.replace("module_path!()", '"suite::m"'),
+                "",
+            ),
+            (
+                "a missing run assertion is refused",
+                selectors.GOOD.replace("running 1 test", "ok"),
+                "running 1 test",
+            ),
+            (
+                "files without a child spawn are ignored",
+                '#[ignore = "run with --exact"]\nfn f() {}',
+                None,
+            ),
+        ]
+        for name, source, refusal in cases:
+            with self.subTest(name):
+                problems = selectors.check(tree(source))
+                if refusal is None:
+                    self.assertEqual(problems, [], name)
+                else:
+                    self.assertEqual(len(problems), 1, name)
+                    self.assertIn(refusal, problems[0], name)
 
     def test_self_test_passes_and_the_repository_is_clean(self):
         self.assertEqual(selectors.self_test(), 0)

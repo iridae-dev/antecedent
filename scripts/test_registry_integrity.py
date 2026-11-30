@@ -12,6 +12,9 @@ from registry_integrity import RegistryIntegrityError, verify_package, verify_re
 
 class RegistryIntegrityTests(unittest.TestCase):
     def setUp(self):
+        self.build_package()
+
+    def build_package(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         root = Path(self.tmp.name)
@@ -38,39 +41,44 @@ class RegistryIntegrityTests(unittest.TestCase):
         }), encoding="utf-8")
         self.verify()
 
-    def test_tampered_archive_is_rejected(self):
-        self.archive.write_bytes(self.archive.read_bytes() + b'x')
-        with self.assertRaisesRegex(RegistryIntegrityError, 'archive checksum'):
-            self.verify()
+    def test_tampered_package_is_rejected(self):
+        def tampered_archive():
+            self.archive.write_bytes(self.archive.read_bytes() + b'x')
 
-    def test_modified_missing_and_extra_source_are_rejected(self):
-        f = self.directory / 'src/lib.rs'
-        f.write_bytes(b'changed!')
-        with self.assertRaisesRegex(RegistryIntegrityError, 'file mismatch'):
-            self.verify()
-        f.unlink()
-        with self.assertRaisesRegex(RegistryIntegrityError, 'membership mismatch'):
-            self.verify()
-        f.write_bytes(b'contents')
-        (self.directory / 'extra').write_text('x', encoding="utf-8")
-        with self.assertRaisesRegex(RegistryIntegrityError, 'membership mismatch'):
-            self.verify()
+        def modified_source():
+            (self.directory / 'src/lib.rs').write_bytes(b'changed!')
 
-    def test_linked_source_is_rejected(self):
-        f = self.directory / 'src/lib.rs'
-        f.unlink()
-        f.symlink_to(self.archive)
-        with self.assertRaisesRegex(RegistryIntegrityError, 'unsupported package entry'):
-            self.verify()
+        def missing_source():
+            (self.directory / 'src/lib.rs').unlink()
 
-    def test_unsafe_archive_member_is_rejected(self):
-        with tarfile.open(self.archive, 'w:gz', encoding="utf-8") as tar:
-            info = tarfile.TarInfo('sample-1.0.0/../escape')
-            info.size = 1
-            tar.addfile(info, io.BytesIO(b'x'))
-        self.checksum = hashlib.sha256(self.archive.read_bytes()).hexdigest()
-        with self.assertRaisesRegex(RegistryIntegrityError, 'unsafe archive'):
-            self.verify()
+        def extra_source():
+            (self.directory / 'extra').write_text('x', encoding="utf-8")
+
+        def linked_source():
+            f = self.directory / 'src/lib.rs'
+            f.unlink()
+            f.symlink_to(self.archive)
+
+        def unsafe_archive_member():
+            with tarfile.open(self.archive, 'w:gz', encoding="utf-8") as tar:
+                info = tarfile.TarInfo('sample-1.0.0/../escape')
+                info.size = 1
+                tar.addfile(info, io.BytesIO(b'x'))
+            self.checksum = hashlib.sha256(self.archive.read_bytes()).hexdigest()
+
+        for case, tamper, message in [
+            ('tampered archive', tampered_archive, 'archive checksum'),
+            ('modified source', modified_source, 'file mismatch'),
+            ('missing source', missing_source, 'membership mismatch'),
+            ('extra source', extra_source, 'membership mismatch'),
+            ('linked source', linked_source, 'unsupported package entry'),
+            ('unsafe archive member', unsafe_archive_member, 'unsafe archive'),
+        ]:
+            with self.subTest(case=case):
+                self.build_package()
+                tamper()
+                with self.assertRaisesRegex(RegistryIntegrityError, message):
+                    self.verify()
 
     def test_registry_metadata_is_bound_to_exact_locked_package(self):
         root = Path(self.tmp.name)
