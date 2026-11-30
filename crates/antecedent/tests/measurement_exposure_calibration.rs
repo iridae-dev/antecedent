@@ -79,8 +79,24 @@ fn measure(
     seed_base: u64,
     replicate: impl Fn(u64) -> Option<Reading> + Sync,
 ) {
+    measure_as(test, dgp, capability, None, interval, truth, seed_base, replicate);
+}
+
+fn measure_as(
+    test: &'static str,
+    dgp: &'static str,
+    capability: &str,
+    product: Option<&'static str>,
+    interval: &'static str,
+    truth: f64,
+    seed_base: u64,
+    replicate: impl Fn(u64) -> Option<Reading> + Sync,
+) {
     let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval }, REPORTED_LEVEL)
         .measures("capability", capability);
+    if let Some(product) = product {
+        tally = tally.for_product(product);
+    }
     let readings = map_replicates(n_sim(), |rep| replicate(grid_seed(seed_base + rep)));
     for reading in readings {
         let Some(reading) = reading else {
@@ -578,5 +594,55 @@ fn measurement_repeat_codings_ordinal_latent_class_wald_l95() {
         0.2,
         0x4E08_0000,
         |seed| latent_class_replicate(seed, true),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1993 grid"]
+#[doc = "antecedent-calibration-assay capability:measurement.exposure_misclassification measurement.exposure_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.exposure_misclassification_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.soft_exposure measurement.soft_exposure.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.soft_exposure_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.detection_dependent_prevalence measurement.detection_dependent_prevalence.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.detection_prevalence_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.repeat_codings_latent_class measurement.repeat_codings_latent_class.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.repeat_codings_wald_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn measurement_exposure_wald_products() {
+    measure_as(
+        "exposure_misclassification_wald_interval",
+        "exposure_error_by_outcome_validated_log_odds_ratio",
+        "measurement.exposure_misclassification",
+        Some("measurement.exposure_misclassification.wald_interval"),
+        WALD,
+        (8.0_f64 / 3.0).ln(),
+        0x4E01_0000,
+        exposure_by_outcome_replicate,
+    );
+    measure_as(
+        "soft_exposure_wald_interval",
+        "calibrated_exposure_probability_coefficient_2",
+        "measurement.soft_exposure",
+        Some("measurement.soft_exposure.wald_interval"),
+        WALD,
+        2.0,
+        0x4E03_0000,
+        |seed| soft_replicate(seed, false),
+    );
+    measure_as(
+        "detection_prevalence_wald_interval",
+        "count_dependent_detection_declared_exactly_prevalence_0_3",
+        "measurement.detection_dependent_prevalence",
+        Some("measurement.detection_dependent_prevalence.wald_interval"),
+        WALD,
+        0.3,
+        0x4E05_0000,
+        |seed| detection_replicate(seed, false),
+    );
+    measure_as(
+        "repeat_codings_wald_interval",
+        "three_conditionally_independent_binary_codings_prevalence_0_3",
+        "measurement.repeat_codings_latent_class",
+        Some("measurement.repeat_codings_latent_class.wald_interval"),
+        WALD,
+        0.3,
+        0x4E07_0000,
+        |seed| latent_class_replicate(seed, false),
     );
 }
