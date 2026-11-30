@@ -124,6 +124,21 @@ fn measure(
     tally_of(test, dgp, capability, interval, truth, seed_base, replicate).assert();
 }
 
+fn measure_product(
+    test: &'static str,
+    dgp: &'static str,
+    capability: &str,
+    product: &'static str,
+    interval: &'static str,
+    truth: f64,
+    seed_base: u64,
+    replicate: impl Fn(u64) -> Option<Reading> + Sync,
+) {
+    tally_of(test, dgp, Some(capability), interval, truth, seed_base, replicate)
+        .for_product(product)
+        .assert();
+}
+
 /// The tally of `replicate` over `n_sim()` datasets scored against `truth`; `None` is a skip.
 fn tally_of(
     test: &'static str,
@@ -714,6 +729,56 @@ fn measurement_latent_posterior_multiple_imputation_wald_l95() {
         2.0,
         0x4D07_0000,
         |seed| posterior_replicate(seed, true),
+    );
+}
+
+#[doc = "antecedent-calibration-group 1994 grid"]
+#[doc = "antecedent-calibration-assay capability:measurement.binary_misclassification measurement.binary_misclassification.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.binary_prevalence_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.classical_error_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.repeated_measurements measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.repeated_measurements_wald_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.latent_posterior_wald_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn measurement_correction_wald_products() {
+    measure_product(
+        "binary_prevalence_wald_interval",
+        "latent_prevalence_0_3_sensitivity_0_9_specificity_0_8_estimated_validation_rates",
+        "measurement.binary_misclassification",
+        "measurement.binary_misclassification.wald_interval",
+        WALD,
+        0.3,
+        0x4D01_0000,
+        binary_prevalence_replicate,
+    );
+    measure_product(
+        "classical_error_wald_interval",
+        "linear_outcome_classical_error_variance_0_6_declared_exactly_coefficient_2",
+        "measurement.classical_continuous_error",
+        "measurement.classical_continuous_error.wald_interval",
+        WALD,
+        2.0,
+        0x4D03_0000,
+        |seed| classical_replicate(seed, false),
+    );
+    measure_product(
+        "repeated_measurements_wald_interval",
+        "linear_outcome_two_or_three_replicates_per_unit_coefficient_1_5",
+        "measurement.repeated_measurements",
+        "measurement.repeated_measurements.wald_interval",
+        WALD,
+        1.5,
+        0x4D05_0000,
+        repeated_replicate,
+    );
+    measure_product(
+        "latent_posterior_wald_interval",
+        "gaussian_latent_exact_posterior_given_indicator_coefficient_2",
+        "measurement.external_latent_posterior",
+        "measurement.external_latent_posterior.wald_interval",
+        WALD,
+        2.0,
+        0x4D06_0000,
+        |seed| posterior_replicate(seed, false),
     );
 }
 
