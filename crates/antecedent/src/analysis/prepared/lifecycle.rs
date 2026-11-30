@@ -687,8 +687,11 @@ impl PreparedStudy {
                     missing_evidence: vec![*key],
                 }
             });
+            // A construction a release build supports passes silently; a development build
+            // records what a release build lacks, including for one it supports on its admitted
+            // compile recipe.
+            crate::support::unit::require_decided(ctx, &decision, "refute the construction")?;
             if decision.status != crate::support::CellStatus::Supported {
-                crate::support::unit::require_decided(ctx, &decision, "refute the construction")?;
                 status = Some(decision.status);
             }
         }
@@ -1367,6 +1370,9 @@ fn support_after_suite_change(
         return Ok(prior);
     };
     if classify(cell) == CellStatus::Supported {
+        // Records what a release build lacks for a cell a development build supports on its
+        // admitted compile recipe; passes silently otherwise.
+        crate::support::refuse_if_not_applicable_in(cell, ctx)?;
         return Ok(prior);
     }
     let built_supported = support_cell_named(query, class, source, inference, built)

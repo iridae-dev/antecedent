@@ -2315,7 +2315,12 @@ mod reference_tests {
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
         let refused = ctx.would_refuse();
         assert!(refused.iter().all(|entry| entry.code == "not_supported"));
-        assert!(!view.supported() || refused.is_empty());
+        assert!(
+            !view.supported() || !release_lacks("transport.bridge_decision") || !refused.is_empty()
+        );
+        assert!(
+            !view.supported() || release_lacks("transport.bridge_decision") || refused.is_empty()
+        );
 
         let assessment =
             compile_bridge_transport_premise_assessment(assessment_request(0.0, 0.05)).unwrap();
@@ -2324,7 +2329,18 @@ mod reference_tests {
         let view = assessment.plan_view().unit_support().expect("bound to its capability record");
         assert_eq!(view.unit(), "transport.bridge_premise_assessment");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
-        assert!(!view.supported() || ctx.would_refuse().is_empty());
+        assert!(
+            !view.supported()
+                || release_lacks("transport.bridge_premise_assessment")
+                || ctx.would_refuse().is_empty()
+        );
+    }
+
+    /// Whether a release build lacks evidence for `unit`: a development build supports such a
+    /// unit on its admitted compile recipe and records the would-refuse entry.
+    fn release_lacks(unit: &'static str) -> bool {
+        use crate::support::unit::{SupportKey, UnitId, decide};
+        !decide(&SupportKey::Unit(UnitId::new(unit))).missing_evidence.is_empty()
     }
 
     fn query_of(lowered: &LoweredProgram) -> [u8; 32] {

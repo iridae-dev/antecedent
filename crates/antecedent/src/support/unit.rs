@@ -11,6 +11,13 @@
 //! what a release build would refuse and runs the route. A support decision never enters a
 //! program's identity.
 //!
+//! A release build supports a unit whose compile recipe is admitted and whose records are
+//! current. A development build (cargo feature `development`) supports every unit with an
+//! admitted compile recipe, whatever the currency of its records: the decision reads
+//! [`CellStatus::Supported`] for every purpose, and its `missing_evidence` still lists what a
+//! release build lacks, which the gate records as the would-refuse entry. A unit with no
+//! admitted compile recipe is `NotSupported` in both builds.
+//!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
 use antecedent_core::{ExecutionContext, NotSupported};
@@ -140,9 +147,11 @@ pub struct UnitDecision {
     pub status: CellStatus,
     /// The unit the status is about.
     pub unit: UnitRef,
-    /// The evidence the unit lacks: for a matrix cell or a graphless row, the snapshot's
-    /// missing evidence (empty when supported or unlisted); for a capability unit, its listed
-    /// evidence, and at least its own id when it is not supported.
+    /// The evidence a release build lacks for the unit: for a matrix cell or a graphless row,
+    /// the snapshot's missing evidence; for a capability unit or a construction, its listed
+    /// evidence, and at least its own id. Empty when a release build supports the unit. A
+    /// development build can support a unit that lists evidence here; its gate records the list
+    /// as the would-refuse entry.
     pub missing_evidence: Vec<&'static str>,
 }
 
@@ -161,17 +170,10 @@ fn decide_untraced(key: &SupportKey<'_>) -> UnitDecision {
     match key {
         SupportKey::Matrix(cell) => {
             let status = classify(*cell);
-            let missing_evidence = if status == CellStatus::NotSupported {
-                super::matrix_data::missing_evidence([
-                    cell.query.as_str(),
-                    cell.graph_class.as_str(),
-                    cell.structure.as_str(),
-                    cell.inference.as_str(),
-                    cell.validation.as_str(),
-                ])
-                .to_vec()
-            } else {
+            let missing_evidence = if matches!(status, CellStatus::NotApplicable { .. }) {
                 Vec::new()
+            } else {
+                super::matrix::release_missing_evidence(*cell).to_vec()
             };
             UnitDecision { status, unit: UnitRef::Matrix(*cell), missing_evidence }
         }
@@ -189,28 +191,43 @@ fn decide_untraced(key: &SupportKey<'_>) -> UnitDecision {
                     method: row.method.to_owned(),
                     inference_claim: row.inference_claim.to_owned(),
                 },
-                missing_evidence: if supported {
-                    Vec::new()
-                } else {
-                    graphless_missing_evidence(row).to_vec()
-                },
+                missing_evidence: graphless_missing_evidence(row).to_vec(),
             }
         }
         SupportKey::Unit(id) => {
-            let (supported, listed) = capability_status(id.as_str()).unwrap_or((false, Vec::new()));
-            let missing_evidence = if supported {
-                Vec::new()
-            } else if listed.is_empty() {
-                vec![id.as_str()]
-            } else {
-                listed
-            };
+            let (supported, listed) =
+                capability_status(id.as_str()).unwrap_or_else(|| (false, vec![id.as_str()]));
+            let missing_evidence = listed;
             UnitDecision {
                 status: if supported { CellStatus::Supported } else { CellStatus::NotSupported },
                 unit: UnitRef::Capability(*id),
                 missing_evidence,
             }
         }
+    }
+}
+
+/// The evidence a release build lacks for `unit`, as its decision lists it: empty when a
+/// release build supports the unit. A development build can support a unit that lists evidence
+/// here.
+#[cfg_attr(not(feature = "development"), allow(dead_code, reason = "read by development results"))]
+pub(crate) fn release_missing_evidence_of(unit: &UnitRef) -> Vec<&'static str> {
+    match unit {
+        UnitRef::Matrix(cell) => super::matrix::release_missing_evidence(*cell).to_vec(),
+        UnitRef::Graphless { family, design, method, inference_claim } => {
+            graphless_missing_evidence(GraphlessSupportKey {
+                family,
+                design,
+                method,
+                inference_claim,
+            })
+            .to_vec()
+        }
+        UnitRef::Capability(id) => {
+            capability_status(id.as_str()).map_or_else(|| vec![id.as_str()], |(_, missing)| missing)
+        }
+        UnitRef::Construction { .. } => super::construction_status(unit)
+            .map_or_else(Vec::new, |decision| decision.missing_evidence),
     }
 }
 
@@ -263,10 +280,23 @@ pub(crate) fn require_program_unscoped(
 pub(crate) struct UnitPublication(UnitDecision);
 
 impl UnitPublication {
-    /// An endpoint that only returns an externally attested product requires actual support.
+    /// An endpoint that only returns an externally attested product requires support. A
+    /// development build supports a unit on its admitted compile recipe; with no context to
+    /// record into, it records what a release build would refuse in the calling thread's log
+    /// ([`antecedent_core::support_gate::drain_unscoped`]).
     pub(crate) fn when_supported(key: &SupportKey<'_>) -> Option<Self> {
         let decision = decide(key);
-        (decision.status == CellStatus::Supported).then_some(Self(decision))
+        if decision.status != CellStatus::Supported {
+            return None;
+        }
+        decided_gate(&decision, |missing| {
+            antecedent_core::support_gate::require_supported_unscoped(
+                "an externally attested product",
+                missing,
+            )
+        })
+        .ok()?;
+        Some(Self(decision))
     }
 
     pub(crate) const fn decision(&self) -> &UnitDecision {
@@ -326,11 +356,15 @@ fn program_gate(
     decided_gate(&decide(key), gate)
 }
 
+/// Pass a supported decision whose evidence is complete. Otherwise the gate refuses (release)
+/// or records the would-refuse entry and passes (development). A development build supports a
+/// unit on its admitted compile recipe alone, so it passes through the gate whenever a release
+/// build would refuse; a release build supports a unit only with no evidence missing.
 fn decided_gate(
     decision: &UnitDecision,
     gate: impl FnOnce(&[&str]) -> Result<(), NotSupported>,
 ) -> Result<(), NotSupported> {
-    if decision.status == CellStatus::Supported {
+    if decision.status == CellStatus::Supported && decision.missing_evidence.is_empty() {
         return Ok(());
     }
     if decision.missing_evidence.is_empty() {
@@ -346,8 +380,12 @@ mod tests {
     use super::*;
     use crate::support::units_generated::{self, unit_of};
 
-    /// The status the build embeds for `id`, read directly in its admission profile.
-    fn embedded_status(id: &str) -> Option<bool> {
+    /// The status the build embeds for `id`, read directly from the snapshot: whether this build
+    /// supports the unit, and whether a release build does.
+    fn embedded_status(id: &str) -> Option<(bool, bool)> {
+        use antecedent_io_core::graphless_support::{
+            admits_snapshot_row, release_admits_snapshot_row,
+        };
         let snapshot: serde_json::Value =
             serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS)
                 .expect("the embedded unit status decodes");
@@ -357,12 +395,12 @@ mod tests {
             .iter()
             .find(|unit| unit["id"] == id)
             .map(|unit| {
+                let status = unit["status"].as_str().unwrap_or("");
                 let candidate = unit["candidate"].as_bool();
-                if cfg!(antecedent_earning_candidate) {
-                    candidate == Some(true)
-                } else {
-                    unit["status"] == "supported" && candidate != Some(false)
-                }
+                (
+                    admits_snapshot_row(status, candidate),
+                    release_admits_snapshot_row(status, candidate),
+                )
             })
     }
 
@@ -390,12 +428,12 @@ mod tests {
     #[test]
     fn a_capability_unit_decides_as_the_embedded_status_records() {
         for unit in bound_units() {
-            let recorded = embedded_status(unit.as_str())
+            let (recorded, release) = embedded_status(unit.as_str())
                 .unwrap_or_else(|| panic!("{} is not in the embedded status", unit.as_str()));
             let decision = decide(&SupportKey::Unit(unit));
             assert_eq!(decision.unit, UnitRef::Capability(unit));
             assert_eq!(decision.status == CellStatus::Supported, recorded, "{}", unit.as_str());
-            assert_eq!(decision.missing_evidence.is_empty(), recorded);
+            assert_eq!(decision.missing_evidence.is_empty(), release, "{}", unit.as_str());
         }
     }
 
@@ -403,7 +441,8 @@ mod tests {
     fn a_fixed_shift_unit_decides_as_the_embedded_status_records() {
         let unit = unit_of("MnarFixedShift").expect("the fixed-shift route is bound");
         assert_eq!(unit.as_str(), "mnar_fixed_shift.compiled_candidate");
-        let recorded = embedded_status(unit.as_str()).expect("the unit has an embedded status");
+        let (recorded, _) =
+            embedded_status(unit.as_str()).expect("the unit has an embedded status");
         let decision = decide(&SupportKey::Unit(unit));
         assert_eq!(decision.status == CellStatus::Supported, recorded);
         assert_eq!(crate::support::capability_supported(unit.as_str()), recorded);
@@ -470,6 +509,55 @@ mod tests {
         );
         assert_eq!(unit_of("EventProcess"), Some(units_generated::FORECAST_EVENT_PROCESS));
         assert_eq!(unit_of("NoSuchRoute"), None);
+    }
+
+    /// A release build refuses a unit whose records are owed. A development build supports a
+    /// unit on its admitted compile recipe for every purpose, and the gate records the entry a
+    /// release build would refuse with, naming the evidence it lacks.
+    #[test]
+    fn an_owed_unit_with_an_admitted_recipe_is_supported_only_in_development() {
+        let owed = UnitDecision {
+            status: if cfg!(feature = "development") {
+                CellStatus::Supported
+            } else {
+                CellStatus::NotSupported
+            },
+            unit: UnitRef::Capability(UnitId::new("fixture.owed")),
+            missing_evidence: vec!["flagged: fixture.oracle"],
+        };
+        let ctx = ExecutionContext::for_tests(3);
+        let outcome = require_decided(&ctx, &owed, "test.owed");
+        #[cfg(not(feature = "development"))]
+        assert_eq!(outcome.unwrap_err().missing, ["flagged: fixture.oracle"]);
+        #[cfg(feature = "development")]
+        {
+            outcome.expect("a development build runs the owed unit");
+            let recorded = ctx.would_refuse();
+            assert_eq!(recorded.len(), 1);
+            assert_eq!(recorded[0].detail, "test.owed");
+            assert_eq!(recorded[0].missing, ["flagged: fixture.oracle".to_owned()]);
+        }
+        let current =
+            UnitDecision { status: CellStatus::Supported, missing_evidence: Vec::new(), ..owed };
+        let ctx = ExecutionContext::for_tests(3);
+        require_decided(&ctx, &current, "test.current").expect("a current unit passes");
+        assert!(ctx.would_refuse().is_empty());
+    }
+
+    /// Every bound unit with an owed record follows the rule above through [`decide`].
+    #[test]
+    fn a_bound_unit_decides_by_its_recipe_in_development_and_its_records_in_release() {
+        for unit in bound_units() {
+            let Some((_, release)) = embedded_status(unit.as_str()) else { continue };
+            let decision = decide(&SupportKey::Unit(unit));
+            if decision.status != CellStatus::Supported {
+                continue;
+            }
+            let ctx = ExecutionContext::for_tests(4);
+            assert!(require_program(&ctx, &SupportKey::Unit(unit), "test.bound").is_ok());
+            assert_eq!(ctx.would_refuse().is_empty(), release, "{}", unit.as_str());
+            assert!(release || cfg!(feature = "development"), "{}", unit.as_str());
+        }
     }
 
     #[test]

@@ -213,8 +213,20 @@ include!("../data/graphless_admission.rs");
 
 struct GraphlessStanding {
     key: GraphlessKey,
-    supported: bool,
+    /// An admitted compile recipe covers the row, whatever the currency of its records.
+    candidate: bool,
+    /// The row's records are current as well, so a release build admits it.
+    admitted: bool,
+    /// The evidence a release build lacks for the row; empty when `admitted`.
     missing: &'static [&'static str],
+}
+
+impl GraphlessStanding {
+    /// Whether this build admits the row: a release build needs current records, a
+    /// development build only the admitted compile recipe.
+    const fn supported(&self) -> bool {
+        if cfg!(feature = "development") { self.candidate } else { self.admitted }
+    }
 }
 
 #[cfg(any(test, antecedent_trace_attribution))]
@@ -226,8 +238,9 @@ fn status_rows(status: &str) -> Vec<GraphlessStanding> {
         .graphless
         .into_iter()
         .map(|row| {
-            let supported = admits_snapshot_row(&row.status, row.candidate);
-            let evidence: &'static [&'static str] = if supported {
+            let candidate = snapshot_row_candidate(&row.status, row.candidate);
+            let admitted = release_admits_snapshot_row(&row.status, row.candidate);
+            let evidence: &'static [&'static str] = if admitted {
                 &[]
             } else {
                 Box::leak(
@@ -245,7 +258,8 @@ fn status_rows(status: &str) -> Vec<GraphlessStanding> {
                     Box::leak(row.method.into_boxed_str()),
                     Box::leak(row.inference_claim.into_boxed_str()),
                 ),
-                supported,
+                candidate,
+                admitted,
                 missing: evidence,
             }
         })
@@ -257,16 +271,31 @@ fn status_rows(status: &str) -> Vec<GraphlessStanding> {
     rows
 }
 
-/// Select the admission profile compiled into this binary. Only the reviewed Rust earning
-/// recipe enables candidate admission to run an independent assertion before its first pass.
+/// Whether this build admits a snapshot row. A release build admits a row whose compile recipe
+/// is admitted and whose records are current. A development build (cargo feature
+/// `development`) admits every row with an admitted compile recipe, whatever the currency of
+/// its records; where a release build would refuse such a row, the gate that passes it records
+/// the would-refuse entry instead.
 #[doc(hidden)]
 #[must_use]
 pub fn admits_snapshot_row(status: &str, candidate: Option<bool>) -> bool {
-    if cfg!(antecedent_earning_candidate) {
-        candidate == Some(true) && matches!(status, "supported" | "not_supported")
+    if cfg!(feature = "development") {
+        snapshot_row_candidate(status, candidate)
     } else {
-        status == "supported" && candidate == Some(true)
+        release_admits_snapshot_row(status, candidate)
     }
+}
+
+/// Whether a release build admits a snapshot row: an admitted compile recipe and current records.
+#[doc(hidden)]
+#[must_use]
+pub fn release_admits_snapshot_row(status: &str, candidate: Option<bool>) -> bool {
+    status == "supported" && candidate == Some(true)
+}
+
+/// Whether an admitted compile recipe covers a snapshot row, whatever its records' currency.
+fn snapshot_row_candidate(status: &str, candidate: Option<bool>) -> bool {
+    candidate == Some(true) && matches!(status, "supported" | "not_supported")
 }
 
 fn status_table() -> &'static [GraphlessStanding] {
@@ -288,10 +317,13 @@ fn status_of<'a>(
     table.get(index)
 }
 
-/// The snapshot's missing evidence for a graphless row it marks `not_supported`.
+/// The evidence a release build lacks for a graphless row: the snapshot's missing evidence for
+/// a row whose records are not current. A development build admits such a row when its compile
+/// recipe is admitted, so a row it supports can still list evidence here; that list is what
+/// its would-refuse entry names.
 #[must_use]
 pub fn graphless_missing_evidence(key: GraphlessSupportKey<'_>) -> &'static [&'static str] {
-    status_of(status_table(), key).filter(|row| !row.supported).map_or(&[], |row| row.missing)
+    status_of(status_table(), key).filter(|row| !row.admitted).map_or(&[], |row| row.missing)
 }
 
 /// The supported row that admits `key` under `observed`, if any.
@@ -307,7 +339,7 @@ fn supported_in(
     key: GraphlessSupportKey<'_>,
     observed: GraphlessAssignmentSupport,
 ) -> Option<&'static GraphlessSupportRow> {
-    if !status_of(table, key).is_some_and(|row| row.supported) {
+    if !status_of(table, key).is_some_and(GraphlessStanding::supported) {
         return None;
     }
     SUPPORTS.iter().find(|row| row.admits(key, observed))
@@ -972,11 +1004,13 @@ mod status_tests {
     };
 
     #[test]
-    fn first_earning_requires_a_structural_candidate_and_publication_requires_a_pass() {
+    fn development_admits_a_structural_candidate_and_release_requires_a_pass() {
         assert_eq!(
             super::admits_snapshot_row("not_supported", Some(true)),
-            cfg!(antecedent_earning_candidate)
+            cfg!(feature = "development")
         );
+        assert!(!super::release_admits_snapshot_row("not_supported", Some(true)));
+        assert!(super::release_admits_snapshot_row("supported", Some(true)));
         assert!(super::admits_snapshot_row("supported", Some(true)));
         assert!(!super::admits_snapshot_row("supported", Some(false)));
         assert!(!super::admits_snapshot_row("not_supported", None));
@@ -991,10 +1025,9 @@ mod status_tests {
         assert_eq!(from_json.len(), super::GRAPHLESS_ADMISSION.len());
         for (parsed, generated) in from_json.iter().zip(super::GRAPHLESS_ADMISSION) {
             assert_eq!(parsed.key, generated.key);
-            assert_eq!(parsed.supported, generated.supported);
-            if !parsed.supported {
-                assert_eq!(parsed.missing, generated.missing);
-            }
+            assert_eq!(parsed.candidate, generated.candidate);
+            assert_eq!(parsed.admitted, generated.admitted);
+            assert_eq!(parsed.missing, generated.missing);
         }
     }
 
@@ -1018,9 +1051,23 @@ mod status_tests {
         let table = status_rows(&json);
         let key =
             |method| GraphlessSupportKey { family: "f", design: "d", method, inference_claim: "c" };
-        assert!(!status_of(&table, key("owed")).unwrap().supported);
-        assert!(status_of(&table, key("current")).unwrap().supported);
+        assert!(!status_of(&table, key("owed")).unwrap().supported());
+        assert!(status_of(&table, key("current")).unwrap().supported());
         assert_eq!(status_of(&table, key("named")).unwrap().missing, ["flagged: x"]);
+    }
+
+    /// An owed row with an admitted compile recipe is supported in a development build and
+    /// refused in a release build, and lists what a release build lacks either way.
+    #[test]
+    fn an_owed_candidate_row_is_supported_only_in_development() {
+        let json = r#"{"graphless":[{"family":"f","design":"d","method":"m","inference_claim":"c","status":"not_supported","candidate":true,"missing_evidence":["flagged: x"]}]}"#;
+        let table = status_rows(json);
+        let key =
+            GraphlessSupportKey { family: "f", design: "d", method: "m", inference_claim: "c" };
+        let row = status_of(&table, key).unwrap();
+        assert!(row.candidate && !row.admitted);
+        assert_eq!(row.supported(), cfg!(feature = "development"));
+        assert_eq!(row.missing, ["flagged: x"]);
     }
 
     #[test]

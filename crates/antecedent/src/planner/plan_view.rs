@@ -1180,11 +1180,14 @@ impl UnitSupportView {
     /// The support decision of the unit `route` is bound to, `None` while it is bound to none.
     fn of_route(route: PlanRoute) -> Option<Self> {
         let decision = crate::support::unit::route_decision(route.as_str())?;
-        Some(Self {
-            unit: decision.unit.label(),
-            status: decision.status,
-            missing_evidence: decision.missing_evidence,
-        })
+        // A development build supports a unit on its admitted compile recipe; what a release
+        // build would still lack goes to the would-refuse entry, not to a supported view.
+        let missing_evidence = if decision.status == CellStatus::Supported {
+            Vec::new()
+        } else {
+            decision.missing_evidence
+        };
+        Some(Self { unit: decision.unit.label(), status: decision.status, missing_evidence })
     }
 
     /// The unit: `support cell <coordinate>` for a matrix route, else the capability record id.
@@ -2347,7 +2350,8 @@ mod tests {
             assert_eq!(view.unit(), unit);
             assert_eq!(view.status(), decision.status);
             assert_eq!(view.supported(), decision.status == CellStatus::Supported);
-            assert_eq!(view.missing_evidence(), decision.missing_evidence.as_slice());
+            let missing: &[&str] = if view.supported() { &[] } else { &decision.missing_evidence };
+            assert_eq!(view.missing_evidence(), missing);
         }
         for route in [
             PlanRoute::SamplingAssumptionUnion,

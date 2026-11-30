@@ -19,8 +19,9 @@ let
   # Optimized as a release build is, for every unit Cargo compiles for a test target,
   # with no instrumentation and no debug assertions or overflow checks.
   release = ''
-    # Use the same prospective admission as the instrumented evidence driver.
-    export RUSTFLAGS="--cfg antecedent_earning_candidate"
+    # No instrumentation: drop the coverage flags the shared environment sets. Admission comes
+    # from the targets' `development` feature, as in the instrumented build.
+    export RUSTFLAGS=""
     for profile in DEV TEST; do
       export CARGO_PROFILE_''${profile}_OPT_LEVEL=3 CARGO_PROFILE_''${profile}_DEBUG=false
       export CARGO_PROFILE_''${profile}_DEBUG_ASSERTIONS=false CARGO_PROFILE_''${profile}_OVERFLOW_CHECKS=false

@@ -38,7 +38,8 @@ struct Matrix {
     by_coordinate: HashMap<[&'static str; 5], &'static SupportedCell>,
     /// Coordinates with an admitted compile recipe regardless of their pass currency.
     candidates: HashSet<[&'static str; 5]>,
-    /// `missing_evidence` of rows the snapshot marks `not_supported`, keyed by coordinate.
+    /// `missing_evidence` of rows a release build refuses, keyed by coordinate. A development
+    /// build can admit a row listed here.
     refused: HashMap<[&'static str; 5], &'static [&'static str]>,
 }
 
@@ -54,7 +55,7 @@ pub(in crate::support) fn is_candidate(coordinate: [&str; 5]) -> bool {
     matrix().candidates.contains(&coordinate)
 }
 
-/// The snapshot's missing evidence for a coordinate it marks `not_supported`.
+/// The evidence a release build lacks for a coordinate.
 #[cfg(antecedent_trace_attribution)]
 pub(in crate::support) fn missing_evidence(coordinate: [&str; 5]) -> &'static [&'static str] {
     matrix().refused.get(&coordinate).copied().unwrap_or(&[])
@@ -87,8 +88,10 @@ fn build(snapshot: &str) -> Matrix {
         let mut refused = HashMap::new();
         let mut candidates = HashSet::new();
         let mut admitted = Vec::new();
-        for row in raw.supported {
+        for mut row in raw.supported {
             let candidate = row.candidate == Some(true);
+            let missing = (!row.release_admitted())
+                .then(|| leak_strs(std::mem::take(&mut row.missing_evidence)));
             let coordinate = if row.admitted() {
                 let cell = SupportedCell::from_raw(row);
                 let key =
@@ -96,12 +99,12 @@ fn build(snapshot: &str) -> Matrix {
                 admitted.push(cell);
                 key
             } else {
-                let key =
-                    [row.query, row.graph_class, row.structure, row.inference, row.validation]
-                        .map(leak_str);
-                refused.insert(key, leak_strs(row.missing_evidence));
-                key
+                [row.query, row.graph_class, row.structure, row.inference, row.validation]
+                    .map(leak_str)
             };
+            if let Some(missing) = missing {
+                refused.insert(coordinate, missing);
+            }
             if candidate {
                 candidates.insert(coordinate);
             }
@@ -173,8 +176,17 @@ impl NaRule {
 }
 
 impl RawSupported {
+    /// Whether this build admits the row.
     fn admitted(&self) -> bool {
         antecedent_io_core::graphless_support::admits_snapshot_row(
+            self.status.as_deref().unwrap_or(""),
+            self.candidate,
+        )
+    }
+
+    /// Whether a release build admits the row.
+    fn release_admitted(&self) -> bool {
+        antecedent_io_core::graphless_support::release_admits_snapshot_row(
             self.status.as_deref().unwrap_or(""),
             self.candidate,
         )
@@ -260,8 +272,10 @@ mod tests {
         }
     }
 
+    /// A release build refuses an owed recipe; a development build supports it and still lists
+    /// what a release build lacks, which its would-refuse entry names.
     #[test]
-    fn an_owed_recipe_is_a_candidate_without_becoming_supported() {
+    fn an_owed_recipe_is_supported_only_in_a_development_build() {
         let row = cell("A", Some("not_supported"));
         let row = row.trim_end_matches('}');
         let snapshot = format!(
@@ -270,10 +284,8 @@ mod tests {
         let matrix = build(&snapshot);
         let key = ["A", "Dag", "explicit", "Frequentist", "none"];
         assert!(matrix.candidates.contains(&key));
-        assert_eq!(matrix.by_coordinate.contains_key(&key), cfg!(antecedent_earning_candidate));
-        if !cfg!(antecedent_earning_candidate) {
-            assert_eq!(matrix.refused[&key], ["flagged: x"]);
-        }
+        assert_eq!(matrix.by_coordinate.contains_key(&key), cfg!(feature = "development"));
+        assert_eq!(matrix.refused[&key], ["flagged: x"]);
     }
 
     #[cfg(not(antecedent_trace_attribution))]

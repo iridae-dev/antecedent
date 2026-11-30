@@ -1286,6 +1286,10 @@ impl StudyResult {
     }
 
     /// Record the entries the build and this execution collected (development builds only).
+    ///
+    /// A development build supports a unit on its admitted compile recipe alone. When the unit
+    /// this result is supported under still lacks evidence a release build requires, and no
+    /// gate recorded that evidence already, the result lists it as well.
     pub(crate) fn stamp_would_refuse(
         &mut self,
         build: &[antecedent_core::WouldRefuse],
@@ -1293,6 +1297,20 @@ impl StudyResult {
     ) {
         for entry in build.iter().cloned().chain(ctx.would_refuse()) {
             if !self.extras.would_refuse.contains(&entry) {
+                self.extras.would_refuse.push(entry);
+            }
+        }
+        #[cfg(feature = "development")]
+        if self.support_status == Some(crate::support::CellStatus::Supported)
+            && let Some(unit) = &self.extras.unit
+        {
+            let missing = crate::support::unit::release_missing_evidence_of(unit);
+            let recorded =
+                self.extras.would_refuse.iter().any(|entry| {
+                    entry.missing.iter().map(String::as_str).eq(missing.iter().copied())
+                });
+            if !missing.is_empty() && !recorded {
+                let entry = antecedent_core::WouldRefuse::not_supported(unit.label(), &missing);
                 self.extras.would_refuse.push(entry);
             }
         }

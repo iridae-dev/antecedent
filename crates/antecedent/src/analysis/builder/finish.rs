@@ -1649,6 +1649,9 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
         }
         // Evidence the selected route lacks although its cell is supported. Any entry refuses
         // the build as `not_supported`; a development build runs it and records the entries.
+        // A development build supports a cell, construction or unit on its admitted compile
+        // recipe alone, so what a release build lacks for it is listed here too, without
+        // changing the status.
         let mut missing_evidence: Vec<String> = Vec::new();
         // The matrix's InterferenceQuery cells hold evidence for Bernoulli and complete
         // randomization only. Cluster, two-stage saturation and observed-exposure contrasts
@@ -1688,6 +1691,11 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                     }
                 }
                 CellStatus::Supported => {
+                    missing_evidence.extend(
+                        crate::support::release_missing_evidence(cell)
+                            .iter()
+                            .map(|evidence| (*evidence).to_owned()),
+                    );
                     // `inference()` auto-binds `BayesianGcomp` for every static
                     // AverageEffect, including classes whose compiler route is
                     // identifier-native (`general.id` + `functional.effect` on
@@ -1718,27 +1726,41 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
                         let status = if targeted_mixture {
                             // Fixed-DAG evidence covers an atom. The weighted mixture also
                             // needs its own numerical check and the posterior cell above.
-                            let atom = crate::support::support_cell_named_for_data(
+                            let fixed = crate::support::support_cell_named_for_data(
                                 query,
                                 matrix_class,
                                 StructureSource::Explicit,
                                 &carry.settings.inference,
                                 carry.settings.refute,
                                 false,
-                            )
-                            .map(|fixed| crate::support::classify_estimator(fixed, est));
+                            );
+                            let atom =
+                                fixed.map(|fixed| crate::support::classify_estimator(fixed, est));
                             let owner = crate::analysis::weighted_target::WEIGHTED_TARGET_UNIT;
                             let mixture = crate::support::unit::decide(
                                 &crate::support::unit::SupportKey::Unit(owner),
                             );
-                            support_unit =
-                                carry.declared.weighted_target.is_some().then_some(mixture.unit);
-                            targeted_mixture_status(
+                            let status = targeted_mixture_status(
                                 carry.declared.weighted_target.is_some(),
                                 est,
                                 atom,
                                 mixture.status,
-                            )
+                            );
+                            if status == CellStatus::Supported {
+                                let atom_missing: &[&str] = match fixed {
+                                    Some(fixed) => crate::support::release_missing_evidence(fixed),
+                                    None => &[],
+                                };
+                                missing_evidence.extend(
+                                    atom_missing
+                                        .iter()
+                                        .chain(&mixture.missing_evidence)
+                                        .map(|evidence| (*evidence).to_owned()),
+                                );
+                            }
+                            support_unit =
+                                carry.declared.weighted_target.is_some().then_some(mixture.unit);
+                            status
                         } else {
                             crate::support::classify_estimator(cell, est)
                         };

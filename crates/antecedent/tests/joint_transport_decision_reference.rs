@@ -347,8 +347,8 @@ fn the_predictive_worlds_follow_the_hand_solved_posterior_predictive_law() {
 }
 
 /// A route's program reports the support decision of its unit; a run records what a release
-/// build would refuse only while that unit is not supported (a development build runs the route
-/// anyway, a release build with the unit supported records nothing).
+/// build would refuse only while a release build lacks evidence for that unit (a development
+/// build runs the route anyway, a release build with the unit supported records nothing).
 fn assert_support_is_reported_and_consulted(
     plan_view: &antecedent::planner::PlanView,
     refused: &[antecedent_core::support_gate::WouldRefuse],
@@ -357,7 +357,7 @@ fn assert_support_is_reported_and_consulted(
     assert_eq!(view.unit(), "transport.joint_transport_decision");
     assert_eq!(view.supported(), view.status().as_str() == "supported");
     assert_eq!(view.supported(), view.missing_evidence().is_empty());
-    if view.supported() {
+    if view.supported() && release_supports("transport.joint_transport_decision") {
         assert!(refused.is_empty(), "{refused:?}");
     }
     assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
@@ -392,4 +392,11 @@ fn a_decision_off_the_effect_coordinate_and_an_impossible_correlation_refuse() {
     let (mut request, _) = predictive_request(3.0, 2.0, 1.0);
     request.target_noise_variance = 0.0;
     assert!(compile_joint_transport_predictive_decision(request).is_err());
+}
+
+/// Whether a release build supports the capability `unit`: no evidence missing. A development
+/// build supports a unit on its admitted compile recipe and records what a release build lacks.
+fn release_supports(unit: &str) -> bool {
+    antecedent_io_core::unit_support::capability_status(unit)
+        .is_some_and(|(_, missing)| missing.is_empty())
 }

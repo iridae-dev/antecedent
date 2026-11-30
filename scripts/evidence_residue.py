@@ -45,6 +45,11 @@ sys.path.insert(0, str(ROOT / "scripts"))
 RESOLUTIONS = ROOT / "assurance" / "evidence_resolutions.toml"
 RESOLUTION_KINDS = ("same", "split", "merged", "narrowed", "retired")
 RESIDUE_KINDS = ("lost", "moved", "uncovered", "ambiguous", "refused", "retired")
+# Claim sources in the current tree. `evidence_baseline` names the same registries at their
+# paths under the baseline refs, which still store them under parity/.
+CELLS = "assurance/support/support_cells.toml"
+GRAPHLESS = "assurance/support/support_graphless.toml"
+CAPABILITIES = "assurance/support/capability_records.toml"
 
 
 def digest(value: object) -> str:
@@ -59,11 +64,11 @@ def claim_sources() -> dict[tuple[str, str], dict]:
         return tomllib.loads((ROOT / path).read_text(encoding="utf-8"))
 
     rows: dict[tuple[str, str], dict] = {}
-    for cell in read(eb.CELLS).get("cell", []):
+    for cell in read(CELLS).get("cell", []):
         rows[("matrix", eb.cell_ident(cell))] = cell
-    for row in read(eb.GRAPHLESS).get("support", []):
+    for row in read(GRAPHLESS).get("support", []):
         rows[("graphless", eb.graphless_ident(row))] = row
-    for record in read(eb.CAPABILITIES).get("record", []):
+    for record in read(CAPABILITIES).get("record", []):
         rows[("capability", str(record["id"]))] = record
     from gate_support import raw_native_claims
 

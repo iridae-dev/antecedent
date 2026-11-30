@@ -544,9 +544,10 @@ mod tests {
         );
         assert_eq!(view.status(), decision.status);
         assert_eq!(candidate.support().map(|d| d.status), Some(decision.status));
-        // A supported unit passes every gated entry without recording a would-refuse entry.
+        // A supported unit passes every gated entry. It records a would-refuse entry only in a
+        // development build that supports it while a release build lacks evidence for it.
         candidate.measured_interval(&ctx).unwrap();
-        assert!(ctx.would_refuse().is_empty());
+        assert_eq!(ctx.would_refuse().is_empty(), decision.missing_evidence.is_empty());
     }
 
     #[test]

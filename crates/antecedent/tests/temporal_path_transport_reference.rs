@@ -208,7 +208,18 @@ fn the_path_routes_report_and_consult_the_support_unit_of_their_record() {
         assert_eq!(view.unit(), expected);
         assert_eq!(view.supported(), view.status().as_str() == "supported");
         assert_eq!(view.supported(), view.missing_evidence().is_empty());
-        assert_eq!(view.supported(), refused.is_empty(), "{refused:?}");
+        assert_eq!(
+            view.supported() && release_supports(expected),
+            refused.is_empty(),
+            "{refused:?}"
+        );
         assert!(refused.iter().all(|entry| entry.code == "not_supported"), "{refused:?}");
     }
+}
+
+/// Whether a release build supports the capability `unit`: no evidence missing. A development
+/// build supports a unit on its admitted compile recipe and records what a release build lacks.
+fn release_supports(unit: &str) -> bool {
+    antecedent_io_core::unit_support::capability_status(unit)
+        .is_some_and(|(_, missing)| missing.is_empty())
 }

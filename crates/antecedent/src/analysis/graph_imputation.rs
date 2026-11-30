@@ -1327,13 +1327,15 @@ mod compiled_tests {
     #[test]
     fn a_decision_route_requires_earned_unit_support() {
         let ctx = ExecutionContext::for_tests(19);
-        // The route-keyed gate itself reads the unit table: a supported unit passes silently;
-        // otherwise a development build records what a release build refuses and runs, and a
-        // release build refuses.
+        // The route-keyed gate itself reads the unit table: a unit a release build supports
+        // passes silently; otherwise a development build records what a release build refuses
+        // and runs, and a release build refuses.
+        let release_supported = |route| {
+            crate::support::unit::route_decision(route)
+                .is_some_and(|decision| decision.missing_evidence.is_empty())
+        };
         let gated = require_route_support(&ctx, "GraphImputationEffectDecision");
-        if crate::support::capability_supported(
-            crate::support::units_generated::GRAPH_IMPUTATION_COMPILED_DECISION.as_str(),
-        ) {
+        if release_supported("GraphImputationEffectDecision") {
             gated.unwrap();
             assert!(ctx.would_refuse().is_empty());
         } else if cfg!(feature = "development") {
@@ -1342,9 +1344,10 @@ mod compiled_tests {
         } else {
             assert!(gated.is_err());
         }
-        // The base route's unit is supported, so its gate passes silently.
+        // The base route's unit is supported, so its gate passes; a development build records
+        // what a release build lacks while the unit's records are owed.
         let ctx = ExecutionContext::for_tests(19);
         let _admission = require_route_support(&ctx, "GraphImputation").unwrap();
-        assert!(ctx.would_refuse().is_empty());
+        assert_eq!(ctx.would_refuse().is_empty(), release_supported("GraphImputation"));
     }
 }

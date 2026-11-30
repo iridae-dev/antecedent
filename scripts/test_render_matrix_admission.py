@@ -49,6 +49,25 @@ class MatrixAdmissionTests(unittest.TestCase):
                 changed["supported"][0].update(change)
                 self.assertNotEqual(before, digest(changed))
 
+    def test_development_publishes_owed_recipes_and_release_publishes_current_ones(self):
+        current = _row("RiskDifference")
+        current.update(status="supported", missing_evidence=[])
+        matrix = {"na_rules": [], "closed_rules": [], "supported": [_row("AverageEffect"), current]}
+        text = render_matrix_admission(matrix)
+        release, development = (
+            text.split(f"#[cfg({attr})]\n", 1)[1].split("];", 1)[0]
+            for attr in ('not(feature = "development")', 'feature = "development"')
+        )
+        self.assertNotIn("MATRIX_ROWS[0]", release)
+        self.assertIn("MATRIX_ROWS[1]", release)
+        self.assertIn("MATRIX_ROWS[0]", development)
+        self.assertIn("MATRIX_ROWS[1]", development)
+        self.assertIn('admitted: false, development: true, missing: &["scientific check"]', text)
+        owed = _row("AverageEffect")
+        owed["missing_evidence"] = []
+        with self.assertRaisesRegex(ValueError, "lists no missing evidence"):
+            render_matrix_admission({"na_rules": [], "closed_rules": [], "supported": [owed]})
+
     def test_duplicates_cannot_enter_the_compiled_matrix(self):
         row = _row("AverageEffect")
         matrix = {"na_rules": [], "closed_rules": [], "supported": [row, row]}

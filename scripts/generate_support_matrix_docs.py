@@ -954,11 +954,13 @@ def render_graphless_admission(snapshot: dict) -> str:
         key = ", ".join(json.dumps(row[field]) for field in fields)
         candidate = row["candidate"] is True and row["status"] in ("supported", "not_supported")
         admitted = candidate and row["status"] == "supported"
-        missing = ", ".join(json.dumps(item) for item in row.get("missing_evidence", ()))
+        evidence = [] if admitted else list(row.get("missing_evidence", ()))
+        if candidate and not admitted and not evidence:
+            raise ValueError(f"owed graphless row {key} lists no missing evidence")
+        missing = ", ".join(json.dumps(item) for item in evidence)
         out.append(
-            f"    GraphlessStanding {{ key: ({key}),"
-            f" supported: if cfg!(antecedent_earning_candidate) {{ {str(candidate).lower()} }}"
-            f" else {{ {str(admitted).lower()} }}, missing: &[{missing}] }},"
+            f"    GraphlessStanding {{ key: ({key}), candidate: {str(candidate).lower()},"
+            f" admitted: {str(admitted).lower()}, missing: &[{missing}] }},"
         )
     return "\n".join(out + ["];"]) + "\n"
 

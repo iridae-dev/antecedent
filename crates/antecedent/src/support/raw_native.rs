@@ -88,10 +88,13 @@ impl RawNativePublication {
     fn finish<T>(self, value: T) -> RawNativeResult<T> {
         let decision = self.publication.decision();
         let interval = antecedent_io_core::calibration::NO_INTERVAL_REPORTED;
+        let supported = decision.status == CellStatus::Supported;
         let evidence = RawNativeEvidence {
             id: self.id,
-            supported: decision.status == CellStatus::Supported,
-            missing: decision.missing_evidence.clone(),
+            supported,
+            // A development build supports a unit on its admitted compile recipe; what a
+            // release build would still lack is its would-refuse entry.
+            missing: if supported { Vec::new() } else { decision.missing_evidence.clone() },
             interval,
         };
         self.publication.returned_interval("none");

@@ -8,14 +8,19 @@ struct MatrixRow {
 }
 
 struct MatrixStanding {
+    /// An admitted compile recipe covers the cell and its records are current: a release build
+    /// admits it.
     admitted: bool,
-    earning: bool,
+    /// An admitted compile recipe covers the cell, whatever the currency of its records: a
+    /// development build admits it.
+    development: bool,
+    /// The evidence a release build lacks for the cell.
     missing: &'static [&'static str],
 }
 
 impl MatrixStanding {
     const fn admitted(&self) -> bool {
-        if cfg!(antecedent_earning_candidate) { self.earning } else { self.admitted }
+        if cfg!(feature = "development") { self.development } else { self.admitted }
     }
 }
 
@@ -53,9 +58,11 @@ pub(in crate::support) fn is_candidate(key: [&str; 5]) -> bool {
     row_index(key).is_some_and(|index| MATRIX_ROWS[index].candidate)
 }
 
+/// The evidence a release build lacks for the cell: empty when a release build admits it. A
+/// development build can admit a cell that still lists evidence here.
 pub(in crate::support) fn missing_evidence(key: [&str; 5]) -> &'static [&'static str] {
     row_index(key)
         .map(|index| &STANDING[index])
-        .filter(|standing| !standing.admitted())
+        .filter(|standing| !standing.admitted)
         .map_or(&[], |standing| standing.missing)
 }
