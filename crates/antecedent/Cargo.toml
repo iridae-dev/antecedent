@@ -1783,6 +1783,11 @@ path = "tests/measurement_calibration.rs"
 name = "predictive_assessment_calibration"
 path = "tests/predictive_assessment_calibration.rs"
 
+[[test]]
+name = "sample_split_calibration"
+path = "tests/sample_split_calibration.rs"
+required-features = ["development"]
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
