@@ -556,6 +556,10 @@ name = "z_transport_point_calibration"
 path = "tests/z_transport_point_calibration.rs"
 
 [[test]]
+name = "preference_decision_calibration"
+path = "tests/preference_decision_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
