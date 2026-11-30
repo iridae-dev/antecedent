@@ -244,7 +244,7 @@ fn tail(mass: f64) -> f64 {
 #[doc = "antecedent-calibration-group 1992 grid"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.optimality_confidence_set decision_reliability.optimality_confidence_set.values.1 cov.optimality_set.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.set"]
 #[doc = "antecedent-calibration-assay capability:decision_reliability.selection_corrected_interval decision_reliability.selection_corrected_interval.values.1 cov.selection_corrected.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.corrected"]
-#[doc = "antecedent-calibration-assay capability:decision_reliability.monte_carlo_error decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
+#[doc = "antecedent-calibration-assay capability:decision_reliability.sampled_decision decision_reliability.monte_carlo_error.1 cov.monte_carlo_error.not_applicable.frequentist.none.l95.decision_reliability_matches_the_fixture.v2_validation_not_applicable.monte_carlo"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn decision_interval_matches_the_fixture() {
