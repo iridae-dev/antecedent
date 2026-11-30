@@ -288,25 +288,55 @@ mod tests {
     }
 
     #[test]
-    fn heterogeneous_diagonal_inverse_stays_exact() {
-        let inv = invert_square(&[100.0, 0.0, 0.0, 9e14], 2).expect("diagonal");
-        assert!((inv[0] - 0.01).abs() < 1e-15, "{inv:?}");
-        assert!(inv[1].abs() < 1e-30 && inv[2].abs() < 1e-30, "{inv:?}");
-        assert!((inv[3] * 9e14 - 1.0).abs() < 1e-12, "{inv:?}");
-    }
-
-    #[test]
-    fn inversion_handles_finite_diagonals_whose_scale_product_overflows() {
-        let value = 1e308;
-        let inv = invert_square(&[value], 1).expect("finite nonzero diagonal");
-        assert!(inv[0].is_finite() && inv[0] > 0.0, "{inv:?}");
-        assert!((inv[0] * value - 1.0).abs() < 1e-12, "{inv:?}");
-
-        let inv =
-            invert_square(&[value, 0.0, 0.0, value], 2).expect("finite two-dimensional diagonal");
-        assert!(inv.iter().all(|entry| entry.is_finite()), "{inv:?}");
-        assert!((inv[0] * value - 1.0).abs() < 1e-12, "{inv:?}");
-        assert!((inv[3] * value - 1.0).abs() < 1e-12, "{inv:?}");
+    fn invert_square_handles_diagonal_and_permutation_edge_cases() {
+        // (case, matrix, dimension, expected inverse or None, relative tolerance,
+        // absolute tolerance where the expected entry is zero)
+        #[allow(clippy::type_complexity)]
+        let cases: [(&str, &[f64], usize, Option<&[f64]>, f64, f64); 6] = [
+            (
+                "heterogeneous diagonal stays exact",
+                &[100.0, 0.0, 0.0, 9e14],
+                2,
+                Some(&[0.01, 0.0, 0.0, 1.0 / 9e14]),
+                1e-13,
+                1e-30,
+            ),
+            ("scale product overflows (1x1)", &[1e308], 1, Some(&[1e-308]), 1e-12, 0.0),
+            (
+                "scale product overflows (2x2)",
+                &[1e308, 0.0, 0.0, 1e308],
+                2,
+                Some(&[1e-308, 0.0, 0.0, 1e-308]),
+                1e-12,
+                0.0,
+            ),
+            ("tiny diagonal with representable inverse", &[1e-308], 1, Some(&[1e308]), 1e-12, 0.0),
+            ("tiny diagonal with unrepresentable inverse", &[1e-320], 1, None, 0.0, 0.0),
+            (
+                "zero-diagonal permutation",
+                &[0.0, 1.0, 1.0, 0.0],
+                2,
+                Some(&[0.0, 1.0, 1.0, 0.0]),
+                1e-15,
+                1e-15,
+            ),
+        ];
+        for (name, a, n, expected, rel, zero_tol) in cases {
+            let inv = invert_square(a, n);
+            let Some(expected) = expected else {
+                assert!(inv.is_none(), "{name}: expected a refusal, got {inv:?}");
+                continue;
+            };
+            let inv = inv.unwrap_or_else(|| panic!("{name}: expected an inverse"));
+            assert_eq!(inv.len(), expected.len(), "{name}: {inv:?}");
+            for (i, (got, want)) in inv.iter().zip(expected).enumerate() {
+                let tol = if *want == 0.0 { zero_tol } else { rel * want.abs() };
+                assert!(
+                    got.is_finite() && (got - want).abs() <= tol,
+                    "{name}: entry {i} is {got:e}, expected {want:e} (tol {tol:e}): {inv:?}"
+                );
+            }
+        }
     }
 
     #[test]
@@ -323,25 +353,5 @@ mod tests {
         );
         assert_eq!(equilibrated[1].to_bits(), expected.to_bits());
         assert_eq!(equilibrated[2].to_bits(), expected.to_bits());
-    }
-
-    #[test]
-    fn tiny_diagonal_inverse_is_finite_when_representable() {
-        let value = 1e-308;
-        let inv = invert_square(&[value], 1).expect("representable tiny-diagonal inverse");
-        assert!(inv[0].is_finite(), "{inv:?}");
-        assert!((inv[0] / 1e308 - 1.0).abs() < 1e-12, "{inv:?}");
-    }
-
-    #[test]
-    fn tiny_diagonal_inverse_refuses_unrepresentable_result() {
-        assert!(invert_square(&[1e-320], 1).is_none());
-    }
-
-    #[test]
-    fn zero_diagonal_permutation_still_inverts() {
-        let inv = invert_square(&[0.0, 1.0, 1.0, 0.0], 2).expect("permutation");
-        assert!(inv[0].abs() < 1e-15 && inv[3].abs() < 1e-15, "{inv:?}");
-        assert!((inv[1] - 1.0).abs() < 1e-15 && (inv[2] - 1.0).abs() < 1e-15, "{inv:?}");
     }
 }

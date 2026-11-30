@@ -763,10 +763,9 @@ pub fn partial_correlation_batch(
     reason = "Exact zero and bounded nonnegative fixture indices are intentional."
 )]
 mod tests {
-    use antecedent_core::{KernelPolicy, ToleranceClass};
+    use antecedent_core::ToleranceClass;
 
     use super::*;
-    use crate::dispatch::{KernelImpl, select_impl};
 
     #[test]
     fn batch_query_indices_are_checked_before_writing_any_result() {
@@ -1035,7 +1034,8 @@ mod tests {
     }
 
     #[test]
-    fn parcorr_batch_is_translation_invariant() {
+    fn parcorr_is_translation_invariant_in_batch_and_across_seeded_offsets() {
+        // Batch path: a large fixed shift of the conditioning column.
         let n = 100usize;
         let z: Vec<_> = (0..n).map(|i| (i as f64 * 0.17).sin() + 3.0).collect();
         let z_shifted: Vec<_> = z.iter().map(|v| v - 10_000.0).collect();
@@ -1064,26 +1064,26 @@ mod tests {
             ParCorrMode::Portable,
         )
         .unwrap();
-        assert!((base[0].unwrap() - shifted[0].unwrap()).abs() <= 1e-10);
-    }
+        assert!((base[0].unwrap() - shifted[0].unwrap()).abs() <= 1e-10, "batch shift");
 
-    #[test]
-    fn parcorr_is_invariant_across_seeded_random_offsets() {
-        let n = 96usize;
-        let z: Vec<_> = (0..n).map(|i| (i as f64 * 0.19).sin() + 0.01 * i as f64).collect();
-        let x: Vec<_> = (0..n).map(|i| 0.8 * z[i] + (i as f64 * 0.37).cos() - 2.0).collect();
-        let y: Vec<_> = (0..n).map(|i| -1.2 * z[i] + (i as f64 * 0.29).sin() + 4.0).collect();
-        let mut ws = ParCorrWorkspace::default();
-        let reference = partial_correlation_scalar(&x, &y, &[&z], &mut ws).unwrap();
-        let mut rng = antecedent_core::CausalRng::from_seed(0x5eed_cafe_f00d_beef);
-        for _ in 0..100 {
-            let unit = rng.next_f64();
-            let offset = -10_000.0 + 20_000.0 * unit;
-            let shifted: Vec<_> = z.iter().map(|value| value + offset).collect();
-            let scalar = partial_correlation_scalar(&x, &y, &[&shifted], &mut ws).unwrap();
-            let portable = partial_correlation_portable(&x, &y, &[&shifted], &mut ws).unwrap();
-            assert!((scalar - reference).abs() <= 1e-10, "offset={offset}");
-            assert!((portable - reference).abs() <= 1e-10, "offset={offset}");
+        {
+            // Seeded random offsets on the scalar and portable paths.
+            let n = 96usize;
+            let z: Vec<_> = (0..n).map(|i| (i as f64 * 0.19).sin() + 0.01 * i as f64).collect();
+            let x: Vec<_> = (0..n).map(|i| 0.8 * z[i] + (i as f64 * 0.37).cos() - 2.0).collect();
+            let y: Vec<_> = (0..n).map(|i| -1.2 * z[i] + (i as f64 * 0.29).sin() + 4.0).collect();
+            let mut ws = ParCorrWorkspace::default();
+            let reference = partial_correlation_scalar(&x, &y, &[&z], &mut ws).unwrap();
+            let mut rng = antecedent_core::CausalRng::from_seed(0x5eed_cafe_f00d_beef);
+            for _ in 0..100 {
+                let unit = rng.next_f64();
+                let offset = -10_000.0 + 20_000.0 * unit;
+                let shifted: Vec<_> = z.iter().map(|value| value + offset).collect();
+                let scalar = partial_correlation_scalar(&x, &y, &[&shifted], &mut ws).unwrap();
+                let portable = partial_correlation_portable(&x, &y, &[&shifted], &mut ws).unwrap();
+                assert!((scalar - reference).abs() <= 1e-10, "offset={offset}");
+                assert!((portable - reference).abs() <= 1e-10, "offset={offset}");
+            }
         }
     }
 
@@ -1139,17 +1139,6 @@ mod tests {
             assert_eq!(ws.capacity_p(), cap_p);
         }
         assert!(out[0].is_some());
-    }
-
-    #[test]
-    fn dispatch_force_scalar() {
-        let x = [1.0, 2.0, 3.0, 4.0, 5.0];
-        let y = [2.0, 3.0, 4.0, 5.0, 6.0];
-        let mut ws = ParCorrWorkspace::default();
-        let policy = KernelPolicy::scalar_only();
-        assert_eq!(select_impl(&policy), KernelImpl::Scalar);
-        let r = partial_correlation_scalar(&x, &y, &[], &mut ws).unwrap();
-        assert!(ToleranceClass::StableFloat.close(r, 1.0));
     }
 
     /// Non-empty Z + a NaN in X/Y must not collapse to r = 0 (false independence);

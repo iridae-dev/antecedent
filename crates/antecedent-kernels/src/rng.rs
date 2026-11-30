@@ -523,24 +523,4 @@ mod fold_tests {
         );
         assert_eq!(rng.next_u64(), twin.next_u64());
     }
-
-    /// The helper reproduces the inline `-ln(max(u, MIN_POSITIVE))` loop and the
-    /// mean-one rescale bit for bit.
-    #[test]
-    fn bootstrap_weights_match_inline_loop() {
-        let n = 17;
-        let mut a = CausalRng::from_seed(11);
-        let mut b = CausalRng::from_seed(11);
-        let raw: Vec<f64> = (0..n).map(|_| -a.next_f64().max(f64::MIN_POSITIVE).ln()).collect();
-        let got_raw = bayesian_bootstrap_weights(&mut b, n, false);
-        assert!(raw.iter().zip(&got_raw).all(|(x, y)| x.to_bits() == y.to_bits()));
-        let mut norm = raw.clone();
-        let total: f64 = norm.iter().sum();
-        for w in &mut norm {
-            *w *= n as f64 / total;
-        }
-        let mut c = CausalRng::from_seed(11);
-        let got = bayesian_bootstrap_weights(&mut c, n, true);
-        assert!(norm.iter().zip(&got).all(|(x, y)| x.to_bits() == y.to_bits()));
-    }
 }

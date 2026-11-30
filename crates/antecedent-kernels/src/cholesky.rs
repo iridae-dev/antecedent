@@ -313,32 +313,36 @@ mod tests {
     }
 
     #[test]
-    fn nan_pivot_is_refused() {
-        let mut l = [0.0; 4];
-        let nan_diag = cholesky_spd_into(&[f64::NAN, 0.0, 0.0, 1.0], 2, &mut l);
-        assert_eq!(nan_diag, Err(CholeskyError::NotPositiveDefinite { index: 0 }));
-        // NaN off-diagonal poisons the next pivot.
-        let nan_off = cholesky_spd_into(&[1.0, f64::NAN, f64::NAN, 1.0], 2, &mut l);
-        assert_eq!(nan_off, Err(CholeskyError::NotPositiveDefinite { index: 1 }));
-        let inf = cholesky_spd_into(&[f64::INFINITY, 0.0, 0.0, 1.0], 2, &mut l);
-        assert_eq!(inf, Err(CholeskyError::NotPositiveDefinite { index: 0 }));
-    }
-
-    #[test]
-    fn numerically_singular_pivot_is_refused() {
-        // Second pivot is 1 - 1² = 0 exactly; a 1e-300 pivot is noise against a
-        // unit diagonal only when it is reduced from one, so use a rank-one
-        // matrix plus a rounding-level remainder.
-        let mut l = [0.0; 4];
-        assert_eq!(
-            cholesky_spd_into(&[1.0, 1.0, 1.0, 1.0], 2, &mut l),
-            Err(CholeskyError::NotPositiveDefinite { index: 1 })
-        );
-        assert_eq!(
-            cholesky_spd_into(&[1.0, 1.0, 1.0, 1.0 + 1e-17], 2, &mut l),
-            Err(CholeskyError::NotPositiveDefinite { index: 1 })
-        );
+    fn non_spd_inputs_and_short_buffers_are_refused_with_the_failing_index() {
+        use CholeskyError::{BufferTooShort, NotPositiveDefinite};
+        let nan = f64::NAN;
+        // Second pivot is 1 - 1² = 0 exactly; a rounding-level remainder is noise
+        // against a unit diagonal, so refuse it too.
+        let cases: [(&str, [f64; 4], usize, CholeskyError); 6] = [
+            ("nan diagonal", [nan, 0.0, 0.0, 1.0], 4, NotPositiveDefinite { index: 0 }),
+            // NaN off-diagonal poisons the next pivot.
+            ("nan off-diagonal", [1.0, nan, nan, 1.0], 4, NotPositiveDefinite { index: 1 }),
+            (
+                "infinite diagonal",
+                [f64::INFINITY, 0.0, 0.0, 1.0],
+                4,
+                NotPositiveDefinite { index: 0 },
+            ),
+            ("exactly singular", [1.0, 1.0, 1.0, 1.0], 4, NotPositiveDefinite { index: 1 }),
+            (
+                "rounding-level pivot",
+                [1.0, 1.0, 1.0, 1.0 + 1e-17],
+                4,
+                NotPositiveDefinite { index: 1 },
+            ),
+            ("short output buffer", [1.0, 0.0, 0.0, 1.0], 3, BufferTooShort),
+        ];
+        for (name, a, buffer_len, expected) in cases {
+            let mut l = vec![0.0; buffer_len];
+            assert_eq!(cholesky_spd_into(&a, 2, &mut l), Err(expected), "{name}");
+        }
         // A small but resolvable pivot (1e-8 relative) is still accepted.
+        let mut l = [0.0; 4];
         assert!(cholesky_spd_into(&[1.0, 1.0, 1.0, 1.0 + 1e-8], 2, &mut l).is_ok());
     }
 
@@ -390,15 +394,6 @@ mod tests {
         // The slack is relative to the largest diagonal entry.
         assert!(cholesky_psd_into(&[1e8, 1e8, 1e8, 1e8 - 1e-4], 2, 1e-10, &mut l).is_ok());
         assert!(cholesky_psd_into(&[1.0, 1.0, 1.0, 1.0 - 1e-4], 2, 1e-10, &mut l).is_err());
-    }
-
-    #[test]
-    fn short_buffer_is_refused() {
-        let mut l = [0.0; 3];
-        assert_eq!(
-            cholesky_spd_into(&[1.0, 0.0, 0.0, 1.0], 2, &mut l),
-            Err(CholeskyError::BufferTooShort)
-        );
     }
 
     #[test]

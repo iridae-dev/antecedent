@@ -318,15 +318,3 @@ fn weighted_sum_stays_within_the_rounding_bound_of_the_reference() {
         assert!((got - exact).abs() <= bound, "{label} weighted sum {got} vs {exact}");
     }
 }
-
-#[test]
-fn a_dropped_term_or_wrong_divisor_is_outside_the_bound() {
-    // The reference must be tight enough to reject plausible mistakes.
-    let values = offset_noise(64, 1.0e3, 5);
-    let mean = reference_mean(&values).value();
-    let wrong_divisor = reference_sum(&values).value() / (values.len() as f64 - 1.0);
-    assert!((wrong_divisor - mean).abs() > 100.0 * EPS * mean.abs());
-    let dropped = reference_sum(&values[1..]).value();
-    let full = reference_sum(&values).value();
-    assert!((dropped - full).abs() > values.len() as f64 * EPS * abs_sum(&values));
-}

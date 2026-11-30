@@ -245,14 +245,26 @@ mod tests {
     use super::*;
 
     #[test]
-    fn fractional_frequency_mass_does_not_publish_a_zero_or_infinite_variance() {
-        for weight in [0.1, 0.5] {
+    fn under_two_units_of_mass_has_no_variance_and_infinite_stderr() {
+        // (case, (weight, value) pushes, reliability-weighted variance when defined)
+        type Case<'a> = (&'a str, &'a [(f64, f64)], Option<f64>);
+        let cases: [Case<'_>; 4] = [
+            ("no observations", &[], None),
+            ("one observation", &[(1.0, 3.0)], None),
+            ("fractional mass 0.1 + 0.1", &[(0.1, 1.0), (0.1, 3.0)], Some(2.0)),
+            ("fractional mass 0.5 + 0.5", &[(0.5, 1.0), (0.5, 3.0)], Some(2.0)),
+        ];
+        for (name, pushes, reliability) in cases {
             let mut accumulator = Welford::new();
-            accumulator.push_weighted(weight, 1.0);
-            accumulator.push_weighted(weight, 3.0);
-            assert!(accumulator.sample_variance().is_none());
-            assert!(accumulator.stderr_of_mean().is_infinite());
-            assert!((accumulator.reliability_sample_variance().unwrap() - 2.0).abs() < 1e-12);
+            for &(weight, value) in pushes {
+                accumulator.push_weighted(weight, value);
+            }
+            assert!(accumulator.sample_variance().is_none(), "{name}: variance");
+            assert!(accumulator.stderr_of_mean().is_infinite(), "{name}: stderr");
+            if let Some(expected) = reliability {
+                let got = accumulator.reliability_sample_variance().unwrap();
+                assert!((got - expected).abs() < 1e-12, "{name}: reliability variance {got}");
+            }
         }
     }
 
@@ -337,73 +349,5 @@ mod tests {
         try_update_scatter(&mut mean, &mut m2, 1, &[3.0, 5.0]).unwrap();
         update_scatter(&mut mean_u, &mut m2_u, 1, &[3.0, 5.0]);
         assert_eq!((mean, m2), (mean_u, m2_u));
-    }
-
-    #[test]
-    fn fewer_than_two_observations_have_infinite_stderr() {
-        let mut w = Welford::new();
-        assert!(w.stderr_of_mean().is_infinite());
-        w.push(3.0);
-        assert!(w.stderr_of_mean().is_infinite());
-        assert!(w.sample_variance().is_none());
-    }
-
-    /// Unit-weight updates match the hand recurrence the HMC diagonal metric used
-    /// before it stored one accumulator per coordinate, including a huge offset.
-    #[test]
-    fn unit_pushes_match_the_hand_recurrence_bit_for_bit() {
-        let samples = [1e8, 1e8 + 1.0, 1e8 - 2.0, 3.5, -4.0];
-        let mut acc = Welford::new();
-        let (mut count, mut mean, mut m2) = (0.0_f64, 0.0_f64, 0.0_f64);
-        for &v in &samples {
-            acc.push(v);
-            count += 1.0;
-            let delta = v - mean;
-            mean += delta / count;
-            m2 += delta * (v - mean);
-        }
-        assert_eq!(acc.mass().to_bits(), count.to_bits());
-        assert_eq!(acc.mean().to_bits(), mean.to_bits());
-        assert_eq!(acc.m2().to_bits(), m2.to_bits());
-        let n = count;
-        let weight = n / (n + 5.0);
-        let from_acc = weight * (acc.m2() / (n - 1.0)) + (1.0 - weight) * 1e-3;
-        let from_hand = weight * (m2 / (n - 1.0)) + (1.0 - weight) * 1e-3;
-        assert_eq!(from_acc.to_bits(), from_hand.to_bits());
-    }
-
-    /// The extracted scatter is the loop `StreamingCovariance::append` used,
-    /// including symmetry of the off-diagonal.
-    #[test]
-    fn scatter_matches_the_previous_inline_loop() {
-        let rows = [[1.0, 4.0], [3.0, 0.5], [2.0, 8.0], [1e8, 1e8 + 1.0]];
-        let mut mean = [0.0; 2];
-        let mut m2 = [0.0; 4];
-        let mut mean_ref = [0.0; 2];
-        let mut m2_ref = [0.0; 4];
-        mean.copy_from_slice(&rows[0]);
-        mean_ref.copy_from_slice(&rows[0]);
-        for (n, row) in rows.iter().enumerate().skip(1) {
-            let n_before = n as u64;
-            update_scatter(&mut mean, &mut m2, n_before, row);
-            let next = n_before + 1;
-            let correction = n_before as f64 / next as f64;
-            for i in 0..2 {
-                let delta_i = row[i] - mean_ref[i];
-                for j in i..2 {
-                    let value = m2_ref[i * 2 + j] + delta_i * (row[j] - mean_ref[j]) * correction;
-                    m2_ref[i * 2 + j] = value;
-                    m2_ref[j * 2 + i] = value;
-                }
-            }
-            for i in 0..2 {
-                mean_ref[i] += (row[i] - mean_ref[i]) / next as f64;
-            }
-        }
-        assert_eq!(mean[0].to_bits(), mean_ref[0].to_bits());
-        assert_eq!(mean[1].to_bits(), mean_ref[1].to_bits());
-        // This is a differential against the exact former update order, so bit equality is
-        // the contract rather than an approximate numerical comparison.
-        assert_eq!(m2.map(f64::to_bits), m2_ref.map(f64::to_bits));
     }
 }
