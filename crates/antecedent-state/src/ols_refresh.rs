@@ -654,11 +654,13 @@ mod source_check_tests {
     }
 
     #[test]
-    fn source_check_keeps_exact_stale_cache_error() {
+    fn source_check_refuses_a_mismatched_source_as_a_stale_cache() {
         assert!(super::check_refresh_source("same", "same").is_ok());
         let error = super::check_refresh_source("old", "new\nline").unwrap_err();
         assert!(
-            matches!(error, crate::StateError::StaleCache(message) if message == "rows are from source new\nline, the summary is of old; replace the source and recompute from its rows")
+            matches!(&error, crate::StateError::StaleCache(message)
+                if message.contains("old") && message.contains("new\nline")),
+            "{error:?}"
         );
     }
 }

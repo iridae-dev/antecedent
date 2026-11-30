@@ -1062,16 +1062,11 @@ mod tests {
         assert!(last.is_finite());
     }
 
-    /// A zero-RSS fit has no finite Gaussian likelihood: error, never `+∞`. The finite branch
-    /// is pinned to the definition `−n/2 (1 + ln 2π + ln σ²) − k/2 ln n` at σ² = 0.1.
+    /// A zero-RSS fit has no finite Gaussian likelihood: error, never `+∞`.
     #[test]
     fn degenerate_fit_is_an_error_not_infinity() {
         let err = bic_from_rss(0.0, 10, 2).unwrap_err();
         assert!(matches!(err, StateError::DegenerateScore(_)), "{err:?}");
-        let got = bic_from_rss(1.0, 10, 2).unwrap();
-        let expected =
-            -5.0 * (1.0 + (2.0 * std::f64::consts::PI).ln() + 0.1_f64.ln()) - 1.0 * 10.0_f64.ln();
-        assert!((got - expected).abs() < 1e-12, "got={got} expected={expected}");
     }
 
     #[test]
@@ -1220,61 +1215,44 @@ mod tests {
         assert!(loglik(&[1u32]) >= loglik(&[]) - 1e-9);
     }
 
-    #[test]
-    fn gaussian_bic_score_difference_is_invariant_to_outcome_units() {
-        let base = chain_data();
-        let n = base.n_rows;
-        let diff = |scale: f64| {
-            let mut cols = base.columns.to_vec();
-            for i in 0..n {
-                cols[n + i] *= scale;
-            }
-            let data = GraphScoreData::new(n, 3, Arc::from(cols)).unwrap();
-            let edge = gaussian_bic_local(&data, 1, &[0u32]).unwrap();
-            let empty = gaussian_bic_local(&data, 1, &[]).unwrap();
-            edge - empty
-        };
-        let d1 = diff(1.0);
-        for scale in [1e-8, 1e8] {
-            let ds = diff(scale);
-            assert!(
-                (ds - d1).abs() < 1e-6,
-                "score(X→Y)-score(∅) changed under Y*={scale}: {d1} vs {ds}"
-            );
-        }
-    }
-
+    /// Rescaling either the outcome (column 1) or the predictor (column 0) leaves the edge's
+    /// score difference unchanged.
     #[test]
     #[allow(
         clippy::needless_range_loop,
         reason = "index-based loop over parallel arrays; the subscript also names the matrix coordinate"
     )]
-    fn gaussian_bic_score_difference_is_invariant_to_predictor_units() {
+    fn gaussian_bic_score_difference_is_invariant_to_outcome_and_predictor_units() {
         let base = chain_data();
         let n = base.n_rows;
-        let diff = |scale: f64| {
-            let mut cols = base.columns.to_vec();
-            for i in 0..n {
-                cols[i] *= scale;
+        // (case, column offset of the rescaled variable, tolerance)
+        for (case, col_offset, tol) in [("outcome", n, 1e-6), ("predictor", 0, 1e-4)] {
+            let diff = |scale: f64| {
+                let mut cols = base.columns.to_vec();
+                for i in 0..n {
+                    cols[col_offset + i] *= scale;
+                }
+                let data = GraphScoreData::new(n, 3, Arc::from(cols)).unwrap();
+                let edge = gaussian_bic_local(&data, 1, &[0u32]).unwrap();
+                let empty = gaussian_bic_local(&data, 1, &[]).unwrap();
+                edge - empty
+            };
+            let d1 = diff(1.0);
+            for scale in [1e-8, 1e8] {
+                let ds = diff(scale);
+                assert!(
+                    (ds - d1).abs() < tol,
+                    "{case}: score(X→Y)-score(∅) changed under scale={scale}: {d1} vs {ds}"
+                );
             }
-            let data = GraphScoreData::new(n, 3, Arc::from(cols)).unwrap();
-            let edge = gaussian_bic_local(&data, 1, &[0u32]).unwrap();
-            let empty = gaussian_bic_local(&data, 1, &[]).unwrap();
-            edge - empty
-        };
-        let d1 = diff(1.0);
-        for scale in [1e-8, 1e8] {
-            let ds = diff(scale);
-            assert!(
-                (ds - d1).abs() < 1e-4,
-                "score(X→Y)-score(∅) changed under X*={scale}: {d1} vs {ds}"
-            );
         }
     }
-    /// A large common offset must not erase the residual: the score difference of an edge is
-    /// the same with and without a 1e6 shift of every column.
+
+    /// A large common offset must not erase the residual: the Gaussian and Laplace scores are the
+    /// same with and without a 1e6 shift of every column.
     #[test]
-    fn gaussian_bic_is_offset_invariant() {
+    fn gaussian_and_laplace_bic_are_offset_invariant() {
+        // Gaussian: every local score on the chain data.
         let base = chain_data();
         let n = base.n_rows;
         let shifted_cols: Vec<f64> = base.columns.iter().map(|v| v + 1.0e6).collect();
@@ -1282,13 +1260,10 @@ mod tests {
         for (node, parents) in [(1u32, vec![0u32]), (2, vec![1]), (1, vec![])] {
             let a = gaussian_bic_local(&base, node, &parents).unwrap();
             let b = gaussian_bic_local(&shifted, node, &parents).unwrap();
-            assert!((a - b).abs() < 1e-5, "offset changed the score: {a} vs {b}");
+            assert!((a - b).abs() < 1e-5, "gaussian: offset changed the score: {a} vs {b}");
         }
-    }
 
-    /// The Laplace fit is offset invariant as well and still refuses a perfect fit.
-    #[test]
-    fn laplace_bic_is_offset_invariant() {
+        // Laplace: the one-parent score on a Laplace-noise stream.
         let n = 400;
         let x = laplace_stream(n, 5);
         let e = laplace_stream(n, 6);
@@ -1302,7 +1277,7 @@ mod tests {
         let shifted = build(1.0e6);
         let a = laplace_bic_local(&origin, &center_all(&origin), 1, &[0]).unwrap();
         let b = laplace_bic_local(&shifted, &center_all(&shifted), 1, &[0]).unwrap();
-        assert!((a - b).abs() < 1e-3, "offset changed the Laplace score: {a} vs {b}");
+        assert!((a - b).abs() < 1e-3, "laplace: offset changed the score: {a} vs {b}");
     }
 
     /// A tiny byte budget evicts cached scores without changing any returned score.

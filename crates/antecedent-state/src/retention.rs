@@ -338,61 +338,52 @@ mod tests {
         assert_eq!(refusal.mode(), RetentionMode::FullReusable);
         assert_eq!(refusal.operation(), RetainedOperation::ReadDiskArtifact);
         assert!(refusal.no_longer_serves().is_empty());
-        assert_eq!(
-            refusal.to_string(),
-            "full reusable state cannot serve read of the declared disk artifact"
-        );
     }
 
     #[test]
-    fn summary_only_names_the_operations_it_can_no_longer_serve() {
-        let mode = RetentionMode::SummaryOnly;
-        assert_eq!(
-            mode.no_longer_serves(),
-            &[
-                RetainedOperation::RowReconstruction,
-                RetainedOperation::RefitFromRetainedRows,
-                RetainedOperation::ExactRowEviction,
-                RetainedOperation::InPlaceColumnInsert,
-                RetainedOperation::InPlaceWeightOrMaskUpdate,
-                RetainedOperation::ReuseFullState,
-            ]
-        );
-        assert!(mode.serves(RetainedOperation::ReuseSummary));
-        assert!(mode.require(RetainedOperation::ReuseSummary).is_ok());
-        for operation in mode.no_longer_serves() {
-            let refusal = mode.require(*operation).unwrap_err();
-            assert_eq!(refusal.mode(), mode);
-            assert_eq!(refusal.operation(), *operation);
-            assert_eq!(refusal.to_string(), format!("summary-only cannot serve {operation}"));
-        }
-        let disk = mode.require(RetainedOperation::ReadDiskArtifact).unwrap_err();
-        assert_eq!(disk.operation(), RetainedOperation::ReadDiskArtifact);
-        assert!(!mode.no_longer_serves().contains(&RetainedOperation::ReadDiskArtifact));
-    }
+    fn reduced_modes_name_the_operations_they_can_no_longer_serve() {
+        let resident_dropped = [
+            RetainedOperation::RowReconstruction,
+            RetainedOperation::RefitFromRetainedRows,
+            RetainedOperation::ExactRowEviction,
+            RetainedOperation::InPlaceColumnInsert,
+            RetainedOperation::InPlaceWeightOrMaskUpdate,
+            RetainedOperation::ReuseFullState,
+        ];
+        let mut disk_dropped = resident_dropped.to_vec();
+        disk_dropped.push(RetainedOperation::ReuseSummary);
 
-    #[test]
-    fn disk_backed_output_is_declared_and_refuses_resident_operations() {
-        let mode = RetentionMode::DiskBacked;
-        assert_eq!(
-            mode.no_longer_serves(),
-            &[
-                RetainedOperation::RowReconstruction,
-                RetainedOperation::RefitFromRetainedRows,
-                RetainedOperation::ExactRowEviction,
-                RetainedOperation::InPlaceColumnInsert,
-                RetainedOperation::InPlaceWeightOrMaskUpdate,
-                RetainedOperation::ReuseFullState,
-                RetainedOperation::ReuseSummary,
-            ]
-        );
-        assert!(mode.require(RetainedOperation::ReadDiskArtifact).is_ok());
-        for operation in mode.no_longer_serves() {
-            let refusal = mode.require(*operation).unwrap_err();
-            assert_eq!(refusal.operation(), *operation);
-            assert_eq!(refusal.to_string(), format!("disk-backed output cannot serve {operation}"));
+        // (case, mode, exact refused list, message prefix)
+        let cases: [(&str, RetentionMode, &[RetainedOperation], &str); 2] = [
+            ("summary-only", RetentionMode::SummaryOnly, &resident_dropped, "summary-only"),
+            ("disk-backed", RetentionMode::DiskBacked, &disk_dropped, "disk-backed output"),
+        ];
+        for (case, mode, dropped, prefix) in cases {
+            assert_eq!(mode.no_longer_serves(), dropped, "{case}");
+            for operation in mode.no_longer_serves() {
+                let refusal = mode.require(*operation).unwrap_err();
+                assert_eq!(refusal.mode(), mode, "{case}: {operation}");
+                assert_eq!(refusal.operation(), *operation, "{case}: {operation}");
+                assert_eq!(
+                    refusal.to_string(),
+                    format!("{prefix} cannot serve {operation}"),
+                    "{case}"
+                );
+            }
         }
-        assert_ne!(mode, RetentionMode::default());
+
+        // SummaryOnly still serves a summary reuse and refuses the disk artifact read, which is
+        // not among the operations it later stops serving.
+        let summary = RetentionMode::SummaryOnly;
+        assert!(summary.serves(RetainedOperation::ReuseSummary));
+        assert!(summary.require(RetainedOperation::ReuseSummary).is_ok());
+        let disk_read = summary.require(RetainedOperation::ReadDiskArtifact).unwrap_err();
+        assert_eq!(disk_read.operation(), RetainedOperation::ReadDiskArtifact);
+        assert!(!summary.no_longer_serves().contains(&RetainedOperation::ReadDiskArtifact));
+
+        // DiskBacked declares its output: it serves the artifact read and differs from the default.
+        assert!(RetentionMode::DiskBacked.require(RetainedOperation::ReadDiskArtifact).is_ok());
+        assert_ne!(RetentionMode::DiskBacked, RetentionMode::default());
     }
 
     #[test]

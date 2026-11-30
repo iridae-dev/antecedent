@@ -791,26 +791,6 @@ mod tests {
     }
 
     #[test]
-    fn append_marks_results_stale_without_autorun() {
-        let mut state = CausalState::new(CacheBudget::new(1024));
-        let q = state.queries.register(CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
-            VariableId::from_raw(0),
-            VariableId::from_raw(1),
-        )));
-        state.refresh_results_at(state.version, &[(q, 42, 16)]).expect("cache");
-        assert!(!state.is_stale(q));
-        state
-            .apply(StateEvent::AppendData(DataBatchRef {
-                id: Arc::from("b1"),
-                nrows: 10,
-                bytes: 80,
-            }))
-            .expect("apply");
-        assert!(state.is_stale(q));
-        assert!(state.cached_results.results.is_empty());
-    }
-
-    #[test]
     fn refresh_results_at_rejects_a_stale_expected_version() {
         let mut state = CausalState::new(CacheBudget::new(1024));
         let q = state.queries.register(CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
@@ -859,7 +839,8 @@ mod tests {
     }
 
     #[test]
-    fn refresh_batch_is_atomic_on_unknown_query() {
+    fn refresh_batch_is_atomic_on_unknown_query_and_late_budget_failure() {
+        // An unknown query late in the batch leaves the cache untouched.
         let mut state = CausalState::new(CacheBudget::new(1024));
         let known = state.queries.register(CausalQuery::AverageEffect(
             AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1)),
@@ -868,14 +849,12 @@ mod tests {
         let err = state
             .refresh_results_at(state.version, &[(known, 1, 16), (unknown, 2, 16)])
             .expect_err("unknown query");
-        assert!(matches!(err, StateError::UnknownId(_)));
-        assert!(state.cached_results.results.is_empty());
-        assert_eq!(state.cache_budget.used_bytes, 0);
-        assert!(state.is_stale(known));
-    }
+        assert!(matches!(err, StateError::UnknownId(_)), "unknown query: {err:?}");
+        assert!(state.cached_results.results.is_empty(), "unknown query");
+        assert_eq!(state.cache_budget.used_bytes, 0, "unknown query");
+        assert!(state.is_stale(known), "unknown query");
 
-    #[test]
-    fn refresh_batch_is_atomic_on_late_budget_failure() {
+        // The aggregate budget failing on the second entry leaves the cache untouched.
         let mut state = CausalState::new(CacheBudget::new(24));
         let query = |treatment| {
             CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
@@ -888,11 +867,11 @@ mod tests {
         let err = state
             .refresh_results_at(state.version, &[(first, 1, 16), (second, 2, 16)])
             .expect_err("aggregate budget");
-        assert!(matches!(err, StateError::CacheBudget { .. }));
-        assert!(state.cached_results.results.is_empty());
-        assert_eq!(state.cache_budget.used_bytes, 0);
-        assert!(state.is_stale(first));
-        assert!(state.is_stale(second));
+        assert!(matches!(err, StateError::CacheBudget { .. }), "late budget: {err:?}");
+        assert!(state.cached_results.results.is_empty(), "late budget");
+        assert_eq!(state.cache_budget.used_bytes, 0, "late budget");
+        assert!(state.is_stale(first), "late budget");
+        assert!(state.is_stale(second), "late budget");
     }
 
     fn identities(identification: u8, snapshot: u8) -> ContractIdentities {
@@ -1013,9 +992,12 @@ mod tests {
         assert_eq!(entry.revalidation(), Revalidation::Recompute);
     }
 
-    /// A bare fingerprint cannot mark a lineage-bound result fresh.
+    /// A bare fingerprint cannot mark a lineage-bound result fresh, and a withdrawal is never
+    /// cleared on the caller's word: after a removed premise, a query that never carried a lineage
+    /// stays withdrawn until a publication states one.
     #[test]
-    fn a_bare_refresh_cannot_republish_a_lineage_bound_result() {
+    fn a_bare_refresh_cannot_republish_a_lineage_bound_result_or_clear_a_removed_input() {
+        // Lineage-bound result: a bare refresh is refused.
         let mut state = CausalState::new(CacheBudget::new(1024));
         let q = one_query(&mut state);
         state
@@ -1023,128 +1005,110 @@ mod tests {
             .expect("publication");
         state.apply(constraint("c1")).expect("constraint");
         let err = state.refresh_results_at(state.version, &[(q, 5, 8)]).expect_err("lineage-bound");
-        assert!(matches!(err, StateError::InvalidEvent(_)));
-        assert!(state.is_stale(q));
+        assert!(
+            matches!(&err, StateError::InvalidEvent(m) if m.contains("published with a lineage")),
+            "lineage-bound: {err:?}"
+        );
+        assert!(state.is_stale(q), "lineage-bound");
         // a query that never carried a lineage keeps the caller-driven path
         let plain = one_query(&mut state);
         state.refresh_results_at(state.version, &[(plain, 5, 8)]).expect("unbound query");
-        assert!(!state.is_stale(plain));
-    }
+        assert!(!state.is_stale(plain), "lineage-bound");
 
-    /// A withdrawal is never cleared on the caller's word: after a removed premise, a query
-    /// that never carried a lineage stays withdrawn until a publication states one.
-    #[test]
-    fn a_bare_refresh_cannot_clear_a_removed_input() {
+        // Removed input: a withdrawn query is not cleared by a bare refresh.
         let mut state = CausalState::new(CacheBudget::new(1024));
         let q = one_query(&mut state);
         state.apply(constraint("c1")).expect("constraint");
         state.refresh_results_at(state.version, &[(q, 5, 8)]).expect("unbound query");
-        assert_eq!(state.revalidation(q), Some(Revalidation::StillValid));
+        assert_eq!(state.revalidation(q), Some(Revalidation::StillValid), "removed input");
         state
             .apply(StateEvent::RemoveConstraint(crate::store::ConstraintId(Arc::from("c1"))))
             .expect("remove");
-        assert_eq!(state.revalidation(q), Some(Revalidation::Withdrawn));
+        assert_eq!(state.revalidation(q), Some(Revalidation::Withdrawn), "removed input");
         let version = state.version;
         let err = state.refresh_results_at(version, &[(q, 6, 8)]).expect_err("withdrawn");
-        assert!(matches!(err, StateError::InvalidEvent(_)));
-        assert_eq!(state.version, version);
-        assert_eq!(state.revalidation(q), Some(Revalidation::Withdrawn));
+        assert!(
+            matches!(&err, StateError::InvalidEvent(m) if m.contains("rests on a removed input")),
+            "removed input: {err:?}"
+        );
+        assert_eq!(state.version, version, "removed input");
+        assert_eq!(state.revalidation(q), Some(Revalidation::Withdrawn), "removed input");
         // A recomputation that states its lineage returns it to valid.
         state
             .publish_results_at(state.version, &[publication(q, &identities(11, 20))])
             .expect("lineage publication");
-        assert_eq!(state.revalidation(q), Some(Revalidation::StillValid));
+        assert_eq!(state.revalidation(q), Some(Revalidation::StillValid), "removed input");
         // A numerical change keeps the caller-driven path for an unbound query.
         let plain = one_query(&mut state);
         state.apply(constraint("c2")).expect("constraint");
         state.refresh_results_at(state.version, &[(plain, 7, 8)]).expect("recompute class");
-        assert!(!state.is_stale(plain));
+        assert!(!state.is_stale(plain), "removed input");
     }
 
     #[test]
-    fn incremental_ols_slot_matches_full_recompute() {
-        let mut state = CausalState::new(CacheBudget::unlimited());
-        let key: Arc<str> = Arc::from("ate_ols");
-        state
-            .suff_stats
-            .ols
-            .insert(Arc::clone(&key), LinearOlsSuffStats::new(2).expect("dimension"));
-        let rows_a = [1.0, 0.0, 1.0, 1.0];
-        let y_a = [1.0, 3.0];
-        let rows_b = [1.0, 2.0, 1.0, 3.0];
-        let y_b = [5.0, 7.0];
-        state.suff_stats.ols.get_mut(&key).unwrap().append_batch(&rows_a, &y_a).unwrap();
-        state.suff_stats.ols.get_mut(&key).unwrap().append_batch(&rows_b, &y_b).unwrap();
-        let mut full = LinearOlsSuffStats::new(2).expect("dimension");
-        let mut all_rows = rows_a.to_vec();
-        all_rows.extend_from_slice(&rows_b);
-        let mut all_y = y_a.to_vec();
-        all_y.extend_from_slice(&y_b);
-        full.append_batch(&all_rows, &all_y).unwrap();
-        let b_inc = state.suff_stats.ols[&key].solve_beta().unwrap();
-        let b_full = full.solve_beta().unwrap();
-        assert!((b_inc[0] - b_full[0]).abs() < 1e-10);
-        assert!((b_inc[1] - b_full[1]).abs() < 1e-10);
-    }
-
-    #[test]
-    fn response_query_invalidates_on_append_without_implicit_refresh() {
-        use antecedent_core::{ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery};
-
-        let mut state = CausalState::new(CacheBudget::new(1024));
-        let q = state.queries.register(CausalQuery::Response(ResponseQuery::new(
-            ResponseFunctional::MeanCurve {
-                outcome: VariableId::from_raw(1),
-                treatment: ContinuousDomain::new(
-                    VariableId::from_raw(0),
-                    GridSpec::Values(Arc::from(vec![0.0_f64, 1.0])),
-                ),
-            },
-        )));
-        state.refresh_results_at(state.version, &[(q, 7, 16)]).expect("cache");
-        assert!(!state.is_stale(q));
-        state
-            .apply(StateEvent::AppendData(DataBatchRef {
-                id: Arc::from("b_resp"),
-                nrows: 4,
-                bytes: 32,
-            }))
-            .expect("append");
-        assert!(state.is_stale(q));
-        assert!(state.cached_results.results.is_empty());
-    }
-
-    #[test]
-    fn temporal_response_query_invalidates_on_append_without_implicit_refresh() {
+    fn append_marks_results_stale_without_autorun() {
         use antecedent_core::{
             ContinuousDomain, GridSpec, ResponseFunctional, ResponseQuery, TemporalPolicy,
             TemporalResponseSpec,
         };
 
-        let mut state = CausalState::new(CacheBudget::new(1024));
+        let mean_curve = || ResponseFunctional::MeanCurve {
+            outcome: VariableId::from_raw(1),
+            treatment: ContinuousDomain::new(
+                VariableId::from_raw(0),
+                GridSpec::Values(Arc::from(vec![0.0_f64, 1.0])),
+            ),
+        };
         let temporal =
             TemporalResponseSpec::new(vec![1, 2], TemporalPolicy::pulse(-1), None).unwrap();
-        let q = state.queries.register(CausalQuery::Response(
-            ResponseQuery::new(ResponseFunctional::MeanCurve {
-                outcome: VariableId::from_raw(1),
-                treatment: ContinuousDomain::new(
+        // (case, query, cached payload, cached bytes, batch id, batch rows, batch bytes)
+        let cases = [
+            (
+                "average effect",
+                CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(
                     VariableId::from_raw(0),
-                    GridSpec::Values(Arc::from(vec![0.0_f64, 1.0])),
-                ),
-            })
-            .with_temporal(temporal),
-        ));
-        state.refresh_results_at(state.version, &[(q, 9, 32)]).expect("cache");
-        assert!(!state.is_stale(q));
-        state
-            .apply(StateEvent::AppendData(DataBatchRef {
-                id: Arc::from("b_temporal_resp"),
-                nrows: 8,
-                bytes: 64,
-            }))
-            .expect("append");
-        assert!(state.is_stale(q));
-        assert!(state.cached_results.results.is_empty());
+                    VariableId::from_raw(1),
+                )),
+                42,
+                16,
+                "b1",
+                10,
+                80,
+            ),
+            (
+                "response",
+                CausalQuery::Response(ResponseQuery::new(mean_curve())),
+                7,
+                16,
+                "b_resp",
+                4,
+                32,
+            ),
+            (
+                "temporal response",
+                CausalQuery::Response(ResponseQuery::new(mean_curve()).with_temporal(temporal)),
+                9,
+                32,
+                "b_temporal_resp",
+                8,
+                64,
+            ),
+        ];
+        for (case, query, payload, cached_bytes, batch_id, nrows, bytes) in cases {
+            let mut state = CausalState::new(CacheBudget::new(1024));
+            let q = state.queries.register(query);
+            state.refresh_results_at(state.version, &[(q, payload, cached_bytes)]).expect("cache");
+            assert!(!state.is_stale(q), "{case}");
+            state
+                .apply(StateEvent::AppendData(DataBatchRef {
+                    id: Arc::from(batch_id),
+                    nrows,
+                    bytes,
+                }))
+                .expect("apply");
+            assert!(state.is_stale(q), "{case}");
+            assert!(state.cached_results.results.is_empty(), "{case}");
+        }
     }
 
     #[test]

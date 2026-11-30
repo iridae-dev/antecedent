@@ -1452,7 +1452,7 @@ mod tests {
     }
 
     #[test]
-    fn merged_summary_matches_recompute_without_offset_drift() {
+    fn merged_ols_summary_matches_recompute_without_offset_drift() {
         let (rows, y) = offset_design();
         let ncols = 2;
         assert_merge_orders(&rows, &y, ncols, 2);
@@ -1480,7 +1480,10 @@ mod tests {
         let offset_bound = (1e12 * f64::EPSILON * 64.0) / (y.len() as f64 - ncols as f64);
         let variance_bound = offset_bound.max(1e-6);
         assert!((merged_var - brute).abs() <= variance_bound, "merge {merged_var} brute {brute}");
+    }
 
+    #[test]
+    fn merged_covariance_matches_recompute_without_offset_drift() {
         let points = [
             [1e12 - 2.0, 1.0],
             [1e12 - 1.0, 2.0],

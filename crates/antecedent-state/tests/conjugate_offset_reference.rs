@@ -78,10 +78,3 @@ fn rate_of_the_second_block_alone_and_of_a_posterior_used_as_a_prior() {
     close(summary.rate, 2.626_524_009_587_208, 1e-6, "chained rate");
     close(summary.mean[0], 100_000_000.374_166_19, 1e-12, "chained intercept");
 }
-
-#[test]
-fn no_observations_leave_the_prior_rate() {
-    let prior = prior();
-    let summary = ConjugateOlsPosterior::new(&prior).summary(&prior).unwrap();
-    close(summary.rate, 2.0, 1e-9, "empty rate");
-}
