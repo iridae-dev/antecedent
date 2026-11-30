@@ -1788,6 +1788,10 @@ name = "sample_split_calibration"
 path = "tests/sample_split_calibration.rs"
 required-features = ["development"]
 
+[[test]]
+name = "decision_reliability_calibration"
+path = "tests/decision_reliability_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
