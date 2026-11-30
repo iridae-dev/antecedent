@@ -90,7 +90,9 @@
 //! Which combinations of structure, query and inference are supported is a public lookup in
 //! [`support`]. A release build refuses a `not_supported` cell with a typed error that names
 //! the missing evidence; the `development` feature runs it instead and lists the refusal it
-//! would have raised in [`StudyResult::would_refuse`]. Before using a number, check that
+//! would have raised in [`StudyResult::would_refuse`]. A development build also supports every
+//! unit with an admitted compile recipe whatever the currency of its records, and lists the
+//! release refusal while those records are flagged or owed. Before using a number, check that
 //! [`StudyResult::support_status`] is [`CellStatus::Supported`](support::CellStatus::Supported).
 //!
 //! # Modules

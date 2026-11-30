@@ -1112,6 +1112,9 @@ mod support_tests {
         );
 
         let should_refuse = decision.status == CellStatus::NotSupported;
+        // A development build also records a unit it supports on its admitted compile recipe
+        // while a release build lacks evidence for it.
+        let recorded = !decision.missing_evidence.is_empty();
         let check = |run: &dyn Fn(&ExecutionContext) -> Result<(), CyclicArtifactError>| {
             let ctx = ExecutionContext::for_tests(17);
             let result = run(&ctx);
@@ -1122,10 +1125,7 @@ mod support_tests {
                 );
             } else {
                 result.expect("the declared route runs under this support decision");
-                assert_eq!(
-                    ctx.would_refuse().iter().any(|entry| entry.detail == route),
-                    should_refuse
-                );
+                assert_eq!(ctx.would_refuse().iter().any(|entry| entry.detail == route), recorded);
             }
         };
         check(&|ctx| Study::prepare_cyclic_family(&request, ctx).map(drop));

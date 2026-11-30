@@ -90,12 +90,12 @@ pub use cell::{
     SupportQuery, SupportRefusal, SupportStructure, SupportValidation,
 };
 pub(crate) use gate::capability_supported;
-pub(crate) use matrix::retarget_permitted;
 pub use matrix::{
     cell_coordinate, classify, classify_estimator, refuse_if_not_applicable,
     refuse_if_not_applicable_in, refused_message, support_cell_from_coordinate, supported_cells,
     supported_estimators, supported_neighbors, supported_route_estimator,
 };
+pub(crate) use matrix::{release_missing_evidence, retarget_permitted};
 
 /// The execute-side graphless support handshake: return
 /// [`CellStatus::Supported`] when `key`/`observed` classify as supported, and

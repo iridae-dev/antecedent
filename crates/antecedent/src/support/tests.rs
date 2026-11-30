@@ -1567,13 +1567,19 @@ fn a_capability_route_runs_only_as_an_entry_point_of_a_supported_unit() {
         );
         assert!(ctx.would_refuse().is_empty());
     }
-    // A listed unit's route runs exactly when the derived status supports the unit.
+    // A listed unit's route runs exactly when the derived status supports the unit. A
+    // development build supports it on its admitted compile recipe and records what a release
+    // build would refuse while its records are owed.
     for unit in ["composition.bundle", "estimate.observational_policy_value"] {
         let ctx = antecedent_core::ExecutionContext::for_tests(1);
         let gated = require_capability_route(&ctx, unit, "antecedent.test.route");
         assert_eq!(gated.is_ok(), capability_supported(unit) || cfg!(feature = "development"));
-        if capability_supported(unit) {
+        let release = antecedent_io_core::unit_support::capability_status(unit)
+            .is_some_and(|(_, missing)| missing.is_empty());
+        if release {
             assert!(ctx.would_refuse().is_empty());
+        } else if cfg!(feature = "development") {
+            assert!(!ctx.would_refuse().is_empty(), "{unit}");
         }
     }
 }

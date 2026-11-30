@@ -442,6 +442,11 @@ class CarryForwardTests(Fixture):
         facade = scientific_target_feature_args(self.root / "crates/antecedent/Cargo.toml", ["--test", "t"])
         self.assertEqual(facade[facade.index("--features") + 1], "development,evidence-trace")
         self.assertEqual(scientific_target_feature_args(self.root / "crates/top/Cargo.toml", ["--test", "t"]), [])
+        # A lower crate with the development feature admits owed recipes as the facade does.
+        self.write("crates/lower/Cargo.toml", '[package]\nname = "lower"\nversion = "1.0.0"\n'
+                   '[features]\ndevelopment = []\nevidence-trace = []\n')
+        lower = scientific_target_feature_args(self.root / "crates/lower/Cargo.toml", ["--test", "t"])
+        self.assertEqual(lower[lower.index("--features") + 1], "development")
         seen = {}
 
         def fake(cmd, **kwargs):

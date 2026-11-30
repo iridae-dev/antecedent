@@ -177,9 +177,11 @@ def scientific_target_feature_args(manifest: Path, args: list[str]) -> list[str]
     """Stable, manifest-declared scientific-build features for a Cargo target.
 
     Unlike Cargo `required-features`, these do not change ordinary test discovery.
-    The evidence fingerprint and earning build must use the same selection. Facade
-    targets also build `evidence-trace` and `development` so owed routes can run
-    while recording the refusal a public build would return.
+    The evidence fingerprint and earning build must use the same selection. Every
+    target of a crate that has the `development` feature builds with it: a
+    development build admits each unit with an admitted compile recipe whatever the
+    currency of its records, so an owed route runs while recording the refusal a
+    public build would return. Facade targets also build `evidence-trace`.
     """
     cargo = load_toml(manifest)
     table = cargo.get("package", {}).get("metadata", {}).get("scientific-test-features", {})
@@ -198,8 +200,9 @@ def scientific_target_feature_args(manifest: Path, args: list[str]) -> list[str]
         raise ValueError(f"{manifest}: scientific target names an unknown feature")
     required = cargo_target_feature_args(manifest, args)
     features = set(selected) | (set(required[1].split(",")) if required else set())
+    features.update({"development"} & available.keys())
     if manifest.parent.name == "antecedent":
-        features.update({"development", "evidence-trace"} & available.keys())
+        features.update({"evidence-trace"} & available.keys())
     return ["--features", ",".join(sorted(features))] if features else []
 
 

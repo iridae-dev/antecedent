@@ -30,8 +30,7 @@ pkgs.stdenv.mkDerivation {
     # source's store path. ANTECEDENT_SOURCE_ROOT is the committed source. The
     # sandbox mounts every build's scratch directory at one fixed path and an
     # ELF link records no object-file paths, so no linker flag is needed.
-    # Test derivations admit structurally eligible routes while checking their numerical assertions.
-    exec "$out/bin/evidence-driver" "\$@" --cfg antecedent_earning_candidate "--remap-path-prefix=\$ANTECEDENT_SOURCE_ROOT=/antecedent-source"
+    exec "$out/bin/evidence-driver" "\$@" "--remap-path-prefix=\$ANTECEDENT_SOURCE_ROOT=/antecedent-source"
     EOF
     chmod 555 "$out/bin/workspace-rustc"
   '';

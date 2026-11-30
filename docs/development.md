@@ -219,8 +219,11 @@ The `development` feature (and `scripts/dev_python.sh` for Python, which
 installs a development build and checks `antecedent.build_flavor()`) turns the
 support gate into a recorder: a route that lacks provenance or an independent
 scientific check runs instead of refusing, and its result carries `would_refuse`
-(the `not_supported` code, the detail and the missing evidence). Scientific
-refusals still refuse. A development build is for exercising unsupported routes
+(the `not_supported` code, the detail and the missing evidence). A unit with an
+admitted compile recipe is supported in a development build whatever the
+currency of its records, for status, lookups and every gate; while its records
+are flagged or owed, the result also lists the refusal a release build would
+return. Scientific refusals still refuse. A development build is for exercising unsupported routes
 and developing their evidence; artifacts it seals are stamped `development` and
 release consumers refuse them, so never ship, publish or write fixtures from one.
 The only place a `not_supported` refusal is built is

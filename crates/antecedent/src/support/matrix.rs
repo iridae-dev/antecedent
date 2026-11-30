@@ -29,6 +29,10 @@ fn rule_matches(rule: &NaRule, cell: SupportCell) -> bool {
 }
 
 /// Classify `cell` against the generated n/a rules and supported set.
+///
+/// A release build supports a cell whose compile recipe is admitted and whose records are
+/// current; a development build supports every cell with an admitted compile recipe
+/// (`release_missing_evidence` lists what a release build would still lack).
 #[must_use]
 pub fn classify(cell: SupportCell) -> CellStatus {
     if let Some(rule) = NA_RULES.iter().find(|rule| rule_matches(rule, cell)) {
@@ -68,6 +72,23 @@ pub fn supported_estimators(cell: SupportCell) -> &'static [&'static str] {
 pub fn supported_route_estimator(cell: SupportCell) -> Option<EstimatorId> {
     let wire = supported_row(cell)?.route_estimator?;
     wire.parse().ok()
+}
+
+/// The evidence a release build lacks for `cell`: empty when a release build supports it.
+///
+/// A release build supports a cell whose compile recipe is admitted and whose records are
+/// current. A development build supports every cell with an admitted compile recipe, so a cell
+/// [`classify`] reports supported there can still list evidence here; the gate that passes it
+/// records the list as the would-refuse entry.
+#[must_use]
+pub(crate) fn release_missing_evidence(cell: SupportCell) -> &'static [&'static str] {
+    matrix_data::missing_evidence([
+        cell.query.as_str(),
+        cell.graph_class.as_str(),
+        cell.structure.as_str(),
+        cell.inference.as_str(),
+        cell.validation.as_str(),
+    ])
 }
 
 fn supported_row(cell: SupportCell) -> Option<&'static SupportedCell> {
@@ -263,7 +284,8 @@ fn neighbor_action(changed: &[PremiseChange]) -> &'static str {
 /// Refuse n/a cells and every unsupported meaningful cell. Supported cells pass.
 ///
 /// This is the context-free form: a development build records what a release build would
-/// refuse in the calling thread's log ([`antecedent_core::support_gate::drain_unscoped`]).
+/// refuse in the calling thread's log ([`antecedent_core::support_gate::drain_unscoped`]),
+/// including for a cell it supports on its admitted compile recipe alone.
 /// Prefer [`refuse_if_not_applicable_in`] where an [`ExecutionContext`] exists.
 ///
 /// # Errors
@@ -301,7 +323,14 @@ fn refuse_cell(
             gate(refused_message(cell), &[coordinate.as_str()])?;
             Ok(CellStatus::NotSupported)
         }
-        CellStatus::Supported => Ok(CellStatus::Supported),
+        CellStatus::Supported => {
+            // Empty in a release build; in a development build, what a release build lacks.
+            let missing = release_missing_evidence(cell);
+            if !missing.is_empty() {
+                gate(refused_message(cell), missing)?;
+            }
+            Ok(CellStatus::Supported)
+        }
     }
 }
 

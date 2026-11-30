@@ -23,7 +23,9 @@ impl From<NotSupported> for CausalError {
     }
 }
 
-/// Read the support of a construction, independently of the support of its parent cell.
+/// Read the support of a construction, independently of the support of its parent cell. The
+/// decision's missing evidence is what a release build lacks, which a development build can list
+/// for a construction it supports on its admitted compile recipe.
 pub(crate) fn construction_status(unit: &super::UnitRef) -> Option<super::unit::UnitDecision> {
     let id = unit.record_id();
     let (admitted, missing_evidence) = named_construction(&id)?;
@@ -48,7 +50,8 @@ pub(crate) fn capability_supported(capability: &str) -> bool {
 ///
 /// Release: [`NotSupported`] naming `route`, with the unit's missing evidence (or the unit
 /// itself when it lists none). Development: records what a release build would refuse in the
-/// log every clone of `ctx` shares, and the route runs.
+/// log every clone of `ctx` shares, and the route runs; this includes a unit the development
+/// build supports on its admitted compile recipe while its records are owed.
 ///
 /// # Errors
 ///
@@ -101,11 +104,11 @@ fn capability_route_gate(
     route: &'static str,
     gate: impl FnOnce(&'static str, &[&str]) -> Result<(), NotSupported>,
 ) -> Result<(), NotSupported> {
-    if capability_supported(capability) {
-        return Ok(());
+    let supported = capability_supported(capability);
+    let listed = capability_status(capability).map(|(_, missing)| missing);
+    match listed.as_deref() {
+        Some([]) if supported => Ok(()),
+        Some(missing) if !missing.is_empty() => gate(route, missing),
+        _ => gate(route, &[capability]),
     }
-    let listed = capability_status(capability)
-        .map(|(_, missing)| missing)
-        .filter(|missing| !missing.is_empty());
-    gate(route, listed.as_deref().unwrap_or(&[capability]))
 }
