@@ -569,21 +569,45 @@ mod tests {
     }
 
     #[test]
-    fn invalid_penalties_targets_and_weights_are_refused_and_valid_weights_fit() {
+    fn invalid_penalties_are_refused_as_shape_errors() {
         for lambda in [0.0, -1.0, f64::NAN, f64::INFINITY] {
-            assert!(LassoLogisticLearner::new(lambda).is_err());
+            let refused = LassoLogisticLearner::new(lambda).err();
+            assert!(matches!(refused, Some(LearnError::Shape { .. })), "lambda {lambda}");
         }
+    }
+
+    #[test]
+    fn invalid_targets_and_weights_are_refused_and_valid_weights_fit() {
         let x = [1.0, 1.0, 1.0, 0.0, 1.0, 2.0];
         let view = DesignView::from_column_major(&x, 3, 2).unwrap();
         let learner = LassoLogisticLearner::new(1.0).unwrap();
         let ctx = ExecutionContext::for_tests(1);
-        assert!(learner.fit(view, TargetView::new(&[0.0, 0.5, 1.0]), None, &ctx).is_err());
-        assert!(learner.fit(view, TargetView::new(&[1.0, 1.0, 1.0]), None, &ctx).is_err());
+        let shape_error =
+            |result: Result<_, LearnError>| matches!(result, Err(LearnError::Shape { .. }));
+        assert!(
+            shape_error(learner.fit(view, TargetView::new(&[0.0, 0.5, 1.0]), None, &ctx)),
+            "non-binary target"
+        );
+        assert!(
+            shape_error(learner.fit(view, TargetView::new(&[1.0, 1.0, 1.0]), None, &ctx)),
+            "single-class target"
+        );
         let target = TargetView::new(&[0.0, 1.0, 1.0]);
         assert!(learner.fit(view, target, Some(&[1.0; 3]), &ctx).is_ok());
-        assert!(learner.fit(view, target, Some(&[1.0, -1.0, 1.0]), &ctx).is_err());
-        assert!(learner.fit(view, target, Some(&[1.0, f64::NAN, 1.0]), &ctx).is_err());
-        assert!(learner.fit(view, target, Some(&[1.0; 2]), &ctx).is_err());
+        assert!(
+            shape_error(learner.fit(view, target, Some(&[1.0, -1.0, 1.0]), &ctx)),
+            "negative weight"
+        );
+        assert!(
+            shape_error(learner.fit(view, target, Some(&[1.0, f64::NAN, 1.0]), &ctx)),
+            "non-finite weight"
+        );
+        assert!(shape_error(learner.fit(view, target, Some(&[1.0; 2]), &ctx)), "short weights");
+    }
+
+    #[test]
+    fn the_learner_declares_the_binary_probability_task() {
+        let learner = LassoLogisticLearner::new(1.0).unwrap();
         assert_eq!(learner.task(), PredictionTask::BinaryProbability);
         assert!(learner.capabilities().binary_probability);
     }
