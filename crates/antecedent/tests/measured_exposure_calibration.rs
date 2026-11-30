@@ -105,6 +105,39 @@ fn measure(
     tally.assert();
 }
 
+fn measure_product(
+    test: &'static str,
+    dgp: &'static str,
+    seed_base: u64,
+    replicate: impl Fn(u64) -> Option<(Reading, f64)> + Sync,
+) {
+    let mut tally = CoverageTally::for_record(
+        RecordKey { test, dgp, interval: "rubin_t_interval" },
+        REPORTED_LEVEL,
+    )
+    .measures("capability", "measurement.measured_exposure_effect")
+    .for_product("measurement.measured_exposure_effect.interval");
+    let readings = map_replicates(n_sim(), |rep| replicate(grid_seed(seed_base + rep)));
+    for reading in readings {
+        let Some((reading, truth)) = reading else {
+            tally.skip();
+            continue;
+        };
+        tally.bind_validation(
+            &reading.construction,
+            ScopeFacts {
+                row_count: reading.rows,
+                replicates_ok: None,
+                posterior_draws: None,
+                unidentified_mass: 0.0,
+            },
+            "not_applicable",
+        );
+        tally.record(Some(reading.interval), truth);
+    }
+    tally.assert();
+}
+
 fn replicate(
     scenario: Scenario,
     estimator: &str,
@@ -230,5 +263,175 @@ fn measured_exposure_repeat_codings_rubin_l95() {
                 seed,
             )
         },
+    );
+}
+
+#[doc = "antecedent-calibration-group 1995 grid"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_shared_rubin_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_differential_rubin_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_soft_rubin_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_detection_rubin_interval.v2_validation_not_applicable"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.interval cov.measurement_corrected_functional.dag.frequentist.rubin_t_interval.l95.measured_exposure_repeat_rubin_interval.v2_validation_not_applicable"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn measured_exposure_interval_products() {
+    measure_product(
+        "measured_exposure_shared_rubin_interval",
+        "shared_misclassified_exposure_effect_2",
+        0x4E11_0000,
+        |seed| {
+            replicate(
+                Scenario::Shared,
+                "measurement.measured_exposure_effect.misclassified",
+                "declared_non_differential",
+                seed,
+            )
+        },
+    );
+    measure_product(
+        "measured_exposure_differential_rubin_interval",
+        "outcome_differential_misclassified_exposure_risk_difference",
+        0x4E12_0000,
+        |seed| {
+            replicate(
+                Scenario::DifferentialValidated,
+                "measurement.measured_exposure_effect.misclassified",
+                "declared_differential_by_outcome",
+                seed,
+            )
+        },
+    );
+    measure_product(
+        "measured_exposure_soft_rubin_interval",
+        "calibrated_exposure_probability_effect_2",
+        0x4E13_0000,
+        |seed| {
+            replicate(
+                Scenario::Soft,
+                "measurement.measured_exposure_effect.soft",
+                "declared_non_differential",
+                seed,
+            )
+        },
+    );
+    measure_product(
+        "measured_exposure_detection_rubin_interval",
+        "covariate_dependent_detection_effect_2",
+        0x4E14_0000,
+        |seed| {
+            replicate(
+                Scenario::Detected,
+                "measurement.measured_exposure_effect.detected",
+                "declared_non_differential",
+                seed,
+            )
+        },
+    );
+    measure_product(
+        "measured_exposure_repeat_rubin_interval",
+        "three_binary_codings_of_a_latent_facet_effect_2",
+        0x4E15_0000,
+        |seed| {
+            replicate(
+                Scenario::Repeat,
+                "measurement.measured_exposure_effect.repeat_coded",
+                "declared_non_differential",
+                seed,
+            )
+        },
+    );
+}
+
+/// The point product's registered check: on the cited plantings, the pooled effect is within
+/// four standard errors of the planted value and the pooled moments are Rubin's rules.
+fn planted_case(scenario: Scenario, rows: usize, seed: u64, draw_seed: u64) -> bool {
+    let planted = plant(scenario, rows, seed);
+    let ctx = ExecutionContext::for_tests(0x4D45_0001);
+    let Ok(study) = StudyBuilder::measured_exposure(
+        &planted.declaration,
+        planted.columns.clone(),
+        request(16, draw_seed),
+        &ctx,
+    ) else {
+        return false;
+    };
+    let Ok(estimate) = study.estimate(|table| analyse(&planted, table, &ctx)) else {
+        return false;
+    };
+    let effect = &estimate.effect;
+    let within_band =
+        (effect.pooled.point - planted.truth).abs() < 4.0 * effect.standard_error() + 0.03;
+    let draws = effect.points.len() as f64;
+    let mean = effect.points.iter().sum::<f64>() / draws;
+    let within = effect.variances.iter().sum::<f64>() / draws;
+    let between =
+        effect.points.iter().map(|point| (point - mean).powi(2)).sum::<f64>() / (draws - 1.0);
+    let total = within + (1.0 + 1.0 / draws) * between;
+    let rubin = (effect.pooled.point - mean).abs() < 1e-12
+        && (effect.pooled.within - within).abs() < 1e-12
+        && (effect.pooled.between - between).abs() < 1e-12
+        && (effect.pooled.total - total).abs() < 1e-12;
+    within_band && rubin
+}
+
+fn planted_cases_match() -> bool {
+    planted_case(Scenario::Shared, 3000, 11, 11 ^ 0xA5)
+        && planted_case(Scenario::Differential, 6000, 21, 77)
+        && planted_case(Scenario::Soft, 3000, 41, 41 ^ 0xA5)
+        && planted_case(Scenario::Detected, 3000, 51, 51 ^ 0xA5)
+        && planted_case(Scenario::Repeat, 3000, 61, 61 ^ 0xA5)
+}
+
+#[doc = "antecedent-calibration-group 1996 grid"]
+#[doc = "antecedent-calibration-assay capability:measurement.measured_exposure_effect measurement.measured_exposure_effect.point.1 cov.measured_exposure_point.not_applicable.frequentist.none.l95.measured_exposure_point_matches_the_fixture.v2_validation_not_applicable.point"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn measured_exposure_point_matches_the_fixture() {
+    let matched = antecedent::support::caller_thread()
+        .stack_size(16 * 1024 * 1024)
+        .spawn(planted_cases_match)
+        .expect("stack")
+        .join()
+        .expect("planted cases");
+    assert!(matched, "a cited planting missed its four-standard-error or Rubin check");
+    let mut tally = CoverageTally::for_record(
+        RecordKey {
+            test: "measured_exposure_point_matches_the_fixture",
+            dgp: "planted_cases_seeds_11_21_41_51_61",
+            interval: "none",
+        },
+        REPORTED_LEVEL,
+    )
+    .labelled("point")
+    .measures("capability", "measurement.measured_exposure_effect")
+    .for_product("measurement.measured_exposure_effect.point.1");
+    let construction = Construction {
+        query: "MeasuredExposurePoint".into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: REPORTED_LEVEL,
+        unit: None,
+    };
+    let scope = ScopeFacts {
+        row_count: 3000,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for _ in map_replicates(n_sim(), |_| ()) {
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record_performance(&[1.0_f64][..], matched);
+    }
+    tally.assert_performance(
+        "planted_effect_within_four_pooled_standard_errors_and_rubin_rules_within_1e-12",
     );
 }
