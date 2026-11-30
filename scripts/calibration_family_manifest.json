@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "d02cfc94820377f6a41d4eb8ba21a6a359050c053cb93b5e8156aa7c9d4df8f0",
+  "label_audit_sha256": "d8d8d2ff2d7c1df9b9db3267141fee99924755c5de894c0ab6b4adc581b83a09",
   "groups": [
     {
       "index": 1,
@@ -10607,8 +10607,18 @@
       "index": 2117,
       "label": "hand_law_calibration: fitted_mechanism_matches_the_transported_law",
       "grid": false
+    },
+    {
+      "index": 2118,
+      "label": "image_and_chain_calibration: identified_set_matches_the_affine_image",
+      "grid": false
+    },
+    {
+      "index": 2119,
+      "label": "image_and_chain_calibration: chain_recovery_matches_the_enumerated_joint",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "75b63f2cfd511bb157fd55c41426b00ede0b604e6d4616f870bbd0df02b4df50",
+  "source_groups_sha256": "919b9975d7047cfc65168982daa2dbc1f00c28ca2c92060ae7bbb9a0a379c606",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

@@ -2570,6 +2570,25 @@
       "review": "One source-fixed IID Gaussian mean and fixed assumption range [0,1]. The 60/120/240 raw-unit grid reruns compiler-generated joint-row resampling and every chain for 200 bootstrap replicates per outer sample. The event is simultaneous coverage of the known identified-set endpoints [1,2], scored at 0.95 through a scalar-equivalent transform; the route's exact basis is bound before coverage is seen."
     },
     {
+      "path": "crates/antecedent/tests/image_and_chain_calibration.rs",
+      "sha256": "5c4cf025e49acd4b001f79a9002f566f53c2d6eb1d9cbbd7b3e98d80dc9bf54f",
+      "labelled_calls": [
+        {
+          "line": 34,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 33,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed images: the affine map of an identified interval, and the recovered chain joint of the enumerated structural model. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/integrated_schedule_decision.rs",
       "sha256": "ffb62ee5963848147e714580290d15f0f2af9d71f521c6df9c10656b0b9169a0",
       "labelled_calls": [],
