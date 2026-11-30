@@ -501,6 +501,34 @@ mod tests {
     }
 
     #[test]
+    fn cross_parent_product_detection_covers_single_parent_and_shared_dag_cases() {
+        // Case: single-parent interaction basis has no cross product.
+        let basis = ParentBasis::interactions(1, Arc::from([0.0]), Arc::from([1.0])).unwrap();
+        assert_eq!(basis.n_terms(), 1, "single-parent basis term count");
+        assert!(!basis.has_cross_parent_product(), "single-parent basis");
+
+        // Case: shared product DAG is scanned once per term.
+        let mut terms = vec![BasisTerm::Power { parent: 0, degree: 1 }];
+        for previous in 0..80u32 {
+            terms.push(BasisTerm::Product { left: previous, right: previous });
+        }
+        let make = |terms: Vec<BasisTerm>| {
+            ParentBasis::new(
+                2,
+                Arc::from([0.0, 0.0]),
+                Arc::from([1.0, 1.0]),
+                Arc::from([Arc::<[f64]>::from([]), Arc::<[f64]>::from([])]),
+                Arc::from(terms),
+            )
+            .unwrap()
+        };
+        assert!(!make(terms.clone()).has_cross_parent_product(), "shared DAG, one parent");
+        terms.push(BasisTerm::Power { parent: 1, degree: 1 });
+        terms.push(BasisTerm::Product { left: 80, right: 81 });
+        assert!(make(terms).has_cross_parent_product(), "shared DAG, cross product");
+    }
+
+    #[test]
     fn standardization_makes_the_expansion_scale_free() {
         // The same underlying row on a rescaled parent expands identically.
         let raw =

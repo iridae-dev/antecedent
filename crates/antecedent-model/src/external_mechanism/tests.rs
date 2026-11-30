@@ -72,16 +72,24 @@ fn system(spec: &ExternalMechanismSpec, slope: f64) -> ExternalFeedbackSystem {
     }
 }
 
-#[test]
-fn registered_mechanism_solves_the_closed_form_and_stays_verified_external() {
+/// The affine mechanism registered, resolved in the two-equation system, and solved at
+/// `(u0, u1) = (0.4, -0.3)`.
+fn solved_registered_affine() -> (ResolvedFeedbackSystem, EquilibriumResult) {
     let implementation = Affine::new("1", "affine v1", DerivativeDeclaration::Analytic);
     let mut registry = MechanismRegistry::new();
     registry.register(implementation.clone()).unwrap();
     let system = system(&implementation.spec, 0.6);
     let resolved = system.resolve(Some(&registry)).unwrap();
     let ctx = ExecutionContext::for_tests(1);
+    let result =
+        resolved.solve(&[0.4, -0.3], &[], &[0.0, 0.0], SolvePolicy::default(), &ctx).unwrap();
+    (resolved, result)
+}
+
+#[test]
+fn registered_mechanism_solves_the_closed_form() {
+    let (_, result) = solved_registered_affine();
     let (u0, u1) = (0.4, -0.3);
-    let result = resolved.solve(&[u0, u1], &[], &[0.0, 0.0], SolvePolicy::default(), &ctx).unwrap();
     // x0 = 0.6 x1 + u0 and x1 = 0.5 x0 + u1.
     let x0 = (u0 + 0.6 * u1) / (1.0 - 0.3);
     assert!((result.values[0] - x0).abs() < 1e-9);
@@ -90,12 +98,22 @@ fn registered_mechanism_solves_the_closed_form_and_stays_verified_external() {
         result.evidence.contraction_bound_provenance.as_deref(),
         Some("declared_external_lipschitz")
     );
+}
+
+#[test]
+fn contraction_bound_provenance_is_on_the_wire_and_older_records_without_it_still_load() {
+    let (_, result) = solved_registered_affine();
     let wire = serde_json::to_value(&result).unwrap();
     assert_eq!(wire["evidence"]["contraction_bound_provenance"], "declared_external_lipschitz");
     let mut old = wire;
     old["evidence"].as_object_mut().unwrap().remove("contraction_bound_provenance");
     let restored: EquilibriumResult = serde_json::from_value(old).unwrap();
     assert_eq!(restored.evidence.contraction_bound_provenance, None);
+}
+
+#[test]
+fn a_resolved_external_mechanism_stays_verified_external_with_one_evidence_record() {
+    let (resolved, _) = solved_registered_affine();
     assert_eq!(resolved.trust(), MechanismTrust::VerifiedExternal);
     assert_eq!(resolved.evidence().len(), 1);
 }
@@ -104,26 +122,22 @@ fn registered_mechanism_solves_the_closed_form_and_stays_verified_external() {
 fn replay_is_refused_without_a_resolver_an_implementation_or_with_a_changed_one() {
     let original = Affine::new("1", "affine v1", DerivativeDeclaration::Analytic);
     let system = system(&original.spec, 0.6);
-    let code = |r: Result<ResolvedFeedbackSystem, EquilibriumError>| match r {
-        Err(EquilibriumError::Invalid(m)) => m,
-        Err(other) => panic!("unexpected {other:?}"),
-        Ok(_) => panic!("replay must be refused"),
+    let refusal_kind = |resolver: Option<&dyn TrustedMechanismResolver>| {
+        resolve_implementations(&system.equations, resolver).err().map(|refusal| refusal.kind)
     };
-    assert!(code(system.resolve(None)).contains("mechanism_resolver_missing"));
+    assert_eq!(refusal_kind(None), Some(ExternalRefusalKind::ResolverMissing));
     let empty = MechanismRegistry::new();
-    assert!(code(system.resolve(Some(&empty))).contains("mechanism_implementation_unavailable"));
+    assert_eq!(refusal_kind(Some(&empty)), Some(ExternalRefusalKind::Unavailable));
     let mut other_content = MechanismRegistry::new();
     other_content
         .register(Affine::new("1", "affine v1 edited", DerivativeDeclaration::Analytic))
         .unwrap();
-    assert!(
-        code(system.resolve(Some(&other_content))).contains("mechanism_implementation_changed")
-    );
+    assert_eq!(refusal_kind(Some(&other_content)), Some(ExternalRefusalKind::Changed));
     let mut other_version = MechanismRegistry::new();
     other_version.register(Affine::new("2", "affine v1", DerivativeDeclaration::Analytic)).unwrap();
-    assert!(
-        code(system.resolve(Some(&other_version))).contains("mechanism_implementation_unavailable")
-    );
+    assert_eq!(refusal_kind(Some(&other_version)), Some(ExternalRefusalKind::Unavailable));
+    // The same refusals surface through `resolve` as an invalid equilibrium input.
+    assert!(matches!(system.resolve(None), Err(EquilibriumError::Invalid(_))));
 }
 
 #[test]

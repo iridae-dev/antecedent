@@ -311,6 +311,44 @@ fn a_selection_arrow_into_an_unknown_variable_is_refused() {
 }
 
 #[test]
+fn a_diagram_that_does_not_describe_the_world_is_refused() {
+    // a selection arrow into an unknown variable
+    {
+        let w = world();
+        let request = w.request(&["revenue"], &["income", "price"]);
+        let error = transport_typed(&request).unwrap_err();
+        assert_eq!(details(&error), vec![DETAIL_SELECTION_TARGET_UNKNOWN]);
+    }
+
+    // populations and the invariance level must match the diagram
+    {
+        let w = world();
+        let mut request = w.full();
+        request.diagram.target_population = "elsewhere".into();
+        let error = transport_typed(&request).unwrap_err();
+        assert!(
+            details(&error)
+                .contains(&antecedent_model::mechanism_transport::DETAIL_DIAGRAM_TARGET_MISMATCH)
+        );
+
+        let mut request = w.full();
+        request.diagram.source_population = "elsewhere".into();
+        let error = transport_typed(&request).unwrap_err();
+        assert!(
+            details(&error)
+                .contains(&antecedent_model::mechanism_transport::DETAIL_DIAGRAM_SOURCE_MISMATCH)
+        );
+
+        for bad in [0.7, 0.5, 0.0, -0.01, f64::NAN] {
+            let mut request = w.full();
+            request.invariance_level = bad;
+            let error = transport_typed(&request).unwrap_err();
+            assert!(details(&error).contains(&DETAIL_INVARIANCE_LEVEL), "level {bad}");
+        }
+    }
+}
+
+#[test]
 fn a_wrongly_declared_invariance_is_flagged_by_the_target_fit() {
     let w = world();
     // The price mechanism changed in the target (slope on income 0.5 -> 0.9), but the

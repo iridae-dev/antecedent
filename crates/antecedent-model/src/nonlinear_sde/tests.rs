@@ -269,74 +269,86 @@ fn continuous_world_planning_keeps_validation_without_a_simulation_grid() {
 }
 
 #[test]
-fn forged_input_envelopes_refuse_outside_values_in_base_and_world() {
-    let mut base = epidemic();
-    base.inputs[0].values[0] = 5.0;
-    assert!(matches!(
-        base.compile(),
-        Err(SdeError::Unsupported {
-            code: antecedent_core::reason_details::sde::INPUT_OUTSIDE_CERTIFIED_ENVELOPE,
-            ..
-        })
-    ));
+fn declarations_outside_the_certified_envelope_the_grid_or_the_state_bounds_are_refused() {
+    // Case: forged input envelopes refuse outside values in base and world.
+    {
+        let mut base = epidemic();
+        base.inputs[0].values[0] = 5.0;
+        assert!(matches!(
+            base.compile(),
+            Err(SdeError::Unsupported {
+                code: antecedent_core::reason_details::sde::INPUT_OUTSIDE_CERTIFIED_ENVELOPE,
+                ..
+            })
+        ));
 
-    let compiled = epidemic().compile().unwrap();
-    let mut world = lockdown();
-    world.inputs[0].values[0] = 10.0;
-    world.inputs[0].envelope = Some([-1.0, 1.0]);
-    assert!(matches!(
-        simulate_sde(
-            &compiled,
-            None,
-            &[950.0, 50.0, 0.0],
-            &epidemic_policy(),
-            &[world],
-            &[],
-            &ctx()
-        ),
-        Err(SdeError::Unsupported {
-            code: antecedent_core::reason_details::sde::INPUT_OUTSIDE_CERTIFIED_ENVELOPE,
-            ..
-        })
-    ));
-    // Values exactly at the declared closed endpoints remain valid.
-    assert!(epidemic().compile().is_ok());
-}
+        let compiled = epidemic().compile().unwrap();
+        let mut world = lockdown();
+        world.inputs[0].values[0] = 10.0;
+        world.inputs[0].envelope = Some([-1.0, 1.0]);
+        assert!(matches!(
+            simulate_sde(
+                &compiled,
+                None,
+                &[950.0, 50.0, 0.0],
+                &epidemic_policy(),
+                &[world],
+                &[],
+                &ctx()
+            ),
+            Err(SdeError::Unsupported {
+                code: antecedent_core::reason_details::sde::INPUT_OUTSIDE_CERTIFIED_ENVELOPE,
+                ..
+            })
+        ));
+        // Values exactly at the declared closed endpoints remain valid.
+        assert!(epidemic().compile().is_ok());
+    }
 
-#[test]
-fn input_and_action_declarations_are_checked_against_the_certificate_and_the_grid() {
-    let compiled = epidemic().compile().unwrap();
-    let initial = [950.0, 50.0, 0.0];
-    let mut wide = lockdown();
-    wide.inputs[0].values = vec![2.0];
-    wide.inputs[0].envelope = Some([-1.0, 2.0]);
-    match simulate_sde(&compiled, None, &initial, &epidemic_policy(), &[wide], &[], &ctx()) {
-        Err(SdeError::Unsupported { code, .. }) => {
-            assert_eq!(
-                code,
-                antecedent_core::reason_details::sde::INPUT_OUTSIDE_CERTIFIED_ENVELOPE
-            );
+    // Case: input and action declarations are checked against the certificate and the grid.
+    {
+        let compiled = epidemic().compile().unwrap();
+        let initial = [950.0, 50.0, 0.0];
+        let mut wide = lockdown();
+        wide.inputs[0].values = vec![2.0];
+        wide.inputs[0].envelope = Some([-1.0, 2.0]);
+        match simulate_sde(&compiled, None, &initial, &epidemic_policy(), &[wide], &[], &ctx()) {
+            Err(SdeError::Unsupported { code, .. }) => {
+                assert_eq!(
+                    code,
+                    antecedent_core::reason_details::sde::INPUT_OUTSIDE_CERTIFIED_ENVELOPE
+                );
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
-    }
-    let mut off_grid = suppress();
-    off_grid.actions[0].times = vec![5.013];
-    match simulate_sde(&compiled, None, &initial, &epidemic_policy(), &[off_grid], &[], &ctx()) {
-        Err(SdeError::Unsupported { code, .. }) => {
-            assert_eq!(code, antecedent_core::reason_details::sde::ACTION_TIME_OFF_GRID)
+        let mut off_grid = suppress();
+        off_grid.actions[0].times = vec![5.013];
+        match simulate_sde(&compiled, None, &initial, &epidemic_policy(), &[off_grid], &[], &ctx())
+        {
+            Err(SdeError::Unsupported { code, .. }) => {
+                assert_eq!(code, antecedent_core::reason_details::sde::ACTION_TIME_OFF_GRID)
+            }
+            other => panic!("{other:?}"),
         }
-        other => panic!("{other:?}"),
+        let mut outside = suppress();
+        outside.actions[0].values = vec![5000.0];
+        assert!(matches!(
+            simulate_sde(&compiled, None, &initial, &epidemic_policy(), &[outside], &[], &ctx()),
+            Err(SdeError::Invalid(_))
+        ));
+        assert!(matches!(
+            simulate_sde(
+                &compiled,
+                None,
+                &[2000.0, 50.0, 0.0],
+                &epidemic_policy(),
+                &[],
+                &[],
+                &ctx()
+            ),
+            Err(SdeError::Invalid(_))
+        ));
     }
-    let mut outside = suppress();
-    outside.actions[0].values = vec![5000.0];
-    assert!(matches!(
-        simulate_sde(&compiled, None, &initial, &epidemic_policy(), &[outside], &[], &ctx()),
-        Err(SdeError::Invalid(_))
-    ));
-    assert!(matches!(
-        simulate_sde(&compiled, None, &[2000.0, 50.0, 0.0], &epidemic_policy(), &[], &[], &ctx()),
-        Err(SdeError::Invalid(_))
-    ));
 }
 
 #[test]
@@ -781,46 +793,50 @@ fn least_pool<T>(run: impl Fn(&ExecutionContext) -> Result<T, SdeError>) -> u64 
 }
 
 #[test]
-fn a_report_keeps_its_bytes_in_the_pool_until_the_last_clone_drops() {
-    let compiled = cir_system().compile().unwrap();
-    let policy = small_policy();
-    let run =
-        |ctx: &ExecutionContext| simulate_sde(&compiled, None, &[10.0], &policy, &[], &[], ctx);
-    let peak = least_pool(run);
-    let measured = run(&pooled(peak)).unwrap();
-    let retained = measured.retained_admitted_bytes();
-    assert!(retained > 0 && retained < peak);
-    drop(measured);
+fn simulation_results_keep_their_bytes_in_the_pool_until_the_last_holder_drops() {
+    // Case: a report stays leased until its last clone drops.
+    {
+        let compiled = cir_system().compile().unwrap();
+        let policy = small_policy();
+        let run =
+            |ctx: &ExecutionContext| simulate_sde(&compiled, None, &[10.0], &policy, &[], &[], ctx);
+        let peak = least_pool(run);
+        let measured = run(&pooled(peak)).unwrap();
+        let retained = measured.retained_admitted_bytes();
+        assert!(retained > 0 && retained < peak);
+        drop(measured);
 
-    let pool = pooled(peak + retained / 2);
-    let held = run(&pool).expect("one run fits");
-    assert_eq!(held.retained_admitted_bytes(), retained);
-    assert!(run(&pool).is_err(), "the held report leaves no room for a second run");
-    let copy = held.clone();
-    drop(held);
-    assert!(run(&pool).is_err(), "a clone still holds the lease");
-    assert_eq!(copy, run(&ctx()).unwrap(), "retention does not take part in equality");
-    drop(copy);
-    run(&pool).expect("room returns with the last clone");
-}
+        let pool = pooled(peak + retained / 2);
+        let held = run(&pool).expect("one run fits");
+        assert_eq!(held.retained_admitted_bytes(), retained);
+        assert!(run(&pool).is_err(), "the held report leaves no room for a second run");
+        let copy = held.clone();
+        drop(held);
+        assert!(run(&pool).is_err(), "a clone still holds the lease");
+        assert_eq!(copy, run(&ctx()).unwrap(), "retention does not take part in equality");
+        drop(copy);
+        run(&pool).expect("room returns with the last clone");
+    }
 
-#[test]
-fn sampled_paths_keep_their_bytes_in_the_pool_until_dropped() {
-    let compiled = cir_system().compile().unwrap();
-    let policy = SdeSimulationPolicy { check_step: false, ..small_policy() };
-    let world = SdeWorld { id: "observational".into(), actions: vec![], inputs: vec![] };
-    let run =
-        |ctx: &ExecutionContext| sample_sde_paths(&compiled, None, &[10.0], &policy, &world, ctx);
-    let peak = least_pool(run);
-    let paths = run(&pooled(peak)).unwrap();
-    let held = paths.retained_admitted_bytes();
-    assert!(held >= (policy.paths * (policy.steps / policy.output_every + 1) * 8) as u64);
-    drop(paths);
-    let pool = pooled(peak + held / 2);
-    let paths = run(&pool).expect("one run fits");
-    assert!(run(&pool).is_err());
-    drop(paths);
-    run(&pool).expect("room returns when the paths drop");
+    // Case: sampled paths stay leased until dropped.
+    {
+        let compiled = cir_system().compile().unwrap();
+        let policy = SdeSimulationPolicy { check_step: false, ..small_policy() };
+        let world = SdeWorld { id: "observational".into(), actions: vec![], inputs: vec![] };
+        let run = |ctx: &ExecutionContext| {
+            sample_sde_paths(&compiled, None, &[10.0], &policy, &world, ctx)
+        };
+        let peak = least_pool(run);
+        let paths = run(&pooled(peak)).unwrap();
+        let held = paths.retained_admitted_bytes();
+        assert!(held >= (policy.paths * (policy.steps / policy.output_every + 1) * 8) as u64);
+        drop(paths);
+        let pool = pooled(peak + held / 2);
+        let paths = run(&pool).expect("one run fits");
+        assert!(run(&pool).is_err());
+        drop(paths);
+        run(&pool).expect("room returns when the paths drop");
+    }
 }
 
 #[test]

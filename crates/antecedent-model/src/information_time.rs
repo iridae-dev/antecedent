@@ -451,6 +451,69 @@ mod tests {
     }
 
     #[test]
+    fn an_outcome_unavailable_at_the_decision_is_refused_with_its_reason() {
+        let delayed_before_arrival = admit_delayed_outcome(
+            &observed(10, 8),
+            CadenceTick::new(2),
+            CadenceTick::new(1),
+            2,
+            InformationUse::Prospective,
+            RetrospectivePermission::Granted,
+            ForwardOnly::NotEnforced,
+        );
+        let cases = [
+            (
+                "prospective future outcome",
+                at_decision(
+                    5,
+                    InformationUse::Prospective,
+                    RetrospectivePermission::Granted,
+                    ForwardOnly::NotEnforced,
+                ),
+                InformationRefusal::ProspectiveFuture { decision: 3, outcome: 5 },
+            ),
+            (
+                "held-out future outcome",
+                at_decision(
+                    5,
+                    InformationUse::HeldOut,
+                    RetrospectivePermission::Granted,
+                    ForwardOnly::NotEnforced,
+                ),
+                InformationRefusal::HeldOutFuture { decision: 3, outcome: 5 },
+            ),
+            (
+                "forward-only deployment refuses a later outcome",
+                at_decision(
+                    5,
+                    InformationUse::TrainingNuisance,
+                    RetrospectivePermission::Granted,
+                    ForwardOnly::Enforced,
+                ),
+                InformationRefusal::ForwardOnlyDeployment { decision: 3, outcome: 5 },
+            ),
+            (
+                "training nuisance without permission refuses a later outcome",
+                at_decision(
+                    5,
+                    InformationUse::TrainingNuisance,
+                    RetrospectivePermission::Denied,
+                    ForwardOnly::Enforced,
+                ),
+                InformationRefusal::RetrospectiveDenied { decision: 3, outcome: 5 },
+            ),
+            (
+                "delayed feedback before it arrives",
+                delayed_before_arrival,
+                InformationRefusal::ProspectiveFuture { decision: 2, outcome: 3 },
+            ),
+        ];
+        for (case, result, expected) in cases {
+            assert_eq!(result.unwrap_err(), expected, "{case}");
+        }
+    }
+
+    #[test]
     fn training_nuisance_with_permission_accepts_a_later_outcome() {
         let available = at_decision(
             5,

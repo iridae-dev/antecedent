@@ -1202,7 +1202,6 @@ pub fn evaluate_batch_topo(
     }
     Ok(())
 }
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1247,6 +1246,81 @@ mod tests {
         let mut ws = MechanismWorkspace::default();
         evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
         assert_eq!(out, value);
+    }
+
+    #[test]
+    fn abduced_noise_replays_the_observation_for_linear_discrete_and_gp_mechanisms() {
+        // Case: linear Gaussian round trip.
+        {
+            let slot = MechanismSlot::LinearGaussian {
+                intercept: 1.0,
+                coeffs: Arc::from(vec![2.0]),
+                sigma: 1.0,
+            };
+            let parent_vals = [0.5_f64, 1.0];
+            let parents = ParentBatch { n_rows: 2, n_parents: 1, values: &parent_vals };
+            let noise = [0.1, -0.2];
+            let mut out = [0.0; 2];
+            let mut ws = MechanismWorkspace::default();
+            evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
+            assert!((out[0] - (1.0 + 2.0 * 0.5 + 0.1)).abs() < 1e-12);
+            let mut inferred = [0.0; 2];
+            infer_noise_column(&slot, &out, parents, &mut inferred).unwrap();
+            assert!((inferred[0] - 0.1).abs() < 1e-12);
+            assert!((inferred[1] - (-0.2)).abs() < 1e-12);
+        }
+
+        // Case: discrete posterior noise recovers the category.
+        {
+            let slot = MechanismSlot::Discrete {
+                support: Arc::from(vec![0.0, 1.0, 2.0]),
+                probs: Arc::from(vec![0.2, 0.5, 0.3]),
+                logit_coeffs: None,
+            };
+            let parents = ParentBatch { n_rows: 3, n_parents: 0, values: &[] };
+            let value = [1.0, 0.0, 2.0];
+            let mut noise = [0.0; 3];
+            let mut rng = CausalRng::from_seed(42);
+            let mode =
+                infer_noise_column_rng(&slot, &value, parents, &mut noise, &mut rng).unwrap();
+            assert_eq!(mode, NoiseInferenceMode::Posterior);
+            let mut out = [0.0; 3];
+            let mut ws = MechanismWorkspace::default();
+            evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
+            assert_eq!(out, value);
+        }
+
+        // Case: invertible GP noise round trip.
+        {
+            let slot = MechanismSlot::GaussianProcess {
+                length_scale: 1.0,
+                variance: 1.0,
+                noise_std: 0.1,
+                mean: 0.0,
+                x_train: Arc::from(vec![0.0, 1.0]),
+                n_train: 2,
+                n_parents: 1,
+                alpha: Arc::from(vec![0.5, -0.25]),
+            };
+            let parent_vals = [0.0_f64, 1.0];
+            let parents = ParentBatch { n_rows: 2, n_parents: 1, values: &parent_vals };
+            let noise = [0.05, -0.02];
+            let mut out = [0.0; 2];
+            let mut ws = MechanismWorkspace::default();
+            evaluate_column(&slot, parents, &noise, &mut out, &mut ws).unwrap();
+            let mut inferred = [0.0; 2];
+            let mode = infer_noise_column_rng(
+                &slot,
+                &out,
+                parents,
+                &mut inferred,
+                &mut CausalRng::from_seed(1),
+            )
+            .unwrap();
+            assert_eq!(mode, NoiseInferenceMode::Invertible);
+            assert!((inferred[0] - noise[0]).abs() < 1e-10);
+            assert!((inferred[1] - noise[1]).abs() < 1e-10);
+        }
     }
 
     #[test]

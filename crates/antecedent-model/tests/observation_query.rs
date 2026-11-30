@@ -500,6 +500,22 @@ fn conjugate_update_matches_the_closed_form() {
 }
 
 #[test]
+fn beta_bernoulli_refuses_invalid_shapes_and_oversized_counts() {
+    assert_eq!(
+        BetaBernoulli::new(0.0, 1.0).unwrap_err(),
+        ObservationQueryError::Invalid("Beta shapes must be finite and positive")
+    );
+    assert_eq!(
+        BetaBernoulli::new(f64::NAN, 1.0).unwrap_err(),
+        ObservationQueryError::Invalid("Beta shapes must be finite and positive")
+    );
+    assert_eq!(
+        BetaBernoulli::new(1.0, 1.0).unwrap().update(1_u64 << 53, 1).unwrap_err(),
+        ObservationQueryError::Invalid("observation counts exceed 2^53")
+    );
+}
+
+#[test]
 fn beta_queries_remain_finite_for_large_valid_shapes() {
     let prior = BetaBernoulli::new(1.0e308, 1.0e308).unwrap();
     near(prior.mean(), 0.5);

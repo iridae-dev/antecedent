@@ -372,6 +372,7 @@ mod tests {
             ))
         }
     }
+
     #[test]
     fn local_feedback_preserves_self_reads_abduction_and_numerical_only_status() {
         let model = LocalCyclicModel {
@@ -414,6 +415,79 @@ mod tests {
                 )
                 .is_err()
         );
+        ctx.cancellation.cancel();
+        assert!(matches!(
+            model.solve(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx),
+            Err(EquilibriumError::Resource(_))
+        ));
+    }
+
+    fn feedback_model() -> LocalCyclicModel {
+        LocalCyclicModel {
+            mechanisms: vec![
+                Box::new(Mechanism {
+                    id: "a".into(),
+                    reads: vec![0, 1],
+                    intercept: 1.0,
+                    weights: vec![0.2, 0.4],
+                }),
+                Box::new(Mechanism {
+                    id: "b".into(),
+                    reads: vec![0],
+                    intercept: 0.0,
+                    weights: vec![0.5],
+                }),
+            ],
+        }
+    }
+    #[test]
+    fn local_feedback_preserves_self_reads_and_numerical_only_status() {
+        let model = feedback_model();
+        let ctx = ExecutionContext::for_tests(1);
+        let policy = LocalCyclicPolicy::default();
+        let result = model.solve(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx).unwrap();
+        assert!((result.values[0] - 1.0 / 0.6).abs() < 1e-10);
+        assert!(
+            !result.globally_unique && !result.existence_certified && result.numerical_converged
+        );
+    }
+    #[test]
+    fn local_feedback_abduces_noise_and_replays_a_counterfactual() {
+        let model = feedback_model();
+        let ctx = ExecutionContext::for_tests(1);
+        let policy = LocalCyclicPolicy::default();
+        let noise = model.abduce(&[0.3, 0.7], policy, &ctx).unwrap();
+        let cf = model
+            .solve(&noise, &[Clamp { variable: 0, value: 2.0 }], &[0.3, 0.7], policy, &ctx)
+            .unwrap();
+        assert!((cf.values[1] - 1.55).abs() < 1e-10);
+    }
+    #[test]
+    fn local_callback_models_refuse_replay_export() {
+        assert!(feedback_model().export().is_err());
+    }
+    #[test]
+    fn local_feedback_refuses_an_exhausted_evaluation_budget() {
+        let model = feedback_model();
+        let ctx = ExecutionContext::for_tests(1);
+        let policy = LocalCyclicPolicy::default();
+        assert!(
+            model
+                .solve(
+                    &[0.0, 0.0],
+                    &[],
+                    &[0.0, 0.0],
+                    LocalCyclicPolicy { max_evaluations: 1, ..policy },
+                    &ctx
+                )
+                .is_err()
+        );
+    }
+    #[test]
+    fn local_feedback_refuses_a_cancelled_context() {
+        let model = feedback_model();
+        let ctx = ExecutionContext::for_tests(1);
+        let policy = LocalCyclicPolicy::default();
         ctx.cancellation.cancel();
         assert!(matches!(
             model.solve(&[0.0, 0.0], &[], &[0.0, 0.0], policy, &ctx),

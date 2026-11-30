@@ -813,10 +813,6 @@ pub fn consume_discretized_scm(
     Ok(derived)
 }
 
-#[cfg(test)]
-mod bounded_reader_tests {
-    use super::*;
-
     #[test]
     fn malformed_record_counts_do_not_preallocate_record_arrays() {
         let mut w = Writer::default();
@@ -841,5 +837,34 @@ mod bounded_reader_tests {
         let mut reader = Reader { bytes: &w.bytes, at: 0 };
         assert!(reader.reals("covariance").is_err());
         assert_eq!(reader.at, 8);
+    }
+
+#[cfg(test)]
+mod bounded_reader_tests {
+    use super::*;
+
+    #[test]
+    fn declared_counts_are_bounded_by_the_remaining_payload() {
+        // Case: malformed record counts do not preallocate record arrays.
+        let mut w = Writer::default();
+        w.text("");
+        w.text("");
+        w.word(1_000_000);
+        w.bytes.resize(w.bytes.len() + 1_000_000, 0);
+        let mut reader = Reader { bytes: &w.bytes, at: 0 };
+        assert!(
+            matches!(read_spec(&mut reader), Err(ArtifactRefusal { detail: DETAIL_MALFORMED, .. })),
+            "record count exceeding the payload is malformed"
+        );
+        // The first record's invalid form is reached immediately.
+        assert!(reader.at < 64, "record count case stops at the first record");
+
+        // Case: a real count must fit the remaining fixed-width payload.
+        let mut w = Writer::default();
+        w.word(16);
+        w.bytes.resize(24, 0);
+        let mut reader = Reader { bytes: &w.bytes, at: 0 };
+        assert!(reader.reals("covariance").is_err(), "real count over the remaining payload");
+        assert_eq!(reader.at, 8, "real count case consumes only the count word");
     }
 }

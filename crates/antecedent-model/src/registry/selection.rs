@@ -307,6 +307,29 @@ mod tests {
     }
 
     #[test]
+    fn invalid_fold_structure_is_refused_as_an_invalid_selection() {
+        // Case: a time-ordered series too short to cut.
+        let error = validation_folds(20, ValidationSplits::TimeOrdered { purge: 0 }, None, None)
+            .map(|_| ())
+            .unwrap_err();
+        assert!(matches!(error, ModelError::InvalidSelection { .. }), "short series: {error}");
+        assert!(split_plan(20, ValidationSplits::TimeOrdered { purge: 0 }, None).is_err());
+
+        // Case: clustered folds without usable unit structure.
+        let cases = [
+            ("no units", None),
+            ("a single unit", Some(vec![0_u32; 50])),
+            ("every row its own unit", Some((0..50).collect::<Vec<u32>>())),
+        ];
+        for (case, groups) in cases {
+            let error = validation_folds(50, ValidationSplits::Clustered, groups.as_deref(), None)
+                .map(|_| ())
+                .unwrap_err();
+            assert!(matches!(error, ModelError::InvalidSelection { .. }), "{case}: {error}");
+        }
+    }
+
+    #[test]
     fn constraints_resolve_to_the_documented_candidate_set() {
         use MechanismFamily as F;
         let registry = [F::LinearGaussian, F::LinearSpline, F::Constant];

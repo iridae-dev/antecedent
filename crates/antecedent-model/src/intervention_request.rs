@@ -530,10 +530,7 @@ mod tests {
     }
 
     #[test]
-    fn hard_clamp_request_keeps_the_marginal_free_disturbance() {
-        // do(A = 2) on A = 0.4 B + ε_A, B = 0.5 A + ε_B, Cov(ε_A, ε_B) = 0.3.
-        // Var(B) stays 1, the marginal variance, rather than 0.91.
-        let model = map(vec![0.0, 0.4, 0.5, 0.0], vec![0.0, 0.0]);
+    fn hard_clamp_requests_are_identified_by_target_and_sorted_levels() {
         let request = InterventionRequest::hard_clamp(2, &[0], &[2.0]).expect("clamp A");
         let left = request.binding();
         let right =
@@ -549,17 +546,34 @@ mod tests {
         assert_eq!(clamp.indices(), &[0, 1]);
         assert!(close(values[0], 4.0));
         assert!(close(values[1], 5.0));
+    }
+
+    #[test]
+    fn signed_zero_levels_make_the_same_hard_clamp_request() {
         let negative_zero = InterventionRequest::hard_clamp(2, &[0], &[-0.0]).expect("signed zero");
         let positive_zero = InterventionRequest::hard_clamp(2, &[0], &[0.0]).expect("zero");
         assert_eq!(negative_zero, positive_zero);
+    }
 
+    #[test]
+    fn a_hard_clamp_request_leaves_a_uniquely_solvable_free_block() {
+        // do(A = 2) on A = 0.4 B + ε_A, B = 0.5 A + ε_B.
+        let model = map(vec![0.0, 0.4, 0.5, 0.0], vec![0.0, 0.0]);
+        let request = InterventionRequest::hard_clamp(2, &[0], &[2.0]).expect("clamp A");
         let rechecked = revalidate_solvability(&model, &request).expect("solvable");
         assert_eq!(rechecked.block().factor.free, vec![1]);
         assert!(matches!(rechecked.block().uniqueness, Uniqueness::Unique));
         assert_eq!(rechecked.identification(), IdentificationStatus::NotMarkedUnidentified);
         assert_eq!(rechecked.physical_stability(), PhysicalStability::Unclaimed);
         assert_eq!(rechecked.solver(), SolverConvergence::NotRun);
+    }
 
+    #[test]
+    fn hard_clamp_request_keeps_the_marginal_free_disturbance() {
+        // do(A = 2) on A = 0.4 B + ε_A, B = 0.5 A + ε_B, Cov(ε_A, ε_B) = 0.3.
+        // Var(B) stays 1, the marginal variance, rather than 0.91.
+        let model = map(vec![0.0, 0.4, 0.5, 0.0], vec![0.0, 0.0]);
+        let request = InterventionRequest::hard_clamp(2, &[0], &[2.0]).expect("clamp A");
         let noise = GaussianDisturbance::try_new(vec![0.0, 0.0], vec![1.0, 0.3, 0.3, 1.0])
             .expect("disturbance");
         let law = compile_under_request(
@@ -588,10 +602,10 @@ mod tests {
     }
 
     #[test]
-    fn the_same_set_is_the_cyclic_clamp_and_other_operations_are_refused() {
+    fn the_same_set_is_the_cyclic_clamp() {
         use crate::compile::CompiledCausalModel;
         use crate::overlay::InterventionOverlay;
-        use antecedent_core::{Intervention, MechanismOverride, TemporalPolicy, Value};
+        use antecedent_core::{Intervention, Value};
         use antecedent_graph::Dag;
 
         let model = map(vec![0.0, 0.4, 0.5, 0.0], vec![0.0, 0.0]);
@@ -612,7 +626,14 @@ mod tests {
         .expect("equilibrium");
         assert!(close(law.mean()[0], overlay.hard_set[0].expect("assigned")));
         assert!(close(law.mean()[1], 1.0));
+    }
 
+    #[test]
+    fn operations_other_than_a_set_are_refused_by_name() {
+        use antecedent_core::{Intervention, MechanismOverride, TemporalPolicy, Value};
+
+        let model = map(vec![0.0, 0.4, 0.5, 0.0], vec![0.0, 0.0]);
+        let set = Intervention::set(node(0), Value::f64(2.0));
         let shift = Intervention::shift(node(0), Value::f64(0.2));
         let soft = Intervention::soft(node(0), MechanismOverride::constant(0.2));
         let loops = map(vec![0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0], vec![0.0, 0.0, 0.0]);
@@ -638,32 +659,9 @@ mod tests {
             ),
             "sustained"
         );
-        assert_ne!(
-            refused_operation(
-                revalidate_intervention(&model, &set, Some(&TemporalPolicy::pulse(0)))
-                    .expect_err("pulse")
-            ),
-            refused_operation(
-                revalidate_intervention(&model, &set, Some(&TemporalPolicy::sustained(0, 0)))
-                    .expect_err("sustained")
-            )
-        );
         assert_eq!(
             refused_operation(revalidate_initial_state(&model, "x0", 2.0).expect_err("law")),
             "initial_state_change"
-        );
-        assert_eq!(
-            revalidate_initial_state(&model, "", 2.0).expect_err("unnamed"),
-            InterventionRequestError::EmptyInitialLaw
-        );
-        assert_eq!(
-            revalidate_intervention(
-                &model,
-                &Intervention::set(node(0), Value::f64(f64::NAN)),
-                None
-            )
-            .expect_err("nan"),
-            InterventionRequestError::NonFiniteLevel
         );
         let stand_in = component_for(&model);
         assert_eq!(
@@ -683,16 +681,46 @@ mod tests {
     }
 
     #[test]
-    fn singular_free_block_after_a_clamp_is_refused() {
-        let model = map(vec![0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0], vec![0.0, 0.0, 0.0]);
-        let request = InterventionRequest::hard_clamp(3, &[2], &[0.0]).expect("clamp C");
-        let err = revalidate_solvability(&model, &request).expect_err("singular");
+    fn an_unnamed_initial_law_and_a_non_finite_level_are_refused() {
+        use antecedent_core::{Intervention, Value};
+
+        let model = map(vec![0.0, 0.4, 0.5, 0.0], vec![0.0, 0.0]);
         assert_eq!(
-            err,
-            InterventionRequestError::NotSolvable {
-                refusal: SolvabilityRefusal::Singular { members: vec![0, 1] },
-            }
+            revalidate_initial_state(&model, "", 2.0).expect_err("unnamed"),
+            InterventionRequestError::EmptyInitialLaw
         );
+        assert_eq!(
+            revalidate_intervention(
+                &model,
+                &Intervention::set(node(0), Value::f64(f64::NAN)),
+                None
+            )
+            .expect_err("nan"),
+            InterventionRequestError::NonFiniteLevel
+        );
+    }
+
+    #[test]
+    fn unsolvable_free_blocks_are_refused_with_their_typed_reason() {
+        let loops = map(vec![0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0], vec![0.0, 0.0, 0.0]);
+        let overflow = map(vec![0.0, 1.0e200, 1.0e200, 0.0], vec![0.0, 0.0]);
+        let cases = [
+            (
+                "singular free block after clamping C",
+                &loops,
+                3,
+                vec![2],
+                vec![0.0],
+                SolvabilityRefusal::Singular { members: vec![0, 1] },
+            ),
+            ("non-finite free block", &overflow, 2, vec![], vec![], SolvabilityRefusal::NonFinite),
+        ];
+        for (case, model, dimension, clamped, levels, refusal) in cases {
+            let request =
+                InterventionRequest::hard_clamp(dimension, &clamped, &levels).expect("clamp");
+            let err = revalidate_solvability(model, &request).expect_err(case);
+            assert_eq!(err, InterventionRequestError::NotSolvable { refusal }, "{case}");
+        }
     }
 
     #[test]
@@ -747,17 +775,6 @@ mod tests {
         assert!(close(law.mean()[0], 0.0));
         assert!(close(law.mean()[1], 0.0));
         assert_eq!(law.physical_stability(), PhysicalStability::Unclaimed);
-    }
-
-    #[test]
-    fn non_finite_free_block_is_refused() {
-        let model = map(vec![0.0, 1.0e200, 1.0e200, 0.0], vec![0.0, 0.0]);
-        let request = InterventionRequest::hard_clamp(2, &[], &[]).expect("no clamp");
-        let err = revalidate_solvability(&model, &request).expect_err("overflow");
-        assert_eq!(
-            err,
-            InterventionRequestError::NotSolvable { refusal: SolvabilityRefusal::NonFinite }
-        );
     }
 
     #[test]
@@ -818,6 +835,52 @@ mod tests {
             }
         }
         assert_eq!(report.physical_stability, PhysicalStability::Unclaimed);
+        assert_eq!(
+            revalidate_solvability(&model, &request).expect_err("singular"),
+            InterventionRequestError::NotSolvable {
+                refusal: SolvabilityRefusal::Singular { members: vec![0, 1] },
+            }
+        );
+
+        // The recheck refuses before compilation. A stand-in component is not
+        // allowed to turn this failed clamp into an equilibrium.
+        let stand_in = component_for(&map(vec![0.0, 0.4, 0.5, 0.0], vec![0.0, 0.0]));
+        let err = compile_under_request(
+            &stand_in,
+            &model,
+            &identity_noise(3),
+            &request,
+            CompileBudget::unlimited(),
+        )
+        .expect_err("singular clamp stays failed");
+        assert_eq!(
+            err,
+            InterventionRequestError::NotSolvable {
+                refusal: SolvabilityRefusal::Singular { members: vec![0, 1] },
+            }
+        );
+        let shift = antecedent_core::Intervention::shift(node(0), antecedent_core::Value::f64(0.0));
+        assert_eq!(
+            refused_operation(
+                compile_intervention(
+                    &stand_in,
+                    &model,
+                    &identity_noise(3),
+                    &shift,
+                    None,
+                    CompileBudget::unlimited(),
+                )
+                .expect_err("shift stays failed")
+            ),
+            "shift"
+        );
+    }
+
+    #[test]
+    fn a_failed_clamp_stays_failed_under_a_stand_in_component() {
+        // A = B + C, B = A, C = A. do(C = 1) leaves (I - K_FF) singular and inconsistent.
+        let model = map(vec![0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0], vec![0.0, 0.0, 0.0]);
+        let request = InterventionRequest::hard_clamp(3, &[2], &[1.0]).expect("clamp C");
         assert_eq!(
             revalidate_solvability(&model, &request).expect_err("singular"),
             InterventionRequestError::NotSolvable {

@@ -690,6 +690,45 @@ mod with_providers {
     }
 
     #[test]
+    fn additive_tree_log_density_is_the_gaussian_around_the_ensemble_mean() {
+        let truth = threshold(1500);
+        let (_, store, _) = fit(
+            &truth,
+            &trees_against_linear(),
+            SelectionPolicy::BestScore,
+            &SelectionOptions::default(),
+        )
+        .unwrap();
+        let slot = store.get(DenseNodeId::from_raw(CHILD));
+        let MechanismSlot::TreeAdditive { sigma, .. } = slot else {
+            panic!("tree additive expected, got {slot:?}");
+        };
+        let n = 1500;
+        let x = parent_values(&truth, 1);
+        let y = outcome(&truth);
+        let batch = ParentBatch { n_rows: n, n_parents: 1, values: &x };
+        // The density is the Gaussian around the ensemble mean (the draw at zero noise) with the
+        // fitted scale: -ln(sigma) - ln(2 pi) / 2 - (y - mean)^2 / (2 sigma^2) at every row.
+        let mut lp = vec![0.0; n];
+        log_prob_column(slot, &y, batch, &mut lp).unwrap();
+        let mut ensemble_mean = vec![0.0; n];
+        evaluate_column(
+            slot,
+            batch,
+            &vec![0.0; n],
+            &mut ensemble_mean,
+            &mut MechanismWorkspace::default(),
+        )
+        .unwrap();
+        for ((got, y), mean) in lp.iter().zip(&y).zip(&ensemble_mean) {
+            let want = -sigma.ln()
+                - 0.5 * (2.0 * std::f64::consts::PI).ln()
+                - (y - mean).powi(2) / (2.0 * sigma * sigma);
+            assert!((got - want).abs() < 1e-9, "log density {got} vs {want}");
+        }
+    }
+
+    #[test]
     fn categorical_tree_abduction_replays_the_observation_and_normalises() {
         let truth = quadratic_logit(3000);
         let (_, store, _) = fit(

@@ -1784,6 +1784,133 @@ mod tests {
     }
 
     #[test]
+    fn a_horizon_that_does_not_land_on_the_declared_cadence_is_refused() {
+        // Case: a horizon between ticks is refused by every operator, delayed feedback included.
+        let cadence = regular(10, 4);
+        let horizon = Horizon::ending_at(25);
+        let law = origin();
+        assert_crosses(
+            HistoryConstruction::try_new(
+                cadence.clone(),
+                horizon,
+                law.clone(),
+                HistoryWindow::planner_default(),
+            )
+            .unwrap_err(),
+            25,
+        );
+        assert_crosses(
+            ActionTiming::try_new(cadence.clone(), horizon, law.clone(), 0).unwrap_err(),
+            25,
+        );
+        assert_crosses(
+            PolicyEvaluation::try_new(cadence.clone(), horizon, law.clone(), "treat").unwrap_err(),
+            25,
+        );
+        assert_crosses(Transition::try_new(cadence.clone(), horizon, law.clone()).unwrap_err(), 25);
+        assert_crosses(
+            SequentialRegression::try_new(cadence.clone(), horizon, law.clone(), "y").unwrap_err(),
+            25,
+        );
+        assert_crosses(
+            CensoringAssignmentWeight::try_new(cadence.clone(), horizon, law.clone(), 1.0, 1.0)
+                .unwrap_err(),
+            25,
+        );
+        assert_crosses(
+            TrajectoryReduction::try_new(cadence, horizon, law, "mean").unwrap_err(),
+            25,
+        );
+        let mut request = delayed_request(DelayedAction::pulse(0, 1.0).unwrap());
+        request.cadence = regular(10, 4);
+        request.horizon = horizon;
+        assert_crosses(DelayedFeedback::try_new(request).unwrap_err(), 25);
+
+        // Case: a horizon past the declared ticks is refused and names the cadence.
+        let error =
+            Transition::try_new(regular(10, 4), Horizon::ending_at(50), origin()).unwrap_err();
+        match error {
+            HistoryOperatorError::HorizonCrossesCadence { end_ns, interval_ns, declared_ticks } => {
+                assert_eq!(end_ns, 50);
+                assert_eq!(interval_ns, Some(10));
+                assert_eq!(declared_ticks, Some(4));
+            }
+            other => panic!("expected a horizon past the cadence, got {other:?}"),
+        }
+
+        // Case: an irregular or zero cadence has no horizon end.
+        let irregular = TimeIndex { regularity: SamplingRegularity::Irregular, length: 4 };
+        let irregular_error =
+            Transition::try_new(irregular, Horizon::ending_at(10), origin()).unwrap_err();
+        match irregular_error {
+            HistoryOperatorError::HorizonCrossesCadence {
+                interval_ns: None, end_ns: 10, ..
+            } => {}
+            other => panic!("expected an irregular cadence to be crossed, got {other:?}"),
+        }
+        let zero =
+            Transition::try_new(regular(0, 4), Horizon::ending_at(10), origin()).unwrap_err();
+        match zero {
+            HistoryOperatorError::HorizonCrossesCadence { interval_ns: Some(0), .. } => {}
+            other => panic!("expected a zero interval to be crossed, got {other:?}"),
+        }
+
+        // Case: an empty horizon is refused.
+        assert_crosses(
+            Transition::try_new(regular(10, 4), Horizon::ending_at(0), origin()).unwrap_err(),
+            0,
+        );
+    }
+
+    #[test]
+    fn an_invalid_inverse_probability_weight_is_refused_with_its_role() {
+        let (cadence, horizon, law) = frame_inputs();
+        let try_weights = |censoring: f64, assignment: f64| {
+            CensoringAssignmentWeight::try_new(
+                cadence.clone(),
+                horizon,
+                law.clone(),
+                censoring,
+                assignment,
+            )
+            .unwrap_err()
+        };
+
+        // Case: a non-finite weight is refused.
+        let non_finite = [
+            (WeightRole::Censoring, f64::NAN, 1.0),
+            (WeightRole::Censoring, f64::INFINITY, 1.0),
+            (WeightRole::Assignment, 1.0, f64::NEG_INFINITY),
+        ];
+        for (role, censoring, assignment) in non_finite {
+            match try_weights(censoring, assignment) {
+                HistoryOperatorError::NonFiniteWeight { role: got, value } => {
+                    assert_eq!(got, role);
+                    assert!(!value.is_finite());
+                }
+                other => panic!("expected a non-finite {role} weight, got {other:?}"),
+            }
+        }
+
+        // Case: a zero or negative inverse-probability weight is refused.
+        let non_positive = [
+            (WeightRole::Censoring, 0.0, 1.0),
+            (WeightRole::Censoring, -2.0, 1.0),
+            (WeightRole::Assignment, 1.0, 0.0),
+            (WeightRole::Assignment, 1.0, -0.5),
+        ];
+        for (role, censoring, assignment) in non_positive {
+            match try_weights(censoring, assignment) {
+                HistoryOperatorError::NonPositiveWeight { role: got, value } => {
+                    assert_eq!(got, role);
+                    assert!(value <= 0.0);
+                }
+                other => panic!("expected a non-positive {role} weight, got {other:?}"),
+            }
+        }
+    }
+
+    #[test]
     fn an_action_off_the_cadence_or_past_the_horizon_is_refused() {
         let (cadence, horizon, law) = frame_inputs();
         let off_tick =
@@ -2362,6 +2489,106 @@ mod execution_tests {
     }
 
     #[test]
+    fn program_refuses_weights_that_disagree_with_its_declaration_or_the_series() {
+        let (mut y, a) = simulate(300, 0.3, 77);
+        y[75] += 15.0;
+        let series = TickSeries::try_new(&y, &a).unwrap();
+        let unweighted = program("final");
+        let weighted = program_with(
+            InitialLaw::contemporaneous_observed(),
+            HistoryWindow::max_lag(1),
+            Some((1.0, 1.0)),
+            "final",
+        )
+        .unwrap();
+        let mut weights = vec![1.0; y.len() - 1];
+        weights[74] = 30.0;
+        let invalid_policy = PolicyRule::Hold(f64::NAN);
+        assert_eq!(
+            weighted.execute(&series, None, invalid_policy, PolicyRule::Hold(0.0), None, &ctx()),
+            Err(HistoryExecutionError::WeightDeclarationMismatch {
+                declared: true,
+                supplied: false
+            })
+        );
+        assert_eq!(
+            unweighted.execute(
+                &series,
+                Some(&weights),
+                invalid_policy,
+                PolicyRule::Hold(0.0),
+                None,
+                &ctx()
+            ),
+            Err(HistoryExecutionError::WeightDeclarationMismatch {
+                declared: false,
+                supplied: true
+            })
+        );
+        assert!(matches!(
+            weighted.execute(
+                &series,
+                Some(&weights[..weights.len() - 1]),
+                PolicyRule::Hold(0.0),
+                PolicyRule::Hold(0.0),
+                None,
+                &ctx()
+            ),
+            Err(HistoryExecutionError::WeightShape { .. })
+        ));
+    }
+
+    #[test]
+    fn declared_weights_fit_the_weighted_normal_equations() {
+        let (mut y, a) = simulate(300, 0.3, 77);
+        y[75] += 15.0;
+        let series = TickSeries::try_new(&y, &a).unwrap();
+        let unweighted = program("final");
+        let weighted = program_with(
+            InitialLaw::contemporaneous_observed(),
+            HistoryWindow::max_lag(1),
+            Some((1.0, 1.0)),
+            "final",
+        )
+        .unwrap();
+        let mut weights = vec![1.0; y.len() - 1];
+        weights[74] = 30.0;
+        let plain = unweighted
+            .execute(&series, None, PolicyRule::Hold(0.0), PolicyRule::Hold(0.0), None, &ctx())
+            .unwrap();
+        let fit = weighted
+            .execute(
+                &series,
+                Some(&weights),
+                PolicyRule::Hold(0.0),
+                PolicyRule::Hold(0.0),
+                None,
+                &ctx(),
+            )
+            .unwrap();
+        assert!(
+            fit.fit
+                .coefficients()
+                .iter()
+                .zip(plain.fit.coefficients())
+                .any(|(a, b)| (a - b).abs() > 1e-6)
+        );
+        // Independent weighted normal-equation oracle on the original series:
+        // every column must be orthogonal to the weighted residuals.
+        let mut score = [0.0; 4];
+        for t in 1..y.len() {
+            let row = [1.0, y[t - 1], a[t], a[t - 1]];
+            let prediction: f64 = row.iter().zip(fit.fit.coefficients()).map(|(x, b)| x * b).sum();
+            for j in 0..4 {
+                score[j] += weights[t - 1] * row[j] * (y[t] - prediction);
+            }
+        }
+        for residual_score in score {
+            close(residual_score, 0.0, 1e-7, "weighted normal equation");
+        }
+    }
+
+    #[test]
     fn a_pulse_and_a_sustained_action_follow_the_analytic_recursion_exactly() {
         let (y, a) = simulate(300, 0.0, 1);
         let series = TickSeries::try_new(&y, &a).unwrap();
@@ -2704,6 +2931,149 @@ mod execution_tests {
                 .unwrap_err();
         assert_eq!(error, HistoryExecutionError::FrameMismatch { operator: "action_timing" });
 
+        // A probability outside (0, 1] is a positivity violation, not a weight.
+        let weights = CensoringAssignmentWeight::try_new(
+            regular(10, 400),
+            Horizon::ending_at(40),
+            InitialLaw::contemporaneous_observed(),
+            1.0,
+            1.0,
+        )
+        .unwrap();
+        assert!(matches!(
+            weights.row_weights(&[1.0, 0.0], &[1.0, 1.0]),
+            Err(HistoryExecutionError::ProbabilityOutOfRange {
+                role: WeightRole::Censoring,
+                tick: 1,
+                ..
+            })
+        ));
+        assert!(matches!(
+            TickSeries::try_new(&[1.0], &[1.0, 2.0]),
+            Err(HistoryExecutionError::SeriesLengthMismatch { .. })
+        ));
+        assert!(matches!(
+            TickSeries::try_new(&[f64::NAN], &[1.0]),
+            Err(HistoryExecutionError::NonFiniteValue { tick: 0 })
+        ));
+    }
+
+    #[test]
+    fn a_named_initial_law_needs_the_state_it_names() {
+        let (y, a) = simulate(300, 0.0, 1);
+        let series = TickSeries::try_new(&y, &a).unwrap();
+        let hold = PolicyRule::Hold(0.0);
+
+        // A named initial law needs the state it names; a supplied state is used.
+        let named = program_with(
+            InitialLaw::named("clinic_start").unwrap(),
+            HistoryWindow::max_lag(1),
+            None,
+            "final",
+        )
+        .unwrap();
+        let error = named.execute(&series, None, hold, hold, None, &ctx()).unwrap_err();
+        assert!(matches!(error, HistoryExecutionError::InitialStateRequired { .. }), "{error}");
+        let state = InitialState { outcomes: vec![2.0], actions: vec![0.0] };
+        let run = named.execute(&series, None, hold, hold, Some(&state), &ctx()).unwrap();
+        let mut prev = 2.0;
+        let mut prev_a = 0.0;
+        for value in &run.policy {
+            let want = C + PHI * prev + B0 * 0.0 + B1 * prev_a;
+            close(*value, want, 1e-7, "named-law start");
+            prev = *value;
+            prev_a = 0.0;
+        }
+        let wrong = InitialState { outcomes: vec![2.0, 1.0], actions: vec![0.0] };
+        assert!(matches!(
+            named.execute(&series, None, hold, hold, Some(&wrong), &ctx()),
+            Err(HistoryExecutionError::InitialStateShape { .. })
+        ));
+    }
+
+    #[test]
+    fn an_unresolved_history_a_zero_history_and_a_short_series_are_refused() {
+        let (y, a) = simulate(300, 0.0, 1);
+        let series = TickSeries::try_new(&y, &a).unwrap();
+        let hold = PolicyRule::Hold(0.0);
+
+        let unresolved = program_with(
+            InitialLaw::contemporaneous_observed(),
+            HistoryWindow::planner_default(),
+            None,
+            "final",
+        )
+        .unwrap();
+        assert_eq!(
+            unresolved.execute(&series, None, hold, hold, None, &ctx()).unwrap_err(),
+            HistoryExecutionError::HistoryCapUnresolved
+        );
+        let zero = program_with(
+            InitialLaw::contemporaneous_observed(),
+            HistoryWindow::max_lag(0),
+            None,
+            "final",
+        )
+        .unwrap();
+        assert_eq!(
+            zero.execute(&series, None, hold, hold, None, &ctx()).unwrap_err(),
+            HistoryExecutionError::HistoryDepthZero
+        );
+        let short = TickSeries::try_new(&y[..4], &a[..4]).unwrap();
+        assert!(matches!(
+            program("final").execute(&short, None, hold, hold, None, &ctx()),
+            Err(HistoryExecutionError::SeriesTooShort { .. })
+        ));
+    }
+
+    #[test]
+    fn a_program_refuses_an_unknown_functional_and_an_operator_over_another_horizon() {
+        // A functional the reduction cannot evaluate is refused when the program is bound.
+        let (cadence, horizon, law) = frame_parts(InitialLaw::contemporaneous_observed());
+        let history = HistoryConstruction::try_new(
+            cadence.clone(),
+            horizon,
+            law.clone(),
+            HistoryWindow::max_lag(1),
+        )
+        .unwrap();
+        let reduction =
+            TrajectoryReduction::try_new(cadence.clone(), horizon, law.clone(), "median").unwrap();
+        let rest = (
+            ActionTiming::try_new(cadence.clone(), horizon, law.clone(), 0).unwrap(),
+            PolicyEvaluation::try_new(cadence.clone(), horizon, law.clone(), "p").unwrap(),
+            Transition::try_new(cadence.clone(), horizon, law.clone()).unwrap(),
+            SequentialRegression::try_new(cadence.clone(), horizon, law.clone(), "y").unwrap(),
+        );
+        let error = HistoryProgram::try_new(
+            history.clone(),
+            rest.0.clone(),
+            rest.1.clone(),
+            rest.2.clone(),
+            rest.3.clone(),
+            None,
+            reduction,
+        )
+        .unwrap_err();
+        assert!(matches!(error, HistoryExecutionError::UnknownFunctional { .. }), "{error}");
+
+        // An operator over another horizon is not part of the program.
+        let other = ActionTiming::try_new(cadence, Horizon::ending_at(30), law, 0).unwrap();
+        let reduction = TrajectoryReduction::try_new(
+            regular(10, 400),
+            Horizon::ending_at(40),
+            InitialLaw::contemporaneous_observed(),
+            "final",
+        )
+        .unwrap();
+        let error =
+            HistoryProgram::try_new(history, other, rest.1, rest.2, rest.3, None, reduction)
+                .unwrap_err();
+        assert_eq!(error, HistoryExecutionError::FrameMismatch { operator: "action_timing" });
+    }
+
+    #[test]
+    fn probabilities_and_series_inputs_outside_their_domain_are_refused() {
         // A probability outside (0, 1] is a positivity violation, not a weight.
         let weights = CensoringAssignmentWeight::try_new(
             regular(10, 400),

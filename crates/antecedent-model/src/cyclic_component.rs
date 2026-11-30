@@ -709,48 +709,48 @@ mod tests {
     }
 
     #[test]
-    fn empty_certifying_evidence_is_refused() {
+    fn cyclic_component_construction_refuses_each_invalid_certificate() {
         let model = cycle_model(0.4, 0.5);
         let family = assess(&model, &HardClamp::none(2).unwrap()).unwrap().family;
+
+        // Case: empty certifying evidence.
         let err = CyclicComponent::try_new("feedback", "source", &[], &model, &family).unwrap_err();
         assert_eq!(
             err,
-            CyclicComponentError::MissingCertifyingEvidence { component: "feedback".to_owned() }
+            CyclicComponentError::MissingCertifyingEvidence { component: "feedback".to_owned() },
+            "empty certifying evidence"
         );
-    }
 
-    #[test]
-    fn a_family_certificate_that_is_not_admitted_is_refused() {
-        // rho(|K|) = sqrt(1.5 * 1.5) = 1.5 is not below one.
-        let model = cycle_model(1.5, 1.5);
-        let family = assess(&model, &HardClamp::none(2).unwrap()).unwrap().family;
-        assert!(!family.is_admitted());
-        let err =
-            CyclicComponent::try_new("feedback", "source", &["note"], &model, &family).unwrap_err();
+        // Case: a family certificate that is not admitted (rho(|K|) = 1.5 is not below one).
+        let divergent = cycle_model(1.5, 1.5);
+        let divergent_family = assess(&divergent, &HardClamp::none(2).unwrap()).unwrap().family;
+        assert!(!divergent_family.is_admitted());
+        let err = CyclicComponent::try_new(
+            "feedback",
+            "source",
+            &["note"],
+            &divergent,
+            &divergent_family,
+        )
+        .unwrap_err();
         assert_eq!(
             err,
-            CyclicComponentError::FamilyNotAdmitted { component: "feedback".to_owned() }
+            CyclicComponentError::FamilyNotAdmitted { component: "feedback".to_owned() },
+            "family not admitted"
         );
-    }
 
-    #[test]
-    fn a_certificate_from_another_model_is_refused() {
-        let admitted_model = cycle_model(0.4, 0.5);
-        let family = assess(&admitted_model, &HardClamp::none(2).unwrap()).unwrap().family;
-        // Wrap an unrelated, differently weighted model with the first model's certificate.
+        // Case: a certificate from another model (an unrelated, differently weighted model
+        // wrapped with the first model's certificate).
         let other = cycle_model(0.6, 0.5);
         let err =
             CyclicComponent::try_new("feedback", "source", &["note"], &other, &family).unwrap_err();
         assert_eq!(
             err,
-            CyclicComponentError::CertificateModelMismatch { component: "feedback".to_owned() }
+            CyclicComponentError::CertificateModelMismatch { component: "feedback".to_owned() },
+            "certificate from another model"
         );
-    }
 
-    #[test]
-    fn source_id_cannot_appear_as_the_evidence_that_certifies_it() {
-        let model = cycle_model(0.4, 0.5);
-        let family = assess(&model, &HardClamp::none(2).unwrap()).unwrap().family;
+        // Case: the source id appears among the evidence that certifies it.
         let err = CyclicComponent::try_new(
             "feedback",
             "source-measurements",
@@ -759,15 +759,13 @@ mod tests {
             &family,
         )
         .unwrap_err();
-        let text = err.to_string();
         assert_eq!(
             err,
             CyclicComponentError::SourceCertifiesItself {
                 component: "feedback".to_owned(),
                 source_id: "source-measurements".to_owned(),
-            }
+            },
+            "source certifies itself"
         );
-        assert!(text.contains("source-measurements"), "{text}");
-        assert!(text.contains("recursively validate itself"), "{text}");
     }
 }

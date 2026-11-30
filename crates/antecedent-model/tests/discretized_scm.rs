@@ -402,6 +402,120 @@ fn an_incoherent_composition_is_refused_with_its_findings() {
 }
 
 #[test]
+fn bridge_construction_refusals_carry_their_detail_codes() {
+    // level declarations
+    {
+        let spec = spec_of(chain());
+        let mut plan = plan_for(&chain(), 8);
+        plan.levels.remove("M");
+        let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+        assert_eq!(err.detail, DETAIL_LEVELS_UNDECLARED);
+        assert_eq!(err.subject, "M");
+
+        for bad in [1_usize, MAX_BRIDGE_LEVELS + 1] {
+            let plan = plan_for(&chain(), bad);
+            let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+            assert_eq!(err.detail, DETAIL_LEVELS_OUT_OF_RANGE, "{bad}");
+            assert_eq!(err.reason_code, "invalid_argument");
+        }
+
+        let mut plan = plan_for(&chain(), 8);
+        plan.levels.insert("Z".into(), 8);
+        let err = DiscretizedLinearGaussian::from_spec(&spec, &plan, &ctx()).unwrap_err();
+        assert_eq!(err.detail, DETAIL_UNKNOWN_VARIABLE);
+    }
+
+    // enumeration bound
+    {
+        let mechanisms = vec![
+            lg("A", 0.0, 1.0, &[]),
+            lg("B", 0.0, 1.0, &[("A", 1.0)]),
+            lg("C", 0.0, 1.0, &[("B", 1.0)]),
+            lg("D", 0.0, 1.0, &[("C", 1.0)]),
+        ];
+        // 64^4 = 16,777,216 joint states.
+        let plan = plan_for(&mechanisms, 64);
+        let err =
+            DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+        assert_eq!(err.detail, DETAIL_STATE_SPACE_TOO_LARGE);
+    }
+
+    // composition families
+    {
+        // A finite table is not a Gaussian mechanism.
+        let table = MechanismDescriptor {
+            variable: "B".into(),
+            form: MechanismForm::Tabular {
+                levels: vec!["0".into(), "1".into()],
+                rows: vec![TabularRow {
+                    parent_levels: Vec::new(),
+                    probabilities: vec![("0".into(), 0.5), ("1".into(), 0.5)],
+                }],
+            },
+            parents: Vec::new(),
+            conditioning_set: Vec::new(),
+            output_units: "u".into(),
+            output_transform: "identity".into(),
+            output_support: Domain::Levels(vec!["0".into(), "1".into()]),
+            context: MechanismContext { population: "pop".into(), regime: "observational".into() },
+            provenance: provenance("B"),
+            latents: Vec::new(),
+            uncertainty: None,
+        };
+        let plan = plan_for(std::slice::from_ref(&table), 4);
+        let err =
+            DiscretizedLinearGaussian::from_spec(&spec_of(vec![table]), &plan, &ctx()).unwrap_err();
+        assert_eq!(err.detail, DETAIL_NON_GAUSSIAN);
+
+        // A shared latent cause makes the composition non-Markovian.
+        let latent = |loading: f64, with: &str| LatentDependence {
+            latent: "U".into(),
+            loading: Some(loading),
+            shared_with: vec![with.into()],
+        };
+        let mut a = lg("A", 0.0, 1.0, &[]);
+        a.latents = vec![latent(2.0, "B")];
+        let mut b = lg("B", 0.0, 1.0, &[]);
+        b.latents = vec![latent(3.0, "A")];
+        let mechanisms = vec![a, b];
+        let plan = plan_for(&mechanisms, 4);
+        let err =
+            DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+        assert_eq!(err.detail, DETAIL_LATENT_CONFOUNDING);
+
+        // A declared bounded support contradicts a Gaussian law.
+        let mut bounded = lg("X", 0.0, 1.0, &[]);
+        bounded.output_support = Domain::Interval { lo: 0.0, hi: 10.0 };
+        let plan = plan_for(std::slice::from_ref(&bounded), 4);
+        let err = DiscretizedLinearGaussian::from_spec(&spec_of(vec![bounded]), &plan, &ctx())
+            .unwrap_err();
+        assert_eq!(err.detail, DETAIL_SUPPORT_NOT_REAL);
+
+        // A variable with no spread has no grid.
+        let flat = lg("X", 1.0, 0.0, &[]);
+        let plan = plan_for(std::slice::from_ref(&flat), 4);
+        let err =
+            DiscretizedLinearGaussian::from_spec(&spec_of(vec![flat]), &plan, &ctx()).unwrap_err();
+        assert_eq!(err.detail, DETAIL_DEGENERATE_MARGINAL);
+    }
+
+    // incoherent composition
+    {
+        let mut mechanisms = chain();
+        mechanisms[1].parents[0].units = "other".into();
+        let plan = plan_for(&mechanisms, 4);
+        let err =
+            DiscretizedLinearGaussian::from_spec(&spec_of(mechanisms), &plan, &ctx()).unwrap_err();
+        assert_eq!(err.detail, DETAIL_COMPOSITION_INCOHERENT);
+        assert_eq!(err.reason_code, "mechanism_composition_incoherent");
+        assert!(!err.findings.is_empty());
+        // The source compiles on its own once repaired: the bridge adds no
+        // acceptance the composition did not give.
+        assert!(ComposedLinearGaussian::compile(&spec_of(chain())).is_ok());
+    }
+}
+
+#[test]
 fn nonfinite_contrast_weights_and_overflow_are_refused() {
     let model = build(chain(), 4);
     for weight in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {

@@ -1409,6 +1409,43 @@ mod tests {
     }
 
     #[test]
+    fn the_abs_certificate_can_be_admitted_when_row_sums_exceed_one() {
+        // Case: row sums reach 10 while the spectrum of |K| is {0, +-0.9}.
+        {
+            // Row sums reach 10, while the spectrum of |K| is {0, ±0.9}.
+            let model =
+                map(vec![0.0, 0.9, 0.0, 0.9, 0.0, 0.0, 10.0, 0.0, 0.0], vec![0.0, 0.0, 0.0]);
+            let report =
+                assess(&model, &HardClamp::none(3).expect("no clamp")).expect("assessment");
+            assert!(report.family.is_admitted());
+            assert!(report.family.rho_abs_upper() < 1.0);
+            assert!(matches!(report.original.uniqueness, Uniqueness::Unique));
+            assert_eq!(report.solver, SolverConvergence::NotRun);
+            assert_eq!(report.physical_stability, PhysicalStability::Unclaimed);
+        }
+
+        // Case: a larger block.
+        {
+            // One strongly connected block of order four with a first row summing to
+            // 1.2. rho(|K|) is about 0.4606 (power iteration with numpy), so every
+            // principal sub-block is uniquely solvable and the block is not left open.
+            let mut coefficients = vec![0.1; 16];
+            for node in 0..4 {
+                coefficients[node * 4 + node] = 0.0;
+            }
+            coefficients[1] = 0.4;
+            coefficients[2] = 0.4;
+            coefficients[3] = 0.4;
+            let model = map(coefficients, vec![0.0; 4]);
+            let report =
+                assess(&model, &HardClamp::none(4).expect("no clamp")).expect("assessment");
+            assert!(report.family.is_admitted());
+            assert!(matches!(report.original.uniqueness, Uniqueness::Unique));
+            assert!(matches!(report.original.conditioning, Conditioning::NotEstimated { .. }));
+        }
+    }
+
+    #[test]
     fn unresolved_block_names_a_query_check_and_stays_identified() {
         // A 4-cycle of weight 1 has infinity norm 1, so ρ(|K|) < 1 is not
         // established, and the free block is past the 3×3 closed form.
@@ -1569,6 +1606,103 @@ mod tests {
                 refusal: SolvabilityRefusal::NumericallySingular { members: vec![0, 1] },
             }
         );
+    }
+
+    #[test]
+    fn near_singular_blocks_are_numerically_singular_or_ill_conditioned_never_clean() {
+        // Case: pivot below the floor, assessed.
+        {
+            // I - K = [[1, -1], [-(1 + 1e-13), 1]]. After pivoting on the larger
+            // first-column entry the second pivot is 1 - 1 / (1 + 1e-13), about 1e-13,
+            // which is below the 1e-12 floor. The determinant is -1e-13, not zero, so
+            // the block is numerically singular and not exactly singular.
+            let model = map(vec![0.0, 1.0, 1.0 + 1.0e-13, 0.0], vec![0.0, 0.0]);
+            let report =
+                assess(&model, &HardClamp::none(2).expect("no clamp")).expect("assessment");
+            assert_eq!(
+                report.original.uniqueness,
+                Uniqueness::NumericallySingular { members: vec![0, 1] }
+            );
+            assert_eq!(report.original.conditioning, Conditioning::Undefined);
+            assert!(!matches!(report.original.uniqueness, Uniqueness::Singular(_)));
+        }
+
+        // Case: unique but ill-conditioned block, assessed.
+        {
+            // det(I - K) = 1 - 1 * (1 - 1e-9) = 1e-9 clears the 1e-12 floor, and
+            // kappa = (1 + 1)^2 / 1e-9 = 4e9 exceeds the ill-conditioned bound.
+            let model = map(vec![0.0, 1.0, 1.0 - 1.0e-9, 0.0], vec![0.0, 0.0]);
+            let report =
+                assess(&model, &HardClamp::none(2).expect("no clamp")).expect("assessment");
+            match report.original.uniqueness {
+                Uniqueness::IllConditioned { kappa } => {
+                    assert!((3.9e9..4.1e9).contains(&kappa), "kappa {kappa}");
+                }
+                other => panic!("uniqueness {other:?}"),
+            }
+        }
+
+        // Case: the same two classifications through revalidation.
+        {
+            // det(I - K) = 1e-9 clears the pivot floor. kappa = 4e9 stays ill-conditioned.
+            let ill = map(vec![0.0, 1.0, 1.0 - 1.0e-9, 0.0], vec![0.0, 0.0]);
+            let block =
+                revalidate_free_block(&ill, &HardClamp::none(2).expect("none")).expect("solvable");
+            match block.uniqueness {
+                Uniqueness::IllConditioned { kappa } => {
+                    assert!((3.9e9..4.1e9).contains(&kappa), "kappa {kappa}");
+                }
+                other => panic!("uniqueness {other:?}"),
+            }
+
+            // The second pivot is about 1e-13, below the floor, and the determinant is not zero.
+            let near = map(vec![0.0, 1.0, 1.0 + 1.0e-13, 0.0], vec![0.0, 0.0]);
+            let err = revalidate_free_block(&near, &HardClamp::none(2).expect("none"))
+                .expect_err("numerically singular");
+            assert_eq!(
+                err,
+                LinearSolutionError::FreeBlockNotSolvable {
+                    refusal: SolvabilityRefusal::NumericallySingular { members: vec![0, 1] },
+                }
+            );
+        }
+    }
+
+    #[test]
+    fn a_singular_clamp_refuses_the_free_block_and_the_mean_batch() {
+        // Case: revalidating the free block.
+        {
+            // A = B + C, B = A, C = A. do(C) leaves the singular pair (A, B).
+            let model = map(vec![0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0], vec![0.0, 0.0, 0.0]);
+            let clamp = HardClamp::try_new(3, &[2]).expect("clamp C");
+            let err = revalidate_free_block(&model, &clamp).expect_err("singular free block");
+            assert_eq!(
+                err,
+                LinearSolutionError::FreeBlockNotSolvable {
+                    refusal: SolvabilityRefusal::Singular { members: vec![0, 1] },
+                }
+            );
+        }
+
+        // Case: the mean batch returns no rows.
+        {
+            // A = B + C, B = A, C = A. do(C) leaves the singular pair (A, B).
+            let model = map(vec![0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0], vec![0.0; 3]);
+            let clamp = HardClamp::try_new(3, &[2]).expect("clamp C");
+            let refused = hard_clamp_mean_batch(&model, &clamp, &[1.0, 2.0], &[0.0, 0.0, 0.0])
+                .expect_err("singular free block");
+            assert_eq!(
+                refused,
+                LinearSolutionError::FreeBlockNotSolvable {
+                    refusal: SolvabilityRefusal::Singular { members: vec![0, 1] },
+                }
+            );
+            // A clamp that leaves a solvable block is batched on the same model.
+            let solvable = HardClamp::try_new(3, &[0]).expect("clamp A");
+            let batch = hard_clamp_mean_batch(&model, &solvable, &[1.0, 2.0], &[0.0, 0.0, 0.0])
+                .expect("solvable batch");
+            assert_eq!(batch.rows(), 2);
+        }
     }
 
     fn correlated_disturbance(mean: Vec<f64>) -> GaussianDisturbance {

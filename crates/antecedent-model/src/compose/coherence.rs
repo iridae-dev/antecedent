@@ -1377,9 +1377,10 @@ pub fn uncertainty_findings(spec: &ComposedModelSpec) -> Vec<CoherenceFinding> {
     }
     finish(out)
 }
-
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn covariance_validator_handles_singular_mixed_scale_and_indefinite_cases() {
         use super::valid_covariance;
@@ -1394,7 +1395,6 @@ mod tests {
             3
         ));
     }
-    use super::*;
 
     #[test]
     fn psd_accepts_semidefinite_and_rejects_indefinite() {
@@ -1403,6 +1403,31 @@ mod tests {
         assert!(!is_positive_semidefinite(&[1.0, 2.0, 2.0, 1.0], 2));
         assert!(!is_positive_semidefinite(&[-1.0], 1));
         assert!(is_positive_semidefinite(&[0.0], 1));
+    }
+
+    #[test]
+    fn covariance_validity_accepts_semidefinite_and_rejects_indefinite_matrices() {
+        // Covariance validator: singular, mixed-scale and indefinite cases.
+        assert!(valid_covariance(&[0.0; 4], 2), "zero matrix");
+        assert!(valid_covariance(&[1.0, 1.0, 1.0, 1.0], 2), "singular rank one");
+        assert!(valid_covariance(&[1e-300, 0.0, 0.0, 1e300], 2), "mixed scale");
+        assert!(!valid_covariance(&[-1.0, 0.0, 0.0, 1.0], 2), "negative variance");
+        assert!(!valid_covariance(&[1.0, 0.5, 0.0, 1.0], 2), "asymmetric");
+        assert!(
+            !valid_covariance(&[1.0, 0.9, 0.9, 0.9, 1.0, -0.9, 0.9, -0.9, 1.0], 3),
+            "indefinite 3x3"
+        );
+        assert!(
+            valid_covariance(&[1.0, 1.0 - 1e-16, 0.0, 1.0 - 1e-16, 1.0, 1e-8, 0.0, 1e-8, 1.0], 3),
+            "near-singular 3x3"
+        );
+
+        // Raw semidefinite predicate.
+        assert!(is_positive_semidefinite(&[1.0, 1.0, 1.0, 1.0], 2), "psd singular");
+        assert!(is_positive_semidefinite(&[2.0, 0.5, 0.5, 1.0], 2), "psd definite");
+        assert!(!is_positive_semidefinite(&[1.0, 2.0, 2.0, 1.0], 2), "psd indefinite");
+        assert!(!is_positive_semidefinite(&[-1.0], 1), "psd negative scalar");
+        assert!(is_positive_semidefinite(&[0.0], 1), "psd zero scalar");
     }
 
     #[test]

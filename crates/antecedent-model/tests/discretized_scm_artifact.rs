@@ -242,15 +242,24 @@ fn a_self_consistent_artifact_for_another_composition_fails_the_expected_identit
 }
 
 #[test]
-fn premises_that_no_longer_discretize_are_a_typed_rederivation_refusal() {
+fn an_edited_premise_is_re_derived_and_refused() {
     let bytes = export_discretized_scm(&discretized()).unwrap();
-    // The first 1.0 in the premises is X's residual scale; a negative scale is not
-    // a composition. Whether the checker or the identity comparison names it, it is
-    // refused and never consumed.
-    let edited = replace(&bytes, 1.0, -1.0);
-    let refusal = consume_discretized_scm(&edited, None, &ctx()).unwrap_err();
-    assert!(
-        refusal.detail == DETAIL_REDERIVATION_REFUSED || refusal.detail == DETAIL_IDENTITY_MISMATCH,
-        "{refusal}"
-    );
+    // (case, from, to, accepted details). Y's intercept 0.25 -> 0.5 is a different
+    // composition with claims left as they were. The first 1.0 is X's residual scale;
+    // a negative scale is not a composition, and whether the checker or the identity
+    // comparison names it, it is refused and never consumed.
+    let cases: [(&str, f64, f64, &[&str]); 2] = [
+        ("different composition", 0.25, 0.5, &[DETAIL_IDENTITY_MISMATCH]),
+        (
+            "premises no longer discretize",
+            1.0,
+            -1.0,
+            &[DETAIL_REDERIVATION_REFUSED, DETAIL_IDENTITY_MISMATCH],
+        ),
+    ];
+    for (case, from, to, accepted) in cases {
+        let edited = replace(&bytes, from, to);
+        let refusal = consume_discretized_scm(&edited, None, &ctx()).unwrap_err();
+        assert!(accepted.contains(&refusal.detail), "{case}: {refusal}");
+    }
 }
