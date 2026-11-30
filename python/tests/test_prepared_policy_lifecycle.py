@@ -84,6 +84,7 @@ def test_program_dependency_cycle_is_checked_before_fitting():
     study = ac.prepare(observations(), query=query, graph=[("x", "y")])
     refused = ac.estimate(study)
     assert not refused.accepted
+    assert refused.refusal.code == "policy_dependency_circular"
 
 
 def test_progress_callback_can_read_materialization_state_without_deadlock():
@@ -143,11 +144,9 @@ def test_policy_program_export_does_not_claim_a_saved_value():
     result = ac.estimate(ac.prepare(observations(), query=question(), graph=[("x", "y")]))
     artifact = result.export(quantity="program")
     assert bytes(artifact).startswith(b"ANTPOLICYPROG")
-    with pytest.raises(
-        CausalUnsupportedError,
-        match=r"reason=route_not_supported: this policy result exports only its retained program with quantity='prog",
-    ):
+    with pytest.raises(CausalUnsupportedError) as refused:
         result.export(quantity="value")
+    assert refused.value.reason_code == "route_not_supported"
 
 
 def test_policy_progress_failure_keeps_the_user_traceback():

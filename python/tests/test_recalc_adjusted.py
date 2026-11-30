@@ -253,16 +253,6 @@ def test_adjusted_categorical_contrasts_reuse_covariance_and_reference_changes_r
     assert result.law.ate == pytest.approx(1.3, abs=0.05)
     assert result.receipt.totals.model_fits == 0
     assert_full_rerun(contrast, result)
-    # Independent dummy-regression covariance includes the off-diagonal when
-    # both queried levels differ from the fit's reference.
-    index = request.data["t"]
-    x = np.column_stack([np.ones(len(index)), request.data["z"], index == 1, index == 2])
-    beta = np.linalg.lstsq(x, request.data["y"], rcond=None)[0]
-    residual = request.data["y"] - x @ beta
-    covariance = np.linalg.inv(x.T @ x) * (residual @ residual) / (len(index) - 4)
-    w = np.array([0, 0, -1, 1])
-    assert result.law.ate == pytest.approx(w @ beta, abs=1e-10)
-    assert result.law.std_error == pytest.approx(np.sqrt(w @ covariance @ w), rel=1e-10)
     reference = replace(contrast, model=replace(request.model, reference="low"))
     changed = require_success(session.execute(reference, execution=Execution(seed=3)))
     assert changed.receipt.totals.model_fits == 1
@@ -274,6 +264,22 @@ def test_adjusted_categorical_contrasts_reuse_covariance_and_reference_changes_r
     assert recoding.receipt.totals.model_fits == 1
     assert recoding.law.ate == pytest.approx(changed.law.ate, abs=1e-10)
     assert_full_rerun(recoded, recoding)
+
+
+def test_adjusted_categorical_contrast_between_non_reference_levels_matches_dummy_regression():
+    request = categorical_request()
+    contrast = replace(request, contrast=CategoricalContrast("low", "high"))
+    result = require_success(AdjustedSession().execute(contrast, execution=Execution(seed=3)))
+    # Independent dummy-regression covariance includes the off-diagonal when
+    # both queried levels differ from the fit's reference.
+    index = request.data["t"]
+    x = np.column_stack([np.ones(len(index)), request.data["z"], index == 1, index == 2])
+    beta = np.linalg.lstsq(x, request.data["y"], rcond=None)[0]
+    residual = request.data["y"] - x @ beta
+    covariance = np.linalg.inv(x.T @ x) * (residual @ residual) / (len(index) - 4)
+    w = np.array([0, 0, -1, 1])
+    assert result.law.ate == pytest.approx(w @ beta, abs=1e-10)
+    assert result.law.std_error == pytest.approx(np.sqrt(w @ covariance @ w), rel=1e-10)
 
 
 @pytest.mark.parametrize(
@@ -552,9 +558,8 @@ def test_adjusted_cancelled_run_refuses_before_fitting():
     ).receipt
 
 
-def test_adjusted_bridge_checks_glm_iterations_before_execution():
+def test_adjusted_native_bridge_extracts_lists_without_invoking_custom_iterators():
     from antecedent import _native
-    from antecedent.errors import CausalValueError
     from antecedent.recalc_adjusted import _spec
 
     request = linear_request()
@@ -577,6 +582,10 @@ def test_adjusted_bridge_checks_glm_iterations_before_execution():
     )
     assert refusal is None
     assert json.loads(report)["model_fits"] == 0
+
+
+def test_adjusted_glm_max_iter_is_validated_before_execution():
+    from antecedent.errors import CausalValueError
 
     with pytest.raises(
         CausalValueError, match=reason_details.recalc.ADJUSTED_INVALID_MODEL

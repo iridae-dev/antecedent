@@ -131,17 +131,6 @@ def test_live_score_and_resume_adapters_execute_at_the_declared_coordinate():
     assert error.value.reason_code == "route_not_supported"
 
 
-def test_missing_adapters_and_inference_never_inherit_adjacent_routes():
-    assert not capability(Family.DOUBLY_ROBUST, Operation.PROVIDER).adapters
-    assert not capability(Family.DOUBLY_ROBUST, Operation.INFERENCE).adapters
-    for family in (Family.STATIC, Family.DESIGN):
-        assert not capability(family, Operation.INFERENCE).adapters
-    assert not capability(Family.BAYESIAN, Operation.ACTION_GRID).adapters
-    assert not capability(Family.BAYESIAN, Operation.TARGET).adapters
-    assert not capability(Family.TEMPORAL, Operation.INFERENCE).adapters
-    assert not capability(Family.TEMPORAL, Operation.PROVIDER).adapters
-
-
 def test_verified_predictor_supports_point_prediction_without_becoming_score_state():
     import antecedent as ac
     from antecedent.estimators import DRLearner

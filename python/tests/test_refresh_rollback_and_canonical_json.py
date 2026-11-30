@@ -24,34 +24,31 @@ def _load(name: str):
     return module
 
 
-def test_cancellation_rolls_back_a_completed_prefix() -> None:
+def test_refresh_all_or_restore_rolls_back_only_on_interruption() -> None:
     """Worlds whose refresh returned go back; ``except Exception`` would leave them."""
     rollback = _load("_rollback")
-    state = ["old", "old", "old"]
 
-    def refresh(index: int) -> None:
-        state[index] = "new"
-        if index == 2:
-            raise KeyboardInterrupt
+    def run(interrupt_at: int | None) -> list[str]:
+        state = ["old", "old", "old"]
 
-    def restore(index: int) -> None:
-        state[index] = "old"
+        def refresh(index: int) -> None:
+            state[index] = "new"
+            if index == interrupt_at:
+                raise KeyboardInterrupt
 
-    with pytest.raises(KeyboardInterrupt):
-        rollback.refresh_all_or_restore((0, 1, 2), refresh, restore)
+        def restore(index: int) -> None:
+            state[index] = "old"
+
+        if interrupt_at is None:
+            rollback.refresh_all_or_restore((0, 1, 2), refresh, restore)
+        else:
+            with pytest.raises(KeyboardInterrupt):
+                rollback.refresh_all_or_restore((0, 1, 2), refresh, restore)
+        return state
+
     # The interrupted call is not counted as complete. The two that returned are.
-    assert state == ["old", "old", "new"]
-
-
-def test_successful_refresh_keeps_the_new_snapshot() -> None:
-    rollback = _load("_rollback")
-    state = ["old", "old"]
-    rollback.refresh_all_or_restore(
-        (0, 1),
-        lambda index: state.__setitem__(index, "new"),
-        lambda index: state.__setitem__(index, "old"),
-    )
-    assert state == ["new", "new"]
+    assert run(interrupt_at=2) == ["old", "old", "new"], "cancellation"
+    assert run(interrupt_at=None) == ["new", "new", "new"], "success keeps the new snapshot"
 
 
 def test_refusal_names_read_columns_not_values() -> None:

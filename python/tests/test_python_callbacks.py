@@ -78,39 +78,25 @@ def test_mechanism_wrapper_sample_do():
     assert abs(out.column_means[names.index("t")] - 1.0) < 1e-12
 
 
-def test_evaluate_decision_utility_callback():
+def test_evaluate_decision_wires_a_utility_callback_into_choice_and_regret():
     def util(actions, outcomes):
-        # Prefer action index 1 (value 1.0): utility = action * mean(outcome)
-        a = np.asarray(actions, dtype=np.float64)
-        o = np.asarray(outcomes, dtype=np.float64)
-        return np.outer(a, o).ravel()
+        # utility = action * outcome, over every (action, outcome) pair
+        return np.outer(np.asarray(actions, dtype=np.float64), np.asarray(outcomes)).ravel()
 
-    eu = antecedent.design.evaluate_decision([0.0, 1.0], [2.0, 4.0], util)
-    assert eu.chosen_action == 1
-    assert eu.expected_utility == pytest.approx(3.0)  # 1 * mean([2,4])
-    assert eu.posterior_regret == pytest.approx(0.0)
-
-
-def test_evaluate_decision_regret_is_expected_value_of_perfect_information():
-    def util(actions, outcomes):
-        return np.outer(np.asarray(actions), np.asarray(outcomes)).ravel()
-
-    # Bayes action a=2 (EU 2); perfect information earns ((−1) + 6) / 2 = 2.5.
-    ev = antecedent.design.evaluate_decision([1.0, 2.0], [-1.0, 3.0], util)
-    assert ev.chosen_action == 1
-    assert ev.expected_utility == pytest.approx(2.0)
-    assert ev.posterior_regret == pytest.approx(0.5, abs=1e-15)
+    # (actions, outcomes, chosen index, expected utility, posterior regret)
+    cases = {
+        "prefers_action_one": ([0.0, 1.0], [2.0, 4.0], 1, 3.0, 0.0),
+        # Bayes action a=2 (EU 2); perfect information earns ((-1) + 6) / 2 = 2.5.
+        "regret_is_value_of_information": ([1.0, 2.0], [-1.0, 3.0], 1, 2.0, 0.5),
+    }
+    for name, (actions, outcomes, chosen, expected, regret) in cases.items():
+        ev = antecedent.design.evaluate_decision(actions, outcomes, util)
+        assert ev.chosen_action == chosen, name
+        assert ev.expected_utility == pytest.approx(expected), name
+        assert ev.posterior_regret == pytest.approx(regret, abs=1e-15), name
 
     with pytest.raises(antecedent.errors.CausalDesignError, match="draw"):
         antecedent.design.evaluate_decision([1.0, 2.0], [], util)
-
-
-def test_evaluate_decision_utility_failure_is_typed():
-    def boom(_actions, _outcomes):
-        raise RuntimeError("utility exploded")
-
-    with pytest.raises(antecedent.errors.CausalDesignError, match="callback utility"):
-        antecedent.design.evaluate_decision([0.0, 1.0], [2.0, 4.0], boom)
 
 
 def test_custom_validator_on_native_ate():

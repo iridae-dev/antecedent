@@ -271,11 +271,13 @@ def _bayes(n_draws: int = 400) -> object:
     return antecedent.Bayesian(backend="conjugate", n_draws=n_draws)
 
 
-def test_bayesian_rollout_is_a_whole_unit_bayesian_bootstrap_beside_the_posterior():
+def _bayesian_dynamic_rollout():
     query = StaggeredRollout("y", "unit", "period", "cohort", aggregation="dynamic")
-    result = require_success(
-        antecedent.analyze(_staggered_panel(), query=query, inference=_bayes())
-    )
+    return require_success(antecedent.analyze(_staggered_panel(), query=query, inference=_bayes()))
+
+
+def test_bayesian_rollout_reports_a_dynamic_summary_beside_the_posterior():
+    result = _bayesian_dynamic_rollout()
     assert result.posterior is not None
     rollout = result.quasi_rollout
     assert isinstance(rollout, QuasiRolloutEstimate)
@@ -286,14 +288,22 @@ def test_bayesian_rollout_is_a_whole_unit_bayesian_bootstrap_beside_the_posterio
     # Dynamic summary: the mean of the post event-time effects 0, 3, 6, 9.
     assert overall.estimate == pytest.approx(4.5, abs=0.3)  # observed deviation 0.11
     assert overall.interval[0] < overall.estimate < overall.interval[1]
+    assert result.answer.kind == "structured"
+
+
+def test_bayesian_rollout_bands_contain_their_effect_intervals():
+    rollout = _bayesian_dynamic_rollout().quasi_rollout
     banded = [effect for effect in rollout.effects if effect.band is not None]
     assert banded
     for effect in banded:
         assert effect.interval is not None
         assert effect.band[0] <= effect.interval[0] <= effect.interval[1] <= effect.band[1]
-    assert result.answer.kind == "structured"
+
+
+def test_bayesian_rollout_export_load_round_trip_reproduces_the_result():
+    result = _bayesian_dynamic_rollout()
     loaded = require_success(antecedent.load(bytes(result.export())))
-    assert loaded.quasi_rollout == rollout
+    assert loaded.quasi_rollout == result.quasi_rollout
     assert loaded.answer == result.answer
 
 
