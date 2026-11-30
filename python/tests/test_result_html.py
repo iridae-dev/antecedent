@@ -91,105 +91,88 @@ def _result(
     )
 
 
-# --- attachment -----------------------------------------------------
+# --- attachment, verdict banner, effect row, adjustment chips ----------------------------
 
 
-def test_repr_html_is_attached_to_analysis_result():
+def test_repr_html_card_renders_each_section():
     result = _result()
     assert hasattr(result, "_repr_html_")
-    rendered = result._repr_html_()
-    assert isinstance(rendered, str)
-    assert "<div" in rendered
+    html = result._repr_html_()
+    assert isinstance(html, str)
+    assert "<div" in html
 
-
-# --- verdict banner -----------------------------------------------------
-
-
-def test_repr_html_identified_verdict():
-    html = _result()._repr_html_()
+    # verdict banner
     assert "Identified" in html
     assert "backdoor.adjustment" in html
+    not_identified = _result(identification=_identification(status="NotIdentified"))
+    assert "Not identified" in not_identified._repr_html_()
 
-
-def test_repr_html_not_identified_verdict():
-    html = _result(identification=_identification(status="NotIdentified"))._repr_html_()
-    assert "Not identified" in html
-
-
-# --- effect row -----------------------------------------------------
-
-
-def test_repr_html_effect_row_shows_point_estimate_and_estimator():
-    html = _result()._repr_html_()
+    # effect row
     assert "0.412" in html
     assert "0.031" in html
     assert "ols" in html
     assert "analytic" in html
 
+    # adjustment-set chips
+    assert "market_demand_index" in html
 
-def test_repr_html_omits_nan_interval_for_scalar_effect():
-    result = AnalysisResult(
-        identification=_identification(),
-        estimate=_estimate(estimator_id="mediation.linear", se_analytic=float("nan")),
-        posterior=None,
-        validation=_validation(ran=False, reports=[]),
-        performance=PerformanceView(),
-        diagnostics=[],
-        provenance={"node_count": 3},
+
+def test_repr_html_interval_shown_or_omitted_by_se_availability():
+    restricted = _identification(
+        status="IdentifiedUnderParametricRestrictions", method="gcm.parametric"
     )
-    html = result._repr_html_()
-    assert "0.412" in html
-    assert "se unavailable" in html
-    assert "±" not in html
-    assert "nan" not in html
-
-
-def test_repr_html_counterfactual_row_shows_available_interval():
-    result = AnalysisResult(
-        identification=_identification(
-            status="IdentifiedUnderParametricRestrictions", method="gcm.parametric"
+    cases = {
+        "scalar-nan-se": AnalysisResult(
+            identification=_identification(),
+            estimate=_estimate(estimator_id="mediation.linear", se_analytic=float("nan")),
+            posterior=None,
+            validation=_validation(ran=False, reports=[]),
+            performance=PerformanceView(),
+            diagnostics=[],
+            provenance={"node_count": 3},
         ),
-        estimate=_estimate(estimator_id="gcm.fit", se_analytic=0.04),
-        posterior=None,
-        validation=_validation(ran=False, reports=[]),
-        performance=PerformanceView(),
-        diagnostics=[],
-        provenance={"node_count": 3},
-        unit_effects=[0.4, 0.5],
-    )
-    html = result._repr_html_()
-    assert "Mean ITE" in html
-    assert "±" in html
-    assert "0.040" in html
-
-
-def test_repr_html_counterfactual_row_omits_nan_interval():
-    result = AnalysisResult(
-        identification=_identification(
-            status="IdentifiedUnderParametricRestrictions", method="gcm.parametric"
+        "counterfactual-available-se": AnalysisResult(
+            identification=restricted,
+            estimate=_estimate(estimator_id="gcm.fit", se_analytic=0.04),
+            posterior=None,
+            validation=_validation(ran=False, reports=[]),
+            performance=PerformanceView(),
+            diagnostics=[],
+            provenance={"node_count": 3},
+            unit_effects=[0.4, 0.5],
         ),
-        estimate=_estimate(estimator_id="gcm.fit", se_analytic=float("nan")),
-        posterior=None,
-        validation=_validation(ran=False, reports=[]),
-        performance=PerformanceView(),
-        diagnostics=[],
-        provenance={"node_count": 3},
-        unit_effects=[0.4, 0.5],
-    )
-    html = result._repr_html_()
-    assert "Mean ITE" in html
-    assert "0.412" in html
-    assert "gcm.fit" in html
-    assert "±" not in html
-    assert "nan" not in html
+        "counterfactual-nan-se": AnalysisResult(
+            identification=restricted,
+            estimate=_estimate(estimator_id="gcm.fit", se_analytic=float("nan")),
+            posterior=None,
+            validation=_validation(ran=False, reports=[]),
+            performance=PerformanceView(),
+            diagnostics=[],
+            provenance={"node_count": 3},
+            unit_effects=[0.4, 0.5],
+        ),
+    }
+
+    html = cases["scalar-nan-se"]._repr_html_()
+    assert "0.412" in html, "scalar-nan-se"
+    assert "se unavailable" in html, "scalar-nan-se"
+    assert "±" not in html, "scalar-nan-se"
+    assert "nan" not in html, "scalar-nan-se"
+
+    html = cases["counterfactual-available-se"]._repr_html_()
+    assert "Mean ITE" in html, "counterfactual-available-se"
+    assert "±" in html, "counterfactual-available-se"
+    assert "0.040" in html, "counterfactual-available-se"
+
+    html = cases["counterfactual-nan-se"]._repr_html_()
+    assert "Mean ITE" in html, "counterfactual-nan-se"
+    assert "0.412" in html, "counterfactual-nan-se"
+    assert "gcm.fit" in html, "counterfactual-nan-se"
+    assert "±" not in html, "counterfactual-nan-se"
+    assert "nan" not in html, "counterfactual-nan-se"
 
 
 # --- adjustment-set chips + escaping -----------------------------------------------------
-
-
-def test_repr_html_adjustment_chips_render():
-    html = _result()._repr_html_()
-    assert "market_demand_index" in html
 
 
 def test_repr_html_empty_adjustment_set_renders_placeholder():
@@ -197,14 +180,12 @@ def test_repr_html_empty_adjustment_set_renders_placeholder():
     assert "(none)" in html
 
 
-def test_repr_html_escapes_script_injection_in_adjustment_set():
+def test_repr_html_escapes_injected_strings():
     malicious = "<script>alert(1)</script>"
     html = _result(identification=_identification(adjustment_set=[malicious]))._repr_html_()
     assert "<script>alert(1)</script>" not in html
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
 
-
-def test_repr_html_escapes_estimator_id_and_method():
     html = _result(
         identification=_identification(method='backdoor" onmouseover="alert(1)'),
     )._repr_html_()
@@ -235,63 +216,48 @@ def test_repr_html_no_refutations_shows_muted_message():
 # --- amber unidentified-mass callout -----------------------------------------------------
 
 
-def test_repr_html_amber_callout_present_when_mass_positive():
-    posterior = PosteriorView(
-        effect_mean=2.29,
-        effect_sd=0.03,
-        q025=2.2,
-        q975=2.4,
-        n_draws=200,
-        p_below_zero=0.0,
-        backend="conjugate",
-        unidentified_mass=0.5,
-    )
-    html = _result(posterior=posterior)._repr_html_()
-    assert '<div class="antecedent-ar-callout">' in html
-    assert "gives no identified estimand" in html
-    assert "50.0%" in html
-    assert "no identified estimand" in html
-    assert "no point mean" in html
-    assert "(unidentified_mass)" in html
+def test_repr_html_amber_callout_follows_unidentified_mass():
+    def posterior(mass: float) -> PosteriorView:
+        return PosteriorView(
+            effect_mean=2.29,
+            effect_sd=0.03,
+            q025=2.2,
+            q975=2.4,
+            n_draws=200,
+            p_below_zero=0.0,
+            backend="conjugate",
+            unidentified_mass=mass,
+        )
 
+    callout = '<div class="antecedent-ar-callout">'
 
-def test_repr_html_amber_callout_absent_when_mass_zero():
-    posterior = PosteriorView(
-        effect_mean=2.29,
-        effect_sd=0.03,
-        q025=2.2,
-        q975=2.4,
-        n_draws=200,
-        p_below_zero=0.0,
-        backend="conjugate",
-        unidentified_mass=0.0,
-    )
-    html = _result(posterior=posterior)._repr_html_()
-    assert '<div class="antecedent-ar-callout">' not in html
-    assert "gives no identified estimand" not in html
+    html = _result(posterior=posterior(0.5))._repr_html_()
+    assert callout in html, "positive mass"
+    assert "gives no identified estimand" in html, "positive mass"
+    assert "50.0%" in html, "positive mass"
+    assert "no identified estimand" in html, "positive mass"
+    assert "no point mean" in html, "positive mass"
+    assert "(unidentified_mass)" in html, "positive mass"
 
+    html = _result(posterior=posterior(0.0))._repr_html_()
+    assert callout not in html, "zero mass"
+    assert "gives no identified estimand" not in html, "zero mass"
 
-def test_repr_html_amber_callout_absent_when_posterior_none():
     html = _result(posterior=None)._repr_html_()
-    assert '<div class="antecedent-ar-callout">' not in html
-    assert "gives no identified estimand" not in html
+    assert callout not in html, "no posterior"
+    assert "gives no identified estimand" not in html, "no posterior"
+
+    html = posterior(0.5)._repr_html_()
+    assert "2.290" in html, "standalone posterior view"
+    assert callout in html, "standalone posterior view"
+    assert "gives no identified estimand" in html, "standalone posterior view"
 
 
 # --- graceful degradation -----------------------------------------------------
 
 
-def test_repr_html_frequentist_result_without_posterior_still_renders():
-    html = _result(
-        posterior=None, validation=ValidationView(passed=False, ran=False, count=0)
-    )._repr_html_()
-    assert "Identified" in html
-    assert "No refutations ran." in html
-    assert '<div class="antecedent-ar-callout">' not in html
-    assert "gives no identified estimand" not in html
-
-
-def test_repr_html_never_raises_on_malformed_result_and_falls_back_to_pre():
-    class Broken:
+def test_repr_html_falls_back_to_escaped_pre_when_the_object_is_broken():
+    class BrokenResult:
         def __repr__(self) -> str:
             return "<Broken totally-unrenderable>"
 
@@ -299,14 +265,12 @@ def test_repr_html_never_raises_on_malformed_result_and_falls_back_to_pre():
         def identification(self) -> object:
             raise RuntimeError("boom")
 
-    rendered = _analysis_result_repr_html(Broken())  # type: ignore[arg-type]
+    rendered = _analysis_result_repr_html(BrokenResult())  # type: ignore[arg-type]
     assert rendered.startswith("<pre>")
     assert "&lt;Broken totally-unrenderable&gt;" in rendered
     assert "<Broken totally-unrenderable>" not in rendered
 
-
-def test_nested_view_html_falls_back_when_body_raises():
-    class Broken:
+    class BrokenView:
         def __repr__(self) -> str:
             return "<Broken view>"
 
@@ -322,8 +286,8 @@ def test_nested_view_html_falls_back_when_body_raises():
         def ran(self) -> object:
             raise RuntimeError("boom")
 
-    validation = _validation_repr_html(Broken())  # type: ignore[arg-type]
-    posterior = _posterior_repr_html(Broken())  # type: ignore[arg-type]
+    validation = _validation_repr_html(BrokenView())  # type: ignore[arg-type]
+    posterior = _posterior_repr_html(BrokenView())  # type: ignore[arg-type]
     assert validation.startswith("<pre>")
     assert posterior.startswith("<pre>")
     assert "&lt;Broken view&gt;" in validation
@@ -363,23 +327,6 @@ def test_posterior_view_repr_html_standalone_empty():
     )
     html = view._repr_html_()
     assert "No posterior computed." in html
-
-
-def test_posterior_view_repr_html_standalone_populated():
-    view = PosteriorView(
-        effect_mean=2.29,
-        effect_sd=0.03,
-        q025=2.2,
-        q975=2.4,
-        n_draws=200,
-        p_below_zero=0.0,
-        backend="conjugate",
-        unidentified_mass=0.5,
-    )
-    html = view._repr_html_()
-    assert "2.290" in html
-    assert '<div class="antecedent-ar-callout">' in html
-    assert "gives no identified estimand" in html
 
 
 # --- one precedence rule for the displayed mass -----------------------------

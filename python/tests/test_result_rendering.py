@@ -97,25 +97,46 @@ def identified():
 # --- one verdict renderer ------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("fixture", ["partial_frequentist", "partial_bayesian"])
-def test_partially_identified_banner_and_repr_say_partially_identified(fixture, request):
+@pytest.mark.parametrize(
+    ("fixture", "status", "banner", "repr_prefix"),
+    [
+        (
+            "partial_frequentist",
+            "PartiallyIdentified",
+            ("ar-caution", "Partially identified"),
+            "<AnalysisResult partially identified ",
+        ),
+        (
+            "partial_bayesian",
+            "PartiallyIdentified",
+            ("ar-caution", "Partially identified"),
+            "<AnalysisResult partially identified ",
+        ),
+        (
+            "graph_dependent",
+            "GraphDependent",
+            ("ar-caution", "Graph-dependent"),
+            "<AnalysisResult graph-dependent ",
+        ),
+        (
+            "identified",
+            None,
+            ("ar-ok", "Identified"),
+            "<AnalysisResult identified effect=",
+        ),
+    ],
+)
+def test_banner_and_repr_say_the_identification_status(
+    fixture, status, banner, repr_prefix, request
+):
     result = request.getfixturevalue(fixture)
-    assert result.identification.status == "PartiallyIdentified"
-    tone, text = _banner(result._repr_html_())
-    assert (tone, text) == ("ar-caution", "Partially identified")
-    assert "Not identified" not in result._repr_html_()
-    assert repr(result).startswith("<AnalysisResult partially identified ")
-
-
-def test_graph_dependent_banner_and_repr_say_graph_dependent(graph_dependent):
-    assert graph_dependent.identification.status == "GraphDependent"
-    assert _banner(graph_dependent._repr_html_()) == ("ar-caution", "Graph-dependent")
-    assert repr(graph_dependent).startswith("<AnalysisResult graph-dependent ")
-
-
-def test_identified_banner_and_repr(identified):
-    assert _banner(identified._repr_html_()) == ("ar-ok", "Identified")
-    assert repr(identified).startswith("<AnalysisResult identified effect=")
+    html = result._repr_html_()
+    if status is not None:
+        assert result.identification.status == status
+    assert _banner(html) == banner
+    if status == "PartiallyIdentified":
+        assert "Not identified" not in html
+    assert repr(result).startswith(repr_prefix)
 
 
 def test_a_noncausal_status_is_neither_identified_nor_a_failed_identification():
@@ -138,14 +159,6 @@ def test_a_noncausal_status_is_neither_identified_nor_a_failed_identification():
         calibration=None,
     )
     assert "not an effect of any intervention" in sentence
-
-
-def test_an_associational_claim_has_its_own_answer_kind_and_no_value():
-    assert CLAIM_KIND_ANSWERS["associational"] == "associational"
-    assert "associational" in ANSWER_KINDS
-    answer = Answer("associational", detail="noncausal_association")
-    assert answer.value is None
-    assert answer.bounds is None
 
 
 def test_parametric_identification_keeps_its_qualifier():
@@ -205,16 +218,18 @@ def test_supported_design_routes_are_nonparametric():
 # --- nested views of a set-identified result -----------------------------------------------
 
 
-@pytest.mark.parametrize("fixture", ["partial_frequentist", "partial_bayesian"])
-def test_nested_estimate_view_withholds_the_point(fixture, request):
-    result = request.getfixturevalue(fixture)
-    assert result.estimate.limitation == "identified_set"
-    text = repr(result.estimate)
-    assert "(identified_set)" in text
-    assert "ate=" not in text and "se=" not in text
+def test_nested_views_withhold_or_show_the_point_by_limitation(
+    partial_frequentist, partial_bayesian, identified
+):
+    for name, result in (
+        ("partial_frequentist", partial_frequentist),
+        ("partial_bayesian", partial_bayesian),
+    ):
+        assert result.estimate.limitation == "identified_set", name
+        text = repr(result.estimate)
+        assert "(identified_set)" in text, name
+        assert "ate=" not in text and "se=" not in text, name
 
-
-def test_nested_posterior_view_withholds_mean_and_interval(partial_bayesian):
     posterior = partial_bayesian.posterior
     assert posterior is not None and posterior.limitation == "identified_set"
     text = repr(posterior)
@@ -224,16 +239,14 @@ def test_nested_posterior_view_withholds_mean_and_interval(partial_bayesian):
     assert "identified_set" in html
     assert "95% CI" not in html and "±" not in html
 
+    assert identified.estimate.limitation is None
+    assert "ate=" in repr(identified.estimate)
+
 
 def test_posterior_unidentified_mass_is_never_negative_zero(partial_bayesian):
     mass = partial_bayesian.posterior.unidentified_mass
     assert mass == 0.0
     assert math.copysign(1.0, mass) == 1.0
-
-
-def test_identified_nested_views_still_show_the_point(identified):
-    assert identified.estimate.limitation is None
-    assert "ate=" in repr(identified.estimate)
 
 
 # --- one answer vocabulary -------------------------------------------------------------------

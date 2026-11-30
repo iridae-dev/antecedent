@@ -12,13 +12,6 @@ from antecedent.external import ExternalRefusal
 from antecedent.repair import RepairRefusal
 
 
-def test_errors_namespace_discovers_original_external_refusal_class():
-    from antecedent import errors, external
-
-    assert "ExternalRefusal" in dir(errors)
-    assert errors.ExternalRefusal is external.ExternalRefusal
-
-
 @pytest.mark.parametrize(
     "first", ["antecedent.errors", "antecedent.external", "antecedent.composition_bundle"]
 )

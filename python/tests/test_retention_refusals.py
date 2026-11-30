@@ -58,7 +58,7 @@ SERVED = {
 }
 
 
-def test_each_mode_serves_exactly_its_documented_operations():
+def test_each_mode_serves_and_refuses_exactly_its_documented_operations():
     modes = [
         _native.RetentionMode.full_reusable(),
         _native.RetentionMode.summary_only(),
@@ -77,14 +77,6 @@ def test_each_mode_serves_exactly_its_documented_operations():
             _operation(name).as_str() for name in expected_lost
         }, mode.as_str()
 
-
-def test_every_operation_is_served_or_refused_consistently_by_every_mode():
-    modes = [
-        _native.RetentionMode.full_reusable(),
-        _native.RetentionMode.summary_only(),
-        _native.RetentionMode.disk_backed(),
-    ]
-    for mode in modes:
         lost = _names(mode.no_longer_serves())
         for name in OPERATIONS:
             operation = _operation(name)
@@ -101,6 +93,29 @@ def test_every_operation_is_served_or_refused_consistently_by_every_mode():
             if operation.as_str() not in lost:
                 assert name == "read_disk_artifact"
 
+    disk = _native.RetentionMode.disk_backed()
+    assert disk.refusal(_native.RetainedOperation.read_disk_artifact()) is None
+    refusal = disk.refusal(_native.RetainedOperation.reuse_full_state())
+    assert refusal is not None
+    assert refusal.mode().as_str() == "disk-backed output"
+    disk_lost = _names(refusal.no_longer_serves())
+    assert _operation("read_disk_artifact").as_str() not in disk_lost
+    assert len(disk_lost) == len(OPERATIONS) - 1
+    with pytest.raises(CausalStateError) as raised:
+        disk.require(_native.RetainedOperation.refit_from_retained_rows())
+    assert raised.value.no_longer_serves == disk_lost
+
+    full = _native.RetentionMode.default()
+    refusal = full.refusal(_native.RetainedOperation.read_disk_artifact())
+    assert refusal is not None
+    assert refusal.no_longer_serves() == []
+    with pytest.raises(CausalStateError) as raised:
+        full.require(_native.RetainedOperation.read_disk_artifact())
+    assert raised.value.no_longer_serves == []
+    for name in OPERATIONS:
+        if name != "read_disk_artifact":
+            assert full.refusal(_operation(name)) is None
+
 
 def test_the_raised_refusal_carries_what_the_value_carries():
     mode = _native.RetentionMode.summary_only()
@@ -116,33 +131,6 @@ def test_the_raised_refusal_carries_what_the_value_carries():
         refusal.raise_error()
     assert str(again.value) == str(raised.value)
     assert again.value.no_longer_serves == raised.value.no_longer_serves
-
-
-def test_a_disk_backed_mode_serves_only_the_artifact_read():
-    mode = _native.RetentionMode.disk_backed()
-    assert mode.refusal(_native.RetainedOperation.read_disk_artifact()) is None
-    refusal = mode.refusal(_native.RetainedOperation.reuse_full_state())
-    assert refusal is not None
-    assert refusal.mode().as_str() == "disk-backed output"
-    lost = _names(refusal.no_longer_serves())
-    assert _operation("read_disk_artifact").as_str() not in lost
-    assert len(lost) == len(OPERATIONS) - 1
-    with pytest.raises(CausalStateError) as raised:
-        mode.require(_native.RetainedOperation.refit_from_retained_rows())
-    assert raised.value.no_longer_serves == lost
-
-
-def test_full_reusable_state_refuses_only_an_undeclared_disk_read():
-    mode = _native.RetentionMode.default()
-    refusal = mode.refusal(_native.RetainedOperation.read_disk_artifact())
-    assert refusal is not None
-    assert refusal.no_longer_serves() == []
-    with pytest.raises(CausalStateError) as raised:
-        mode.require(_native.RetainedOperation.read_disk_artifact())
-    assert raised.value.no_longer_serves == []
-    for name in OPERATIONS:
-        if name != "read_disk_artifact":
-            assert mode.refusal(_operation(name)) is None
 
 
 def test_a_policy_refuses_through_its_result_mode():

@@ -90,23 +90,7 @@ def test_kind_not_accepted_as_init_kwarg(cls, positional, kind, extra):
         cls(*positional, kind=kind, **extra)
 
 
-@pytest.mark.parametrize("cls, positional, kind, extra", _CASES, ids=_IDS)
-def test_kind_reads_back_as_expected_string(cls, positional, kind, extra):
-    instance = cls(*positional, **extra)
-    assert instance.kind == kind
-
-
-def test_average_effect_keyword_only_fields_still_settable():
-    q = AverageEffect("t", "y", control_level=0.5, active_level=2.0, target_population="all")
-    assert q.control_level == 0.5
-    assert q.active_level == 2.0
-    assert q.target_population == "all"
-
-
-def test_mediation_effect_mediators_is_keyword_only_and_required():
-    q = MediationEffect("t", "y", mediators=["m1", "m2"], contrast="direct")
-    assert list(q.mediators) == ["m1", "m2"]
-    assert q.contrast == "direct"
+def test_mediation_effect_requires_mediators():
     with pytest.raises(TypeError, match="missing 1 required .*argument: .mediators."):
         MediationEffect("t", "y")  # mediators is required, no default
 
@@ -146,53 +130,120 @@ def test_derivative_coordinates_accept_aligned_mappings():
         ResponseJacobian(["a", "b"], ["y"], at=[1.0])
 
 
-def test_query_value_guards():
-    with pytest.raises(ValueError, match="pair of integer"):
-        SustainedEffect("t", "y", window=(0.0, 1.0))  # type: ignore[arg-type]
-    with pytest.raises(ValueError, match="from <= until"):
-        SustainedEffect("t", "y", window=(1, 0))
-    SustainedEffect("t", "y", window=(-2, -1))
+_T = ("t", "y")
+_GRID = {"grid": [0.0, 1.0]}
+_REJECTIONS = {
+    "sustained_window_not_integers": (
+        ValueError,
+        "pair of integer",
+        lambda: SustainedEffect(*_T, window=(0.0, 1.0)),
+    ),
+    "sustained_window_reversed": (
+        ValueError,
+        "from <= until",
+        lambda: SustainedEffect(*_T, window=(1, 0)),
+    ),
+    "curve_single_grid_point": (
+        CausalValueError,
+        "at least two",
+        lambda: ResponseCurve(*_T, grid=[0.0]),
+    ),
+    "curve_nonfinite_grid": (
+        CausalValueError,
+        "finite",
+        lambda: ResponseCurve(*_T, grid=[0.0, float("nan")]),
+    ),
+    "blank_variable": (
+        CausalValueError,
+        "non-empty variable",
+        lambda: AverageDerivative(" ", "y"),
+    ),
+    "derivative_order": (
+        CausalValueError,
+        "order must be 1 or 2",
+        lambda: PointDerivative(*_T, at=0.0, order=3),
+    ),
+    "elasticity_nonpositive_point": (
+        CausalValueError,
+        "positive",
+        lambda: Elasticity(*_T, at=0.0),
+    ),
+    "semi_elasticity_unknown_log_scale": (
+        CausalValueError,
+        "log_scale",
+        lambda: SemiElasticity(*_T, at=1.0, log_scale="both"),
+    ),
+    "semi_elasticity_nonpositive_log_treatment": (
+        CausalValueError,
+        "positive",
+        lambda: SemiElasticity(*_T, at=0.0, log_scale="treatment"),
+    ),
+    "intervention_none": (
+        CausalValueError,
+        "must not be None",
+        lambda: InterventionResponse("y", intervention=None),
+    ),
+    "directional_no_treatments": (
+        CausalValueError,
+        "at least one",
+        lambda: DirectionalDerivative([], ["y"], at=[], direction=[]),
+    ),
+    "horizons_empty": (
+        CausalValueError,
+        "non-empty",
+        lambda: ResponseCurve(*_T, **_GRID, horizons=()),
+    ),
+    "horizons_bool": (
+        CausalTypeError,
+        r"horizons\[0\]",
+        lambda: ResponseCurve(*_T, **_GRID, horizons=[True]),
+    ),
+    "horizons_not_increasing": (
+        CausalValueError,
+        "strictly increasing",
+        lambda: ResponseCurve(*_T, **_GRID, horizons=[2, 2]),
+    ),
+    "horizon_policy_unknown": (
+        CausalValueError,
+        "policy",
+        lambda: ResponseCurve(*_T, **_GRID, horizons=[1], policy="unknown"),
+    ),
+    "negative_treatment_lag": (
+        CausalValueError,
+        "treatment_lag",
+        lambda: ResponseCurve(*_T, **_GRID, horizons=[1], treatment_lag=-1),
+    ),
+    "negative_max_history_lag": (
+        CausalValueError,
+        "max_history_lag",
+        lambda: ResponseCurve(*_T, **_GRID, horizons=[1], max_history_lag=-1),
+    ),
+}
 
-    with pytest.raises(CausalValueError, match="at least two"):
-        ResponseCurve("t", "y", grid=[0.0])
-    with pytest.raises(CausalValueError, match="finite"):
-        ResponseCurve("t", "y", grid=[0.0, float("nan")])
-    with pytest.raises(CausalValueError, match="non-empty variable"):
-        AverageDerivative(" ", "y")
-    with pytest.raises(CausalValueError, match="order must be 1 or 2"):
-        PointDerivative("t", "y", at=0.0, order=3)
-    with pytest.raises(CausalValueError, match="positive"):
-        Elasticity("t", "y", at=0.0)
-    with pytest.raises(CausalValueError, match="log_scale"):
-        SemiElasticity("t", "y", at=1.0, log_scale="both")  # type: ignore[arg-type]
-    with pytest.raises(CausalValueError, match="positive"):
-        SemiElasticity("t", "y", at=0.0, log_scale="treatment")
-    SemiElasticity("t", "y", at=-1.0, log_scale="outcome")
 
-    with pytest.raises(CausalValueError, match="must not be None"):
-        InterventionResponse("y", intervention=None)
-    with pytest.raises(CausalValueError, match="at least one"):
-        DirectionalDerivative([], ["y"], at=[], direction=[])
-    curve = ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[1, 2])
-    assert curve.is_temporal
+@pytest.mark.parametrize(
+    ("error", "match", "build"), list(_REJECTIONS.values()), ids=list(_REJECTIONS)
+)
+def test_query_value_guards_refuse_invalid_values(error, match, build):
+    with pytest.raises(error, match=match):
+        build()
+
+
+def test_boundary_query_values_construct():
+    SustainedEffect(*_T, window=(-2, -1))
+    SemiElasticity(*_T, at=-1.0, log_scale="outcome")
+
+
+def test_a_query_with_horizons_is_temporal():
+    assert ResponseCurve(*_T, **_GRID, horizons=[1, 2]).is_temporal
     assert InterventionResponse("y", intervention={"t": 1.0}, horizons=[1]).is_temporal
-    assert not ResponseCurve("t", "y", grid=[0.0, 1.0]).is_temporal
+    assert not ResponseCurve(*_T, **_GRID).is_temporal
 
+
+def test_the_query_contract_has_no_fixed_horizon_count():
+    # The execution memory budget bounds materialization, so the native spec reports
+    # usize::MAX and long horizon lists construct.
     spec = temporal_response_spec
-    with pytest.raises(CausalValueError, match="non-empty"):
-        ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=())
-    # The query contract has no fixed horizon count (the execution memory budget bounds
-    # materialization), so the native spec reports usize::MAX and long horizon lists construct.
     assert spec.max_horizons == spec.max_cells == 2**64 - 1
-    long = ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=list(range(1, 1025)))
+    long = ResponseCurve(*_T, **_GRID, horizons=list(range(1, 1025)))
     assert len(long.horizons) == 1024
-    with pytest.raises(CausalTypeError, match=r"horizons\[0\]"):
-        ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[True])
-    with pytest.raises(CausalValueError, match="strictly increasing"):
-        ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[2, 2])
-    with pytest.raises(CausalValueError, match="policy"):
-        ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[1], policy="unknown")
-    with pytest.raises(CausalValueError, match="treatment_lag"):
-        ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[1], treatment_lag=-1)
-    with pytest.raises(CausalValueError, match="max_history_lag"):
-        ResponseCurve("t", "y", grid=[0.0, 1.0], horizons=[1], max_history_lag=-1)

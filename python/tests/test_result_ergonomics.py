@@ -15,9 +15,10 @@ from test_repair import backdoor, candidates
 # ------------------------------------------------------------------ results re-exports
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
+def test_results_export_surface_is_complete_and_resolves():
+    from antecedent.results import coordinates
+
+    for name in (
         "SupportReport",
         "SupportStatus",
         "SupportDiagnostic",
@@ -26,21 +27,13 @@ from test_repair import backdoor, candidates
         "UncertaintyKind",
         "IntervalInterpretation",
         "response_coordinates",
-    ],
-)
-def test_response_support_surface_is_exported_from_results(name):
-    assert name in results.__all__
-    assert hasattr(results, name)
+    ):
+        assert name in results.__all__, name
+        assert hasattr(results, name), name
 
-
-def test_results_all_has_no_duplicates_and_resolves():
     assert len(results.__all__) == len(set(results.__all__))
     for name in results.__all__:
         assert hasattr(results, name), name
-
-
-def test_response_coordinates_helper_is_the_coordinates_module_function():
-    from antecedent.results import coordinates
 
     assert results.response_coordinates is coordinates.response_coordinates
 

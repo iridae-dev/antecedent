@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import antecedent
 import numpy as np
+import pytest
 from antecedent.outcomes import require_success
 
 _ORDER = ["convergence", "posterior_ess", "r_hat", "monte_carlo_error"]
@@ -83,21 +84,17 @@ def _assert_passed_convergence(result):
     assert all(not record["failed"] for record in records)
 
 
-def test_basis_result_exposes_its_passed_convergence_record():
-    _assert_passed_convergence(
-        _bayesian(antecedent.Estimator.BAYESIAN_BASIS_GCOMP, antecedent.AverageEffect("t", "y"))
-    )
-
-
-def test_robust_result_exposes_its_passed_convergence_record():
-    _assert_passed_convergence(
-        _bayesian(antecedent.Estimator.BAYESIAN_ROBUST_ATE, antecedent.AverageEffect("t", "y"))
-    )
-
-
-def test_conditional_result_exposes_its_passed_convergence_record():
-    _assert_passed_convergence(
-        _bayesian(
-            antecedent.Estimator.BAYESIAN_CONDITIONAL, antecedent.ConditionalEffect("t", "y", "x")
-        )
-    )
+@pytest.mark.parametrize(
+    ("estimator", "query"),
+    [
+        (antecedent.Estimator.BAYESIAN_BASIS_GCOMP, antecedent.AverageEffect("t", "y")),
+        (antecedent.Estimator.BAYESIAN_ROBUST_ATE, antecedent.AverageEffect("t", "y")),
+        (
+            antecedent.Estimator.BAYESIAN_CONDITIONAL,
+            antecedent.ConditionalEffect("t", "y", "x"),
+        ),
+    ],
+    ids=["basis", "robust", "conditional"],
+)
+def test_bayesian_estimator_result_exposes_its_passed_convergence_record(estimator, query):
+    _assert_passed_convergence(_bayesian(estimator, query))

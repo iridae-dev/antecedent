@@ -12,19 +12,14 @@ _ALLOWED_BARE_READ = {"_repo_text.py"}
 _HELPER_FUNCS = {"read_text", "write_text", "load_toml"}
 
 
-def test_locale_decode_cannot_round_trip_times_sign() -> None:
-    raw = (
-        REPO_ROOT / "conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
-    ).read_bytes()
-    assert "\u00d7".encode() in raw
-    assert "\u00d7" not in raw.decode("cp1252")
-
-
-def test_class_prior_transfer_pin_preserves_times_sign() -> None:
-    pin = load_json(
+def test_class_prior_transfer_pin_keeps_the_times_sign_a_locale_decode_would_corrupt() -> None:
+    pin_path = (
         REPO_ROOT / "conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
     )
-    cell = pin["source_cells"]["same_design_pulse"]
+    raw = pin_path.read_bytes()
+    assert "\u00d7".encode() in raw
+    assert "\u00d7" not in raw.decode("cp1252")
+    cell = load_json(pin_path)["source_cells"]["same_design_pulse"]
     assert "\u00d7" in cell
     assert "\ufffd" not in cell
     assert cell == "PulseEffect \u00d7 TemporalCpdag \u00d7 explicit \u00d7 Bayesian \u00d7 none"

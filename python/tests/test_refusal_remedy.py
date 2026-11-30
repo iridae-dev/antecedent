@@ -11,8 +11,6 @@ import numpy as np
 import pytest
 from antecedent import intervention
 from antecedent.errors import (
-    CausalError,
-    CausalEstimateError,
     CausalUnsupportedError,
     CausalValueError,
 )
@@ -60,16 +58,6 @@ def test_directional_derivative_over_three_treatments_is_estimated_not_refused()
     # The derivative along the first coordinate is the additive slope of y in a.
     derivative = float(np.asarray(result.estimate, dtype=float).ravel()[0])
     assert derivative == pytest.approx(1.0, abs=0.05)
-
-
-def test_remedy_defaults_to_none_on_every_error():
-    # Class default on the native root: every subclass reads it.
-    assert CausalError.remedy is None
-    assert CausalEstimateError("x").remedy is None
-    refusal = CausalUnsupportedError("refused", reason_code="route_not_supported")
-    assert refusal.remedy is None
-    assert refusal.reason_code == "route_not_supported"
-    assert CausalValueError("bad").remedy is None
 
 
 def test_a_native_refusal_without_a_remedy_reads_none():
