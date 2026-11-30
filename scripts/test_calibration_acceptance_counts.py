@@ -38,39 +38,6 @@ class AcceptanceReplicateCounts(unittest.TestCase):
                 with self.assertRaises((KeyError, ValueError)):
                     runner.Acceptance.load(Path(directory))
 
-    def test_separately_frozen_sizes_each_get_the_acceptance_minimum(self) -> None:
-        self.assertEqual(self.counts(PARENT), [2000, 2000, 2000])
-
-    def test_a_base_only_case_keeps_the_ordinary_extension_counts(self) -> None:
-        self.assertEqual(self.counts(WEIGHTED), [400, 2000, 400])
-
-    def test_declared_nonbase_cases_receive_the_minimum_only_where_needed(self) -> None:
-        for group in (
-            "weighted_interval_calibration: weighted_aipw_interval",
-            "static_calibration: mediation_contrasts_frequentist_nominal_95_coverage",
-        ):
-            self.assertEqual(self.counts(group), [400, 2000, 2000])
-
-    def test_ranking_configured_budgets_receive_the_minimum_at_their_actual_point(self) -> None:
-        for test in (
-            "selection_corrected_three_candidates_l95",
-            "selection_corrected_five_candidates_l95",
-            "selection_corrected_sixteen_candidates_l95",
-            "selection_corrected_thirty_two_candidates_l95",
-            "selection_corrected_one_hundred_candidates_l95",
-            "selection_corrected_sixteen_candidates_budget_32768_l95",
-        ):
-            self.assertEqual(
-                self.counts(f"decision_reliability_interval_calibration: {test}"),
-                [400, 2000, 2000],
-            )
-        self.assertEqual(
-            self.counts(
-                "decision_reliability_interval_calibration: selection_corrected_four_candidates_l95"
-            ),
-            [400, 2000, 400],
-        )
-
     def test_grid_point_declaration_is_validated(self) -> None:
         import check_acceptance_manifest as manifest
 
@@ -86,19 +53,50 @@ class AcceptanceReplicateCounts(unittest.TestCase):
                 any("calibration_grid_point" in x for x in manifest.case_problems(changed))
             )
 
-    def test_legacy_parent_replay_preserves_original_400_2000_400_plan(self) -> None:
-        self.assertEqual(
-            self.counts(PARENT, parent="1"), [400, 2000, 400]
-        )
-
-    def test_larger_explicit_counts_are_preserved(self) -> None:
-        self.assertEqual(self.counts(PARENT, first=20000), [20000] * 3)
-
-    def test_smoke_runs_keep_the_reduced_count(self) -> None:
-        self.assertEqual(
-            self.counts(PARENT, first=8, smoke=True),
-            [8] * 3,
-        )
+    def test_first_pass_counts_by_group_and_options(self) -> None:
+        ranking = [
+            f"decision_reliability_interval_calibration: {test}"
+            for test in (
+                "selection_corrected_three_candidates_l95",
+                "selection_corrected_five_candidates_l95",
+                "selection_corrected_sixteen_candidates_l95",
+                "selection_corrected_thirty_two_candidates_l95",
+                "selection_corrected_one_hundred_candidates_l95",
+                "selection_corrected_sixteen_candidates_budget_32768_l95",
+            )
+        ]
+        cases = [
+            ("separately frozen sizes each get the minimum", PARENT, {}, [2000, 2000, 2000]),
+            ("a base-only case keeps the ordinary extension counts", WEIGHTED, {}, [400, 2000, 400]),
+            (
+                "declared non-base case gets the minimum only where needed (weighted)",
+                "weighted_interval_calibration: weighted_aipw_interval",
+                {},
+                [400, 2000, 2000],
+            ),
+            (
+                "declared non-base case gets the minimum only where needed (mediation)",
+                "static_calibration: mediation_contrasts_frequentist_nominal_95_coverage",
+                {},
+                [400, 2000, 2000],
+            ),
+            *(
+                (f"ranking budget gets the minimum at its point ({label})", label, {}, [400, 2000, 2000])
+                for label in ranking
+            ),
+            (
+                "ranking case without a configured budget keeps ordinary counts",
+                "decision_reliability_interval_calibration: selection_corrected_four_candidates_l95",
+                {},
+                [400, 2000, 400],
+            ),
+            ("legacy parent replay preserves the 400/2000/400 plan", PARENT, {"parent": "1"}, [400, 2000, 400]),
+            ("larger explicit counts are preserved", PARENT, {"first": 20000}, [20000] * 3),
+            ("smoke runs keep the reduced count", PARENT, {"first": 8, "smoke": True}, [8] * 3),
+        ]
+        for name, label, options, expected in cases:
+            with self.subTest(name):
+                self.assertEqual(self.counts(label, **options), expected, name)
 
 
 if __name__ == "__main__":
