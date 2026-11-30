@@ -828,6 +828,25 @@
       "review": "Fifteen source-fixed association designs (stratum mean and probability, logistic and Poisson slopes, Pearson and distance correlation, row and block bootstrap spread, Bayesian bootstrap, temporal stratum mean) with closed-form truths and one declared 0.95 level; the design axes and test names are literal."
     },
     {
+      "path": "crates/antecedent/tests/bridge_premise_calibration.rs",
+      "sha256": "acfa2eac6ea6cf1925ad2e7a402b5a2ad187fdf3dc63f1909a6d1a6a5d864108",
+      "labelled_calls": [
+        {
+          "line": 110,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 102,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"premise_band_matches_the_wald_shift\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed discrepancy: both trial lines are 0.5 + 2 x plus a constant, so the difference is that constant and the standard error is the residual-variance formula. The label is that literal grid. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/bridge_transport_premise_calibration.rs",
       "sha256": "411925ac2b918de5b4dab00ad84656d3b98327c7e6a5e2c03bac1ec4a2ca0310",
       "labelled_calls": [],

@@ -656,6 +656,10 @@ name = "sensitivity_composition_calibration"
 path = "tests/sensitivity_composition_calibration.rs"
 
 [[test]]
+name = "bridge_premise_calibration"
+path = "tests/bridge_premise_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
