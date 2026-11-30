@@ -1792,6 +1792,10 @@ required-features = ["development"]
 name = "decision_reliability_calibration"
 path = "tests/decision_reliability_calibration.rs"
 
+[[test]]
+name = "sequential_policy_calibration"
+path = "tests/sequential_policy_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
