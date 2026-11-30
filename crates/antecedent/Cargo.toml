@@ -496,6 +496,10 @@ name = "observational_policy_calibration"
 path = "tests/observational_policy_calibration.rs"
 
 [[test]]
+name = "observation_query_calibration"
+path = "tests/observation_query_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

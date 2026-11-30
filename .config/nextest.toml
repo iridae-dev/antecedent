@@ -89,6 +89,7 @@ not (
   (package(=antecedent) and binary(=mnar_sensitivity_calibration) and test(=shift_matches_the_fixture)) or
   (package(=antecedent) and binary(=mz_transport_calibration) and test(=multi_source_mz_live_independent_studies)) or
   (package(=antecedent) and binary(=mz_transport_point_reference) and test(=complementary_mz_exact_point_accuracy)) or
+  (package(=antecedent) and binary(=observation_query_calibration) and test(/^(?:confounded_pair_matches_the_hand_enumeration|evidence_counts_match_the_closed_form|screening_posterior_matches_the_hand_update)$/)) or
   (package(=antecedent) and binary(=observational_policy_calibration) and test(/^(?:policy_se_matches_the_scores|threshold_sits_within_four_errors)$/)) or
   (package(=antecedent) and binary(=observational_survival_calibration) and test(/^(?:closed_form_sits_within_four_errors|survival_se_matches_the_scores)$/)) or
   (package(=antecedent) and binary(=off_policy_calibration) and test(=four_returns_match_the_wald_interval)) or

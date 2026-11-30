@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "2ab78443590cba0aa6a684b58ff700b4692b1c5e41144fe8d823829a9d69758a",
+  "label_audit_sha256": "ca0af79f2671e84c8d5e996d1376963b2a9b7f02c509ea550a5e1d7116c7e7f4",
   "groups": [
     {
       "index": 1,
@@ -10207,8 +10207,23 @@
       "index": 2037,
       "label": "observational_policy_calibration: threshold_sits_within_four_errors",
       "grid": false
+    },
+    {
+      "index": 2038,
+      "label": "observation_query_calibration: screening_posterior_matches_the_hand_update",
+      "grid": false
+    },
+    {
+      "index": 2039,
+      "label": "observation_query_calibration: evidence_counts_match_the_closed_form",
+      "grid": false
+    },
+    {
+      "index": 2040,
+      "label": "observation_query_calibration: confounded_pair_matches_the_hand_enumeration",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "7e31f708bdff64e6fa2e36b1edcd4aa364ce4ebe5fd4fc44b703a4271cd1781b",
+  "source_groups_sha256": "689dc6f2ef46ef5fdf0e8c06733eac7db4941e5efa730fe81d57c0f064c1ab70",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

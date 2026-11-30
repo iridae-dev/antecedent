@@ -3158,6 +3158,25 @@
       "review": "One source-fixed exact MZ point study. Each seed varies shared latent-bit probabilities in the complementary two-source SCM and alternates the contrast sign. The live publisher returns both complete target laws and their active-minus-baseline risk difference, all scored against the closed-form target readouts at absolute tolerance 1e-12 under the fixed exact point criterion."
     },
     {
+      "path": "crates/antecedent/tests/observation_query_calibration.rs",
+      "sha256": "3f07ee7f4ff8847d3eafaafc9a93a2ce1f35f99b093c6611242402b500186fe9",
+      "labelled_calls": [
+        {
+          "line": 104,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 103,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed observation query: the screening posterior, the evidence counts and the confounded conditional are the hand values. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/observational_policy_calibration.rs",
       "sha256": "57001997aefd221ef141d88d5f8a2d7bc3496cffa38b791e7421232c65b5f4fb",
       "labelled_calls": [
