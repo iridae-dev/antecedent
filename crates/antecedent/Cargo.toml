@@ -548,6 +548,10 @@ name = "finite_scm_calibration"
 path = "tests/finite_scm_calibration.rs"
 
 [[test]]
+name = "discretized_scm_calibration"
+path = "tests/discretized_scm_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

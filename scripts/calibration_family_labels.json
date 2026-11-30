@@ -1840,6 +1840,25 @@
       "review": "Ten source-fixed structure-search designs (order-MCMC, structure-MCMC, CI-screened, ancestral-graph class, exact edge-marginal and bounded-lag template posteriors) on fixed linear laws with a known true structure class or a prior-drawn indicator, one literal test-named credible-set tally at the declared level each; no outcome selects a search, structure or level."
     },
     {
+      "path": "crates/antecedent/tests/discretized_scm_calibration.rs",
+      "sha256": "5ade25cf3c85938a8e84aa42b489e9f80458046c029fbb57b45a419cffe1ac97",
+      "labelled_calls": [
+        {
+          "line": 143,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 135,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"discretized_contrast_matches_the_cell_means\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed discretized Gaussian contrast: the quantile-cell means and the closed-form intervention means are that publisher's formulas. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/dml_outcome_prior_calibration.rs",
       "sha256": "b6a181c19114b6f9bd258aa6eb00169ba414d18b7d98f44e639ed4153ecd90df",
       "labelled_calls": [],
