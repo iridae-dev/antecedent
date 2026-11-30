@@ -26,9 +26,7 @@ use antecedent_estimate::joint_bayesian_transport::{
 };
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_prob::fit_counts::count_bayesian_work;
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
 
@@ -152,7 +150,7 @@ fn joint_bayesian_candidate_matches_the_fixture() {
         posterior_draws: Some(1024),
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| {
+    for returned in map_replicates(1, |_| {
         let ctx = ExecutionContext::for_tests(19);
         let mut request = request();
         let mut session = JointBayesianSession::new();
@@ -182,7 +180,7 @@ fn joint_bayesian_candidate_matches_the_fixture() {
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= tol);
         assert!(matched, "precision: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("every_component_within_the_fixture_tolerance");
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }

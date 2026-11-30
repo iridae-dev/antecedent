@@ -20,9 +20,7 @@ use antecedent_data::{
 };
 use antecedent_graph::Dag;
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
 const ROWS: usize = 30;
@@ -85,7 +83,7 @@ fn constant_tie_matches_the_fixture() {
         unidentified_mass: 0.0,
     };
     let data = constant_column();
-    for returned in map_replicates(n_sim(), |_| -> Vec<f64> {
+    for returned in map_replicates(1, |_| -> Vec<f64> {
         let fitted =
             fit_gcm_polled(Dag::with_variables(1), &data, None, &ExecutionContext::for_tests(1))
                 .unwrap();
@@ -105,7 +103,7 @@ fn constant_tie_matches_the_fixture() {
             && returned.iter().zip(expected).all(|(got, want)| got == &want);
         assert!(matched, "exact tie: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("the_first_listed_family_of_the_zero_score_tie");
+    tally.assert_exact_fixture("the_first_listed_family_of_the_zero_score_tie");
 }

@@ -300,6 +300,54 @@ dag_coverage! {
         with self.assertRaisesRegex(ValueError, "expands to #\\[test\\]"):
             load_groups(self.root)
 
+    def test_the_invoked_arm_supplies_the_test_and_its_ignored_status(self):
+        self.write(self.source, """
+macro_rules! effect_gate {
+    ($name:ident, $rest:expr) => { fn $name() {} };
+    ($name:ident, $rest:expr, $more:expr) => {
+        #[test]
+        fn $name() {}
+    };
+}
+#[doc = "antecedent-calibration-group 3 grid"]
+effect_gate!(ordinary_function, 1);
+""")
+        with self.assertRaisesRegex(ValueError, "expands to #\\[test\\]"):
+            load_groups(self.root)
+        self.write(self.source, """
+macro_rules! effect_gate {
+    ($name:ident, $rest:expr) => { fn $name() {} };
+    ($name:ident, $rest:expr, $more:expr) => {
+        #[test]
+        fn $name() {}
+    };
+}
+#[doc = "antecedent-calibration-group 4 grid"]
+effect_gate!(active_test, 1, 2);
+""")
+        groups = source_groups(self.root)
+        self.assertEqual(groups[4]["tests"], ["active_test"])
+        self.assertFalse(groups[4]["ignored"])
+
+    def test_an_arrow_test_without_ignore_stays_active(self):
+        self.write(self.source, """
+macro_rules! dag_coverage {
+    ($($(#[$attr:meta])* $name:ident => $body:expr;)*) => {$(
+        $(#[$attr])*
+        #[test]
+        fn $name() { let _ = $body; }
+    )*};
+    (decoy) => { #[ignore] #[test] fn helper() {} };
+}
+dag_coverage! {
+    #[doc = "antecedent-calibration-group 5 grid"]
+    active_test => (1);
+}
+""")
+        groups = source_groups(self.root)
+        self.assertEqual(groups[5]["tests"], ["active_test"])
+        self.assertFalse(groups[5]["ignored"])
+
     def test_a_macro_whose_arm_declares_the_test_is_a_test(self):
         self.write(self.source, """
 macro_rules! effect_gate {

@@ -29,9 +29,7 @@ use antecedent_stats::ExposureProbabilityMethod;
 use antecedent_stats::longitudinal_regime::{SequentialDrInputs, SubjectHistories};
 use antecedent_stats::survival::{KnownCensoring, SurvivalRows};
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 
@@ -44,7 +42,7 @@ fn score(
     product: &'static str,
     test: &'static str,
     rows: u64,
-    check: impl Fn() -> bool + Sync,
+    check: impl Fn() -> (Vec<f64>, bool) + Sync,
 ) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "independent_reference", interval: "none" },
@@ -75,13 +73,11 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| vec![f64::from(check())]) {
-        let matched = returned == [1.0];
-        assert!(matched, "{test}");
-        tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance("within_1e-10_of_the_independent_reference");
+    let (values, passed) = check();
+    assert!(passed, "{test}: {values:?}");
+    tally.bind_validation(&construction, scope, "not_applicable");
+    tally.record_exact_fixture(&values, passed);
+    tally.assert_exact_fixture("within_1e-10_of_the_independent_reference");
 }
 
 fn paired_network() -> NetworkData {
@@ -124,9 +120,10 @@ fn difference_in_differences_matches_the_independent_reference() {
                 &[false, false, true, true, true, false, true, true],
             )
             .unwrap();
-            evidence.id == "raw_native.difference_in_differences"
+            let passed = evidence.id == "raw_native.difference_in_differences"
                 && evidence.interval == "no_interval_reported"
-                && close(point, (47. / 3. - 10.) - (6. - 4.))
+                && close(point, (47. / 3. - 10.) - (6. - 4.));
+            (vec![point], passed)
         },
     );
 }
@@ -158,12 +155,15 @@ fn group_time_att_matches_the_independent_reference() {
                 .iter()
                 .map(|point| (point.cohort, point.period, point.effect))
                 .collect::<Vec<_>>();
-            evidence.id == "raw_native.group_time_att"
+            let passed = evidence.id == "raw_native.group_time_att"
                 && effects == [(2, 2, 3. - 2.), (2, 3, 8. - 5.5), (3, 3, 6. - 3.5)]
                 && points.iter().zip([1., 1.625, 0.625]).all(|(point, squares)| {
                     (point.treated_subjects, point.comparison_subjects, point.clusters) == (2, 2, 4)
                         && close(point.standard_error, (4_f64 / 3. * squares).sqrt())
-                })
+                });
+            let mut values: Vec<f64> = effects.iter().map(|(_, _, effect)| *effect).collect();
+            values.extend(points.iter().map(|point| point.standard_error));
+            (values, passed)
         },
     );
 }
@@ -196,12 +196,20 @@ fn estimate_network_interference_matches_the_independent_reference() {
                 &ExecutionContext::production_default(1),
             )
             .unwrap();
-            evidence.id == "raw_native.estimate_network_interference"
+            let passed = evidence.id == "raw_native.estimate_network_interference"
                 && close(result.contrast.horvitz_thompson, (2. * 8. - 2. * 2.) / (4. * 0.25))
                 && close(result.contrast.hajek, 8. - 2.)
                 && close(result.minimum_exposure_probability, 0.25)
                 && result.from_probability_method == ExposureProbabilityMethod::Exact
-                && result.to_probability_method == ExposureProbabilityMethod::Exact
+                && result.to_probability_method == ExposureProbabilityMethod::Exact;
+            (
+                vec![
+                    result.contrast.horvitz_thompson,
+                    result.contrast.hajek,
+                    result.minimum_exposure_probability,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -232,7 +240,7 @@ fn estimate_observational_network_exposure_matches_the_independent_reference() {
                 },
             )
             .unwrap();
-            evidence.id == "raw_native.estimate_observational_network_exposure"
+            let passed = evidence.id == "raw_native.estimate_observational_network_exposure"
                 && close(result.horvitz_thompson, 6.)
                 && close(result.hajek, 6.)
                 && close(
@@ -240,7 +248,17 @@ fn estimate_observational_network_exposure_matches_the_independent_reference() {
                     2. * (20_f64.powi(2) + 20_f64.powi(2)) / 16.,
                 )
                 && (result.from_exposed_units, result.to_exposed_units) == (2, 2)
-                && (result.from_exposed_clusters, result.to_exposed_clusters) == (1, 1)
+                && (result.from_exposed_clusters, result.to_exposed_clusters) == (1, 1);
+            (
+                vec![
+                    result.horvitz_thompson,
+                    result.hajek,
+                    result.cluster_robust_variance,
+                    result.from_exposed_units as f64,
+                    result.to_exposed_units as f64,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -290,17 +308,20 @@ fn estimate_saturation_interference_matches_the_independent_reference() {
             let moderate = 0.5 * (0.8 * 2. * 0.2 * 0.8 + 0.2 * 2. * 0.8 * 0.2);
             let all_same = 0.5 * (0.8_f64.powi(3) + 0.2_f64.powi(3));
             let untreated_high = 0.5 * (0.8 * 0.2 * 0.2 + 0.2 * 0.8 * 0.8);
-            evidence.id == "raw_native.estimate_saturation_interference"
-                && [
-                    (direct, 4., (2. * 6.5 - 2. * 2.5) / (12. * moderate)),
-                    (spillover, 3., (4. / untreated_high - 3. / all_same) / 12.),
-                    (total, 9., (30. - 3.) / (12. * all_same)),
-                ]
-                .into_iter()
-                .all(|(point, expected, ht)| {
-                    close(point.estimate.contrast.hajek, expected)
-                        && close(point.estimate.contrast.horvitz_thompson, ht)
-                })
+            let compared = [
+                (direct, 4., (2. * 6.5 - 2. * 2.5) / (12. * moderate)),
+                (spillover, 3., (4. / untreated_high - 3. / all_same) / 12.),
+                (total, 9., (30. - 3.) / (12. * all_same)),
+            ];
+            let mut values = Vec::new();
+            let passed = evidence.id == "raw_native.estimate_saturation_interference"
+                && compared.iter().all(|(point, expected, ht)| {
+                    values.push(point.estimate.contrast.hajek);
+                    values.push(point.estimate.contrast.horvitz_thompson);
+                    close(point.estimate.contrast.hajek, *expected)
+                        && close(point.estimate.contrast.horvitz_thompson, *ht)
+                });
+            (values, passed)
         },
     );
 }
@@ -322,13 +343,27 @@ fn randomized_survival_ipcw_matches_the_independent_reference() {
                 2.,
             )
             .unwrap();
-            evidence.id == "raw_native.randomized_survival_ipcw"
+            let passed = evidence.id == "raw_native.randomized_survival_ipcw"
                 && result.control == [1., 0.5, 0.5]
                 && result.treated == [1., 1., 0.5]
                 && close(result.rmst_control.unwrap(), 1.5)
                 && close(result.rmst_treated.unwrap(), 2.)
                 && result.minimum_event_risk_set_by_arm == [Some(3), Some(2)]
-                && close(min_g, 0.5)
+                && close(min_g, 0.5);
+            (
+                vec![
+                    result.control[0],
+                    result.control[1],
+                    result.control[2],
+                    result.treated[0],
+                    result.treated[1],
+                    result.treated[2],
+                    result.rmst_control.unwrap(),
+                    result.rmst_treated.unwrap(),
+                    min_g,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -351,12 +386,24 @@ fn randomized_cumulative_incidence_ipcw_matches_the_independent_reference() {
                 1,
             )
             .unwrap();
-            evidence.id == "raw_native.randomized_cumulative_incidence_ipcw"
+            let passed = evidence.id == "raw_native.randomized_cumulative_incidence_ipcw"
                 && result.control == [0., 0.5, 0.5]
                 && result.treated[..2] == [0., 0.]
                 && close(result.treated[2], 1. / 3.)
                 && result.minimum_event_risk_set_by_arm == [Some(2), Some(2)]
-                && close(min_g, 0.5)
+                && close(min_g, 0.5);
+            (
+                vec![
+                    result.control[0],
+                    result.control[1],
+                    result.control[2],
+                    result.treated[0],
+                    result.treated[1],
+                    result.treated[2],
+                    min_g,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -386,12 +433,22 @@ fn evaluate_binary_policy_doubly_robust_matches_the_independent_reference() {
                 &[6., 4.],
             )
             .unwrap();
-            evidence.id == "raw_native.evaluate_binary_policy_doubly_robust"
+            let passed = evidence.id == "raw_native.evaluate_binary_policy_doubly_robust"
                 && close(result.policy_value, (7. + 3.) / 2.)
                 && close(result.reference_value, (3. + 1.) / 2.)
                 && close(result.incremental_value, 3.)
                 && close(result.relative_value_gap, -3.)
-                && close(result.incremental_standard_error, 1.)
+                && close(result.incremental_standard_error, 1.);
+            (
+                vec![
+                    result.policy_value,
+                    result.reference_value,
+                    result.incremental_value,
+                    result.relative_value_gap,
+                    result.incremental_standard_error,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -420,11 +477,20 @@ fn evaluate_longitudinal_regime_value_matches_the_independent_reference() {
                 &[true; 8],
             )
             .unwrap();
-            evidence.id == "raw_native.evaluate_longitudinal_regime_value"
+            let passed = evidence.id == "raw_native.evaluate_longitudinal_regime_value"
                 && close(result.value, (4. * 8. + 6. * 8.) / 4.)
                 && close(result.effective_sample_size, 2.)
                 && close(result.matched_observed_fraction, 0.5)
-                && close(result.maximum_weight, 8.)
+                && close(result.maximum_weight, 8.);
+            (
+                vec![
+                    result.value,
+                    result.effective_sample_size,
+                    result.matched_observed_fraction,
+                    result.maximum_weight,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -450,10 +516,18 @@ fn evaluate_sequential_gformula_matches_the_independent_reference() {
                 0.1,
             )
             .unwrap();
-            evidence.id == "raw_native.evaluate_sequential_gformula"
+            let passed = evidence.id == "raw_native.evaluate_sequential_gformula"
                 && close(result.value, ((2. + 4.) + (1. + 9.)) / 2.)
                 && close(result.minimum_action_probability, 1. - 0.75)
-                && close(result.minimum_censoring_probability, 0.5)
+                && close(result.minimum_censoring_probability, 0.5);
+            (
+                vec![
+                    result.value,
+                    result.minimum_action_probability,
+                    result.minimum_censoring_probability,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -486,10 +560,18 @@ fn evaluate_sequential_doubly_robust_matches_the_independent_reference() {
                 },
             )
             .unwrap();
-            evidence.id == "raw_native.evaluate_sequential_doubly_robust"
+            let passed = evidence.id == "raw_native.evaluate_sequential_doubly_robust"
                 && close(result.value, (54. + 5.) / 2.)
                 && close(result.minimum_action_probability, 0.5)
-                && close(result.minimum_censoring_probability, 0.5)
+                && close(result.minimum_censoring_probability, 0.5);
+            (
+                vec![
+                    result.value,
+                    result.minimum_action_probability,
+                    result.minimum_censoring_probability,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -512,11 +594,23 @@ fn estimate_switchback_effect_matches_the_independent_reference() {
                 &["a", "a", "b", "b"],
             )
             .unwrap();
-            evidence.id == "raw_native.estimate_switchback_effect"
+            let passed = evidence.id == "raw_native.estimate_switchback_effect"
                 && close(result.effect, 3.)
-                && close(result.standard_error, (2. * (2_f64.powi(2) + 2_f64.powi(2)) / 16.).sqrt())
+                && close(
+                    result.standard_error,
+                    (2. * (2_f64.powi(2) + 2_f64.powi(2)) / 16.).sqrt(),
+                )
                 && close(result.minimum_probability, 0.5)
-                && result.sequences == 2
+                && result.sequences == 2;
+            (
+                vec![
+                    result.effect,
+                    result.standard_error,
+                    result.minimum_probability,
+                    result.sequences as f64,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -539,10 +633,11 @@ fn estimate_cuped_effect_matches_the_independent_reference() {
                 &[0.5],
             )
             .unwrap();
-            evidence.id == "raw_native.estimate_cuped_effect"
+            let passed = evidence.id == "raw_native.estimate_cuped_effect"
                 && close(result.effect, 4.)
                 && close(result.beta, 2.)
-                && close(result.standard_error, (4. * 8_f64.powi(2) / 12.).sqrt())
+                && close(result.standard_error, (4. * 8_f64.powi(2) / 12.).sqrt());
+            (vec![result.effect, result.beta, result.standard_error], passed)
         },
     );
 }
@@ -570,11 +665,12 @@ fn estimate_ancova_effect_matches_the_independent_reference() {
                 .zip(fitted)
                 .map(|(y, pred)| (y - pred).powi(2))
                 .sum::<f64>();
-            evidence.id == "raw_native.estimate_ancova_effect"
+            let passed = evidence.id == "raw_native.estimate_ancova_effect"
                 && close(result.effect, 5.75)
                 && close(result.covariate_coefficients[0], 1.125)
                 && (result.treated, result.control) == (4, 4)
-                && close(result.hc0_variance, residual_sum / 16.)
+                && close(result.hc0_variance, residual_sum / 16.);
+            (vec![result.effect, result.covariate_coefficients[0], result.hc0_variance], passed)
         },
     );
 }
@@ -594,13 +690,14 @@ fn exact_randomization_test_matches_the_independent_reference() {
                 exact_randomization_test(&[2., 3.], &[true, false], &[0.25, 0.5]).unwrap();
             let (extreme, extreme_evidence) =
                 exact_randomization_test(&[2., 3.], &[true, true], &[0.25, 0.5]).unwrap();
-            evidence.id == "raw_native.exact_randomization_test"
+            let passed = evidence.id == "raw_native.exact_randomization_test"
                 && extreme_evidence.id == evidence.id
                 && close(result.observed, 1.)
                 && close(result.p_value, 1.)
                 && result.allocations == 4
                 && close(extreme.observed, 7.)
-                && close(extreme.p_value, 0.125)
+                && close(extreme.p_value, 0.125);
+            (vec![result.observed, result.p_value, extreme.observed, extreme.p_value], passed)
         },
     );
 }

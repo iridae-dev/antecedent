@@ -508,6 +508,10 @@ name = "exact_point_calibration"
 path = "tests/exact_point_calibration.rs"
 
 [[test]]
+name = "hand_enumeration_calibration"
+path = "tests/hand_enumeration_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

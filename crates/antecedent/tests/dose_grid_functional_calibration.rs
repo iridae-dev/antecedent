@@ -12,9 +12,7 @@ use antecedent::analysis::dose_grid_functional::{
 };
 use antecedent_core::ExecutionContext;
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
 const ROWS: usize = 201;
@@ -81,7 +79,7 @@ fn local_quadratic_matches_the_levels() {
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| {
+    for returned in map_replicates(1, |_| {
         let result =
             DoseGridFunctional::evaluate_with_context(request(), &ExecutionContext::for_tests(0))
                 .unwrap();
@@ -100,7 +98,7 @@ fn local_quadratic_matches_the_levels() {
             });
         assert!(matched, "exact quadratic: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("within_1e-7_of_the_quadratic");
+    tally.assert_exact_fixture("within_1e-7_of_the_quadratic");
 }

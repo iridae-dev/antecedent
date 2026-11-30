@@ -15,9 +15,7 @@ use antecedent::analysis::sequential_evaluation::{
 use antecedent_core::ExecutionContext;
 use antecedent_io_core::contract_section::CalibrationStatus;
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 const Z: f64 = 1.959_963_984_540_054;
@@ -108,40 +106,37 @@ fn four_returns_match_the_wald_interval() {
     let hand_se = (56.0_f64 / 75.0).sqrt();
     let lower = MEAN - Z * hand_se;
     let upper = MEAN + Z * hand_se;
-    for returned in map_replicates(n_sim(), |_| {
-        let ctx = ExecutionContext::for_tests(3);
-        let log = vec![
-            trajectory("l1", 0, 2.0),
-            trajectory("l2", 0, 4.0),
-            trajectory("r1", 1, 6.0),
-            trajectory("r2", 1, 10.0),
-        ];
-        let estimate = Study::compile_evaluate_off_policy(
-            model(),
-            policy("target_v1", 0.8, 0.2),
-            policy("logging_v1", 0.5, 0.5),
-            log,
-            EvaluationLimits::default(),
-            &ctx,
-        )
-        .unwrap()
-        .evaluate(&mut EvidenceLedger::new(), &ctx)
-        .unwrap();
-        let interval = estimate.interval.expect("an interval above one trajectory");
-        vec![
-            estimate.ordinary,
-            estimate.uncalibrated_standard_error.unwrap(),
-            interval.lower,
-            interval.upper,
-            f64::from(interval.calibration.status == CalibrationStatus::NotMeasured),
-        ]
-    }) {
-        let expected = [MEAN, hand_se, lower, upper, 1.0];
-        let matched = returned.len() == expected.len()
-            && returned.iter().zip(expected).all(|(got, want)| (got - want).abs() <= 1e-12);
-        assert!(matched, "wald interval: {returned:?} vs {expected:?}");
-        tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance("within_1e-12_of_the_hand_wald_interval");
+    let ctx = ExecutionContext::for_tests(3);
+    let log = vec![
+        trajectory("l1", 0, 2.0),
+        trajectory("l2", 0, 4.0),
+        trajectory("r1", 1, 6.0),
+        trajectory("r2", 1, 10.0),
+    ];
+    let estimate = Study::compile_evaluate_off_policy(
+        model(),
+        policy("target_v1", 0.8, 0.2),
+        policy("logging_v1", 0.5, 0.5),
+        log,
+        EvaluationLimits::default(),
+        &ctx,
+    )
+    .unwrap()
+    .evaluate(&mut EvidenceLedger::new(), &ctx)
+    .unwrap();
+    let interval = estimate.interval.expect("an interval above one trajectory");
+    let returned = vec![
+        estimate.ordinary,
+        estimate.uncalibrated_standard_error.unwrap(),
+        interval.lower,
+        interval.upper,
+        f64::from(interval.calibration.status == CalibrationStatus::NotMeasured),
+    ];
+    let expected = [MEAN, hand_se, lower, upper, 1.0];
+    let matched = returned.len() == expected.len()
+        && returned.iter().zip(expected).all(|(got, want)| (got - want).abs() <= 1e-12);
+    assert!(matched, "wald interval: {returned:?} vs {expected:?}");
+    tally.bind_validation(&construction, scope, "not_applicable");
+    tally.record_exact_fixture(&returned, matched);
+    tally.assert_exact_fixture("within_1e-12_of_the_hand_wald_interval");
 }

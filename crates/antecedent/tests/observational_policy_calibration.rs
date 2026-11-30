@@ -19,9 +19,7 @@ use antecedent::analysis::observational_policy::{
 };
 use antecedent_core::ExecutionContext;
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 use observational_effects::{PHI_0, binary_study, offset_binary_study};
 
 const LEVEL: f64 = 0.95;
@@ -104,20 +102,16 @@ fn policy_se_matches_the_scores() {
     .for_product("estimate.observational_policy_value.se.2");
     let construction = construction("ObservationalPolicy");
     let rows = scope(2000);
-    for returned in map_replicates(n_sim(), |_| {
-        let data = binary_study(2000, 33, 1.5, 0, 1.0);
-        let report = evaluate(&data, 11);
-        let matched = report.evaluation_rows == 2000
-            && report.scores.len() == 2000
-            && replayed(&report.scores, report.value, report.se);
-        vec![f64::from(matched)]
-    }) {
-        let matched = returned == [1.0];
-        assert!(matched, "score replay: {returned:?}");
-        tally.bind_validation(&construction, rows, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance("within_1e-12_of_the_retained_scores");
+    let data = binary_study(2000, 33, 1.5, 0, 1.0);
+    let report = evaluate(&data, 11);
+    let returned = vec![report.value, report.se];
+    let matched = report.evaluation_rows == 2000
+        && report.scores.len() == 2000
+        && replayed(&report.scores, report.value, report.se);
+    assert!(matched, "score replay: {returned:?}");
+    tally.bind_validation(&construction, rows, "not_applicable");
+    tally.record_exact_fixture(&returned, matched);
+    tally.assert_exact_fixture("within_1e-12_of_the_retained_scores");
 }
 
 #[doc = "antecedent-calibration-group 2037 once"]
@@ -136,22 +130,18 @@ fn threshold_sits_within_four_errors() {
     let construction = construction("ObservationalPolicy");
     let rows = scope(6000);
     let optimum = 1.0 + 1.5 * PHI_0;
-    for returned in map_replicates(n_sim(), |_| {
-        let data = offset_binary_study(6000, 21, 1.5, 0, 0.6, 1.0);
-        let report = evaluate(&data, 3);
-        let (never, always) = (&report.action_values[0], &report.action_values[1]);
-        let flags = [
-            report.evaluation_rows == 6000 && never.level == 0.0 && always.level == 1.0,
-            within(report.value, report.se, optimum),
-            within(never.value, never.se, 1.0),
-            within(always.value, always.se, 1.0),
-        ];
-        flags.map(|flag| f64::from(flag)).to_vec()
-    }) {
-        let matched = returned.len() == 4 && returned.iter().all(|flag| *flag == 1.0);
-        assert!(matched, "closed form: {returned:?}");
-        tally.bind_validation(&construction, rows, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance("within_four_reported_standard_errors");
+    let data = offset_binary_study(6000, 21, 1.5, 0, 0.6, 1.0);
+    let report = evaluate(&data, 3);
+    let (never, always) = (&report.action_values[0], &report.action_values[1]);
+    let returned = vec![report.value, report.se, never.value, never.se, always.value, always.se];
+    let matched = report.evaluation_rows == 6000
+        && never.level == 0.0
+        && always.level == 1.0
+        && within(report.value, report.se, optimum)
+        && within(never.value, never.se, 1.0)
+        && within(always.value, always.se, 1.0);
+    assert!(matched, "closed form: {returned:?}");
+    tally.bind_validation(&construction, rows, "not_applicable");
+    tally.record_exact_fixture(&returned, matched);
+    tally.assert_exact_fixture("within_four_reported_standard_errors");
 }

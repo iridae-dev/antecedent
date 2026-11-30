@@ -20,9 +20,7 @@ use antecedent_identify::{
     ChainPartial, ChainRecoveryDecision, ChainRecoveryPlan, ChainRecoveryQuery,
     decide_chain_recovery,
 };
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
 const IDS: [u32; 6] = [0, 1, 2, 3, 4, 5];
@@ -146,7 +144,7 @@ fn chain_recovery_posterior_matches_the_fixture() {
         unidentified_mass: 0.0,
     };
     let cells = pattern_cells(&observed);
-    for returned in map_replicates(n_sim(), |_| -> Vec<f64> {
+    for returned in map_replicates(1, |_| -> Vec<f64> {
         let mean = posterior_point::dirichlet_mean(
             &cells,
             PosteriorRequest::IndependentNormal { scale: 1e-8 },
@@ -171,7 +169,7 @@ fn chain_recovery_posterior_matches_the_fixture() {
             });
         assert!(matched, "enumerated: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("every_component_within_the_fixture_tolerance");
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }

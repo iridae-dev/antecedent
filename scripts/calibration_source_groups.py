@@ -143,7 +143,7 @@ def _calibration_attrs(attrs: list[str]) -> bool:
 
 
 _GOVERNED_TEST = re.compile(
-    r"#\[test\](?:\s*#\[[^\[\]]*\])*\s*fn\s+\$(name|test)\b"
+    r"(?P<pre>(?:#\[[^\[\]]*\]\s*)*)#\[test\](?P<post>(?:\s*#\[[^\[\]]*\])*)\s*fn\s+\$(?P<var>name|test)\b"
 )
 
 
@@ -182,25 +182,143 @@ def _macro_arms(source: str, macro: str) -> list[tuple[str, str]]:
     return arms
 
 
-def _macro_expands_to_test(source: str, macro: str, *, arrow: bool = False) -> bool:
-    """The arm that names the test must expand to `#[test] fn` of that name.
+def _governed_test(transcriber: str) -> tuple[str, bool] | None:
+    """The test function this arm expands to, and whether that function is ignored."""
+    governed = _GOVERNED_TEST.search(transcriber)
+    if governed is None:
+        return None
+    ignored = bool(_IGNORE.search(governed["pre"]) or _IGNORE.search(governed["post"]))
+    return governed["var"], ignored
 
-    `#[test]` on a different arm, or on a helper inside the same arm, does not
-    make an ordinary `fn $name` a Cargo test. A `name =>` arm is a test only
-    when its own transcriber puts `#[test]` on `fn $name` or `fn $test`.
+
+def _skip_ws(text: str, index: int) -> int:
+    return index + re.match(r"\s*", text[index:]).end()
+
+
+def _consume_expr(text: str, index: int) -> int | None:
+    index = _skip_ws(text, index)
+    if index >= len(text) or text[index] in ",;)}":
+        return None
+    depth = 0
+    while index < len(text):
+        char = text[index]
+        if char in "([{":
+            depth += 1
+        elif char in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif char in ",;" and depth == 0:
+            break
+        index += 1
+    return index
+
+
+def _match_fragment(kind: str, text: str, index: int) -> int | None:
+    index = _skip_ws(text, index)
+    if kind == "ident":
+        token = re.match(r"[A-Za-z_]\w*", text[index:])
+        return None if token is None else index + token.end()
+    if kind in {"expr", "tt", "literal", "meta", "path", "ty"}:
+        if kind == "meta" and text.startswith("#[", index):
+            return _match_bracket(text, index + 1) + 1
+        return _consume_expr(text, index)
+    return None
+
+
+def _parse_matcher(pattern: str) -> list:
+    """Matcher items: `("meta", kind)`, `("lit", token)`, `("opt"|"rep", items, sep)`."""
+    items = []
+    index = 0
+    while index < len(pattern):
+        index = _skip_ws(pattern, index)
+        if index >= len(pattern):
+            break
+        if pattern.startswith("$(", index):
+            close = _match_bracket(pattern, index + 1)
+            inner = pattern[index + 2:close]
+            index = close + 1
+            separator = ""
+            if index < len(pattern) and pattern[index] not in "?*+":
+                separator = pattern[index]
+                index += 1
+            if index >= len(pattern) or pattern[index] not in "?*+":
+                return []
+            kind = "opt" if pattern[index] == "?" else "rep"
+            items.append((kind, _parse_matcher(inner), separator))
+            index += 1
+            continue
+        meta = re.match(r"\$(\w+):(\w+)", pattern[index:])
+        if meta:
+            items.append(("meta", meta[2]))
+            index += meta.end()
+            continue
+        token = re.match(r"[A-Za-z_@]\w*|=>|#[\[]?|::|[()\[\]{},;]", pattern[index:])
+        if token is None:
+            return []
+        items.append(("lit", token[0]))
+        index += token.end()
+    return items
+
+
+def _match_items(items: list, text: str, index: int, *, whole: bool) -> int | None:
+    for item in items:
+        index = _skip_ws(text, index)
+        kind = item[0]
+        if kind == "meta":
+            index = _match_fragment(item[1], text, index)
+            if index is None:
+                return None
+        elif kind == "lit":
+            if not text.startswith(item[1], index):
+                return None
+            index += len(item[1])
+        elif kind == "opt":
+            trial = _match_items(item[1], text, index, whole=False)
+            if trial is not None:
+                index = trial
+        else:
+            matched = 0
+            while True:
+                trial = _match_items(item[1], text, index, whole=False)
+                if trial is None or trial == index:
+                    break
+                index = trial
+                matched += 1
+                if item[2]:
+                    spaced = _skip_ws(text, index)
+                    if not text.startswith(item[2], spaced):
+                        break
+                    index = spaced + len(item[2])
+            if matched == 0:
+                return None
+    index = _skip_ws(text, index)
+    if whole and index != len(text):
+        return None
+    return index
+
+
+def _arm_matches(matcher: str, invocation: str) -> bool:
+    if not matcher.startswith("(") or matcher[-1] != ")":
+        return False
+    return _match_items(_parse_matcher(matcher[1:-1]), invocation, 0, whole=True) is not None
+
+
+def _invoked_arm(source: str, macro: str, invocation: str) -> tuple[str, bool] | None:
+    """The test expanded by the arm this invocation uses, and its ignored status.
+
+    Rust tries arms in order. An ordinary function on the matching arm is not a
+    test, and a later arm that does expand to `#[test]` does not apply. Ignored
+    status is the `#[ignore]` on that expanded function.
     """
     for matcher, transcriber in _macro_arms(source, macro):
-        governed = _GOVERNED_TEST.search(transcriber)
-        if governed is None:
+        if not _arm_matches(matcher, invocation):
             continue
-        var = governed.group(1)
-        if arrow:
-            names_arm = re.search(rf"\${var}:ident\b", matcher) and "=>" in matcher
-        else:
-            names_arm = re.search(rf"\${var}:ident\s*,", matcher) is not None
-        if names_arm:
-            return True
-    return False
+        governed = _governed_test(transcriber)
+        if governed is None or re.search(rf"\${governed[0]}:ident\b", matcher) is None:
+            return None
+        return governed
+    return None
 
 
 def invocation_tests(masked) -> list[tuple[str, list[str]]]:
@@ -221,14 +339,20 @@ def invocation_tests(masked) -> list[tuple[str, list[str]]]:
         attrs = _attrs_before(source, masked.code, call.start())
         if not _calibration_attrs(attrs):
             continue
-        name = re.match(r"\s*([A-Za-z_]\w*)\s*,", source[call.end():])
+        close = _match_bracket(source, call.end() - 1)
+        invocation = source[call.end():close]
+        name = re.match(r"\s*([A-Za-z_]\w*)\s*,", invocation)
         if name is None:
             raise ValueError(f"{call[1]}: calibration declaration has no test name")
-        if not _macro_expands_to_test(source, call[1]):
+        expanded = _invoked_arm(source, call[1], invocation)
+        if expanded is None:
             raise ValueError(
                 f"{call[1]}: calibration declaration is not on a macro that expands to #[test] fn $name"
             )
-        result.append((name[1], ["#[test]", "#[ignore]", *attrs]))
+        declared = ["#[test]", *attrs]
+        if expanded[1]:
+            declared.insert(1, "#[ignore]")
+        result.append((name[1], declared))
     return result
 
 
@@ -258,11 +382,16 @@ def arrow_macro_tests(masked) -> list[tuple[str, list[str]]]:
             if arm is None:
                 raise ValueError(f"{call[1]}: unsupported calibration arm")
             if _calibration_attrs(attrs):
-                if not _macro_expands_to_test(source, call[1], arrow=True):
+                close_body = source[call.end():close]
+                expanded = _invoked_arm(source, call[1], close_body)
+                if expanded is None:
                     raise ValueError(
                         f"{call[1]}: calibration declaration is not on a macro that expands to #[test] fn $name"
                     )
-                result.append((arm[1], ["#[test]", "#[ignore]", *attrs]))
+                declared = ["#[test]", *attrs]
+                if expanded[1]:
+                    declared.insert(1, "#[ignore]")
+                result.append((arm[1], declared))
             pos += arm.end()
             while pos < close and source[pos] != ";":
                 pos = _match_bracket(source, pos) + 1 if source[pos] in "([{" else pos + 1

@@ -18,9 +18,7 @@ use antecedent_validate::mnar_sensitivity::{
     ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
     MnarSensitivitySpec,
 };
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 const TEST: &str = "closed_form_matches_the_fixture";
@@ -66,14 +64,14 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| compute()) {
+    for returned in [compute()] {
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance(criterion);
+    tally.assert_exact_fixture(criterion);
 }
 
 fn shift_data() -> (Vec<f64>, Vec<Option<f64>>) {

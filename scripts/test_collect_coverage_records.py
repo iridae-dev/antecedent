@@ -789,6 +789,20 @@ class OneSidedRoleTest(unittest.TestCase):
             with self.assertRaisesRegex(SystemExit, "minimum success-rate criterion"):
                 collector.merge_grid("rid", {k: {**row, **invalid} for k, row in points.items()})
 
+    def test_an_exact_fixture_records_one_returned_output(self) -> None:
+        payload = _point(
+            1, 1.0, "exact_fixture", interval_method="none", replicates=1, bound_replicates=1,
+            prefix_digests={"1": "ab" * 16},
+        )
+        record = collector.merge_grid("rid", {1: payload}, fixed=True)
+        self.assertEqual((record["role"], record["replicates"]), ("exact_fixture", 1))
+        self.assertNotIn("one_sided", record)
+        self.assertEqual(record["probe"]["p1"], {"1": "ab" * 16})
+        grown = {**payload, "replicates": 400, "bound_replicates": 400,
+                 "prefix_digests": {"10": "cd" * 16}}
+        with self.assertRaisesRegex(SystemExit, "exact fixture"):
+            collector.merge_grid("rid", {1: grown}, fixed=True)
+
     def test_a_one_sided_record_keeps_its_side_and_target(self) -> None:
         points = {
             k: _point(k, obs, "one_sided", one_sided=UPPER)

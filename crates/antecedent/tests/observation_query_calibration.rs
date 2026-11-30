@@ -27,9 +27,7 @@ use antecedent_contract::{
 use antecedent_core::ExecutionContext;
 use antecedent_model::compose::{Domain, TabularRow};
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 const TOLERANCE: f64 = 1e-12;
@@ -98,7 +96,7 @@ fn score(
     label: &'static str,
     rows: u64,
     target: &'static str,
-    check: impl Fn() -> bool + Sync,
+    check: impl Fn() -> (Vec<f64>, bool) + Sync,
 ) {
     let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, LEVEL)
         .labelled(label)
@@ -106,13 +104,11 @@ fn score(
         .for_product(product);
     let construction = construction(unit, query);
     let rows = scope(rows);
-    for returned in map_replicates(n_sim(), |_| vec![f64::from(check())]) {
-        let matched = returned == [1.0];
-        assert!(matched, "{test}: {returned:?}");
-        tally.bind_validation(&construction, rows, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance(target);
+    let (values, passed) = check();
+    assert!(passed, "{test}: {values:?}");
+    tally.bind_validation(&construction, rows, "not_applicable");
+    tally.record_exact_fixture(&values, passed);
+    tally.assert_exact_fixture(target);
 }
 
 #[doc = "antecedent-calibration-group 2038 once"]
@@ -148,7 +144,7 @@ fn screening_posterior_matches_the_hand_update() {
             .unwrap();
             let ill_mass = 0.01 * 0.9 * 0.9 * 0.1;
             let well_mass = 0.99 * 0.05 * 0.05 * 0.95;
-            near(ill, 2.0 / 13.0)
+            let passed = near(ill, 2.0 / 13.0)
                 && near(well, 11.0 / 13.0)
                 && near(evidence, 0.0585)
                 && near(two_ill, 0.0081 / 0.010_575)
@@ -161,7 +157,27 @@ fn screening_posterior_matches_the_hand_update() {
                 && near(order_a, ill_mass / (ill_mass + well_mass))
                 && near(conjugate.0, 8.0)
                 && near(conjugate.1, 4.0)
-                && near(conjugate.2, 2.0 / 3.0)
+                && near(conjugate.2, 2.0 / 3.0);
+            (
+                vec![
+                    ill,
+                    well,
+                    evidence,
+                    two_ill,
+                    two_well,
+                    two_evidence,
+                    none_ill,
+                    none_evidence,
+                    order_a,
+                    order_b,
+                    evidence_a,
+                    evidence_b,
+                    conjugate.0,
+                    conjugate.1,
+                    conjugate.2,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -247,7 +263,7 @@ fn evidence_counts_match_the_closed_form() {
             .unwrap()
             .required_observations()
             .unwrap();
-            near(raised.required_factor().unwrap(), 16.0)
+            let passed = near(raised.required_factor().unwrap(), 16.0)
                 && near(lowered.required_factor().unwrap(), 1.0 / 16.0)
                 && near(satisfied.required_factor().unwrap(), 1.0)
                 && two.0 == 2
@@ -258,7 +274,24 @@ fn evidence_counts_match_the_closed_form() {
                 && near(successes.1, 0.9)
                 && failures.0 == 8
                 && near(failures.1, 0.1)
-                && strong.0 == 16
+                && strong.0 == 16;
+            (
+                vec![
+                    raised.required_factor().unwrap(),
+                    lowered.required_factor().unwrap(),
+                    satisfied.required_factor().unwrap(),
+                    two.0 as f64,
+                    two.1,
+                    one.0 as f64,
+                    one.1,
+                    successes.0 as f64,
+                    successes.1,
+                    failures.0 as f64,
+                    failures.1,
+                    strong.0 as f64,
+                ],
+                passed,
+            )
         },
     );
 }
@@ -398,14 +431,33 @@ fn confounded_pair_matches_the_hand_enumeration() {
                 .condition_versus_intervene("Y", &[("S".into(), "1".into())], &ctx)
                 .unwrap();
             let (conditional, interventional, difference) = paired.paired().unwrap();
-            near(outcome(&treated.conditional_levels().unwrap()), 0.78)
+            let treated_outcome = outcome(&treated.conditional_levels().unwrap());
+            let control_outcome = outcome(&control.conditional_levels().unwrap());
+            let intervened_outcome = outcome(&intervened.interventional_levels().unwrap());
+            let control_do_outcome = outcome(&control_do.interventional_levels().unwrap());
+            let conditional_outcome = outcome(&conditional);
+            let interventional_outcome = outcome(&interventional);
+            let passed = near(treated_outcome, 0.78)
                 && near(treated.evidence_probability().unwrap(), 0.5)
-                && near(outcome(&control.conditional_levels().unwrap()), 0.18)
-                && near(outcome(&intervened.interventional_levels().unwrap()), 0.6)
-                && near(outcome(&control_do.interventional_levels().unwrap()), 0.3)
-                && near(outcome(&conditional), 0.78)
-                && near(outcome(&interventional), 0.6)
-                && near(difference, 0.18)
+                && near(control_outcome, 0.18)
+                && near(intervened_outcome, 0.6)
+                && near(control_do_outcome, 0.3)
+                && near(conditional_outcome, 0.78)
+                && near(interventional_outcome, 0.6)
+                && near(difference, 0.18);
+            (
+                vec![
+                    treated_outcome,
+                    treated.evidence_probability().unwrap(),
+                    control_outcome,
+                    intervened_outcome,
+                    control_do_outcome,
+                    conditional_outcome,
+                    interventional_outcome,
+                    difference,
+                ],
+                passed,
+            )
         },
     );
 }

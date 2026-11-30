@@ -623,13 +623,13 @@ fn score_known_point(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| compute()) {
+    for returned in map_replicates(1, |_| compute()) {
         let matched = (returned - truth).abs() <= 1e-12;
         assert!(matched, "{label}: {returned} vs {truth}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("absolute_error_of_the_published_point_at_most_1e-12");
+    tally.assert_exact_fixture("absolute_error_of_the_published_point_at_most_1e-12");
 }
 
 #[doc = "antecedent-calibration-group 1978 grid"]
@@ -926,14 +926,14 @@ fn score_published(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| compute()) {
+    for returned in map_replicates(1, |_| compute()) {
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("every_component_within_the_fixture_tolerance");
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }
 
 #[doc = "antecedent-calibration-group 2011 once"]

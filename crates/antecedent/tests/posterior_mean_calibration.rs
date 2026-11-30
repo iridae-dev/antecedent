@@ -40,9 +40,7 @@ use antecedent_io::distribution_artifact::{
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
 use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum};
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 const WIDE_PRIOR: f64 = 1_000.0;
@@ -89,14 +87,14 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| compute()) {
+    for returned in [compute()] {
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, want)| (got - want).abs() <= tolerance);
         assert!(matched, "{label}: {returned:?} vs {truth:?} ± {tolerance}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("every_component_within_the_fixture_tolerance");
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }
 
 fn wide() -> PosteriorRequest {

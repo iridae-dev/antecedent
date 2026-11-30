@@ -19,9 +19,7 @@ use antecedent::analysis::observational_survival::{
 };
 use antecedent_core::ExecutionContext;
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 use observational_effects::{Censoring, HORIZON, survival_study, survival_truth};
 
 const LEVEL: f64 = 0.95;
@@ -111,7 +109,7 @@ fn survival_se_matches_the_scores() {
     .for_product("estimate.observational_survival_effect.se.2");
     let construction = construction("ObservationalSurvival");
     let rows = scope(1500);
-    for returned in map_replicates(n_sim(), |_| {
+    for returned in map_replicates(1, |_| {
         let data = survival_study(1500, 14, Censoring::Independent(0.1), 1.0);
         let report = evaluate(&data, 9);
         let matched = report.n_obs == 1500
@@ -126,9 +124,9 @@ fn survival_se_matches_the_scores() {
         let matched = returned == [1.0];
         assert!(matched, "score replay: {returned:?}");
         tally.bind_validation(&construction, rows, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("within_1e-12_of_the_retained_scores");
+    tally.assert_exact_fixture("within_1e-12_of_the_retained_scores");
 }
 
 #[doc = "antecedent-calibration-group 2031 once"]
@@ -148,7 +146,7 @@ fn closed_form_sits_within_four_errors() {
     let rows = scope(4000);
     let (active_survival, active_rmst) = survival_truth(1.0, HORIZON);
     let (control_survival, control_rmst) = survival_truth(0.0, HORIZON);
-    for returned in map_replicates(n_sim(), |_| {
+    for returned in map_replicates(1, |_| {
         let data = survival_study(4000, 11, Censoring::Independent(0.15), 1.0);
         let report = evaluate(&data, 3);
         let flags = [
@@ -172,7 +170,7 @@ fn closed_form_sits_within_four_errors() {
         let matched = returned.len() == 6 && returned.iter().all(|flag| *flag == 1.0);
         assert!(matched, "closed form: {returned:?}");
         tally.bind_validation(&construction, rows, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("within_four_reported_standard_errors");
+    tally.assert_exact_fixture("within_four_reported_standard_errors");
 }

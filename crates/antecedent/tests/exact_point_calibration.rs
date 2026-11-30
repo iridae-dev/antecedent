@@ -34,9 +34,7 @@ use antecedent_data::{TableView, TabularData};
 use antecedent_estimate::Availability;
 use antecedent_graph::{Admg, Dag, DenseNodeId, SelectionDiagram, TieredBackground, WithinTier};
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 
@@ -45,7 +43,7 @@ fn score(
     product: &'static str,
     test: &'static str,
     rows: u64,
-    check: impl Fn() -> bool + Sync,
+    check: impl Fn() -> (Vec<f64>, bool) + Sync,
 ) {
     let mut tally =
         CoverageTally::for_record(RecordKey { test, dgp: "hand_value", interval: "none" }, LEVEL)
@@ -74,13 +72,11 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| vec![f64::from(check())]) {
-        let matched = returned == [1.0];
-        assert!(matched, "{test}");
-        tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance("within_the_hand_tolerance");
+    let (values, passed) = check();
+    assert!(passed, "{test}: {values:?}");
+    tally.bind_validation(&construction, scope, "not_applicable");
+    tally.record_exact_fixture(&values, passed);
+    tally.assert_exact_fixture("within_the_hand_tolerance");
 }
 
 #[doc = "antecedent-calibration-group 2058 once"]
@@ -116,8 +112,9 @@ fn set_outcome_matches_the_hand_value() {
             .unwrap();
             let result =
                 prepared.value(&fitted.model, price, 8, &ExecutionContext::for_tests(9)).unwrap();
-            (result.policy_mean - 3.5).abs() < f64::EPSILON
-                && result.policy_simulation_stderr < f64::EPSILON
+            let passed = (result.policy_mean - 3.5).abs() < f64::EPSILON
+                && result.policy_simulation_stderr < f64::EPSILON;
+            (vec![result.policy_mean, result.policy_simulation_stderr], passed)
         },
     );
 }
@@ -204,7 +201,8 @@ fn outcome_slope_matches_the_hand_value() {
                 },
             };
             let estimate = study.estimate_continuous(request, &ctx).unwrap();
-            (estimate.point() - 1.8).abs() < 1e-12
+            let point = estimate.point();
+            (vec![point], (point - 1.8).abs() < 1e-12)
         },
     );
 }
@@ -238,7 +236,8 @@ fn edge_effect_matches_the_structural_truth() {
             for (a, b) in edges {
                 graph.insert_directed(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
             }
-            (0u32..8).all(|mask| {
+            let mut values = Vec::new();
+            let passed = (0u32..8).all(|mask| {
                 let chosen: Vec<_> = all
                     .iter()
                     .enumerate()
@@ -261,8 +260,10 @@ fn edge_effect_matches_the_structural_truth() {
                 )
                 .unwrap()
                 .point;
+                values.push(evaluated);
                 (evaluated - truth).abs() < 0.1
-            })
+            });
+            (values, passed)
         },
     );
 }
@@ -314,8 +315,9 @@ fn response_grid_matches_the_hand_means() {
             let ctx = ExecutionContext::for_tests(7);
             let compiled = Study::compile_transport_response_grid(grid_request(), &ctx).unwrap();
             let run = compiled.execute(&ctx).unwrap();
-            run.estimate.mean[0].to_bits() == 2.5_f64.to_bits()
-                && run.estimate.mean[1].to_bits() == 7.0625_f64.to_bits()
+            let passed = run.estimate.mean[0].to_bits() == 2.5_f64.to_bits()
+                && run.estimate.mean[1].to_bits() == 7.0625_f64.to_bits();
+            (run.estimate.mean.to_vec(), passed)
         },
     );
 }
@@ -386,9 +388,10 @@ fn tier_evalue_matches_the_hand_value() {
             let risk_ratio = (0.91 * 2.0 / sd).exp();
             let expected = risk_ratio + (risk_ratio * (risk_ratio - 1.0)).sqrt();
             let Availability::Available(point) = &diagnostics.evalue.point else {
-                return false;
+                return (Vec::new(), false);
             };
-            (point.value - expected).abs() <= 1e-8 * expected
+            let passed = (point.value - expected).abs() <= 1e-8 * expected;
+            (vec![point.value], passed)
         },
     );
 }
@@ -458,7 +461,7 @@ fn marked_likelihood_matches_the_direct_sum() {
                 .unwrap()
                 .execute(&ctx)
                 .unwrap();
-            (value - direct_log_likelihood()).abs() < 1e-9
+            (vec![value], (value - direct_log_likelihood()).abs() < 1e-9)
         },
     );
 }
@@ -488,10 +491,19 @@ fn offspring_matches_the_closed_form() {
             let direct = alpha * (1.0 - (-beta * horizon).exp());
             let lifetime = alpha / (1.0 - alpha);
             let within = lifetime * (1.0 - (-beta * (1.0 - alpha) * horizon).exp());
-            (offspring.direct[0] - direct).abs() < 1e-12
+            let passed = (offspring.direct[0] - direct).abs() < 1e-12
                 && (offspring.lifetime_direct[0] - alpha).abs() < 1e-12
                 && (offspring.lifetime_descendants[0] - lifetime).abs() < 1e-9
-                && (offspring.horizon_descendants[0] - within).abs() < 1e-6
+                && (offspring.horizon_descendants[0] - within).abs() < 1e-6;
+            (
+                vec![
+                    offspring.direct[0],
+                    offspring.lifetime_direct[0],
+                    offspring.lifetime_descendants[0],
+                    offspring.horizon_descendants[0],
+                ],
+                passed,
+            )
         },
     );
 }

@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "118321f36e8bb194efe773b955f74684e903f90f86bdc3ecb7180761436e03a9",
+  "label_audit_sha256": "3c5978381ad1bc8a2172ecea0aa18c4dba3b61f1d73ed838e6bae39e223ed901",
   "groups": [
     {
       "index": 1,
@@ -10342,8 +10342,28 @@
       "index": 2064,
       "label": "exact_point_calibration: offspring_matches_the_closed_form",
       "grid": false
+    },
+    {
+      "index": 2065,
+      "label": "hand_enumeration_calibration: contrast_means_match_the_hand_worlds",
+      "grid": false
+    },
+    {
+      "index": 2066,
+      "label": "hand_enumeration_calibration: path_spread_matches_the_enumerated_mean",
+      "grid": false
+    },
+    {
+      "index": 2067,
+      "label": "hand_enumeration_calibration: transport_posterior_matches_the_conjugate",
+      "grid": false
+    },
+    {
+      "index": 2068,
+      "label": "hand_enumeration_calibration: inverse_odds_mean_matches_the_dirichlet_moment",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "8ef7f1125cee89fbc683fb8254bd4eb8587a253e2d586cb8aafedf9c31b8f2fc",
+  "source_groups_sha256": "f634abbae5b860f51028ad5b6ea76cf93fc00a01d11e2376a22d5f06fe73c6c0",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

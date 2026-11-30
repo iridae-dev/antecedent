@@ -1733,7 +1733,17 @@ impl CoverageTally {
         if let Some((side, target)) = one_sided {
             payload["one_sided"] = serde_json::json!({ "side": side.as_str(), "target": target });
         }
-        if role != "named_boundary"
+        if role == "exact_fixture" {
+            assert_eq!(
+                self.events.len(),
+                1,
+                "{}: an exact fixture records one comparison",
+                self.name
+            );
+            payload["prefix_digests"] = serde_json::json!({
+                "1": hex(&fingerprint(&[self.events[0].as_slice()])),
+            });
+        } else if role != "named_boundary"
             && let Some(decision) =
                 self.family_decision(matches!(role, "one_sided" | "conservative_point"))
         {
@@ -1791,10 +1801,55 @@ impl CoverageTally {
         }
     }
 
+    /// Score one exact fixture.
+    ///
+    /// `output` is the publisher's returned values and is the digest. `passed` is recorded
+    /// beside those values. The comparison is one execution of fixed inputs: it is not a
+    /// success rate and not interval coverage. Those stay on [`Self::record_performance`]
+    /// and [`Self::record`] for independently generated datasets.
+    pub fn record_exact_fixture(&mut self, output: &(impl ReplicateDigest + ?Sized), passed: bool) {
+        assert!(
+            self.record.as_ref().is_none_or(|record| record.key.interval == "none"),
+            "{}: an exact fixture declares interval method 'none'",
+            self.name,
+        );
+        assert_eq!(self.attempts(), 0, "{}: an exact fixture is one comparison", self.name);
+        self.absorb(output);
+        self.scored = 1;
+        self.covered = u32::from(passed);
+        self.push_event(b'X', &[u8::from(passed)]);
+    }
+
+    /// Emit the one exact comparison. A miss fails the fixture.
+    ///
+    /// The recorded trial count stays 1 at every measurement budget. No family-wise
+    /// success-rate look is applied.
+    pub fn assert_exact_fixture(&self, criterion: &str) {
+        assert!(
+            self.record.as_ref().is_some_and(|record| record.key.interval == "none"),
+            "{}: an exact fixture is a non-interval score",
+            self.name,
+        );
+        assert!(
+            !criterion.trim().is_empty(),
+            "{}: an exact fixture names its comparison",
+            self.name
+        );
+        assert_eq!(self.attempts(), 1, "{}: an exact fixture is one comparison", self.name);
+        self.finish();
+        if sharding() {
+            return;
+        }
+        assert!(self.covered == 1, "{}: exact fixture `{criterion}` failed", self.name);
+        self.emit_record(false, "exact_fixture");
+    }
+
     /// Score a point estimate, decision or other non-interval product against synthetic truth.
     ///
     /// `output` is the scored observation that the probe must reproduce. A failed product
     /// contributes a miss. The record's method is `none` and no interval length is computed.
+    /// Each call is one independently generated dataset. A fixed fixture uses
+    /// [`Self::record_exact_fixture`].
     pub fn record_performance(&mut self, output: &(impl ReplicateDigest + ?Sized), success: bool) {
         assert!(
             self.record.as_ref().is_none_or(|record| record.key.interval == "none"),

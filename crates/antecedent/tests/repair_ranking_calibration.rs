@@ -23,9 +23,7 @@ use antecedent_design::{ZTransportFailureSnapshot, snapshot_z_transport_failure}
 use antecedent_graph::{Admg, DenseNodeId, SelectionDiagram};
 use antecedent_identify::{SidLimits, ZTransportQuery};
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
 
@@ -219,11 +217,11 @@ fn joint_experiment_ranks_first() {
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| ranking_flags()) {
+    for returned in map_replicates(1, |_| ranking_flags()) {
         let matched = returned.len() == 10 && returned.iter().all(|flag| *flag == 1.0);
         assert!(matched, "enumeration: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("matches_the_enumerated_ranking_and_stop");
+    tally.assert_exact_fixture("matches_the_enumerated_ranking_and_stop");
 }

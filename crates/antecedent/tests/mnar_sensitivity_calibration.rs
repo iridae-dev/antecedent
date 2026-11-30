@@ -15,9 +15,7 @@ use antecedent::analysis::mnar_sensitivity::{
     MnarSensitivitySpec, mnar_sensitivity,
 };
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
 
@@ -77,7 +75,7 @@ fn shift_matches_the_fixture() {
         10.0,
     );
     spec.decisions = vec![MnarDecision { name: "treat".into(), threshold: 1.0 }];
-    for returned in map_replicates(n_sim(), |_| -> Vec<f64> {
+    for returned in map_replicates(1, |_| -> Vec<f64> {
         let result = mnar_sensitivity(&MnarData::new(&treatment, &outcome), &spec).unwrap();
         let at_two =
             result.grid.iter().find(|point| (point.parameter - 2.0).abs() <= 1e-12).unwrap();
@@ -101,7 +99,7 @@ fn shift_matches_the_fixture() {
                 .all(|((got, want), tol)| (got - want).abs() <= tol);
         assert!(matched, "hand shift: {returned:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("within_the_hand_tolerance");
+    tally.assert_exact_fixture("within_the_hand_tolerance");
 }

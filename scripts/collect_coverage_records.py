@@ -191,7 +191,10 @@ OPTIONAL_FIELDS = (
 # the level with no upper band or ceiling (a conservative interval's
 # at-least-nominal target). `conservative_point` is separately allowlisted
 # for the theorem-supported scalar Gaussian study-mean construction.
-ROLES = ("gated", "named_boundary", "reported_level", "one_sided", "conservative_point")
+ROLES = (
+    "gated", "named_boundary", "reported_level", "one_sided", "conservative_point",
+    "exact_fixture",
+)
 ONE_SIDED_SIDES = ("lower", "upper")
 
 # A conservative point method is admitted by its scientific identity and a
@@ -203,8 +206,17 @@ GAUSSIAN_STUDY_T_CLAIM = {
 
 
 def performance_record_problem(record: dict) -> str | None:
-    """A product without an interval carries a named minimum success-rate criterion."""
+    """A product without an interval carries a named minimum success-rate criterion.
+
+    An exact fixture is the one returned output, not a rate over repeated trials.
+    """
     if record.get("interval_method") != "none":
+        return None
+    if record.get("role") == "exact_fixture":
+        digests = record.get("prefix_digests")
+        if (record.get("replicates") != 1 or record.get("one_sided") is not None
+                or not isinstance(digests, dict) or set(map(str, digests)) != {"1"}):
+            return "an exact fixture is one comparison of its returned values, not a success rate"
         return None
     criterion = record.get("one_sided")
     if (record.get("role") != "one_sided" or not isinstance(criterion, dict)
@@ -848,16 +860,18 @@ def probe_table(rid: str, ordered: list[dict]) -> dict[str, dict[str, str]] | No
     out: dict[str, dict[str, str]] = {}
     for payload, table in zip(ordered, tables, strict=True):
         point = int(payload["grid_point"])
+        exact = payload.get("role") == "exact_fixture"
         ok = (
             isinstance(table, dict)
             and table
             and all(
                 str(k).isdigit()
-                and int(k) in DIGEST_PREFIXES
+                and int(k) in ({1} if exact else DIGEST_PREFIXES)
                 and isinstance(v, str)
                 and re.fullmatch(r"[0-9a-f]{32}", v)
                 for k, v in table.items()
             )
+            and (not exact or set(map(str, table)) == {"1"} and payload.get("replicates") == 1)
         )
         if not ok:
             raise SystemExit(

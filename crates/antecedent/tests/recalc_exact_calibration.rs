@@ -29,9 +29,7 @@ use antecedent_design::decision_contract::{
 use antecedent_design::decision_eval::Verdict;
 use antecedent_graph::{Admg, DenseNodeId};
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 
@@ -45,7 +43,7 @@ fn score(
     test: &'static str,
     rows: u64,
     tolerance: &'static str,
-    check: impl Fn() -> bool + Sync,
+    check: impl Fn() -> (Vec<f64>, bool) + Sync,
 ) {
     let mut tally = CoverageTally::for_record(
         RecordKey { test, dgp: "enumerated_law", interval: "none" },
@@ -76,13 +74,11 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| vec![f64::from(check())]) {
-        let matched = returned == [1.0];
-        assert!(matched, "{test}");
-        tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance(tolerance);
+    let (values, passed) = check();
+    assert!(passed, "{test}: {values:?}");
+    tally.bind_validation(&construction, scope, "not_applicable");
+    tally.record_exact_fixture(&values, passed);
+    tally.assert_exact_fixture(tolerance);
 }
 
 fn oracle() -> serde_json::Value {
@@ -160,9 +156,10 @@ fn verma_means_match_the_enumerated_law() {
             let result =
                 execute_static_response_with_receipt(&mut session, &request, &ctx).unwrap();
             let expected = oracle();
-            close(result.means[0], expected["verma_do_means"][0].as_f64().unwrap())
+            let passed = close(result.means[0], expected["verma_do_means"][0].as_f64().unwrap())
                 && close(result.means[1], expected["verma_do_means"][1].as_f64().unwrap())
-                && close(result.contrast, expected["verma_contrast"].as_f64().unwrap())
+                && close(result.contrast, expected["verma_contrast"].as_f64().unwrap());
+            (vec![result.means[0], result.means[1], result.contrast], passed)
         },
     );
 }
@@ -249,7 +246,7 @@ fn composite_utilities_match_the_hand_response() {
                 .zip([2.8, 4.0, 5.2])
                 .all(|(actual, expected)| close(*actual, expected))
             {
-                return false;
+                return (Vec::new(), false);
             }
             let result = native.result().unwrap();
             let contract = result.executed_contract().unwrap();
@@ -317,7 +314,7 @@ fn composite_utilities_match_the_hand_response() {
             let third = run(&composite);
             let third_utilities: Vec<f64> =
                 third.decision.outcomes.iter().map(|outcome| outcome.expected_utility).collect();
-            utilities_match(&first_utilities, &[2.8, 3.0, 2.2])
+            let passed = utilities_match(&first_utilities, &[2.8, 3.0, 2.2])
                 && first.decision.verdict
                     == SupportedVerdict::Compared(Verdict::UniquelyOptimal("treat".into()))
                 && utilities_match(&second_utilities, &[2.8, 2.0, 2.2])
@@ -325,7 +322,11 @@ fn composite_utilities_match_the_hand_response() {
                     == SupportedVerdict::Compared(Verdict::UniquelyOptimal("wait".into()))
                 && utilities_match(&third_utilities, &[3.8, 3.0, 3.2])
                 && third.decision.verdict
-                    == SupportedVerdict::Compared(Verdict::UniquelyOptimal("wait".into()))
+                    == SupportedVerdict::Compared(Verdict::UniquelyOptimal("wait".into()));
+            let mut values = first_utilities;
+            values.extend(second_utilities);
+            values.extend(third_utilities);
+            (values, passed)
         },
     );
 }

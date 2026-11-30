@@ -344,7 +344,7 @@ fn measured_exposure_interval_products() {
 
 /// The point product's registered check: on the cited plantings, the pooled effect is within
 /// four standard errors of the planted value and the pooled moments are Rubin's rules.
-fn planted_case(scenario: Scenario, rows: usize, seed: u64, draw_seed: u64) -> bool {
+fn planted_case(scenario: Scenario, rows: usize, seed: u64, draw_seed: u64) -> Option<f64> {
     let planted = plant(scenario, rows, seed);
     let ctx = ExecutionContext::for_tests(0x4D45_0001);
     let Ok(study) = StudyBuilder::measured_exposure(
@@ -353,10 +353,10 @@ fn planted_case(scenario: Scenario, rows: usize, seed: u64, draw_seed: u64) -> b
         request(16, draw_seed),
         &ctx,
     ) else {
-        return false;
+        return None;
     };
     let Ok(estimate) = study.estimate(|table| analyse(&planted, table, &ctx)) else {
-        return false;
+        return None;
     };
     let effect = &estimate.effect;
     let within_band =
@@ -371,15 +371,24 @@ fn planted_case(scenario: Scenario, rows: usize, seed: u64, draw_seed: u64) -> b
         && (effect.pooled.within - within).abs() < 1e-12
         && (effect.pooled.between - between).abs() < 1e-12
         && (effect.pooled.total - total).abs() < 1e-12;
-    within_band && rubin
+    (within_band && rubin).then_some(effect.pooled.point)
 }
 
-fn planted_cases_match() -> bool {
-    planted_case(Scenario::Shared, 3000, 11, 11 ^ 0xA5)
-        && planted_case(Scenario::Differential, 6000, 21, 77)
-        && planted_case(Scenario::Soft, 3000, 41, 41 ^ 0xA5)
-        && planted_case(Scenario::Detected, 3000, 51, 51 ^ 0xA5)
-        && planted_case(Scenario::Repeat, 3000, 61, 61 ^ 0xA5)
+fn planted_cases() -> (Vec<f64>, bool) {
+    let mut values = Vec::new();
+    for (scenario, rows, seed, draw_seed) in [
+        (Scenario::Shared, 3000, 11, 11 ^ 0xA5),
+        (Scenario::Differential, 6000, 21, 77),
+        (Scenario::Soft, 3000, 41, 41 ^ 0xA5),
+        (Scenario::Detected, 3000, 51, 51 ^ 0xA5),
+        (Scenario::Repeat, 3000, 61, 61 ^ 0xA5),
+    ] {
+        let Some(point) = planted_case(scenario, rows, seed, draw_seed) else {
+            return (values, false);
+        };
+        values.push(point);
+    }
+    (values, true)
 }
 
 #[doc = "antecedent-calibration-group 1996 grid"]
@@ -420,12 +429,11 @@ fn measured_exposure_point_matches_the_fixture() {
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for matched in map_replicates(n_sim(), |_| planted_cases_match()) {
-        assert!(matched, "a cited planting missed its four-standard-error or Rubin check");
-        tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&[1.0_f64][..], matched);
-    }
-    tally.assert_performance(
+    let (values, matched) = planted_cases();
+    assert!(matched, "a cited planting missed its four-standard-error or Rubin check");
+    tally.bind_validation(&construction, scope, "not_applicable");
+    tally.record_exact_fixture(&values, matched);
+    tally.assert_exact_fixture(
         "planted_effect_within_four_pooled_standard_errors_and_rubin_rules_within_1e-12",
     );
 }

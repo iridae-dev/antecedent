@@ -1,8 +1,8 @@
 //! Fixed retained-target refutation.
 //!
 //! A conjugate study of three hundred rows is refit at each declared prior-scale
-//! factor. The compiled prior-sensitivity report equals the direct check on those
-//! same draws.
+//! factor. The compiled prior-sensitivity report equals the shift of those retained
+//! draws, measured from their own means and covariance.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -18,11 +18,7 @@ use antecedent::{BayesianConfig, InferenceMode, RefuteSuite, Study, StudyResult}
 use antecedent_core::{AverageEffectQuery, CausalQuery, ExecutionContext, VariableId};
 use antecedent_data::TabularData;
 use antecedent_graph::{Dag, DenseNodeId};
-use antecedent_validate::target_native::{PriorSensitivityTarget, prior_sensitivity_target_check};
-
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 
 const LEVEL: f64 = 0.95;
 const ROWS: usize = 300;
@@ -77,8 +73,31 @@ fn draws(result: &StudyResult) -> Vec<f64> {
     posterior.draws.column(posterior.effect_column().unwrap()).unwrap().to_vec()
 }
 
-/// Four flags: statistic bits, refuted bits, passed, and target identity.
-fn prior_flags() -> Vec<f64> {
+fn moments(draws: &[f64]) -> (f64, f64) {
+    let count = draws.len();
+    let mean = draws.iter().sum::<f64>() / count as f64;
+    let variance = draws.iter().map(|draw| (draw - mean).powi(2)).sum::<f64>() / (count - 1) as f64;
+    (mean, variance)
+}
+
+/// Largest Mahalanobis shift of an alternative posterior mean, in baseline
+/// posterior standard deviations, from the retained draws alone.
+fn shift_of(baseline: &[f64], alternatives: &[(Arc<str>, Vec<f64>)]) -> (f64, f64) {
+    let (base_mean, base_variance) = moments(baseline);
+    let mut worst = f64::NEG_INFINITY;
+    let mut worst_mean = base_mean;
+    for (_, draws) in alternatives {
+        let (mean, _) = moments(draws);
+        let shift = (mean - base_mean).abs() / base_variance.sqrt();
+        if shift > worst {
+            worst = shift;
+            worst_mean = mean;
+        }
+    }
+    (worst, worst_mean)
+}
+
+fn prior_comparison() -> (Vec<f64>, bool) {
     let data = confounded(ROWS, SEED);
     let context = ExecutionContext::for_tests(0x5345_4E53);
     let base = BayesianConfig::conjugate().n_draws(DRAWS);
@@ -130,27 +149,16 @@ fn prior_flags() -> Vec<f64> {
         .collect();
     let target = result_refutation_target(&result).unwrap();
     let baseline = draws(&result);
-    let direct = prior_sensitivity_target_check(&PriorSensitivityTarget {
-        target: &target,
-        baseline: &baseline,
-        alternatives: &alternatives,
-        tolerance: options.prior_shift_tolerance,
-    })
-    .unwrap();
-    let statistic = compiled.statistic.value.to_bits() == direct.statistic.value.to_bits();
-    let refuted = compiled.refuted.len() == direct.refuted.len()
-        && compiled
-            .refuted
-            .iter()
-            .zip(direct.refuted.iter())
-            .all(|(left, right)| left.to_bits() == right.to_bits());
-    let passed = compiled.passed == direct.passed;
-    let identity = compiled.target.identity() == direct.target.identity();
-    assert!(
-        statistic && refuted && passed && identity,
-        "compiled prior sensitivity differs from the direct check"
-    );
-    vec![f64::from(statistic), f64::from(refuted), f64::from(passed), f64::from(identity)]
+    assert_eq!(target.dimension(), 1, "this conjugate effect is one coordinate");
+    let (shift, worst_mean) = shift_of(&baseline, &alternatives);
+    let values: Vec<f64> =
+        std::iter::once(compiled.statistic.value).chain(compiled.refuted.iter().copied()).collect();
+    let passed = (compiled.statistic.value - shift).abs() <= 1e-9
+        && compiled.refuted.len() == 1
+        && (compiled.refuted[0] - worst_mean).abs() <= 1e-9
+        && compiled.passed == (shift <= options.prior_shift_tolerance)
+        && compiled.target.identity() == target.identity();
+    (values, passed)
 }
 
 #[doc = "antecedent-calibration-group 2028 once"]
@@ -189,21 +197,16 @@ fn prior_sensitivity_matches_the_direct_check() {
         posterior_draws: Some(u32::try_from(DRAWS).unwrap()),
         unidentified_mass: 0.0,
     };
-    let truth = [1.0, 1.0, 1.0, 1.0];
-    for returned in map_replicates(n_sim(), |_| {
-        let (send, recv) = mpsc::channel();
-        antecedent::support::caller_thread()
-            .stack_size(16 * 1024 * 1024)
-            .spawn(move || send.send(prior_flags()).unwrap())
-            .unwrap()
-            .join()
-            .unwrap();
-        recv.recv().unwrap()
-    }) {
-        let matched = returned == truth;
-        assert!(matched, "refit draws: {returned:?}");
-        tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
-    }
-    tally.assert_performance("bit_identical_to_the_direct_check");
+    let (send, recv) = mpsc::channel();
+    antecedent::support::caller_thread()
+        .stack_size(16 * 1024 * 1024)
+        .spawn(move || send.send(prior_comparison()).unwrap())
+        .unwrap()
+        .join()
+        .unwrap();
+    let (values, passed) = recv.recv().unwrap();
+    assert!(passed, "refit draws: {values:?}");
+    tally.bind_validation(&construction, scope, "not_applicable");
+    tally.record_exact_fixture(&values, passed);
+    tally.assert_exact_fixture("within_1e-9_of_the_retained_draw_shift");
 }

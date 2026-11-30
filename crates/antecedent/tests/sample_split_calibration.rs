@@ -16,9 +16,7 @@ use antecedent::analysis::sample_split_analysis::{
 use antecedent_core::{ExecutionContext, VariableId};
 use antecedent_data::{OwnedColumnarStorage, TableView, TabularData, ValidityBitmap};
 use antecedent_discovery::selective::{CiTestSpec, StaticAlgorithm, StaticDiscoveryContract};
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts};
 use serde_json::Value;
 
 const LEVEL: f64 = 0.95;
@@ -62,14 +60,14 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| compute()) {
+    for returned in [compute()] {
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("every_component_within_the_fixture_tolerance");
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }
 
 fn rel_tol(want: f64) -> f64 {

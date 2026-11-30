@@ -20,9 +20,7 @@ use antecedent_expr::{ExactDiscreteLaw, LawTolerance};
 use antecedent_identify::{RecoveryDecision, RecoveryLimits, decide_observation_recovery};
 use recovery_scm::MModel;
 
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates};
 
 const LEVEL: f64 = 0.95;
 
@@ -84,7 +82,7 @@ fn binary_recovery_posterior_matches_the_fixture() {
         unidentified_mass: 0.0,
     };
     let probabilities = observed.probabilities().to_vec();
-    for returned in map_replicates(n_sim(), |_| -> Vec<f64> {
+    for returned in map_replicates(1, |_| -> Vec<f64> {
         let mean = posterior_point::dirichlet_supported(
             &probabilities,
             PosteriorRequest::IndependentNormal { scale: 1e-8 },
@@ -112,7 +110,7 @@ fn binary_recovery_posterior_matches_the_fixture() {
             && returned.iter().zip(&truth).all(|(got, want)| (got - want).abs() <= 1e-6);
         assert!(matched, "enumerated: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("every_component_within_the_fixture_tolerance");
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }

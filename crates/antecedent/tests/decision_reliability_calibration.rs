@@ -21,9 +21,7 @@ use antecedent_design::decision_reliability::{
     WithinStreamDependence,
 };
 use antecedent_kernels::{NORMAL_Q975, norm_inv, standard_normal};
-use common::calibration::{
-    Construction, CoverageTally, RecordKey, SampleGrid, ScopeFacts, grid_n, map_replicates, n_sim,
-};
+use common::calibration::{Construction, CoverageTally, RecordKey, SampleGrid, ScopeFacts, grid_n};
 
 const LEVEL: f64 = 0.95;
 
@@ -64,14 +62,14 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for returned in map_replicates(n_sim(), |_| compute()) {
+    for returned in [compute()] {
         let matched = returned.len() == truth.len()
             && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
         assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, matched);
+        tally.record_exact_fixture(&returned, matched);
     }
-    tally.assert_performance("every_component_within_the_fixture_tolerance");
+    tally.assert_exact_fixture("every_component_within_the_fixture_tolerance");
 }
 
 fn ctx() -> ExecutionContext {
