@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "ea4af8b811d3b3ba5f156fc6eb3d54636204e09a324fb89e8eb3791429af67f0",
+  "label_audit_sha256": "118321f36e8bb194efe773b955f74684e903f90f86bdc3ecb7180761436e03a9",
   "groups": [
     {
       "index": 1,
@@ -10307,8 +10307,43 @@
       "index": 2057,
       "label": "recalc_exact_calibration: composite_utilities_match_the_hand_response",
       "grid": false
+    },
+    {
+      "index": 2058,
+      "label": "exact_point_calibration: set_outcome_matches_the_hand_value",
+      "grid": false
+    },
+    {
+      "index": 2059,
+      "label": "exact_point_calibration: outcome_slope_matches_the_hand_value",
+      "grid": false
+    },
+    {
+      "index": 2060,
+      "label": "exact_point_calibration: edge_effect_matches_the_structural_truth",
+      "grid": false
+    },
+    {
+      "index": 2061,
+      "label": "exact_point_calibration: response_grid_matches_the_hand_means",
+      "grid": false
+    },
+    {
+      "index": 2062,
+      "label": "exact_point_calibration: tier_evalue_matches_the_hand_value",
+      "grid": false
+    },
+    {
+      "index": 2063,
+      "label": "exact_point_calibration: marked_likelihood_matches_the_direct_sum",
+      "grid": false
+    },
+    {
+      "index": 2064,
+      "label": "exact_point_calibration: offspring_matches_the_closed_form",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "934f18aea8cf125a287aec3e0acd8306dedc317175dd880311fc5119f3ac7ecc",
+  "source_groups_sha256": "8ef7f1125cee89fbc683fb8254bd4eb8587a253e2d586cb8aafedf9c31b8f2fc",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

@@ -504,6 +504,10 @@ name = "raw_native_calibration"
 path = "tests/raw_native_calibration.rs"
 
 [[test]]
+name = "exact_point_calibration"
+path = "tests/exact_point_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

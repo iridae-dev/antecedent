@@ -1929,6 +1929,25 @@
       "review": "Fixed6 study counts across4 declared heterogeneity regimes; distinct source-fixed legacy/new pooling methods and confidence."
     },
     {
+      "path": "crates/antecedent/tests/exact_point_calibration.rs",
+      "sha256": "550189eb04d76984eb0671522e4968ddea43bdb1d7535edfc76a1f38c8e6478b",
+      "labelled_calls": [
+        {
+          "line": 52,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 51,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed point per publisher: the policy value, outcome slope, edge effect, response grid, tier E-value, marked likelihood and offspring functionals are those publishers' hand values. The label is that literal point. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/fitted_dependent_measurement_calibration.rs",
       "sha256": "58a10af842e37db683019540913b5a1727bb2886e24901a19b7c0fd5b931ea7e",
       "labelled_calls": [],
