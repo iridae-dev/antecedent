@@ -692,6 +692,10 @@ name = "effect_constancy_consumers_calibration"
 path = "tests/effect_constancy_consumers_calibration.rs"
 
 [[test]]
+name = "structure_stability_calibration"
+path = "tests/structure_stability_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
