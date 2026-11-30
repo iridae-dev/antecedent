@@ -572,6 +572,10 @@ name = "factorized_joint_calibration"
 path = "tests/factorized_joint_calibration.rs"
 
 [[test]]
+name = "observation_recovery_calibration"
+path = "tests/observation_recovery_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
