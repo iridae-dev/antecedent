@@ -476,6 +476,10 @@ name = "observational_survival_calibration"
 path = "tests/observational_survival_calibration.rs"
 
 [[test]]
+name = "temporal_counterfactual_calibration"
+path = "tests/temporal_counterfactual_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

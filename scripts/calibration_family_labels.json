@@ -4045,6 +4045,25 @@
       "review": "Fixed temporal graph-class procedures, declared horizons and confidence."
     },
     {
+      "path": "crates/antecedent/tests/temporal_counterfactual_calibration.rs",
+      "sha256": "dee77e834bdb3d751e52222992334257c03415c32cf9f48b7bd76db7f584a0a4",
+      "labelled_calls": [
+        {
+          "line": 135,
+          "call": ".labelled(",
+          "argument": "\"shared_noise\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 131,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"two_slice_linear_mechanisms\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed temporal counterfactual: both action histories replayed on the same exogenous noise give a contrast of 4.9. The label is that literal contrast. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/temporal_design_calibration.rs",
       "sha256": "540a8544093d5dda867f91fe1397e149a734dd163ecdb7beb92ee2d6b89998c2",
       "labelled_calls": [],
