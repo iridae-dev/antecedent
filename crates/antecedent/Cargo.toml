@@ -580,6 +580,10 @@ name = "two_step_temporal_calibration"
 path = "tests/two_step_temporal_calibration.rs"
 
 [[test]]
+name = "mixed_source_calibration"
+path = "tests/mixed_source_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

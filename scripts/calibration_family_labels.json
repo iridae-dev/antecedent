@@ -3082,6 +3082,25 @@
       "review": "Prespecified missingness/outcome constructors and static test identities."
     },
     {
+      "path": "crates/antecedent/tests/mixed_source_calibration.rs",
+      "sha256": "74c46a9bdfdfd660914ade8ade01c93cd4c4b6ecf196187f0881f12143c012f8",
+      "labelled_calls": [
+        {
+          "line": 43,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 35,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"mixed_source_matches_the_frontdoor\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed mixed-source front door: the two interventional risks are that publisher's evaluation of the enumerated structural model. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/mixture_interval_calibration.rs",
       "sha256": "ba313f45379df04501e87eaae37757c7162c53fe27848837a1111de2620ee72f",
       "labelled_calls": [
