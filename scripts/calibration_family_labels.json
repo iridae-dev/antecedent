@@ -4918,6 +4918,25 @@
       "review": "One source-fixed transported constructor per publisher: the policy value, the period shift, the adaptive-trial contrast, the pooled estimate, the borrowed posterior, the transported-prior update and the bridged terminal are those publishers' hand values. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/trial_aipw_caller_calibration.rs",
+      "sha256": "df8d64c5ea665c88b400d7711d54d2758ab83d107807df1e62af25accadb1092",
+      "labelled_calls": [
+        {
+          "line": 37,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 29,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"trial_aipw_matches_the_noise_free_contrast\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed contrast: the noise-free trial outcome 1 + 2 t transports to 2. The label is that literal contrast. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/trial_ipw_predictive_calibration.rs",
       "sha256": "60dd56f5f20f8fa6a46c70403bea408a4dc5ad8c827dc4050f2e5a33ec959d65",
       "labelled_calls": [],
