@@ -247,7 +247,7 @@ def test_msm_refuses_propensities_on_the_boundary():
         )
 
 
-def test_msm_refuses_malformed_inputs():
+def test_msm_refuses_malformed_inputs_as_refusals_and_ill_typed_ones_as_typed_errors():
     strata = _two_strata()
     bad_mass = [_stratum(0.6, 0.5, 0.8, 0.4), strata[1]]
     _refusal(
@@ -290,9 +290,7 @@ def test_msm_refuses_malformed_inputs():
         "invalid_argument",
         reason_details.msm_sensitivity.INVALID_THRESHOLD,
     )
-
-
-def test_msm_validates_its_arguments_as_typed_errors():
+    # Ill-typed arguments are typed errors, not scientific refusals.
     with pytest.raises(CausalTypeError):
         msm.msm_ate_sensitivity("strata", 2.0)  # type: ignore[arg-type]
     with pytest.raises(CausalTypeError):
@@ -371,34 +369,40 @@ def test_msm_decision_invariant_action():
     assert artifact.outcome == decided.outcome
 
 
-def test_msm_decision_assumption_dependent_switch():
+def _switch_artifact() -> sd.SensitivityArtifact:
     net = sd.quantity("ate") - sd.quantity("cost")
-    artifact = _artifact(
+    return _artifact(
         3.0,
         3,
         [sd.SensitivityAction("treat", net), sd.SensitivityAction("skip", sd.const(0.0))],
         [(_scientific("cost"), [0.0, 0.0, 2.0])],
     )
-    decided = require_success(sd.decide(artifact.contract(), artifact))
-    assert decided.kind == "assumption_dependent"
-    assert not decided.robust
-    switch = decided.switch
-    assert switch is not None
-    assert (switch.from_actions, switch.to_actions) == (("treat",), ("skip",))
-    assert switch.bracket == (2.0, 3.0)
-    assert not switch.exact
-    assert switch.interpolated is None
-    assert artifact.outcome == decided.outcome
-    assert "changes from 'treat' to 'skip'" in decided.explain()
 
 
-def test_msm_decision_no_robust_action():
-    artifact = _treat_vs(3.0, 3, 0.2)
+@pytest.mark.parametrize(
+    ("build", "kind"),
+    [
+        pytest.param(_switch_artifact, "assumption_dependent", id="assumption-dependent-switch"),
+        pytest.param(lambda: _treat_vs(3.0, 3, 0.2), "no_robust_action", id="no-robust-action"),
+    ],
+)
+def test_msm_non_invariant_decision_kinds(build, kind):
+    artifact = build()
     decided = require_success(sd.decide(artifact.contract(), artifact))
-    assert decided.kind == "no_robust_action"
-    assert decided.outcome.reason == "mixed_within_range"
-    assert decided.outcome.coordinates == (2.0, 3.0)
+    assert decided.kind == kind
     assert artifact.outcome == decided.outcome
+    if kind == "assumption_dependent":
+        assert not decided.robust
+        switch = decided.switch
+        assert switch is not None
+        assert (switch.from_actions, switch.to_actions) == (("treat",), ("skip",))
+        assert switch.bracket == (2.0, 3.0)
+        assert not switch.exact
+        assert switch.interpolated is None
+        assert "changes from 'treat' to 'skip'" in decided.explain()
+    else:
+        assert decided.outcome.reason == "mixed_within_range"
+        assert decided.outcome.coordinates == (2.0, 3.0)
 
 
 def test_msm_decision_keeps_sampling_withheld_and_refuses_composition():

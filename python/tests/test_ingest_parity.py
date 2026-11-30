@@ -24,79 +24,15 @@ def _as_table(data: dict[str, np.ndarray]) -> pa.Table:
     return pa.table({k: pa.array(v, type=pa.float64()) for k, v in data.items()})
 
 
-def test_analyze_ate_dict_vs_arrow_dense_parity():
+def _ate_case():
     data, edges = confounded_scm(n=500, seed=19)
-    table = _as_table(data)
-    q = antecedent.AverageEffect(treatment="t", outcome="y")
-    dict_r = require_success(
-        antecedent.analyze(
-            data,
-            graph=edges,
-            query=q,
-            inference=antecedent.Frequentist(profile="interactive"),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    arrow_r = require_success(
-        antecedent.analyze(
-            table,
-            graph=edges,
-            query=q,
-            inference=antecedent.Frequentist(profile="interactive"),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    assert abs(dict_r.ate - arrow_r.ate) < 1e-12
+    query = antecedent.AverageEffect(treatment="t", outcome="y")
     # Parity alone would pass if both routes were wrong: anchor to the true effect 2.0
     # (the unadjusted contrast is biased upward by z).
-    assert dict_r.ate == pytest.approx(2.0, abs=0.2)
+    return data, edges, query, 0.2
 
 
-def test_prepared_prepare_arrow_estimate_dict_parity():
-    """Prepare on Arrow and estimate on dict (same dense float64) must match."""
-    data, edges = confounded_scm(n=500, seed=19)
-    table = _as_table(data)
-    q = antecedent.AverageEffect(treatment="t", outcome="y")
-    prepared = antecedent.prepare(
-        table,
-        graph=edges,
-        query=q,
-        inference=antecedent.Frequentist(profile="interactive"),
-        execution=antecedent.Execution(seed=1),
-    )
-    from_arrow = require_success(antecedent.estimate(prepared))
-    from_dict = require_success(antecedent.estimate(antecedent.rebind(prepared, data=data)))
-    fresh = require_success(
-        antecedent.analyze(
-            data,
-            graph=edges,
-            query=q,
-            inference=antecedent.Frequentist(profile="interactive"),
-            execution=antecedent.Execution(seed=1),
-        )
-    )
-    assert abs(from_arrow.ate - from_dict.ate) < 1e-12
-    assert abs(from_dict.ate - fresh.ate) < 1e-12
-    assert from_arrow.ate == pytest.approx(2.0, abs=0.2)
-
-
-def test_prepared_prepare_dict_estimate_arrow_parity():
-    data, edges = confounded_scm(n=400, seed=11)
-    table = _as_table(data)
-    q = antecedent.AverageEffect(treatment="t", outcome="y")
-    prepared = antecedent.prepare(
-        data,
-        graph=edges,
-        query=q,
-        inference=antecedent.Frequentist(profile="interactive"),
-        execution=antecedent.Execution(seed=1),
-    )
-    from_dict = require_success(antecedent.estimate(prepared))
-    from_arrow = require_success(antecedent.estimate(antecedent.rebind(prepared, data=table)))
-    assert abs(from_dict.ate - from_arrow.ate) < 1e-12
-
-
-def test_conditional_effect_dict_vs_arrow_parity():
+def _conditional_effect_case():
     # Separate modifier W from confounder Z so the design is full rank.
     n, seed = 450, 23
     rng = random.Random(seed)
@@ -116,13 +52,22 @@ def test_conditional_effect_dict_vs_arrow_parity():
         y[i] = yi
     data = {"t": t, "y": y, "z": z, "w": w}
     edges = [("z", "t"), ("z", "y"), ("w", "y"), ("t", "y")]
+    query = antecedent.ConditionalEffect(treatment="t", outcome="y", modifier="w")
+    # E[effect] = 2 + 0.5 E[w] with E[w] = 0.
+    return data, edges, query, 0.25
+
+
+@pytest.mark.parametrize(
+    "case", [_ate_case, _conditional_effect_case], ids=["average-effect", "conditional-effect"]
+)
+def test_analyze_gives_the_same_effect_for_a_dict_and_a_dense_arrow_table(case):
+    data, edges, query, anchor_tolerance = case()
     table = _as_table(data)
-    q = antecedent.ConditionalEffect(treatment="t", outcome="y", modifier="w")
     dict_r = require_success(
         antecedent.analyze(
             data,
             graph=edges,
-            query=q,
+            query=query,
             inference=antecedent.Frequentist(profile="interactive"),
             execution=antecedent.Execution(seed=1),
         )
@@ -131,14 +76,50 @@ def test_conditional_effect_dict_vs_arrow_parity():
         antecedent.analyze(
             table,
             graph=edges,
-            query=q,
+            query=query,
             inference=antecedent.Frequentist(profile="interactive"),
             execution=antecedent.Execution(seed=1),
         )
     )
     assert abs(dict_r.ate - arrow_r.ate) < 1e-12
-    # E[effect] = 2 + 0.5 E[w] with E[w] = 0.
-    assert dict_r.ate == pytest.approx(2.0, abs=0.25)
+    assert dict_r.ate == pytest.approx(2.0, abs=anchor_tolerance)
+
+
+@pytest.mark.parametrize(
+    ("prepare_on_arrow", "n", "seed"), [(True, 500, 19), (False, 400, 11)], ids=["arrow", "dict"]
+)
+def test_a_study_prepared_on_one_container_estimates_the_same_on_the_other(
+    prepare_on_arrow, n, seed
+):
+    """Prepare on one container, rebind to the other (same dense float64): same effect."""
+    data, edges = confounded_scm(n=n, seed=seed)
+    table = _as_table(data)
+    q = antecedent.AverageEffect(treatment="t", outcome="y")
+    inference = antecedent.Frequentist(profile="interactive")
+    prepared = antecedent.prepare(
+        table if prepare_on_arrow else data,
+        graph=edges,
+        query=q,
+        inference=inference,
+        execution=antecedent.Execution(seed=1),
+    )
+    first = require_success(antecedent.estimate(prepared))
+    second = require_success(
+        antecedent.estimate(antecedent.rebind(prepared, data=data if prepare_on_arrow else table))
+    )
+    assert abs(first.ate - second.ate) < 1e-12
+    if prepare_on_arrow:
+        fresh = require_success(
+            antecedent.analyze(
+                data,
+                graph=edges,
+                query=q,
+                inference=inference,
+                execution=antecedent.Execution(seed=1),
+            )
+        )
+        assert abs(second.ate - fresh.ate) < 1e-12
+        assert first.ate == pytest.approx(2.0, abs=0.2)
 
 
 def test_arrow_nulls_are_invalid_rows_not_zero():

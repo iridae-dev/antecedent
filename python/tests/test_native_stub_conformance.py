@@ -139,19 +139,6 @@ def test_optional_internal_family_has_complete_build_contract():
     _internal_family_enabled()
 
 
-@pytest.mark.parametrize("method", [False, True])
-def test_partial_internal_registration_is_rejected(method):
-    with pytest.raises(AssertionError, match="all-or-none"):
-        _validate_internal_family({"joint_transport_candidate"}, method)
-
-
-def test_internal_stage_method_cannot_drift_from_optional_family():
-    with pytest.raises(AssertionError, match="present exactly when"):
-        _validate_internal_family(set(), True)
-    with pytest.raises(AssertionError, match="present exactly when"):
-        _validate_internal_family(_INTERNAL_CANDIDATE_NAMES, False)
-
-
 def test_stub_declares_nothing_the_extension_lacks():
     optional_absent = set() if _internal_family_enabled() else _INTERNAL_CANDIDATE_NAMES
     extra = sorted(
@@ -489,21 +476,34 @@ def test_stub_method_signatures_match_the_extension():
     assert not mismatches, "stub/extension method drift:\n" + "\n".join(mismatches)
 
 
-@pytest.mark.parametrize("enabled", [False, True])
-def test_checked_temporal_stage_cannot_drift_from_complete_internal_family(monkeypatch, enabled):
+def test_internal_family_drift_is_rejected(monkeypatch):
     from types import SimpleNamespace
 
-    monkeypatch.setattr(
-        sys.modules[__name__],
-        "_extension_public_names",
-        lambda: _INTERNAL_CANDIDATE_NAMES if enabled else set(),
-    )
-    recovery = SimpleNamespace(**({"sampled_candidate": object()} if enabled else {}))
-    temporal = SimpleNamespace(**({} if enabled else {"interval_candidate": object()}))
-    monkeypatch.setattr(_native, "ObservationRecoveryStage", recovery)
-    monkeypatch.setattr(_native, "TemporalSessionHandle", temporal)
-    with pytest.raises(
-        AssertionError,
-        match="TemporalSessionHandle.interval_candidate must be present exactly when",
-    ):
-        _internal_family_enabled()
+    # Partial registration, with and without the stage method; then the stage method and the
+    # family drifting apart in either direction.
+    cases = [
+        ({"joint_transport_candidate"}, False, "all-or-none"),
+        ({"joint_transport_candidate"}, True, "all-or-none"),
+        (set(), True, "present exactly when"),
+        (_INTERNAL_CANDIDATE_NAMES, False, "present exactly when"),
+    ]
+    for present, stage_method, match in cases:
+        with pytest.raises(AssertionError, match=match):
+            _validate_internal_family(present, stage_method)
+
+    for enabled in (False, True):
+        with monkeypatch.context() as patched:
+            patched.setattr(
+                sys.modules[__name__],
+                "_extension_public_names",
+                lambda enabled=enabled: _INTERNAL_CANDIDATE_NAMES if enabled else set(),
+            )
+            recovery = SimpleNamespace(**({"sampled_candidate": object()} if enabled else {}))
+            temporal = SimpleNamespace(**({} if enabled else {"interval_candidate": object()}))
+            patched.setattr(_native, "ObservationRecoveryStage", recovery)
+            patched.setattr(_native, "TemporalSessionHandle", temporal)
+            with pytest.raises(
+                AssertionError,
+                match="TemporalSessionHandle.interval_candidate must be present exactly when",
+            ):
+                _internal_family_enabled()

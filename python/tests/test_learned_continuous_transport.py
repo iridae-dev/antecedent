@@ -120,7 +120,7 @@ def test_declared_bounds_designs_and_targets_refuse_with_their_details():
     assert below.estimate == pytest.approx(2.5, abs=0.15)
 
 
-def test_estimator_menu_lists_eligibility_requirements_and_refusals():
+def test_estimator_menu_lists_eligible_estimators_and_their_requirements():
     query, _ = fixture()
     menu = advanced.estimator_menu(query, outcome=Linear())
     assert menu.selection == "manual"
@@ -143,11 +143,16 @@ def test_estimator_menu_lists_eligibility_requirements_and_refusals():
     assert other["learned_trial_aipw"].nuisance_tasks == learned.nuisance_tasks
     ridge = advanced.estimator_menu(query)
     assert ridge["learned_trial_aipw"].nuisance_tasks != learned.nuisance_tasks
+    assert not any("recommend" in repr(entry).lower() for entry in menu.entries)
+
+
+def test_estimator_menu_refuses_ineligible_estimators_with_their_details():
+    query, _ = fixture()
+    menu = advanced.estimator_menu(query, outcome=Linear())
     refused = menu["dr_learner_cate"]
     assert not refused.eligible
     assert refused.refusal["detail"] == reason_details.learned_transport.CATE_REQUESTED
     assert not menu["exact_finite_law_evaluator"].eligible
-    assert not any("recommend" in repr(entry).lower() for entry in menu.entries)
     # A graph whose selection acts on the outcome certifies no trial estimator.
     graph = ac.Admg.from_edges(["z", "a", "y"], [("z", "y"), ("a", "y")])
     blocked = advanced.TrialAipwQuery(
@@ -156,7 +161,9 @@ def test_estimator_menu_lists_eligibility_requirements_and_refusals():
     menu = advanced.estimator_menu(blocked)
     assert menu.eligible == ()
     assert menu["learned_trial_aipw"].refusal["code"] == "transport_not_certified"
-    # The prepared study exposes the same menu without fitting.
+
+
+def test_a_prepared_study_exposes_the_estimator_menu_without_fitting():
     query, data = fixture()
     prepared = advanced.prepare_learned_continuous(query, data, options=options())
     assert prepared.estimator_menu().eligible == (

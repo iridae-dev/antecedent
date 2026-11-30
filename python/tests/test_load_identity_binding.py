@@ -12,18 +12,15 @@ def exported():
     return bytes(artifact.export("sequential-evaluation-1")), artifact.identities
 
 
-def test_an_empty_expectation_binds_nothing():
+@pytest.mark.parametrize(
+    "expected",
+    [{}, {"execution": None}, {"model": None}],
+    ids=["empty", "execution-without-identity", "model-without-identity"],
+)
+def test_an_expectation_without_an_identity_field_binds_nothing(expected):
     data, _identities = exported()
     with pytest.raises(ant.CausalError, match="identity field"):
-        require_success(ant.load(data, expected={}))
-
-
-def test_a_mapping_without_an_identity_field_binds_nothing():
-    data, _identities = exported()
-    with pytest.raises(ant.CausalError, match="identity field"):
-        require_success(ant.load(data, expected={"execution": None}))
-    with pytest.raises(ant.CausalError, match="identity field"):
-        require_success(ant.load(data, expected={"model": None}))
+        require_success(ant.load(data, expected=expected))
 
 
 def test_no_expectation_loads_unbound():

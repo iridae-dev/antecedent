@@ -15,20 +15,42 @@ def _mixture(**changes):
     return json.dumps([component])
 
 
-@pytest.mark.parametrize(
-    "changes",
-    [{"weight": "1.0"}, {"mean": "0"}, {"variance": [1.0]}, {"id": 5}, {"evidence_id": 7}],
-)
-def test_mixture_member_of_wrong_type_is_an_invalid_request(changes):
-    claim, refusal = _native.joint_law_mixture(_mixture(**changes))
-    assert claim is None
-    assert json.loads(refusal)["detail"] == reason_details.joint_law_propagation.INVALID_REQUEST
+def _mixture_refusal(**changes):
+    return _native.joint_law_mixture(_mixture(**changes))
 
 
-def test_linear_input_role_must_be_a_string():
+def _linear_role_refusal():
     inputs = json.dumps([{"id": "a", "evidence_id": "e", "role": 3, "mean": 1.0}])
-    claim, refusal = _native.joint_law_linear_moments(
-        "sum", inputs, [1.0], [1.0], "declared_independent"
-    )
+    return _native.joint_law_linear_moments("sum", inputs, [1.0], [1.0], "declared_independent")
+
+
+@pytest.mark.parametrize(
+    ("call", "field", "expected"),
+    [
+        pytest.param(
+            lambda: _mixture_refusal(weight="1.0"), "detail", "INVALID_REQUEST", id="weight"
+        ),
+        pytest.param(lambda: _mixture_refusal(mean="0"), "detail", "INVALID_REQUEST", id="mean"),
+        pytest.param(
+            lambda: _mixture_refusal(variance=[1.0]), "detail", "INVALID_REQUEST", id="variance"
+        ),
+        pytest.param(lambda: _mixture_refusal(id=5), "detail", "INVALID_REQUEST", id="id"),
+        pytest.param(
+            lambda: _mixture_refusal(evidence_id=7), "detail", "INVALID_REQUEST", id="evidence-id"
+        ),
+        pytest.param(
+            _linear_role_refusal,
+            "message",
+            "`role` must be a string",
+            id="linear-input-role",
+        ),
+    ],
+)
+def test_a_wrongly_typed_native_declaration_is_refused_not_defaulted(call, field, expected):
+    claim, refusal = call()
     assert claim is None
-    assert "`role` must be a string" in json.loads(refusal)["message"]
+    value = json.loads(refusal)[field]
+    if field == "detail":
+        assert value == getattr(reason_details.joint_law_propagation, expected)
+    else:
+        assert expected in value

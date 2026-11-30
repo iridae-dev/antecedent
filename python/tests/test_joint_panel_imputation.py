@@ -110,29 +110,49 @@ def set_cell(name, row):
 
 
 @pytest.mark.parametrize(
-    ("edit", "message"),
+    ("run", "error_type", "message"),
     [
-        (set_cell("a", 12), "intervention itself"),
-        (set_cell("season", 12), "design label"),
+        pytest.param(
+            lambda: panel(set_cell("a", 12)).estimate(),
+            CausalError,
+            "intervention itself",
+            id="missing-assignment",
+        ),
+        pytest.param(
+            lambda: panel(set_cell("season", 12)).estimate(),
+            CausalError,
+            "design label",
+            id="missing-season-level",
+        ),
+        pytest.param(
+            lambda: panel(with_holes, draws=0),
+            CausalError,
+            "uncertainty draws",
+            id="pooling-without-uncertainty-draws",
+        ),
+        pytest.param(
+            lambda: panel(with_holes, spec=ImputationSpec(assumption="missing_not_at_random")),
+            CausalError,
+            "not at random|not_at_random",
+            id="missing-not-at-random",
+        ),
+        pytest.param(
+            lambda: panel(with_holes, spec=ImputationSpec(domains=(("absent", "binary"),))),
+            CausalError,
+            "absent",
+            id="domain-names-an-absent-column",
+        ),
+        pytest.param(
+            lambda: panel(with_holes, spec={"imputations": 4}),
+            CausalTypeError,
+            "ImputationSpec",
+            id="spec-is-not-an-imputation-spec",
+        ),
     ],
 )
-def test_a_missing_assignment_or_season_level_is_refused_not_imputed(edit, message):
-    with pytest.raises(CausalError, match=message):
-        panel(edit).estimate()
-
-
-def test_pooling_needs_each_fits_own_uncertainty_draws():
-    with pytest.raises(CausalError, match="uncertainty draws"):
-        panel(with_holes, draws=0)
-
-
-def test_a_declaration_imputation_cannot_serve_is_refused():
-    with pytest.raises(CausalError, match="not at random|not_at_random"):
-        panel(with_holes, spec=ImputationSpec(assumption="missing_not_at_random"))
-    with pytest.raises(CausalError, match="absent"):
-        panel(with_holes, spec=ImputationSpec(domains=(("absent", "binary"),)))
-    with pytest.raises(CausalTypeError, match="ImputationSpec"):
-        panel(with_holes, spec={"imputations": 4})
+def test_a_request_imputation_cannot_serve_is_refused(run, error_type, message):
+    with pytest.raises(error_type, match=message):
+        run()
 
 
 def test_preparation_and_pooling_run_under_the_callers_execution():

@@ -137,7 +137,9 @@ def oracle(options, learned):
 @pytest.mark.parametrize("learned", [False, True])
 @pytest.mark.parametrize("varying", ["intercept", "intercept_and_covariates"])
 @pytest.mark.parametrize("sharing", ["independent_varying_blocks", "shared_varying_block"])
-def test_candidate_frozen_four_plus_four_coordinates_full_joint_oracle(learned, varying, sharing):
+def test_candidate_frozen_four_plus_four_coordinates_match_the_full_joint_oracle(
+    learned, varying, sharing
+):
     options = fixture(learned, varying, sharing)
     result = call(learned, **options)
     mean, covariance, c = oracle(options, learned)
@@ -145,13 +147,22 @@ def test_candidate_frozen_four_plus_four_coordinates_full_joint_oracle(learned, 
     assert np.asarray(result.posterior_covariance) == pytest.approx(covariance, abs=2e-10)
     assert result.target_effect_mean == pytest.approx(c @ mean, abs=2e-10)
     assert result.target_effect_variance == pytest.approx(c @ covariance @ c, abs=2e-10)
+    assert result.draws.shape == (256, len(result.draw_names))
+    target_col = result.draw_names.index("effect.target")
+    assert result.draws[:, target_col] == pytest.approx(result.draws[:, : len(mean)] @ c, abs=2e-10)
+
+
+@internal_only
+@pytest.mark.parametrize("learned", [False, True])
+@pytest.mark.parametrize("varying", ["intercept", "intercept_and_covariates"])
+@pytest.mark.parametrize("sharing", ["independent_varying_blocks", "shared_varying_block"])
+def test_candidate_artifact_identity_tamper_and_immutability(learned, varying, sharing):
+    options = fixture(learned, varying, sharing)
+    result = call(learned, **options)
     assert result.calibration == "not_measured" and result.release_status == "candidate_only"
     with pytest.raises(TypeError, match="unexpected keyword"):
         replace(result, kind="learned_gaussian" if not learned else "gaussian")
-    assert result.draws.shape == (256, len(result.draw_names))
     assert not result.draws.flags.writeable
-    target_col = result.draw_names.index("effect.target")
-    assert result.draws[:, target_col] == pytest.approx(result.draws[:, : len(mean)] @ c, abs=2e-10)
     artifact = bytes(result.export())
     consumed = tr.consume_joint_transport_posterior(
         artifact, kind=result.kind, expected_identity=result.expectation()

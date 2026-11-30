@@ -53,8 +53,7 @@ def test_fixed_known_q_interval_withholds_thin_subjects() -> None:
     assert "insufficient" in result.interval_reason
 
 
-@pytest.mark.parametrize("external", [False, True])
-def test_fitted_two_period_q_bootstraps_declared_subject_partitions(external: bool) -> None:
+def _fitted_q_case(external: bool):
     n = 800
     original_index = [i // 16 * 16 + (i % 2) * 8 + i // 2 % 8 for i in range(n)]
     treatment = [[bool(i & 1), bool(i & 2)] for i in original_index]
@@ -77,6 +76,12 @@ def test_fitted_two_period_q_bootstraps_declared_subject_partitions(external: bo
         subject_ids=[f"fitted-{i}" for i in range(n)],
         fold_ids=folds,
     )
+    return n, treatment, baseline, folds, outcomes, data, query
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_fitted_two_period_q_predicts_each_subject_from_the_other_fold(external: bool) -> None:
+    n, treatment, baseline, folds, outcomes, data, query = _fitted_q_case(external)
     predictions = []
     for i in range(n):
         if external and folds[i] == 0:
@@ -95,17 +100,6 @@ def test_fitted_two_period_q_bootstraps_declared_subject_partitions(external: bo
     assert value.uncertainty == "pointwise_whole_subject_refit_percentile_95"
     assert result.calibration.functional is None
     assert result.calibration.status == "not_measured"
-    sourced = bytes(result.export(source_data=data))
-    artifact = require_success(ant.load(sourced)).replay()
-    assert artifact.acceptance.replayed
-    assert artifact.decoded_artifact.payload["longitudinal_regime"][
-        "value_interval_95"
-    ] == pytest.approx(value.value_interval_95)
-    bundle = cb.BundleBuilder().add_artifact(sourced, node_id="regime").build()
-    consumed = require_success(
-        cb.consume_bundle(bytes(bundle.export()), expected_identity=bundle.identity)
-    )
-    assert consumed.value("regime", "upper_95") == value.value_interval_95[1]
 
     revised_data = {
         "outcome": [y + 1000.0 * fold for y, fold in zip(outcomes, folds, strict=True)],
@@ -117,6 +111,27 @@ def test_fitted_two_period_q_bootstraps_declared_subject_partitions(external: bo
         assert revised.value_interval_95 == value.value_interval_95
     else:
         assert revised.value > value.value + 400.0
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_fitted_two_period_q_artifact_replays_and_its_bundle_binds_the_identity(
+    external: bool,
+) -> None:
+    _n, _treatment, _baseline, folds, outcomes, data, query = _fitted_q_case(external)
+    baseline = data["baseline"]
+    result = require_success(ant.analyze(data, query=query))
+    value = result.longitudinal_regime
+    sourced = bytes(result.export(source_data=data))
+    artifact = require_success(ant.load(sourced)).replay()
+    assert artifact.acceptance.replayed
+    assert artifact.decoded_artifact.payload["longitudinal_regime"][
+        "value_interval_95"
+    ] == pytest.approx(value.value_interval_95)
+    bundle = cb.BundleBuilder().add_artifact(sourced, node_id="regime").build()
+    consumed = require_success(
+        cb.consume_bundle(bytes(bundle.export()), expected_identity=bundle.identity)
+    )
+    assert consumed.value("regime", "upper_95") == value.value_interval_95[1]
 
     changed_data = {
         "outcome": [y + 5.0 * (fold == 0) for y, fold in zip(outcomes, folds, strict=True)],

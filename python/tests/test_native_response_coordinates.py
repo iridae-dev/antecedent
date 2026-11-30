@@ -192,26 +192,33 @@ def test_analyze_populates_native_scientific_coordinates_with_declared_units():
     assert len(result.quantities) == len(GRID)
 
 
-@pytest.mark.parametrize("units", ["", " "])
-def test_analyze_coordinate_declarations_refuse_blank_units(units):
+@pytest.mark.parametrize(
+    ("declaration", "match"),
+    [
+        pytest.param({"outcome_units": ""}, "outcome_units must be non-empty", id="empty-units"),
+        pytest.param({"outcome_units": " "}, "outcome_units must be non-empty", id="blank-units"),
+        pytest.param(
+            {"quantity_population": "clinic"}, "require outcome_units", id="population-no-units"
+        ),
+        pytest.param(
+            {"quantity_transform": "log"}, "require outcome_units", id="transform-no-units"
+        ),
+    ],
+)
+def test_analyze_coordinate_declarations_require_nonblank_outcome_units(declaration, match):
     from antecedent.errors import CausalValueError
 
-    with pytest.raises(CausalValueError, match="outcome_units must be non-empty"):
+    with pytest.raises(CausalValueError, match=match):
         analyze(
             _curve_data(),
             query=ResponseCurve("a", "y", grid=GRID),
             graph=[("a", "y")],
-            outcome_units=units,
+            **declaration,
         )
 
 
-def test_declared_response_coordinates_survive_a_fresh_checked_artifact_consumer(tmp_path):
-    import json
-    import subprocess
-    import sys
-
+def _declared_coordinate_artifact():
     from antecedent import artifacts
-    from antecedent.errors import CausalSerializationError
 
     result = require_success(
         analyze(
@@ -223,13 +230,44 @@ def test_declared_response_coordinates_survive_a_fresh_checked_artifact_consumer
         )
     )
     encoded = bytes(result.export())
-    decoded = artifacts.loads(encoded)
+    return result, encoded, artifacts.loads(encoded)
+
+
+def test_declared_response_coordinates_round_trip_through_the_checked_artifact():
+    import json
+
+    from antecedent import artifacts
+
+    result, encoded, decoded = _declared_coordinate_artifact()
     assert decoded.to_dict()["payload"]["response"]["coordinates"] == json.loads(
         json.dumps([quantity._wire() for quantity in result.quantities])
     )
-    acceptance = artifacts.accept(encoded, replay=True)
+    artifacts.accept(encoded, replay=True)
     assert result.claim_id == bytes(decoded.contract["claim"]["claim_id"]).hex()
     assert result.inspect().claim_id == result.claim_id
+    response = artifacts.loads(
+        artifacts.dumps(
+            "response_result",
+            decoded.to_dict()["payload"]["response"],
+            variable_names=decoded.variable_names,
+            artifact_id="coordinate-response",
+        )
+    )
+    assert (
+        response.to_dict()["payload"]["coordinates"]
+        == decoded.to_dict()["payload"]["response"]["coordinates"]
+    )
+
+
+def test_declared_response_coordinates_survive_a_fresh_process_consumer(tmp_path):
+    import json
+    import subprocess
+    import sys
+
+    from antecedent import artifacts
+
+    _, encoded, decoded = _declared_coordinate_artifact()
+    acceptance = artifacts.accept(encoded, replay=True)
     artifact_path = tmp_path / "response.bin"
     artifact_path.write_bytes(encoded)
     consumer = subprocess.run(
@@ -252,8 +290,16 @@ print(json.dumps({'acceptance': artifacts.accept(payload, replay=True),
     fresh = json.loads(consumer.stdout)
     assert fresh["acceptance"] == acceptance
     assert fresh["coordinates"] == decoded.to_dict()["payload"]["response"]["coordinates"]
+
+
+def test_changed_coordinate_units_cannot_retain_the_original_claim():
     import copy
 
+    from antecedent import artifacts
+    from antecedent.errors import CausalSerializationError
+
+    _, encoded, decoded = _declared_coordinate_artifact()
+    acceptance = artifacts.accept(encoded, replay=True)
     changed_payload = copy.deepcopy(decoded.to_dict()["payload"])
     changed_payload["response"]["coordinates"][0]["units"] = "kg"
     repacked = artifacts.dumps(
@@ -274,18 +320,6 @@ print(json.dumps({'acceptance': artifacts.accept(payload, replay=True),
             artifact_id=decoded.artifact_id,
             contract=decoded.contract,
         )
-    response = artifacts.loads(
-        artifacts.dumps(
-            "response_result",
-            decoded.to_dict()["payload"]["response"],
-            variable_names=decoded.variable_names,
-            artifact_id="coordinate-response",
-        )
-    )
-    assert (
-        response.to_dict()["payload"]["coordinates"]
-        == decoded.to_dict()["payload"]["response"]["coordinates"]
-    )
 
 
 def test_response_export_refuses_semantic_relabeling_of_the_executed_response():
@@ -306,18 +340,6 @@ def test_response_export_refuses_semantic_relabeling_of_the_executed_response():
     )
     with pytest.raises(CausalValueError, match="executed native response"):
         bytes(changed.export())
-
-
-@pytest.mark.parametrize(
-    "metadata", [{"quantity_population": "clinic"}, {"quantity_transform": "log"}]
-)
-def test_response_metadata_without_declared_units_is_refused(metadata):
-    from antecedent.errors import CausalValueError
-
-    with pytest.raises(CausalValueError, match="require outcome_units"):
-        analyze(
-            _curve_data(), query=ResponseCurve("a", "y", grid=GRID), graph=[("a", "y")], **metadata
-        )
 
 
 def test_declared_native_response_coordinates_feed_public_decision_composition():

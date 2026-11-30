@@ -75,17 +75,25 @@ def test_declared_shifts_and_unbalanced_arms_prepare(shift: float) -> None:
     assert _prepare(shift, control=(30, 6), treated=(40, 5)) is not None
 
 
-@pytest.mark.parametrize("shift", [float("nan"), float("inf")])
-def test_non_finite_shift_is_refused(shift: float) -> None:
+@pytest.mark.parametrize(
+    ("overrides", "error", "match"),
+    [
+        pytest.param({"treated_shift": float("nan")}, ValueError, "finite number", id="nan-shift"),
+        pytest.param({"treated_shift": float("inf")}, ValueError, "finite number", id="inf-shift"),
+        pytest.param({"treated_shift": True}, TypeError, "must be a number", id="boolean-shift"),
+        pytest.param(
+            {"design": "observational"},
+            ValueError,
+            "independent_randomized_arms",
+            id="undeclared-design",
+        ),
+    ],
+)
+def test_fixed_shift_arguments_are_validated(overrides, error, match) -> None:
     ids, arm, outcome = _design()
-    with pytest.raises(ValueError, match="finite number"):
-        mnar_fixed_shift.prepare_fixed_shift(ids, arm, outcome, **KWARGS, treated_shift=shift)
-
-
-def test_boolean_shift_is_not_a_number() -> None:
-    ids, arm, outcome = _design()
-    with pytest.raises(TypeError, match="must be a number"):
-        mnar_fixed_shift.prepare_fixed_shift(ids, arm, outcome, **KWARGS, treated_shift=True)
+    arguments = {**KWARGS, "treated_shift": 0.0, **overrides}
+    with pytest.raises(error, match=match):
+        mnar_fixed_shift.prepare_fixed_shift(ids, arm, outcome, **arguments)
 
 
 @pytest.mark.parametrize(
@@ -110,14 +118,6 @@ def test_duplicate_subjects_are_refused_across_arms() -> None:
     with pytest.raises(mnar_fixed_shift.MnarFixedShiftRefusal) as refusal:
         mnar_fixed_shift.prepare_fixed_shift(ids, arm, outcome, **KWARGS, treated_shift=0.0)
     assert refusal.value.detail == reason_details.mnar_fixed_shift.DUPLICATE_SUBJECT
-
-
-def test_declared_design_is_required() -> None:
-    ids, arm, outcome = _design()
-    with pytest.raises(ValueError, match="independent_randomized_arms"):
-        mnar_fixed_shift.prepare_fixed_shift(
-            ids, arm, outcome, population="target", design="observational", treated_shift=0.0
-        )
 
 
 def test_preparation_preserves_cancellation_and_resource_refusals() -> None:

@@ -43,11 +43,16 @@ def truth():
     return values, contributions
 
 
-@pytest.mark.parametrize("bayesian", [False, True])
-def test_parameter_and_population_reference_decomposition_with_actual_source_and_replay(bayesian):
+def _execute(bayesian):
     data = fixture()
     prepared = joint_panel.prepare_joint_design(data["target"], data["proof"])
     result = require_success(prepared.execute(data["bayesian"] if bayesian else "frequentist"))
+    return data, prepared, result
+
+
+@pytest.mark.parametrize("bayesian", [False, True])
+def test_population_reference_decomposition_matches_the_independent_truth(bayesian):
+    data, _prepared, result = _execute(bayesian)
     declaration = data["population_reference"]
     report = result.decompose_population_reference(**declaration)
     expected_worlds, expected_contributions = truth()
@@ -67,6 +72,13 @@ def test_parameter_and_population_reference_decomposition_with_actual_source_and
     )
     for draw in report["decomposition"]["draws"]:
         assert sum(draw["shapley"]) == pytest.approx(draw["total"], abs=1e-10)
+
+
+@pytest.mark.parametrize("bayesian", [False, True])
+def test_reference_decompositions_replay_historically_and_bind_the_current_execution(bayesian):
+    data, prepared, result = _execute(bayesian)
+    declaration = data["population_reference"]
+    report = result.decompose_population_reference(**declaration)
     components = {
         "exposure": [0, 3],
         "saturation": [1],

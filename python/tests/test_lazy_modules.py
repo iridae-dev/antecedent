@@ -17,25 +17,15 @@ import pytest
 _PKG = Path(at.__file__).resolve().parent
 
 
-def test_lazy_module_tuple_is_unique_and_names_real_modules() -> None:
-    names = at._LAZY_MODULES
-    assert len(names) == len(set(names))
-    for name in names:
-        assert (_PKG / f"{name}.py").is_file(), f"{name} is not a module in the package"
-
-
 @pytest.mark.parametrize("name", at._LAZY_MODULES)
-def test_lazy_attribute_access_returns_the_submodule(name: str) -> None:
+def test_each_lazy_module_resolves_is_listed_by_dir_and_stays_out_of_all(name: str) -> None:
+    assert (_PKG / f"{name}.py").is_file(), f"{name} is not a module in the package"
     module = getattr(at, name)
     assert isinstance(module, types.ModuleType)
     assert module is importlib.import_module(f"antecedent.{name}")
     assert module.__name__ == f"antecedent.{name}"
     # Cached: the second access is the attribute set on the package, not a re-import.
     assert at.__dict__[name] is module
-
-
-@pytest.mark.parametrize("name", at._LAZY_MODULES)
-def test_lazy_modules_are_listed_by_dir_and_stay_out_of_all(name: str) -> None:
     assert name in dir(at)
     assert name not in at.__all__
 
@@ -49,10 +39,12 @@ def test_dir_hides_the_future_annotations_binding() -> None:
         assert name in listing
 
 
-def test_the_lazy_module_names_do_not_shadow_root_exports() -> None:
+def test_the_lazy_module_names_are_unique_and_do_not_shadow_root_exports() -> None:
+    names = at._LAZY_MODULES
+    assert len(names) == len(set(names))
     # `identify` is a root function; the module of the same name must never be lazy.
-    assert "identify" not in at._LAZY_MODULES
-    assert set(at._LAZY_MODULES).isdisjoint(at.__all__)
+    assert "identify" not in names
+    assert set(names).isdisjoint(at.__all__)
 
 
 def test_unknown_attribute_raises_the_standard_attribute_error() -> None:

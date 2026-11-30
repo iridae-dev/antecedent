@@ -40,112 +40,137 @@ def learned_kwargs(**overrides):
     return kwargs
 
 
-def test_learned_in_scope_request_without_identification_asks_for_it():
-    error = refusal_of(lambda: transport.learned_joint_transport(**learned_kwargs()))
-    assert_refused(
-        error,
-        "transport_missing_evidence",
-        reason_details.learned_joint_transport.IDENTIFICATION_REQUIRED,
-    )
+_IDENTIFICATION = (
+    "transport_missing_evidence",
+    reason_details.learned_joint_transport.IDENTIFICATION_REQUIRED,
+)
+_UNSUPPORTED_GRAPH = (
+    "route_not_supported",
+    reason_details.learned_joint_transport.UNSUPPORTED_GRAPH,
+)
+_INVALID_BASIS = ("invalid_argument", reason_details.learned_joint_transport.INVALID_BASIS)
+_TOO_MANY_DRAWS = ("invalid_argument", reason_details.learned_joint_transport.TOO_MANY_DRAWS)
+_SOURCE_DEPENDENCE = (
+    "sampling_dependence_unknown",
+    reason_details.learned_joint_transport.SOURCE_DEPENDENCE,
+)
+_MISSING_SOURCE = (
+    "transport_missing_evidence",
+    reason_details.learned_joint_transport.MISSING_SOURCE,
+)
+_MISSING_LAW = ("joint_law_required", reason_details.learned_joint_transport.MISSING_LAW)
+_TOO_MANY_PARAMETERS = (
+    "invalid_argument",
+    reason_details.learned_joint_transport.TOO_MANY_PARAMETERS,
+)
 
 
-def test_learned_adjacent_graph_refuses_before_the_producer():
-    adjacent = Admg.from_edges(["x", "a", "y"], [("x", "a"), ("a", "y")], [("x", "y")])
-    error = refusal_of(lambda: transport.learned_joint_transport(**learned_kwargs(graph=adjacent)))
-    assert_refused(
-        error, "route_not_supported", reason_details.learned_joint_transport.UNSUPPORTED_GRAPH
-    )
-    error = refusal_of(
-        lambda: transport.learned_joint_transport(**learned_kwargs(graph_class="graph_posterior"))
-    )
-    assert_refused(
-        error, "route_not_supported", reason_details.learned_joint_transport.UNSUPPORTED_GRAPH
-    )
-    # A graph without a bidirected edge stays a fixed DAG: in scope, so it asks for identification.
-    dag = Admg.from_edges(["x", "a", "y"], [("x", "a"), ("a", "y")])
-    error = refusal_of(lambda: transport.learned_joint_transport(**learned_kwargs(graph=dag)))
-    assert_refused(
-        error,
-        "transport_missing_evidence",
-        reason_details.learned_joint_transport.IDENTIFICATION_REQUIRED,
-    )
+def _adjacent_graph():
+    return Admg.from_edges(["x", "a", "y"], [("x", "a"), ("a", "y")], [("x", "y")])
 
 
-def test_learned_bad_basis_refuses_with_its_own_detail_first():
-    for degree in (0, 7, 100):
-        error = refusal_of(
-            lambda degree=degree: transport.learned_joint_transport(
-                **learned_kwargs(basis_degree=degree)
-            ),
-            CausalValueError,
-        )
-        assert_refused(
-            error, "invalid_argument", reason_details.learned_joint_transport.INVALID_BASIS
-        )
-    # The basis refusal precedes the draw-count refusal; the graph refusal precedes the basis.
-    error = refusal_of(
-        lambda: transport.learned_joint_transport(**learned_kwargs(basis_degree=0, draws=0)),
-        CausalValueError,
-    )
-    assert_refused(error, "invalid_argument", reason_details.learned_joint_transport.INVALID_BASIS)
-    error = refusal_of(
-        lambda: transport.learned_joint_transport(
-            **learned_kwargs(basis_degree=0, graph_class="admg")
-        )
-    )
-    assert_refused(
-        error, "route_not_supported", reason_details.learned_joint_transport.UNSUPPORTED_GRAPH
-    )
-    # Every supported degree reaches the producer.
-    for degree in range(1, 7):
-        error = refusal_of(
-            lambda degree=degree: transport.learned_joint_transport(
-                **learned_kwargs(basis_degree=degree)
+def _fixed_dag():
+    return Admg.from_edges(["x", "a", "y"], [("x", "a"), ("a", "y")])
+
+
+@pytest.mark.parametrize(
+    ("overrides", "error_type", "expected"),
+    [
+        pytest.param(lambda: {}, CausalUnsupportedError, _IDENTIFICATION, id="in-scope-request"),
+        pytest.param(
+            lambda: {"graph": _adjacent_graph()},
+            CausalUnsupportedError,
+            _UNSUPPORTED_GRAPH,
+            id="adjacent-graph",
+        ),
+        pytest.param(
+            lambda: {"graph_class": "graph_posterior"},
+            CausalUnsupportedError,
+            _UNSUPPORTED_GRAPH,
+            id="graph-posterior-class",
+        ),
+        # A graph without a bidirected edge stays a fixed DAG: in scope, so it asks for
+        # identification.
+        pytest.param(
+            lambda: {"graph": _fixed_dag()},
+            CausalUnsupportedError,
+            _IDENTIFICATION,
+            id="fixed-dag-is-in-scope",
+        ),
+        *[
+            pytest.param(
+                lambda degree=degree: {"basis_degree": degree},
+                CausalValueError,
+                _INVALID_BASIS,
+                id=f"basis-degree-{degree}",
             )
-        )
-        assert_refused(
-            error,
-            "transport_missing_evidence",
-            reason_details.learned_joint_transport.IDENTIFICATION_REQUIRED,
-        )
-
-
-def test_learned_scope_refusals_carry_their_own_details():
-    for draws in (0, 100_001):
-        error = refusal_of(
-            lambda draws=draws: transport.learned_joint_transport(**learned_kwargs(draws=draws)),
+            for degree in (0, 7, 100)
+        ],
+        # The basis refusal precedes the draw-count refusal; the graph refusal precedes the basis.
+        pytest.param(
+            lambda: {"basis_degree": 0, "draws": 0},
             CausalValueError,
-        )
-        assert_refused(
-            error, "invalid_argument", reason_details.learned_joint_transport.TOO_MANY_DRAWS
-        )
-    for dependence in ("overlapping_units", "unknown"):
-        error = refusal_of(
-            lambda dependence=dependence: transport.learned_joint_transport(
-                **learned_kwargs(dependence=dependence)
+            _INVALID_BASIS,
+            id="basis-before-draws",
+        ),
+        pytest.param(
+            lambda: {"basis_degree": 0, "graph_class": "admg"},
+            CausalUnsupportedError,
+            _UNSUPPORTED_GRAPH,
+            id="graph-before-basis",
+        ),
+        # Every supported degree reaches the producer.
+        *[
+            pytest.param(
+                lambda degree=degree: {"basis_degree": degree},
+                CausalUnsupportedError,
+                _IDENTIFICATION,
+                id=f"supported-basis-degree-{degree}",
             )
-        )
-        assert_refused(
-            error,
-            "sampling_dependence_unknown",
-            reason_details.learned_joint_transport.SOURCE_DEPENDENCE,
-        )
-    error = refusal_of(lambda: transport.learned_joint_transport(**learned_kwargs(sources=[])))
-    assert_refused(
-        error, "transport_missing_evidence", reason_details.learned_joint_transport.MISSING_SOURCE
-    )
-    error = refusal_of(lambda: transport.learned_joint_transport(**learned_kwargs(target=None)))
-    assert_refused(error, "joint_law_required", reason_details.learned_joint_transport.MISSING_LAW)
-    error = refusal_of(lambda: transport.learned_joint_transport(**learned_kwargs(target={})))
-    assert_refused(error, "joint_law_required", reason_details.learned_joint_transport.MISSING_LAW)
-    many = [f"x{index}" for index in range(300)]
+            for degree in range(1, 7)
+        ],
+        *[
+            pytest.param(
+                lambda draws=draws: {"draws": draws},
+                CausalValueError,
+                _TOO_MANY_DRAWS,
+                id=f"draws-{draws}",
+            )
+            for draws in (0, 100_001)
+        ],
+        *[
+            pytest.param(
+                lambda dependence=dependence: {"dependence": dependence},
+                CausalUnsupportedError,
+                _SOURCE_DEPENDENCE,
+                id=f"dependence-{dependence}",
+            )
+            for dependence in ("overlapping_units", "unknown")
+        ],
+        pytest.param(
+            lambda: {"sources": []}, CausalUnsupportedError, _MISSING_SOURCE, id="no-sources"
+        ),
+        pytest.param(
+            lambda: {"target": None}, CausalUnsupportedError, _MISSING_LAW, id="no-target-law"
+        ),
+        pytest.param(
+            lambda: {"target": {}}, CausalUnsupportedError, _MISSING_LAW, id="empty-target-law"
+        ),
+        pytest.param(
+            lambda: {"features": [f"x{index}" for index in range(300)]},
+            CausalValueError,
+            _TOO_MANY_PARAMETERS,
+            id="too-many-parameters",
+        ),
+    ],
+)
+def test_learned_scope_preflight_refuses_with_its_own_code_and_detail(
+    overrides, error_type, expected
+):
     error = refusal_of(
-        lambda: transport.learned_joint_transport(**learned_kwargs(features=many)),
-        CausalValueError,
+        lambda: transport.learned_joint_transport(**learned_kwargs(**overrides())), error_type
     )
-    assert_refused(
-        error, "invalid_argument", reason_details.learned_joint_transport.TOO_MANY_PARAMETERS
-    )
+    assert_refused(error, *expected)
 
 
 def test_learned_validates_its_arguments_as_typed_errors():

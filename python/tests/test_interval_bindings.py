@@ -59,61 +59,77 @@ def _analyze(data, *, query, graph=None, discovery=None, bootstrap=BOOTSTRAP):
     )
 
 
-def test_a_single_window_fit_reports_a_single_window_circular_block_interval():
+def _single_window_case():
     data, graph = single_window_data()
-    result = _analyze(
-        data,
-        graph=graph,
-        query=ant.PulseEffect("t", "y", treatment_lag=1, horizon_steps=1),
-    )
-    assert result.estimate.se_bootstrap is not None
-    _assert_block_interval(_primary(result), "single_window")
-
-
-def test_a_sequential_window_reports_a_sequential_circular_block_interval():
-    data, graph = sequential_data()
-    result = _analyze(
-        data,
-        graph=graph,
-        query=ant.SustainedEffect("t", "y", horizon_steps=1, window=(-2, -1)),
-    )
-    assert result.estimate.se_bootstrap is not None
-    _assert_block_interval(_primary(result), "sequential")
-
-
-def test_a_temporal_mediation_reports_a_mediation_circular_block_interval():
-    data, graph = mediation_data()
-    result = _analyze(
-        data,
-        graph=graph,
-        query=ant.TemporalMediationEffect("t", "m", "y", contrast="mediated"),
-    )
-    assert result.estimate.se_bootstrap is not None
-    _assert_block_interval(_primary(result), "mediation")
-
-
-def test_a_graph_posterior_mixture_reports_a_mixture_circular_block_interval():
-    data = mixture_data(int(TEMPORAL["n"]), int(TEMPORAL["seed"]))
-    result = _analyze(
-        data,
-        discovery=temporal_posterior(),
-        query=ant.PulseEffect(
-            "pressure", "defect", treatment_lag=1, horizon_steps=1, active_level=1.0
+    return (
+        _analyze(
+            data,
+            graph=graph,
+            query=ant.PulseEffect("t", "y", treatment_lag=1, horizon_steps=1),
         ),
     )
-    assert result.estimate.se_bootstrap is not None
-    _assert_block_interval(_primary(result), "mixture")
 
 
-def test_a_temporal_admg_window_reports_a_row_block_circular_block_interval():
-    data, graph = row_block_data()
-    result = _analyze(
-        data,
-        graph=graph,
-        query=ant.PulseEffect("x", "y", treatment_lag=1, horizon_steps=1),
+def _sequential_case():
+    data, graph = sequential_data()
+    return (
+        _analyze(
+            data,
+            graph=graph,
+            query=ant.SustainedEffect("t", "y", horizon_steps=1, window=(-2, -1)),
+        ),
     )
+
+
+def _mediation_case():
+    data, graph = mediation_data()
+    return (
+        _analyze(
+            data,
+            graph=graph,
+            query=ant.TemporalMediationEffect("t", "m", "y", contrast="mediated"),
+        ),
+    )
+
+
+def _mixture_case():
+    data = mixture_data(int(TEMPORAL["n"]), int(TEMPORAL["seed"]))
+    return (
+        _analyze(
+            data,
+            discovery=temporal_posterior(),
+            query=ant.PulseEffect(
+                "pressure", "defect", treatment_lag=1, horizon_steps=1, active_level=1.0
+            ),
+        ),
+    )
+
+
+def _row_block_case():
+    data, graph = row_block_data()
+    return (
+        _analyze(
+            data,
+            graph=graph,
+            query=ant.PulseEffect("x", "y", treatment_lag=1, horizon_steps=1),
+        ),
+    )
+
+
+@pytest.mark.parametrize(
+    ("family", "case"),
+    [
+        pytest.param("single_window", _single_window_case, id="single-window-fit"),
+        pytest.param("sequential", _sequential_case, id="sequential-window"),
+        pytest.param("mediation", _mediation_case, id="temporal-mediation"),
+        pytest.param("mixture", _mixture_case, id="graph-posterior-mixture"),
+        pytest.param("row_block", _row_block_case, id="temporal-admg-window"),
+    ],
+)
+def test_each_temporal_route_reports_the_circular_block_interval_of_its_family(family, case):
+    (result,) = case()
     assert result.estimate.se_bootstrap is not None
-    _assert_block_interval(_primary(result), "row_block")
+    _assert_block_interval(_primary(result), family)
 
 
 def test_without_replicates_no_block_interval_is_reported():

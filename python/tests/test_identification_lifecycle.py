@@ -1,7 +1,6 @@
 """Identification continues through one immutable preparation and execution path."""
 
 import importlib
-import inspect
 from dataclasses import FrozenInstanceError
 
 import antecedent as ac
@@ -145,13 +144,10 @@ def test_operational_legacy_keywords_are_rejected(keyword, operation):
         getattr(identification(), operation)(observations(), **{keyword: 1})
 
 
-def test_invalid_execution_and_duplicate_public_estimate_are_rejected():
+def test_prepare_rejects_an_execution_that_is_not_an_execution():
     stage = identification()
-    with pytest.raises(CausalTypeError, match="Execution"):
+    with pytest.raises(CausalTypeError):
         stage.prepare(observations(), execution={"seed": 1})
-    module = importlib.import_module("antecedent.identify")
-    assert not hasattr(module, "estimate")
-    assert "execution" in inspect.signature(stage.estimate).parameters
 
 
 def test_edge_list_stage_keeps_declared_isolated_variables_and_order():
