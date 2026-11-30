@@ -684,6 +684,10 @@ name = "msm_bounds_calibration"
 path = "tests/msm_bounds_calibration.rs"
 
 [[test]]
+name = "mechanism_discrepancy_calibration"
+path = "tests/mechanism_discrepancy_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

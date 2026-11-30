@@ -3259,6 +3259,25 @@
       "review": "Two source-fixed mechanism-composition fixtures: the hand linear-Gaussian joint law and contrast, and the hand delta-method variance under the declared cross-covariance. Each label is that literal law, scored against the closed form. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/mechanism_discrepancy_calibration.rs",
+      "sha256": "fea2d0458249cc76c37578b1724edc7d4c310695eb4e47a514ddea188aca54cd",
+      "labelled_calls": [
+        {
+          "line": 90,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 82,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"wald_statistics_match_the_closed_forms\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed diagnostic: a slope shift of 0.5 has Wald statistic 0.25/0.36, and a shift of both coefficients has statistic 25/6. The label is that literal statistic. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/mechanism_selection_calibration.rs",
       "sha256": "448aa411f424b6dd884f2d4db41144a551535000cb7e18587bccd29d536170c2",
       "labelled_calls": [

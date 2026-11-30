@@ -19,6 +19,8 @@
 
 use std::collections::BTreeSet;
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
+use antecedent_core::ExecutionContext;
 pub use antecedent_estimate::EstimationError;
 use antecedent_estimate::mechanism_discrepancy::summarize_population;
 pub use antecedent_estimate::mechanism_discrepancy::{
@@ -122,6 +124,26 @@ pub fn run_mechanism_discrepancy(
         }
     }
     MechanismDiscrepancyArtifact::seal(request)
+}
+
+/// The same diagnostic, published as `sensitivity.mechanism_discrepancy`.
+///
+/// # Errors
+///
+/// The support refusal of that unit, or any refusal of [`run_mechanism_discrepancy`].
+pub fn published_mechanism_discrepancy(
+    request: &MechanismDiscrepancyRequestWire,
+    ctx: &ExecutionContext,
+) -> Result<MechanismDiscrepancyArtifact, MechanismDiscrepancyArtifactError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("sensitivity.mechanism_discrepancy")),
+        "run_mechanism_discrepancy",
+    )
+    .map_err(|error| {
+        MechanismDiscrepancyArtifactError::refused(error.code(), error.detail, error.to_string())
+    })?;
+    publication.finish(run_mechanism_discrepancy(request, &[], &[]))
 }
 
 /// Consume artifact bytes by recomputation; `expected` is an identity the consumer retained
