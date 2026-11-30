@@ -161,6 +161,7 @@ not (
   (package(=antecedent) and binary(=transport_exact_calibration) and test(=exact_transport_binary_law_accuracy)) or
   (package(=antecedent) and binary(=transport_statistical_calibration) and test(=statistical_posterior_table)) or
   (package(=antecedent) and binary(=transport_weighted_target_calibration) and test(/^(?:epanechnikov_kernel_transported_estimate_covers_across_bandwidths|gaussian_kernel_transported_estimate_covers_across_bandwidths|tricube_kernel_transported_estimate_covers_across_bandwidths)$/)) or
+  (package(=antecedent) and binary(=transported_additive_calibration) and test(=target_contrast_matches_the_edge_formula)) or
   (package(=antecedent) and binary(=transported_constructor_calibration) and test(/^(?:adaptive_trial_matches_the_stratum_law|borrowed_posterior_matches_the_point_mass|bridged_value_matches_the_trial_line|period_shift_matches_the_hand_law|policy_value_matches_the_hand_law|pooled_estimate_matches_the_inverse_variance|transported_prior_matches_the_precision_update)$/)) or
   (package(=antecedent) and binary(=trial_aipw_caller_calibration) and test(=trial_aipw_matches_the_noise_free_contrast)) or
   (package(=antecedent) and binary(=two_step_temporal_calibration) and test(=two_step_matches_the_enumerated_means)) or

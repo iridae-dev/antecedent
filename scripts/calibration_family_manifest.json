@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "65087888ff4b312697f76baed315d0c4dc691425e408b708d509de7ca5a9dc46",
+  "label_audit_sha256": "187588b0ab50f8c57dadfe28539a89c5949afca6627ab04f69a07f13b20829b3",
   "groups": [
     {
       "index": 1,
@@ -10667,8 +10667,13 @@
       "index": 2129,
       "label": "linear_equilibrium_calibration: linear_equilibrium_matches_the_closed_form",
       "grid": false
+    },
+    {
+      "index": 2130,
+      "label": "transported_additive_calibration: target_contrast_matches_the_edge_formula",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "365cbe256c5b8303beaf09260c2ce87c0b4fe02297ffd44a94e8505ea8c9fbcf",
+  "source_groups_sha256": "ac93e07057820932748b8725cbb81935c9fccf16835db0cad07edbae0d5c19d6",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

@@ -624,6 +624,10 @@ name = "linear_equilibrium_calibration"
 path = "tests/linear_equilibrium_calibration.rs"
 
 [[test]]
+name = "transported_additive_calibration"
+path = "tests/transported_additive_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
