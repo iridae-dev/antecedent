@@ -2803,6 +2803,25 @@
       "review": "Two source-fixed mechanism-composition fixtures: the hand linear-Gaussian joint law and contrast, and the hand delta-method variance under the declared cross-covariance. Each label is that literal law, scored against the closed form. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/mechanism_selection_calibration.rs",
+      "sha256": "edb2337467109905bf2a9a9533e79bc69758b14fbec4f52a86ab9b185b582bbe",
+      "labelled_calls": [
+        {
+          "line": 62,
+          "call": ".labelled(",
+          "argument": "\"exact_tie\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 58,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"constant_column\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed mechanism selection: a constant column ties the discrete and constant families at score zero, and the first listed family is kept. The label is that literal selection. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/missing_outcome_calibration.rs",
       "sha256": "28c0f51e625155f43421363a1e71c6d6f2069534b1cee934ac9f7ea964591595",
       "labelled_calls": [],

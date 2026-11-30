@@ -448,6 +448,10 @@ name = "counterfactual_transport_point_calibration"
 path = "tests/counterfactual_transport_point_calibration.rs"
 
 [[test]]
+name = "mechanism_selection_calibration"
+path = "tests/mechanism_selection_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 
