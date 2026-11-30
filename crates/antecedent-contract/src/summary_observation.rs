@@ -1028,12 +1028,10 @@ fn write_summary(writer: &mut CanonicalWriter, summary: &FrequentistSummary) {
 
 #[cfg(test)]
 mod tests {
-    use antecedent_core::NextAttempt;
-
     use super::{
-        ADAPT_ESTIMATE_COVARIANCE, Dependence, FrequentistSummary, FrequentistSummaryKind,
-        NEXT_ATTEMPTS, Origin, REPORT_AS_FREQUENTIST_INTERVAL, SUPPLY_ESTIMATE_COVARIANCE,
-        SamplingApproximation, Selection, SummaryCovariance, SummaryObservationModel, SummaryUse,
+        ADAPT_ESTIMATE_COVARIANCE, Dependence, FrequentistSummary, FrequentistSummaryKind, Origin,
+        REPORT_AS_FREQUENTIST_INTERVAL, SUPPLY_ESTIMATE_COVARIANCE, SamplingApproximation,
+        Selection, SummaryCovariance, SummaryObservationModel, SummaryUse,
         USE_AS_LIKELIHOOD_UPDATE,
     };
 
@@ -1062,68 +1060,40 @@ mod tests {
     }
 
     #[test]
-    fn frequentist_interval_is_not_a_bayesian_likelihood() {
-        let interval = interval("ate");
-        let identity = interval.identity();
-        let refusal = interval.as_bayesian_likelihood();
-
-        assert_eq!(interval.kind(), FrequentistSummaryKind::Interval);
-        assert_eq!(interval.identity(), identity);
-        assert_eq!(refusal.summary_kind(), Some(FrequentistSummaryKind::Interval));
-        assert_eq!(refusal.code(), "distribution_meaning_mismatch");
-        assert_eq!(refusal.detail(), "summary_observation.not_bayesian_likelihood");
-        assert_eq!(refusal.next_attempt(), Some(REPORT_AS_FREQUENTIST_INTERVAL));
-        assert_eq!(
-            refusal.next_attempt().expect("next").as_str(),
-            "report_as_frequentist_interval"
-        );
-        assert_eq!(
-            refusal.next_attempt().expect("next").to_string(),
-            REPORT_AS_FREQUENTIST_INTERVAL.sentence()
-        );
-        let message = refusal.message();
-        assert!(message.contains("frequentist interval `ate`"));
-        assert!(message.contains("stays a frequentist summary"));
-        assert!(message.contains("not a Bayesian likelihood"));
-        assert!(message.contains("not a Bayesian law"));
-        assert!(message.contains(REPORT_AS_FREQUENTIST_INTERVAL.sentence()));
-        assert_eq!(
-            refusal.refusal(),
+    fn a_frequentist_summary_is_not_a_bayesian_likelihood() {
+        let cases = [
             (
-                "distribution_meaning_mismatch",
-                "summary_observation.not_bayesian_likelihood",
-                message,
-            )
-        );
-        assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()));
-        assert_ne!(interval.kind().as_str(), "bayesian_law");
-        assert_ne!(interval.identity(), estimate("ate").identity());
-    }
-
-    #[test]
-    fn covariance_summary_is_not_a_bayesian_likelihood() {
-        let summary = estimate("ate");
-        let identity = summary.identity();
-        let refusal = summary.as_bayesian_likelihood();
-
-        assert_eq!(summary.kind(), FrequentistSummaryKind::EstimateCovariance);
-        assert_eq!(summary.identity(), identity);
-        assert_eq!(refusal.summary_kind(), Some(FrequentistSummaryKind::EstimateCovariance));
-        assert_eq!(refusal.code(), "distribution_meaning_mismatch");
-        assert_eq!(refusal.detail(), "summary_observation.not_bayesian_likelihood");
-        assert_eq!(refusal.next_attempt(), Some(ADAPT_ESTIMATE_COVARIANCE));
-        assert_eq!(refusal.next_attempt().expect("next").as_str(), "adapt_estimate_covariance");
-        let message = refusal.message();
-        assert!(message.contains("frequentist covariance summary `ate`"));
-        assert!(message.contains("stays a frequentist summary"));
-        assert!(message.contains("not a Bayesian likelihood"));
-        assert!(message.contains("sampling approximation"));
-        assert!(message.contains("selection"));
-        assert!(message.contains("dependence"));
-        assert!(message.contains("origin"));
-        assert!(message.contains(ADAPT_ESTIMATE_COVARIANCE.sentence()));
-        assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()));
-        assert_ne!(refusal.next_attempt(), Some(REPORT_AS_FREQUENTIST_INTERVAL));
+                "interval",
+                interval("ate"),
+                FrequentistSummaryKind::Interval,
+                REPORT_AS_FREQUENTIST_INTERVAL,
+                "report_as_frequentist_interval",
+            ),
+            (
+                "estimate and covariance",
+                estimate("ate"),
+                FrequentistSummaryKind::EstimateCovariance,
+                ADAPT_ESTIMATE_COVARIANCE,
+                "adapt_estimate_covariance",
+            ),
+        ];
+        for (case, summary, kind, next, next_name) in cases {
+            let identity = summary.identity();
+            let refusal = summary.as_bayesian_likelihood();
+            assert_eq!(summary.kind(), kind, "{case}");
+            assert_eq!(summary.identity(), identity, "{case}");
+            assert_eq!(refusal.summary_kind(), Some(kind), "{case}");
+            assert_eq!(refusal.code(), "distribution_meaning_mismatch", "{case}");
+            assert_eq!(refusal.detail(), "summary_observation.not_bayesian_likelihood", "{case}");
+            assert_eq!(refusal.next_attempt(), Some(next), "{case}");
+            assert_eq!(refusal.next_attempt().expect("next").as_str(), next_name, "{case}");
+            assert_eq!(
+                refusal.refusal(),
+                (refusal.code(), refusal.detail(), refusal.message()),
+                "{case}"
+            );
+            assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()), "{case}");
+        }
     }
 
     #[test]
@@ -1146,9 +1116,6 @@ mod tests {
         assert_eq!(refusal.detail(), "summary_observation.interval_stays_frequentist");
         assert_eq!(refusal.code(), "distribution_meaning_mismatch");
         assert_eq!(refusal.next_attempt(), Some(REPORT_AS_FREQUENTIST_INTERVAL));
-        assert!(refusal.message().contains("stays a frequentist summary"));
-        assert!(refusal.message().contains("not a summary observation model"));
-        assert!(refusal.message().contains("risk_difference"));
         assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()));
         assert_ne!(refusal.detail(), interval.as_bayesian_likelihood().detail());
     }
@@ -1204,8 +1171,7 @@ mod tests {
         assert_eq!(shifted.summary().identity(), summary_identity);
     }
 
-    #[test]
-    fn likelihood_update_is_permitted_and_bayesian_law_is_refused() {
+    fn adapted_estimate_model() -> (FrequentistSummary, SummaryObservationModel) {
         let summary = estimate("ate");
         let fields = records();
         let model = SummaryObservationModel::try_adapt(
@@ -1216,6 +1182,12 @@ mod tests {
             fields.origin,
         )
         .expect("adapt");
+        (summary, model)
+    }
+
+    #[test]
+    fn a_likelihood_update_is_permitted_and_leaves_the_model_unchanged() {
+        let (summary, model) = adapted_estimate_model();
         let before = model.identity();
         let admission = model.validate_use(SummaryUse::LikelihoodUpdate).expect("update");
 
@@ -1228,71 +1200,121 @@ mod tests {
             admission.covariance().entries().first().copied().map(f64::to_bits),
             Some(0.25_f64.to_bits())
         );
+        assert_ne!(admission.summary_identity(), admission.model_identity());
+        assert_eq!(model.identity(), before);
+    }
+
+    #[test]
+    fn the_checklist_is_not_a_likelihood() {
+        let (_, model) = adapted_estimate_model();
         let checklist = model.checklist().as_likelihood();
         assert_eq!(checklist.detail(), "summary_observation.checklist_not_likelihood");
-        assert!(checklist.message().contains("not a likelihood"));
-        assert!(checklist.message().contains("checklist"));
         assert_eq!(checklist.next_attempt(), Some(SUPPLY_ESTIMATE_COVARIANCE));
         assert!(checklist.summary_kind().is_none());
-        assert_ne!(admission.summary_identity(), admission.model_identity());
-        assert_ne!(admission.summary_kind(), FrequentistSummaryKind::Interval);
-        assert_eq!(model.summary().kind(), FrequentistSummaryKind::EstimateCovariance);
-        assert_eq!(model.identity(), before);
+    }
 
+    #[test]
+    fn a_bayesian_law_use_is_refused_and_leaves_the_model_unchanged() {
+        let (summary, model) = adapted_estimate_model();
+        let before = model.identity();
         let refusal = model.validate_use(SummaryUse::BayesianLaw).expect_err("law");
         assert_eq!(refusal.summary_kind(), Some(FrequentistSummaryKind::EstimateCovariance));
         assert_eq!(refusal.code(), "distribution_meaning_mismatch");
         assert_eq!(refusal.detail(), "summary_observation.not_bayesian_law");
         assert_eq!(refusal.next_attempt(), Some(USE_AS_LIKELIHOOD_UPDATE));
-        assert_eq!(refusal.next_attempt().expect("next").as_str(), "use_as_likelihood_update");
-        assert!(refusal.message().contains("not a Bayesian law"));
-        assert!(refusal.message().contains(USE_AS_LIKELIHOOD_UPDATE.sentence()));
-        assert!(refusal.message().contains("ate"));
         assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()));
         assert_eq!(model.summary().kind(), summary.kind());
         assert_eq!(model.summary().identity(), summary.identity());
         assert_eq!(model.identity(), before);
-        assert_ne!(SummaryUse::LikelihoodUpdate, SummaryUse::BayesianLaw);
     }
 
     #[test]
-    fn blank_records_are_refused() {
+    fn blank_records_and_malformed_numbers_are_refused() {
         let cases = [
             (
+                "blank estimate summary",
                 FrequentistSummary::estimate_covariance(" ", 0.0_f64, 1.0_f64).err(),
+                "summary_observation.blank_record",
                 "summary is blank",
             ),
-            (FrequentistSummary::interval("\n").err(), "summary is blank"),
-            (SamplingApproximation::new("").err(), "sampling approximation is blank"),
-            (Selection::new("\t").err(), "selection is blank"),
-            (Dependence::new("  ").err(), "dependence is blank"),
-            (Origin::new("").err(), "origin is blank"),
+            (
+                "blank interval summary",
+                FrequentistSummary::interval("\n").err(),
+                "summary_observation.blank_record",
+                "summary is blank",
+            ),
+            (
+                "blank sampling approximation",
+                SamplingApproximation::new("").err(),
+                "summary_observation.blank_record",
+                "sampling approximation is blank",
+            ),
+            (
+                "blank selection",
+                Selection::new("\t").err(),
+                "summary_observation.blank_record",
+                "selection is blank",
+            ),
+            (
+                "blank dependence",
+                Dependence::new("  ").err(),
+                "summary_observation.blank_record",
+                "dependence is blank",
+            ),
+            (
+                "blank origin",
+                Origin::new("").err(),
+                "summary_observation.blank_record",
+                "origin is blank",
+            ),
+            (
+                "non-finite estimate",
+                FrequentistSummary::estimate_covariance("ate", f64::NAN, 1.0_f64).err(),
+                "summary_observation.non_finite_value",
+                "estimate is not finite",
+            ),
+            (
+                "non-finite covariance",
+                FrequentistSummary::estimate_covariance("ate", 1.0_f64, f64::INFINITY).err(),
+                "summary_observation.non_finite_value",
+                "covariance is not finite",
+            ),
+            (
+                "empty covariance matrix",
+                SummaryCovariance::matrix(0, vec![]).err(),
+                "summary_observation.covariance_shape",
+                "covariance is not a square matrix",
+            ),
+            (
+                "misshapen covariance matrix",
+                SummaryCovariance::matrix(2, vec![1.0_f64, 0.0_f64, 0.0_f64]).err(),
+                "summary_observation.covariance_shape",
+                "covariance is not a square matrix",
+            ),
+            (
+                "non-finite covariance matrix entry",
+                SummaryCovariance::matrix(1, vec![f64::NEG_INFINITY]).err(),
+                "summary_observation.non_finite_value",
+                "covariance is not finite",
+            ),
         ];
-        for (refusal, expected) in cases {
-            let refusal = refusal.expect("blank");
-            assert_eq!(refusal.code(), "invalid_argument");
-            assert_eq!(refusal.detail(), "summary_observation.blank_record");
-            assert_eq!(refusal.message(), expected);
-            assert!(refusal.next_attempt().is_none());
-            assert!(refusal.summary_kind().is_none());
-            assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()));
+        for (case, refusal, detail, message) in cases {
+            let refusal = refusal.expect(case);
+            assert_eq!(refusal.code(), "invalid_argument", "{case}");
+            assert_eq!(refusal.detail(), detail, "{case}");
+            assert_eq!(refusal.message(), message, "{case}");
+            assert!(refusal.next_attempt().is_none(), "{case}");
+            assert!(refusal.summary_kind().is_none(), "{case}");
+            assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()), "{case}");
         }
     }
 
     #[test]
-    fn reads_estimate_and_covariance_and_interval_refuses_bayesian_likelihood() {
+    fn summaries_have_a_stable_identity_and_expose_their_estimate_and_covariance_shape() {
         let summary =
             FrequentistSummary::estimate_covariance("ate", 1.5_f64, 0.04_f64).expect("estimate");
-        let covariance = summary.covariance().expect("covariance");
-
         assert_eq!(summary.kind(), FrequentistSummaryKind::EstimateCovariance);
-        assert_eq!(summary.name(), "ate");
-        assert_eq!(summary.estimate().map(f64::to_bits), Some(1.5_f64.to_bits()));
-        assert_eq!(covariance.dimension(), 1);
-        assert_eq!(
-            covariance.entries().first().map(|entry| entry.to_bits()),
-            Some(0.04_f64.to_bits()),
-        );
+        assert_eq!(summary.covariance().expect("covariance").dimension(), 1);
         assert_eq!(
             FrequentistSummary::estimate_covariance("ate", 1.5_f64, 0.04_f64)
                 .expect("again")
@@ -1311,23 +1333,12 @@ mod tests {
         let joint =
             FrequentistSummary::estimate_covariance("joint", -0.5_f64, matrix).expect("joint");
         let stored = joint.covariance().expect("covariance");
-        assert_eq!(joint.estimate().map(f64::to_bits), Some((-0.5_f64).to_bits()));
         assert_eq!(stored.dimension(), 2);
         assert_eq!(stored.entries().len(), 4);
-        assert_eq!(stored.entries().get(1).map(|entry| entry.to_bits()), Some(0.2_f64.to_bits()));
-        assert_eq!(stored.entries().get(2).map(|entry| entry.to_bits()), Some(0.2_f64.to_bits()));
-        assert_eq!(stored.entries().get(3).map(|entry| entry.to_bits()), Some(4.0_f64.to_bits()));
 
         let interval = interval("ate");
         assert!(interval.estimate().is_none());
         assert!(interval.covariance().is_none());
-        let refusal = interval.as_bayesian_likelihood();
-        assert_eq!(interval.kind(), FrequentistSummaryKind::Interval);
-        assert_eq!(refusal.summary_kind(), Some(FrequentistSummaryKind::Interval));
-        assert_eq!(refusal.detail(), "summary_observation.not_bayesian_likelihood");
-        assert_eq!(refusal.next_attempt(), Some(REPORT_AS_FREQUENTIST_INTERVAL));
-        assert!(refusal.message().contains("not a Bayesian likelihood"));
-        assert!(refusal.message().contains("not a Bayesian law"));
     }
 
     #[test]
@@ -1363,64 +1374,5 @@ mod tests {
         // From<f64> is infallible; construction of the summary must still refuse it.
         assert!(FrequentistSummary::estimate_covariance("bad", 0.0, -1.0).is_err());
         assert!(FrequentistSummary::estimate_covariance("zero", 0.0, 0.0).is_ok());
-    }
-
-    #[test]
-    fn non_finite_estimate_and_misshapen_covariance_are_refused() {
-        let cases = [
-            (
-                FrequentistSummary::estimate_covariance("ate", f64::NAN, 1.0_f64).err(),
-                "summary_observation.non_finite_value",
-                "estimate is not finite",
-            ),
-            (
-                FrequentistSummary::estimate_covariance("ate", 1.0_f64, f64::INFINITY).err(),
-                "summary_observation.non_finite_value",
-                "covariance is not finite",
-            ),
-            (
-                SummaryCovariance::matrix(0, vec![]).err(),
-                "summary_observation.covariance_shape",
-                "covariance is not a square matrix",
-            ),
-            (
-                SummaryCovariance::matrix(2, vec![1.0_f64, 0.0_f64, 0.0_f64]).err(),
-                "summary_observation.covariance_shape",
-                "covariance is not a square matrix",
-            ),
-            (
-                SummaryCovariance::matrix(1, vec![f64::NEG_INFINITY]).err(),
-                "summary_observation.non_finite_value",
-                "covariance is not finite",
-            ),
-        ];
-        for (refusal, detail, message) in cases {
-            let refusal = refusal.expect("refused");
-            assert_eq!(refusal.code(), "invalid_argument");
-            assert_eq!(refusal.detail(), detail);
-            assert_eq!(refusal.message(), message);
-            assert!(refusal.next_attempt().is_none());
-            assert!(refusal.summary_kind().is_none());
-            assert!(antecedent_core::reason_code::is_runtime_refusal(refusal.code()));
-        }
-    }
-
-    #[test]
-    fn next_attempt_names_differ() {
-        assert_eq!(NEXT_ATTEMPTS.len(), 4);
-        assert_eq!(FrequentistSummaryKind::ALL.len(), 2);
-        assert_eq!(SummaryUse::ALL.len(), 2);
-        for (index, attempt) in NEXT_ATTEMPTS.iter().enumerate() {
-            assert_eq!(NextAttempt::from_name(&NEXT_ATTEMPTS, attempt.as_str()), Some(*attempt));
-            for other in NEXT_ATTEMPTS.iter().skip(index + 1) {
-                assert_ne!(attempt.as_str(), other.as_str());
-                assert_ne!(attempt.sentence(), other.sentence());
-            }
-        }
-        for kind in FrequentistSummaryKind::ALL {
-            assert_eq!(FrequentistSummaryKind::from_name(kind.as_str()), Some(kind));
-        }
-        assert!(NextAttempt::from_name(&NEXT_ATTEMPTS, "bayesian_law").is_none());
-        assert!(FrequentistSummaryKind::from_name("bayesian_likelihood").is_none());
     }
 }

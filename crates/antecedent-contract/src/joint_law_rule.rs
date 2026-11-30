@@ -1735,44 +1735,16 @@ mod tests {
 
     #[test]
     fn names_round_trip() {
-        for op in [
-            PropagationOperation::LinearTransform,
-            PropagationOperation::Contrast,
-            PropagationOperation::Sum,
-            PropagationOperation::WeightedSum,
-            PropagationOperation::Product,
-            PropagationOperation::NonlinearFunctional,
-            PropagationOperation::ChainedSampling,
-            PropagationOperation::Mixture,
-            PropagationOperation::TransportedComposition,
-        ] {
+        for op in PropagationOperation::ALL {
             assert_eq!(PropagationOperation::from_name(op.as_str()), Some(op));
         }
-        for route in [
-            PropagationRoute::LinearMoments,
-            PropagationRoute::AlignedJointLaw,
-            PropagationRoute::KnownWeightMixture,
-            PropagationRoute::FrechetEnvelope,
-            PropagationRoute::CorrelationRangeEnvelope,
-        ] {
+        for route in PropagationRoute::ALL {
             assert_eq!(PropagationRoute::from_name(route.as_str()), Some(route));
         }
-        for role in [
-            InputRole::Estimate,
-            InputRole::TransportedInterval,
-            InputRole::SourceSampling,
-            InputRole::TargetSampling,
-            InputRole::TransportFunctional,
-        ] {
+        for role in InputRole::ALL {
             assert_eq!(InputRole::from_name(role.as_str()), Some(role));
         }
-        for reading in [
-            RequestedReading::Point,
-            RequestedReading::Spread,
-            RequestedReading::Interval,
-            RequestedReading::Posterior,
-            RequestedReading::Envelope,
-        ] {
+        for reading in RequestedReading::ALL {
             assert_eq!(RequestedReading::from_name(reading.as_str()), Some(reading));
         }
     }

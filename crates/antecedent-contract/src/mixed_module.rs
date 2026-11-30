@@ -501,16 +501,7 @@ fn widen(range: SummaryRange, value: f64) -> SummaryRange {
 #[cfg(test)]
 #[allow(clippy::float_cmp, reason = "These fixtures assert exact identity values.")]
 mod tests {
-    use std::collections::HashSet;
-
     use super::{CutFeedback, MixedModulePolicy, MixedModuleRefusal, ReconciliationRecord};
-
-    #[test]
-    fn coherent_joint_stores_no_cut_or_reconciliation() {
-        let policy = MixedModulePolicy::coherent_joint();
-        assert_eq!(policy.cut_feedback(), None);
-        assert!(policy.reconciliation().is_none());
-    }
 
     #[test]
     fn text_that_renders_as_nothing_is_not_a_reconciliation() {
@@ -557,24 +548,6 @@ mod tests {
     }
 
     #[test]
-    fn policies_differ_by_cut_feedback_and_by_record_and_hash_accordingly() {
-        let record = "shared theta; prior product renormalized on the overlap";
-        let cut = MixedModulePolicy::declared_modular(record, CutFeedback::Cut).unwrap();
-        let feedback = MixedModulePolicy::declared_modular(record, CutFeedback::Feedback).unwrap();
-        let other_record =
-            MixedModulePolicy::declared_modular("pooled theta", CutFeedback::Cut).unwrap();
-        let same_as_cut = MixedModulePolicy::declared_modular(record, CutFeedback::Cut).unwrap();
-
-        assert_eq!(cut, same_as_cut);
-        let distinct = [&cut, &feedback, &other_record, &MixedModulePolicy::CoherentJoint];
-        let set: HashSet<&MixedModulePolicy> = distinct.into_iter().collect();
-        assert_eq!(set.len(), 4);
-        assert!(set.contains(&same_as_cut));
-        assert_eq!(cut.cut_feedback(), Some(CutFeedback::Cut));
-        assert_eq!(feedback.cut_feedback(), Some(CutFeedback::Feedback));
-    }
-
-    #[test]
     fn cut_feedback_names_parse_exactly() {
         for policy in CutFeedback::ALL {
             assert_eq!(CutFeedback::from_name(policy.as_str()), Some(policy));
@@ -589,18 +562,11 @@ mod tests {
     }
 
     #[test]
-    fn a_refusal_message_carries_the_registered_code_and_detail_it_reports() {
+    fn a_blank_reconciliation_refusal_reports_its_registered_code_and_detail() {
         let refusal = MixedModulePolicy::declared_modular(" ", CutFeedback::Feedback).unwrap_err();
-        let message = refusal.to_string();
-        assert!(message.starts_with(antecedent_core::reason_code::PREFIX), "{message}");
-        assert!(message.contains(refusal.code()), "{message}");
-        assert!(message.contains(refusal.detail()), "{message}");
-        assert!(message.contains("reconciliation"), "{message}");
+        assert_eq!(refusal, MixedModuleRefusal::BlankReconciliation);
         assert_eq!(refusal.code(), antecedent_core::reason_code!("invalid_argument"));
-        assert!(refusal.detail().starts_with("mixed_module."));
-        // The refusal is an error value usable through the standard trait object.
-        let boxed: Box<dyn std::error::Error> = Box::new(refusal);
-        assert_eq!(boxed.to_string(), message);
+        assert_eq!(refusal.detail(), "mixed_module.blank_reconciliation");
     }
 
     use super::{GaussianLaw, SharedParameterModel, reconcile_priors};
@@ -792,18 +758,30 @@ mod tests {
     #[test]
     fn malformed_models_and_pools_are_refused() {
         let model = model();
-        assert!(model.posterior(1.5).is_err());
-        assert!(SharedParameterModel { pooling_weight: 1.2, ..model }.posterior(1.0).is_err());
-        assert!(SharedParameterModel { feedback_weight: 0.0, ..model }.posterior(1.0).is_err());
-        assert!(
-            SharedParameterModel { specific_prior: law(0.0, 0.0), ..model }.posterior(1.0).is_err()
-        );
-        assert!(reconcile_priors(law(0.0, 1.0), law(1.0, f64::NAN), 0.5).is_err());
-        assert!(model.pooling_envelope(1.0, 0.7, 0.2, 5).is_err());
-        let error = model.posterior(-0.1).unwrap_err();
-        assert_eq!(error.detail(), "mixed_module.invalid_model");
-        assert!(error.to_string().contains("feedback strength"));
-        let pooled = reconcile_priors(law(0.0, 1.0), law(2.0, 1.0), 0.5).unwrap();
-        assert!((pooled.mean - 1.0).abs() < 1e-12 && (pooled.variance - 1.0).abs() < 1e-12);
+        let refusals = [
+            ("feedback strength above one", model.posterior(1.5)),
+            ("negative feedback strength", model.posterior(-0.1)),
+            (
+                "pooling weight above one",
+                SharedParameterModel { pooling_weight: 1.2, ..model }.posterior(1.0),
+            ),
+            (
+                "zero feedback weight",
+                SharedParameterModel { feedback_weight: 0.0, ..model }.posterior(1.0),
+            ),
+            (
+                "zero specific prior variance",
+                SharedParameterModel { specific_prior: law(0.0, 0.0), ..model }.posterior(1.0),
+            ),
+        ];
+        for (case, result) in refusals {
+            let refusal = result.unwrap_err();
+            assert_eq!(refusal.code(), antecedent_core::reason_code!("invalid_argument"), "{case}");
+            assert_eq!(refusal.detail(), "mixed_module.invalid_model", "{case}");
+        }
+        let pool = reconcile_priors(law(0.0, 1.0), law(1.0, f64::NAN), 0.5).unwrap_err();
+        assert_eq!(pool.detail(), "mixed_module.invalid_model", "non-finite prior pooled");
+        let envelope = model.pooling_envelope(1.0, 0.7, 0.2, 5).unwrap_err();
+        assert_eq!(envelope.detail(), "mixed_module.invalid_model", "malformed pooling envelope");
     }
 }

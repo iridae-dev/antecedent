@@ -1060,75 +1060,80 @@ mod tests {
     }
 
     #[test]
-    fn equal_length_with_different_axes_is_refused() {
-        let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
-        let surface = surface_array(4, "do(a,0)", MassAccount::retained());
-        assert_eq!(contrast.len(), surface.len());
-        let err = request(vec![contrast, surface], LawCoupling::MeasuredJoint)
-            .align()
-            .expect_err("equal length is not alignment");
-        assert_eq!(err.code(), "joint_law_required");
-        assert_eq!(err.detail(), "joint_alignment.unrelated_axes");
-        let left = ProducingLaw::world("do(a,b)", "do(a,b)").expect("world").identity().to_hex();
-        let right = ProducingLaw::world("do(a,0)", "do(a,0)").expect("world").identity().to_hex();
-        assert!(err.message().contains("equal length 4"));
-        assert!(err.message().contains("counterfactual_world"));
-        assert!(err.message().contains(&left));
-        assert!(err.message().contains(&right));
-        assert!(!err.message().contains("do(a,b)"));
-        assert!(!err.message().contains("do(a,0)"));
-        assert_eq!(err.next_attempt(), DECLARE_SHARED_AXES);
-        assert_eq!(
-            err.next_attempt().sentence(),
-            "declare the shared axes, including covariance cross terms for a joint contrast",
-        );
-        assert!(err.to_string().contains(err.next_attempt().sentence()));
-    }
-
-    #[test]
-    fn same_caller_name_from_different_laws_is_refused() {
-        let left_law = ProducingLaw::replicate_stream("stream-left", "shared").expect("left law");
-        let right_law =
-            ProducingLaw::replicate_stream("stream-right", "shared").expect("right law");
-        assert_eq!(left_law.display_name(), right_law.display_name());
-        assert_ne!(left_law.identity(), right_law.identity());
-        let left_digest = left_law.identity().to_hex();
-        let right_digest = right_law.identity().to_hex();
-        let left_axis =
-            JointAxis::try_from_law(JointAxisKind::BootstrapReplicate, &left_law).expect("left");
-        let right_axis =
-            JointAxis::try_from_law(JointAxisKind::BootstrapReplicate, &right_law).expect("right");
-        assert_eq!(left_axis.id(), left_digest.as_str());
-        assert_ne!(left_axis.id(), left_law.display_name());
-        assert_ne!(left_axis, right_axis);
-        let contrast = LawArray::try_new(
-            "contrast",
-            4,
-            &[left_axis],
-            MassAccount::retained(),
-            JointConsumer::Contrast,
-        )
-        .expect("contrast");
-        let surface = LawArray::try_new(
-            "surface",
-            4,
-            &[right_axis],
-            MassAccount::retained(),
-            JointConsumer::ResponseSurface,
-        )
-        .expect("surface");
-        assert_eq!(contrast.len(), surface.len());
-        let err = request(vec![contrast, surface], LawCoupling::MeasuredJoint)
-            .align()
-            .expect_err("a shared display name is not one law");
-        assert_eq!(err.code(), "joint_law_required");
-        assert_eq!(err.detail(), "joint_alignment.unrelated_axes");
-        assert!(err.message().contains("equal length 4"));
-        assert!(err.message().contains(&left_digest));
-        assert!(err.message().contains(&right_digest));
-        assert!(!err.message().contains("shared"));
-        assert_eq!(err.next_attempt(), DECLARE_SHARED_AXES);
-        assert!(JointAxis::try_new(JointAxisKind::BootstrapReplicate, "shared").is_err());
+    fn arrays_of_equal_length_over_unrelated_axes_are_refused() {
+        {
+            // equal length with different axes is refused
+            let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
+            let surface = surface_array(4, "do(a,0)", MassAccount::retained());
+            assert_eq!(contrast.len(), surface.len());
+            let err = request(vec![contrast, surface], LawCoupling::MeasuredJoint)
+                .align()
+                .expect_err("equal length is not alignment");
+            assert_eq!(err.code(), "joint_law_required");
+            assert_eq!(err.detail(), "joint_alignment.unrelated_axes");
+            let left =
+                ProducingLaw::world("do(a,b)", "do(a,b)").expect("world").identity().to_hex();
+            let right =
+                ProducingLaw::world("do(a,0)", "do(a,0)").expect("world").identity().to_hex();
+            assert!(err.message().contains("equal length 4"));
+            assert!(err.message().contains("counterfactual_world"));
+            assert!(err.message().contains(&left));
+            assert!(err.message().contains(&right));
+            assert!(!err.message().contains("do(a,b)"));
+            assert!(!err.message().contains("do(a,0)"));
+            assert_eq!(err.next_attempt(), DECLARE_SHARED_AXES);
+            assert_eq!(
+                err.next_attempt().sentence(),
+                "declare the shared axes, including covariance cross terms for a joint contrast",
+            );
+            assert!(err.to_string().contains(err.next_attempt().sentence()));
+        }
+        {
+            // same caller name from different laws is refused
+            let left_law =
+                ProducingLaw::replicate_stream("stream-left", "shared").expect("left law");
+            let right_law =
+                ProducingLaw::replicate_stream("stream-right", "shared").expect("right law");
+            assert_eq!(left_law.display_name(), right_law.display_name());
+            assert_ne!(left_law.identity(), right_law.identity());
+            let left_digest = left_law.identity().to_hex();
+            let right_digest = right_law.identity().to_hex();
+            let left_axis = JointAxis::try_from_law(JointAxisKind::BootstrapReplicate, &left_law)
+                .expect("left");
+            let right_axis = JointAxis::try_from_law(JointAxisKind::BootstrapReplicate, &right_law)
+                .expect("right");
+            assert_eq!(left_axis.id(), left_digest.as_str());
+            assert_ne!(left_axis.id(), left_law.display_name());
+            assert_ne!(left_axis, right_axis);
+            let contrast = LawArray::try_new(
+                "contrast",
+                4,
+                &[left_axis],
+                MassAccount::retained(),
+                JointConsumer::Contrast,
+            )
+            .expect("contrast");
+            let surface = LawArray::try_new(
+                "surface",
+                4,
+                &[right_axis],
+                MassAccount::retained(),
+                JointConsumer::ResponseSurface,
+            )
+            .expect("surface");
+            assert_eq!(contrast.len(), surface.len());
+            let err = request(vec![contrast, surface], LawCoupling::MeasuredJoint)
+                .align()
+                .expect_err("a shared display name is not one law");
+            assert_eq!(err.code(), "joint_law_required");
+            assert_eq!(err.detail(), "joint_alignment.unrelated_axes");
+            assert!(err.message().contains("equal length 4"));
+            assert!(err.message().contains(&left_digest));
+            assert!(err.message().contains(&right_digest));
+            assert!(!err.message().contains("shared"));
+            assert_eq!(err.next_attempt(), DECLARE_SHARED_AXES);
+            assert!(JointAxis::try_new(JointAxisKind::BootstrapReplicate, "shared").is_err());
+        }
     }
 
     #[test]
@@ -1222,46 +1227,63 @@ mod tests {
     }
 
     #[test]
-    fn dropped_failed_mass_is_refused() {
-        let mass = MassAccount::new(MassFate::Dropped, MassFate::Retained);
-        let contrast = contrast_array(4, "do(a,b)", mass);
-        let surface = surface_array(4, "do(a,b)", MassAccount::retained());
-        let err = request(vec![contrast, surface], LawCoupling::MeasuredJoint)
-            .align()
-            .expect_err("dropped failed mass");
-        assert_eq!(err.code(), "invalid_argument");
-        assert_eq!(err.detail(), "joint_alignment.dropped_mass");
-        assert!(err.message().contains("failed mass"));
-        assert!(err.message().contains("contrast"));
-        assert_eq!(err.next_attempt(), RETAIN_DROPPED_MASS);
-        assert!(err.next_attempt().sentence().contains("failed"));
-        assert!(err.next_attempt().sentence().contains("unidentified"));
+    fn dropped_failed_or_unidentified_mass_is_refused() {
+        {
+            // dropped failed mass is refused
+            let mass = MassAccount::new(MassFate::Dropped, MassFate::Retained);
+            let contrast = contrast_array(4, "do(a,b)", mass);
+            let surface = surface_array(4, "do(a,b)", MassAccount::retained());
+            let err = request(vec![contrast, surface], LawCoupling::MeasuredJoint)
+                .align()
+                .expect_err("dropped failed mass");
+            assert_eq!(err.code(), "invalid_argument");
+            assert_eq!(err.detail(), "joint_alignment.dropped_mass");
+            assert!(err.message().contains("failed mass"));
+            assert!(err.message().contains("contrast"));
+            assert_eq!(err.next_attempt(), RETAIN_DROPPED_MASS);
+            assert!(err.next_attempt().sentence().contains("failed"));
+            assert!(err.next_attempt().sentence().contains("unidentified"));
+        }
+        {
+            // dropped unidentified mass is refused
+            let mass = MassAccount::new(MassFate::Retained, MassFate::Dropped);
+            let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
+            let surface = surface_array(4, "do(a,b)", mass);
+            let err = request(vec![contrast, surface], LawCoupling::DeclaredProduct)
+                .align()
+                .expect_err("dropped unidentified mass");
+            assert!(err.message().contains("unidentified mass"));
+            assert!(!err.message().contains("failed mass"));
+            assert_eq!(err.next_attempt(), RETAIN_DROPPED_MASS);
+        }
     }
 
     #[test]
-    fn dropped_unidentified_mass_is_refused() {
-        let mass = MassAccount::new(MassFate::Retained, MassFate::Dropped);
-        let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
-        let surface = surface_array(4, "do(a,b)", mass);
-        let err = request(vec![contrast, surface], LawCoupling::DeclaredProduct)
-            .align()
-            .expect_err("dropped unidentified mass");
-        assert!(err.message().contains("unidentified mass"));
-        assert!(!err.message().contains("failed mass"));
-        assert_eq!(err.next_attempt(), RETAIN_DROPPED_MASS);
-    }
-
-    #[test]
-    fn undeclared_product_law_is_refused() {
-        let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
-        let surface = surface_array(4, "do(a,b)", MassAccount::retained());
-        let err = request(vec![contrast, surface], LawCoupling::UndeclaredProduct)
-            .align()
-            .expect_err("undeclared product");
-        assert_eq!(err.code(), "joint_law_required");
-        assert_eq!(err.detail(), "joint_alignment.undeclared_product");
-        assert!(err.message().contains("undeclared product"));
-        assert_eq!(err.next_attempt(), DECLARE_PRODUCT_LAW);
+    fn undeclared_product_and_marginal_couplings_are_refused() {
+        {
+            // undeclared product law is refused
+            let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
+            let surface = surface_array(4, "do(a,b)", MassAccount::retained());
+            let err = request(vec![contrast, surface], LawCoupling::UndeclaredProduct)
+                .align()
+                .expect_err("undeclared product");
+            assert_eq!(err.code(), "joint_law_required");
+            assert_eq!(err.detail(), "joint_alignment.undeclared_product");
+            assert!(err.message().contains("undeclared product"));
+            assert_eq!(err.next_attempt(), DECLARE_PRODUCT_LAW);
+        }
+        {
+            // marginal array is not a joint
+            let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
+            let surface = surface_array(4, "do(a,b)", MassAccount::retained());
+            let err = request(vec![contrast, surface], LawCoupling::Marginal)
+                .align()
+                .expect_err("marginal arrays");
+            assert_eq!(err.code(), "joint_law_required");
+            assert_eq!(err.detail(), "joint_alignment.marginal_array");
+            assert!(err.message().contains("marginal array is not a joint"));
+            assert_eq!(err.next_attempt(), DECLARE_SHARED_AXES);
+        }
     }
 
     #[test]
@@ -1278,19 +1300,6 @@ mod tests {
         assert!(!aligned.has_covariance_cross_terms());
         assert_eq!(aligned.shared_axes().len(), 4);
         assert_eq!(aligned.mass(), MassAccount::retained());
-    }
-
-    #[test]
-    fn marginal_array_is_not_a_joint() {
-        let contrast = contrast_array(4, "do(a,b)", MassAccount::retained());
-        let surface = surface_array(4, "do(a,b)", MassAccount::retained());
-        let err = request(vec![contrast, surface], LawCoupling::Marginal)
-            .align()
-            .expect_err("marginal arrays");
-        assert_eq!(err.code(), "joint_law_required");
-        assert_eq!(err.detail(), "joint_alignment.marginal_array");
-        assert!(err.message().contains("marginal array is not a joint"));
-        assert_eq!(err.next_attempt(), DECLARE_SHARED_AXES);
     }
 
     #[test]

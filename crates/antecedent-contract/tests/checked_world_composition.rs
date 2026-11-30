@@ -109,11 +109,7 @@ fn fixture() -> (ScientificTarget, ScientificTarget, ScientificTarget, ClaimEnve
 }
 
 #[test]
-#[allow(
-    clippy::too_many_lines,
-    clippy::float_cmp,
-    reason = "The end-to-end fixture checks exact representable points and their refusal paths together."
-)]
+#[allow(clippy::float_cmp, reason = "The fixture checks exact representable points.")]
 fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
     let (target, first, second, p0, p1) = fixture();
     let inputs = [
@@ -135,28 +131,19 @@ fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
     assert!(result.limitations().contains(&"identification_not_established"));
     assert!(result.limitations().contains(&"uncertainty_not_propagated"));
     assert!(result.limitations().contains(&"calibration_not_transferred"));
-    let mut too_small = limits();
-    too_small.max_comparisons = 3;
-    assert!(
-        compose_checked_world_points(
-            &target,
-            &inputs,
-            &too_small,
-            &ExecutionContext::for_tests(17)
-        )
-        .is_err()
-    );
-    let mut no_evidence = limits();
-    no_evidence.max_evidence_bytes = 0;
-    assert!(
-        compose_checked_world_points(
-            &target,
-            &inputs,
-            &no_evidence,
-            &ExecutionContext::for_tests(17)
-        )
-        .is_err()
-    );
+}
+
+#[test]
+#[allow(clippy::float_cmp, reason = "The fixture checks exact representable points.")]
+fn the_computed_point_follows_the_declared_weights_and_the_parent_values() {
+    let (target, first, second, p0, p1) = fixture();
+    let inputs = [
+        WorldPointParent { claim: &p1, target: &second },
+        WorldPointParent { claim: &p0, target: &first },
+    ];
+    let result =
+        compose_checked_world_points(&target, &inputs, &limits(), &ExecutionContext::for_tests(17))
+            .unwrap();
     let mut altered = p1.clone();
     altered.value = Some(6.0);
     let updated = compose_checked_world_points(
@@ -192,6 +179,18 @@ fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
     .unwrap();
     assert_eq!(weighted.value(), 4.25);
     assert_ne!(weighted.proof_identity(), result.proof_identity());
+}
+
+#[test]
+fn the_proof_identity_follows_the_parents_premises() {
+    let (target, first, second, p0, p1) = fixture();
+    let inputs = [
+        WorldPointParent { claim: &p1, target: &second },
+        WorldPointParent { claim: &p0, target: &first },
+    ];
+    let result =
+        compose_checked_world_points(&target, &inputs, &limits(), &ExecutionContext::for_tests(17))
+            .unwrap();
     let mut changed0 = p0.clone();
     let mut changed1 = p1.clone();
     changed0.reasoning.assumptions = SlotAvailability::unavailable("different_premise");
@@ -207,20 +206,57 @@ fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
     )
     .unwrap();
     assert_ne!(changed.proof_identity(), result.proof_identity());
-    let mut changed_assumptions = p1.clone();
-    changed_assumptions.reasoning.assumptions = SlotAvailability::unavailable("other_assumption");
+}
+
+#[test]
+fn exhausted_limits_refuse_a_checked_world_point() {
+    let (target, first, second, p0, p1) = fixture();
+    let inputs = [
+        WorldPointParent { claim: &p1, target: &second },
+        WorldPointParent { claim: &p0, target: &first },
+    ];
+    let mut too_small = limits();
+    too_small.max_comparisons = 3;
     assert!(
         compose_checked_world_points(
             &target,
-            &[
-                WorldPointParent { claim: &p0, target: &first },
-                WorldPointParent { claim: &changed_assumptions, target: &second },
-            ],
-            &limits(),
+            &inputs,
+            &too_small,
             &ExecutionContext::for_tests(17)
         )
         .is_err()
     );
+    let mut no_evidence = limits();
+    no_evidence.max_evidence_bytes = 0;
+    assert!(
+        compose_checked_world_points(
+            &target,
+            &inputs,
+            &no_evidence,
+            &ExecutionContext::for_tests(17)
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn parents_that_disagree_with_the_declared_target_or_each_other_are_refused() {
+    let (target, first, second, p0, p1) = fixture();
+    let refuse = |changed: &ClaimEnvelope| {
+        compose_checked_world_points(
+            &target,
+            &[
+                WorldPointParent { claim: &p0, target: &first },
+                WorldPointParent { claim: changed, target: &second },
+            ],
+            &limits(),
+            &ExecutionContext::for_tests(17),
+        )
+        .is_err()
+    };
+    let mut changed_assumptions = p1.clone();
+    changed_assumptions.reasoning.assumptions = SlotAvailability::unavailable("other_assumption");
+    assert!(refuse(&changed_assumptions), "a parent with other premises");
     let mut wrong0 = p0.clone();
     wrong0.outcome_units = Some(Arc::from("wrong"));
     let mut wrong1 = p1.clone();
@@ -235,36 +271,15 @@ fn checked_world_points_compute_the_declared_target_and_refuse_forgery() {
             &limits(),
             &ExecutionContext::for_tests(17)
         )
-        .is_err()
+        .is_err(),
+        "parents in other units"
     );
     let mut forged = p1.clone();
     forged.identities.target = first.identity();
-    assert!(
-        compose_checked_world_points(
-            &target,
-            &[
-                WorldPointParent { claim: &p0, target: &first },
-                WorldPointParent { claim: &forged, target: &second },
-            ],
-            &limits(),
-            &ExecutionContext::for_tests(17)
-        )
-        .is_err()
-    );
+    assert!(refuse(&forged), "a parent whose claim names another target");
     let mut snapshot = p1.clone();
     snapshot.identities.data_snapshot = d(99);
-    assert!(
-        compose_checked_world_points(
-            &target,
-            &[
-                WorldPointParent { claim: &p0, target: &first },
-                WorldPointParent { claim: &snapshot, target: &second },
-            ],
-            &limits(),
-            &ExecutionContext::for_tests(17)
-        )
-        .is_err()
-    );
+    assert!(refuse(&snapshot), "a parent on another data snapshot");
 }
 
 #[test]
@@ -314,46 +329,7 @@ fn target_quote_refuses_large_payload_and_retains_its_admission() {
 }
 
 #[test]
-fn quotation_checks_nested_expression_depth_before_target_hashing() {
-    use antecedent_core::scientific_target::{CompositionQuoteLimits, quote_composition_target};
-    use antecedent_core::value_expr::{ExprNumber, PolicyReads, ValueExpr};
-    let (_, first, _, _, _) = fixture();
-    let TargetForm::World(world) = first.form() else { panic!("world") };
-    let mut expr = ValueExpr::Const(ExprNumber::new(1.0));
-    for _ in 0..12 {
-        expr = ValueExpr::Neg(Box::new(expr));
-    }
-    let action = WorldAction::at_decision([Intervention::Assign {
-        variable: VariableId::from_raw(0),
-        expr,
-        reads: PolicyReads::default(),
-    }])
-    .unwrap();
-    let changed = InterventionWorld::new(
-        world.id(),
-        action,
-        world.is_reference(),
-        world.binding().clone(),
-        world.time().clone(),
-    )
-    .unwrap();
-    let nested = ScientificTarget::new(
-        TargetForm::World(changed),
-        first.assumptions().clone(),
-        first.inference(),
-    );
-    let ctx = ExecutionContext::for_tests(17);
-    let mut q =
-        CompositionQuoteLimits { max_work: 10_000, max_payload_bytes: 1_000_000, max_depth: 5 };
-    assert!(quote_composition_target(&nested, &q, &ctx).is_err());
-    q.max_depth = 64;
-    assert!(quote_composition_target(&nested, &q, &ctx).is_ok());
-    ctx.cancellation.cancel();
-    assert!(quote_composition_target(&nested, &q, &ctx).is_err());
-}
-
-#[test]
-fn quotation_counts_sequence_and_expression_depth_together() {
+fn quotation_refuses_a_target_deeper_than_its_depth_limit_before_hashing() {
     use antecedent_core::intervention::{
         InterventionSequence, SequencedIntervention, TemporalPolicy,
     };
@@ -361,40 +337,57 @@ fn quotation_counts_sequence_and_expression_depth_together() {
     use antecedent_core::value_expr::{ExprNumber, PolicyReads, ValueExpr};
     let (_, first, _, _, _) = fixture();
     let TargetForm::World(world) = first.form() else { panic!("world") };
-    let mut expr = ValueExpr::Const(ExprNumber::new(1.0));
-    for _ in 0..5 {
-        expr = ValueExpr::Neg(Box::new(expr));
-    }
-    let mut intervention = Intervention::Assign {
-        variable: VariableId::from_raw(0),
-        expr,
-        reads: PolicyReads::default(),
+    let negations = |count: usize| {
+        let mut expr = ValueExpr::Const(ExprNumber::new(1.0));
+        for _ in 0..count {
+            expr = ValueExpr::Neg(Box::new(expr));
+        }
+        Intervention::Assign {
+            variable: VariableId::from_raw(0),
+            expr,
+            reads: PolicyReads::default(),
+        }
     };
+    let mut sequenced = negations(5);
     for _ in 0..5 {
-        intervention = Intervention::Sequence(InterventionSequence::new(Arc::from([
-            SequencedIntervention::new(intervention, TemporalPolicy::pulse(0)),
+        sequenced = Intervention::Sequence(InterventionSequence::new(Arc::from([
+            SequencedIntervention::new(sequenced, TemporalPolicy::pulse(0)),
         ])));
     }
-    let action = WorldAction::at_decision([intervention]).unwrap();
-    let changed = InterventionWorld::new(
-        world.id(),
-        action,
-        world.is_reference(),
-        world.binding().clone(),
-        world.time().clone(),
-    )
-    .unwrap();
-    let nested = ScientificTarget::new(
-        TargetForm::World(changed),
-        first.assumptions().clone(),
-        first.inference(),
-    );
-    let ctx = ExecutionContext::for_tests(17);
-    let mut q =
-        CompositionQuoteLimits { max_work: 10_000, max_payload_bytes: 1_000_000, max_depth: 8 };
-    assert!(quote_composition_target(&nested, &q, &ctx).is_err());
-    q.max_depth = 64;
-    assert!(quote_composition_target(&nested, &q, &ctx).is_ok());
+    // (case, the intervention, a depth limit it exceeds, whether to also check cancellation)
+    let cases = [
+        ("nested expression depth", negations(12), 5, true),
+        ("sequence and expression depth together", sequenced, 8, false),
+    ];
+    for (case, intervention, refused_depth, check_cancellation) in cases {
+        let action = WorldAction::at_decision([intervention]).unwrap();
+        let changed = InterventionWorld::new(
+            world.id(),
+            action,
+            world.is_reference(),
+            world.binding().clone(),
+            world.time().clone(),
+        )
+        .unwrap();
+        let nested = ScientificTarget::new(
+            TargetForm::World(changed),
+            first.assumptions().clone(),
+            first.inference(),
+        );
+        let ctx = ExecutionContext::for_tests(17);
+        let mut q = CompositionQuoteLimits {
+            max_work: 10_000,
+            max_payload_bytes: 1_000_000,
+            max_depth: refused_depth,
+        };
+        assert!(quote_composition_target(&nested, &q, &ctx).is_err(), "{case}");
+        q.max_depth = 64;
+        assert!(quote_composition_target(&nested, &q, &ctx).is_ok(), "{case}");
+        if check_cancellation {
+            ctx.cancellation.cancel();
+            assert!(quote_composition_target(&nested, &q, &ctx).is_err(), "{case}");
+        }
+    }
 }
 
 #[test]

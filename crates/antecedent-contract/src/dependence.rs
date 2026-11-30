@@ -892,81 +892,161 @@ mod tests {
         DependenceContract::assess(sources).expect("within the source cap")
     }
 
+    #[allow(clippy::too_many_lines)]
     #[test]
-    fn duplicate_sources_are_dependent() {
-        let original = declared(
-            "original",
-            &[(SharedFactorKind::Row, "row-1"), (SharedFactorKind::Row, "row-2")],
-        );
-        let copy =
-            declared("copy", &[(SharedFactorKind::Row, "row-1"), (SharedFactorKind::Row, "row-2")]);
-        assert_ne!(original.id().as_str(), copy.id().as_str());
-        let contract = contract_of(&[original.clone(), copy.clone()]);
-        assert!(contract.is_dependent());
-        assert!(!contract.is_independent());
-        assert_eq!(contract.shared_factors().len(), 2);
-        assert_eq!(contract.shared_factors().first().expect("row").id().as_str(), "row-1");
-        assert_eq!(contract_of(&[copy.clone(), original.clone()]), contract);
+    fn shared_sources_are_dependent_and_an_independence_claim_over_them_is_a_failed_attempt() {
+        {
+            // duplicate sources are dependent
+            let original = declared(
+                "original",
+                &[(SharedFactorKind::Row, "row-1"), (SharedFactorKind::Row, "row-2")],
+            );
+            let copy = declared(
+                "copy",
+                &[(SharedFactorKind::Row, "row-1"), (SharedFactorKind::Row, "row-2")],
+            );
+            assert_ne!(original.id().as_str(), copy.id().as_str());
+            let contract = contract_of(&[original.clone(), copy.clone()]);
+            assert!(contract.is_dependent());
+            assert!(!contract.is_independent());
+            assert_eq!(contract.shared_factors().len(), 2);
+            assert_eq!(contract.shared_factors().first().expect("row").id().as_str(), "row-1");
+            assert_eq!(contract_of(&[copy.clone(), original.clone()]), contract);
 
-        let partial = declared("partial", &[(SharedFactorKind::Row, "row-2")]);
-        let overlap = contract_of(&[original.clone(), partial]);
-        assert!(overlap.is_dependent());
-        assert_eq!(overlap.shared_factors().len(), 1);
-        assert_eq!(overlap.shared_factors().first().expect("row").id().as_str(), "row-2");
+            let partial = declared("partial", &[(SharedFactorKind::Row, "row-2")]);
+            let overlap = contract_of(&[original.clone(), partial]);
+            assert!(overlap.is_dependent());
+            assert_eq!(overlap.shared_factors().len(), 1);
+            assert_eq!(overlap.shared_factors().first().expect("row").id().as_str(), "row-2");
 
-        let err = DependenceContract::try_claim_independent(&[original, copy])
-            .expect_err("duplicate rows");
-        assert_eq!(err.code(), "evidence_double_counted");
-        assert!(err.message().contains("row"));
-        assert!(err.message().contains("row-1"));
-        let next = err.next_contract().expect("dependent contract");
-        assert_eq!(next, &contract);
-        assert!(next.is_dependent());
-        assert!(!next.is_independent());
-        let combination = next.covariance_combination().expect("cross terms");
-        assert!(combination.requires_cross_terms());
-        assert_eq!(combination.terms(), CovarianceTerms::CrossTerms);
-    }
+            let err = DependenceContract::try_claim_independent(&[original, copy])
+                .expect_err("duplicate rows");
+            assert_eq!(err.code(), "evidence_double_counted");
+            assert!(err.message().contains("row"));
+            assert!(err.message().contains("row-1"));
+            let next = err.next_contract().expect("dependent contract");
+            assert_eq!(next, &contract);
+            assert!(next.is_dependent());
+            assert!(!next.is_independent());
+            let combination = next.covariance_combination().expect("cross terms");
+            assert!(combination.requires_cross_terms());
+            assert_eq!(combination.terms(), CovarianceTerms::CrossTerms);
+        }
+        {
+            // prior or external model reuse is dependent when source ids differ
+            let study = declared(
+                "study",
+                &[(SharedFactorKind::Row, "row-1"), (SharedFactorKind::Prior, "prior:power")],
+            );
+            let posterior = declared(
+                "posterior",
+                &[(SharedFactorKind::Row, "row-2"), (SharedFactorKind::Prior, "prior:power")],
+            );
+            assert_ne!(study.id().as_str(), posterior.id().as_str());
+            let through_prior = contract_of(&[study, posterior]);
+            assert!(through_prior.is_dependent());
+            assert!(through_prior.shared_factors().iter().all(|factor| {
+                factor.kind() == SharedFactorKind::Prior && factor.id().as_str() == "prior:power"
+            }));
 
-    #[test]
-    fn prior_or_external_model_reuse_is_dependent_when_source_ids_differ() {
-        let study = declared(
-            "study",
-            &[(SharedFactorKind::Row, "row-1"), (SharedFactorKind::Prior, "prior:power")],
-        );
-        let posterior = declared(
-            "posterior",
-            &[(SharedFactorKind::Row, "row-2"), (SharedFactorKind::Prior, "prior:power")],
-        );
-        assert_ne!(study.id().as_str(), posterior.id().as_str());
-        let through_prior = contract_of(&[study, posterior]);
-        assert!(through_prior.is_dependent());
-        assert!(through_prior.shared_factors().iter().all(|factor| {
-            factor.kind() == SharedFactorKind::Prior && factor.id().as_str() == "prior:power"
-        }));
+            let fit = declared(
+                "fit",
+                &[(SharedFactorKind::Row, "row-3"), (SharedFactorKind::Model, "model:external")],
+            );
+            let claim = declared(
+                "external-claim",
+                &[(SharedFactorKind::Row, "row-4"), (SharedFactorKind::Model, "model:external")],
+            );
+            assert_ne!(fit.id().as_str(), claim.id().as_str());
+            let through_model = contract_of(&[fit.clone(), claim.clone()]);
+            assert!(through_model.is_dependent());
+            assert!(through_model.shared_factors().iter().all(|factor| {
+                factor.kind() == SharedFactorKind::Model && factor.id().as_str() == "model:external"
+            }));
+            let err =
+                DependenceContract::try_claim_independent(&[fit, claim]).expect_err("shared model");
+            assert!(err.message().contains("model"));
+            assert!(err.message().contains("model:external"));
+            let next = err.next_contract().expect("dependent contract");
+            assert_eq!(next, &through_model);
+            assert!(next.is_dependent());
+            assert!(!next.is_independent());
+        }
+        {
+            // disjoint source ids do not establish independence
+            let left = declared(
+                "source-a",
+                &[(SharedFactorKind::Parameter, "theta"), (SharedFactorKind::Disturbance, "shock")],
+            );
+            let right = declared("source-b", &[(SharedFactorKind::Disturbance, "shock")]);
+            assert_ne!(left.id().as_str(), right.id().as_str());
+            let shared = contract_of(&[left.clone(), right.clone()]);
+            assert!(shared.is_dependent());
+            assert!(!shared.is_independent());
+            let err = DependenceContract::try_claim_independent(&[left, right])
+                .expect_err("shared disturbance");
+            assert!(err.message().contains("disturbance"));
+            assert!(err.message().contains("shock"));
+            let next = err.into_contract().expect("dependent contract");
+            assert_eq!(next, shared);
+            assert!(next.is_dependent());
+            assert!(!next.is_independent());
 
-        let fit = declared(
-            "fit",
-            &[(SharedFactorKind::Row, "row-3"), (SharedFactorKind::Model, "model:external")],
-        );
-        let claim = declared(
-            "external-claim",
-            &[(SharedFactorKind::Row, "row-4"), (SharedFactorKind::Model, "model:external")],
-        );
-        assert_ne!(fit.id().as_str(), claim.id().as_str());
-        let through_model = contract_of(&[fit.clone(), claim.clone()]);
-        assert!(through_model.is_dependent());
-        assert!(through_model.shared_factors().iter().all(|factor| {
-            factor.kind() == SharedFactorKind::Model && factor.id().as_str() == "model:external"
-        }));
-        let err =
-            DependenceContract::try_claim_independent(&[fit, claim]).expect_err("shared model");
-        assert!(err.message().contains("model"));
-        assert!(err.message().contains("model:external"));
-        let next = err.next_contract().expect("dependent contract");
-        assert_eq!(next, &through_model);
-        assert!(next.is_dependent());
-        assert!(!next.is_independent());
+            let opaque = unknown("source-c", &[]);
+            let other = declared("source-d", &[(SharedFactorKind::Row, "row-9")]);
+            assert_ne!(opaque.id().as_str(), other.id().as_str());
+            let undeclared = contract_of(&[opaque, other]);
+            assert!(undeclared.is_unknown());
+            assert!(!undeclared.is_independent());
+
+            let one = declared("source-e", &[(SharedFactorKind::Parameter, "alpha")]);
+            let two = declared("source-f", &[(SharedFactorKind::Parameter, "beta")]);
+            assert_ne!(one.id().as_str(), two.id().as_str());
+            let supported =
+                DependenceContract::try_claim_independent(&[one, two]).expect("disjoint factors");
+            assert!(supported.is_independent());
+            assert_eq!(supported.status(), DependenceStatus::Independent);
+            let diagonal = supported.covariance_combination().expect("diagonal");
+            assert!(!diagonal.requires_cross_terms());
+        }
+        {
+            // unsupported independence claim is a failed attempt
+            let left = declared("left", &[(SharedFactorKind::Row, "row-1")]);
+            let right = declared("right", &[(SharedFactorKind::Row, "row-1")]);
+            let assessed = contract_of(&[left.clone(), right.clone()]);
+            let err =
+                DependenceContract::try_claim_independent(&[left, right]).expect_err("shared row");
+            assert_eq!(err.detail(), "dependence.shared_factor");
+            assert_eq!(err.refusal().0, "evidence_double_counted");
+            assert!(err.message().contains("row"));
+            assert!(err.message().contains("row-1"));
+            assert!(antecedent_core::reason_code::is_runtime_refusal(err.code()));
+            let next = err.into_contract().expect("dependent contract");
+            assert_eq!(next, assessed);
+            assert!(next.is_dependent());
+            assert!(!next.is_independent());
+
+            let known = declared("known", &[(SharedFactorKind::Period, "2021")]);
+            let opaque = unknown("opaque", &[]);
+            let assessed_unknown = contract_of(&[known.clone(), opaque.clone()]);
+            let err = DependenceContract::try_claim_independent(&[known, opaque])
+                .expect_err("unknown overlap");
+            assert_eq!(err.detail(), "dependence.overlap_unknown");
+            assert!(err.message().contains("overlap is unknown"));
+            assert!(antecedent_core::reason_code::is_runtime_refusal(err.code()));
+            let next = err.next_contract().expect("unknown contract");
+            assert_eq!(next, &assessed_unknown);
+            assert!(next.is_unknown());
+            assert!(!next.is_independent());
+
+            let supported = DependenceContract::try_claim_independent(&[
+                declared("fresh", &[(SharedFactorKind::Period, "2021")]),
+                declared("separate", &[(SharedFactorKind::Period, "2022")]),
+            ])
+            .expect("supported independence");
+            assert!(supported.is_independent());
+            assert_eq!(supported.status(), DependenceStatus::Independent);
+        }
     }
 
     #[test]
@@ -1059,83 +1139,6 @@ mod tests {
         assert!(!diagonal.requires_cross_terms());
         assert_eq!(diagonal.terms(), CovarianceTerms::Diagonal);
         assert!(diagonal.factors().is_empty());
-    }
-
-    #[test]
-    fn disjoint_source_ids_do_not_establish_independence() {
-        let left = declared(
-            "source-a",
-            &[(SharedFactorKind::Parameter, "theta"), (SharedFactorKind::Disturbance, "shock")],
-        );
-        let right = declared("source-b", &[(SharedFactorKind::Disturbance, "shock")]);
-        assert_ne!(left.id().as_str(), right.id().as_str());
-        let shared = contract_of(&[left.clone(), right.clone()]);
-        assert!(shared.is_dependent());
-        assert!(!shared.is_independent());
-        let err = DependenceContract::try_claim_independent(&[left, right])
-            .expect_err("shared disturbance");
-        assert!(err.message().contains("disturbance"));
-        assert!(err.message().contains("shock"));
-        let next = err.into_contract().expect("dependent contract");
-        assert_eq!(next, shared);
-        assert!(next.is_dependent());
-        assert!(!next.is_independent());
-
-        let opaque = unknown("source-c", &[]);
-        let other = declared("source-d", &[(SharedFactorKind::Row, "row-9")]);
-        assert_ne!(opaque.id().as_str(), other.id().as_str());
-        let undeclared = contract_of(&[opaque, other]);
-        assert!(undeclared.is_unknown());
-        assert!(!undeclared.is_independent());
-
-        let one = declared("source-e", &[(SharedFactorKind::Parameter, "alpha")]);
-        let two = declared("source-f", &[(SharedFactorKind::Parameter, "beta")]);
-        assert_ne!(one.id().as_str(), two.id().as_str());
-        let supported =
-            DependenceContract::try_claim_independent(&[one, two]).expect("disjoint factors");
-        assert!(supported.is_independent());
-        assert_eq!(supported.status(), DependenceStatus::Independent);
-        let diagonal = supported.covariance_combination().expect("diagonal");
-        assert!(!diagonal.requires_cross_terms());
-    }
-
-    #[test]
-    fn unsupported_independence_claim_is_a_failed_attempt() {
-        let left = declared("left", &[(SharedFactorKind::Row, "row-1")]);
-        let right = declared("right", &[(SharedFactorKind::Row, "row-1")]);
-        let assessed = contract_of(&[left.clone(), right.clone()]);
-        let err =
-            DependenceContract::try_claim_independent(&[left, right]).expect_err("shared row");
-        assert_eq!(err.detail(), "dependence.shared_factor");
-        assert_eq!(err.refusal().0, "evidence_double_counted");
-        assert!(err.message().contains("row"));
-        assert!(err.message().contains("row-1"));
-        assert!(antecedent_core::reason_code::is_runtime_refusal(err.code()));
-        let next = err.into_contract().expect("dependent contract");
-        assert_eq!(next, assessed);
-        assert!(next.is_dependent());
-        assert!(!next.is_independent());
-
-        let known = declared("known", &[(SharedFactorKind::Period, "2021")]);
-        let opaque = unknown("opaque", &[]);
-        let assessed_unknown = contract_of(&[known.clone(), opaque.clone()]);
-        let err = DependenceContract::try_claim_independent(&[known, opaque])
-            .expect_err("unknown overlap");
-        assert_eq!(err.detail(), "dependence.overlap_unknown");
-        assert!(err.message().contains("overlap is unknown"));
-        assert!(antecedent_core::reason_code::is_runtime_refusal(err.code()));
-        let next = err.next_contract().expect("unknown contract");
-        assert_eq!(next, &assessed_unknown);
-        assert!(next.is_unknown());
-        assert!(!next.is_independent());
-
-        let supported = DependenceContract::try_claim_independent(&[
-            declared("fresh", &[(SharedFactorKind::Period, "2021")]),
-            declared("separate", &[(SharedFactorKind::Period, "2022")]),
-        ])
-        .expect("supported independence");
-        assert!(supported.is_independent());
-        assert_eq!(supported.status(), DependenceStatus::Independent);
     }
 
     #[test]

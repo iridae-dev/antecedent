@@ -490,8 +490,9 @@ fn mapped_draw_summary_must_describe_a_finite_nonempty_law() {
     }
 }
 
-#[test]
-fn the_derived_claim_is_one_realization_of_the_bridge() {
+/// One realization of the mapped draws of the predictive-law bridge: the stream selects the
+/// mapping's coefficients, the byte the mapped draws.
+fn realize(stream: u64, byte: u8) -> super::BridgedDistributionClaim {
     let bridge =
         affine(ValueKind::PredictiveLaw, Some(uncertainty(0.01, 0.04, 0.0)), Some(independent()));
     let ids = identities();
@@ -506,34 +507,28 @@ fn the_derived_claim_is_one_realization_of_the_bridge() {
             true,
         )
     };
-    let summary = |byte: u8| MappedDrawsSummary {
-        n_draws: 1000,
-        mean: 3.0,
-        variance: 1.5,
-        draws_digest: digest(byte),
-    };
-    let first = bridge.plan_distribution(&source, 11).unwrap().finish(&summary(1)).unwrap();
-    let again = bridge.plan_distribution(&source, 11).unwrap().finish(&summary(1)).unwrap();
-    assert_eq!(first, again);
+    let summary =
+        MappedDrawsSummary { n_draws: 1000, mean: 3.0, variance: 1.5, draws_digest: digest(byte) };
+    bridge.plan_distribution(&source, stream).unwrap().finish(&summary).unwrap()
+}
+
+#[test]
+fn a_derived_claim_is_identified_by_its_realization_of_the_bridge() {
+    let first = realize(11, 1);
+    assert_eq!(first, realize(11, 1));
     // Another realization of the mapping's coefficients, or other mapped draws, is another claim.
-    let other_stream = bridge.plan_distribution(&source, 12).unwrap().finish(&summary(1)).unwrap();
-    let other_draws = bridge.plan_distribution(&source, 11).unwrap().finish(&summary(2)).unwrap();
+    let other_stream = realize(12, 1);
+    let other_draws = realize(11, 2);
     assert_ne!(first.claim.claim_id, other_stream.claim.claim_id);
     assert_ne!(first.claim.claim_id, other_draws.claim.claim_id);
     assert_ne!(first.claim.claim_id, first.source_claim_id);
-    // The source is separately inspectable, the alignment is the source's and nothing is calibrated.
+}
+
+#[test]
+fn a_derived_claim_keeps_the_sources_alignment_and_evidence_and_calibrates_nothing() {
+    let first = realize(11, 1);
     assert_eq!(first.alignment_identity, "alignment-a");
     assert_eq!(first.claim.kind, ClaimKind::Mixture);
-    // The source draws were evaluated on their own quantity; the bridged target was not, and
-    // the source's premises, which the draws do not carry, stand unresolved.
-    assert_eq!(first.claim.domains.evaluated, DomainStatus::Unknown);
-    let obligations = &first.claim.reasoning.assumptions.as_ref().unwrap().obligations;
-    assert!(
-        obligations.iter().any(|record| &*record.id
-            == super::super::super::claim::SOURCE_ASSUMPTIONS_UNAVAILABLE
-            && record.is_unresolved())
-    );
-    assert_eq!(first.value_kind, ValueKind::PredictiveLaw);
     let evidence: Vec<&str> = first.claim.evidence.iter().map(|item| &**item).collect();
     assert!(evidence.contains(&"snapshot:panel-2024"));
     assert!(evidence.contains(&"alignment:alignment-a"));
@@ -549,7 +544,26 @@ fn the_derived_claim_is_one_realization_of_the_bridge() {
     assert!(
         first.receipt.unavailable_operations.iter().any(|item| &**item == "calibrated_interval")
     );
-    // The bridged draws are a predictive law, never a mean.
+}
+
+#[test]
+fn the_derived_claim_is_one_realization_of_the_bridge() {
+    // The source draws were evaluated on their own quantity; the bridged target was not, and
+    // the source's premises, which the draws do not carry, stand unresolved.
+    let first = realize(11, 1);
+    assert_eq!(first.claim.domains.evaluated, DomainStatus::Unknown);
+    let obligations = &first.claim.reasoning.assumptions.as_ref().unwrap().obligations;
+    assert!(
+        obligations.iter().any(|record| &*record.id
+            == super::super::super::claim::SOURCE_ASSUMPTIONS_UNAVAILABLE
+            && record.is_unresolved())
+    );
+}
+
+#[test]
+fn bridged_draws_are_a_predictive_law_never_a_mean_and_offer_no_interval() {
+    let first = realize(11, 1);
+    assert_eq!(first.value_kind, ValueKind::PredictiveLaw);
     assert_eq!(
         code(&first.require_value_kind(ValueKind::Mean).unwrap_err()).1,
         antecedent_core::reason_details::scientific_bridge::VALUE_KIND_SUBSTITUTION
