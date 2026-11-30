@@ -532,6 +532,10 @@ name = "composed_forward_calibration"
 path = "tests/composed_forward_calibration.rs"
 
 [[test]]
+name = "typed_mechanism_moment_calibration"
+path = "tests/typed_mechanism_moment_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

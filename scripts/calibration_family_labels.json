@@ -4646,6 +4646,25 @@
       "review": "One source-fixed known-randomization trial and independent target units sharing a Gaussian outcome law with a known treatment effect. Each replicate fits the normalized IPW predictive decision, scores the 0.95 nearest-rank treated-outcome interval against a fresh target outcome, checks the exact interval basis and action-choice scope, and reports the true-optimum choice rate."
     },
     {
+      "path": "crates/antecedent/tests/typed_mechanism_moment_calibration.rs",
+      "sha256": "c888e6e59d25b7fbfc9d9b8af06ad5eb188bbc9bbae266971b0578c2843a85d1",
+      "labelled_calls": [
+        {
+          "line": 41,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 40,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed Gaussian moment per typed-mechanism publisher: the fit, the refit, the transported mean and its parameter variance are those publishers' sample moments. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/typed_transported_mechanism_interval_calibration.rs",
       "sha256": "a813f660c2207530a4ea33b95c6805c0b7de1d9a2756131d9d58477fd08b28f8",
       "labelled_calls": [],
