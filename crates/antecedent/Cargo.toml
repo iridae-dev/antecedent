@@ -680,6 +680,10 @@ name = "grid_exact_calibration"
 path = "tests/grid_exact_calibration.rs"
 
 [[test]]
+name = "msm_bounds_calibration"
+path = "tests/msm_bounds_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

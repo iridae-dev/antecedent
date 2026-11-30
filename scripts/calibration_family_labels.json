@@ -3527,6 +3527,25 @@
       "review": "One source-fixed missing-outcome shift: treated outcomes 1 through 6 with four missing and control outcomes 0 through 4 with five missing. The label is that literal shift. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/msm_bounds_calibration.rs",
+      "sha256": "10d811b78d9648db98011d3ef97d317b96262f026351ca18718cc044a11d68fd",
+      "labelled_calls": [
+        {
+          "line": 65,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 57,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"sharp_bounds_match_the_hand_derivation\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed range: two exact strata have identified effect 0.3 and Lambda-2 bounds 0.04375 and 0.4875, and a three-atom law has bounds 0.375 and 2/3. The label is that literal range. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/multilevel_interval_calibration.rs",
       "sha256": "81b4e7aa851b89122b424566a3c13e3cd6c7ca96e9e69919ec9e40f3006b6432",
       "labelled_calls": [],
