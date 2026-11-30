@@ -546,7 +546,16 @@ def build(support: bool = True, attesting_ids: list[str] | None = None,
             for kind, unit in er.reached_units(entry):
                 key = (kind, unit)
                 if key in units and er.credits(entry, key):
-                    units[key][half].add(ident)
+                    # A source-owned assay measures the unit its declaration names. A stale
+                    # declared link does not keep the record on a sibling.
+                    target = key
+                    if half == "calibration" and (owner := assay_owners.get(ident)) not in (None, key):
+                        if owner not in units:
+                            continue
+                        target = owner
+                    units[target][half].add(ident)
+                    if target != key:
+                        continue
                     if half == "scientific" and ident in current_pass_links:
                         traced_science.setdefault(key, set()).add(ident)
                         if key in returned or key in decided and not publishes_product(kind, sources.get(key)):
