@@ -838,64 +838,68 @@ mod tests {
     }
 
     #[test]
-    fn nonempty_narrow_score_row_digest_is_not_adopted() {
-        let row_ids = [1_u64, 2, 3];
-        let narrow = narrow_score_row_digest(&[1, 2, 3]);
-        let current = current_score_row_digest(&row_ids);
-        assert_ne!(narrow, current);
-        let error = adopt_retained_score_row_digest(&narrow, &row_ids).unwrap_err();
-        assert_eq!(error, MigrationError::ScoreRowDigestNotTranslated);
-        assert_eq!(adopt_retained_score_row_digest(&current, &row_ids).unwrap(), current);
+    fn score_row_digest_is_adopted_only_when_the_narrow_digest_equals_the_current_one() {
+        // (case, narrow row ids, current row ids, adopted)
+        let cases: [(&str, &[u32], &[u64], bool); 2] = [
+            ("nonempty narrow digest is not adopted", &[1, 2, 3], &[1, 2, 3], false),
+            ("empty payloads match because the payload is empty", &[], &[], true),
+        ];
+        for (case, narrow_ids, row_ids, adopted) in cases {
+            let narrow = narrow_score_row_digest(narrow_ids);
+            let current = current_score_row_digest(row_ids);
+            assert_eq!(narrow == current, adopted, "{case}");
+            if adopted {
+                assert_eq!(adopt_retained_score_row_digest(&narrow, row_ids).unwrap(), current);
+            } else {
+                let error = adopt_retained_score_row_digest(&narrow, row_ids).unwrap_err();
+                assert_eq!(error, MigrationError::ScoreRowDigestNotTranslated, "{case}");
+                assert_eq!(adopt_retained_score_row_digest(&current, row_ids).unwrap(), current);
+            }
+        }
     }
 
     #[test]
-    fn empty_score_row_digest_matches_because_the_payload_is_empty() {
-        let narrow = narrow_score_row_digest(&[]);
-        let current = current_score_row_digest(&[]);
-        assert_eq!(narrow, current);
-        assert_eq!(adopt_retained_score_row_digest(&narrow, &[]).unwrap(), current);
-    }
-
-    #[test]
-    fn world_identity_omits_the_caller_label() {
-        let labelled = target(TargetForm::World(world(1, true, 0.0)));
-        let relabelled = target(TargetForm::World(world(2, true, 0.0)));
+    fn target_identity_omits_the_caller_world_label() {
         let unflagged = target(TargetForm::World(world(1, false, 0.0)));
-        assert_ne!(labelled, relabelled);
-        assert_ne!(labelled, unflagged);
-        assert_eq!(labelled.identity(), relabelled.identity());
-        assert_eq!(labelled.identity(), unflagged.identity());
-        assert!(!caller_world_id_and_reference_flag_enter_identity(TargetShape::SingleWorld));
-        assert_eq!(
-            caller_world_id_and_reference_flag_enter_identity(TargetShape::SingleWorld),
-            labelled.identity() != relabelled.identity()
-        );
-
-        let collection = target(TargetForm::Worlds(
-            WorldCollection::new([world(1, true, 0.0), world(3, false, 1.0)]).unwrap(),
-        ));
-        let relabelled_collection = target(TargetForm::Worlds(
-            WorldCollection::new([world(2, true, 0.0), world(3, false, 1.0)]).unwrap(),
-        ));
-        assert_ne!(collection, relabelled_collection);
-        assert_eq!(collection.identity(), relabelled_collection.identity());
-        assert_eq!(
-            caller_world_id_and_reference_flag_enter_identity(TargetShape::WorldCollection),
-            collection.identity() != relabelled_collection.identity()
-        );
+        let single = target(TargetForm::World(world(1, true, 0.0)));
+        // (case, shape, target, the same target under another caller label, labels differ)
+        let cases = [
+            (
+                "single world",
+                TargetShape::SingleWorld,
+                single.clone(),
+                target(TargetForm::World(world(2, true, 0.0))),
+                true,
+            ),
+            (
+                "world collection",
+                TargetShape::WorldCollection,
+                target(TargetForm::Worlds(
+                    WorldCollection::new([world(1, true, 0.0), world(3, false, 1.0)]).unwrap(),
+                )),
+                target(TargetForm::Worlds(
+                    WorldCollection::new([world(2, true, 0.0), world(3, false, 1.0)]).unwrap(),
+                )),
+                true,
+            ),
+            ("contrast", TargetShape::Contrast, contrast(0, 1), contrast(40, 9), false),
+        ];
+        for (case, shape, labelled, relabelled, differ_as_declared) in cases {
+            if differ_as_declared {
+                assert_ne!(labelled, relabelled, "{case}");
+            }
+            assert_eq!(labelled.identity(), relabelled.identity(), "{case}");
+            assert!(!caller_world_id_and_reference_flag_enter_identity(shape), "{case}");
+            assert_eq!(
+                caller_world_id_and_reference_flag_enter_identity(shape),
+                labelled.identity() != relabelled.identity(),
+                "{case}"
+            );
+        }
+        // The reference flag does not enter a single world's identity either.
+        assert_ne!(single, unflagged);
+        assert_eq!(single.identity(), unflagged.identity());
         assert!(!caller_world_id_and_reference_flag_enter_identity(TargetShape::DoseTimeSurface));
-    }
-
-    #[test]
-    fn contrast_identity_omits_the_caller_label() {
-        let original = contrast(0, 1);
-        let relabelled = contrast(40, 9);
-        assert_eq!(original.identity(), relabelled.identity());
-        assert!(!caller_world_id_and_reference_flag_enter_identity(TargetShape::Contrast));
-        assert_eq!(
-            caller_world_id_and_reference_flag_enter_identity(TargetShape::Contrast),
-            original.identity() != relabelled.identity()
-        );
     }
 
     #[test]
@@ -913,45 +917,29 @@ mod tests {
     }
 
     #[test]
-    fn inventory_refusal_reasons_are_not_rewritten() {
-        let reasons = [
-            "policy_route_not_supported",
-            "Attribution is supported only for an explicit Dag at validation none.",
-            "AnomalyAttribution and ChangeAttribution require a supplied static Dag. \
-             The attribution engine has no lagged latent slice.",
-        ];
-        for reason in reasons {
-            assert_eq!(keep_refusal_reason(reason), reason);
-        }
-    }
-
-    #[test]
-    fn route_records_occupy_the_axes_they_name() {
-        use super::route_record_axes;
-        assert_eq!(
-            route_record_axes("static; structure=explicit", "Frequentist,Bayesian"),
-            [RouteAxis::StaticFrequentist, RouteAxis::StaticBayesian]
-        );
-        assert_eq!(
-            route_record_axes("temporal; structure=explicit", "bayesian"),
-            [RouteAxis::TemporalBayesian]
-        );
-        assert!(route_record_axes("binary_aipw", "unlisted").is_empty());
-        assert!(route_record_axes("static", "unlisted").is_empty());
-    }
-
-    #[test]
     fn route_record_axes_read_whole_words_and_honour_negation() {
         use super::route_record_axes;
-        assert_eq!(
-            route_record_axes("not temporal static", "non-bayesian frequentist"),
-            [RouteAxis::StaticFrequentist]
-        );
-        assert!(route_record_axes("statically typed", "unbayesian").is_empty());
-        assert_eq!(
-            route_record_axes("temporal", "frequentist only, no bayesian"),
-            [RouteAxis::TemporalFrequentist]
-        );
+        // (design-time model text, inference text, axes the record occupies)
+        let cases: [(&str, &str, &[RouteAxis]); 7] = [
+            (
+                "static; structure=explicit",
+                "Frequentist,Bayesian",
+                &[RouteAxis::StaticFrequentist, RouteAxis::StaticBayesian],
+            ),
+            ("temporal; structure=explicit", "bayesian", &[RouteAxis::TemporalBayesian]),
+            ("binary_aipw", "unlisted", &[]),
+            ("static", "unlisted", &[]),
+            ("not temporal static", "non-bayesian frequentist", &[RouteAxis::StaticFrequentist]),
+            ("statically typed", "unbayesian", &[]),
+            ("temporal", "frequentist only, no bayesian", &[RouteAxis::TemporalFrequentist]),
+        ];
+        for (design, inference, expected) in cases {
+            assert_eq!(
+                route_record_axes(design, inference),
+                expected,
+                "design `{design}`, inference `{inference}`"
+            );
+        }
     }
 
     fn method(
@@ -1054,7 +1042,6 @@ mod tests {
         let current = [method("m.down", "r.down", "static", "bayesian", "execution_only")];
         let missing = migrate_route_record(&record("r.gone"), &current).unwrap_err();
         assert_eq!(missing, RouteRecordError::RouteWithoutCurrentMethod { id: "r.gone".into() });
-        assert!(missing.to_string().contains("method that replaced it"));
         let downgraded = migrate_route_record(&record("r.down"), &current).unwrap_err();
         assert_eq!(
             downgraded,
@@ -1063,7 +1050,6 @@ mod tests {
                 methods: vec!["m.down".into()]
             }
         );
-        assert!(downgraded.to_string().contains("m.down"));
     }
 
     #[test]

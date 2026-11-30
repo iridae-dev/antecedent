@@ -695,6 +695,7 @@ mod tests {
         let report = bipartite(2, vec![vec![0], vec![0, 1]]).execute(&ctx).unwrap();
         assert!(matches!(report, CyclicGraphReport::Bipartite { .. }));
     }
+
     #[test]
     fn domain_invariance_checks_coordinates_before_constructing_the_selector() {
         let ctx = ExecutionContext::for_tests(1);
@@ -709,6 +710,7 @@ mod tests {
         let error = request.execute(&ctx).unwrap_err();
         assert!(error.to_string().contains("domain invariance coordinates"));
     }
+
     #[test]
     fn cyclic_discovery_refuses_empty_columns_before_fitting() {
         let request = CyclicGraphRequest::Discover {
@@ -728,37 +730,80 @@ mod tests {
     }
 
     #[test]
-    #[allow(deprecated, reason = "verify the released graph constructor alongside graph_in")]
-    fn a_cyclic_spec_inside_the_historical_shape_ignores_a_small_pool() {
-        let mut ctx = ExecutionContext::for_tests(1);
-        ctx.set_memory_limit(Some(1));
-        let inside = CyclicGraphSpec { nodes: 32, directed: Vec::new(), bidirected: Vec::new() };
-        assert_eq!(inside.graph().unwrap().node_count(), 32);
-        assert_eq!(inside.graph_in(&ctx).unwrap().node_count(), 32);
-        let empty = CyclicGraphSpec { nodes: 0, directed: Vec::new(), bidirected: Vec::new() };
-        assert!(empty.graph_in(&ctx).unwrap_err().to_string().contains("cyclic graph bounds"));
+    fn requests_with_invalid_inputs_are_refused_before_any_work() {
+        let ctx = ExecutionContext::for_tests(1);
+        let cases = [
+            (
+                "domain invariance coordinates",
+                "domain invariance coordinates",
+                CyclicGraphRequest::DomainInvariance {
+                    variables: 2,
+                    exogenous: vec![0],
+                    equations: vec![vec![0, 1]],
+                    changed_equations: vec![0],
+                    outcomes: vec![2],
+                    conditioning: vec![],
+                },
+            ),
+            (
+                "discovery with empty columns",
+                "cyclic discovery input limits",
+                CyclicGraphRequest::Discover {
+                    seed: 0,
+                    columns: vec![],
+                    oracle: None,
+                    ci: "fisher_z".into(),
+                    alpha: 0.05,
+                    max_cond_size: 0,
+                    pds_max_nodes: 10,
+                    simple_scm: true,
+                    sigma_faithful: true,
+                    independent_equilibrium_replicates: true,
+                },
+            ),
+        ];
+        for (case, fragment, request) in cases {
+            let error = request.execute(&ctx).unwrap_err();
+            assert!(
+                matches!(error, CyclicArtifactError::Invalid(_))
+                    && error.to_string().contains(fragment),
+                "{case}: expected a refusal naming {fragment}, got {error}"
+            );
+        }
     }
 
     #[test]
-    #[allow(deprecated, reason = "verify the released graph caps alongside graph_in")]
-    fn a_cyclic_spec_past_the_historical_integers_is_admitted_by_the_pool() {
-        let wide = CyclicGraphSpec { nodes: 33, directed: Vec::new(), bidirected: Vec::new() };
-        assert!(wide.graph().unwrap_err().to_string().contains("cyclic graph bounds"));
-        let bytes = 33u64 * 64;
+    #[allow(deprecated, reason = "verify the released graph constructor alongside graph_in")]
+    fn a_cyclic_spec_is_admitted_by_the_pool_not_by_the_historical_integers() {
         let mut ctx = ExecutionContext::for_tests(1);
-        ctx.set_memory_limit(Some(bytes));
-        assert_eq!(wide.graph_in(&ctx).unwrap().node_count(), 33);
+        ctx.set_memory_limit(Some(1));
+        let inside = CyclicGraphSpec { nodes: 32, directed: Vec::new(), bidirected: Vec::new() };
+        assert_eq!(inside.graph().unwrap().node_count(), 32, "inside the historical shape");
+        assert_eq!(
+            inside.graph_in(&ctx).unwrap().node_count(),
+            32,
+            "inside the historical shape ignores a small pool"
+        );
+        let empty = CyclicGraphSpec { nodes: 0, directed: Vec::new(), bidirected: Vec::new() };
+        let error = empty.graph_in(&ctx).unwrap_err().to_string();
+        assert!(error.contains("cyclic graph bounds"), "zero nodes are refused: {error}");
+
+        let wide = CyclicGraphSpec { nodes: 33, directed: Vec::new(), bidirected: Vec::new() };
+        let error = wide.graph().unwrap_err().to_string();
+        assert!(error.contains("cyclic graph bounds"), "the released graph keeps its cap: {error}");
+        ctx.set_memory_limit(Some(33u64 * 64));
+        assert_eq!(wide.graph_in(&ctx).unwrap().node_count(), 33, "pool admits the wide spec");
 
         ctx.set_memory_limit(Some(8));
         let text = wide.graph_in(&ctx).unwrap_err().to_string();
         assert!(text.contains("search.memory"), "{text}");
         assert!(text.contains("cyclic graph"), "{text}");
         assert!(!text.contains("at most"), "{text}");
-
         let many_edges =
             CyclicGraphSpec { nodes: 2, directed: vec![(0, 1); 1025], bidirected: Vec::new() };
         let refused = many_edges.graph_in(&ctx).unwrap_err().to_string();
         assert!(refused.contains("search.memory"), "{refused}");
-        assert!(many_edges.graph().unwrap_err().to_string().contains("cyclic graph bounds"));
+        let error = many_edges.graph().unwrap_err().to_string();
+        assert!(error.contains("cyclic graph bounds"), "the released graph keeps its edge cap: {error}");
     }
 }

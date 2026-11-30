@@ -1101,6 +1101,50 @@ mod tests {
     use crate::trace::{AssumptionRecordWire, AssumptionTagWire};
     use antecedent_io_core::analysis_wire::*;
 
+    fn completion_report() -> (RefutationReport, RefutationReportWire) {
+        let mut report =
+            RefutationReport::new("target.subset_stability", 12.0, 12.1, 0.4, true, true, None, 30);
+        let target = RefutationTarget::new(
+            TargetFamily::TemporalEffect,
+            TargetQuadrant::TEMPORAL_FREQUENTIST,
+            [format!(
+                "scope:v1:temporal_class_completion:2:0:1:{}|level",
+                antecedent_core::identity::to_hex(&[3; 32])
+            )],
+            [9; 32],
+        )
+        .unwrap();
+        report.scope = Some(RefutationScope::TemporalClassCompletion {
+            outer_atom: 2,
+            horizon_index: 0,
+            horizon: 1,
+            completion_digest: [3; 32],
+            target,
+        });
+        let wire = refutation_to_wire(&report);
+        (report, wire)
+    }
+
+    /// Replace the target labels of a completion scope and re-seal its identity.
+    fn relabel_completion_target(
+        wire: &mut RefutationReportWire,
+        relabel: impl FnOnce(&mut Vec<String>),
+    ) {
+        let Some(RefutationScopeWire::TemporalClassCompletion { target, .. }) = &mut wire.scope
+        else {
+            panic!("expected completion scope")
+        };
+        relabel(&mut target.labels);
+        let mut writer =
+            antecedent_core::identity::CanonicalWriter::new("antecedent.refutation_target");
+        writer
+            .text(&target.family)
+            .text("temporal.frequentist")
+            .texts(&target.labels)
+            .bytes(&target.source);
+        target.identity = writer.finish();
+    }
+
     #[test]
     fn refutation_scope_roundtrips_without_recreating_producer_authority() {
         let mut report =
@@ -1203,6 +1247,47 @@ mod tests {
             panic!("expected completion scope");
         }
         assert!(refutation_from_wire(&malformed).is_err());
+    }
+
+    #[test]
+    fn refutation_scope_rejects_inconsistent_or_tampered_completion_scopes() {
+        let (_, wire) = completion_report();
+        let mut duplicate = wire.clone();
+        relabel_completion_target(&mut duplicate, |labels| labels.push(labels[0].clone()));
+        assert!(refutation_from_wire(&duplicate).is_err(), "duplicate target label");
+        let mut wrong_selector = wire.clone();
+        if let Some(RefutationScopeWire::TemporalClassCompletion { horizon, .. }) =
+            &mut wrong_selector.scope
+        {
+            *horizon = 2;
+        }
+        assert!(refutation_from_wire(&wrong_selector).is_err(), "wrong horizon selector");
+        for (field, name) in [(0, "outer_atom"), (1, "horizon_index"), (2, "completion_digest")] {
+            let mut changed = wire.clone();
+            if let Some(RefutationScopeWire::TemporalClassCompletion {
+                outer_atom,
+                horizon_index,
+                completion_digest,
+                ..
+            }) = &mut changed.scope
+            {
+                match field {
+                    0 => *outer_atom += 1,
+                    1 => *horizon_index += 1,
+                    _ => completion_digest[0] ^= 1,
+                }
+            }
+            assert!(refutation_from_wire(&changed).is_err(), "changed {name}");
+        }
+        let mut malformed = wire;
+        if let Some(RefutationScopeWire::TemporalClassCompletion { target, .. }) =
+            &mut malformed.scope
+        {
+            target.identity[0] ^= 1;
+        } else {
+            panic!("expected completion scope");
+        }
+        assert!(refutation_from_wire(&malformed).is_err(), "tampered target identity");
     }
 
     #[test]
@@ -1563,6 +1648,55 @@ mod tests {
     }
 
     #[test]
+    fn hedge_witness_is_reverified_on_load_and_rejected_when_malformed() {
+        fn tamper(case: &str, wire: &mut IdentificationResultWire) {
+            match case {
+                "identified result carrying a hedge" => {
+                    wire.status = "nonparametrically_identified".into();
+                }
+                "no confounding edge" => {
+                    // F is no longer bidirected-connected, so it is no hedge.
+                    wire.hedge.as_mut().unwrap().problem.as_mut().unwrap().bidirected.clear();
+                }
+                "treatment outside the witness" => {
+                    // The witness cannot certify a query whose treatment it does not contain.
+                    let problem = wire.hedge.as_mut().unwrap().problem.as_mut().unwrap();
+                    problem.treatments = vec![1];
+                    problem.outcomes = vec![0];
+                }
+                "inner set not nested" => wire.hedge.as_mut().unwrap().f_prime = vec![7],
+                "empty inner set" => {
+                    let hedge = wire.hedge.as_mut().unwrap();
+                    hedge.f_prime.clear();
+                    hedge.f_prime_dense.clear();
+                }
+                "unordered dense ids" => wire.hedge.as_mut().unwrap().f_dense = vec![1, 0],
+                other => unreachable!("{other}"),
+            }
+        }
+        let mut result = empty_id_result(IdentificationStatus::NotIdentified);
+        result.hedge = Some(bow_hedge());
+        let wire = identification_to_wire(&result).unwrap();
+        // Untouched: verifies (X -> Y with X <-> Y really is a hedge).
+        assert!(identification_from_wire(&wire).is_ok());
+        for (case, fragment) in [
+            ("identified result carrying a hedge", "only meaningful for a not_identified"),
+            ("no confounding edge", "not a hedge"),
+            ("treatment outside the witness", "not a hedge"),
+            ("inner set not nested", "non-empty subset of F"),
+            ("empty inner set", "non-empty subset of F"),
+            ("unordered dense ids", "strictly increasing"),
+        ] {
+            let mut tampered = wire.clone();
+            tamper(case, &mut tampered);
+            assert!(
+                matches!(identification_from_wire(&tampered), Err(IoError::Convert(message)) if message.contains(fragment)),
+                "{case}"
+            );
+        }
+    }
+
+    #[test]
     fn hedge_witness_survives_save_and_load() {
         let mut result = empty_id_result(IdentificationStatus::NotIdentified);
         result.hedge = Some(bow_hedge());
@@ -1622,6 +1756,26 @@ mod tests {
         wire.status = "undetermined".into();
         let err = identification_from_wire(&wire).unwrap_err();
         assert!(err.to_string().contains("unknown IdentificationStatus `undetermined`"), "{err}");
+    }
+
+    #[test]
+    fn identification_status_wire_round_trips_known_statuses_and_rejects_unknown() {
+        for status in [
+            IdentificationStatus::IdentifiedUnderParametricRestrictions,
+            IdentificationStatus::IdentifiedUnderPriorRestrictions,
+        ] {
+            let wire = identification_to_wire(&empty_id_result(status)).unwrap();
+            let back = identification_from_wire(&wire).unwrap();
+            assert_eq!(back.status, status);
+        }
+        // `undetermined` is not a wire status.
+        let mut wire =
+            identification_to_wire(&empty_id_result(IdentificationStatus::NotIdentified)).unwrap();
+        wire.status = "undetermined".into();
+        assert!(matches!(
+            identification_from_wire(&wire),
+            Err(IoError::Convert(message)) if message.contains("unknown IdentificationStatus `undetermined`")
+        ));
     }
 
     fn descriptive_assumption() -> AssumptionRecordWire {
@@ -1811,6 +1965,166 @@ mod tests {
         assert_eq!(old, without);
     }
 
+    #[allow(clippy::too_many_lines, reason = "the reference fixture spells out every wire field")]
+    fn reference_effect_wire() -> EffectEstimateWire {
+        EffectEstimateWire {
+            ate: 1.0,
+            se_analytic: 0.1,
+            analytic_kind: None,
+            analytic_reference_df: None,
+            block_resampling: None,
+            block_family: None,
+            n_obs: None,
+            se_bootstrap: Some(0.2),
+            bootstrap_replicates_ok: Some(99),
+            bootstrap_replicates_failed: Some(1),
+            bootstrap_cancelled: true,
+            bootstrap_early_stopped: true,
+            assumptions: vec![descriptive_assumption()],
+            overlap_policy: EstimateOverlapPolicyWire::RequireDiagnostics,
+            overlap_clip: Some(0.01),
+            overlap_trim: Some(0.02),
+            overlap_report: Some(OverlapReportWire {
+                propensity_min: 0.01,
+                propensity_max: 0.98,
+                ess: Some(42.0),
+                extreme_weight_count: 2,
+                excluded_fraction: 0.1,
+                target_population_support: 0.9,
+                excluded_regions: vec![PropensityIntervalWire { low: 0.0, high: 0.02 }],
+                clip: Some(0.01),
+                trim: Some(0.02),
+                retained_fraction: 0.9,
+                clip_sensitivity: Some(ClipSensitivityWire {
+                    thresholds: vec![0.005, 0.01],
+                    ess: vec![40.0, 42.0],
+                    treated_ess: vec![20.0, 21.0],
+                    control_ess: vec![20.0, 21.0],
+                    extreme_weight_counts: vec![3, 2],
+                }),
+            }),
+            first_stage_diagnostics: Some(FirstStageDiagnosticsWire {
+                f_statistic: 12.0,
+                df1: 1,
+                df2: 98,
+                partial_r2: 0.2,
+                anderson_rubin: Some((1.0, 3.0, 0.95)),
+                uncertainty_withheld: None,
+            }),
+            retained_memory_bytes: Some(4096),
+            score_table: None,
+            joint_covariance: None,
+            score_inference: None,
+            scenario_effects: None,
+            simultaneous_interval: None,
+            adjusted_p_values: None,
+            family_contrast: None,
+            family_contrast_interval: None,
+            scenario_intervals: None,
+            exceedance_cdf: None,
+            monotone_rearranged: false,
+            interaction_structurally_zero: None,
+            unit_effects_homogeneous: None,
+            cate: None,
+            fitted_effect: None,
+            cate_se: None,
+            cate_leaf_dispersion: None,
+            outcome_oof_r2: None,
+            treatment_oof_logloss: None,
+            crossfit_folds: None,
+            crossfit_seed: None,
+            learner_provenance: Vec::new(),
+            evalue: None,
+            evalue_threshold: None,
+            candidate_selection: None,
+            preparation: Some(PreparationWire {
+                backend: "direct_arrow".into(),
+                route_bound: "rows_only".into(),
+                rows_admitted: Some(100),
+                receipt_digest: "ab".repeat(32),
+                admitted_bytes: Some(2_400),
+                budget_bytes: Some(1 << 20),
+                delivery: Some("finite".into()),
+            }),
+        }
+    }
+
+    #[test]
+    fn effect_estimate_wire_round_trips_assumption_evidence_and_preparation() {
+        let wire = reference_effect_wire();
+        let domain = effect_estimate_from_wire(&wire).unwrap();
+        assert_eq!(effect_estimate_to_wire(&domain), wire);
+        let summary = domain.provenance.preparation.as_ref().unwrap();
+        assert_eq!(summary.rows_admitted, Some(100));
+        assert_eq!(summary.admitted_bytes, Some(2_400));
+        assert_eq!(summary.budget_bytes, Some(1 << 20));
+        assert_eq!(summary.delivery.as_deref(), Some("finite"));
+    }
+
+    #[test]
+    fn effect_estimate_preparation_receipt_never_invents_resource_facts() {
+        let wire = reference_effect_wire();
+        // A writer that recorded no resource facts round-trips as none, never as zero.
+        let mut bare = wire.clone();
+        if let Some(p) = bare.preparation.as_mut() {
+            p.admitted_bytes = None;
+            p.budget_bytes = None;
+            p.delivery = None;
+        }
+        let bare_domain = effect_estimate_from_wire(&bare).unwrap();
+        assert_eq!(effect_estimate_to_wire(&bare_domain), bare);
+        let bare_json = serde_json::to_string(&bare).unwrap();
+        assert!(!bare_json.contains("admitted_bytes") && !bare_json.contains("delivery"));
+
+        let mut without = wire;
+        without.preparation = None;
+        let domain = effect_estimate_from_wire(&without).unwrap();
+        assert!(domain.provenance.preparation.is_none());
+        assert_eq!(effect_estimate_to_wire(&domain), without);
+        let json = serde_json::to_string(&without).unwrap();
+        assert!(!json.contains("preparation"), "an absent receipt must emit no key");
+        let old: EffectEstimateWire = serde_json::from_str(&json).unwrap();
+        assert_eq!(old, without);
+    }
+
+    #[test]
+    fn effect_estimate_fitted_model_survives_conversion_or_is_refused() {
+        // A present fitted model must survive conversion or be refused, including
+        // unknown versions at either layer; never silently erase it.
+        let mut fitted = reference_effect_wire();
+        fitted.fitted_effect = Some(antecedent_estimate::FittedEffect {
+            version: 1,
+            features: vec![0],
+            intercept: true,
+            predictor: antecedent_learn::PortablePredictor {
+                version: 1,
+                columns: 2,
+                provenance: antecedent_learn::learner::LearnerProvenance {
+                    spec: "linear".into(),
+                    implementation: "test".into(),
+                    version: "1".into(),
+                },
+                model: antecedent_learn::PredictionMap::Linear {
+                    coefficients: vec![1.0, 2.0],
+                    logistic: false,
+                },
+            },
+            support: None,
+        });
+        let converted = effect_estimate_from_wire(&fitted).unwrap();
+        assert_eq!(effect_estimate_to_wire(&converted).fitted_effect, fitted.fitted_effect);
+        for predictor_version in [false, true] {
+            let mut changed = fitted.clone();
+            let model = changed.fitted_effect.as_mut().unwrap();
+            if predictor_version {
+                model.predictor.version = 2;
+            } else {
+                model.version = 2;
+            }
+            assert!(effect_estimate_from_owned_wire(changed).is_err());
+        }
+    }
+
     #[test]
     fn identification_result_preserves_required_assumption_evidence() {
         let mut wire = identification_to_wire(&empty_id_result(
@@ -1851,6 +2165,34 @@ mod tests {
             "propensity floored",
         );
         let wire = diagnostic_to_wire(&diagnostic);
+        assert_eq!(wire.kind, "support");
+        assert_eq!(diagnostic_from_wire(&wire).unwrap().kind, DiagnosticKind::Support);
+    }
+
+    #[test]
+    fn diagnostic_wire_preserves_structured_evidence_and_support_kind() {
+        let scientific = Diagnostic {
+            code: Arc::from("support.overlap"),
+            kind: DiagnosticKind::Scientific,
+            severity: DiagnosticSeverity::Warning,
+            message: Arc::from("weak overlap"),
+            artifact_id: Some(Arc::from("artifact-7")),
+            fields: Arc::from([
+                (Arc::from("minimum_probability"), Arc::from("0.01")),
+                (Arc::from("effective_sample_size"), Arc::from("12.5")),
+            ]),
+        };
+        let wire = diagnostic_to_wire(&scientific);
+        assert_eq!(diagnostic_from_wire(&wire).unwrap(), scientific, "structured evidence fields");
+
+        // The support kind survives the wire independent of its code.
+        let support = Diagnostic::new(
+            "estimate.propensity.floor",
+            DiagnosticKind::Support,
+            DiagnosticSeverity::Warning,
+            "propensity floored",
+        );
+        let wire = diagnostic_to_wire(&support);
         assert_eq!(wire.kind, "support");
         assert_eq!(diagnostic_from_wire(&wire).unwrap().kind, DiagnosticKind::Support);
     }
