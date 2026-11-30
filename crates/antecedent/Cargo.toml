@@ -432,6 +432,10 @@ name = "compiled_design_planning_calibration"
 path = "tests/compiled_design_planning_calibration.rs"
 
 [[test]]
+name = "joint_bayesian_candidate_calibration"
+path = "tests/joint_bayesian_candidate_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

@@ -2260,6 +2260,25 @@
       "review": "Two source-fixed studies share the same eight-cell bounded-outcome, sequential assignment, censoring and independent target baseline laws. Each fixes the candidate schedules, structural alternatives, utility cost worlds and sample-size ratio before sampling. The final optimum set is a hit only if it covers every true maximizing schedule in every world and in their union. Refused overlap replicates remain in the denominator. One design includes ties. Neither the label nor the known truth is selected from fitted outcomes."
     },
     {
+      "path": "crates/antecedent/tests/joint_bayesian_candidate_calibration.rs",
+      "sha256": "4544fbc0c706a23a6aaddffe7ac512a29107b6357790d7f484ff9ed09586b961",
+      "labelled_calls": [
+        {
+          "line": 130,
+          "call": ".labelled(",
+          "argument": "\"precision\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 126,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"two_source_precision\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed joint Bayesian candidate: the two-by-two Gaussian precision mean and variance, the actual fit and draw counts, and a threshold change that reuses those draws. The label is that literal diagnostic. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/joint_law_composed_interval_calibration.rs",
       "sha256": "6928219080b7137ac32849888eeaa0134f0fa7ee04099f22d2ab94f21a8242d3",
       "labelled_calls": [
