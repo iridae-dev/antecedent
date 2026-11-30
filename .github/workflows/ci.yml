@@ -121,8 +121,8 @@ jobs:
       CARGO_PROFILE_TEST_DEBUG: "0"
       CARGO_INCREMENTAL: "0"
       SCCACHE_GHA_ENABLED: "true"
-      RUST_CI_REST_FEATURES: antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal
-      RUST_CI_FACADE_FEATURES: ml-gbdt,ml-forest,ml-neural,antecedent-data/arrow
+      RUST_CI_REST_FEATURES: antecedent-io/development,antecedent-design/development,antecedent-attribution/development,antecedent-counterfactual/development,antecedent-state/development,antecedent-identify/test-util,antecedent-io/calibration-internal,antecedent-validate/calibration-internal
+      RUST_CI_FACADE_FEATURES: development,ml-gbdt,ml-forest,ml-neural,antecedent-data/arrow
     strategy:
       fail-fast: false
       # The facade owns most integration test targets. Both Ubuntu suites are
@@ -243,10 +243,10 @@ jobs:
             fi
             return "$status"
           }
-          run_nextest learner -p antecedent-learn --features ml-full,ml-neural
-          cargo test -p antecedent-learn --features ml-full,ml-neural --doc
-          run_nextest gaussian-process -p antecedent-model --features gaussian-process,ml-full
-          cargo test -p antecedent-model --features gaussian-process,ml-full --doc
+          run_nextest learner -p antecedent-learn --features ml-full,ml-neural,development
+          cargo test -p antecedent-learn --features ml-full,ml-neural,development --doc
+          run_nextest gaussian-process -p antecedent-model --features gaussian-process,ml-full,development
+          cargo test -p antecedent-model --features gaussian-process,ml-full,development --doc
 
       - name: Upload Rust test durations
         if: always() && (matrix.os != 'macos-latest' || github.event_name != 'pull_request')
@@ -368,10 +368,10 @@ jobs:
             fi
             return "$status"
           }
-          run_nextest learner -p antecedent-learn --features ml-full,ml-neural
-          cargo test -p antecedent-learn --features ml-full,ml-neural --doc
-          run_nextest gaussian-process -p antecedent-model --features gaussian-process,ml-full
-          cargo test -p antecedent-model --features gaussian-process,ml-full --doc
+          run_nextest learner -p antecedent-learn --features ml-full,ml-neural,development
+          cargo test -p antecedent-learn --features ml-full,ml-neural,development --doc
+          run_nextest gaussian-process -p antecedent-model --features gaussian-process,ml-full,development
+          cargo test -p antecedent-model --features gaussian-process,ml-full,development --doc
 
       - name: Upload optional-feature test durations
         if: always()
