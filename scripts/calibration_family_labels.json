@@ -2787,6 +2787,25 @@
       "review": "Fixed learned continuous procedures and generative configurations; learning is inside each fixed scoring procedure."
     },
     {
+      "path": "crates/antecedent/tests/likelihood_correction_calibration.rs",
+      "sha256": "3fce76cd6c593d425ddbdb2682b7d6daf1b88c2908c7714eab1781ab402837a7",
+      "labelled_calls": [
+        {
+          "line": 38,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 37,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Three source-fixed formulas: the Poisson and marked intensities, the Rogan-Gladen correction, and the weighted cohort contrasts. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/local_designs_calibration.rs",
       "sha256": "96f3e38a5f92c884ea76451d6f84b671303f7c4afdb71e8b3da1d45bd0250baa",
       "labelled_calls": [],

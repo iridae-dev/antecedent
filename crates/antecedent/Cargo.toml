@@ -600,6 +600,10 @@ name = "image_and_chain_calibration"
 path = "tests/image_and_chain_calibration.rs"
 
 [[test]]
+name = "likelihood_correction_calibration"
+path = "tests/likelihood_correction_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
