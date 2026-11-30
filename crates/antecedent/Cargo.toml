@@ -488,6 +488,10 @@ name = "proposal_arrival_calibration"
 path = "tests/proposal_arrival_calibration.rs"
 
 [[test]]
+name = "off_policy_calibration"
+path = "tests/off_policy_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

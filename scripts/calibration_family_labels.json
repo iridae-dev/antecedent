@@ -3187,6 +3187,25 @@
       "review": "Two source-fixed observational survival records: the influence-function standard error equals the retained-score deviation, and the closed-form arm summaries sit within four of those standard errors. The labels are those literal checks. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/off_policy_calibration.rs",
+      "sha256": "91e05989b81240a3f3f4f89413a68cca6c5e83e425f86db438e463035aff1369",
+      "labelled_calls": [
+        {
+          "line": 83,
+          "call": ".labelled(",
+          "argument": "\"weighted_returns\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 79,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"four_logged_returns\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed off-policy interval: four logged returns have weighted mean 4 and Wald limits at the hand standard error. The label is that literal interval. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/panel_calibration.rs",
       "sha256": "4ea5119ea6f2d222f6ae3b43bc7c202ae909c8db13e406b3719402715f899f68",
       "labelled_calls": [
