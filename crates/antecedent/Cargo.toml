@@ -480,6 +480,10 @@ name = "temporal_counterfactual_calibration"
 path = "tests/temporal_counterfactual_calibration.rs"
 
 [[test]]
+name = "dose_grid_functional_calibration"
+path = "tests/dose_grid_functional_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 

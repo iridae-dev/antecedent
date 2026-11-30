@@ -1815,6 +1815,25 @@
       "review": "Three fixed prior-strength constructions (weak, informative, misspecified) with a literal functional label; no labels selected using calibration outcomes."
     },
     {
+      "path": "crates/antecedent/tests/dose_grid_functional_calibration.rs",
+      "sha256": "6e36a3e9ea720f8fca2c1f706000b5399e9086b457b013cdf261ba2727f78a6a",
+      "labelled_calls": [
+        {
+          "line": 59,
+          "call": ".labelled(",
+          "argument": "\"exact_quadratic\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 55,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"exact_quadratic_table\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed dose-grid level: the local quadratic on an exact quadratic table recovers the four known levels. The label is that literal recovery. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/dose_grid_statements_calibration.rs",
       "sha256": "38aa03bdbf64d341fb10a41e0d14514e9257133a85490042681b809ad0c93fdb",
       "labelled_calls": [
