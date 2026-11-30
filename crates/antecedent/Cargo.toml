@@ -1779,6 +1779,10 @@ path = "tests/adaptive_inference_calibration.rs"
 name = "measurement_calibration"
 path = "tests/measurement_calibration.rs"
 
+[[test]]
+name = "predictive_assessment_calibration"
+path = "tests/predictive_assessment_calibration.rs"
+
 [[example]]
 name = "compare_intervention_schedules"
 path = "../../examples/rust/compare_intervention_schedules.rs"
