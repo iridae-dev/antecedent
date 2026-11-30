@@ -648,6 +648,25 @@
       "review": "One source-fixed conditional ADMG transport: the target conditional is that publisher's normalization of the enumerated joint. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/assessed_bridge_calibration.rs",
+      "sha256": "53349a4e0396405bb025acc2aba004a8c6b641af20b2bd237eccd8407ec402e3",
+      "labelled_calls": [
+        {
+          "line": 258,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 250,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"assessed_shift_matches_the_planted_intercept\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed shift: both trial lines share the slope 0.62 and the target intercept is 0.20 higher, so every grid difference is 0.20 and the fixed action is 0.38. The label is that literal shift. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs",
       "sha256": "0a1a885947f750ac9d22118fa894291c3eef57d9c80e405a95dcfa07148095fc",
       "labelled_calls": [],

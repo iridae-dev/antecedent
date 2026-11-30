@@ -14,6 +14,7 @@ not (
   (package(=antecedent) and binary(=adaptive_inference_calibration) and test(=adaptive_point_matches_the_fixture)) or
   (package(=antecedent) and binary(=adaptive_procedure_calibration) and test(=adaptive_procedure_matches_the_fixture)) or
   (package(=antecedent) and binary(=admg_conditional_calibration) and test(=admg_conditional_matches_the_enumerated_law)) or
+  (package(=antecedent) and binary(=assessed_bridge_calibration) and test(=assessed_shift_matches_the_planted_intercept)) or
   (package(=antecedent) and binary(=assessed_bridge_posterior_decision_reference) and test(/^(?:affine_bridge_decision_known_optimum_performance|posterior_bridge_decision_known_optimum_performance)$/)) or
   (package(=antecedent) and binary(=bayesian_randomized_calibration) and test(/^(?:cluster_bayesian_bootstrap_small_cluster_credible_interval|complier_effect_credible_interval|dose_policy_incremental_value_credible_interval|dose_policy_value_credible_interval|finite_population_gaussian_arms_credible_interval|gcomp_effect_on_the_treated_credible_interval|gcomp_effect_on_the_untreated_credible_interval|graphless_ipow_shrinkage|kernel_dose_policy_intervals|piecewise_restricted_mean_difference_credible_interval|piecewise_survival_difference_credible_interval|superpopulation_bernoulli_arms_credible_interval|superpopulation_gaussian_arms_credible_interval|switchback_direct_effect_credible_interval)$/)) or
   (package(=antecedent) and binary(=bayesian_randomized_statements_calibration) and test(=cluster_bayesian_bootstrap_larger_small_arm_credible_interval)) or

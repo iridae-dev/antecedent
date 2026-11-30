@@ -664,6 +664,10 @@ name = "patient_surrogate_calibration"
 path = "tests/patient_surrogate_calibration.rs"
 
 [[test]]
+name = "assessed_bridge_calibration"
+path = "tests/assessed_bridge_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
