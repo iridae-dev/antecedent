@@ -1269,6 +1269,85 @@ mod tests {
         assert!(reloaded.joint_expectation(0, 1, |x, y| x * y).unwrap().abs() < 1e-12);
     }
 
+    struct LegacyFixture {
+        old: crate::posterior::CausalPosteriorWire,
+        source_quantities: Vec<PosteriorQuantityWire>,
+        encoded: EncodedArtifact,
+        identity: DistributionIdentity,
+        bindings: Vec<LegacyPosteriorBinding>,
+    }
+
+    fn legacy_fixture() -> LegacyFixture {
+        use crate::posterior::{CausalPosteriorWire, encode_posterior_artifact};
+
+        let source_quantities = vec![
+            PosteriorQuantityWire::Coefficient { index: 0, name: Some("beta_x".into()) },
+            PosteriorQuantityWire::Coefficient { index: 1, name: Some("beta_y".into()) },
+        ];
+        let old = CausalPosteriorWire {
+            quantities: source_quantities.clone(),
+            n_draws: 3,
+            mean: vec![1.0, 2.0],
+            sd: vec![1.0, 2.0],
+            q025: vec![0.05, 0.1],
+            q975: vec![1.95, 3.9],
+            identification: "NonparametricallyIdentified".into(),
+            unidentified_mass: 0.0,
+            subsampled_out_mass: 0.0,
+            backend_id: "conjugate".into(),
+            converged: true,
+            hessian_condition: 1.0,
+            draws_encoding: "f64_le_colmajor".into(),
+            treatment_contrast: None,
+            preparation: None,
+        };
+        let encoded = encode_posterior_artifact(
+            &old,
+            &[0.0, 1.0, 2.0, 0.0, 2.0, 4.0],
+            "source-posterior",
+            "2.2.0",
+        )
+        .unwrap();
+        let coefficient = |name: &str| ScientificQuantity {
+            variable_id: format!("schema:{name}"),
+            variable_name: name.into(),
+            role: QuantityRole::Covariate,
+            units: "dimensionless".into(),
+            population_id: "target".into(),
+            regime_id: "do(a=1)".into(),
+            horizon: 0,
+            functional_id: "coefficient".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        };
+        let beta_y = coefficient("beta_y");
+        let beta_x = coefficient("beta_x");
+        let identity = DistributionIdentity::new(
+            DistributionMeaningWire::ParameterPosterior,
+            &[beta_y.clone(), beta_x.clone()],
+            DrawAlignment::Joint,
+            DistributionProvenance {
+                source_id: "source-posterior".into(),
+                provider_id: "legacy-conversion".into(),
+                rng_id: "source-posterior-draws".into(),
+                snapshot_id: "checked-snapshot".into(),
+                causal_contract_id: "checked-contract".into(),
+            },
+        )
+        .unwrap();
+        let bindings = vec![
+            LegacyPosteriorBinding {
+                source: source_quantities[0].clone(),
+                target: ScientificQuantityWire::from(&beta_x),
+            },
+            LegacyPosteriorBinding {
+                source: source_quantities[1].clone(),
+                target: ScientificQuantityWire::from(&beta_y),
+            },
+        ];
+        LegacyFixture { old, source_quantities, encoded, identity, bindings }
+    }
+
     #[test]
     #[allow(
         clippy::too_many_lines,
@@ -1416,6 +1495,91 @@ mod tests {
         assert_eq!(
             convert_legacy_posterior(&oversized, reloaded.metadata.identity.clone(), &bindings)
                 .unwrap_err(),
+            IoError::TooLarge
+        );
+    }
+
+    #[test]
+    fn a_converted_legacy_posterior_round_trips_with_its_source_and_bindings() {
+        let LegacyFixture { old, encoded, identity, bindings, .. } = legacy_fixture();
+        let converted = convert_legacy_posterior(&encoded, identity.clone(), &bindings).unwrap();
+        let converted_bytes = converted.to_bytes("converted").unwrap();
+        let reloaded = DistributionArtifact::from_bytes(&converted_bytes, &identity).unwrap();
+        assert_eq!(reloaded.metadata().legacy_posterior.as_ref(), Some(&old));
+        assert_eq!(reloaded.metadata().legacy_bindings.as_deref(), Some(bindings.as_slice()));
+        assert_eq!(reloaded.draws(), converted.draws());
+        for invalid_mass in [0.0, -0.1, 1.0, f64::NAN] {
+            assert!(reloaded.posterior_equal_tailed_interval(0, invalid_mass).is_err());
+        }
+        let (lower, upper) = reloaded.posterior_equal_tailed_interval(0, 0.95).unwrap();
+        assert!((lower - old.q025[1]).abs() < 1e-12);
+        assert!((upper - old.q975[1]).abs() < 1e-12);
+    }
+
+    #[test]
+    fn a_converted_legacy_posterior_refuses_changed_draws_bindings_or_trust() {
+        let LegacyFixture { source_quantities, encoded, identity, bindings, .. } = legacy_fixture();
+        let converted = convert_legacy_posterior(&encoded, identity.clone(), &bindings).unwrap();
+        let converted_bytes = converted.to_bytes("converted").unwrap();
+
+        let mut changed_draws = converted.draws().to_vec();
+        changed_draws[0] = 10.0;
+        assert!(DistributionArtifact::new(converted.metadata().clone(), changed_draws).is_err());
+        let mut resealed = EncodedArtifact::read_from(converted_bytes.as_slice()).unwrap();
+        let mut changed_bytes = resealed.sections[1].data.to_vec();
+        changed_bytes[..8].copy_from_slice(&10.0_f64.to_le_bytes());
+        resealed.manifest.sections[1] =
+            section_descriptor(DRAW_SECTION, "application/octet-stream", &changed_bytes);
+        resealed.sections[1] = SectionBytes::new(DRAW_SECTION, changed_bytes);
+        let mut resealed_draws = Vec::new();
+        resealed.write_to(&mut resealed_draws).unwrap();
+        assert!(DistributionArtifact::from_bytes(&resealed_draws, &identity).is_err());
+        let mut changed_binding = converted.metadata().clone();
+        changed_binding.legacy_bindings.as_mut().unwrap()[1].source = source_quantities[0].clone();
+        assert!(DistributionArtifact::new(changed_binding, converted.draws().to_vec()).is_err());
+        let mut upgraded = converted.metadata().clone();
+        upgraded.trust = DistributionTrust::NativeSupported;
+        assert!(DistributionArtifact::new(upgraded, converted.draws().to_vec()).is_err());
+    }
+
+    #[test]
+    fn legacy_conversion_refuses_partial_bindings_a_wrong_identity_unnamed_sources_and_oversize() {
+        use crate::posterior::encode_posterior_artifact;
+
+        let LegacyFixture { old, encoded, identity, bindings, .. } = legacy_fixture();
+        assert!(convert_legacy_posterior(&encoded, identity.clone(), &bindings[..1]).is_err());
+        let mut wrong_meaning = identity.clone();
+        wrong_meaning.semantic = DistributionMeaningWire::Bootstrap;
+        assert_eq!(
+            convert_legacy_posterior(&encoded, wrong_meaning, &bindings).unwrap_err().reason_code(),
+            Some("distribution_meaning_mismatch")
+        );
+        let mut wrong_source = identity.clone();
+        wrong_source.source_id = "other-posterior".into();
+        assert_eq!(
+            convert_legacy_posterior(&encoded, wrong_source, &bindings).unwrap_err().reason_code(),
+            Some("quantity_semantics_mismatch")
+        );
+        let mut unnamed = old;
+        unnamed.quantities[0] = PosteriorQuantityWire::Coefficient { index: 0, name: None };
+        let unnamed_source = encode_posterior_artifact(
+            &unnamed,
+            &[0.0, 1.0, 2.0, 0.0, 2.0, 4.0],
+            "source-posterior",
+            "2.2.0",
+        )
+        .unwrap();
+        assert_eq!(
+            convert_legacy_posterior(&unnamed_source, identity.clone(), &bindings)
+                .unwrap_err()
+                .reason_code(),
+            Some("distribution_meaning_mismatch")
+        );
+        let mut oversized = encoded;
+        oversized.sections[1].data =
+            std::sync::Arc::from(vec![0u8; MAX_DISTRIBUTION_ARTIFACT_BYTES + 1]);
+        assert_eq!(
+            convert_legacy_posterior(&oversized, identity, &bindings).unwrap_err(),
             IoError::TooLarge
         );
     }

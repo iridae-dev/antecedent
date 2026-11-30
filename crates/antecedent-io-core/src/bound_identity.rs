@@ -482,6 +482,43 @@ mod tests {
     }
 
     #[test]
+    fn a_tampered_facet_mismatches_the_retained_expected_in_every_slot() {
+        type Tamper = fn(&mut BoundIdentity);
+        type Refusal = fn(IdentitySlot) -> BoundRefusal;
+        let cases: [(&str, Tamper, Refusal); 4] = [
+            (
+                "payload",
+                |bound| bound.payload = digest(9),
+                |slot| BoundRefusal::PayloadMismatch { slot },
+            ),
+            (
+                "coordinates",
+                |bound| bound.coordinates = digest(8),
+                |slot| BoundRefusal::CoordinatesMismatch { slot },
+            ),
+            ("prior", |bound| bound.prior = digest(6), |slot| BoundRefusal::PriorMismatch { slot }),
+            (
+                "alignment",
+                |bound| bound.alignment = digest(5),
+                |slot| BoundRefusal::AlignmentMismatch { slot },
+            ),
+        ];
+        let retained = retained();
+        for (facet, tamper, refusal) in cases {
+            for slot in IdentitySlot::ALL {
+                let mut bound = presented(slot);
+                tamper(&mut bound);
+                bound.self_description = Some(honest(&bound));
+                assert_eq!(
+                    bind(slot, &bound, Some(&retained)),
+                    Err(refusal(slot)),
+                    "{facet} tamper in {slot:?}"
+                );
+            }
+        }
+    }
+
+    #[test]
     fn cyclic_solution_tag_mismatch_is_not_a_solved_system() {
         assert_eq!(CYCLIC_SOLUTION_CONTRACT, "cyclic.solution.v1");
         let retained_absent = retained();

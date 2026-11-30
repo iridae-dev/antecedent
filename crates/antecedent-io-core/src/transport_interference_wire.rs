@@ -347,10 +347,6 @@ fn formula_from_wire(value: &TransportFormulaWire) -> TransportFormula {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
     #[test]
     fn missing_evidence_transport_round_trip_is_not_not_certified() {
         let original = TransportIdentification::MissingEvidence(MissingEvidenceCertificate {
@@ -377,6 +373,46 @@ mod tests {
         let bytes = crate::to_cbor(&transport_identification_to_wire(&original)).unwrap();
         let wire: TransportIdentificationWire = crate::from_cbor(&bytes).unwrap();
         assert_eq!(transport_identification_from_wire(&wire).unwrap(), original);
+    }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn refusal_certificates_round_trip_through_cbor_with_their_own_scope() {
+        let cases = [
+            (
+                "missing evidence",
+                TransportIdentification::MissingEvidence(MissingEvidenceCertificate {
+                    reason: Arc::from("transport.source_experiment_missing"),
+                    missing: Arc::from([antecedent_core::VariableId::from_raw(0)]),
+                    message: Arc::from(
+                        "the source experiment required by this transport query is unavailable",
+                    ),
+                }),
+            ),
+            (
+                "not certified",
+                TransportIdentification::NotCertified(NotCertifiedCertificate {
+                    reason: Arc::from("transport.sid.multinode_c_component_not_implemented"),
+                    witness: Arc::from([antecedent_core::VariableId::from_raw(2)]),
+                    message: Arc::from("no non-transportability claim is made"),
+                }),
+            ),
+        ];
+        for (case, original) in cases {
+            let bytes = crate::to_cbor(&transport_identification_to_wire(&original)).unwrap();
+            let wire: TransportIdentificationWire = crate::from_cbor(&bytes).unwrap();
+            assert_eq!(transport_identification_from_wire(&wire).unwrap(), original, "{case}");
+            if matches!(original, TransportIdentification::MissingEvidence(_)) {
+                assert!(
+                    matches!(wire, TransportIdentificationWire::MissingEvidence(_)),
+                    "{case}: wire variant"
+                );
+                assert_ne!(original.outcome().kind.as_str(), "not_certified", "{case}");
+            }
+        }
     }
 
     fn factor_wire(

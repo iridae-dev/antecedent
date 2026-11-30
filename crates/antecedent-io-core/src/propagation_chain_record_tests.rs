@@ -289,7 +289,10 @@ fn predictive_law_requires_a_quantity_coordinate() {
         )],
     );
     let missing = draft.plan().expect_err("coordinate required");
-    assert!(missing.to_string().contains("scientific quantity"));
+    assert!(
+        matches!(&missing, Error::Malformed(_)) && missing.to_string().contains("scientific quantity"),
+        "{missing:?}"
+    );
 }
 
 #[test]
@@ -359,13 +362,21 @@ fn decision_reference_is_only_a_finite_utility_comparison() {
     draft.required_features = vec![PROPAGATION_CHAIN_LAW_FEATURE.to_owned()];
     draft.reading = ChainReading::Posterior.as_str().to_owned();
     draft.stages[0].decision_reference = Some(0.0_f64.to_bits());
-    assert!(draft.plan().expect_err("nonutility reference").to_string().contains("utility"));
+    let nonutility = draft.plan().expect_err("nonutility reference");
+    assert!(
+        matches!(&nonutility, Error::Malformed(_)) && nonutility.to_string().contains("utility"),
+        "{nonutility:?}"
+    );
     let mut draft = release_draft();
     draft.version = PROPAGATION_CHAIN_LAW_VERSION;
     draft.required_features = vec![PROPAGATION_CHAIN_LAW_FEATURE.to_owned()];
     draft.reading = ChainReading::Posterior.as_str().to_owned();
     draft.stages[3].decision_reference = Some(f64::NAN.to_bits());
-    assert!(draft.plan().expect_err("nonfinite reference").to_string().contains("finite"));
+    let nonfinite = draft.plan().expect_err("nonfinite reference");
+    assert!(
+        matches!(&nonfinite, Error::Malformed(_)) && nonfinite.to_string().contains("finite"),
+        "{nonfinite:?}"
+    );
 }
 
 #[test]

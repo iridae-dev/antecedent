@@ -1376,6 +1376,129 @@ mod tests {
     }
 
     #[test]
+    fn current_query_survives_synthetic_container_pass_through_from_each_minor_version() {
+        for source_minor in [1, 2] {
+            container_pass_through_preserves_current_query(source_minor);
+        }
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn query_and_response_payloads_round_trip_through_the_causal_artifact() {
+        let randomized = |domain: antecedent_core::RandomizedEffectQuery| {
+            CausalPayloadWire::Query(Box::new(
+                crate::causal_query_to_wire(&antecedent_core::CausalQuery::RandomizedEffect(
+                    domain,
+                ))
+                .unwrap(),
+            ))
+        };
+        let names = |names: &[&str]| -> Vec<String> {
+            names.iter().map(|name| (*name).to_owned()).collect()
+        };
+        let arc = |value: &str| std::sync::Arc::<str>::from(value);
+        // (case, payload, variable names, provenance tag)
+        let cases: Vec<(&str, CausalPayloadWire, Vec<String>, &str)> = vec![
+            (
+                "panel DiD query",
+                CausalPayloadWire::Query(Box::new(CausalQueryWire::PanelDid(
+                    crate::query_wire::PanelDidQueryWire {
+                        outcome: 0,
+                        augmented: None,
+                        repeated_cross_section: false,
+                        staggered_target: None,
+                        staggered_event_study: false,
+                        periods: Vec::new(),
+                        cohorts: Vec::new(),
+                        treated: vec![true, true, false, false],
+                        post: vec![false, true, false, true],
+                        subjects: vec!["a".into(), "a".into(), "b".into(), "b".into()],
+                        clusters: vec!["x".into(), "x".into(), "y".into(), "y".into()],
+                        rollout: None,
+                        resampling: None,
+                    },
+                ))),
+                names(&["outcome"]),
+                "panel-did-query",
+            ),
+            (
+                "cluster randomized ITT query",
+                randomized(antecedent_core::RandomizedEffectQuery::with_design(
+                    antecedent_core::RandomizationDesign::Cluster { treated_clusters: 2 },
+                    antecedent_core::VariableId::from_raw(0),
+                    [true, true, true, false, false, false],
+                    [0.5; 6],
+                    ["a", "a", "b", "c", "c", "d"].map(arc),
+                    ["r0", "r1", "r2", "r3", "r4", "r5"].map(arc),
+                    ("control", "treated"),
+                )),
+                names(&["outcome"]),
+                "cluster-itt-query",
+            ),
+            (
+                "fixed CUPED query with covariate identity",
+                randomized(
+                    antecedent_core::RandomizedEffectQuery::bernoulli_itt(
+                        antecedent_core::VariableId::from_raw(0),
+                        [true, false, true, false],
+                        [0.5; 4],
+                        ["a", "b", "c", "d"].map(arc),
+                        ["r0", "r1", "r2", "r3"].map(arc),
+                        ("control", "treated"),
+                    )
+                    .with_fixed_cuped(antecedent_core::VariableId::from_raw(1), 4.0),
+                ),
+                names(&["outcome", "baseline"]),
+                "cuped-itt-query",
+            ),
+            (
+                "switchback query with period identity",
+                randomized(antecedent_core::RandomizedEffectQuery::with_design(
+                    antecedent_core::RandomizationDesign::Switchback {
+                        periods: ["p0", "p1", "p0", "p1"].map(arc).into(),
+                    },
+                    antecedent_core::VariableId::from_raw(0),
+                    [true, false, true, false],
+                    [0.5; 4],
+                    ["s0", "s0", "s1", "s1"].map(arc),
+                    ["r0", "r1", "r2", "r3"].map(arc),
+                    ("off", "on"),
+                )),
+                names(&["outcome"]),
+                "switchback-query",
+            ),
+            (
+                "temporal mean curve response with dose and horizon geometry",
+                CausalPayloadWire::ResponseResult(Box::new(temporal_mean_curve_response())),
+                names(&["a", "y"]),
+                "temporal-response",
+            ),
+            (
+                "temporal intervention response with horizon geometry",
+                CausalPayloadWire::ResponseResult(Box::new(temporal_intervention_response())),
+                names(&["a", "y"]),
+                "temporal-intervention-response",
+            ),
+            (
+                // The shape a bound such as Balke-Pearl produces. Format 0.3 has to be able to
+                // say "this effect lies in [l, u]" for a scalar functional, or saying it later
+                // costs a format version and a migration.
+                "partially identified scalar functional with a coordinate-free interval",
+                CausalPayloadWire::ResponseResult(Box::new(partially_identified_scalar(
+                    scalar_interval(-0.19, 0.01),
+                ))),
+                names(&["a", "y"]),
+                "identify.binary_iv_bounds",
+            ),
+        ];
+        for (case, payload, variable_names, tag) in cases {
+            let artifact = encode_causal_payload_artifact(&payload, variable_names, tag)
+                .unwrap_or_else(|error| panic!("{case}: encode: {error}"));
+            assert_eq!(decode(&artifact).unwrap(), payload, "{case}");
+        }
+    }
+
+    #[test]
     fn decode_rejects_blank_and_duplicate_variable_names() {
         let payload = CausalPayloadWire::Query(Box::new(response_query()));
         for names in [vec!["a".into(), " ".into()], vec!["a".into(), "a".into()]] {
@@ -1436,6 +1559,151 @@ mod tests {
             },
         );
         assert!(matches!(decode(&artifact), Err(IoError::Convert(_))));
+    }
+
+    #[test]
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn decode_refuses_unchecked_artifacts_that_violate_the_payload_contract() {
+        let both = || vec!["a".to_owned(), "y".to_owned()];
+        let average_derivative = |outcome, names: Vec<String>| {
+            unchecked_artifact(
+                &CausalPayloadWire::Query(Box::new(CausalQueryWire::Response(ResponseQueryWire {
+                    functional: ResponseFunctionalWire::AverageDerivative {
+                        outcome,
+                        treatment: 0,
+                        weighting: crate::DerivativeWeightingWire::Observed,
+                    },
+                    target_population: crate::TargetPopulationWire::AllObserved,
+                    observation: crate::ObservationSpecWire::Complete,
+                    observation_assumptions: Vec::new(),
+                    temporal: None,
+                    outcome_functional: crate::query_wire::OutcomeFunctionalWire::Mean,
+                }))),
+                &CausalPayloadHeader {
+                    payload_kind: CausalPayloadKind::Query,
+                    variable_names: names,
+                },
+            )
+        };
+        let response_artifact = |wire: CausalResponseWire| {
+            unchecked_artifact(
+                &CausalPayloadWire::ResponseResult(Box::new(wire)),
+                &CausalPayloadHeader {
+                    payload_kind: CausalPayloadKind::ResponseResult,
+                    variable_names: both(),
+                },
+            )
+        };
+        // (case, artifact, expected message fragment; `None` means a conversion refusal)
+        let mut cases: Vec<(&str, EncodedArtifact, Option<&str>)> = vec![
+            ("variable id outside the header", average_derivative(2, both()), Some("outside")),
+            ("domain-invalid query", average_derivative(0, vec!["a".to_owned()]), None),
+        ];
+        // A coordinate-free envelope still needs a bound and no grid.
+        for (case, broken) in [
+            (
+                "envelope with a grid",
+                crate::ResponseEnvelopeWire {
+                    grid: vec![0.0],
+                    dimension: 0,
+                    lower: vec![-1.0],
+                    upper: vec![1.0],
+                },
+            ),
+            (
+                "envelope without a bound",
+                crate::ResponseEnvelopeWire {
+                    grid: Vec::new(),
+                    dimension: 0,
+                    lower: Vec::new(),
+                    upper: Vec::new(),
+                },
+            ),
+        ] {
+            cases.push((
+                case,
+                response_artifact(partially_identified_scalar(ResponseValueWire::Envelope(broken))),
+                None,
+            ));
+        }
+        cases.push((
+            "response surface mean shorter than the grid",
+            response_artifact(CausalResponseWire {
+                estimand: ResponseFunctionalWire::MeanCurve {
+                    outcome: 1,
+                    treatment: crate::ContinuousDomainWire {
+                        variable: 0,
+                        grid: crate::GridSpecWire::Values(vec![0.0, 1.0]),
+                    },
+                },
+                identification_status: IdentificationStatusWire::NonparametricallyIdentified,
+                estimate: ResponseIdentificationWire::PointIdentified(ResponseValueWire::Surface {
+                    grid: vec![0.0, 1.0],
+                    dimension: 1,
+                    mean: vec![1.0],
+                }),
+                uncertainty: ResponseUncertaintyWire::None,
+                support: SupportReportWire {
+                    status: SupportStatusWire::Supported,
+                    query_region: SupportRegionWire { minima: vec![0.0], maxima: vec![1.0] },
+                    diagnostics: Vec::new(),
+                    warnings: Vec::new(),
+                    point_status: None,
+                },
+                assumptions: Vec::new(),
+                provenance_id: "estimate.response.kennedy_dr".into(),
+                horizon_identification: None,
+                interaction_structurally_zero: false,
+                coordinates: None,
+            }),
+            Some("surface mean length"),
+        ));
+        cases.push((
+            "transport certificate id outside the header",
+            unchecked_artifact(
+                &CausalPayloadWire::TransportIdentification(Box::new(
+                    TransportIdentificationWire::NotCertified(crate::NotCertifiedCertificateWire {
+                        reason: "not_certified".into(),
+                        witness: vec![2],
+                        message: "implemented rules did not certify transport".into(),
+                    }),
+                )),
+                &CausalPayloadHeader {
+                    payload_kind: CausalPayloadKind::TransportIdentification,
+                    variable_names: both(),
+                },
+            ),
+            Some("outside"),
+        ));
+        cases.push((
+            "invalid interference estimate",
+            unchecked_artifact(
+                &CausalPayloadWire::InterferenceEstimate(Box::new(InterferenceEstimateWire {
+                    contrast: crate::RandomizationContrastWire {
+                        horvitz_thompson: 1.0,
+                        hajek: 1.0,
+                        conservative_variance: -1.0,
+                    },
+                    from_probability_method: crate::ExposureProbabilityMethodWire::Exact,
+                    to_probability_method: crate::ExposureProbabilityMethodWire::Exact,
+                    minimum_exposure_probability: 0.2,
+                })),
+                &CausalPayloadHeader {
+                    payload_kind: CausalPayloadKind::InterferenceEstimate,
+                    variable_names: Vec::new(),
+                },
+            ),
+            None,
+        ));
+        for (case, artifact, expected) in cases {
+            let error = decode(&artifact).expect_err(case);
+            match expected {
+                Some(fragment) => {
+                    assert!(error.to_string().contains(fragment), "{case}: {error}");
+                }
+                None => assert!(matches!(error, IoError::Convert(_)), "{case}: {error}"),
+            }
+        }
     }
 
     #[test]
@@ -1609,6 +1877,48 @@ mod tests {
             unreachable!()
         };
         assert_eq!(decoded.coordinates, None);
+    }
+
+    #[test]
+    fn response_coordinates_round_trip_in_order_and_refuse_malformed_sets() {
+        let coordinates = vec![coordinate_wire(0.0), coordinate_wire(1.0), coordinate_wire(2.0)];
+        let payload = CausalPayloadWire::ResponseResult(Box::new(three_point_response(Some(
+            coordinates.clone(),
+        ))));
+        let artifact = encode_causal_payload_artifact(
+            &payload,
+            vec!["a".into(), "y".into()],
+            "estimate.response.coordinates",
+        )
+        .unwrap();
+        let CausalPayloadWire::ResponseResult(decoded) = decode(&artifact).unwrap() else {
+            unreachable!()
+        };
+        assert_eq!(decoded.coordinates, Some(coordinates), "coordinates round trip in order");
+
+        let CausalPayloadWire::ResponseResult(decoded) =
+            decode_three_point(three_point_response(None))
+                .expect("a response without coordinates decodes")
+        else {
+            unreachable!()
+        };
+        assert_eq!(decoded.coordinates, None, "absent coordinates stay absent");
+
+        let mut blank_units = coordinate_wire(2.0);
+        blank_units.units.clear();
+        let refusals = [
+            ("wrong length", vec![coordinate_wire(0.0), coordinate_wire(1.0)]),
+            (
+                "duplicate coordinate",
+                vec![coordinate_wire(0.0), coordinate_wire(1.0), coordinate_wire(1.0)],
+            ),
+            ("invalid descriptor", vec![coordinate_wire(0.0), coordinate_wire(1.0), blank_units]),
+        ];
+        for (case, set) in refusals {
+            let error =
+                decode_three_point(three_point_response(Some(set))).expect_err(case).to_string();
+            assert!(error.contains("response coordinates"), "{case}: {error}");
+        }
     }
 
     fn temporal_mean_curve_response() -> CausalResponseWire {

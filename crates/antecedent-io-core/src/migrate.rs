@@ -193,6 +193,29 @@ mod tests {
     }
 
     #[test]
+    fn migration_from_every_source_format_preserves_sections() {
+        for minor in [2u16, 3, 4, 5] {
+            let art = tiny_artifact(FormatVersion { major: 0, minor });
+            let original = art.sections[0].data.clone();
+            let mut buf = Vec::new();
+            if minor == STABLE_FORMAT.minor {
+                art.write_to(&mut buf).unwrap();
+            }
+            let migrated = migrate_artifact(art).unwrap();
+            assert_eq!(migrated.manifest.format_version, STABLE_FORMAT, "0.{minor}");
+            assert_eq!(migrated.sections[0].data, original, "0.{minor}");
+            if minor < STABLE_FORMAT.minor {
+                assert_eq!(migrated.manifest.minimum_reader_version, STABLE_FORMAT, "0.{minor}");
+            } else {
+                // The stable format reads back through the container unchanged.
+                let read = read_and_migrate(buf.as_slice()).unwrap();
+                assert_eq!(read.manifest.format_version, STABLE_FORMAT);
+                assert_eq!(read.sections[0].data, original);
+            }
+        }
+    }
+
+    #[test]
     fn migrate_0_2_preserves_transport_not_certified_section() {
         let wire =
             crate::TransportIdentificationWire::NotCertified(crate::NotCertifiedCertificateWire {

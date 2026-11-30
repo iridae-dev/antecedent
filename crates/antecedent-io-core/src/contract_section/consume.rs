@@ -1320,6 +1320,16 @@ mod tests {
         assert!(requested.limits.max_operations > implicit.max_operations);
         assert!(requested.source.memory_bytes > SourceReplayBounds::default().memory_bytes);
     }
+
+    #[test]
+    fn gap_classifies_missing_dependency_and_program_evidence_but_not_nested_recomputed_values() {
+        assert!(gap("dependencies.checked_conditional_effect_operation"));
+        assert!(gap("program.checked_aipw_lowering"));
+        assert!(gap("program.functional_effect_response_grid"));
+        assert!(!gap("program.checked_aipw_lowering.target"));
+        assert!(!gap("program.functional_effect_response_grid.member_value"));
+        assert!(!gap("claim.id"));
+    }
 }
 
 #[cfg(test)]
