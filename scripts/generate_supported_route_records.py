@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate the `supported.<query>.<graph class>` route records the route manifest lacks.
 
-Every (query, graph class) pair with a supported cell in parity/support_cells.toml has one
+Every (query, graph class) pair with a supported cell in assurance/support/support_cells.toml has one
 `[[route]]` record in parity/capabilities/route_manifest.toml. An existing record is never
 touched. A pair without a record gets a generated one, appended at the end of the file: the
 structures and inferences, the supported coordinates and the estimator wire ids all come from
@@ -24,7 +24,7 @@ from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parent.parent
 MANIFEST = ROOT / "parity/capabilities/route_manifest.toml"
-SUPPORTED = ROOT / "parity/support_cells.toml"
+SUPPORTED = ROOT / "assurance/support/support_cells.toml"
 STRUCTURES = ("explicit", "accepted", "graph_posterior")
 INFERENCES = ("Frequentist", "Bayesian")
 
@@ -52,8 +52,8 @@ def record(query: str, graph_class: str, cells: list[dict]) -> str:
         "notes": (
             f"Supported coordinates ({len(cells)}): {', '.join(coordinates)}. "
             f"Estimators: {', '.join(estimators)}. Full coordinates and estimator wire-ids: "
-            "parity/supported_routes.toml and parity/support_cells.toml. Coordinates outside "
-            "this list are listed in parity/support_refusal_reasons.toml."
+            "assurance/support/supported_routes.toml and assurance/support/support_cells.toml. Coordinates outside "
+            "this list are listed in assurance/support/support_refusal_reasons.toml."
         ),
     }
     return "[[route]]\n" + "".join(f"{k} = {json.dumps(v)}\n" for k, v in fields.items()) + "\n"

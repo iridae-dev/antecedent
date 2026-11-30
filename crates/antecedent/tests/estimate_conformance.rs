@@ -1,6 +1,6 @@
 //! conformance: propensity IPW, IV/2SLS, front-door two-stage.
 //!
-//! Fixtures under `conformance/estimate/*` are clean-room synthetic SCMs generated inline
+//! Fixtures under `assurance/verification/conformance/estimate/*` are clean-room synthetic SCMs generated inline
 //! (deterministic from a fixed seed) — independent of any `pinned baseline` install or CSV fixture. Each
 //! test checks `|estimate.ate - expected.true_effect| < expected.tolerance`.
 //!
@@ -1029,7 +1029,7 @@ fn estimate_rd_sharp_recovers_jump() {
     assert!(!declares(&classical, "rd.sharp.conventional_robust_se"));
 }
 
-/// `conformance/estimate/rd_sharp/reference.py` computes the jump and both
+/// `assurance/verification/conformance/estimate/rd_sharp/reference.py` computes the jump and both
 /// analytic SEs of a frozen heteroskedastic design from the textbook formulas.
 /// The default `rd.sharp` SE must equal its HC1 value and the explicit
 /// homoskedastic opt-in its classical value.

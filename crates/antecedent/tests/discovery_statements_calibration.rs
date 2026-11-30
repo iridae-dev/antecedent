@@ -27,7 +27,7 @@
 //! validation `not_applicable`. A refused search (a sampler whose diagnostics gate withholds
 //! the posterior included) is a skip; a search that runs and returns no posterior is a miss.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -527,7 +527,7 @@ fn search_rows() -> usize {
 /// the generating chain. The sampler runs under its diagnostics gate, as a search does by
 /// default: a posterior the gate withholds is a refused replicate.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_order_mcmc_class_posterior_credible_set_coverage() {
     const TEST: &str = "discovery_static_order_mcmc_class_posterior_credible_set_coverage";
     let design = SetDesign {
@@ -560,7 +560,7 @@ fn discovery_static_order_mcmc_class_posterior_credible_set_coverage() {
 /// the generating DAG `x -> y`: with Laplace noise the direction is identified, so the DAG
 /// itself is the truth.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_order_mcmc_laplace_dag_posterior_credible_set_coverage() {
     const TEST: &str = "discovery_static_order_mcmc_laplace_dag_posterior_credible_set_coverage";
     let rows = grid_n(LAPLACE_ROWS);
@@ -596,7 +596,7 @@ fn discovery_static_order_mcmc_laplace_dag_posterior_credible_set_coverage() {
 /// The class posterior of the structure-MCMC posterior of three variables, against the class
 /// of the generating chain.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_structure_mcmc_class_posterior_credible_set_coverage() {
     const TEST: &str = "discovery_static_structure_mcmc_class_posterior_credible_set_coverage";
     let design = SetDesign {
@@ -630,7 +630,7 @@ fn discovery_static_structure_mcmc_class_posterior_credible_set_coverage() {
 /// soft weight; a pair the screen drops is never proposed, so a screen that drops a true edge
 /// leaves the true class outside every set.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_ci_screened_class_posterior_credible_set_coverage() {
     const TEST: &str = "discovery_static_ci_screened_class_posterior_credible_set_coverage";
     let design = SetDesign {
@@ -691,7 +691,7 @@ fn pag_construction(estimator: &str, posterior: &str) -> Construction {
 /// The exact posterior over ancestral-graph classes of three variables, against the partial
 /// ancestral graph of the generating collider `x o-> y <-o z`.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_exact_pag_posterior_collider_credible_set_coverage() {
     const TEST: &str = "discovery_static_exact_pag_posterior_collider_credible_set_coverage";
     let design = SetDesign {
@@ -720,7 +720,7 @@ fn discovery_static_exact_pag_posterior_collider_credible_set_coverage() {
 /// The exact posterior over ancestral-graph classes of three variables, against the partial
 /// ancestral graph of the generating chain `z o-o t o-o y`.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_exact_pag_posterior_chain_credible_set_coverage() {
     const TEST: &str = "discovery_static_exact_pag_posterior_chain_credible_set_coverage";
     let design = SetDesign {
@@ -749,7 +749,7 @@ fn discovery_static_exact_pag_posterior_chain_credible_set_coverage() {
 /// The sampled posterior over ancestral-graph classes of three variables, against the partial
 /// ancestral graph of the generating collider.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_pag_mcmc_posterior_collider_credible_set_coverage() {
     const TEST: &str = "discovery_static_pag_mcmc_posterior_collider_credible_set_coverage";
     let design = SetDesign {
@@ -790,7 +790,7 @@ fn indicator_set_holds(probability: f64, present: bool, level: f64) -> bool {
 /// adjacency of the pair. The generating law treats the three labels alike, so the one scored
 /// pair stands for every pair without scoring dependent pairs of one dataset together.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_exact_edge_marginals_indicator_credible_set_coverage() {
     const TEST: &str = "discovery_static_exact_edge_marginals_indicator_credible_set_coverage";
     const DGP: &str = "prior_dag_rows";
@@ -872,7 +872,7 @@ fn template_class_search(
 /// class of the generating template: no contemporaneous edge and the lagged edge
 /// `x_{t-1} -> y_t`, which time orients.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_temporal_dbn_class_posterior_lagged_edge_credible_set_coverage() {
     const TEST: &str = "discovery_temporal_dbn_class_posterior_lagged_edge_credible_set_coverage";
     let steps = grid_n(SEARCH_SERIES);
@@ -893,7 +893,7 @@ fn discovery_temporal_dbn_class_posterior_lagged_edge_credible_set_coverage() {
 /// edge, so the class leaves it undirected and pools the two templates that differ only in
 /// its direction: the design where the collapse changes the atoms.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_temporal_dbn_class_posterior_contemporaneous_edge_credible_set_coverage() {
     const TEST: &str =
         "discovery_temporal_dbn_class_posterior_contemporaneous_edge_credible_set_coverage";

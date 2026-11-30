@@ -4,7 +4,7 @@ Run from the repository root::
 
     python python/tests/generate_cross_surface_fixtures.py
 
-This writes Python-built artifacts into ``conformance/cross_surface/`` for the
+This writes Python-built artifacts into ``assurance/verification/conformance/cross_surface/`` for the
 Rust consumers in ``crates/antecedent-io/tests/cross_surface_external_claim.rs``
 and ``crates/antecedent-design/tests/cross_surface_decision.rs``. The Rust
 consumers never trust the ``*.identity.json`` files for loading; they rebuild
@@ -37,7 +37,7 @@ from antecedent.outcomes import require_success
 
 from _repo_text import REPO_ROOT
 
-FIXTURE_DIR = REPO_ROOT / "conformance" / "cross_surface"
+FIXTURE_DIR = REPO_ROOT / "assurance/verification/conformance" / "cross_surface"
 GRID = [0.0, 1.0, 2.0]
 EDGES = [("x", "a"), ("x", "y"), ("a", "y")]
 NAMES = ["x", "a", "y"]

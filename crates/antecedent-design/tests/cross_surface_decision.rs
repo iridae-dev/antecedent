@@ -1,7 +1,7 @@
 //! Cross-surface decision contract, joint source and result: Python-built bytes
 //! consumed here, and Rust-built bytes written for the Python consumer.
 //!
-//! Fixtures live in `conformance/cross_surface/`. A missing `py_*` fixture fails
+//! Fixtures live in `assurance/verification/conformance/cross_surface/`. A missing `py_*` fixture fails
 //! the test: run `python python/tests/generate_cross_surface_fixtures.py`.
 //! To refresh the `rust_*` fixtures:
 //! `ANTECEDENT_WRITE_FIXTURES=1 cargo test -p antecedent-design --test
@@ -212,7 +212,7 @@ fn python_built_artifacts_refuse_tampered_bytes_and_other_inputs() {
 
 /// Writes the Rust-built fixtures the Python tests consume.
 #[test]
-#[ignore = "writes conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
+#[ignore = "writes assurance/verification/conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
 fn regenerate_rust_fixtures() {
     assert_eq!(
         std::env::var("ANTECEDENT_WRITE_FIXTURES").as_deref(),

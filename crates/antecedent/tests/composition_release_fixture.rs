@@ -1,7 +1,7 @@
 //! Release-boundary composition fixture, through public Rust APIs only.
 //!
 //! One scenario whose numbers are checked by hand (see
-//! `conformance/composition/release_boundary/README.md`):
+//! `assurance/verification/conformance/composition/release_boundary/README.md`):
 //!
 //! * a binary exposure with a declared confusion model (Se 0.9, Sp 0.8) is
 //!   recorded as exposed for 410 of 1000, so the corrected prevalence is

@@ -1503,9 +1503,9 @@ const ALL_QUERY_KINDS: [antecedent_core::CausalQueryKind; 31] = {
     ]
 };
 
-/// The `queries` list of `parity/support_axes.toml`.
+/// The `queries` list of `assurance/support/support_axes.toml`.
 fn declared_axis_queries() -> std::collections::BTreeSet<&'static str> {
-    let text = include_str!("../../../../parity/support_axes.toml");
+    let text = include_str!("../../../../assurance/support/support_axes.toml");
     let body = text.split("queries = [").nth(1).and_then(|rest| rest.split(']').next());
     body.unwrap_or_default()
         .lines()
@@ -1530,7 +1530,7 @@ fn every_query_kind_has_an_axis_role_and_the_axis_names_match_the_declared_list(
         }
     }
     let declared = declared_axis_queries();
-    assert!(!declared.is_empty(), "parity/support_axes.toml lists no queries");
+    assert!(!declared.is_empty(), "assurance/support/support_axes.toml lists no queries");
     assert_eq!(
         reached, declared,
         "the query axis names reachable from the query kinds and the declared list differ"

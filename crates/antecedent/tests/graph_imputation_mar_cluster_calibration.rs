@@ -239,25 +239,25 @@ fn run_grid(test: &'static str, kernel: bool, confounded: bool) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_binary_cluster_l95() {
     run_grid("graph_imputation_mar_binary_cluster_l95", false, false);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_confounded_binary_cluster_l95() {
     run_grid("graph_imputation_mar_confounded_binary_cluster_l95", false, true);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_kernel_cluster_l95() {
     run_grid("graph_imputation_mar_kernel_cluster_l95", true, false);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_mar_confounded_kernel_cluster_l95() {
     run_grid("graph_imputation_mar_confounded_kernel_cluster_l95", true, true);
 }

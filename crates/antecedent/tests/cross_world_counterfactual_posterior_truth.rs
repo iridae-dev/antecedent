@@ -1,7 +1,7 @@
 //! The counterfactual (effect on the treated) over a graph posterior of Dag, ADMG, temporal-ADMG,
 //! CPDAG and PAG atoms, on both inference sides and under every validation suite, against the
 //! posterior-weighted mean of each atom's own closed form
-//! (`conformance/estimate/cross_world_counterfactual_posterior`).
+//! (`assurance/verification/conformance/estimate/cross_world_counterfactual_posterior`).
 //!
 //! An atom the identifier refuses is unidentified posterior mass; it is not redistributed, and
 //! the status resolves to graph-dependent. Each atom runs its own refuter suite against its own

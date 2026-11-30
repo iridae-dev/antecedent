@@ -7,7 +7,7 @@
 //! cluster-sandwich standard error with its few-cluster Student-t reference), and the sample
 //! grid varies the number of clusters.
 //!
-//! `cluster_dml_t_wald_interval` is registered in `parity/calibration_groups.toml` and
+//! `cluster_dml_t_wald_interval` is registered in `assurance/measurement/calibration_groups.toml` and
 //! its coverage is `not_measured`: the coverage record is the only missing piece. A fixed-seed test of the same construction without a record is
 //! `crates/antecedent-estimate/tests/cluster_dml_known_truth.rs`.
 //!
@@ -120,7 +120,7 @@ fn the_scored_interval_is_the_published_t_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_dml_t_wald_interval() {
     let groups = grid_n(40);
     let mut tally = CoverageTally::for_record(

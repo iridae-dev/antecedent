@@ -1,6 +1,6 @@
 # riesz_sensitivity
 
-**Suite path:** `conformance/validate/riesz_sensitivity`
+**Suite path:** `assurance/verification/conformance/validate/riesz_sensitivity`
 
 ## Expected summary
 

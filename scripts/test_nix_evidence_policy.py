@@ -14,10 +14,11 @@ class PolicyTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        (self.root / "nix").mkdir()
         source = Path(__file__).resolve().parent.parent
-        for name in ("Cargo.lock", policy.REGISTRY, "nix/compile-time-audit.md", "nix/compile-time-suite01-review.md"):
-            (self.root / name).write_bytes((source / name).read_bytes())
+        for name in ("Cargo.lock", policy.REGISTRY):
+            dest = self.root / name
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes((source / name).read_bytes())
         self.registry = json.loads((self.root / policy.REGISTRY).read_text(encoding="utf-8"))
         row = next(x for x in self.registry["units"] if x["mode"] == "run-custom-build" and x["source_projection"] == "complete-source")
         self.unit = {k: row[k] for k in ("name", "version", "mode", "target_kind", "target_path", "features", "platform")}

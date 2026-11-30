@@ -891,7 +891,7 @@ mod tests {
     #[test]
     fn auto_finds_backdoor_on_chain() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/auto_envelopes/expected.json"
+            "../../../assurance/verification/conformance/identify/auto_envelopes/expected.json"
         ))
         .unwrap();
         assert_eq!(fixture["cases"][0]["expected_method_family"].as_str(), Some("backdoor"));

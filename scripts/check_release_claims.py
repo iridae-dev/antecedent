@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release closure: the notes describe every registry cell with its real claim.
 
-The claim vocabulary is the one in the header of parity/capability_records.toml (`inference_claim`):
+The claim vocabulary is the one in the header of assurance/support/capability_records.toml (`inference_claim`):
 
   point_only           exact or plug-in point, no interval
   calibrated           interval with a coverage record at its own coordinate
@@ -49,8 +49,8 @@ import _repo
 from _repo import REPO_ROOT as REPO
 
 ROOT = Path(os.environ.get("RELEASE_CLAIMS_ROOT", REPO))
-RECORDS = "parity/capability_records.toml"
-COVERAGE = "parity/coverage_records.toml"
+RECORDS = "assurance/support/capability_records.toml"
+COVERAGE = "assurance/measurement/records.toml"
 SNAPSHOT_DIR = "parity/release_snapshots"
 CELLS_BEGIN = "<!-- generated:release-claims:cells:begin -->"
 CELLS_END = "<!-- generated:release-claims:cells:end -->"
@@ -219,9 +219,9 @@ def live_projection(root: Path) -> tuple[list[dict], set[str]]:
 
 
 def zero_cell_queries(root: Path) -> list[str]:
-    axes = load_required(root, "parity/support_axes.toml").get("queries") or []
+    axes = load_required(root, "assurance/support/support_axes.toml").get("queries") or []
     supported = {
-        cell.get("query") for cell in load_required(root, "parity/support_cells.toml").get("cell", [])
+        cell.get("query") for cell in load_required(root, "assurance/support/support_cells.toml").get("cell", [])
     }
     return [query for query in axes if query not in supported]
 
@@ -748,8 +748,8 @@ def self_test() -> int:
         (root / "docs/release-notes").mkdir(parents=True)
         (root / RECORDS).write_text(_toml(recs), encoding="utf-8", newline="\n")
         (root / COVERAGE).write_text("", encoding="utf-8", newline="\n")
-        (root / "parity/support_axes.toml").write_text('queries = []\n', encoding="utf-8")
-        (root / "parity/support_cells.toml").write_text('', encoding="utf-8")
+        (root / "assurance/support/support_axes.toml").write_text('queries = []\n', encoding="utf-8")
+        (root / "assurance/support/support_cells.toml").write_text('', encoding="utf-8")
         (root / "Cargo.toml").write_text(
             '[workspace.package]\nversion = "9.9.9"\n', encoding="utf-8", newline="\n"
         )

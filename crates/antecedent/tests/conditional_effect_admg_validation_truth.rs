@@ -1,7 +1,7 @@
 //! `ConditionalEffect` on an ADMG and on a `TemporalAdmg` (explicit, accepted and graph
 //! posterior) at every validation depth, against the stratified difference of an exact table.
 //!
-//! The fixture `conformance/estimate/admg_conditional_strata` counts eight `(z, x, y)` cells
+//! The fixture `assurance/verification/conformance/estimate/admg_conditional_strata` counts eight `(z, x, y)` cells
 //! with different effects in the two strata of the modifier `z`; the modifier-conditioned
 //! contrast is `sum_z P(z) (E[y | x = 1, z] - E[y | x = 0, z]) = 7/27`. A `TemporalAdmg` is read
 //! through the contemporaneous projection of its template, so it answers with the same number.

@@ -1,6 +1,6 @@
 # Interventional distribution on a CPDAG and a PAG
 
-**Suite path:** `conformance/estimate/interventional_distribution_classes`
+**Suite path:** `assurance/verification/conformance/estimate/interventional_distribution_classes`
 
 Known truth for `InterventionalDistribution` on a supplied or accepted `Cpdag` and `Pag`. Every
 case is a binary structural model whose noises are uniform on four equally likely bins, so the
@@ -16,7 +16,7 @@ outcome equation under `do(T = 1)` on every noise cell, not from a g-formula (`r
   completions (`y1`: `[0.625, 0.6875]`, `y0`: `[0.3125, 0.375]`) and the equal-weight mean
   (`0.65625`, `0.34375`) beside them.
 
-Run `uv run --frozen --script conformance/estimate/interventional_distribution_classes/reference.py --check`
+Run `uv run --frozen --script assurance/verification/conformance/estimate/interventional_distribution_classes/reference.py --check`
 (add `--self-test` to confirm the check rejects mutated fixtures).
 
 Consumer: `crates/antecedent/tests/interventional_distribution_class_route_evidence.rs`.

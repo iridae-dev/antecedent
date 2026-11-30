@@ -1,6 +1,6 @@
 # retarget_kernel
 
-**Suite path:** `conformance/estimate/retarget_kernel`
+**Suite path:** `assurance/verification/conformance/estimate/retarget_kernel`
 
 ## Expected summary
 

@@ -31,7 +31,7 @@ const LEVEL: f64 = 0.95;
 #[doc = "antecedent-calibration-group 2023 once"]
 #[doc = "antecedent-calibration-assay capability:counterfactual.transport_general counterfactual.transport_general.point.1 cov.counterfactual_transport.not_applicable.frequentist.none.l95.front_door_district_matches_the_fixture.v2_validation_not_applicable.enumerated"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn front_door_district_matches_the_fixture() {
     let case = transportable_latent_district();
     let target = &case.targets[0];

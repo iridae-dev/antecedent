@@ -1,6 +1,6 @@
 # anomaly_root_cause
 
-**Suite path:** `conformance/attribution/anomaly_root_cause`
+**Suite path:** `assurance/verification/conformance/attribution/anomaly_root_cause`
 
 ## Expected summary
 

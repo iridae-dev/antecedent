@@ -96,7 +96,7 @@ fn flag(value: GraphIdentFlag, want: GraphIdentFlag) -> f64 {
 #[doc = "antecedent-calibration-group 2017 once"]
 #[doc = "antecedent-calibration-assay capability:design.structure_identification design.structure_identification.product.1 cov.structure_identification.not_applicable.frequentist.none.l95.structure_identification_matches_the_fixture.v2_validation_not_applicable.bidirected"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structure_identification_matches_the_fixture() {
     let truth = [(1.0, 0.0); 4];
     score(
@@ -129,7 +129,7 @@ fn structure_identification_matches_the_fixture() {
 #[doc = "antecedent-calibration-group 2018 once"]
 #[doc = "antecedent-calibration-assay capability:design.objective_ranking design.objective_ranking.product.1 cov.objective_ranking.not_applicable.frequentist.none.l95.objective_ranking_matches_the_fixture.v2_validation_not_applicable.mass_gain"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn objective_ranking_matches_the_fixture() {
     let truth = [(0.5, 1e-12), (1.0, 0.0)];
     score(

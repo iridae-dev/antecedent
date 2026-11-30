@@ -1,6 +1,6 @@
 # path_specific
 
-**Suite path:** `conformance/identify/path_specific`
+**Suite path:** `assurance/verification/conformance/identify/path_specific`
 
 ## Expected summary
 

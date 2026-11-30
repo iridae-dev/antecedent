@@ -1,6 +1,6 @@
 # cpdag_operations
 
-**Suite path:** `conformance/graph/cpdag_operations`
+**Suite path:** `assurance/verification/conformance/graph/cpdag_operations`
 
 ## Expected summary
 

@@ -235,7 +235,7 @@ fn arrived(confounded: bool, treated: bool) -> (u64, f64, f64, f64) {
 #[doc = "antecedent-calibration-group 2034 once"]
 #[doc = "antecedent-calibration-assay capability:design.proposal_arrival proposal_arrival.1 cov.proposal_arrival.not_applicable.frequentist.none.l95.unequal_arms_match_the_generating_model.v2_validation_not_applicable.arm_proportions"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn unequal_arms_match_the_generating_model() {
     let test = "unequal_arms_match_the_generating_model";
     let unit = "design.proposal_arrival";

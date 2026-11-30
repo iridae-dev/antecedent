@@ -6,7 +6,7 @@ The rows are a table, not hand-written text: every row shares one shape (query, 
 structure, inference, validation) and is evidenced by the executing known-truth tests in
 `crates/antecedent/tests/transport_interference_cell_evidence.rs`, against the fixtures named
 below. The generated block sits between two marker comments at the end of
-`parity/support_cells.toml` and nothing else in the file is touched.
+`assurance/support/support_cells.toml` and nothing else in the file is touched.
 
     python3 scripts/generate_transport_interference_cells.py            # rewrite the block
     python3 scripts/generate_transport_interference_cells.py --check    # fail when it drifts
@@ -17,6 +17,16 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import argparse
 import sys
 from itertools import product
@@ -25,7 +35,7 @@ from pathlib import Path
 from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED = ROOT / "parity" / "support_cells.toml"
+SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
 BEGIN = "# generated:transport-interference-cells:begin (scripts/generate_transport_interference_cells.py)"
 END = "# generated:transport-interference-cells:end"
 
@@ -55,10 +65,10 @@ ESTIMATOR = {
     ("InterferenceQuery", "Bayesian"): "interference.bayesian_gaussian",
 }
 FIXTURE = {
-    ("TransportQuery", "Frequentist"): "conformance/estimate/staged_transport",
-    ("TransportQuery", "Bayesian"): "conformance/estimate/bayesian_trial_transport",
-    ("InterferenceQuery", "Frequentist"): "conformance/response/randomized_interference",
-    ("InterferenceQuery", "Bayesian"): "conformance/estimate/bayesian_interference",
+    ("TransportQuery", "Frequentist"): "assurance/verification/conformance/estimate/staged_transport",
+    ("TransportQuery", "Bayesian"): "assurance/verification/conformance/estimate/bayesian_trial_transport",
+    ("InterferenceQuery", "Frequentist"): "assurance/verification/conformance/response/randomized_interference",
+    ("InterferenceQuery", "Bayesian"): "assurance/verification/conformance/estimate/bayesian_interference",
 }
 CHECKED = {
     "TransportQuery": "transport_cells_execute_from_the_retained_operation_after_builder_drop",
@@ -391,7 +401,7 @@ def main() -> int:
     expected = splice(text, block)
     if args.check:
         if expected != text:
-            print("parity/support_cells.toml: the generated transport/interference block drifted")
+            print("assurance/support/support_cells.toml: the generated transport/interference block drifted")
             return 1
         print(f"transport/interference cells OK ({len(coordinates())} generated)")
         return 0

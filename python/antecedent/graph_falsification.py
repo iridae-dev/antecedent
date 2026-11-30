@@ -70,7 +70,7 @@ class GraphFalsification:
 
     @property
     def provenance_id(self) -> str:
-        """The provenance record (``provenance/<id>.toml``) the test is defined in."""
+        """The provenance record (``assurance/verification/provenance/<id>.toml``) the test is defined in."""
         return "gcm.model.graph_falsification"
 
 

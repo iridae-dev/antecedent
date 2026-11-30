@@ -1,6 +1,6 @@
 # confounding_sensitivity
 
-**Suite path:** `conformance/validate/confounding_sensitivity`
+**Suite path:** `assurance/verification/conformance/validate/confounding_sensitivity`
 
 ## Expected summary
 

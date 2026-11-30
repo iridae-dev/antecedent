@@ -1,6 +1,6 @@
 # prior_conjugate_moment_match
 
-**Suite path:** `conformance/bayesian/prior_conjugate_moment_match`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_conjugate_moment_match`
 
 Two ways to build `Beta(alpha, beta)` or `Gamma(shape, rate)` conjugate
 hyperparameters from a Gaussian-shaped summary — separate from

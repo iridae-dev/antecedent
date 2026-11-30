@@ -84,7 +84,7 @@ fn history(events: Vec<Arrival>) -> EventHistory {
 #[doc = "antecedent-calibration-group 2120 once"]
 #[doc = "antecedent-calibration-assay capability:forecast.event_process forecast.event_process.values.1 cov.event_likelihood.not_applicable.frequentist.none.l95.event_likelihood_matches_the_poisson_and_the_intensity.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn event_likelihood_matches_the_poisson_and_the_intensity() {
     let ctx = ExecutionContext::for_tests(0);
     let observed = history(vec![Arrival { time: 0.5, kind: 0 }, Arrival { time: 1.5, kind: 0 }]);
@@ -169,7 +169,7 @@ fn screen() -> MeasurementModel {
 #[doc = "antecedent-calibration-group 2121 once"]
 #[doc = "antecedent-calibration-assay capability:transport.measurement_model transport.measurement_model.point.1 cov.measurement_transport.not_applicable.frequentist.none.l95.measurement_transport_matches_the_rogan_gladen.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_transport_matches_the_rogan_gladen() {
     let ctx = ExecutionContext::for_tests(3);
     let representation =
@@ -213,7 +213,7 @@ fn measurement_transport_matches_the_rogan_gladen() {
 #[doc = "antecedent-calibration-group 2122 once"]
 #[doc = "antecedent-calibration-assay capability:transport.covariate_shift_cohort_effect transport.covariate_shift_cohort_effect.point.1 cov.cohort_transport.not_applicable.frequentist.none.l95.cohort_transport_matches_the_weighted_contrasts.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cohort_transport_matches_the_weighted_contrasts() {
     let ctx = ExecutionContext::for_tests(97);
     let (mut treatment, mut confounder, mut outcome) = (Vec::new(), Vec::new(), Vec::new());

@@ -24,7 +24,7 @@ const T: VariableId = VariableId::from_raw(0);
 const Y: VariableId = VariableId::from_raw(1);
 
 /// The same two-column `t`/`y` series the supported `TemporalDag` Pulse/Sustained
-/// cells are pinned against (`conformance/response/temporal_dose_horizon`),
+/// cells are pinned against (`assurance/verification/conformance/response/temporal_dose_horizon`),
 /// generated inline so this probe does not depend on the fixture's contract.
 fn series() -> TimeSeriesData {
     let n = 128usize;

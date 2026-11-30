@@ -29,7 +29,7 @@ fn floats(value: &Value) -> Vec<f64> {
 #[doc = "antecedent-calibration-group 2027 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.generalized_propensity_aipw estimate.generalized_propensity_aipw.point.1 cov.multi_level_contrast.not_applicable.frequentist.none.l95.three_level_contrast_matches_the_fixture.v2_validation_not_applicable.fixed_fold"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn three_level_contrast_matches_the_fixture() {
     let doc: Value = serde_json::from_str(REFERENCE).unwrap();
     let case = &doc["cases"][0];

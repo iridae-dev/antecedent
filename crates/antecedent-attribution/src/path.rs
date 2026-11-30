@@ -262,7 +262,7 @@ mod tests {
             total_change: f64,
         }
         let fixture: Fixture = serde_json::from_str(include_str!(
-            "../../../conformance/attribution/path_allocation/expected.json"
+            "../../../assurance/verification/conformance/attribution/path_allocation/expected.json"
         ))
         .unwrap();
         let expected = fixture.cases.iter().find(|case| case.id == "chain").unwrap();

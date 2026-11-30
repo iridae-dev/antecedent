@@ -207,7 +207,7 @@ nav:
   - Counterfactual query scope: architecture/counterfactual-coverage.md
   - Transport query scope: architecture/transport-coverage.md
   - Test performance: guides/test-performance.md
-  - Conformance: conformance/README.md
+  - Conformance: assurance/verification/conformance/README.md
   - Hot paths: hot_paths.md
   - Callback security: callback-security.md
   - Cyclic-system scope: development/cyclic-systems.md

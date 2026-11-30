@@ -1,6 +1,6 @@
 //! Known-truth check for `Counterfactual x Dag x accepted x {Frequentist, Bayesian}`.
 //!
-//! The data-generating law of `conformance/estimate/staged_static_kinds` is
+//! The data-generating law of `assurance/verification/conformance/estimate/staged_static_kinds` is
 //! `A = sin(.71 i)`, `M = 2A + cos(1.13 i)`, `Y = 3A + 4M + .1 sin(.31 i)`, so the mean
 //! individual effect of moving `A` from 0.2 to 0.8 is `(3 + 4*2) * 0.6 = 6.6` (the fixture's
 //! `counterfactual_mean`). The accepted-structure coordinate is executed and compared with

@@ -683,7 +683,7 @@ fn numbers(value: &serde_json::Value) -> Vec<f64> {
 #[test]
 fn the_kalman_likelihood_matches_the_committed_joint_gaussian_reference() {
     let document: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/gcm/ou_trajectory_likelihood/expected.json"
+        "../../../../assurance/verification/conformance/gcm/ou_trajectory_likelihood/expected.json"
     ))
     .unwrap();
     let ctx = ExecutionContext::for_tests(71);

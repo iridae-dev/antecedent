@@ -13,7 +13,7 @@
 //! One test per overlap regime; a replicate the weighted-overlap check refuses is skipped, so
 //! the cell reports coverage of the intervals that were published.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -219,7 +219,7 @@ fn assert_coverage_over(test: &'static str, centre: f64, bandwidths: &[f64]) {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn graph_posterior_weighted_target_interval_covers_across_bandwidths() {
     assert_coverage_over(
         "graph_posterior_weighted_target_interval_covers_across_bandwidths",
@@ -229,7 +229,7 @@ fn graph_posterior_weighted_target_interval_covers_across_bandwidths() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn graph_posterior_weighted_target_interval_covers_under_thin_overlap() {
     assert_coverage_over(
         "graph_posterior_weighted_target_interval_covers_under_thin_overlap",
@@ -276,7 +276,7 @@ fn assert_posterior_coverage_over(test: &'static str, centre: f64, bandwidths: &
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_1"]
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect custom_distribution.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.graph_posterior_weighted_target_credible_interval_covers_across_bandwidths.v2_validation_none.v2_structure_graph_posterior.centre_0_5_bandwidth_2"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn graph_posterior_weighted_target_credible_interval_covers_across_bandwidths() {
     assert_posterior_coverage_over(
         "graph_posterior_weighted_target_credible_interval_covers_across_bandwidths",

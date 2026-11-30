@@ -1,6 +1,6 @@
 # Release-boundary composition fixture
 
-**Suite path:** `conformance/composition/release_boundary`
+**Suite path:** `assurance/verification/conformance/composition/release_boundary`
 
 One end-to-end scenario whose numbers are checkable by hand, run through public
 Rust and Python APIs only (`crates/antecedent/tests/composition_release_fixture.rs`,

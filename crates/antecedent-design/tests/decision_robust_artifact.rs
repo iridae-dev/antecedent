@@ -839,7 +839,7 @@ fn invalid_external_receipts_refuse() {
 }
 
 // ---------------------------------------------------------------------------
-// Identity sites (formal/identity_sites.toml)
+// Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
 
 /// `RobustResultArtifact::new`: receipts are a set keyed by structure (a second receipt for

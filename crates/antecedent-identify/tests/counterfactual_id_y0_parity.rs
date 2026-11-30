@@ -1,7 +1,7 @@
 //! Recorded Y0 differential for counterfactual identification of the
 //! effect of treatment on the treated.
 //!
-//! `conformance/identify/counterfactual_id_y0/expected.json` holds recorded
+//! `assurance/verification/conformance/identify/counterfactual_id_y0/expected.json` holds recorded
 //! y0 0.2.11 `id_star` expressions for `{Y @ -X: -Y, X: +X}` and observational
 //! identification results for their terms. A retained locked generator checks
 //! the original inputs. The historical harness used an `observational` sentinel

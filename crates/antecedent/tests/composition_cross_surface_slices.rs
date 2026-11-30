@@ -2,7 +2,7 @@
 //!
 //! Each case builds through a public API, drops that producer, and reads the
 //! artifact back. Scientific inputs and hand values come from
-//! `conformance/cross_surface/slice_cases.json`.
+//! `assurance/verification/conformance/cross_surface/slice_cases.json`.
 //!
 //! The line is `y = 1 + 2t`, so every Gaussian cell's contrast is 2. The ledger
 //! pools `y = (1, 3)` with variances `(1, 4)` to `7/5` and `4/5`; once the second study

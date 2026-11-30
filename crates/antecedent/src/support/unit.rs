@@ -23,7 +23,7 @@ use super::{
 };
 use antecedent_io_core::unit_support::capability_status;
 
-/// The id of a capability unit (`parity/capability_records.toml`).
+/// The id of a capability unit (`assurance/support/capability_records.toml`).
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct UnitId(&'static str);
 
@@ -107,7 +107,7 @@ impl UnitRef {
         }
     }
 
-    /// The unit's record id in `parity/unit_index.json`: the cell coordinate joined by `/`, the
+    /// The unit's record id in `assurance/unit_index.json`: the cell coordinate joined by `/`, the
     /// graphless key joined by `:`, the capability record id, or `<cell>#<key>`.
     #[must_use]
     pub fn record_id(&self) -> String {

@@ -29,7 +29,7 @@ plans carry no physical record.
 
 | Layer | Rust | Python | What it holds |
 | --- | --- | --- | --- |
-| Route | `route()`, `family()`, `identity()`, `depth()` | `route`, `family`, `identity`, `depth` | The route cell (the `lowering` column of `parity/supported_routes.toml`), its family, and the lowered program identity. |
+| Route | `route()`, `family()`, `identity()`, `depth()` | `route`, `family`, `identity`, `depth` | The route cell (the `lowering` column of `assurance/support/supported_routes.toml`), its family, and the lowered program identity. |
 | 1. Scientific problem | `scientific()` | `scientific` | The target: a world-indexed target, one per horizon, or a typed functional keyed by the query digest. Also the plan id, the data modality, the graph class and the query variables. |
 | 2. Identification | `identification()` | `identification` | See [Identification](#identification). |
 | 3. Statistical program | `statistical()` | `statistical` | Identifier, estimator, realization, model slots (role, family, inputs, output), cross-fitting folds, resampling unit and replicates, posterior algorithm, draws and prior, and the design. |

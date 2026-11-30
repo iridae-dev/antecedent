@@ -111,7 +111,7 @@ def test_joint_design_handles_name_the_design_route():
     assert is_identity(result.program_identity)
 
     fixture = json.loads(
-        (ROOT / "conformance/response/joint_panel/population_reference.json").read_text(
+        (ROOT / "assurance/verification/conformance/response/joint_panel/population_reference.json").read_text(
             encoding="utf-8"
         )
     )

@@ -1,7 +1,7 @@
 //! Cheap and full validation of an `InterventionResponse` level on a `TemporalDag`, `Cpdag`,
 //! `Pag`, `TemporalCpdag` and `TemporalPag` against the closed-form level of each completion.
 //!
-//! The fixture `conformance/estimate/intervention_response_class_refuter_states` states the
+//! The fixture `assurance/verification/conformance/estimate/intervention_response_class_refuter_states` states the
 //! laws and derives, for each completion, the interventional level (the completion that adjusts
 //! for the confounder, 3) or the association (the completion that does not, 3.441 on the static
 //! law and 3.209 on the temporal one) and the unit-contrast witness each completion's refuters

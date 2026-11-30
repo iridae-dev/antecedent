@@ -25,14 +25,14 @@ supported_by = "parity/transport_stages.toml"
 [[claim]]
 id = "calibrated_slot_means_a_current_matching_record"
 text = "the record still attests the current code."
-supported_by = "parity/coverage_records.toml"
+supported_by = "assurance/measurement/records.toml"
 
 [[claim]]
 id = "exact_dag_posterior_is_enumeration"
 text = "* exact DAG posterior;"
-supported_by = "parity/bayesian.toml"
+supported_by = "assurance/verification/provenance/discovery.structure_posterior.toml"
 
 [[claim]]
 id = "kennedy_dr_is_a_least_squares_construction"
 text = "a local-quadratic of the doubly robust pseudo-outcome) and needs finite"
-supported_by = "parity/estimate.toml"
+supported_by = "assurance/verification/provenance/estimate.response.kennedy_dr.toml"

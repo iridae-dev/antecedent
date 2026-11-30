@@ -77,7 +77,7 @@ would otherwise fail on.
 | A public item of a published crate | `bash scripts/gate_public_api.sh --write`, and commit the snapshot diff (see [Public API changes](#public-api-changes)) |
 | Python code or stubs | `bash scripts/gate_python_lint.sh` (Ruff, Ruff format, mypy), then `bash scripts/test.sh python-test <tests>`; after a Rust change, `bash scripts/test.sh python` rebuilds the extension first |
 | A script under `scripts/` | `bash scripts/test.sh scripts` |
-| A registry under `parity/` or `provenance/`, or a generated page | `bash scripts/gate_release.sh --section static` (source reading only, no build) |
+| A registry under `parity/` or `assurance/verification/provenance/`, or a generated page | `bash scripts/gate_release.sh --section static` (source reading only, no build) |
 | Documentation or examples | The commands in [Documentation and examples](#documentation-and-examples) |
 | Anything a scientific or calibration record depends on | `bash scripts/test.sh` (see [Scientific and calibration records](#scientific-and-calibration-records)) |
 
@@ -115,8 +115,8 @@ those by hand. [Documentation sources](docs/README.md) lists them and the editor
 ## Scientific and calibration records
 
 A supported method is backed by recorded passes of its scientific assertions
-(`parity/scientific_records.toml`) and, where it reports an interval, by measured coverage
-records (`parity/coverage_records.toml`). Scientific assertions and calibration measurements run
+(`assurance/verification/records.toml`) and, where it reports an interval, by measured coverage
+records (`assurance/measurement/records.toml`). Scientific assertions and calibration measurements run
 on development machines, never in CI. A change to what a recorded assertion or coverage record
 depends on owes that record, and CI fails until it is current again.
 
@@ -125,13 +125,13 @@ engineering tests, then re-earns only the owed scientific and calibration record
 records it rewrites with the change. To see what a change owes without running anything:
 
 ```bash
-python3 scripts/scientific_records.py status
-python3 scripts/calibration_status.py status
+bash assurance/verification.sh status
+python3 assurance/measurement/calibration_status.py status
 ```
 
 CI and the release gate only check that every record is current
-(`python3 scripts/scientific_records.py status --check`,
-`python3 scripts/calibration_status.py --check`) and never re-run either lane. Records are earned
+(`bash assurance/verification.sh status --check`,
+`python3 assurance/measurement/calibration_status.py --check`) and never re-run either lane. Records are earned
 in audited Nix builds on a reviewed platform; `python3 scripts/evidence_platforms.py status`
 reports whether your machine can earn. See
 [Recorded scientific tests](docs/development.md#recorded-scientific-tests),
@@ -141,7 +141,7 @@ reports whether your machine can earn. See
 Which unit a record backs is found by running it, not by listing it (ADR 0031). When a change
 moves what a test executes, run `python3 scripts/evidence_links.py run --only <target>`, then
 `evidence_links.py link` and `python3 scripts/unit_index.py`, and commit the regenerated
-`parity/evidence_links.json` and `parity/unit_index.json`. A test that executes several units
+`assurance/evidence_links.json` and `assurance/unit_index.json`. A test that executes several units
 names the one it asserts about with `antecedent::evidence_unit!("<kind>", "<id>")`; a coverage
 tally whose test reaches no support decision names its unit with
 `.measures("<kind>", "<id>")`. A result states its calibration through
@@ -170,7 +170,7 @@ and public behavior. Do **not**:
 
 Reference libraries may be executed as black-box comparators in isolated
 conformance tooling. Every substantive algorithm needs a machine-readable
-provenance record under [`provenance/`](provenance/).
+provenance record under [`assurance/verification/provenance/`](assurance/verification/provenance/).
 
 In project docs, "port" means capability parity, not source translation.
 

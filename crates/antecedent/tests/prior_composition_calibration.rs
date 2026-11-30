@@ -59,7 +59,7 @@ fn tempered(m0: f64, v0: f64, parts: &[(f64, f64, f64)]) -> (f64, f64) {
 #[doc = "antecedent-calibration-group 2099 once"]
 #[doc = "antecedent-calibration-assay capability:prior.external_composition prior.external_composition.values.1 cov.prior_composition.not_applicable.frequentist.none.l95.prior_composition_matches_the_precision_and_count_updates.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prior_composition_matches_the_precision_and_count_updates() {
     let unit = "prior.external_composition";
     let mut tally = CoverageTally::for_record(

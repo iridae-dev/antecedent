@@ -18,7 +18,7 @@
 //!   level in either direction while still inside the band passes the band
 //!   but prints a `calibration-recheck` line. That includes
 //!   [`CoverageTally::emit`] for `reported_level` (0.95) records.
-//!   `scripts/measure_calibration.sh` re-runs such a group at
+//!   `assurance/measurement.sh` re-runs such a group at
 //!   [`RECHECK_N_SIM`] replicates and takes that run's verdict.
 //! * **Precision floor and ceiling.** At [`PRECISION_N_SIM`] replicates or
 //!   more, coverage must lie in `[level − 2·MCSE, level + 2·MCSE]`: at 2000
@@ -33,7 +33,7 @@
 //! cells and assert their measured band, not nominal ones.
 //!
 //! **Coverage records.** A tally built with [`CoverageTally::for_record`]
-//! backs a row of `parity/coverage_records.toml`. Each scored replicate's
+//! backs a row of `assurance/measurement/records.toml`. Each scored replicate's
 //! execution is bound with [`CoverageTally::bind`] (for facade executions,
 //! `common::calibration_bind::bind`), which takes the construction from the
 //! runtime's own calibration match key, so a record describes exactly what
@@ -84,7 +84,7 @@
 //!
 //! `ANTECEDENT_CALIBRATION_THREADS=<n>` ([`THREADS_ENV`]) caps the worker
 //! count of [`map_replicates`] (default `available_parallelism`, clamped to
-//! `[1, replicates]`). `scripts/calibration_groups.py` sets it to
+//! `[1, replicates]`). `assurance/measurement/calibration_groups.py` sets it to
 //! `ceil(cores / jobs)` so concurrent gate jobs share the machine instead of
 //! each taking all of it. Results are folded in replicate order whatever the
 //! worker count, so the cap changes no printed line.
@@ -128,7 +128,7 @@
 //! [`MAX_DIGEST_PREFIX`] of them, and its `calibration-record` line and tally
 //! sidecar carry the chained prefix digests at [`DIGEST_PREFIXES`] replicates
 //! (`prefix_digests`: the fingerprint of the first `k` replicate fingerprints).
-//! A later run at a smaller replicate count (`scripts/calibration_probe.py`)
+//! A later run at a smaller replicate count (`assurance/measurement/calibration_probe.py`)
 //! reproduces the stored prefix digest exactly when the first `k` replicates
 //! are bit-identical, which is what lets a coverage record stand across a
 //! change that moves no measured number. The fingerprint is for equality
@@ -136,7 +136,7 @@
 //!
 //! Every `calibration-recheck` line is followed by a
 //! `calibration-recheck-test <test>` line naming the libtest thread (the test
-//! function), so `scripts/measure_calibration.sh` can recheck only that test of a
+//! function), so `assurance/measurement.sh` can recheck only that test of a
 //! whole-file group.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -324,7 +324,7 @@ pub fn grid_seed(seed: u64) -> u64 {
     seed ^ grid_salt()
 }
 
-/// Environment variable naming the commit under measurement (`scripts/measure_calibration.sh`
+/// Environment variable naming the commit under measurement (`assurance/measurement.sh`
 /// exports it). Every record carries it, so a line copied from another run or another
 /// commit is refused by `scripts/collect_coverage_records.py` on its own, not only when
 /// its log's trailer happens to agree.
@@ -407,7 +407,7 @@ pub const REPLICATE_START_ENV: &str = "ANTECEDENT_CALIBRATION_REPLICATE_START";
 /// A shard computes `start..end` of the `n_sim()` replicates on empty tallies and
 /// writes their raw state (with each interval length, so a merge can fold the
 /// length sum in replicate order) to [`TALLY_OUT_ENV`]; it asserts and prints
-/// nothing. `scripts/calibration_shards.py` merges the states of consecutive shards
+/// nothing. `assurance/measurement/calibration_shards.py` merges the states of consecutive shards
 /// into the prior of an ordinary extension, which does the asserting.
 pub const REPLICATE_END_ENV: &str = "ANTECEDENT_CALIBRATION_REPLICATE_END";
 
@@ -1275,7 +1275,7 @@ impl CoverageTally {
         }
     }
 
-    /// Tally that backs a coverage record in `parity/coverage_records.toml`.
+    /// Tally that backs a coverage record in `assurance/measurement/records.toml`.
     ///
     /// The single emission entry point. Bind every scored replicate's
     /// execution with [`Self::bind`]; [`Self::assert`] /

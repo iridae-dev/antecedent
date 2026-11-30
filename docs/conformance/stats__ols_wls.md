@@ -1,8 +1,8 @@
 # OLS/WLS black-box reference
 
-**Suite path:** `conformance/stats/ols_wls`
+**Suite path:** `assurance/verification/conformance/stats/ols_wls`
 
-Run `uv run --frozen --script conformance/stats/ols_wls/reference.py --check`.
+Run `uv run --frozen --script assurance/verification/conformance/stats/ols_wls/reference.py --check`.
 The retained PEP 723 script and lock isolate Python 3.12, statsmodels 0.14.4,
 NumPy 2.1.3, SciPy 1.14.1 and pandas 2.2.3 from Antecedent's runtime. The
 existing six frozen outputs reproduced on 27 October 2026. Run `--self-test`

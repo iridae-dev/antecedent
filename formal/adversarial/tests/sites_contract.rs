@@ -1,4 +1,4 @@
-//! Identity sites of antecedent-contract (formal/identity_sites.toml), checked on production
+//! Identity sites of antecedent-contract (assurance/identity/identity_sites.toml), checked on production
 //! code through the public API with the category laws of `common`.
 //!
 //! Each `site_*` test builds the production input from small generated parts, enumerates

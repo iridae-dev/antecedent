@@ -1,6 +1,6 @@
 # graph_mcmc_exact
 
-**Suite path:** `conformance/discovery/graph_mcmc_exact`
+**Suite path:** `assurance/verification/conformance/discovery/graph_mcmc_exact`
 
 ## Expected summary
 

@@ -90,7 +90,7 @@ fn target() -> PredictiveTarget {
 #[doc = "antecedent-calibration-assay capability:predictive_assessment.calibration_diagnostics predictive_assessment.calibration_diagnostics.point.1 cov.calibration_diagnostic.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.diagnostics"]
 #[doc = "antecedent-calibration-assay capability:predictive_assessment.distribution_drift predictive_assessment.distribution_drift.point.1 cov.distribution_drift.not_applicable.frequentist.none.l95.predictive_score_matches_the_fixture.v2_validation_not_applicable.drift"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn predictive_score_matches_the_fixture() {
     let form = EnsembleCrpsForm::EmpiricalLaw;
     let bernoulli = ForecastLaw::bernoulli(0.7);

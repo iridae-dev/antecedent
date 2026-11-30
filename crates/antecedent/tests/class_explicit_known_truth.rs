@@ -1,7 +1,7 @@
 //! Known-truth checks for explicit and accepted CPDAG/PAG static queries.
 //!
 //! Expected values are the closed forms recorded in
-//! `conformance/bayesian/known_truth_mixtures`: the confounded contrast 3 and the
+//! `assurance/verification/conformance/bayesian/known_truth_mixtures`: the confounded contrast 3 and the
 //! Z-adjusted coefficient 2 of `Y = 2T + 2Z` (a CPDAG whose `Z - T` edge has two
 //! equally weighted completions publishes their mean, 2.5), and the response curves
 //! `1 + 2 t` on a design where `Z` is independent of `T`. Every (graph class x

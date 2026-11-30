@@ -10,12 +10,13 @@ from provenance_links import (  # noqa: E402  # noqa: E402
     ALIAS,
     FAMILY,
     NOT_AN_ALGORITHM,
+    directory,
     method_review_problems,
     non_algorithm_review_problems,
 )
 
 root = Path(".")
-records = sorted((root / "provenance").glob("*.toml"))
+records = sorted(directory(root).glob("*.toml"))
 allowed_exposure = {
     "none",
     "previous familiarity",
@@ -137,7 +138,7 @@ for path in records:
 # CI factory id, must resolve to a record. Family names that are not
 # filenames are explicit aliases — a new closed-set id cannot ship without
 # either a matching file or an alias to one.
-stems = {p.stem for p in (root / "provenance").glob("*.toml") if p.name != "_template.toml"}
+stems = {p.stem for p in directory(root).glob("*.toml") if p.name != "_template.toml"}
 ids_rs = (root / "crates/antecedent/src/strategy_table/ids.rs").read_text(encoding="utf-8")
 pointers = re.findall(r'provenance:\s*(?:\n\s*)?\(\s*"([^"]+)"', ids_rs)
 if not pointers:
@@ -237,14 +238,14 @@ for spec in _repo.load_toml(root / "parity/method_specs/specs.toml")[
         elif link not in stems:
             problems.append(f"spec {sid}: provenance record {link!r} does not exist")
         else:
-            linked = _repo.load_toml(root / "provenance" / f"{link}.toml")
+            linked = _repo.load_toml(directory(root) / f"{link}.toml")
             if any(linked.get(flag) is not False for flag in required_booleans):
                 problems.append(f"spec {sid}: provenance record {link!r} is not clean-room")
     if str(spec.get("api_review", "")).startswith("unreviewed") or not spec.get("api_review"):
         problems.append(f"spec {sid}: public surface of {module} is not in a reviewed API snapshot")
 
 if review_checked == 0:
-    problems.append("no method provenance/API links were inspected")
+    problems.append("no method assurance/verification/provenance/API links were inspected")
 
 for extra in (
     "estimate.identified_set",
@@ -264,5 +265,5 @@ if problems:
     sys.exit(1)
 
 print(
-    f"provenance schema/path audit: ok ({checked} records, {path_refs} path references, {review_checked} method provenance/API links, {primary_reviewed} bounded primary method reviews, {non_algorithm_mapped} justified non-algorithm mappings, {item_bound} item-bound artifacts)"
+    f"provenance schema/path audit: ok ({checked} records, {path_refs} path references, {review_checked} method assurance/verification/provenance/API links, {primary_reviewed} bounded primary method reviews, {non_algorithm_mapped} justified non-algorithm mappings, {item_bound} item-bound artifacts)"
 )

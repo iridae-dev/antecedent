@@ -28,7 +28,7 @@
 //! runtime and bound to the tally on every scored replicate, so a record can
 //! only describe an interval the facade actually reported.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -314,7 +314,7 @@ fn effect_pair(result: &StudyResult) -> Pair {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.average_effect_dag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_dag_bayesian_default_nominal_coverage() {
     let cell = Cell {
         query: "AverageEffect",
@@ -473,7 +473,7 @@ fn glm_likelihood_coverage(test: &'static str, dgp: &'static str, link: Link, st
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.average_effect_dag_bayesian_logit_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_logit_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_dag_bayesian_logit_nominal_coverage() {
     glm_likelihood_coverage(
         "average_effect_dag_bayesian_logit_nominal_coverage",
@@ -487,7 +487,7 @@ fn average_effect_dag_bayesian_logit_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.average_effect_dag_bayesian_probit_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_probit_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_dag_bayesian_probit_nominal_coverage() {
     glm_likelihood_coverage(
         "average_effect_dag_bayesian_probit_nominal_coverage",
@@ -501,7 +501,7 @@ fn average_effect_dag_bayesian_probit_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.average_effect_dag_bayesian_poisson_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.average_effect_dag_bayesian_poisson_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_dag_bayesian_poisson_nominal_coverage() {
     glm_likelihood_coverage(
         "average_effect_dag_bayesian_poisson_nominal_coverage",
@@ -570,7 +570,7 @@ fn ate_levels() -> AverageEffectQuery {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l90.average_effect_cpdag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_cpdag_bayesian_default_nominal_coverage() {
     let cell = Cell {
         query: "AverageEffect",
@@ -600,7 +600,7 @@ fn average_effect_cpdag_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l90.average_effect_pag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_pag_bayesian_default_nominal_coverage() {
     let cell = Cell {
         query: "AverageEffect",
@@ -745,7 +745,7 @@ fn conditional_case_at(
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l90.conditional_effect_dag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_dag_bayesian_default_nominal_coverage() {
     conditional_case_at(
         "conditional_effect_dag_bayesian_default_nominal_coverage",
@@ -764,7 +764,7 @@ fn conditional_effect_dag_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l90.conditional_effect_cpdag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_cpdag_bayesian_default_nominal_coverage() {
     conditional_case(
         "conditional_effect_cpdag_bayesian_default_nominal_coverage",
@@ -789,7 +789,7 @@ fn conditional_effect_cpdag_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l90.conditional_effect_pag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_pag_bayesian_default_nominal_coverage() {
     conditional_case(
         "conditional_effect_pag_bayesian_default_nominal_coverage",
@@ -867,7 +867,7 @@ fn distribution_case(
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l90.interventional_distribution_dag_bayesian_near_one_default_coverage.v2_validation_none.base_0_95"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_one_default_coverage.v2_validation_none.base_0_95"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_dag_bayesian_near_one_default_coverage() {
     distribution_case(
         "interventional_distribution_dag_bayesian_near_one_default_coverage",
@@ -881,7 +881,7 @@ fn interventional_distribution_dag_bayesian_near_one_default_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l90.interventional_distribution_dag_bayesian_near_zero_default_coverage.v2_validation_none.base_0_02"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Dag/explicit/Bayesian/none all_observed cov.interventional_distribution.dag.bayesian.posterior_quantile.l95.interventional_distribution_dag_bayesian_near_zero_default_coverage.v2_validation_none.base_0_02"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_dag_bayesian_near_zero_default_coverage() {
     distribution_case(
         "interventional_distribution_dag_bayesian_near_zero_default_coverage",
@@ -949,7 +949,7 @@ fn mediation_case(
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_direct.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l90.mediation_nde_bayesian_default_nominal_coverage.v2_validation_none.nde"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_direct.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_nde_bayesian_default_nominal_coverage.v2_validation_none.nde"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_nde_bayesian_default_nominal_coverage() {
     mediation_case(
         "mediation_nde_bayesian_default_nominal_coverage",
@@ -964,7 +964,7 @@ fn mediation_nde_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l90.mediation_nie_bayesian_default_nominal_coverage.v2_validation_none.nie"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Dag/explicit/Bayesian/none natural_indirect.all_observed cov.mediation_effect.dag.bayesian.posterior_quantile.l95.mediation_nie_bayesian_default_nominal_coverage.v2_validation_none.nie"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_nie_bayesian_default_nominal_coverage() {
     mediation_case(
         "mediation_nie_bayesian_default_nominal_coverage",
@@ -1023,7 +1023,7 @@ fn path_case(
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l90.path_specific_chain_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_chain_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_chain_bayesian_default_nominal_coverage() {
     let cell = Cell {
         query: "PathSpecificEffect",
@@ -1059,7 +1059,7 @@ fn path_specific_chain_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l90.path_specific_two_path_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/Dag/explicit/Bayesian/none all_observed cov.path_specific_effect.dag.bayesian.posterior_quantile.l95.path_specific_two_path_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_two_path_bayesian_default_nominal_coverage() {
     path_case(
         "path_specific_two_path_bayesian_default_nominal_coverage",
@@ -1089,7 +1089,7 @@ const COUNTERFACTUAL_MEASURED: [[f64; GRID_POINTS]; 2] =
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l90.counterfactual_bayesian_mean_ite_default_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/Dag/explicit/Bayesian/none ~ cov.counterfactual.dag.bayesian.posterior_quantile.l95.counterfactual_bayesian_mean_ite_default_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_bayesian_mean_ite_default_coverage() {
     let cell = Cell {
         query: "Counterfactual",
@@ -1198,7 +1198,7 @@ fn response_cells(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn intervention_response_dag_bayesian_default_nominal_coverage() {
     let cells = response_cells(
         "InterventionResponse",
@@ -1243,7 +1243,7 @@ fn intervention_response_dag_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_bayesian_default_pointwise_nominal_coverage.v2_validation_none.a__0_5"]
 #[doc = "antecedent-calibration-assay matrix:ResponseCurve/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_curve.dag.bayesian.posterior_quantile.l95.response_curve_dag_bayesian_default_pointwise_nominal_coverage.v2_validation_none.a__1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_curve_dag_bayesian_default_pointwise_nominal_coverage() {
     let labels: Vec<String> = GRID.iter().map(|a| format!("a={a}")).collect();
     let cells =
@@ -1393,7 +1393,7 @@ const GAM_DGP: &str = "gam_data";
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.average_derivative.dag.bayesian.posterior_quantile.l90.average_derivative_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.average_derivative.dag.bayesian.posterior_quantile.l95.average_derivative_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_derivative_bayesian_default_nominal_coverage() {
     derivative_case(
         "average_derivative_bayesian_default_nominal_coverage",
@@ -1419,7 +1419,7 @@ fn average_derivative_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.point_derivative.dag.bayesian.posterior_quantile.l90.point_derivative_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PointDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.point_derivative.dag.bayesian.posterior_quantile.l95.point_derivative_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn point_derivative_bayesian_default_nominal_coverage() {
     derivative_case(
         "point_derivative_bayesian_default_nominal_coverage",
@@ -1440,7 +1440,7 @@ fn point_derivative_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l90.semi_elasticity_log_treatment_bayesian_default_nominal_coverage.v2_validation_none.log_treatment"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_log_treatment_bayesian_default_nominal_coverage.v2_validation_none.log_treatment"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn semi_elasticity_log_treatment_bayesian_default_nominal_coverage() {
     derivative_case(
         "semi_elasticity_log_treatment_bayesian_default_nominal_coverage",
@@ -1461,7 +1461,7 @@ fn semi_elasticity_log_treatment_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l90.semi_elasticity_log_outcome_bayesian_default_nominal_coverage.v2_validation_none.log_outcome"]
 #[doc = "antecedent-calibration-assay matrix:SemiElasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.semi_elasticity.dag.bayesian.posterior_quantile.l95.semi_elasticity_log_outcome_bayesian_default_nominal_coverage.v2_validation_none.log_outcome"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn semi_elasticity_log_outcome_bayesian_default_nominal_coverage() {
     derivative_case(
         "semi_elasticity_log_outcome_bayesian_default_nominal_coverage",
@@ -1482,7 +1482,7 @@ fn semi_elasticity_log_outcome_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.elasticity.dag.bayesian.posterior_quantile.l90.elasticity_bayesian_default_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:Elasticity/Dag/explicit/Bayesian/none all_observed.mean.complete cov.elasticity.dag.bayesian.posterior_quantile.l95.elasticity_bayesian_default_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn elasticity_bayesian_default_nominal_coverage() {
     derivative_case(
         "elasticity_bayesian_default_nominal_coverage",
@@ -1505,7 +1505,7 @@ fn elasticity_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.directional_derivative.dag.bayesian.posterior_quantile.l95.directional_derivative_bayesian_default_nominal_coverage.v2_validation_none.0"]
 #[doc = "antecedent-calibration-assay matrix:DirectionalDerivative/Dag/explicit/Bayesian/none all_observed.mean.complete cov.directional_derivative.dag.bayesian.posterior_quantile.l95.directional_derivative_bayesian_default_nominal_coverage.v2_validation_none.1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn directional_derivative_bayesian_default_nominal_coverage() {
     let functional = F::DirectionalDerivative {
         outcomes: Arc::from([v(3), v(4)]),
@@ -1544,7 +1544,7 @@ fn directional_derivative_bayesian_default_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_jacobian.dag.bayesian.posterior_quantile.l95.response_jacobian_bayesian_default_coverage.v2_validation_none.2"]
 #[doc = "antecedent-calibration-assay matrix:ResponseJacobian/Dag/explicit/Bayesian/none all_observed.mean.complete cov.response_jacobian.dag.bayesian.posterior_quantile.l95.response_jacobian_bayesian_default_coverage.v2_validation_none.3"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn response_jacobian_bayesian_default_coverage() {
     derivative_case(
         "response_jacobian_bayesian_default_coverage",

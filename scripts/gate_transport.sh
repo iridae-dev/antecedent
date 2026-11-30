@@ -5,7 +5,7 @@
 # fixture family has a positive and a counterexample) is checked statically,
 # then every [[fixture_evidence]] and route row is resolved by the shared row runner
 # (--static) to an exact, non-ignored test. The engineering lane runs the ordinary
-# tests and scripts/scientific_records.py run (owed only) the scientific ones.
+# tests and assurance/verification/scientific_records.py run (owed only) the scientific ones.
 # A missing uv runtime is a failure here, never a recorded pass.
 #
 #   bash scripts/gate_transport.sh              # full gate

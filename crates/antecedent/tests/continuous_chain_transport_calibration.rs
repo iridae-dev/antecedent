@@ -58,7 +58,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), CalibrationBasis)> {
 #[doc = "antecedent-calibration-group 1821 grid whole"]
 #[doc = "antecedent-calibration-assay capability:transport.temporal_path_continuous sequential_edge_dag:scope=422b745cad7e2b34a5b37efe9af3e9c73e20f4a3cc54dea526f46140617f7aad cov.path_specific.randomized_sequential_edge_dag.frequentist.paired_stratified_percentile_bootstrap_95.l95.continuous_chain_transport_l95.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn continuous_chain_transport_l95() {
     let n = grid_n(240);
     let mut tally = CoverageTally::for_record(

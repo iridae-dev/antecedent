@@ -7,12 +7,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/identify/general_id_backdoor_chain/reference.py",
+      "path": "assurance/verification/conformance/identify/general_id_backdoor_chain/reference.py",
       "sha256": "1e83bf079cd996ec7fea9d3ccdcbe3ed27d74a0a1da50b4296cf2d397a21229c"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/identify/general_id_backdoor_chain/reference.py.lock",
+      "path": "assurance/verification/conformance/identify/general_id_backdoor_chain/reference.py.lock",
       "sha256": "7df06543d21ad58486613ff53d23bb8aacf1f11e43c8159bae900a80ec6ec35b"
     },
     {

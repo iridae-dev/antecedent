@@ -57,7 +57,7 @@ from _rust_source import lex
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = "parity/compiled_path.toml"
-CAPABILITY_RECORDS = "parity/capability_records.toml"
+CAPABILITY_RECORDS = "assurance/support/capability_records.toml"
 COMPILED_UNITS = "parity/compiled_units.toml"
 SNAPSHOTS = "parity/public_api"
 FACADE = "antecedent"
@@ -1080,10 +1080,10 @@ def rust_publication_audit(root: Path = ROOT) -> dict:
     for row in read(CAPABILITY_RECORDS, "record"):
         for route in row.get("plan_routes", []):
             route_owners[route].add(f"capability:{row['id']}")
-    for row in read("parity/supported_routes.toml", "route"):
+    for row in read("assurance/support/supported_routes.toml", "route"):
         if route := row.get("lowering"):
             route_owners[route].add("matrix")
-    for row in read("parity/support_graphless.toml", "support"):
+    for row in read("assurance/support/support_graphless.toml", "support"):
         if route := row.get("route"):
             route_owners[route].add("graphless")
     from unit_index import FINISH, temporal_modality_checks

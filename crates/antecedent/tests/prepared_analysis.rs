@@ -1107,7 +1107,9 @@ fn prepared_temporal_mediation_reuses_identification() {
     // the oracle's data-generating process here (not an arbitrary series)
     // is what makes the fixture a genuine known-truth check rather than a
     // name mentioned in an unrelated file.
-    let pin = include_str!("../../../conformance/estimate/temporal_mediation_grid/expected.json");
+    let pin = include_str!(
+        "../../../assurance/verification/conformance/estimate/temporal_mediation_grid/expected.json"
+    );
     let expected: serde_json::Value = serde_json::from_str(pin).unwrap();
     let reference = &expected["reference"];
     let expected_mediated = reference["mediated"].as_f64().unwrap();
@@ -1126,7 +1128,7 @@ fn prepared_temporal_mediation_reuses_identification() {
         .unwrap();
     }
     let schema = b.build().unwrap();
-    // Matches conformance/estimate/temporal_mediation_grid/expected.json's
+    // Matches assurance/verification/conformance/estimate/temporal_mediation_grid/expected.json's
     // "data" block exactly: treatment/mediator/outcome formulas, n=320.
     let mut t = vec![0.0; n];
     let mut m = vec![0.0; n];
@@ -1239,7 +1241,7 @@ fn prepared_temporal_mediation_reuses_identification() {
     }
 
     let bayes_pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/temporal_mediation/expected.json"
+        "../../../assurance/verification/conformance/bayesian/temporal_mediation/expected.json"
     ))
     .unwrap();
     for accepted in [false, true] {
@@ -1317,7 +1319,9 @@ fn pag_ate_fixture() -> (TabularData, Pag, AverageEffectQuery) {
 #[test]
 fn a_pag_ate_envelope_agrees_with_the_generalized_adjustment_oracle() {
     // Visibility witness R -> T is required in the MAG interpretation.
-    let pin = include_str!("../../../conformance/identify/generalized_adjustment/expected.json");
+    let pin = include_str!(
+        "../../../assurance/verification/conformance/identify/generalized_adjustment/expected.json"
+    );
     let expected: serde_json::Value = serde_json::from_str(pin).unwrap();
     let case = expected["cases"]
         .as_array()
@@ -1434,7 +1438,9 @@ fn prepared_admg_ate_reuses_general_id_result() {
     // Frozen pinned-baseline identify() oracle for the frontdoor case (t -> m -> y with
     // U -> t, U -> y, i.e. t <-> y in the ADMG projection below). The oracle
     // pins identified/front-door status on this graph, not a numeric ATE.
-    let pin = include_str!("../../../conformance/identify/general_id_frontdoor/expected.json");
+    let pin = include_str!(
+        "../../../assurance/verification/conformance/identify/general_id_frontdoor/expected.json"
+    );
     let expected: serde_json::Value = serde_json::from_str(pin).unwrap();
     assert_eq!(expected["case"], "identifiable_frontdoor");
     assert_eq!(expected["expected_status_family"], "identified");
@@ -1620,7 +1626,7 @@ fn functional_validation_results(
 #[test]
 fn functional_validation_staged_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/functional_validation/expected.json"
+        "../../../assurance/verification/conformance/estimate/functional_validation/expected.json"
     ))
     .unwrap();
     let (path_truth, mean_truth, tolerance) = (
@@ -1652,7 +1658,7 @@ fn functional_validation_staged_known_truth() {
 #[test]
 fn functional_validation_report_count_contract() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/functional_validation/expected.json"
+        "../../../assurance/verification/conformance/estimate/functional_validation/expected.json"
     ))
     .unwrap();
     let ctx = ExecutionContext::for_tests(1);
@@ -1690,7 +1696,7 @@ fn functional_validation_report_count_contract() {
 #[test]
 fn bayesian_conditional_staged_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/conditional_effect/expected.json"
+        "../../../assurance/verification/conformance/bayesian/conditional_effect/expected.json"
     ))
     .unwrap();
     let ctx = ExecutionContext::for_tests(12);
@@ -1750,7 +1756,9 @@ fn bayesian_conditional_staged_known_truth() {
 /// outcome's distribution, and the raw `t`, `m`, `y` columns the enumerated truth counts over.
 fn admg_distribution_fixture() -> (TabularData, Admg, InterventionalDistributionQuery, [Vec<f64>; 3])
 {
-    let pin = include_str!("../../../conformance/identify/general_id_frontdoor/expected.json");
+    let pin = include_str!(
+        "../../../assurance/verification/conformance/identify/general_id_frontdoor/expected.json"
+    );
     let expected: serde_json::Value = serde_json::from_str(pin).unwrap();
     let (admg, nodes) = antecedent_identify::oracle_dot::admg_from_oracle_dot(
         expected["graph_dot"].as_str().unwrap(),
@@ -1932,7 +1940,7 @@ fn admg_distribution_nonidentified_bidirected_pair_refuses() {
 
 /// Unconditional ADMG `InterventionalDistribution` against a known SCM truth.
 ///
-/// `conformance/estimate/admg_frontdoor_distribution`: binary SCM
+/// `assurance/verification/conformance/estimate/admg_frontdoor_distribution`: binary SCM
 /// `U ~ Bern(0.5)`, `P(T=1|U)=0.2/0.8`, `P(M=1|T)=0.25/0.75`,
 /// `P(Y=1|M,U)=0.1+0.5M+0.3U`, `U` unobserved, so the observed graph is the
 /// front-door ADMG `T -> M -> Y`, `T <-> Y`. Truth from the SCM:
@@ -1949,7 +1957,7 @@ fn admg_distribution_nonidentified_bidirected_pair_refuses() {
 )]
 fn admg_frontdoor_distribution_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/estimate/admg_frontdoor_distribution/expected.json"
+        "../../../assurance/verification/conformance/estimate/admg_frontdoor_distribution/expected.json"
     ))
     .unwrap();
     let columns: Vec<&str> =
@@ -2184,7 +2192,7 @@ fn rebind_estimate(
 #[test]
 fn generalized_adjustment_fixture_cases_all_match_the_pag_envelope() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/identify/generalized_adjustment/expected.json"
+        "../../../assurance/verification/conformance/identify/generalized_adjustment/expected.json"
     ))
     .unwrap();
     let cases = expected["cases"].as_array().unwrap();

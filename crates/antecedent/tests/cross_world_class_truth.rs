@@ -1,6 +1,6 @@
 //! A counterfactual and a nested natural direct effect on an ADMG, a temporal ADMG, a CPDAG and a
 //! PAG, supplied or accepted, on both inference sides, against the exact functionals of the
-//! enumerated count tables of `conformance/estimate/cross_world_class_truth`.
+//! enumerated count tables of `assurance/verification/conformance/estimate/cross_world_class_truth`.
 //!
 //! On a latent-confounded class the counterfactual is the population-level cross-world mean
 //! `E[Y_x | X = x'] - E[Y | X = x']` decided by ID*; on a CPDAG it is the per-unit route on every
@@ -756,7 +756,7 @@ fn a_cpdag_natural_direct_effect_publishes_the_exact_set_of_completion_values_an
         assert!(set.lower[0] <= 1.0 + 1e-6 && 1.0 <= set.upper[0] + 1e-6, "{label}");
     }
     // A class whose only completion is the generating graph identifies the effect: on the
-    // two-mediator count table of conformance/estimate/cross_world_class_truth the published
+    // two-mediator count table of assurance/verification/conformance/estimate/cross_world_class_truth the published
     // value is the fixture's edge g-formula truth (case `cpdag_path_specific`).
     let pin = pin();
     let truth = expected(&pin, "cpdag_path_specific");

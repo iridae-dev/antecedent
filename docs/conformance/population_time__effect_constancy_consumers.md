@@ -1,6 +1,6 @@
 # Original effect-constancy evidence in downstream consumers
 
-**Suite path:** `conformance/population_time/effect_constancy_consumers`
+**Suite path:** `assurance/verification/conformance/population_time/effect_constancy_consumers`
 
 The oracle in `expected.json` is independent closed-form algebra. It supplies inputs
 and expected values to the executing Rust and Python tests; it is not a recorded

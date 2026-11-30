@@ -1,6 +1,6 @@
 # nonlinear_sde_ensemble
 
-**Suite path:** `conformance/gcm/nonlinear_sde_ensemble`
+**Suite path:** `assurance/verification/conformance/gcm/nonlinear_sde_ensemble`
 
 ## Expected summary
 

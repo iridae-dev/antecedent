@@ -19,9 +19,9 @@ class ArtifactIdentityError(ValueError):
 
 # Every file that defines the evidence derivations; each is bound into an artifact identity.
 # The Apple-silicon set; `evidence_platforms` holds each platform's, its build recipe first.
-RECIPE_FILES = ('nix/evidence-target.nix', 'nix/evidence-deps.nix', 'nix/evidence-common.nix',
-                'nix/evidence-driver.nix',
-                'nix/evidence-toolchain.nix', 'nix/evidence-discovery.nix', 'flake.lock')
+RECIPE_FILES = ('assurance/nix/evidence-target.nix', 'assurance/nix/evidence-deps.nix', 'assurance/nix/evidence-common.nix',
+                'assurance/nix/evidence-driver.nix',
+                'assurance/nix/evidence-toolchain.nix', 'assurance/nix/evidence-discovery.nix', 'flake.lock')
 _NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]*\Z")
 _FEATURE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_./+-]*\Z")
 _STORE_ITEM = re.compile(r"[0-9abcdfghijklmnpqrsvwxyz]{32}-[^/]+\Z")

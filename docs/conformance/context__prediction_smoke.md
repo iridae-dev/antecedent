@@ -1,6 +1,6 @@
 # Prediction smoke
 
-**Suite path:** `conformance/context/prediction_smoke`
+**Suite path:** `assurance/verification/conformance/context/prediction_smoke`
 
 Conditional prediction at X_{t-1}=1.0 for the noise-free law Y_t = 0.01 + 2·X_{t-1}
 (X_t = 0.5·X_{t-1} + 0.1). The fit is exact, so the mean prediction is 2.01 to

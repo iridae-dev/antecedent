@@ -400,7 +400,7 @@ fn published_linear_adjustment_scores_the_facade_interval() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn published_linear_adjustment_analytic_interval_coverage() {
     let mut tally = CoverageTally::for_record(
         RecordKey {

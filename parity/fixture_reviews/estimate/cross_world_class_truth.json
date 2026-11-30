@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/cross_world_class_truth/reference.py",
+      "path": "assurance/verification/conformance/estimate/cross_world_class_truth/reference.py",
       "sha256": "2f6b36c7eec7a7da07e22c884548d481c2473d9f0e1aedf202022449085cd4b5"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/cross_world_class_truth/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/cross_world_class_truth/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

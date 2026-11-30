@@ -926,7 +926,7 @@ def test_story_7_release_boundary_corrected_measurement_pooled_evidence_decision
     causal model together with a pooled study effect; an affine decision reads the supported
     mean; new observations make the claim graph classify the claim for recomputation and the
     decision flips; a fresh process holding only files recomputes both decisions against
-    closed forms written in the consumer (``conformance/composition/release_boundary``)."""
+    closed forms written in the consumer (``assurance/verification/conformance/composition/release_boundary``)."""
     import json as _json
     import subprocess as _subprocess
     import sys as _sys

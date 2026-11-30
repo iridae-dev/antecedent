@@ -18,7 +18,7 @@ class ProvenanceNonempty(unittest.TestCase):
             "method_provenance": [{"unit": "gap", "unavailable": "The referenced method is different."}],
         }
         links = {}
-        references = {"owner": "provenance/method.toml", "gap": "provenance/method.toml"}
+        references = {"owner": "assurance/verification/provenance/method.toml", "gap": "assurance/verification/provenance/method.toml"}
         with patch.object(generator, "load", return_value=metadata):
             self.assertEqual(generator.compiled_unit_links({"method"}, links, references), ["gap"])
             self.assertEqual(links, {"owner": ["method"]})

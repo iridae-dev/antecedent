@@ -32,7 +32,7 @@ fn shift_rows() -> (Vec<f64>, Vec<Option<f64>>) {
 #[doc = "antecedent-calibration-group 2025 once"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.missing_outcome_departure mnar_sensitivity.1 cov.mnar_sensitivity.not_applicable.frequentist.none.l95.shift_matches_the_fixture.v2_validation_not_applicable.hand"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn shift_matches_the_fixture() {
     let test = "shift_matches_the_fixture";
     let unit = "sensitivity.missing_outcome_departure";

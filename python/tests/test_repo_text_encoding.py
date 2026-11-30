@@ -14,7 +14,7 @@ _HELPER_FUNCS = {"read_text", "write_text", "load_toml"}
 
 def test_class_prior_transfer_pin_keeps_the_times_sign_a_locale_decode_would_corrupt() -> None:
     pin_path = (
-        REPO_ROOT / "conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
+        REPO_ROOT / "assurance/verification/conformance" / "bayesian" / "temporal_class_prior_transfer" / "expected.json"
     )
     raw = pin_path.read_bytes()
     assert "\u00d7".encode() in raw
@@ -122,7 +122,7 @@ def _text_io_offenders(path: Path, root: Path) -> list[str]:
 
 def test_scripts_and_conformance_text_io_declares_utf8() -> None:
     offenders: list[str] = []
-    for base in ("scripts", "conformance"):
+    for base in ("scripts", "assurance/verification/conformance"):
         for path in sorted((REPO_ROOT / base).rglob("*.py")):
             offenders.extend(_text_io_offenders(path, REPO_ROOT))
     assert not offenders, (

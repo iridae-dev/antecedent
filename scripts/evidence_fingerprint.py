@@ -42,12 +42,22 @@ A test's fingerprint is a sha256 over everything it depends on:
 
 `FINGERPRINT_VERSION` is part of every fingerprint. Raising it owes every record.
 
-`scripts/scientific_records.py` records scientific passes against it and
-`scripts/calibration_status.py` compares a coverage record's stored fingerprint
+`assurance/verification/scientific_records.py` records scientific passes against it and
+`assurance/measurement/calibration_status.py` compares a coverage record's stored fingerprint
 with it. Nothing here reads a ledger or runs a test.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import ast
 import functools
@@ -72,11 +82,11 @@ TEXT_SUFFIXES = {".py", ".pyi", ".rs", ".toml", ".json", ".txt", ".csv", ".cfg",
 FINGERPRINT_VERSION = 3
 
 # What a dynamic read site (a path or env name built at run time) can read, per source file.
-INPUT_DECLARATIONS = "parity/fingerprint_inputs.toml"
+INPUT_DECLARATIONS = "assurance/fingerprint_inputs.toml"
 
 # Registries that carry status derived from the evidence ledgers, and that source code embeds
 # (`include_str!`) or reads at run time. Support status is derived from the ledgers
-# (parity/scientific_records.toml, parity/coverage_records.toml), so a fingerprint that hashed
+# (assurance/verification/records.toml, assurance/measurement/records.toml), so a fingerprint that hashed
 # these fields would be invalidated by re-deriving support from the ledger it guards. Each entry
 # is {repo-relative path: fields dropped before hashing}; the rest of the file (canonical JSON of
 # the parsed content) is evidence and stays hashed. A field path is dotted keys; `name[]` walks a
@@ -124,9 +134,9 @@ DERIVED_STATUS_FIELDS: dict[str, tuple[str, ...]] = {
         "performance_assays",
     ),
     # The coverage registry stores each record's dependency fingerprint.
-    "parity/coverage_records.toml": ("record[].fingerprint", "record[].dependency_manifest"),
+    "assurance/measurement/records.toml": ("record[].fingerprint", "record[].dependency_manifest"),
     # The scientific ledger is entirely fingerprint, commit and time of the passes.
-    "parity/scientific_records.toml": (
+    "assurance/verification/records.toml": (
         "record[].fingerprint",
         "record[].commit",
         "record[].dirty",
@@ -977,7 +987,7 @@ class Usage:
     directories: set[Path] = field(default_factory=set)
     data_files: set[Path] = field(default_factory=set)
     test_data_files: set[tuple[Path, Path]] = field(default_factory=set)
-    # Sources whose `parity/fingerprint_inputs.toml` rows were consulted.
+    # Sources whose `assurance/fingerprint_inputs.toml` rows were consulted.
     declaration_sources: set[str] = field(default_factory=set)
     # Data files hashed as members of a shared test directory, and files a declaration names.
     # A member no source reads and no declaration names is not an input of the target.
@@ -1175,7 +1185,7 @@ class Fingerprinter:
         }
 
     def declarations(self) -> list[dict]:
-        """Rows of `parity/fingerprint_inputs.toml`: what a dynamic read site in `source` can read."""
+        """Rows of `assurance/fingerprint_inputs.toml`: what a dynamic read site in `source` can read."""
         if self._declarations is None:
             path = self.root / INPUT_DECLARATIONS
             rows: list[dict] = []

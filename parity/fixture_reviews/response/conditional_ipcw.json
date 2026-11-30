@@ -10,27 +10,27 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/response/conditional_ipcw/generate.R",
+      "path": "assurance/verification/conformance/response/conditional_ipcw/generate.R",
       "sha256": "116ed80414405dd012375cd2c57ffccdb5dd11a14f531027b53d06854bcef3eb"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/response/conditional_ipcw/renv.lock",
+      "path": "assurance/verification/conformance/response/conditional_ipcw/renv.lock",
       "sha256": "619f9d1fe4693d51b0134a59bbd7a3e261279657c9685b0f3f4cb5e0cec3703f"
     },
     {
       "role": "comparison_helper",
-      "path": "conformance/response/conditional_ipcw/freeze.py",
+      "path": "assurance/verification/conformance/response/conditional_ipcw/freeze.py",
       "sha256": "341358f287c1900b7120107cb55d42c7a0e741ec186abeb8b6d22c960e4b2f6d"
     },
     {
       "role": "input_fixture",
-      "path": "conformance/response/conditional_ipcw/oracle.csv",
+      "path": "assurance/verification/conformance/response/conditional_ipcw/oracle.csv",
       "sha256": "0a569f00ab737fe746f9e21586d54b15af2024005033effd5a9884fd3af93824"
     },
     {
       "role": "input_fixture",
-      "path": "conformance/response/conditional_ipcw/coefficients.txt",
+      "path": "assurance/verification/conformance/response/conditional_ipcw/coefficients.txt",
       "sha256": "d3bfabdd795b1dff3eb6b81cb941721feb0b6d85db42cf00d76f0c7f02b72f61"
     },
     {

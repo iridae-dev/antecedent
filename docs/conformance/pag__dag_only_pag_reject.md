@@ -1,6 +1,6 @@
 # dag_only_pag_reject
 
-**Suite path:** `conformance/pag/dag_only_pag_reject`
+**Suite path:** `assurance/verification/conformance/pag/dag_only_pag_reject`
 
 Planner refuses DAG-only `backdoor.adjustment` on a PAG graph input.
 

@@ -47,7 +47,7 @@ pub const CROSS_WORLD_LEVEL: f64 = 0.95;
 /// Most variables the whole-path coverage records measured.
 ///
 /// This is the measured model class of the records `cov.counterfactual.*.cross_world_interval_*`
-/// (`parity/coverage_records.toml`). The calibration key carries no variable-count axis, so a
+/// (`assurance/measurement/records.toml`). The calibration key carries no variable-count axis, so a
 /// larger model is reported with the status `outside_measured_scope`, never withheld.
 const MEASURED_VARIABLES: usize = 3;
 /// Most levels per variable the whole-path coverage records measured (see

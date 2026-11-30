@@ -1,6 +1,6 @@
 # IV / two-stage-least-squares conformance fixture
 
-**Suite path:** `conformance/estimate/iv_2sls`
+**Suite path:** `assurance/verification/conformance/estimate/iv_2sls`
 
 Generated inline by `crates/antecedent/tests/estimate_conformance.rs` — no
 CSV, no pinned baseline install. Clean-room synthetic SCM, deterministic from a fixed

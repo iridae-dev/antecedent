@@ -1,7 +1,7 @@
 //! Typed (nonlinear / non-Gaussian) mechanism transport against an independent
 //! numpy/scipy target-sample fit, with the refusals each inadmissible carry owes.
 //!
-//! The fixture `conformance/transport/typed_mechanism_shift` holds a source and a
+//! The fixture `assurance/verification/conformance/transport/typed_mechanism_shift` holds a source and a
 //! target sample in which the income and price mechanisms are invariant and six
 //! outcome mechanisms (Gaussian, Poisson, Bernoulli, gamma, log-normal and
 //! heteroscedastic Gaussian, each with a quadratic price effect) shift. Its
@@ -50,11 +50,11 @@ fn columns(value: &serde_json::Value) -> Columns {
 
 fn fixture() -> Fixture {
     let data: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/transport/typed_mechanism_shift/data.json"
+        "../../../assurance/verification/conformance/transport/typed_mechanism_shift/data.json"
     ))
     .unwrap();
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/transport/typed_mechanism_shift/expected.json"
+        "../../../assurance/verification/conformance/transport/typed_mechanism_shift/expected.json"
     ))
     .unwrap();
     Fixture { source: columns(&data["source"]), target: columns(&data["target"]), expected }

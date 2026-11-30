@@ -397,7 +397,7 @@ id = "transport_target_overlap_failed"
 applies_to = ["runtime_refusal"]
 meaning = "A target population declared as a weighting over the source rows does not overlap those rows: it has no support among them, or its Kish effective sample size is below the floor."
 
-# Reason codes of the capability records (parity/capability_records.toml). Registered before any route returns them.
+# Reason codes of the capability records (assurance/support/capability_records.toml). Registered before any route returns them.
 [[code]]
 id = "sampling_dependence_unknown"
 applies_to = ["runtime_refusal"]
@@ -413,7 +413,7 @@ id = "scenario_aggregate_not_supported"
 applies_to = ["runtime_refusal"]
 meaning = "An inferential statement across structural scenarios that share data was requested; only per-scenario results and structural envelopes are supported."
 
-# Preflight (parity/capability_records.toml carries no record: diagnostics add no inferential claim).
+# Preflight (assurance/support/capability_records.toml carries no record: diagnostics add no inferential claim).
 [[code]]
 id = "design_rank_deficient"
 applies_to = ["runtime_refusal"]
@@ -444,7 +444,7 @@ id = "arm_not_populated"
 applies_to = ["runtime_refusal"]
 meaning = "A treatment arm or joint cell has no complete-case rows, so no contrast against it is estimable; the refusal names the arm and its counts."
 
-# Penalized AIPW (capability record: aipw.penalized_propensity in parity/capability_records.toml).
+# Penalized AIPW (capability record: aipw.penalized_propensity in assurance/support/capability_records.toml).
 [[code]]
 id = "penalized_interval_not_supported"
 applies_to = ["runtime_refusal"]
@@ -492,13 +492,13 @@ id = "dyadic_dependence_not_supported"
 applies_to = ["runtime_refusal"]
 meaning = "Rows share endpoints (dyads) in a structure the two-way cluster-DML construction does not cover: an entity used as both a first and a second endpoint, or one connected component of the endpoint graph holding more than a fold's share of the rows, so whole-component folds and the two-way variance are not supported."
 
-# Tier diagnostics (capability record: tier_diagnostics in parity/capability_records.toml).
+# Tier diagnostics (capability record: tier_diagnostics in assurance/support/capability_records.toml).
 [[code]]
 id = "diagnostic_not_available"
 applies_to = ["runtime_refusal"]
 meaning = "A diagnostic is requested that the executed route's own design does not carry (no propensity score, an E-value that embeds an interval endpoint, a result with no single effect); it is reported absent with this code and a detail, never fabricated and never refit from a different design."
 
-# Mechanism composition (capability record: mechanism_composition in parity/capability_records.toml).
+# Mechanism composition (capability record: mechanism_composition in assurance/support/capability_records.toml).
 [[code]]
 id = "mechanism_composition_incoherent"
 applies_to = ["runtime_refusal"]
@@ -515,7 +515,7 @@ id = "mechanism_family_unavailable"
 applies_to = ["runtime_refusal"]
 meaning = "A family a node requires could not be scored or fit on that node (a tree ensemble on a root or on fewer rows than it needs, a provider that is not compiled in, a fit that failed on every fold). The message names the node, the family and its failure; the other candidates' scores are not used to substitute another family."
 
-# Evidence ledger (capability records: evidence_ledger.* in parity/capability_records.toml).
+# Evidence ledger (capability records: evidence_ledger.* in assurance/support/capability_records.toml).
 [[code]]
 id = "evidence_double_counted"
 applies_to = ["runtime_refusal"]
@@ -547,7 +547,7 @@ id = "decision_evidence_invalid"
 applies_to = ["runtime_refusal"]
 meaning = "A joint evidence, derived quantity or decision declaration is not well formed: misaligned or non-finite arrays, a covariance that is not symmetric with a nonnegative diagonal, an arm with fewer than two assigned units, an unknown component, or a frame that does not name exactly two actions. The refusal names the field."
 
-# Measurement models (capability records: measurement.* in parity/capability_records.toml).
+# Measurement models (capability records: measurement.* in assurance/support/capability_records.toml).
 [[code]]
 id = "measurement_model_invalid"
 applies_to = ["runtime_refusal"]
@@ -588,7 +588,7 @@ id = "measurement_posterior_not_trusted"
 applies_to = ["runtime_refusal"]
 meaning = "A latent-variable posterior supplied by an external provider cannot be consumed: its object or request identity differs from the model's reference, it is not a parameter posterior over the construct in the model's population and regime, it declares no sampling operation, or it claims native trust. Trust is never inferred from metadata; the refusal states the verification or attestation that would support consumption."
 
-# Scientific bridges (capability records: scientific_bridge.* in parity/capability_records.toml).
+# Scientific bridges (capability records: scientific_bridge.* in assurance/support/capability_records.toml).
 [[code]]
 id = "scientific_bridge_invalid"
 applies_to = ["runtime_refusal"]
@@ -629,19 +629,19 @@ id = "uncertainty_components_not_combined"
 applies_to = ["runtime_refusal"]
 meaning = "One combined uncertainty number was requested for a sampled or selected decision. Source-distribution spread, Monte Carlo error and selection-induced uncertainty are reported separately and never summed; a combined statement is a whole-procedure claim that needs a calibration at the coordinate (candidate-set size, Monte Carlo budget, selection rule)."
 
-# Observation-conditioned queries (capability records: observation_query.* in parity/capability_records.toml).
+# Observation-conditioned queries (capability records: observation_query.* in assurance/support/capability_records.toml).
 [[code]]
 id = "evidence_cannot_reach_level"
 applies_to = ["runtime_refusal"]
 meaning = "A posterior or decision probability cannot be moved to the declared level by any admissible evidence: the declared signal does not move the probability in that direction, no observed level of the signal crosses it, or reaching it needs more observations than the declared bound. The refusal states the level asked for and the most extreme value that is reachable (a supremum when raising, an infimum when lowering), and what would support a different answer."
 
-# Sequential decision evaluation (capability records: sequential_evaluation.* in parity/capability_records.toml).
+# Sequential decision evaluation (capability records: sequential_evaluation.* in assurance/support/capability_records.toml).
 [[code]]
 id = "history_support_violated"
 applies_to = ["runtime_refusal"]
 meaning = "A supplied policy takes an action, with positive probability, in a reachable history where the action has no support (a positivity violation): the model declares no support for it there, or the logging policy that generated the logged data has probability zero or no declared decision there, or no logged trajectory is consistent with the target policy so every importance weight is zero. The value of the policy is not identified by extrapolating across the gap; the refusal names the history, the action and the support declaration or logged coverage that would support the evaluation."
 
-# Adaptive-experiment inference (capability records: adaptive_inference.* in parity/capability_records.toml).
+# Adaptive-experiment inference (capability records: adaptive_inference.* in assurance/support/capability_records.toml).
 [[code]]
 id = "adaptive_contract_incomplete"
 applies_to = ["runtime_refusal"]
@@ -672,7 +672,7 @@ id = "adaptive_assumption_violated"
 applies_to = ["runtime_refusal"]
 meaning = "An assumption an adaptive-experiment route rests on fails in the retained history: units received an arm other than the one assigned, outcome availability depends on the outcome, an estimand arm had assignment probability below the declared floor, or the declared design (assignment, stopping rule, delay mechanism, dependence between measurements) violates the premise of the requested inference construction. Nothing is clipped, dropped or imputed; the refusal names the declaration or model that would support the request."
 
-# Scientific interface contracts (capability records: interface_contract.* in parity/capability_records.toml).
+# Scientific interface contracts (capability records: interface_contract.* in assurance/support/capability_records.toml).
 [[code]]
 id = "interface_contract_invalid"
 applies_to = ["runtime_refusal"]
@@ -706,7 +706,7 @@ id = "interface_contract_cyclic_composition"
 applies_to = ["runtime_refusal"]
 meaning = "The connections of a composition form a cycle: feedback between one component's output and another's input. Cyclic scientific composition is not supported; the loop is refused before any component runs and the refusal names the cycle path. Compose the components feed-forward, or model the loop inside one component's own declared contract."
 
-# Composition verification (capability record: composition_verification.claim_revalidation in parity/capability_records.toml).
+# Composition verification (capability record: composition_verification.claim_revalidation in assurance/support/capability_records.toml).
 [[code]]
 id = "claim_revalidation_required"
 applies_to = ["runtime_refusal"]
@@ -717,7 +717,7 @@ id = "claim_support_withdrawn"
 applies_to = ["runtime_refusal"]
 meaning = "A claim rests on an upstream object whose support no longer holds: an input that was retired, replaced or removed, coordinates outside the support, a provider whose trust was withdrawn, or a stage that cannot be executed. This is distinct from stale numbers: recomputation alone does not restore the support. The refusal names the origin and the declaration that would restore it."
 
-# Arbitrary law, posterior and nested callbacks (capability record: provider_callback.protocol in parity/capability_records.toml).
+# Arbitrary law, posterior and nested callbacks (capability record: provider_callback.protocol in assurance/support/capability_records.toml).
 
 [[code]]
 id = "callback_protocol_invalid"
@@ -749,7 +749,7 @@ id = "callback_limit_exceeded"
 applies_to = ["runtime_refusal"]
 meaning = "A callback request exceeds a declared resource bound: the invocation count, the output size, or the wall-clock bound. The in-process executor enforces the wall-clock bound only after the call returns and discards the late result; a hard preemptible limit needs a declared isolated runtime. The refusal names the bound and the policy field to change."
 
-# Selective discovery (capability record: discovery.selective_reuse in parity/capability_records.toml).
+# Selective discovery (capability record: discovery.selective_reuse in assurance/support/capability_records.toml).
 [[code]]
 id = "discovered_structure_unresolved"
 applies_to = ["runtime_refusal"]

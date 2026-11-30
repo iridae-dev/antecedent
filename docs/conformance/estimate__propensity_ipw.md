@@ -1,6 +1,6 @@
 # propensity-weighting (IPW) conformance fixture
 
-**Suite path:** `conformance/estimate/propensity_ipw`
+**Suite path:** `assurance/verification/conformance/estimate/propensity_ipw`
 
 Generated inline by `crates/antecedent/tests/estimate_conformance.rs` — no
 CSV, no pinned baseline install. Clean-room synthetic SCM, deterministic from a fixed

@@ -1,6 +1,6 @@
 # pag_operations
 
-**Suite path:** `conformance/graph/pag_operations`
+**Suite path:** `assurance/verification/conformance/graph/pag_operations`
 
 ## Expected summary
 

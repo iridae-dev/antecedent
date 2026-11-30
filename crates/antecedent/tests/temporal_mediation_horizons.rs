@@ -29,7 +29,7 @@ const B: f64 = 0.55;
 const C_PRIME: f64 = 0.25;
 
 /// The structural horizon-1 mediation truth of the law above
-/// (`conformance/estimate/temporal_class_mediation_truth`): the natural indirect effect is
+/// (`assurance/verification/conformance/estimate/temporal_class_mediation_truth`): the natural indirect effect is
 /// the path product `a * b`, derived from the structural equations rather than estimated.
 /// The fixture's stated coefficients must be this file's data-generating ones.
 fn mediation_truth() -> serde_json::Value {

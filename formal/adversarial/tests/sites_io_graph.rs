@@ -1,5 +1,5 @@
 //! Identity sites of antecedent-io-core's graph, inference, snapshot, transport and
-//! propagation-chain identities (formal/identity_sites.toml, group io_graph), checked on the
+//! propagation-chain identities (assurance/identity/identity_sites.toml, group io_graph), checked on the
 //! production encoders with the category laws of `common`.
 //!
 //! Graph sites: the identity wire of a labelled graph does not depend on the dense order of

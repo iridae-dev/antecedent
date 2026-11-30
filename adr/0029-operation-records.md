@@ -27,12 +27,12 @@ machine-readable statement of their inputs or premises anywhere.
 
 ## Decision
 
-- One record per verified operation, in `parity/operation_records.toml`. A verified
+- One record per verified operation, in `assurance/operation_records.toml`. A verified
   operation is one an assurance record lists in its `operations`; that list replaces the
   per-property `operation` block.
 - A record is keyed by the operation's existing identity, its defining Rust path, the
   path the assurance records already used. `file` and `item` (a `scripts/rust_items.py`
-  locator) attach it to the code, as `formal/identity_sites.toml` attaches identity
+  locator) attach it to the code, as `assurance/identity/identity_sites.toml` attaches identity
   sites. No new operation vocabulary is introduced: every field points at an existing
   item, refusal token, assurance record, test, plan route or support unit.
 - Fields are generated wherever a source already holds the fact, and hand-written only

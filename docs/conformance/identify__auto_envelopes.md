@@ -1,6 +1,6 @@
 # auto_envelopes
 
-**Suite path:** `conformance/identify/auto_envelopes`
+**Suite path:** `assurance/verification/conformance/identify/auto_envelopes`
 
 ## Expected summary
 

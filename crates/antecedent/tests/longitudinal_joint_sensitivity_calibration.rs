@@ -145,7 +145,7 @@ fn bind(tally: &mut CoverageTally, basis: &CalibrationBasis, reading: Reading, u
 #[doc = "antecedent-calibration-assay capability:sensitivity.longitudinal_joint sensitivity.longitudinal_joint.full_box cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.all_corners"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.longitudinal_joint sensitivity.longitudinal_joint.decision_extrema cov.longitudinal_regime.none.frequentist.simultaneous_band.l95.longitudinal_two_decision_joint_box_and_extrema_l95.v2_validation_not_applicable.joint_extrema"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn longitudinal_two_decision_joint_box_and_extrema_l95() {
     let n = grid_n(1600);
     let mut surface = CoverageTally::for_record(

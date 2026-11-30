@@ -147,7 +147,7 @@ fn designs() -> impl Iterator<Item = (usize, usize)> {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn categorical_conjugate_contrast_prior_predictive_interval() {
     let runs: Vec<Vec<Replicate>> = map_replicates(n_sim(), |rep| {
         designs().map(|(levels, factor)| replicate(rep, levels, factor)).collect()

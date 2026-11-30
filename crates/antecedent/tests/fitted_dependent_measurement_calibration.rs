@@ -151,7 +151,7 @@ fn replicate(seed: u64, row_n: usize) -> Option<((f64, f64), CalibrationBasisWir
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn fitted_dependent_measurement_joint_error_l95() {
     let row_n = grid_n(300);
     let truth_c1 = (0.1 * TRUE_ROWS[1][3]) / (0.9 * TRUE_ROWS[0][3] + 0.1 * TRUE_ROWS[1][3]);

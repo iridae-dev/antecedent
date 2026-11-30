@@ -1,6 +1,6 @@
 # expected_information_gain
 
-**Suite path:** `conformance/design/expected_information_gain`
+**Suite path:** `assurance/verification/conformance/design/expected_information_gain`
 
 ## Expected summary
 

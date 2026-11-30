@@ -1,4 +1,14 @@
 #!/usr/bin/env python3
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 import json
 import re
 import sys
@@ -14,7 +24,7 @@ fail = []
 # ------------------------------------------------ executing consumers
 # A fixture is exercised only by an executing test that consumes it: a compiled,
 # non-ignored test function (or collected pytest) whose own body, with the helpers
-# it calls, names the fixture's full `conformance/<category>/<name>` path outside
+# it calls, names the fixture's full `assurance/verification/conformance/<category>/<name>` path outside
 # comments (or passes the quoted name to a helper that builds the category
 # directory), parses it and asserts (scripts/test_evidence.py). A basename in a
 # comment, a gate script, non-test source, or another category's fixture of the
@@ -29,7 +39,7 @@ def referenced(fixture: str) -> bool:
 
 # ------------------------------------------------ declared unexercised list
 declared = {}
-unex_path = root / "conformance/UNEXERCISED.toml"
+unex_path = root / "assurance/verification/conformance/UNEXERCISED.toml"
 if unex_path.exists():
     unexercised = load_toml_binary(unex_path).get("unexercised", [])
     for entry in unexercised:
@@ -39,19 +49,19 @@ if unex_path.exists():
         declared[d] = entry
 
 # ---------------------------------------- 1. fixture reachability, both ways
-fixtures = sorted(p for p in root.glob("conformance/*/*") if p.is_dir())
+fixtures = sorted(p for p in root.glob("assurance/verification/conformance/*/*") if p.is_dir())
 for f in fixtures:
     path = f.as_posix()
     is_ref = referenced(path)
     if is_ref and path in declared:
         fail.append(
             f"{path} is consumed by an executing test but still listed in "
-            "conformance/UNEXERCISED.toml — remove the entry (the list only shrinks)"
+            "assurance/verification/conformance/UNEXERCISED.toml — remove the entry (the list only shrinks)"
         )
     if not is_ref and path not in declared:
         fail.append(
             f"{path} is consumed by no executing Rust/Python test function and is not "
-            "declared in conformance/UNEXERCISED.toml — either wire a consuming "
+            "declared in assurance/verification/conformance/UNEXERCISED.toml — either wire a consuming "
             "test or declare it recorded-but-unexercised with a reason"
         )
 for d in declared:
@@ -71,7 +81,7 @@ for method in ledger.get("method", []):
 
 
 # --------------------------------------- 4. implementation_deviations ratchet
-backlog_path = root / "provenance/_deviations_backlog.txt"
+backlog_path = root / "assurance/verification/provenance/_deviations_backlog.txt"
 backlog = set()
 if backlog_path.exists():
     for line in backlog_path.read_text(encoding="utf-8").splitlines():
@@ -80,7 +90,7 @@ if backlog_path.exists():
             backlog.add(line)
 
 record_ids = set()
-for p in sorted(root.glob("provenance/*.toml")):
+for p in sorted(root.glob("assurance/verification/provenance/*.toml")):
     if p.name == "_template.toml":
         continue
     d = load_toml_binary(p)
@@ -90,7 +100,7 @@ for p in sorted(root.glob("provenance/*.toml")):
     if has_field and fid in backlog:
         fail.append(
             f"{p}: has implementation_deviations but is still listed in "
-            "provenance/_deviations_backlog.txt — remove it from the backlog "
+            "assurance/verification/provenance/_deviations_backlog.txt — remove it from the backlog "
             "in the same change (the list only shrinks)"
         )
     if not has_field and fid not in backlog:
@@ -106,7 +116,7 @@ for p in sorted(root.glob("provenance/*.toml")):
             fail.append(f"{p}: implementation_deviations must be a list of strings")
 
 for stale in backlog - record_ids:
-    fail.append(f"provenance/_deviations_backlog.txt lists {stale!r} but no such record exists")
+    fail.append(f"assurance/verification/provenance/_deviations_backlog.txt lists {stale!r} but no such record exists")
 
 # ------------------------------------------------ 5. oracle audit trail
 # A frozen fixture's `command` is its audit trail. It must name a generator that is
@@ -128,7 +138,7 @@ def command_blocks(obj):
 
 
 
-for expected in sorted((root / "conformance").glob("**/expected.json")):
+for expected in sorted((root / "assurance/verification/conformance").glob("**/expected.json")):
     try:
         document = load_fixture(root, expected)
     except ValueError as error:
@@ -174,7 +184,7 @@ for expected in sorted((root / "conformance").glob("**/expected.json")):
 # expected.json; a cited .json file means that file.
 _kt_cited: dict[str, str] = {}
 for _toml in sorted((root / "parity").glob("*.toml")) + sorted(
-    (root / "provenance").glob("*.toml")
+    (root / "assurance/verification/provenance").glob("*.toml")
 ):
     for _m in re.finditer(
         r'known_truth_fixture\s*=\s*"([^"]+)"', _toml.read_text(encoding="utf-8")
@@ -202,17 +212,19 @@ for _fixture, _cited_by in sorted(_kt_cited.items()):
 
 # ------------------------------------ 6. calibration tests are run by the gate
 # A test whose `#[ignore]` reason says it is a calibration measurement must be selected
-# by a group of the gate (parity/calibration_groups.toml): a whole-file group of its
+# by a group of the gate (assurance/measurement/calibration_groups.toml): a whole-file group of its
 # suite, or an exact test name of a group. An orphan is silently never measured while
 # the diagnostics and registries describe the coverage in the present tense.
 _groups = {}
-for _row in _tomllib.loads((root / "parity/calibration_groups.toml").read_text(encoding="utf-8"))["group"]:
+for _row in _tomllib.loads((root / "assurance/measurement/calibration_groups.toml").read_text(encoding="utf-8"))["group"]:
     if not _row.get("ignored"):
         continue
     _groups.setdefault((_row["package"], _row["target"]), set()).update(_row.get("tests") or [""])
 if not _groups:
-    fail.append("parity/calibration_groups.toml lists no calibration group")
-CLAIM = re.compile(r'#\[ignore\s*=\s*"calibration: run (?:via|through) scripts/measure_calibration\.sh"\]')
+    fail.append("assurance/measurement/calibration_groups.toml lists no calibration group")
+CLAIM = re.compile(
+    r'#\[ignore\s*=\s*"calibration: run (?:via|through) assurance/measurement\.sh"\]'
+)
 FN = re.compile(r"\s*(?:pub\s+)?fn\s+([A-Za-z_]\w*)")
 n_claimed = 0
 for p in sorted(root.glob("crates/**/*.rs")):
@@ -236,7 +248,7 @@ for p in sorted(root.glob("crates/**/*.rs")):
         if not covered:
             fail.append(
                 f"{p}:{i + 1} `{fn}` claims to be a calibration measurement but no group of "
-                "parity/calibration_groups.toml selects it — add it to the table, or change its "
+                "assurance/measurement/calibration_groups.toml selects it — add it to the table, or change its "
                 "#[ignore] reason to say what it really is"
             )
 

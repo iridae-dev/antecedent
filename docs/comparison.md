@@ -88,12 +88,12 @@ Use [supported analyses](supported-analyses.md) to find a starting point and
 [Migrate from 3.0 to 3.1](migration-3.1.md) is the caller guide for this release.
 
 <!-- generated:query-inventory:begin -->
-Generated from `parity/support_axes.toml`, `parity/support_cells.toml`,
-and `parity/support_n_a.toml` by `scripts/generate_claim_inventory.py`.
+Generated from `assurance/support/support_axes.toml`, `assurance/support/support_cells.toml`,
+and `assurance/support/support_n_a.toml` by `scripts/generate_claim_inventory.py`.
 Supported coordinates are grouped only where the cell lists the full product
 of the structures, inferences, and validations shown. A coordinate that is
 not listed is n/a or refused. Refusal is the default;
-`parity/support_refusal_reasons.toml` names reasons and does not create a fourth state.
+`assurance/support/support_refusal_reasons.toml` names reasons and does not create a fourth state.
 The [support matrix](support-matrix.md) is the support.
 Do not edit this block by hand.
 
@@ -232,7 +232,7 @@ adaptive-neighbourhood variability, so it is not a pointwise standard error and
 `cate ± 1.96·cate_leaf_dispersion` is not a confidence band; forest CATE
 predictions carry no pointwise intervals. Robinson PLR
 requires a constant conditional effect to interpret its slope as the ATE.
-The known-truth fixture in `conformance/estimate/learner_ate/fixture.json`
+The known-truth fixture in `assurance/verification/conformance/estimate/learner_ate/fixture.json`
 covers a binary-treatment linear SCM at one sample size; it does not support
 nonlinear-provider or CATE interval calibration. Read each result's calibration status and matching coverage record;
 coverage for a marginal ATE does not support pointwise CATE intervals.

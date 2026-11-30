@@ -1,6 +1,6 @@
 # Selected binary nested-Markov Fisher candidate
 
-**Suite path:** `conformance/transport/nested_fisher`
+**Suite path:** `assurance/verification/conformance/transport/nested_fisher`
 
 Oracle kind: `closed_form`. In the selected Verma SCM, X1 and X2 are independent fair bits, P(X3=0|X2)=(0.75,0.25), and P(X4=0|X3)=(0.8,0.4). The 16 multinomial cells at N16000 are positive integers; the causal contrast is0.2.
 

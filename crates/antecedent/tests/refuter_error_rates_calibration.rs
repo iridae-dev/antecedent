@@ -58,7 +58,7 @@
 //! refuters publish no runtime calibration key, so the construction is declared here from what
 //! the verdict states. Each record labels the refuter and scores its Boolean decision.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -999,7 +999,7 @@ fn measure_predictive(
 // deviations over the grid.
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn static_frequentist_refuters_false_rejection_under_a_sound_procedure() {
     let scenario = static_scenario(
         "static_frequentist_refuters_false_rejection_under_a_sound_procedure",
@@ -1010,7 +1010,7 @@ fn static_frequentist_refuters_false_rejection_under_a_sound_procedure() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn static_frequentist_refuters_power_against_a_spurious_effect() {
     let scenario = static_scenario(
         "static_frequentist_refuters_power_against_a_spurious_effect",
@@ -1021,7 +1021,7 @@ fn static_frequentist_refuters_power_against_a_spurious_effect() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn static_frequentist_refuters_power_against_a_misreported_target() {
     let scenario = static_scenario(
         "static_frequentist_refuters_power_against_a_misreported_target",
@@ -1042,7 +1042,7 @@ fn static_frequentist_refuters_power_against_a_misreported_target() {
 // refused and not measured.
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_frequentist_refuters_false_rejection_under_a_sound_procedure() {
     let scenario = series_scenario(
         "temporal_frequentist_refuters_false_rejection_under_a_sound_procedure",
@@ -1115,7 +1115,7 @@ fn facade_verdicts(n: usize, seed: u64, kinds: &[TargetRefuterKind]) -> Verdicts
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_facade_refuters_false_rejection_under_a_sound_procedure() {
     let scenario = Scenario {
         test: "temporal_facade_refuters_false_rejection_under_a_sound_procedure",
@@ -1134,7 +1134,7 @@ fn temporal_facade_refuters_false_rejection_under_a_sound_procedure() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_frequentist_refuters_power_against_a_spurious_effect() {
     let scenario = series_scenario(
         "temporal_frequentist_refuters_power_against_a_spurious_effect",
@@ -1145,7 +1145,7 @@ fn temporal_frequentist_refuters_power_against_a_spurious_effect() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_frequentist_refuters_power_against_a_misreported_target() {
     let scenario = series_scenario(
         "temporal_frequentist_refuters_power_against_a_misreported_target",
@@ -1169,7 +1169,7 @@ fn temporal_frequentist_refuters_power_against_a_misreported_target() {
 // reproduce the target it is asked about.
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn static_bayesian_predictive_check_false_rejection_under_a_correct_model() {
     let scenario = predictive_scenario(
         "static_bayesian_predictive_check_false_rejection_under_a_correct_model",
@@ -1180,7 +1180,7 @@ fn static_bayesian_predictive_check_false_rejection_under_a_correct_model() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn static_bayesian_predictive_check_power_against_a_misreported_target() {
     let scenario = predictive_scenario(
         "static_bayesian_predictive_check_power_against_a_misreported_target",
@@ -1191,7 +1191,7 @@ fn static_bayesian_predictive_check_power_against_a_misreported_target() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_bayesian_predictive_check_false_rejection_under_a_correct_model() {
     let scenario = predictive_scenario(
         "temporal_bayesian_predictive_check_false_rejection_under_a_correct_model",
@@ -1202,7 +1202,7 @@ fn temporal_bayesian_predictive_check_false_rejection_under_a_correct_model() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_bayesian_predictive_check_power_against_a_misreported_target() {
     let scenario = predictive_scenario(
         "temporal_bayesian_predictive_check_power_against_a_misreported_target",

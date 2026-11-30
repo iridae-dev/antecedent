@@ -1767,13 +1767,13 @@ def baseline() -> tuple[bool, str]:
 def committed() -> tuple[bool, str]:
     """The committed registry passes every rule (evidence resolved statically here;
     the gate itself lists and executes it for real)."""
-    path = Path("parity/capability_records.toml")
+    path = Path("assurance/support/capability_records.toml")
     code, out = run(path, {"CAPABILITY_STATIC_ONLY": "1"})
     if code != 0:
         return False, f"SELF-TEST FAIL: {path} does not pass\n{out[-2500:]}"
     with tempfile.TemporaryDirectory() as tmp:
         leaked = Path(tmp) / "capability_records.toml"
-        source = (ROOT / "parity/capability_records.toml").read_text(encoding="utf-8")
+        source = (ROOT / "assurance/support/capability_records.toml").read_text(encoding="utf-8")
         leaked.write_text(
             source.replace("version = 1\n", 'version = 1\nrelease = "1"\n', 1),
             encoding="utf-8",

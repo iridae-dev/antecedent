@@ -268,7 +268,7 @@ class CallbackRecord:
 
     @property
     def provenance_id(self) -> str:
-        """The provenance record (``provenance/<id>.toml``) the callback executor is defined in."""
+        """The provenance record (``assurance/verification/provenance/<id>.toml``) the callback executor is defined in."""
         return "model.intervention_programs"
 
     def to_dict(self) -> dict[str, Any]:

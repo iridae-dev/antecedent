@@ -1,6 +1,6 @@
 # Temporal dose × horizon known-truth pin
 
-**Suite path:** `conformance/response/temporal_dose_horizon`
+**Suite path:** `assurance/verification/conformance/response/temporal_dose_horizon`
 
 The stationary linear temporal SCM is
 
@@ -119,7 +119,7 @@ orthogonality; they must not vanish only at dose zero (the old
 Empirical support on this fixture is fully `supported` at every cell: the
 period-4 treatment lives in `{-1,0,1}`, so the union of horizon ranges equals
 the intersection. Mixed-horizon support is pinned on
-`conformance/response/temporal_horizon_support`.
+`assurance/verification/conformance/response/temporal_horizon_support`.
 
 ## Expected summary
 

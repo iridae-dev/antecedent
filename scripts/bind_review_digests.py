@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Refresh the digests a completed review binds, after its text or artifacts changed.
 
-    bind_review_digests.py record provenance/<id>.toml
-    bind_review_digests.py mapping provenance/<id>.toml
-    bind_review_digests.py fixture conformance/<family>/<name>/expected.json
+    bind_review_digests.py record assurance/verification/provenance/<id>.toml
+    bind_review_digests.py mapping assurance/verification/provenance/<id>.toml
+    bind_review_digests.py fixture assurance/verification/conformance/<family>/<name>/expected.json
 
 ``record`` rewrites each ``[[method_review.artifacts]]`` ``sha256`` and ``record_sha256``
 in place.  ``mapping`` does the same for ``[[non_algorithm_review.artifacts]]`` and its ``record_sha256``.

@@ -1093,7 +1093,7 @@ mod tests {
     #[test]
     fn arrow_strength_is_variance_weighted_not_bare_coefficient() {
         let fixture: ArrowFixture = serde_json::from_str(include_str!(
-            "../../../conformance/attribution/arrow_strength/expected.json"
+            "../../../assurance/verification/conformance/attribution/arrow_strength/expected.json"
         ))
         .unwrap();
         let mut graph = Dag::with_variables(3);
@@ -1270,7 +1270,7 @@ mod tests {
     #[test]
     fn correlated_parent_strengths_match_the_exact_divergence() {
         let fixture: ArrowFixture = serde_json::from_str(include_str!(
-            "../../../conformance/attribution/arrow_strength/expected.json"
+            "../../../assurance/verification/conformance/attribution/arrow_strength/expected.json"
         ))
         .unwrap();
         let block = fixture.correlated_parents;

@@ -1,6 +1,6 @@
 # Independent two-channel panel reference
 
-**Suite path:** `conformance/response/joint_panel`
+**Suite path:** `assurance/verification/conformance/response/joint_panel`
 
 This is the independent reference design, shared by the production frequentist and Bayesian
 consumers. It is a fixture, not a fitted workflow or a new causal method. No

@@ -1,6 +1,6 @@
 //! Known-truth evidence for the refuter states of a static-DAG anomaly attribution.
 //!
-//! The tables follow `conformance/estimate/attribution_refuter_states/expected.json`: a clean
+//! The tables follow `assurance/verification/conformance/estimate/attribution_refuter_states/expected.json`: a clean
 //! 24-row chain and the same chain with one planted high-leverage row, whose fit decides the
 //! mechanism of the outcome. The subset-stability refuter of the whole attribution vector must
 //! pass the clean table and detect the planted one, under a supplied and an accepted structure,

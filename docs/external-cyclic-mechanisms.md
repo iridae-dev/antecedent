@@ -172,6 +172,6 @@ Replaying an artifact uses the same trusted resolver as the constructor API.
 
 ## Reference
 
-`conformance/gcm/external_mechanism_feedback/reference.py` derives the fitted gain
+`assurance/verification/conformance/gcm/external_mechanism_feedback/reference.py` derives the fitted gain
 (least-squares slope), the fixed points (bisection) and a joint log density (explicit 2x2
 determinant) with the standard library only; the tests compare the library with it.

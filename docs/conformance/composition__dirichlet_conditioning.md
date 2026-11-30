@@ -1,6 +1,6 @@
 # dirichlet_conditioning
 
-**Suite path:** `conformance/composition/dirichlet_conditioning`
+**Suite path:** `assurance/verification/conformance/composition/dirichlet_conditioning`
 
 ## Expected summary
 

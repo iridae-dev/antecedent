@@ -16,7 +16,9 @@
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 use antecedent_contract::ScientificQuantity;
+use antecedent_core::ExecutionContext;
 use antecedent_io::IoError;
 pub use antecedent_io::msm_sensitivity_adapter::{
     MSM_COORDINATE_ID, MSM_COORDINATE_SCALE, MSM_SOURCE_KIND, MsmOutcomeLaw, MsmPoint,
@@ -78,6 +80,30 @@ pub fn msm_ate_bounds_at(
     lambda: f64,
 ) -> Result<antecedent_validate::MsmPoint, antecedent_validate::MsmSensitivityError> {
     antecedent_io::msm_sensitivity_adapter::msm_ate_bounds_at(strata, lambda)
+}
+
+/// The same sharp bounds, published as `sensitivity.marginal_structural_model`.
+///
+/// # Errors
+///
+/// The support refusal of that unit, or any refusal of [`msm_ate_bounds_at`].
+#[allow(deprecated, reason = "the published bounds are msm_ate_bounds_at")]
+pub fn published_msm_ate_bounds(
+    strata: &[antecedent_validate::MsmStratum],
+    lambda: f64,
+    ctx: &ExecutionContext,
+) -> Result<antecedent_validate::MsmPoint, antecedent_validate::MsmSensitivityError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("sensitivity.marginal_structural_model")),
+        "msm_ate_bounds_at",
+    )
+    .map_err(|error| antecedent_validate::MsmSensitivityError {
+        code: error.code(),
+        detail: error.detail,
+        message: error.to_string(),
+    })?;
+    publication.finish(msm_ate_bounds_at(strata, lambda))
 }
 
 /// Sharp ATE bounds of the stratified marginal sensitivity model over a `Lambda` grid with an

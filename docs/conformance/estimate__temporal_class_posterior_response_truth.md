@@ -1,6 +1,6 @@
 # temporal_class_posterior_response_truth
 
-**Suite path:** `conformance/estimate/temporal_class_posterior_response_truth`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_class_posterior_response_truth`
 
 ## Expected summary
 

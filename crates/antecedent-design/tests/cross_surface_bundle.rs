@@ -1,7 +1,7 @@
 //! C3 cross-surface composition bundle: a Python-built bundle consumed here, and a
 //! Rust-built bundle written for the Python consumer.
 //!
-//! Fixtures live in `conformance/cross_surface/`. A missing `py_*` fixture fails the
+//! Fixtures live in `assurance/verification/conformance/cross_surface/`. A missing `py_*` fixture fails the
 //! test: run `python python/tests/generate_cross_surface_bundle_fixtures.py` from the
 //! repo root. To refresh the Rust-built bundle:
 //! `ANTECEDENT_WRITE_FIXTURES=1 cargo test -p antecedent-design --test suite_01
@@ -397,7 +397,7 @@ fn xsurface_rust_built_bundle_round_trips_in_process() {
 
 /// Writes the Rust-built bundle the Python tests consume.
 #[test]
-#[ignore = "writes conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
+#[ignore = "writes assurance/verification/conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
 fn regenerate_rust_fixtures() {
     assert_eq!(
         std::env::var("ANTECEDENT_WRITE_FIXTURES").as_deref(),

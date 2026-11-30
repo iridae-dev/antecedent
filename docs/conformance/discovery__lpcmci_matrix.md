@@ -1,6 +1,6 @@
 # lpcmci_matrix
 
-**Suite path:** `conformance/discovery/lpcmci_matrix`
+**Suite path:** `assurance/verification/conformance/discovery/lpcmci_matrix`
 
 ## Expected summary
 

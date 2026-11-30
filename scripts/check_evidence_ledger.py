@@ -13,7 +13,7 @@ from _repo import load_toml
 from route_behaviour import load_stage_routes
 
 LEDGER = ROOT / "parity/evidence_ledger.toml"
-RECORDS = ROOT / "parity/capability_records.toml"
+RECORDS = ROOT / "assurance/support/capability_records.toml"
 STAGES = ROOT / "parity/transport_stages.toml"
 
 ORACLE_KINDS = {
@@ -48,8 +48,8 @@ def problems(cells: list[dict], records: list[dict], stages: list[dict]) -> list
             continue
         record, route = expected[key]
         prefix = f"{record['id']} {route['name']}"
-        if cell.get("parity_registry") != "parity/capability_records.toml":
-            errors.append(f"{prefix}: parity_registry must be parity/capability_records.toml")
+        if cell.get("parity_registry") != "assurance/support/capability_records.toml":
+            errors.append(f"{prefix}: parity_registry must be assurance/support/capability_records.toml")
         for field in ("support_registry", "executing_gate"):
             if field in cell:
                 errors.append(f"{prefix}: {field} is a constant of the gate, not of the cell")
@@ -72,8 +72,8 @@ def problems(cells: list[dict], records: list[dict], stages: list[dict]) -> list
             or not provenance
             or any(
                 not isinstance(path, str)
-                or not path.startswith("provenance/")
-                and not path.startswith("pending:provenance/")
+                or not path.startswith("assurance/verification/provenance/")
+                and not path.startswith("pending:assurance/verification/provenance/")
                 for path in provenance
             )
         ):
@@ -141,8 +141,8 @@ def self_test() -> None:
     cell = {
         "id": "distribution.test",
         "route": "test.route",
-        "algorithm_provenance": ["pending:provenance/test.toml"],
-        "parity_registry": "parity/capability_records.toml",
+        "algorithm_provenance": ["pending:assurance/verification/provenance/test.toml"],
+        "parity_registry": "assurance/support/capability_records.toml",
         "positive_fixture": "test.positive",
         "oracle_kind": "pending_independent_oracle",
         "oracle_inputs": "pending inputs",

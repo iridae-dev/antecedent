@@ -567,7 +567,7 @@ mod tests {
     #[test]
     fn mag_visibility_id_conformance_cases() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/mag_visibility_id/expected.json"
+            "../../../assurance/verification/conformance/identify/mag_visibility_id/expected.json"
         ))
         .unwrap();
         let cases = fixture["cases"].as_array().unwrap();

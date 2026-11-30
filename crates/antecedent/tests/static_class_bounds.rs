@@ -325,7 +325,7 @@ fn response_pag() -> Pag {
 }
 
 /// The identified multi-completion PAG of
-/// `conformance/response/class_aware_envelope/pag_identified.json`
+/// `assurance/verification/conformance/response/class_aware_envelope/pag_identified.json`
 /// (`r o-> t`, `z o-> t`, `z -> y`, `t -> y`; columns `t, y, z, r`), whose
 /// completions keep a dose curve on the adjustment envelope.
 fn curve_pag() -> Pag {

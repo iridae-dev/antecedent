@@ -8,7 +8,7 @@ the sources of several results into one de-duplicated list, each source with the
 every record that cites it, ready to paste into a methods section.
 
 The table and the de-duplication are the Rust implementation's
-(``antecedent_io::method_provenance``), generated from ``provenance/*.toml``. Provenance is
+(``antecedent_io::method_provenance``), generated from ``assurance/verification/provenance/*.toml``. Provenance is
 descriptive: it changes no number, support status or calibration annotation. See
 ``docs/guides/citing-a-study.md``.
 """
@@ -72,7 +72,7 @@ class Source:
 class ProvenanceRecord:
     """One provenance record behind a route, reduced to what a citation needs."""
 
-    #: Record id (``provenance/<id>.toml``).
+    #: Record id (``assurance/verification/provenance/<id>.toml``).
     id: str
     #: SHA-256 of the record without its review tables.
     digest: str

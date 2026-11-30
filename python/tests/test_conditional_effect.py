@@ -1,4 +1,4 @@
-"""Conditional / context effect OO dual of conformance/context/conditional_effect."""
+"""Conditional / context effect OO dual of assurance/verification/conformance/context/conditional_effect."""
 
 from __future__ import annotations
 

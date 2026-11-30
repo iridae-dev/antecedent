@@ -347,7 +347,7 @@ mod tests {
     #[test]
     fn posterior_ranking_matches_closed_form_moments() {
         let fixture: Fixture = serde_json::from_str(include_str!(
-            "../../../conformance/attribution/anomaly_root_cause/expected.json"
+            "../../../assurance/verification/conformance/attribution/anomaly_root_cause/expected.json"
         ))
         .unwrap();
         let components = [ComponentId::from_raw(0), ComponentId::from_raw(1)];

@@ -11035,56 +11035,56 @@ gates = ["inventory"]
 id = "calibration-acceptance-counts-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_acceptance_counts.py"
+path = "assurance/measurement/test_calibration_acceptance_counts.py"
 gates = ["inventory"]
 
 [[test]]
 id = "calibration-build-cache-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_build_cache.py"
+path = "assurance/measurement/test_calibration_build_cache.py"
 gates = ["inventory"]
 
 [[test]]
 id = "calibration-decision-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_decision.py"
+path = "assurance/measurement/test_calibration_decision.py"
 gates = ["inventory"]
 
 [[test]]
 id = "calibration-decision-logs-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_decision_logs.py"
+path = "assurance/measurement/test_calibration_decision_logs.py"
 gates = ["inventory"]
 
 [[test]]
 id = "calibration-family-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_family.py"
+path = "assurance/measurement/test_calibration_family.py"
 gates = ["inventory"]
 
 [[test]]
 id = "calibration-groups-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_groups.py"
+path = "assurance/measurement/test_calibration_groups.py"
 gates = ["inventory"]
 
 [[test]]
 id = "calibration-key-aliases-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_key_aliases.py"
+path = "assurance/measurement/test_calibration_key_aliases.py"
 gates = ["inventory"]
 
 [[test]]
 id = "calibration-probe-script"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_probe.py"
+path = "assurance/measurement/test_calibration_probe.py"
 gates = ["inventory"]
 
 [[test]]
@@ -21416,14 +21416,14 @@ gates = ["inventory"]
 id = "audit-inventory-scripts-test-calibration-preflight-py"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_preflight.py"
+path = "assurance/measurement/test_calibration_preflight.py"
 gates = ["inventory"]
 
 [[test]]
 id = "audit-inventory-scripts-test-calibration-readiness-parsing-py"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_readiness_parsing.py"
+path = "assurance/measurement/test_calibration_readiness_parsing.py"
 gates = ["inventory"]
 
 [[test]]
@@ -21556,7 +21556,7 @@ gates = ["inventory"]
 id = "audit-calibration-exact-filters"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_exact_filters.py"
+path = "assurance/measurement/test_calibration_exact_filters.py"
 gates = ["inventory"]
 
 [[test]]
@@ -23486,7 +23486,7 @@ gates = ["inventory"]
 id = "scripts-test-calibration-status"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_status.py"
+path = "assurance/measurement/test_calibration_status.py"
 gates = ["inventory"]
 
 [[test]]
@@ -23999,7 +23999,7 @@ gates = ["inventory"]
 id = "scripts-test-calibration-runner"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_runner.py"
+path = "assurance/measurement/test_calibration_runner.py"
 gates = ["inventory"]
 
 [[test]]
@@ -25151,7 +25151,7 @@ gates = ["inventory"]
 id = "scripts-test-calibration-shards"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_shards.py"
+path = "assurance/measurement/test_calibration_shards.py"
 gates = ["inventory"]
 
 [[test]]
@@ -28213,7 +28213,7 @@ gates = ["inventory"]
 id = "scripts-test-calibration-source-groups"
 crate = "scripts"
 cargo_target = "script"
-path = "scripts/test_calibration_source_groups.py"
+path = "assurance/measurement/test_calibration_source_groups.py"
 gates = ["inventory"]
 
 [[test]]
@@ -28264,4 +28264,11 @@ id = "scripts-test-formal-receipts"
 crate = "scripts"
 cargo_target = "script"
 path = "scripts/test_formal_receipts.py"
+gates = ["inventory"]
+
+[[test]]
+id = "scripts-test-path-rebind"
+crate = "scripts"
+cargo_target = "script"
+path = "scripts/test_path_rebind.py"
 gates = ["inventory"]

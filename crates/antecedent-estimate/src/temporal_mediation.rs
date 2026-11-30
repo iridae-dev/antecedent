@@ -1175,7 +1175,7 @@ mod tests {
     #[test]
     fn recovers_positive_mediated_effect() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/temporal_mediation_grid/expected.json"
+            "../../../assurance/verification/conformance/estimate/temporal_mediation_grid/expected.json"
         ))
         .unwrap();
         let (data, q, estimand) = mediated_series(fixture["data"]["n"].as_u64().unwrap() as usize);

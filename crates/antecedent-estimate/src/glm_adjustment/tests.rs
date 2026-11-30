@@ -207,7 +207,7 @@ fn glm_attached_bootstrap_equals_the_one_shot_fit() {
 #[test]
 fn glm_adjustment_matches_pinned_statsmodels_oracle() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/estimate/glm_adjustment_grid/expected.json"
+        "../../../../assurance/verification/conformance/estimate/glm_adjustment_grid/expected.json"
     ))
     .unwrap();
     let (data, estimand) = oracle_cell_table();

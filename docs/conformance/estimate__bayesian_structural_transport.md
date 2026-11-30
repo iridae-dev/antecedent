@@ -1,6 +1,6 @@
 # Finite-discrete Bayesian transport law oracle
 
-**Suite path:** `conformance/estimate/bayesian_structural_transport`
+**Suite path:** `assurance/verification/conformance/estimate/bayesian_structural_transport`
 
 The fixed table has counts `(X=0,Y=0)=20`, `(0,1)=0`, `(1,0)=10`, and
 `(1,1)=1`. Under the identified `X → Y` intervention query, the target

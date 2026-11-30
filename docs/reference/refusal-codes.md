@@ -2,7 +2,7 @@
 
 This page lists the refusal families, their codes and their remedies. In the family tables each row is one refusal: the *detail* (`family.slot`, the specific reason), the registered top-level *code* it is raised under, and the *remedy*, which says what you can change to proceed or states that nothing can.
 
-Look a refusal up by the `detail` it reports, or by its `code` when it has no detail. For how refusals reach your code and what each category means, read [refusals](../concepts/refusals.md). Each detail below is registered with its top-level code and a remedy in `parity/capability_records.toml`.
+Look a refusal up by the `detail` it reports, or by its `code` when it has no detail. For how refusals reach your code and what each category means, read [refusals](../concepts/refusals.md). Each detail below is registered with its top-level code and a remedy in `assurance/support/capability_records.toml`.
 
 ## Structured refusals and their remedies
 
@@ -79,7 +79,7 @@ context.
 
 ## Measurement, composition, evidence and counterfactual-transport refusals
 
-Each detail below is registered with its top-level code and a remedy in `parity/capability_records.toml`. The remedy says what evidence, assumption or declaration would support the request; a refusal that has no support declaration yet says so. A refusal is never a verdict on the science when it is a cancellation, a budget stop or an invalid argument.
+Each detail below is registered with its top-level code and a remedy in `assurance/support/capability_records.toml`. The remedy says what evidence, assumption or declaration would support the request; a refusal that has no support declaration yet says so. A refusal is never a verdict on the science when it is a cancellation, a budget stop or an invalid argument.
 
 ### Measurement models
 
@@ -408,7 +408,7 @@ ok
 
 ## Transport, uncertainty and reach refusals
 
-Each detail below is registered with its top-level code and a remedy in `parity/capability_records.toml`, like the sections above. These are the refusals of the transport, decision-reach and uncertainty routes. Every one is a statement that a premise or declaration was missing; none is a failure of the data.
+Each detail below is registered with its top-level code and a remedy in `assurance/support/capability_records.toml`, like the sections above. These are the refusals of the transport, decision-reach and uncertainty routes. Every one is a statement that a premise or declaration was missing; none is a failure of the data.
 
 ### Transported cohort effect and measurement transport
 

@@ -373,7 +373,7 @@ mod tests {
     #[test]
     fn executing_survival_oracle() {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/conditional_ipcw/expected.json"
+            "../../../assurance/verification/conformance/response/conditional_ipcw/expected.json"
         ))
         .unwrap();
         let nums = |k: &str| -> Vec<f64> {
@@ -421,7 +421,7 @@ mod tests {
     #[test]
     fn breslow_fit_agrees_with_the_censoring_fit_it_generalizes() {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/conditional_ipcw/expected.json"
+            "../../../assurance/verification/conformance/response/conditional_ipcw/expected.json"
         ))
         .unwrap();
         let nums = |k: &str| -> Vec<f64> {

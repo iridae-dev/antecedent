@@ -12,7 +12,7 @@ failing fixture by scripts/test_check_release_closure.py:
     attestation_problems         the candidate runs the inventory, which binds every manifest case
 
 Calibration is not a receipt: a measured coverage record annotates an interval and never
-closes or blocks a case (scripts/calibration_status.py lists what is owed). The rest of the
+closes or blocks a case (assurance/measurement/calibration_status.py lists what is owed). The rest of the
 closure receipts live beside what they enforce: the manifest checker owns "no planned case"
 and "no audit, limit, failed measurement or deferral closes a case"
 (scripts/check_acceptance_manifest.py), and scripts/ci_workflow.py owns the CI attestation.
@@ -21,6 +21,16 @@ and "no audit, limit, failed measurement or deferral closes a case"
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import re
 import sys

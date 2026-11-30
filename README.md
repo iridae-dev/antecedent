@@ -116,7 +116,7 @@ The [guides](docs/index.md#guides) are organized by the question you have: data 
 
 Read a result's identification, support, uncertainty and calibration separately. [Assurance](docs/concepts/assurance.md) defines these terms, with [results are claims](docs/concepts/results-are-claims.md), [uncertainty](docs/concepts/uncertainty.md) and [refusals](docs/concepts/refusals.md). The [support matrix](docs/support-matrix.md) separates supported combinations from coverage measurements.
 
-[How Antecedent checks its scientific methods](docs/guides/scientific-verification.md) gives the [full evidence model](docs/guides/scientific-verification.md#the-evidence-model), including how supported units are counted and how to make a development build. It follows AIPW from its source method through an independent numerical reference, executing assertions and calibration requirements, and shows how two mathematical derivations check arrow strength and how reviews stay attached to the code they examined. [Provenance](provenance/README.md) and the [evidence rules](parity/README.md) hold the records.
+[How Antecedent checks its scientific methods](docs/guides/scientific-verification.md) gives the [full evidence model](docs/guides/scientific-verification.md#the-evidence-model), including how supported units are counted and how to make a development build. It follows AIPW from its source method through an independent numerical reference, executing assertions and calibration requirements, and shows how two mathematical derivations check arrow strength and how reviews stay attached to the code they examined. [Provenance](assurance/verification/provenance/README.md) and the [evidence rules](parity/README.md) hold the records.
 
 ## Release, migration and contribution
 

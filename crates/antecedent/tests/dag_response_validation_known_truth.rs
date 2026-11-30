@@ -2,7 +2,7 @@
 //! and full validation, for both estimators the cell names.
 //!
 //! * `response.intervention_gcomp` is held to the closed-form `true_response` of
-//!   `conformance/response/intervention_response` (`1 + 2*0.25 + 0.8*mean(z)` on its exact
+//!   `assurance/verification/conformance/response/intervention_response` (`1 + 2*0.25 + 0.8*mean(z)` on its exact
 //!   deterministic design).
 //! * `cell.aipw` is held to the analytic joint-cell mean `E[Y | do(a = 1, d = 1)] = 2 + 1.5 +
 //!   0.25 * mean(z)` of a deterministic design whose `z` has exactly mean zero in every cell

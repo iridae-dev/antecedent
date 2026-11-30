@@ -18,6 +18,16 @@ prints each record's status and reasons, the input-to-record index and timings.
 """
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import argparse
 import functools
 import hashlib
@@ -150,7 +160,7 @@ KINDS = ("file", "tree", "env", "membership", "evidence_file", "glob", "build_en
 NAMED_KINDS = ("env", "build_env", "locked_package")
 # A locked registry package, `<name> <version>`; its digest is the Cargo.lock checksum.
 LOCKED_PACKAGE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.-]* [0-9A-Za-z.+-]+\Z")
-DECLARATIONS = "parity/fingerprint_inputs.toml"
+DECLARATIONS = "assurance/fingerprint_inputs.toml"
 
 
 def locked_checksums(lock_bytes: bytes) -> dict[str, str]:
@@ -166,7 +176,7 @@ def locked_checksums(lock_bytes: bytes) -> dict[str, str]:
 
 
 def declarations_digest(root: Path, sources: list[str]) -> str:
-    """Digest of the `parity/fingerprint_inputs.toml` rows of `sources`, in file order: what
+    """Digest of the `assurance/fingerprint_inputs.toml` rows of `sources`, in file order: what
     a record's dynamic reads were resolved by. Rows of other sources are not its inputs."""
     path = root / DECLARATIONS
     rows = _repo.load_toml(path).get("input", []) if path.is_file() else []
@@ -436,7 +446,7 @@ def validate_nix_receipt(receipt: object, binding: dict, inputs: list[dict], *, 
         tracked.update({i.get("path"): i.get("raw") for i in inputs if i.get("kind") == "build_recipe"})
         required = dict(artifact["recipe_sha256"])
         recipes = set(platform.recipes)
-        previous_recipes = recipes - {"nix/evidence-discovery.nix"}
+        previous_recipes = recipes - {"assurance/nix/evidence-discovery.nix"}
         if set(required) != recipes:
             if set(required) != previous_recipes:
                 raise ValueError("incomplete recipe identity")
@@ -919,14 +929,14 @@ class Checker:
 def inventory(root: Path, kind: str = "all") -> list[tuple[dict, object]]:
     from evidence_earning import binding, measurement_binding, probe_binding
     records = []
-    for category, filename, table in (
-        ("scientific", "scientific_records.toml", "record"),
-        ("calibration", "coverage_records.toml", "record"),
-        ("probe", "calibration_probe_attestations.toml", "attestation"),
+    for category, relative, table in (
+        ("scientific", "assurance/verification/records.toml", "record"),
+        ("calibration", "assurance/measurement/records.toml", "record"),
+        ("probe", "assurance/measurement/calibration_probe_attestations.toml", "attestation"),
     ):
         if kind != "all" and category != kind:
             continue
-        path = root / "parity" / filename
+        path = root / relative
         rows = _repo.load_toml(path).get(table, []) if path.exists() else []
         for row in rows:
             if category == "scientific":
@@ -955,7 +965,7 @@ def reachable_evidence(root: Path) -> set[str]:
     references = {ref for _, ref in inventory(root) if isinstance(ref, str)} | calibration_judgment_references(root)
     from formal_receipts import campaign_record
 
-    formal_records = root / "parity/assurance_records.toml"
+    formal_records = root / "assurance/proof_records.toml"
     if formal_records.exists():
         references.update(pass_ref("formal", row["id"])
                           for row in _repo.load_toml(formal_records)["records"])
@@ -980,7 +990,7 @@ def reachable_evidence(root: Path) -> set[str]:
 
 def unreachable_evidence(root: Path) -> list[str]:
     """Stored evidence no record reaches: superseded by a later pass or left by a stopped run.
-    An object is named `parity/evidence_objects/<address>`, a pass `parity/passes.json#<id>`."""
+    An object is named `assurance/evidence_objects/<address>`, a pass `assurance/passes.json#<id>`."""
     return sorted(_stored(root) - reachable_evidence(root))
 
 
@@ -990,7 +1000,7 @@ def prune_evidence(root: Path) -> list[str]:
     from claim_passes import PASS_INDEX, write_index
     from collect_coverage_records import registry_lock
 
-    registry = root / "parity/coverage_records.toml"
+    registry = root / "assurance/measurement/records.toml"
     if not registry.parent.is_dir():
         return []
     # A collector can be staging objects that become reachable at its registry swap.

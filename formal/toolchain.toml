@@ -1,4 +1,4 @@
-# Pinned tools for the assurance records (scripts/assurance.py). Every record depends
+# Pinned tools for the assurance records (assurance/proofs.py). Every record depends
 # on this file: changing a pin makes every record stale until its checks run again.
 lean = "leanprover/lean4:v4.36.0"     # formal/lean-toolchain, formal/rust/lean-toolchain
 plausible = "v4.36.0"                 # formal/lake-manifest.json

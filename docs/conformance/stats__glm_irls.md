@@ -1,6 +1,6 @@
 # glm_irls
 
-**Suite path:** `conformance/stats/glm_irls`
+**Suite path:** `assurance/verification/conformance/stats/glm_irls`
 
 ## Expected summary
 

@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/functional_graph_posterior_mixtures/reference.py",
+      "path": "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures/reference.py",
       "sha256": "bb1155985076a96aa3eaac2871d714711c8224d9c701f5c40b4ef1df7c00e53a"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/functional_graph_posterior_mixtures/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/functional_graph_posterior_mixtures/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

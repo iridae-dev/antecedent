@@ -23,7 +23,7 @@
 //! per node, coefficients of magnitude 0.5–1) and simulates the rows. A replicate the gate
 //! refuses is counted, not scored.
 //!
-//! Each test runs via `scripts/measure_calibration.sh` and is `#[ignore]`d otherwise.
+//! Each test runs via `assurance/measurement.sh` and is `#[ignore]`d otherwise.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -430,7 +430,7 @@ fn order_sampler_scheduled(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_at_ten_variables() {
     assert_marginals_match_the_exact_posterior(
         "structure_mcmc",
@@ -441,7 +441,7 @@ fn structure_mcmc_marginals_match_the_exact_posterior_at_ten_variables() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_at_twelve_variables() {
     assert_marginals_match_the_exact_posterior(
         "structure_mcmc",
@@ -452,19 +452,19 @@ fn structure_mcmc_marginals_match_the_exact_posterior_at_twelve_variables() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_at_ten_variables() {
     assert_marginals_match_the_exact_posterior("order_mcmc", 10, MAX_PARENTS, order_sampler_gated);
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_at_twelve_variables() {
     assert_marginals_match_the_exact_posterior("order_mcmc", 12, MAX_PARENTS, order_sampler_gated);
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps() {
     for max_parents in OTHER_MAX_PARENTS {
         assert_marginals_match_the_exact_posterior(
@@ -477,7 +477,7 @@ fn structure_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_at_other_parent_caps() {
     for max_parents in OTHER_MAX_PARENTS {
         assert_marginals_match_the_exact_posterior(
@@ -547,7 +547,7 @@ fn per_edge_and_soft_tier_prior(n: usize, max_parents: usize) -> GraphPrior {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn structure_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors() {
     assert_marginals_match_the_exact_posterior_under(
         "structure_mcmc per_edge",
@@ -558,7 +558,7 @@ fn structure_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn order_mcmc_marginals_match_the_exact_posterior_under_per_edge_priors() {
     assert_marginals_match_the_exact_posterior_under(
         "order_mcmc per_edge",
@@ -758,7 +758,7 @@ fn check_complete_edge_reliability(
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn signed_uniform_per_edge_edge_probabilities_match_generating_frequencies() {
     check_complete_edge_reliability(
         "per_edge",
@@ -769,7 +769,7 @@ fn signed_uniform_per_edge_edge_probabilities_match_generating_frequencies() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn signed_uniform_soft_tiers_edge_probabilities_match_generating_frequencies() {
     check_complete_edge_reliability(
         "soft_tiers",
@@ -780,7 +780,7 @@ fn signed_uniform_soft_tiers_edge_probabilities_match_generating_frequencies() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn signed_uniform_per_edge_and_soft_tiers_edge_probabilities_match_generating_frequencies() {
     check_complete_edge_reliability(
         "per_edge_and_soft_tiers",

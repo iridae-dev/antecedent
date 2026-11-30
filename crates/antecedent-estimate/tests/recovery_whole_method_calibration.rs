@@ -105,7 +105,7 @@ fn recovery_bca_original_measurement_identity_receipt() {
     // Parse the original emitted TOML string using its JSON-compatible quoted
     // string representation. This binds the native receipt to the authentic
     // registry row rather than a manually reconstructed expected identity.
-    let original_row = include_str!("../../../parity/coverage_records.toml")
+    let original_row = include_str!("../../../assurance/measurement/records.toml")
         .split("[[record]]")
         .find(|row| row.contains(
             "test = \"crates/antecedent-estimate/tests/recovery_whole_method_calibration.rs::binary_missingness_whole_row_recovery_bca_l95\""

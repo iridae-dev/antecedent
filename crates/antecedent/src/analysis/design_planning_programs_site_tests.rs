@@ -1,5 +1,5 @@
 //! Category laws on the identity sites of the planning and ranking families
-//! (`formal/identity_sites.toml`): each test calls the production compile entry or digest and
+//! (`assurance/identity/identity_sites.toml`): each test calls the production compile entry or digest and
 //! checks the class of the collections it writes.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

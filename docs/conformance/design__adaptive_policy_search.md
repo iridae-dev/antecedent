@@ -1,6 +1,6 @@
 # adaptive_policy_search
 
-**Suite path:** `conformance/design/adaptive_policy_search`
+**Suite path:** `assurance/verification/conformance/design/adaptive_policy_search`
 
 ## Expected summary
 

@@ -377,7 +377,7 @@ fn class_response_queries() -> Vec<(&'static str, CausalQuery, Vec<Eval>)> {
 }
 
 /// The closed-form structural truth of this law's horizon-1 response
-/// (`conformance/estimate/temporal_class_response_truth`): `(value per cell,
+/// (`assurance/verification/conformance/estimate/temporal_class_response_truth`): `(value per cell,
 /// tolerance)` for the completion with the given adjustment set. The z-adjusting
 /// completion identifies the interventional level `1 + 2 x + 0.6 mean(z) + mean(w)`; the
 /// completion without `z` identifies the association, whose closed form is the

@@ -413,7 +413,7 @@ pub const CHAIN_C: f64 = 0.7;
 /// Effect of `m[t-1]` on `y[t]`.
 pub const CHAIN_D: f64 = 0.6;
 
-/// Stochastic version of `conformance/estimate/temporal_class_envelope/identified_pag.json`:
+/// Stochastic version of `assurance/verification/conformance/estimate/temporal_class_envelope/identified_pag.json`:
 /// `z` AR(1)(`rho`), `t = CHAIN_A z + CHAIN_SD_T e`, `v = 0.5 t + e`,
 /// `m = CHAIN_C z + 0.6 e`, `y[t] = B1 t[t-1] + CHAIN_D m[t-1] + u[t]` with `u`
 /// AR(1)(`rho`, SD `SD_Y`); the other innovations are AR(1)(`rho`) too, so

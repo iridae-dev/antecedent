@@ -604,6 +604,118 @@ name = "likelihood_correction_calibration"
 path = "tests/likelihood_correction_calibration.rs"
 
 [[test]]
+name = "supplied_formula_calibration"
+path = "tests/supplied_formula_calibration.rs"
+
+[[test]]
+name = "trial_aipw_caller_calibration"
+path = "tests/trial_aipw_caller_calibration.rs"
+
+[[test]]
+name = "external_gain_calibration"
+path = "tests/external_gain_calibration.rs"
+
+[[test]]
+name = "smoothed_dose_caller_calibration"
+path = "tests/smoothed_dose_caller_calibration.rs"
+
+[[test]]
+name = "linear_equilibrium_calibration"
+path = "tests/linear_equilibrium_calibration.rs"
+
+[[test]]
+name = "transported_additive_calibration"
+path = "tests/transported_additive_calibration.rs"
+
+[[test]]
+name = "plugin_scenario_calibration"
+path = "tests/plugin_scenario_calibration.rs"
+
+[[test]]
+name = "sealed_report_calibration"
+path = "tests/sealed_report_calibration.rs"
+
+[[test]]
+name = "typed_functional_calibration"
+path = "tests/typed_functional_calibration.rs"
+
+[[test]]
+name = "structural_robustness_calibration"
+path = "tests/structural_robustness_calibration.rs"
+
+[[test]]
+name = "composition_boundary_calibration"
+path = "tests/composition_boundary_calibration.rs"
+
+[[test]]
+name = "inverse_ranking_calibration"
+path = "tests/inverse_ranking_calibration.rs"
+
+[[test]]
+name = "sensitivity_composition_calibration"
+path = "tests/sensitivity_composition_calibration.rs"
+
+[[test]]
+name = "bridge_premise_calibration"
+path = "tests/bridge_premise_calibration.rs"
+
+[[test]]
+name = "patient_surrogate_calibration"
+path = "tests/patient_surrogate_calibration.rs"
+
+[[test]]
+name = "assessed_bridge_calibration"
+path = "tests/assessed_bridge_calibration.rs"
+
+[[test]]
+name = "propagation_chain_calibration"
+path = "tests/propagation_chain_calibration.rs"
+
+[[test]]
+name = "procedure_law_calibration"
+path = "tests/procedure_law_calibration.rs"
+
+[[test]]
+name = "grid_exact_calibration"
+path = "tests/grid_exact_calibration.rs"
+
+[[test]]
+name = "msm_bounds_calibration"
+path = "tests/msm_bounds_calibration.rs"
+
+[[test]]
+name = "mechanism_discrepancy_calibration"
+path = "tests/mechanism_discrepancy_calibration.rs"
+
+[[test]]
+name = "effect_constancy_consumers_calibration"
+path = "tests/effect_constancy_consumers_calibration.rs"
+
+[[test]]
+name = "structure_stability_calibration"
+path = "tests/structure_stability_calibration.rs"
+
+[[test]]
+name = "nested_markov_pilot_calibration"
+path = "tests/nested_markov_pilot_calibration.rs"
+
+[[test]]
+name = "temporal_path_specific_calibration"
+path = "tests/temporal_path_specific_calibration.rs"
+
+[[test]]
+name = "pag_direct_calibration"
+path = "tests/pag_direct_calibration.rs"
+
+[[test]]
+name = "joint_alignment_calibration"
+path = "tests/joint_alignment_calibration.rs"
+
+[[test]]
+name = "randomized_quantile_hand_calibration"
+path = "tests/randomized_quantile_hand_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

@@ -2,10 +2,10 @@
 project = "dowhy"
 version = "0.14"
 commit = "178ecc9c690a02f2801c1f70da2695f5744186cc"
-notes = "Pinned per ADR 0009. Used only to interpret conformance/**/expected.json reference blocks."
+notes = "Pinned per ADR 0009. Used only to interpret assurance/verification/conformance/**/expected.json reference blocks."
 
 # Executed comparison (python/tests/test_dowhy_comparison.py). Unlike the frozen reference blocks in
-# conformance/**/expected.json, these values are computed by the pinned version at test time, so no
+# assurance/verification/conformance/**/expected.json, these values are computed by the pinned version at test time, so no
 # number is copied; the module skips when dowhy is absent or is not `version` above. Install with
 # `pip install dowhy==0.14 pandas networkx scipy scikit-learn statsmodels`.
 comparison_test = "python/tests/test_dowhy_comparison.py"

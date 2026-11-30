@@ -11,7 +11,7 @@ pub mod slice_cases;
 
 use std::path::{Path, PathBuf};
 
-/// The `conformance/` directory at the repository root joined with `relative`.
+/// The `assurance/verification/conformance/` directory at the repository root joined with `relative`.
 ///
 /// Every workspace crate lives at `crates/<name>`, so this crate's manifest
 /// directory resolves `../../conformance` exactly as each test crate's did.

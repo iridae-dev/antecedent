@@ -1,6 +1,6 @@
 # causaleffect transport on the supported sID subset
 
-**Suite path:** `conformance/response/causaleffect_transport_subset`
+**Suite path:** `assurance/verification/conformance/response/causaleffect_transport_subset`
 
 Black-box parity for Antecedent's sound single-source transport rules against
 R `causaleffect` 1.3.15 `transport()`.
@@ -40,8 +40,8 @@ The generator and complete R 4.6.1 dependency lock are shared with the other R
 response fixture. From the repository root:
 
 ```sh
-Rscript --vanilla conformance/response/causaleffect_transport_subset/prepare.R
-Rscript --vanilla conformance/response/causaleffect_transport_subset/reference.R --check --self-test
+Rscript --vanilla assurance/verification/conformance/response/causaleffect_transport_subset/prepare.R
+Rscript --vanilla assurance/verification/conformance/response/causaleffect_transport_subset/reference.R --check --self-test
 ```
 
 Preparation restores into `target/reference-environments/r-oracles/library`;

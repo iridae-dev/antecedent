@@ -153,7 +153,7 @@ fn simultaneous_curve_band_runs_through_public_study_facade() {
 #[test]
 fn selected_outcome_curve_runs_through_facade_without_complete_data_bands() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/observation_primitives/expected.json"
+        "../../../assurance/verification/conformance/response/observation_primitives/expected.json"
     ))
     .unwrap();
     let sel = &pin["selected_outcome"];
@@ -282,14 +282,14 @@ fn intervention_response_runs_through_public_study_facade_with_its_own_strategy(
 }
 
 /// Known-truth pin for `response.intervention_gcomp`: see
-/// `conformance/response/intervention_response/expected.json`. Same deterministic
+/// `assurance/verification/conformance/response/intervention_response/expected.json`. Same deterministic
 /// generator as `intervention_response_runs_through_public_study_facade_with_its_own_strategy`
 /// above (zero outcome noise), but checked against the fixture's analytically pinned
 /// `true_response` rather than a hand-typed literal in the test body.
 #[test]
 fn intervention_response_conforms_to_known_truth_fixture() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/intervention_response/expected.json"
+        "../../../assurance/verification/conformance/response/intervention_response/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(fixture["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -365,7 +365,7 @@ fn intervention_response_conforms_to_known_truth_fixture() {
 )]
 fn two_point_curve_contrast_conforms_to_average_effect_under_shared_linear_contract() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/response/two_point_curve_average_effect/expected.json"
+        "../../../assurance/verification/conformance/response/two_point_curve_average_effect/expected.json"
     ))
     .unwrap();
     let n = usize::try_from(fixture["generation"]["n"].as_u64().unwrap()).unwrap();
@@ -396,7 +396,7 @@ fn two_point_curve_contrast_conforms_to_average_effect_under_shared_linear_contr
     });
 
     let bayes_pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/response_surfaces/expected.json"
+        "../../../assurance/verification/conformance/bayesian/response_surfaces/expected.json"
     ))
     .unwrap();
     for accepted in [false, true] {
@@ -668,7 +668,7 @@ fn prepared_graph_posterior_response_reuses_identification() {
 #[test]
 fn graph_posterior_intervention_response_cheap_and_full_run_plugin_refuters() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["static_response"];
@@ -903,7 +903,7 @@ fn response_values(value: &ResponseValue) -> Vec<f64> {
 )]
 fn graph_posterior_response_known_truth_conditional_on_identified() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let pin = &expected["static_response"];
@@ -1054,7 +1054,7 @@ fn graph_posterior_response_known_truth_conditional_on_identified() {
 #[test]
 fn class_response_posterior_not_mixed_fires_only_when_uncertainty_is_dropped() {
     let expected: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/known_truth_mixtures/expected.json"
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
     ))
     .unwrap();
     let data = known_truth_response_data(&expected["static_response"]);

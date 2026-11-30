@@ -2,12 +2,12 @@
 """One persistent pass per scientific assertion and per calibration measurement.
 
 A pass keeps its identity. A later measurement or a written justification updates that same
-pass; the record citing it does not change. The id is `pass:<kind>:<key>`. `parity/passes.json`
+pass; the record citing it does not change. The id is `pass:<kind>:<key>`. `assurance/passes.json`
 maps every id to its manifest's address in the object store (`evidence_objects`). The manifest
 keeps its record inline and names every other field by address, so inputs, build receipts and
 reviews that many passes share are stored once.
 
-The support units that cite those passes are joined in `parity/unit_index.json`
+The support units that cite those passes are joined in `assurance/unit_index.json`
 (`scripts/unit_index.py`, ADR 0031). Several units may cite one assertion; the pass is stored
 once and each unit names it.
 
@@ -22,7 +22,7 @@ import os
 import tempfile
 from pathlib import Path
 
-PASS_INDEX = "parity/passes.json"
+PASS_INDEX = "assurance/passes.json"
 KINDS = ("scientific", "calibration", "probe", "formal")
 
 

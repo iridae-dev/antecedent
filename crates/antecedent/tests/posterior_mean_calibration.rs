@@ -123,7 +123,7 @@ fn line(at: f64, bandwidth: f64, namespace: LocalQuadraticNamespace) -> (f64, f6
 #[doc = "antecedent-calibration-assay capability:estimate.quadratic_dose.bayesian estimate.quadratic_dose.bayesian.point.1 cov.local_quadratic.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.quadratic_dose"]
 #[doc = "antecedent-calibration-assay capability:estimate.dose_grid_functional.bayesian estimate.dose_grid_functional.bayesian.point.1 cov.dose_grid.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.dose_grid"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn posterior_mean_matches_the_fixture() {
     let input = VectorTreatmentInput {
         outcome: vec![3.0, 2.0, 5.0, 1.0, 0.0, 4.0].into(),
@@ -356,7 +356,7 @@ fn tiny_dirichlet(namespace: DirichletNamespace) -> Vec<f64> {
 #[doc = "antecedent-calibration-assay capability:decision.functional_inverse.bayesian decision.functional_inverse.bayesian.point.1 cov.functional_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functional_inverse"]
 #[doc = "antecedent-calibration-assay capability:decision.finite_action_inverse.bayesian decision.finite_action_inverse.bayesian.point.1 cov.finite_action_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.finite_action"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn decision_posterior_matches_the_fixture() {
     let weights = &[1.0, 3.0];
     let raw_actions = selected_actions(weights);
@@ -417,7 +417,7 @@ fn msm_stratum(mass: f64, propensity: f64, treated: f64, control: f64) -> MsmStr
 #[doc = "antecedent-calibration-assay capability:temporal.effect_constancy.bayesian temporal.effect_constancy.bayesian.point.1 cov.constancy_contrast.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.constancy"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.marginal_structural_model.bayesian sensitivity.marginal_structural_model.bayesian.point.1 cov.msm_ate.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.msm"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn scalar_posterior_matches_the_fixture() {
     let strata = [msm_stratum(0.5, 0.5, 0.8, 0.4), msm_stratum(0.5, 0.25, 0.5, 0.3)];
     score_components(
@@ -506,7 +506,7 @@ fn hand_shrunk_contrast() -> f64 {
 #[doc = "antecedent-calibration-assay capability:estimate.clustered_dml_aipw.bayesian estimate.clustered_dml_aipw.bayesian.point.1 cov.clustered_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.clustered"]
 #[doc = "antecedent-calibration-assay capability:estimate.batch_retarget_covariance.bayesian estimate.batch_retarget_covariance.bayesian.point.1 cov.batch_retarget_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.batch_retarget"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn coefficient_posterior_matches_the_fixture() {
     let source = PopulationSample {
         label: "source".into(),
@@ -591,7 +591,7 @@ fn hand_dirichlet_pair() -> [f64; 2] {
 #[doc = "antecedent-calibration-assay capability:transport.multi_source_limited_experiment.bayesian transport.multi_source_limited_experiment.bayesian.point.1 cov.multi_source.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.multi_source"]
 #[doc = "antecedent-calibration-assay capability:transport.two_step_temporal.bayesian transport.two_step_temporal.bayesian.point.1 cov.two_step.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.two_step"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn transport_posterior_matches_the_fixture() {
     let scale = PosteriorRequest::IndependentNormal { scale: 1.0 };
     let want = hand_two_score_mean();
@@ -694,7 +694,7 @@ fn ridge_pair() -> [f64; 2] {
 #[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation.bayesian estimate.nonlinear_mediation.bayesian.point.1 cov.mediation_coefficient.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.mediation"]
 #[doc = "antecedent-calibration-assay capability:transport.shared_scenario_covariance.bayesian transport.shared_scenario_covariance.bayesian.point.1 cov.scenario_covariance.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.covariance"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn equation_posterior_matches_the_fixture() {
     let design = DesignSummary {
         n_rows: 4,
@@ -752,7 +752,7 @@ fn equation_posterior_matches_the_fixture() {
 #[doc = "antecedent-calibration-group 2019 once"]
 #[doc = "antecedent-calibration-assay capability:temporal.uncertain_initial_state.bayesian temporal.uncertain_initial_state.bayesian.point.1 cov.initial_state.not_applicable.frequentist.none.l95.initial_state_posterior_matches_the_fixture.v2_validation_not_applicable.hand_sum"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn initial_state_posterior_matches_the_fixture() {
     // Responses given s0 are 0.33 and 0.46. A concentration of 1e-8 updates
     // P(s0) = (0.3, 0.7) by (p + c) / (1 + 2c). The mixture is that finite sum.

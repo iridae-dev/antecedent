@@ -1,6 +1,6 @@
 # lgssm
 
-**Suite path:** `conformance/gcm/lgssm`
+**Suite path:** `assurance/verification/conformance/gcm/lgssm`
 
 ## Expected summary
 

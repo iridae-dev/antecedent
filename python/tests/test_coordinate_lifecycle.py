@@ -15,7 +15,7 @@ surfaces come from the same native chain function, so equal rows mean equal dige
 
 Fixture hooks (skipped until the files exist, written only on request):
 ``ANTECEDENT_WRITE_FIXTURES=1 python -m pytest python/tests/test_coordinate_lifecycle.py -k
-regenerate_python_fixtures`` writes ``conformance/cross_surface/py_*``; the Rust twin is
+regenerate_python_fixtures`` writes ``assurance/verification/conformance/cross_surface/py_*``; the Rust twin is
 ``ANTECEDENT_WRITE_FIXTURES=1 cargo test -p antecedent-design --test coordinate_parity -- --ignored
 regenerate_rust_fixtures``.
 """
@@ -50,7 +50,7 @@ from test_design_ranking import GUESS, UTILITY_MAP, _guess_candidate, _quantity,
 from test_repair import backdoor
 
 _E = TypeVar("_E", bound=BaseException)
-FIXTURE_DIR = REPO_ROOT / "conformance" / "cross_surface"
+FIXTURE_DIR = REPO_ROOT / "assurance/verification/conformance" / "cross_surface"
 REGENERATE_PY = (
     "ANTECEDENT_WRITE_FIXTURES=1 python -m pytest python/tests/test_coordinate_lifecycle.py "
     "-k regenerate_python_fixtures"

@@ -1,6 +1,6 @@
 # horizon_one_transport
 
-**Suite path:** `conformance/response/horizon_one_transport`
+**Suite path:** `assurance/verification/conformance/response/horizon_one_transport`
 
 ## Expected summary
 

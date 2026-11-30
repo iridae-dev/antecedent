@@ -491,7 +491,7 @@ class Evidence:
     # ---- uncertainty --------------------------------------------------------------------
     @cache  # noqa: B019
     def coverage_records(self) -> list[dict]:
-        return tomllib.loads(self.text("parity/coverage_records.toml")).get("record", [])
+        return tomllib.loads(self.text("assurance/measurement/records.toml")).get("record", [])
 
     def record_kind(self, record: dict) -> str | None:
         method = record.get("interval_method", "")

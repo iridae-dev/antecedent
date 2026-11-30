@@ -32,7 +32,7 @@ from antecedent.outcomes import require_success
 
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 ROOT = HERE.parents[1] if len(HERE.parents) > 1 else HERE
-FIXTURE = ROOT / "conformance" / "response" / "joint_panel"
+FIXTURE = ROOT / "assurance/verification/conformance" / "response" / "joint_panel"
 HORIZON = 24
 WEEK_NS = 604_800_000_000_000
 SEED = 20261021

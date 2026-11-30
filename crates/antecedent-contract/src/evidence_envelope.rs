@@ -839,7 +839,7 @@ mod tests {
         assert!(EvidenceEnvelope::try_new(units, UncertaintyAxes::absent()).is_err());
     }
 
-    // Identity site `contract.evidence_envelope.write_binding` (formal/identity_sites.toml):
+    // Identity site `contract.evidence_envelope.write_binding` (assurance/identity/identity_sites.toml):
     // structural premises are a set admitted only in canonical (strictly increasing) order, so
     // no envelope can be built whose identity depends on listing order.
 

@@ -1,12 +1,12 @@
 {
   "artifacts": [
     {
-      "path": "conformance/response/joint_panel/reference.py",
+      "path": "assurance/verification/conformance/response/joint_panel/reference.py",
       "role": "generator",
       "sha256": "dbcfa9ba4da3f7b6ab236d874834d1a52fbd7efb62ea0890672525423ba4c32a"
     },
     {
-      "path": "conformance/response/joint_panel/reference.py.lock",
+      "path": "assurance/verification/conformance/response/joint_panel/reference.py.lock",
       "role": "environment_lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },

@@ -1906,7 +1906,7 @@ fn paired_bootstrap_replays_and_rejects_low_support() {
 }
 
 // ---------------------------------------------------------------------------
-// Identity sites (formal/identity_sites.toml)
+// Identity sites (assurance/identity/identity_sites.toml)
 // ---------------------------------------------------------------------------
 
 /// A stopping boundary's monitored states are a set: listing them in another

@@ -1,6 +1,6 @@
 # aipw conformance fixture
 
-**Suite path:** `conformance/estimate/aipw`
+**Suite path:** `assurance/verification/conformance/estimate/aipw`
 
 Clean-room synthetic SCM generated inline by
 `crates/antecedent/tests/estimate_conformance.rs`.

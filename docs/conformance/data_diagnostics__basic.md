@@ -1,6 +1,6 @@
 # Fit-free descriptive diagnostics
 
-**Suite path:** `conformance/data_diagnostics/basic`
+**Suite path:** `assurance/verification/conformance/data_diagnostics/basic`
 
 The uniform five-point distribution has mean zero, second central moment 2 and
 fourth central moment 34/5. Its population skewness is zero and its population

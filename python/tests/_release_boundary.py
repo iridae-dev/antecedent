@@ -6,9 +6,9 @@ supported mean of the attributable excess risk feeds an affine decision through 
 mean source; a claim graph revalidates what a revision of the evidence touches.
 
 Shared by ``test_composition_release_fixture.py`` and the exit-gate story. The declared inputs and
-the hand-derived values are ``conformance/composition/release_boundary/expected.json``; the
+the hand-derived values are ``assurance/verification/conformance/composition/release_boundary/expected.json``; the
 consumer that reads a written bundle in a fresh process is
-``conformance/composition/release_boundary/consumer.py`` and shares no code with this module.
+``assurance/verification/conformance/composition/release_boundary/consumer.py`` and shares no code with this module.
 """
 
 from __future__ import annotations
@@ -28,7 +28,7 @@ from antecedent.joint_distribution import ScientificQuantity
 from antecedent.outcomes import Outcome, require_success
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-FIXTURE_DIR = ROOT / "conformance" / "composition" / "release_boundary"
+FIXTURE_DIR = ROOT / "assurance/verification/conformance" / "composition" / "release_boundary"
 FIXTURE: dict[str, Any] = json.loads((FIXTURE_DIR / "expected.json").read_text(encoding="utf-8"))
 SCENARIO: dict[str, Any] = FIXTURE["scenario"]
 CONSUMER = FIXTURE_DIR / "consumer.py"

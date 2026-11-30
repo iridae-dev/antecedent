@@ -35,7 +35,7 @@
 //! A replicate counts only when its result states the graphless support row (families
 //! `iv_bounds` and `association`), so a record measures the fits the row admits and no others.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -300,7 +300,7 @@ fn the_population_bounds_are_the_sharp_set_of_the_mixture() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn iv_bounds_imbens_manski_interval_covers_the_lower_bound() {
     measure_iv(
         "iv_bounds_imbens_manski_interval_covers_the_lower_bound",
@@ -311,7 +311,7 @@ fn iv_bounds_imbens_manski_interval_covers_the_lower_bound() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn iv_bounds_imbens_manski_interval_covers_the_upper_bound() {
     measure_iv(
         "iv_bounds_imbens_manski_interval_covers_the_upper_bound",
@@ -322,7 +322,7 @@ fn iv_bounds_imbens_manski_interval_covers_the_upper_bound() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_iv_bounds_endpoint_interval_covers_the_lower_bound() {
     measure_iv(
         "bayesian_iv_bounds_endpoint_interval_covers_the_lower_bound",
@@ -333,7 +333,7 @@ fn bayesian_iv_bounds_endpoint_interval_covers_the_lower_bound() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_iv_bounds_endpoint_interval_covers_the_upper_bound() {
     measure_iv(
         "bayesian_iv_bounds_endpoint_interval_covers_the_upper_bound",
@@ -529,7 +529,7 @@ const STATIC: Design = Design {
 const TEMPORAL: Design = Design { temporal: true, dependence: "serial_hac", ..STATIC };
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_sandwich_slope_interval() {
     measure_association(
         "association_static_sandwich_slope_interval",
@@ -542,7 +542,7 @@ fn association_static_sandwich_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_bootstrap_spread_slope_interval() {
     measure_association(
         "association_static_bootstrap_spread_slope_interval",
@@ -560,7 +560,7 @@ fn association_static_bootstrap_spread_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_temporal_newey_west_slope_interval() {
     measure_association(
         "association_temporal_newey_west_slope_interval",
@@ -573,7 +573,7 @@ fn association_temporal_newey_west_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_temporal_block_bootstrap_spread_slope_interval() {
     measure_association(
         "association_temporal_block_bootstrap_spread_slope_interval",
@@ -592,7 +592,7 @@ fn association_temporal_block_bootstrap_spread_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_static_slope_credible_interval() {
     measure_association(
         "bayesian_association_static_slope_credible_interval",
@@ -611,7 +611,7 @@ fn bayesian_association_static_slope_credible_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_temporal_slope_credible_interval() {
     measure_association(
         "bayesian_association_temporal_slope_credible_interval",

@@ -71,12 +71,12 @@ fn measure(name: &'static str, se: AnalyticSeKind) {
     tally.assert();
 }
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prepared_adjusted_fixed_target_fisher_interval() {
     measure("prepared_adjusted_fixed_target_fisher_interval", AnalyticSeKind::Homoskedastic);
 }
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prepared_adjusted_fixed_target_hc1_interval() {
     measure("prepared_adjusted_fixed_target_hc1_interval", AnalyticSeKind::Hc1);
 }

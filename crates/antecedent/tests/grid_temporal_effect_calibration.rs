@@ -70,7 +70,7 @@
 //! published interval and point independently. The synthetic outcome tolerance
 //! is 0.5, or 0.25 for the indirect effect, at a target accuracy of 0.95.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -940,7 +940,7 @@ fn measure_published_cell(
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/accepted/Frequentist/none pulse.h1.all_observed cov.average_effect.temporal_dag.frequentist.circular_block_se.l95.average_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/accepted/Frequentist/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_dag.frequentist.none.l95.average_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "average_effect_temporal_dag_frequentist_given_coverage",
@@ -960,7 +960,7 @@ fn average_effect_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.average_effect.temporal_dag.frequentist.circular_block_se.l95.average_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_dag.frequentist.none.l95.average_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "average_effect_temporal_dag_frequentist_graph_posterior_coverage",
@@ -986,7 +986,7 @@ fn average_effect_temporal_dag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.average_effect.temporal_dag.bayesian.posterior_quantile.l95.average_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_dag.bayesian.none.l95.average_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "average_effect_temporal_dag_bayesian_given_coverage",
@@ -1006,7 +1006,7 @@ fn average_effect_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.average_effect.temporal_dag.bayesian.posterior_quantile.l95.average_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalDag/graph_posterior/Bayesian/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_dag.bayesian.none.l95.average_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "average_effect_temporal_dag_bayesian_graph_posterior_coverage",
@@ -1032,7 +1032,7 @@ fn average_effect_temporal_dag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.average_effect.temporal_cpdag.frequentist.circular_block_se.l95.average_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_cpdag.frequentist.none.l95.average_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "average_effect_temporal_cpdag_frequentist_given_coverage",
@@ -1052,7 +1052,7 @@ fn average_effect_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.average_effect.temporal_cpdag.frequentist.circular_block_se.l95.average_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/graph_posterior/Frequentist/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_cpdag.frequentist.none.l95.average_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "average_effect_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -1078,7 +1078,7 @@ fn average_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.average_effect.temporal_cpdag.bayesian.posterior_quantile.l95.average_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_cpdag.bayesian.none.l95.average_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "average_effect_temporal_cpdag_bayesian_given_coverage",
@@ -1098,7 +1098,7 @@ fn average_effect_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.average_effect.temporal_cpdag.bayesian.posterior_quantile.l95.average_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalCpdag/graph_posterior/Bayesian/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_cpdag.bayesian.none.l95.average_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "average_effect_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -1124,7 +1124,7 @@ fn average_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.average_effect.temporal_pag.frequentist.circular_block_se.l95.average_effect_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_pag.frequentist.none.l95.average_effect_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "average_effect_temporal_pag_frequentist_given_coverage",
@@ -1144,7 +1144,7 @@ fn average_effect_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.average_effect.temporal_pag.frequentist.circular_block_se.l95.average_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/graph_posterior/Frequentist/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_pag.frequentist.none.l95.average_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "average_effect_temporal_pag_frequentist_graph_posterior_coverage",
@@ -1170,7 +1170,7 @@ fn average_effect_temporal_pag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.average_effect.temporal_pag.bayesian.posterior_quantile.l95.average_effect_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_pag.bayesian.none.l95.average_effect_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "average_effect_temporal_pag_bayesian_given_coverage",
@@ -1190,7 +1190,7 @@ fn average_effect_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.average_effect.temporal_pag.bayesian.posterior_quantile.l95.average_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/TemporalPag/graph_posterior/Bayesian/none pulse.h1.all_observed.point_accuracy cov.average_effect.temporal_pag.bayesian.none.l95.average_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "average_effect_temporal_pag_bayesian_graph_posterior_coverage",
@@ -1214,7 +1214,7 @@ fn average_effect_temporal_pag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.pulse_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Frequentist/none pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.pulse_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_dag_frequentist_given_coverage",
@@ -1232,7 +1232,7 @@ fn pulse_effect_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/full pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.circular_block_se.l95.pulse_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Frequentist/full pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.frequentist.none.l95.pulse_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_dag_frequentist_graph_posterior_coverage",
@@ -1254,7 +1254,7 @@ fn pulse_effect_temporal_dag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/full pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/accepted/Bayesian/full pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_dag_bayesian_given_coverage",
@@ -1272,7 +1272,7 @@ fn pulse_effect_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Bayesian/full pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/graph_posterior/Bayesian/full pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_dag_bayesian_graph_posterior_coverage",
@@ -1296,7 +1296,7 @@ fn pulse_effect_temporal_dag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.pulse_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/explicit/Frequentist/none pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.pulse_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_cpdag_frequentist_given_coverage",
@@ -1314,7 +1314,7 @@ fn pulse_effect_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Frequentist/full pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.frequentist.circular_block_se.l95.pulse_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Frequentist/full pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.frequentist.none.l95.pulse_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -1338,7 +1338,7 @@ fn pulse_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.pulse_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/explicit/Bayesian/none pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.bayesian.none.l95.pulse_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_cpdag_bayesian_given_coverage",
@@ -1356,7 +1356,7 @@ fn pulse_effect_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Bayesian/full pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.pulse_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/graph_posterior/Bayesian/full pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_cpdag.bayesian.none.l95.pulse_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -1380,7 +1380,7 @@ fn pulse_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.pulse_effect_temporal_pag_frequentist_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/explicit/Frequentist/none pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.pulse_effect_temporal_pag_frequentist_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_pag_frequentist_given_coverage",
@@ -1398,7 +1398,7 @@ fn pulse_effect_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Frequentist/full pulse.h1.all_observed cov.pulse_effect.temporal_pag.frequentist.circular_block_se.l95.pulse_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Frequentist/full pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.frequentist.none.l95.pulse_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_pag_frequentist_graph_posterior_coverage",
@@ -1422,7 +1422,7 @@ fn pulse_effect_temporal_pag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/explicit/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.pulse_effect_temporal_pag_bayesian_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/explicit/Bayesian/none pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.bayesian.none.l95.pulse_effect_temporal_pag_bayesian_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_pag_bayesian_given_coverage",
@@ -1440,7 +1440,7 @@ fn pulse_effect_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Bayesian/full pulse.h1.all_observed cov.pulse_effect.temporal_pag.bayesian.posterior_quantile.l95.pulse_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalPag/graph_posterior/Bayesian/full pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_pag.bayesian.none.l95.pulse_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "pulse_effect_temporal_pag_bayesian_graph_posterior_coverage",
@@ -1464,7 +1464,7 @@ fn pulse_effect_temporal_pag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.sustained_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/accepted/Frequentist/none sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.sustained_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_dag_frequentist_given_coverage",
@@ -1482,7 +1482,7 @@ fn sustained_effect_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Frequentist/full sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.frequentist.circular_block_se.l95.sustained_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Frequentist/full sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.frequentist.none.l95.sustained_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_dag_frequentist_graph_posterior_coverage",
@@ -1506,7 +1506,7 @@ fn sustained_effect_temporal_dag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/explicit/Bayesian/none sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_dag_bayesian_given_coverage",
@@ -1524,7 +1524,7 @@ fn sustained_effect_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Bayesian/full sustained:2.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalDag/graph_posterior/Bayesian/full sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_dag_bayesian_graph_posterior_coverage",
@@ -1548,7 +1548,7 @@ fn sustained_effect_temporal_dag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.sustained_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/explicit/Frequentist/none sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.sustained_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_cpdag_frequentist_given_coverage",
@@ -1566,7 +1566,7 @@ fn sustained_effect_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Frequentist/full sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.frequentist.circular_block_se.l95.sustained_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Frequentist/full sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.frequentist.none.l95.sustained_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -1590,7 +1590,7 @@ fn sustained_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/explicit/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.sustained_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/explicit/Bayesian/none sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.bayesian.none.l95.sustained_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_cpdag_bayesian_given_coverage",
@@ -1608,7 +1608,7 @@ fn sustained_effect_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Bayesian/full sustained:2.h1.all_observed cov.sustained_effect.temporal_cpdag.bayesian.posterior_quantile.l95.sustained_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalCpdag/graph_posterior/Bayesian/full sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_cpdag.bayesian.none.l95.sustained_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -1632,7 +1632,7 @@ fn sustained_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/explicit/Frequentist/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.sustained_effect_temporal_pag_frequentist_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/explicit/Frequentist/none sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.sustained_effect_temporal_pag_frequentist_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_pag_frequentist_given_coverage",
@@ -1650,7 +1650,7 @@ fn sustained_effect_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Frequentist/full sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.frequentist.circular_block_se.l95.sustained_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Frequentist/full sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.frequentist.none.l95.sustained_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_pag_frequentist_graph_posterior_coverage",
@@ -1674,7 +1674,7 @@ fn sustained_effect_temporal_pag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/explicit/Bayesian/none sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.sustained_effect_temporal_pag_bayesian_given_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/explicit/Bayesian/none sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.bayesian.none.l95.sustained_effect_temporal_pag_bayesian_given_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_pag_bayesian_given_coverage",
@@ -1692,7 +1692,7 @@ fn sustained_effect_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Bayesian/full sustained:2.h1.all_observed cov.sustained_effect.temporal_pag.bayesian.posterior_quantile.l95.sustained_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:SustainedEffect/TemporalPag/graph_posterior/Bayesian/full sustained:2.h1.all_observed.point_accuracy cov.sustained_effect.temporal_pag.bayesian.none.l95.sustained_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "sustained_effect_temporal_pag_bayesian_graph_posterior_coverage",
@@ -1716,7 +1716,7 @@ fn sustained_effect_temporal_pag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/accepted/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/accepted/Frequentist/none mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_dag.frequentist.none.l95.temporal_mediation_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_dag_frequentist_given_coverage",
@@ -1734,7 +1734,7 @@ fn temporal_mediation_effect_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Frequentist/full mediated.all_observed cov.temporal_mediation_effect.temporal_dag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Frequentist/full mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_dag.frequentist.none.l95.temporal_mediation_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_dag_frequentist_graph_posterior_coverage",
@@ -1758,7 +1758,7 @@ fn temporal_mediation_effect_temporal_dag_frequentist_graph_posterior_coverage()
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/accepted/Bayesian/none mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/accepted/Bayesian/none mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_dag.bayesian.none.l95.temporal_mediation_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_dag_bayesian_given_coverage",
@@ -1776,7 +1776,7 @@ fn temporal_mediation_effect_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Bayesian/full mediated.all_observed cov.temporal_mediation_effect.temporal_dag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalDag/graph_posterior/Bayesian/full mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_dag.bayesian.none.l95.temporal_mediation_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_dag_bayesian_graph_posterior_coverage",
@@ -1800,7 +1800,7 @@ fn temporal_mediation_effect_temporal_dag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Frequentist/none mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Frequentist/none mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_cpdag.frequentist.none.l95.temporal_mediation_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_cpdag_frequentist_given_coverage",
@@ -1818,7 +1818,7 @@ fn temporal_mediation_effect_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/full mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.frequentist.circular_block_se.l95.temporal_mediation_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Frequentist/full mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_cpdag.frequentist.none.l95.temporal_mediation_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -1840,7 +1840,7 @@ fn temporal_mediation_effect_temporal_cpdag_frequentist_graph_posterior_coverage
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/full mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/accepted/Bayesian/full mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_cpdag.bayesian.none.l95.temporal_mediation_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_cpdag_bayesian_given_coverage",
@@ -1858,7 +1858,7 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/full mediated.all_observed cov.temporal_mediation_effect.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_mediation_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalCpdag/graph_posterior/Bayesian/full mediated.all_observed.point_accuracy cov.temporal_mediation_effect.temporal_cpdag.bayesian.none.l95.temporal_mediation_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_mediation_effect_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -1884,7 +1884,7 @@ fn temporal_mediation_effect_temporal_cpdag_bayesian_graph_posterior_coverage() 
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/accepted/Frequentist/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_dag.frequentist.circular_block_se.l95.temporal_conditional_pulse_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/accepted/Frequentist/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_dag.frequentist.none.l95.temporal_conditional_pulse_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_dag_frequentist_given_coverage",
@@ -1904,7 +1904,7 @@ fn temporal_conditional_pulse_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_dag.frequentist.circular_block_se.l95.temporal_conditional_pulse_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/graph_posterior/Frequentist/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_dag.frequentist.none.l95.temporal_conditional_pulse_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_dag_frequentist_graph_posterior_coverage",
@@ -1930,7 +1930,7 @@ fn temporal_conditional_pulse_temporal_dag_frequentist_graph_posterior_coverage(
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_dag.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/accepted/Bayesian/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_dag.bayesian.none.l95.temporal_conditional_pulse_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_dag_bayesian_given_coverage",
@@ -1950,7 +1950,7 @@ fn temporal_conditional_pulse_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_dag.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalDag/graph_posterior/Bayesian/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_dag.bayesian.none.l95.temporal_conditional_pulse_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_dag_bayesian_graph_posterior_coverage",
@@ -1976,7 +1976,7 @@ fn temporal_conditional_pulse_temporal_dag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_cpdag.frequentist.circular_block_se.l95.temporal_conditional_pulse_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/accepted/Frequentist/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_cpdag.frequentist.none.l95.temporal_conditional_pulse_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_cpdag_frequentist_given_coverage",
@@ -1996,7 +1996,7 @@ fn temporal_conditional_pulse_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_cpdag.frequentist.circular_block_se.l95.temporal_conditional_pulse_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/graph_posterior/Frequentist/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_cpdag.frequentist.none.l95.temporal_conditional_pulse_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -2022,7 +2022,7 @@ fn temporal_conditional_pulse_temporal_cpdag_frequentist_graph_posterior_coverag
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_cpdag.bayesian.none.l95.temporal_conditional_pulse_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_cpdag_bayesian_given_coverage",
@@ -2042,7 +2042,7 @@ fn temporal_conditional_pulse_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalCpdag/graph_posterior/Bayesian/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_cpdag.bayesian.none.l95.temporal_conditional_pulse_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -2068,7 +2068,7 @@ fn temporal_conditional_pulse_temporal_cpdag_bayesian_graph_posterior_coverage()
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_pulse_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/accepted/Frequentist/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_pag.frequentist.none.l95.temporal_conditional_pulse_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_pag_frequentist_given_coverage",
@@ -2088,7 +2088,7 @@ fn temporal_conditional_pulse_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/graph_posterior/Frequentist/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_pulse_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/graph_posterior/Frequentist/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_pag.frequentist.none.l95.temporal_conditional_pulse_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_pag_frequentist_graph_posterior_coverage",
@@ -2114,7 +2114,7 @@ fn temporal_conditional_pulse_temporal_pag_frequentist_graph_posterior_coverage(
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_pag.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/accepted/Bayesian/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_pag.bayesian.none.l95.temporal_conditional_pulse_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_pag_bayesian_given_coverage",
@@ -2134,7 +2134,7 @@ fn temporal_conditional_pulse_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/graph_posterior/Bayesian/none pulse.h1.all_observed cov.temporal_conditional_pulse.temporal_pag.bayesian.posterior_quantile.l95.temporal_conditional_pulse_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalPulse/TemporalPag/graph_posterior/Bayesian/none pulse.h1.all_observed.point_accuracy cov.temporal_conditional_pulse.temporal_pag.bayesian.none.l95.temporal_conditional_pulse_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_pulse_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_pulse_temporal_pag_bayesian_graph_posterior_coverage",
@@ -2160,7 +2160,7 @@ fn temporal_conditional_pulse_temporal_pag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/accepted/Frequentist/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_dag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/accepted/Frequentist/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_dag.frequentist.none.l95.temporal_conditional_sustained_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_dag_frequentist_given_coverage",
@@ -2180,7 +2180,7 @@ fn temporal_conditional_sustained_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/graph_posterior/Frequentist/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_dag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/graph_posterior/Frequentist/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_dag.frequentist.none.l95.temporal_conditional_sustained_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_dag_frequentist_graph_posterior_coverage",
@@ -2206,7 +2206,7 @@ fn temporal_conditional_sustained_temporal_dag_frequentist_graph_posterior_cover
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_dag.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/accepted/Bayesian/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_dag.bayesian.none.l95.temporal_conditional_sustained_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_dag_bayesian_given_coverage",
@@ -2226,7 +2226,7 @@ fn temporal_conditional_sustained_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/graph_posterior/Bayesian/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_dag.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalDag/graph_posterior/Bayesian/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_dag.bayesian.none.l95.temporal_conditional_sustained_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_dag_bayesian_graph_posterior_coverage",
@@ -2252,7 +2252,7 @@ fn temporal_conditional_sustained_temporal_dag_bayesian_graph_posterior_coverage
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/accepted/Frequentist/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_cpdag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/accepted/Frequentist/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_cpdag.frequentist.none.l95.temporal_conditional_sustained_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_cpdag_frequentist_given_coverage",
@@ -2272,7 +2272,7 @@ fn temporal_conditional_sustained_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/graph_posterior/Frequentist/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_cpdag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/graph_posterior/Frequentist/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_cpdag.frequentist.none.l95.temporal_conditional_sustained_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -2298,7 +2298,7 @@ fn temporal_conditional_sustained_temporal_cpdag_frequentist_graph_posterior_cov
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/accepted/Bayesian/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/accepted/Bayesian/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_cpdag.bayesian.none.l95.temporal_conditional_sustained_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_cpdag_bayesian_given_coverage",
@@ -2318,7 +2318,7 @@ fn temporal_conditional_sustained_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/graph_posterior/Bayesian/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_cpdag.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalCpdag/graph_posterior/Bayesian/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_cpdag.bayesian.none.l95.temporal_conditional_sustained_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -2344,7 +2344,7 @@ fn temporal_conditional_sustained_temporal_cpdag_bayesian_graph_posterior_covera
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/accepted/Frequentist/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_pag_frequentist_given_coverage",
@@ -2364,7 +2364,7 @@ fn temporal_conditional_sustained_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/graph_posterior/Frequentist/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_pag.frequentist.circular_block_se.l95.temporal_conditional_sustained_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/graph_posterior/Frequentist/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_pag.frequentist.none.l95.temporal_conditional_sustained_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_pag_frequentist_graph_posterior_coverage",
@@ -2390,7 +2390,7 @@ fn temporal_conditional_sustained_temporal_pag_frequentist_graph_posterior_cover
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_pag.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/accepted/Bayesian/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_pag.bayesian.none.l95.temporal_conditional_sustained_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_pag_bayesian_given_coverage",
@@ -2410,7 +2410,7 @@ fn temporal_conditional_sustained_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/graph_posterior/Bayesian/none sustained:1.h1.all_observed cov.temporal_conditional_sustained.temporal_pag.bayesian.posterior_quantile.l95.temporal_conditional_sustained_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalConditionalSustained/TemporalPag/graph_posterior/Bayesian/none sustained:1.h1.all_observed.point_accuracy cov.temporal_conditional_sustained.temporal_pag.bayesian.none.l95.temporal_conditional_sustained_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "temporal_conditional_sustained_temporal_pag_bayesian_graph_posterior_coverage",
@@ -2436,7 +2436,7 @@ fn temporal_conditional_sustained_temporal_pag_bayesian_graph_posterior_coverage
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/accepted/Frequentist/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_dag.frequentist.circular_block_se.l95.nested_counterfactual_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_dag.frequentist.none.l95.nested_counterfactual_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_dag_frequentist_given_coverage",
@@ -2456,7 +2456,7 @@ fn nested_counterfactual_effect_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/graph_posterior/Frequentist/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_dag.frequentist.circular_block_se.l95.nested_counterfactual_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_dag.frequentist.none.l95.nested_counterfactual_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_dag_frequentist_graph_posterior_coverage",
@@ -2482,7 +2482,7 @@ fn nested_counterfactual_effect_temporal_dag_frequentist_graph_posterior_coverag
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/accepted/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/accepted/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_dag.bayesian.none.l95.nested_counterfactual_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_dag_bayesian_given_coverage",
@@ -2502,7 +2502,7 @@ fn nested_counterfactual_effect_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/graph_posterior/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_dag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalDag/graph_posterior/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_dag.bayesian.none.l95.nested_counterfactual_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_dag_bayesian_graph_posterior_coverage",
@@ -2528,7 +2528,7 @@ fn nested_counterfactual_effect_temporal_dag_bayesian_graph_posterior_coverage()
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/accepted/Frequentist/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_cpdag.frequentist.circular_block_se.l95.nested_counterfactual_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_cpdag.frequentist.none.l95.nested_counterfactual_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_cpdag_frequentist_given_coverage",
@@ -2548,7 +2548,7 @@ fn nested_counterfactual_effect_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/graph_posterior/Frequentist/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_cpdag.frequentist.circular_block_se.l95.nested_counterfactual_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_cpdag.frequentist.none.l95.nested_counterfactual_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -2574,7 +2574,7 @@ fn nested_counterfactual_effect_temporal_cpdag_frequentist_graph_posterior_cover
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/accepted/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_cpdag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/accepted/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_cpdag.bayesian.none.l95.nested_counterfactual_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_cpdag_bayesian_given_coverage",
@@ -2594,7 +2594,7 @@ fn nested_counterfactual_effect_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/graph_posterior/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_cpdag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalCpdag/graph_posterior/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_cpdag.bayesian.none.l95.nested_counterfactual_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -2620,7 +2620,7 @@ fn nested_counterfactual_effect_temporal_cpdag_bayesian_graph_posterior_coverage
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/accepted/Frequentist/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_pag.frequentist.circular_block_se.l95.nested_counterfactual_effect_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/accepted/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_pag.frequentist.none.l95.nested_counterfactual_effect_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_pag_frequentist_given_coverage",
@@ -2640,7 +2640,7 @@ fn nested_counterfactual_effect_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/graph_posterior/Frequentist/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_pag.frequentist.circular_block_se.l95.nested_counterfactual_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/graph_posterior/Frequentist/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_pag.frequentist.none.l95.nested_counterfactual_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_pag_frequentist_graph_posterior_coverage",
@@ -2666,7 +2666,7 @@ fn nested_counterfactual_effect_temporal_pag_frequentist_graph_posterior_coverag
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/accepted/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_pag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/accepted/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_pag.bayesian.none.l95.nested_counterfactual_effect_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_pag_bayesian_given_coverage",
@@ -2686,7 +2686,7 @@ fn nested_counterfactual_effect_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/graph_posterior/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.temporal_pag.bayesian.posterior_quantile.l95.nested_counterfactual_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/TemporalPag/graph_posterior/Bayesian/none natural_direct_shared_exogenous.point_accuracy cov.nested_counterfactual_effect.temporal_pag.bayesian.none.l95.nested_counterfactual_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "nested_counterfactual_effect_temporal_pag_bayesian_graph_posterior_coverage",
@@ -2712,7 +2712,7 @@ fn nested_counterfactual_effect_temporal_pag_bayesian_graph_posterior_coverage()
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/accepted/Frequentist/none all_observed cov.path_specific_effect.temporal_dag.frequentist.circular_block_se.l95.path_specific_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/accepted/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.temporal_dag.frequentist.none.l95.path_specific_effect_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_dag_frequentist_given_coverage",
@@ -2732,7 +2732,7 @@ fn path_specific_effect_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.temporal_dag.frequentist.circular_block_se.l95.path_specific_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.temporal_dag.frequentist.none.l95.path_specific_effect_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_dag_frequentist_graph_posterior_coverage",
@@ -2758,7 +2758,7 @@ fn path_specific_effect_temporal_dag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/accepted/Bayesian/none all_observed cov.path_specific_effect.temporal_dag.bayesian.posterior_quantile.l95.path_specific_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/accepted/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.temporal_dag.bayesian.none.l95.path_specific_effect_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_dag_bayesian_given_coverage",
@@ -2778,7 +2778,7 @@ fn path_specific_effect_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.temporal_dag.bayesian.posterior_quantile.l95.path_specific_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalDag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.temporal_dag.bayesian.none.l95.path_specific_effect_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_dag_bayesian_graph_posterior_coverage",
@@ -2804,7 +2804,7 @@ fn path_specific_effect_temporal_dag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/accepted/Frequentist/none all_observed cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/accepted/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_cpdag_frequentist_given_coverage",
@@ -2824,7 +2824,7 @@ fn path_specific_effect_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.temporal_cpdag.frequentist.circular_block_se.l95.path_specific_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.temporal_cpdag.frequentist.none.l95.path_specific_effect_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -2850,7 +2850,7 @@ fn path_specific_effect_temporal_cpdag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/accepted/Bayesian/none all_observed cov.path_specific_effect.temporal_cpdag.bayesian.posterior_quantile.l95.path_specific_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/accepted/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.temporal_cpdag.bayesian.none.l95.path_specific_effect_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_cpdag_bayesian_given_coverage",
@@ -2870,7 +2870,7 @@ fn path_specific_effect_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.temporal_cpdag.bayesian.posterior_quantile.l95.path_specific_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalCpdag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.temporal_cpdag.bayesian.none.l95.path_specific_effect_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -2896,7 +2896,7 @@ fn path_specific_effect_temporal_cpdag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/accepted/Frequentist/none all_observed cov.path_specific_effect.temporal_pag.frequentist.circular_block_se.l95.path_specific_effect_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/accepted/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.temporal_pag.frequentist.none.l95.path_specific_effect_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_pag_frequentist_given_coverage",
@@ -2916,7 +2916,7 @@ fn path_specific_effect_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/graph_posterior/Frequentist/none all_observed cov.path_specific_effect.temporal_pag.frequentist.circular_block_se.l95.path_specific_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.path_specific_effect.temporal_pag.frequentist.none.l95.path_specific_effect_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_pag_frequentist_graph_posterior_coverage",
@@ -2942,7 +2942,7 @@ fn path_specific_effect_temporal_pag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/accepted/Bayesian/none all_observed cov.path_specific_effect.temporal_pag.bayesian.posterior_quantile.l95.path_specific_effect_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/accepted/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.temporal_pag.bayesian.none.l95.path_specific_effect_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_pag_bayesian_given_coverage",
@@ -2962,7 +2962,7 @@ fn path_specific_effect_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/graph_posterior/Bayesian/none all_observed cov.path_specific_effect.temporal_pag.bayesian.posterior_quantile.l95.path_specific_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:PathSpecificEffect/TemporalPag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.path_specific_effect.temporal_pag.bayesian.none.l95.path_specific_effect_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn path_specific_effect_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "path_specific_effect_temporal_pag_bayesian_graph_posterior_coverage",
@@ -2988,7 +2988,7 @@ fn path_specific_effect_temporal_pag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "counterfactual_temporal_dag_frequentist_given_coverage",
@@ -3008,7 +3008,7 @@ fn counterfactual_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_dag.frequentist.circular_block_se.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.frequentist.none.l95.counterfactual_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "counterfactual_temporal_dag_frequentist_graph_posterior_coverage",
@@ -3034,7 +3034,7 @@ fn counterfactual_temporal_dag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "counterfactual_temporal_dag_bayesian_given_coverage",
@@ -3054,7 +3054,7 @@ fn counterfactual_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_dag.bayesian.posterior_quantile.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalDag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_dag.bayesian.none.l95.counterfactual_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "counterfactual_temporal_dag_bayesian_graph_posterior_coverage",
@@ -3080,7 +3080,7 @@ fn counterfactual_temporal_dag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "counterfactual_temporal_cpdag_frequentist_given_coverage",
@@ -3100,7 +3100,7 @@ fn counterfactual_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.frequentist.circular_block_se.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.frequentist.none.l95.counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -3126,7 +3126,7 @@ fn counterfactual_temporal_cpdag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "counterfactual_temporal_cpdag_bayesian_given_coverage",
@@ -3146,7 +3146,7 @@ fn counterfactual_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_cpdag.bayesian.posterior_quantile.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalCpdag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_cpdag.bayesian.none.l95.counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -3172,7 +3172,7 @@ fn counterfactual_temporal_cpdag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "counterfactual_temporal_pag_frequentist_given_coverage",
@@ -3192,7 +3192,7 @@ fn counterfactual_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/none counterfactual.mean_ite cov.counterfactual.temporal_pag.frequentist.circular_block_se.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Frequentist/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.frequentist.none.l95.counterfactual_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "counterfactual_temporal_pag_frequentist_graph_posterior_coverage",
@@ -3218,7 +3218,7 @@ fn counterfactual_temporal_pag_frequentist_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/accepted/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "counterfactual_temporal_pag_bayesian_given_coverage",
@@ -3238,7 +3238,7 @@ fn counterfactual_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/none counterfactual.mean_ite cov.counterfactual.temporal_pag.bayesian.posterior_quantile.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[doc = "antecedent-calibration-assay matrix:Counterfactual/TemporalPag/graph_posterior/Bayesian/none counterfactual.mean_ite.point_accuracy cov.counterfactual.temporal_pag.bayesian.none.l95.counterfactual_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior.published"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn counterfactual_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "counterfactual_temporal_pag_bayesian_graph_posterior_coverage",
@@ -3264,7 +3264,7 @@ fn counterfactual_temporal_pag_bayesian_graph_posterior_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/none all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_dag_frequentist_given_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_dag_frequentist_given_coverage",
@@ -3284,7 +3284,7 @@ fn interventional_distribution_temporal_dag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.temporal_dag.frequentist.circular_block_se.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.frequentist.none.l95.interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage",
@@ -3310,7 +3310,7 @@ fn interventional_distribution_temporal_dag_frequentist_graph_posterior_coverage
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/none all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_dag_bayesian_given_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_dag_bayesian_given_coverage",
@@ -3330,7 +3330,7 @@ fn interventional_distribution_temporal_dag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.temporal_dag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalDag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_dag.bayesian.none.l95.interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage",
@@ -3356,7 +3356,7 @@ fn interventional_distribution_temporal_dag_bayesian_graph_posterior_coverage() 
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/none all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_cpdag_frequentist_given_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_cpdag_frequentist_given_coverage",
@@ -3376,7 +3376,7 @@ fn interventional_distribution_temporal_cpdag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.temporal_cpdag.frequentist.circular_block_se.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.frequentist.none.l95.interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_cpdag_frequentist_graph_posterior_coverage",
@@ -3402,7 +3402,7 @@ fn interventional_distribution_temporal_cpdag_frequentist_graph_posterior_covera
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/none all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_cpdag_bayesian_given_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_cpdag_bayesian_given_coverage",
@@ -3422,7 +3422,7 @@ fn interventional_distribution_temporal_cpdag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.temporal_cpdag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalCpdag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_cpdag.bayesian.none.l95.interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage",
@@ -3448,7 +3448,7 @@ fn interventional_distribution_temporal_cpdag_bayesian_graph_posterior_coverage(
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/none all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_pag_frequentist_given_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_pag_frequentist_given_coverage",
@@ -3468,7 +3468,7 @@ fn interventional_distribution_temporal_pag_frequentist_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/none all_observed cov.interventional_distribution.temporal_pag.frequentist.circular_block_se.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Frequentist/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.frequentist.none.l95.interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage",
@@ -3494,7 +3494,7 @@ fn interventional_distribution_temporal_pag_frequentist_graph_posterior_coverage
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/none all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/accepted/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_given_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_pag_bayesian_given_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_pag_bayesian_given_coverage",
@@ -3514,7 +3514,7 @@ fn interventional_distribution_temporal_pag_bayesian_given_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/none all_observed cov.interventional_distribution.temporal_pag.bayesian.posterior_quantile.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/TemporalPag/graph_posterior/Bayesian/none all_observed.point_accuracy cov.interventional_distribution.temporal_pag.bayesian.none.l95.interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage() {
     measure_published_cell(
         "interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage",
@@ -3528,7 +3528,7 @@ fn interventional_distribution_temporal_pag_bayesian_graph_posterior_coverage() 
 /// `PulseEffect` (the lag-1 pulse) on a `TemporalDag`, Frequentist, explicit and accepted, by the
 /// lagged instrument.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_frequentist_given_lagged_instrument() {
     measure_route(
         "pulse_effect_temporal_dag_frequentist_given_lagged_instrument",
@@ -3542,7 +3542,7 @@ fn pulse_effect_temporal_dag_frequentist_given_lagged_instrument() {
 /// `PulseEffect` (the lag-1 pulse) on a `TemporalDag`, Bayesian, explicit and accepted, by the
 /// lagged instrument.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_bayesian_given_lagged_instrument() {
     measure_route(
         "pulse_effect_temporal_dag_bayesian_given_lagged_instrument",
@@ -3556,7 +3556,7 @@ fn pulse_effect_temporal_dag_bayesian_given_lagged_instrument() {
 /// `PulseEffect` (the lag-1 pulse) on a `TemporalDag`, Frequentist, explicit and accepted, by the
 /// GLM link contrast.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_frequentist_given_glm_link() {
     measure_route(
         "pulse_effect_temporal_dag_frequentist_given_glm_link",
@@ -3570,7 +3570,7 @@ fn pulse_effect_temporal_dag_frequentist_given_glm_link() {
 /// `PulseEffect` (the lag-1 pulse) on a `TemporalDag`, Bayesian, explicit and accepted, by the GLM
 /// link contrast.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_bayesian_given_glm_link() {
     measure_route(
         "pulse_effect_temporal_dag_bayesian_given_glm_link",
@@ -3593,7 +3593,7 @@ fn pulse_effect_temporal_dag_bayesian_given_glm_link() {
 #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior pulse.h1.all_observed cov.pulse_effect.temporal_dag.bayesian.posterior_quantile.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/full#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_bayesian_given_white_innovation() {
     measure_route(
         "pulse_effect_temporal_dag_bayesian_given_white_innovation",
@@ -3607,7 +3607,7 @@ fn pulse_effect_temporal_dag_bayesian_given_white_innovation() {
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Frequentist, explicit and accepted,
 /// by the lagged instrument.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_frequentist_given_lagged_instrument() {
     measure_route(
         "sustained_effect_temporal_dag_frequentist_given_lagged_instrument",
@@ -3621,7 +3621,7 @@ fn sustained_effect_temporal_dag_frequentist_given_lagged_instrument() {
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Bayesian, explicit and accepted, by
 /// the lagged instrument.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_given_lagged_instrument() {
     measure_route(
         "sustained_effect_temporal_dag_bayesian_given_lagged_instrument",
@@ -3635,7 +3635,7 @@ fn sustained_effect_temporal_dag_bayesian_given_lagged_instrument() {
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Frequentist, explicit and accepted,
 /// by the GLM link contrast.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_frequentist_given_glm_link() {
     measure_route(
         "sustained_effect_temporal_dag_frequentist_given_glm_link",
@@ -3649,7 +3649,7 @@ fn sustained_effect_temporal_dag_frequentist_given_glm_link() {
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Bayesian, explicit and accepted, by
 /// the GLM link contrast.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_given_glm_link() {
     measure_route(
         "sustained_effect_temporal_dag_bayesian_given_glm_link",
@@ -3674,7 +3674,7 @@ fn sustained_effect_temporal_dag_bayesian_given_glm_link() {
 #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior sustained:1.h1.all_observed cov.sustained_effect.temporal_dag.bayesian.posterior_quantile.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_none"]
 #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/explicit/Bayesian/none#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_given_white_innovation.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_given_white_innovation() {
     measure_route(
         "sustained_effect_temporal_dag_bayesian_given_white_innovation",
@@ -3694,7 +3694,7 @@ fn sustained_effect_temporal_dag_bayesian_given_white_innovation() {
 #[doc = "antecedent-calibration-assay construction:PulseEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior pulse.h1.all_observed.point_accuracy cov.pulse_effect.temporal_dag.bayesian.none.l95.pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated.v2_validation_none.v2_structure_accepted"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated() {
     measure_route(
         "pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated",
@@ -3712,7 +3712,7 @@ fn pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated() {
 #[doc = "antecedent-calibration-assay construction:SustainedEffect/TemporalDag/accepted/Bayesian/none#untempered_white_innovation_posterior sustained:1.h1.all_observed.point_accuracy cov.sustained_effect.temporal_dag.bayesian.none.l95.sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated.v2_validation_none.v2_structure_accepted"]
 #[cfg(feature = "development")]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated() {
     measure_route(
         "sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated",
@@ -3726,7 +3726,7 @@ fn sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated(
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Frequentist, explicit and accepted,
 /// by `temporal.linear.adjustment`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_frequentist_given_one_step_window() {
     measure_route(
         "sustained_effect_temporal_dag_frequentist_given_one_step_window",
@@ -3740,7 +3740,7 @@ fn sustained_effect_temporal_dag_frequentist_given_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Frequentist, a one-atom graph
 /// posterior, by `temporal.linear.adjustment`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_frequentist_graph_posterior_one_step_window() {
     measure_route(
         "sustained_effect_temporal_dag_frequentist_graph_posterior_one_step_window",
@@ -3754,7 +3754,7 @@ fn sustained_effect_temporal_dag_frequentist_graph_posterior_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Bayesian, explicit and accepted, by
 /// `bayesian.temporal.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_given_one_step_window() {
     measure_route(
         "sustained_effect_temporal_dag_bayesian_given_one_step_window",
@@ -3768,7 +3768,7 @@ fn sustained_effect_temporal_dag_bayesian_given_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalDag`, Bayesian, a one-atom graph
 /// posterior, by `bayesian.temporal.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_dag_bayesian_graph_posterior_one_step_window() {
     measure_route(
         "sustained_effect_temporal_dag_bayesian_graph_posterior_one_step_window",
@@ -3782,7 +3782,7 @@ fn sustained_effect_temporal_dag_bayesian_graph_posterior_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalCpdag`, Frequentist, explicit and
 /// accepted, by `temporal.linear.adjustment`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_frequentist_given_one_step_window() {
     measure_route(
         "sustained_effect_temporal_cpdag_frequentist_given_one_step_window",
@@ -3796,7 +3796,7 @@ fn sustained_effect_temporal_cpdag_frequentist_given_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalCpdag`, Frequentist, a one-atom graph
 /// posterior, by `temporal.linear.adjustment`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_frequentist_graph_posterior_one_step_window() {
     measure_route(
         "sustained_effect_temporal_cpdag_frequentist_graph_posterior_one_step_window",
@@ -3810,7 +3810,7 @@ fn sustained_effect_temporal_cpdag_frequentist_graph_posterior_one_step_window()
 /// `SustainedEffect` (the one-step window) on a `TemporalCpdag`, Bayesian, explicit and accepted,
 /// by `bayesian.temporal.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_bayesian_given_one_step_window() {
     measure_route(
         "sustained_effect_temporal_cpdag_bayesian_given_one_step_window",
@@ -3824,7 +3824,7 @@ fn sustained_effect_temporal_cpdag_bayesian_given_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalCpdag`, Bayesian, a one-atom graph
 /// posterior, by `bayesian.temporal.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_cpdag_bayesian_graph_posterior_one_step_window() {
     measure_route(
         "sustained_effect_temporal_cpdag_bayesian_graph_posterior_one_step_window",
@@ -3838,7 +3838,7 @@ fn sustained_effect_temporal_cpdag_bayesian_graph_posterior_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalPag`, Frequentist, explicit and accepted,
 /// by `temporal.linear.adjustment`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_frequentist_given_one_step_window() {
     measure_route(
         "sustained_effect_temporal_pag_frequentist_given_one_step_window",
@@ -3852,7 +3852,7 @@ fn sustained_effect_temporal_pag_frequentist_given_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalPag`, Frequentist, a one-atom graph
 /// posterior, by `temporal.linear.adjustment`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_frequentist_graph_posterior_one_step_window() {
     measure_route(
         "sustained_effect_temporal_pag_frequentist_graph_posterior_one_step_window",
@@ -3866,7 +3866,7 @@ fn sustained_effect_temporal_pag_frequentist_graph_posterior_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalPag`, Bayesian, explicit and accepted, by
 /// `bayesian.temporal.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_bayesian_given_one_step_window() {
     measure_route(
         "sustained_effect_temporal_pag_bayesian_given_one_step_window",
@@ -3880,7 +3880,7 @@ fn sustained_effect_temporal_pag_bayesian_given_one_step_window() {
 /// `SustainedEffect` (the one-step window) on a `TemporalPag`, Bayesian, a one-atom graph
 /// posterior, by `bayesian.temporal.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn sustained_effect_temporal_pag_bayesian_graph_posterior_one_step_window() {
     measure_route(
         "sustained_effect_temporal_pag_bayesian_graph_posterior_one_step_window",
@@ -3894,7 +3894,7 @@ fn sustained_effect_temporal_pag_bayesian_graph_posterior_one_step_window() {
 /// `TemporalConditionalSustained` (the two-step window marginal over the modifier) on a
 /// `TemporalDag`, Frequentist, explicit and accepted, by `temporal.sequential.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_dag_frequentist_given_sequential_gcomp() {
     measure_route(
         "temporal_conditional_sustained_temporal_dag_frequentist_given_sequential_gcomp",
@@ -3908,7 +3908,7 @@ fn temporal_conditional_sustained_temporal_dag_frequentist_given_sequential_gcom
 /// `TemporalConditionalSustained` (the two-step window marginal over the modifier) on a
 /// `TemporalDag`, Bayesian, explicit and accepted, by `temporal.sequential.gcomp`.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_conditional_sustained_temporal_dag_bayesian_given_sequential_gcomp() {
     measure_route(
         "temporal_conditional_sustained_temporal_dag_bayesian_given_sequential_gcomp",

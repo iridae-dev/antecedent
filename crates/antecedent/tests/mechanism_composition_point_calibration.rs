@@ -173,7 +173,7 @@ fn difference() -> MeanContrast {
 #[doc = "antecedent-calibration-group 2009 once"]
 #[doc = "antecedent-calibration-assay capability:mechanism_composition.acyclic_joint_model mechanism_composition.acyclic_joint_model.point.1 cov.composed_gaussian.not_applicable.frequentist.none.l95.composed_gaussian_matches_the_fixture.v2_validation_not_applicable.gaussian"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_gaussian_matches_the_fixture() {
     let truth = [
         (1.0, 1e-12),
@@ -280,7 +280,7 @@ fn cross_blocks() -> Vec<CrossCovarianceBlock> {
 #[doc = "antecedent-calibration-group 2010 once"]
 #[doc = "antecedent-calibration-assay capability:mechanism_composition.acyclic_joint_model mechanism_composition.acyclic_joint_model.delta_variance.1 cov.composed_delta.not_applicable.frequentist.none.l95.composed_delta_matches_the_fixture.v2_validation_not_applicable.delta"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_delta_matches_the_fixture() {
     let truth = [(13.5, 1e-12), (0.648_625, 1e-12)];
     score(

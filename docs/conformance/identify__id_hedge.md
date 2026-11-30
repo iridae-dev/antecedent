@@ -1,6 +1,6 @@
 # id_hedge
 
-**Suite path:** `conformance/identify/id_hedge`
+**Suite path:** `assurance/verification/conformance/identify/id_hedge`
 
 ## Expected summary
 

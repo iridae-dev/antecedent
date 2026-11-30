@@ -1,6 +1,6 @@
 # prior_bank_catalog
 
-**Suite path:** `conformance/bayesian/prior_bank_catalog`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_catalog`
 
 Fixed prior-source meta fixtures. Catalog `filter_compatible` must accept the
 matching estimand with named coefficients, reject the wrong estimand, and

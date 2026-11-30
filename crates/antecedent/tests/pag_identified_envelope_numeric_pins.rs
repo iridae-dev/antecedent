@@ -1,6 +1,6 @@
 //! Positive multi-completion PAG evidence.
 //!
-//! `conformance/estimate/pag_ate_envelope_identified` is a PAG whose seven MAG
+//! `assurance/verification/conformance/estimate/pag_ate_envelope_identified` is a PAG whose seven MAG
 //! completions include six that identify by adjustment with visible edges out
 //! of `t`, at two materially different effects (adjust `{z}`: direct effect;
 //! adjust `{}`: total effect through `z -> m -> y`), plus one completion with no
@@ -567,7 +567,7 @@ fn pag_identified_envelope_intervention_response_matches_completion_effects() {
     let pin = pin();
     let rpin = response_pin();
     let spec = &rpin["intervention"];
-    assert_eq!(spec["source"], "conformance/estimate/pag_ate_envelope_identified");
+    assert_eq!(spec["source"], "assurance/verification/conformance/estimate/pag_ate_envelope_identified");
     let data = expand_contingency(&pin);
     let pag = pag_from_pin(&pin);
     let reference: Vec<f64> = pin["frequentist"]["completion_effects"]

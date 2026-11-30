@@ -1,6 +1,6 @@
 # codetermined_joint_level
 
-**Suite path:** `conformance/estimate/codetermined_joint_level`
+**Suite path:** `assurance/verification/conformance/estimate/codetermined_joint_level`
 
 ## Expected summary
 

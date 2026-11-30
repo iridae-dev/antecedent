@@ -481,7 +481,7 @@ RUST_ONLY_TEMPORAL_KINDS = frozenset(
 
 
 def test_every_supported_combination_has_a_route_row():
-    supported = tomllib.loads(read_text(ROOT / "parity" / "support_cells.toml"))
+    supported = tomllib.loads(read_text(ROOT / "assurance" / "support" / "support_cells.toml"))
     expected: set[tuple[str, str, str]] = set()
     for cell in supported.get("cell", []):
         kind = QUERY_KIND.get(cell["query"])

@@ -1,6 +1,6 @@
 # conditional_effects
 
-**Suite path:** `conformance/estimate/conditional_effects`
+**Suite path:** `assurance/verification/conformance/estimate/conditional_effects`
 
 ## Expected summary
 

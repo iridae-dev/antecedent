@@ -1,6 +1,6 @@
 # advanced_ci
 
-**Suite path:** `conformance/discovery/advanced_ci`
+**Suite path:** `assurance/verification/conformance/discovery/advanced_ci`
 
 ## Expected summary
 

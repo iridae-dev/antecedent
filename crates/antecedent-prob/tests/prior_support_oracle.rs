@@ -15,7 +15,7 @@ use serde_json::Value as JsonValue;
 
 fn fixture() -> JsonValue {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/bayesian/prior_support/expected.json");
+        .join("../../assurance/verification/conformance/bayesian/prior_support/expected.json");
     serde_json::from_str(&fs::read_to_string(path).expect("prior-support fixture"))
         .expect("parse prior-support fixture")
 }
@@ -118,7 +118,7 @@ fn prior_fixture_records_retained_scipy_harness_and_historical_metadata() {
     for path in ["reference.py", "reference.py.lock"] {
         assert!(
             PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                .join("../../conformance/bayesian/prior_support")
+                .join("../../assurance/verification/conformance/bayesian/prior_support")
                 .join(path)
                 .is_file()
         );

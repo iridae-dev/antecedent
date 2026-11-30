@@ -139,7 +139,7 @@ fn contrast() -> MeanContrast {
 #[doc = "antecedent-calibration-group 2093 once"]
 #[doc = "antecedent-calibration-assay capability:transport.typed_mechanism_fit transport.typed_mechanism_fit.values.1 cov.typed_fit.not_applicable.frequentist.none.l95.typed_fit_matches_the_sample_moments.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn typed_fit_matches_the_sample_moments() {
     score(
         "transport.typed_mechanism_fit",
@@ -167,7 +167,7 @@ fn typed_fit_matches_the_sample_moments() {
 #[doc = "antecedent-calibration-group 2094 once"]
 #[doc = "antecedent-calibration-assay capability:transport.typed_mechanism_refit transport.typed_mechanism_refit.values.1 cov.typed_refit.not_applicable.frequentist.none.l95.typed_refit_matches_the_shifted_moments.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn typed_refit_matches_the_shifted_moments() {
     score(
         "transport.typed_mechanism_refit",
@@ -202,7 +202,7 @@ fn typed_refit_matches_the_shifted_moments() {
 #[doc = "antecedent-calibration-group 2095 once"]
 #[doc = "antecedent-calibration-assay capability:transport.typed_mechanism_point transport.typed_mechanism_point.values.1 cov.typed_point.not_applicable.frequentist.none.l95.typed_point_matches_the_sample_mean.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn typed_point_matches_the_sample_mean() {
     score(
         "transport.typed_mechanism_point",
@@ -224,7 +224,7 @@ fn typed_point_matches_the_sample_mean() {
 #[doc = "antecedent-calibration-group 2096 once"]
 #[doc = "antecedent-calibration-assay capability:transport.typed_mechanism_uncertainty transport.typed_mechanism_uncertainty.values.1 cov.typed_uncertainty.not_applicable.frequentist.none.l95.typed_uncertainty_matches_the_mean_variance.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn typed_uncertainty_matches_the_mean_variance() {
     score(
         "transport.typed_mechanism_uncertainty",

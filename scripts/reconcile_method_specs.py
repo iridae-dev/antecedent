@@ -348,7 +348,7 @@ def review_problems(ev: Evidence, spec: dict, child: dict) -> list[str]:
     if not links:
         out.append(f"{sid}: method links no provenance record and records no reason")
     for stem in real:
-        path = f"provenance/{stem}.toml"
+        path = f"assurance/verification/provenance/{stem}.toml"
         if not ev.repo.exists(path):
             out.append(f"{sid}: provenance record {stem} does not exist")
             continue

@@ -38,7 +38,7 @@
 //!   is a miss if any look excludes the truth).
 //!
 //! The pass/fail gates (type I error, power) belong in
-//! `parity/calibration_gates.toml`; the interval designs emit coverage records
+//! `assurance/measurement/calibration_gates.toml`; the interval designs emit coverage records
 //! through the shared harness. The record vocabulary below (query, estimator,
 //! interval method, dependence) is declared here and must be agreed with the
 //! calibration key schema before any measurement.

@@ -1,6 +1,6 @@
 # Path-specific effect on a mixed graph, a class and a PAG
 
-**Suite path:** `conformance/estimate/path_specific_mixed_graphs`
+**Suite path:** `assurance/verification/conformance/estimate/path_specific_mixed_graphs`
 
 Known truth for `PathSpecificEffect` on a supplied `Admg`, `TemporalAdmg` (its contemporaneous
 projection), `Cpdag` and `Pag`. Every case is a binary structural model whose noises are uniform
@@ -22,7 +22,7 @@ level and `B` at the control level, selecting the path `T -> A -> Y` only.
   `A -> T -> B` has no directed path through `A` and identifies an effect of zero. The
   identified set spans zero to `0.1875`, with no unidentified mass.
 
-Run `uv run --frozen --script conformance/estimate/path_specific_mixed_graphs/reference.py --check`
+Run `uv run --frozen --script assurance/verification/conformance/estimate/path_specific_mixed_graphs/reference.py --check`
 (add `--self-test` to confirm the check rejects mutated fixtures).
 
 Consumer: `crates/antecedent/tests/path_specific_mixed_graph_route_evidence.rs`.

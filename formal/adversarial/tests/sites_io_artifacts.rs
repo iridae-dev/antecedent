@@ -1,4 +1,4 @@
-//! Identity sites of `formal/identity_sites.toml` in antecedent-io-core artifact encoders,
+//! Identity sites of `assurance/identity/identity_sites.toml` in antecedent-io-core artifact encoders,
 //! checked through the public API with the category laws of `common`. Sites no public API
 //! reaches are checked by in-crate tests (`unit:` checks in the inventory).
 //!

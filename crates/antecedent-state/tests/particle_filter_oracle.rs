@@ -95,7 +95,7 @@ fn particle_filter_moments_match_exact_kalman_filter() {
 fn particle_filter_fixture_names_its_retained_generator_and_tight_tolerances() {
     let fixture = fixture();
     let oracle = &fixture["oracle"];
-    assert_eq!(oracle["generator"], "conformance/design_state/particle_filter_kalman/reference.py");
+    assert_eq!(oracle["generator"], "assurance/verification/conformance/design_state/particle_filter_kalman/reference.py");
     assert_eq!(oracle["generator_retained"], true);
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
     assert!(root.join(oracle["generator"].as_str().unwrap()).is_file());

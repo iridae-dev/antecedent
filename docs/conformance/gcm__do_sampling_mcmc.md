@@ -1,6 +1,6 @@
 # do_sampling_mcmc
 
-**Suite path:** `conformance/gcm/do_sampling_mcmc`
+**Suite path:** `assurance/verification/conformance/gcm/do_sampling_mcmc`
 
 MH do-sampler reports accept_rate in (0,1].
 

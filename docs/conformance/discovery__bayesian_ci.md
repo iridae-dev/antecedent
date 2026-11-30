@@ -1,6 +1,6 @@
 # bayesian_ci
 
-**Suite path:** `conformance/discovery/bayesian_ci`
+**Suite path:** `assurance/verification/conformance/discovery/bayesian_ci`
 
 ## Expected summary
 

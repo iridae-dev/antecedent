@@ -1,6 +1,6 @@
 # J-PCMCI+ two-environment pin
 
-**Suite path:** `conformance/discovery/jpcmci_plus_two_env`
+**Suite path:** `assurance/verification/conformance/discovery/jpcmci_plus_two_env`
 
 Pooled Günther-style multi-environment discovery must report `algorithm_id = jpcmci_plus`
 with at least two environments and a context-aware temporal CPDAG (≥2 nodes).

@@ -1,6 +1,6 @@
 # efficient_adjustment
 
-**Suite path:** `conformance/identify/efficient_adjustment`
+**Suite path:** `assurance/verification/conformance/identify/efficient_adjustment`
 
 ## Expected summary
 

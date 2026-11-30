@@ -1,5 +1,5 @@
 //! Identity sites of the shared canonical encoders and the small value types
-//! (`formal/identity_sites.toml`, `core.canonical_encode.*`, `core.callback.*`,
+//! (`assurance/identity/identity_sites.toml`, `core.canonical_encode.*`, `core.callback.*`,
 //! `core.intervention.*`, `core.value.*`, `core.value_expr.*`), checked with the category
 //! laws of [`crate::identity_site_laws`].
 //!

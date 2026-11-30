@@ -2,7 +2,7 @@ version = 1
 # Exact record/key identities. Guarded original source refusal and separate original family fixture.
 # `additional` (optional) names a further code place that must state the same value, such as the
 # bridge constant a `crate::` alias in `implementation` names. The public table is generated into
-# docs/supported-bounds.md from parity/capability_records.toml [bounds]; it is not scraped.
+# docs/supported-bounds.md from assurance/support/capability_records.toml [bounds]; it is not scraped.
 
 [[bound]]
 record = "distribution.joint_alignment"

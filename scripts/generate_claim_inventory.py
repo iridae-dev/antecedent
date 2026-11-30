@@ -149,8 +149,8 @@ def cover(triples: list[tuple[str, str, str]], axes: dict) -> list[tuple[str, st
 
 
 def render_inventory() -> str:
-    axes = load_toml("parity/support_axes.toml")
-    na_rules = load_toml("parity/support_n_a.toml").get("n_a") or []
+    axes = load_toml("assurance/support/support_axes.toml")
+    na_rules = load_toml("assurance/support/support_n_a.toml").get("n_a") or []
     import gate_support
 
     # One support count: the cells counted below are the matrix units that pass the one
@@ -158,7 +158,7 @@ def render_inventory() -> str:
     units = gate_support.summarize(gate_support.evaluate())
     cells = [
         c
-        for c in load_toml("parity/support_cells.toml").get("cell") or []
+        for c in load_toml("assurance/support/support_cells.toml").get("cell") or []
         if gate_support.cell_ident(c) in units["matrix_ok"]
     ]
     queries = list(axes["queries"])
@@ -175,12 +175,12 @@ def render_inventory() -> str:
             raise SystemExit(f"support_cells.toml: query {cell['query']} is not on the axes")
 
     lines = [
-        "Generated from `parity/support_axes.toml`, `parity/support_cells.toml`,",
-        "and `parity/support_n_a.toml` by `scripts/generate_claim_inventory.py`.",
+        "Generated from `assurance/support/support_axes.toml`, `assurance/support/support_cells.toml`,",
+        "and `assurance/support/support_n_a.toml` by `scripts/generate_claim_inventory.py`.",
         "Supported coordinates are grouped only where the cell lists the full product",
         "of the structures, inferences, and validations shown. A coordinate that is",
         "not listed is n/a or refused. Refusal is the default;",
-        "`parity/support_refusal_reasons.toml` names reasons and does not create a fourth state.",
+        "`assurance/support/support_refusal_reasons.toml` names reasons and does not create a fourth state.",
         "The [support matrix](support-matrix.md) is the support.",
         "Do not edit this block by hand.",
         "",

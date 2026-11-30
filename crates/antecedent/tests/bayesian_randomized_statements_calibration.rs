@@ -7,7 +7,7 @@
 //! Records are keyed on the design axes (structure `design`, validation `not_applicable`). A
 //! replicate that publishes nothing to score is a skip (a miss).
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -213,7 +213,7 @@ fn finite_population_bernoulli_runs(responders: bool, seed_base: u64) -> Vec<Opt
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_population_bernoulli_arms_sharp_null_credible_interval() {
     // Every unit effect is zero, so effects are additive, Neyman's bound is the randomization
     // variance and the truth is exactly zero.
@@ -227,7 +227,7 @@ fn finite_population_bernoulli_arms_sharp_null_credible_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_population_bernoulli_arms_varying_effects_credible_interval() {
     // Conservative by construction: unit effects are zero or one, so their variance (0.16) is
     // subtracted from Neyman's bound (0.95 over n) in the randomization variance of the contrast.
@@ -303,7 +303,7 @@ const LARGER_SMALL_ARMS: SampleGrid =
 #[doc = "antecedent-calibration-group 1539 grid"]
 #[doc = "antecedent-calibration-assay graphless:interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles ~ cov.interference_query.dag.bayesian.posterior_quantile.l95.cluster_bayesian_bootstrap_larger_small_arm_credible_interval.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_bayesian_bootstrap_larger_small_arm_credible_interval() {
     // The truth is the constant total effect; both arms hold the same number of clusters.
     let clusters = 2 * LARGER_SMALL_ARMS.n(49);

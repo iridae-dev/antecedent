@@ -255,7 +255,7 @@ def test_the_temporal_counterfactual_replays_a_panel_through_the_shared_rollout(
 def test_every_new_workflow_refuses_with_a_registered_code_and_names_its_provenance():
     data = linear_chain(2000, 4100773)
     fitted = fit(data, LINEAR_EDGES)
-    provenance = REPO_ROOT / "provenance"
+    provenance = REPO_ROOT / "assurance/verification/provenance"
     codes = {}
 
     # Policy: a transform has no observational identification; a read cycle is refused.

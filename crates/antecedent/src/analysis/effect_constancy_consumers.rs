@@ -17,7 +17,10 @@ use antecedent_estimate::effect_constancy::{ContrastReport, PartitionReport, Par
 use antecedent_io::prior_bank::{CompatibilityReport, PriorCatalog, TargetDesign};
 use serde::{Deserialize, Serialize};
 
+use antecedent_core::ExecutionContext;
+
 use super::effect_constancy::{EffectConstancy, EffectConstancyIdentity};
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Original evidence identity and unchanged inferential standing on every consumer result.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
@@ -385,4 +388,56 @@ impl ConstancyConsumers {
             generalization_guarantee: false,
         })
     }
+}
+
+fn publish_consumer<T>(
+    ctx: &ExecutionContext,
+    entry: &'static str,
+    value: Result<T, ConstancyConsumerError>,
+) -> Result<T, ConstancyConsumerError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("temporal.effect_constancy_consumers")),
+        entry,
+    )
+    .map_err(|error| ConstancyConsumerError {
+        code: error.code(),
+        detail: error.detail,
+        message: error.to_string(),
+    })?;
+    publication.finish(value)
+}
+
+/// The same source ranking, published as `temporal.effect_constancy_consumers`.
+///
+/// # Errors
+///
+/// The support refusal of that unit, or any refusal of [`ConstancyConsumers::rank_prior_sources`].
+pub fn published_prior_ranking(
+    consumers: &ConstancyConsumers,
+    catalog: &PriorCatalog,
+    target: &TargetDesign,
+    target_partition: &str,
+    bindings: &[PriorPartitionBinding],
+    ctx: &ExecutionContext,
+) -> Result<ConstancyPriorRanking, ConstancyConsumerError> {
+    publish_consumer(
+        ctx,
+        "rank_prior_sources",
+        consumers.rank_prior_sources(catalog, target, target_partition, bindings),
+    )
+}
+
+/// The same affine policy review, published as `temporal.effect_constancy_consumers`.
+///
+/// # Errors
+///
+/// The support refusal of that unit, or any refusal of [`ConstancyConsumers::policy_review`].
+pub fn published_policy_review(
+    consumers: &ConstancyConsumers,
+    contract: &DecisionContract,
+    effect: &ScientificQuantity,
+    ctx: &ExecutionContext,
+) -> Result<ConstancyPolicyReview, ConstancyConsumerError> {
+    publish_consumer(ctx, "policy_review", consumers.policy_review(contract, effect))
 }

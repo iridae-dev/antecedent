@@ -31,7 +31,7 @@ def probe_command(root: Path, sentinel: Path, workspace_sentinel: Path, port: st
     ]
     if sandbox_paths is not None:
         command.extend(["--option", "sandbox-paths", sandbox_paths])
-    return command + ["--file", str(root / "nix/sandbox-probe.nix"),
+    return command + ["--file", str(root / "assurance/nix/sandbox-probe.nix"),
         "--argstr", "hostProbe", str(sentinel),
         "--argstr", "workspaceProbe", str(workspace_sentinel),
         "--argstr", "loopbackPort", port,

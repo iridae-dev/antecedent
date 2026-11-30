@@ -1,9 +1,9 @@
 //! Uncertainty-routing contract conformance.
 //!
-//! Consumes `conformance/estimate/uncertainty_routing/expected.json` — the
+//! Consumes `assurance/verification/conformance/estimate/uncertainty_routing/expected.json` — the
 //! frozen routing table mapping requested covariance kinds to their target
 //! semantics and required metadata. Numeric agreement for each kind is owned
-//! by `conformance/stats/sandwich_covariance` (exercised in
+//! by `assurance/verification/conformance/stats/sandwich_covariance` (exercised in
 //! `foundations_oracle.rs`); this test owns the *routing contract*: the set of
 //! kinds the library exposes, and what metadata each kind demands, must match
 //! the frozen fixture in both directions.
@@ -23,8 +23,9 @@ use antecedent_stats::SandwichKind;
 use serde_json::Value;
 
 fn fixture() -> Value {
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../conformance/estimate/uncertainty_routing/expected.json");
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(
+        "../../assurance/verification/conformance/estimate/uncertainty_routing/expected.json",
+    );
     let raw = fs::read_to_string(path).expect("read uncertainty_routing fixture");
     serde_json::from_str(&raw).expect("parse uncertainty_routing fixture")
 }

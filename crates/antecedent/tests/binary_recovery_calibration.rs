@@ -27,7 +27,7 @@ const LEVEL: f64 = 0.95;
 #[doc = "antecedent-calibration-group 2022 once"]
 #[doc = "antecedent-calibration-assay capability:recovery.binary_observation.bayesian recovery.binary_observation.bayesian.point.1 cov.binary_recovery.not_applicable.frequentist.none.l95.binary_recovery_posterior_matches_the_fixture.v2_validation_not_applicable.enumerated"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_recovery_posterior_matches_the_fixture() {
     let model = MModel::new(1, 1, &[(1, 0)], &[vec![1]], 21).unwrap();
     let derivation = match decide_observation_recovery(

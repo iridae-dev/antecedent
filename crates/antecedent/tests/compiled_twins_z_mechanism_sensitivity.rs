@@ -621,7 +621,7 @@ fn score_assumption_range(row: &AssumptionRow) {
 #[doc = "antecedent-calibration-assay capability:sensitivity.fixed_graph.root_mechanism sensitivity.fixed_graph.root_mechanism.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.root_mechanism"]
 #[doc = "antecedent-calibration-assay capability:sensitivity.fixed_graph.conditional_mechanism sensitivity.fixed_graph.conditional_mechanism.assumption_range cov.classical_transport.admg.frequentist.identified_set.l95.assumption_range_table.v2_validation_not_applicable.conditional_mechanism"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn assumption_range_table() {
     const ROWS: [AssumptionRow; 5] = [
         AssumptionRow {

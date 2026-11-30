@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The evidence each supported item had before unified evidence records (ADR 0031).
 
-    python3 scripts/evidence_baseline.py            # write parity/evidence_baseline.json
+    python3 scripts/evidence_baseline.py            # write assurance/evidence_baseline.json
     python3 scripts/evidence_baseline.py --check    # fail when it differs from the refs
 
 Reads every registry through `git show <ref>:<path>`, without checking anything out, at
@@ -15,6 +15,16 @@ monotonicity gate (`scripts/gate_evidence_closure.py`) reads it until 3.1.0 ship
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import hashlib
 import json
 import subprocess
@@ -24,10 +34,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
-OUT = ROOT / "parity" / "evidence_baseline.json"
+OUT = ROOT / "assurance" / "evidence_baseline.json"
 REFS = ("v3.0.0", "9de9f6ceab")
 MATRIX = "crates/antecedent/data/support_matrix.json"
 STATUS = "crates/antecedent-io-core/data/unit_support_status.json"
+# Paths at the baseline refs, not the current tree. v3.0.0 and 9de9f6ceab
+# still store these registries under parity/.
 CELLS = "parity/support_cells.toml"
 GRAPHLESS = "parity/support_graphless.toml"
 CAPABILITIES = "parity/capability_records.toml"
@@ -292,7 +304,7 @@ def render(data: dict) -> str:
 
 def load(root: Path = ROOT) -> dict:
     """The baseline with calibration record positions resolved to ids."""
-    data = json.loads((root / "parity" / "evidence_baseline.json").read_text(encoding="utf-8"))
+    data = json.loads((root / "assurance" / "evidence_baseline.json").read_text(encoding="utf-8"))
     ids = data["records"]
     for item in data["items"]:
         for evidence in item["evidence"].values():
@@ -304,7 +316,7 @@ def main() -> int:
     text = render(build())
     if "--check" in sys.argv:
         if not OUT.is_file() or OUT.read_text(encoding="utf-8") != text:
-            print("parity/evidence_baseline.json differs from the baseline refs", file=sys.stderr)
+            print("assurance/evidence_baseline.json differs from the baseline refs", file=sys.stderr)
             return 1
         print("evidence baseline: current")
         return 0

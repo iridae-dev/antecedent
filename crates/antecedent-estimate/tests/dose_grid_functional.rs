@@ -376,7 +376,7 @@ fn numerical_error_is_measured_and_negligible() {
 fn exact_quadratic_scope_derives_zero_bias_without_claiming_sampling_calibration() {
     use antecedent_estimate::dose_grid_functional::estimate_dose_grid_quadratic_mean;
     let oracle: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/transport/quadratic_dose/expected.json"
+        "../../../assurance/verification/conformance/transport/quadratic_dose/expected.json"
     ))
     .unwrap();
     let coefficients = oracle["conditional_mean_coefficients"].as_array().unwrap();

@@ -1,6 +1,6 @@
 """Typed (nonlinear / non-Gaussian) mechanisms carried into a target population.
 
-The fixture ``conformance/transport/typed_mechanism_shift`` holds a source and a target sample:
+The fixture ``assurance/verification/conformance/transport/typed_mechanism_shift`` holds a source and a target sample:
 income and price mechanisms are invariant, and six outcome mechanisms (Gaussian, Poisson,
 Bernoulli, gamma, log-normal, heteroscedastic Gaussian, each with a quadratic price effect) shift.
 ``reference.py`` fits the target sample independently with numpy and scipy and evaluates the
@@ -22,7 +22,7 @@ from antecedent.errors import CausalTypeError, CausalValueError
 from _repo_text import load_json
 
 FIXTURE = (
-    Path(__file__).resolve().parents[2] / "conformance" / "transport" / "typed_mechanism_shift"
+    Path(__file__).resolve().parents[2] / "assurance/verification/conformance" / "transport" / "typed_mechanism_shift"
 )
 DATA = load_json(FIXTURE / "data.json")
 EXPECTED = load_json(FIXTURE / "expected.json")

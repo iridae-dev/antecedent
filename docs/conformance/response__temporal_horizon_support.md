@@ -1,6 +1,6 @@
 # Horizon-varying empirical support
 
-**Suite path:** `conformance/response/temporal_horizon_support`
+**Suite path:** `assurance/verification/conformance/response/temporal_horizon_support`
 
 Same lag-1 / lag-2 outcome template as `temporal_dose_horizon`, different
 treatment process. For `n = 80`,

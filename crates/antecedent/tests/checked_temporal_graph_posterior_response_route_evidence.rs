@@ -21,7 +21,7 @@ use antecedent_discovery::{GraphPosterior, GraphPosteriorAtomKind, SamplingSumma
 use antecedent_prob::{GraphIdentFlag, InferenceDiagnostics};
 
 /// `defect_t = 0.9 pressure_{t-1}` on uniform white-noise pressure: the law of
-/// `conformance/bayesian/known_truth_mixtures` `temporal_effect`.
+/// `assurance/verification/conformance/bayesian/known_truth_mixtures` `temporal_effect`.
 fn dbn_series(n: usize, seed: u64) -> TimeSeriesData {
     let mut pressure = vec![0.0; n];
     let mut defect = vec![0.0; n];
@@ -76,7 +76,7 @@ fn dbn_posterior(pin: &serde_json::Value) -> GraphPosterior {
     .unwrap()
 }
 
-/// The law of `conformance/estimate/temporal_class_posterior_response_truth`
+/// The law of `assurance/verification/conformance/estimate/temporal_class_posterior_response_truth`
 /// (`y_i = 1.4 t_{i-1} + 0.6 z_{i-1} + w_i`) plus a constant outcome shift.
 fn class_series(shift: f64) -> TimeSeriesData {
     let n = 48usize;

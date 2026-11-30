@@ -168,7 +168,7 @@ fn replicate(seed: u64, n: usize) -> Option<(SemanticDigest, bool)> {
     Some((scope, correct))
 }
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn cyclic_target_feedback_action_choice() {
     let n = grid_n(240);
     let (mut scored, mut refused, mut correct) = (0_u32, 0_u32, 0_u32);

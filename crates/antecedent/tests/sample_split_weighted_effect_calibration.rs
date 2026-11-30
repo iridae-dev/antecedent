@@ -42,7 +42,7 @@
 //! 0.93 at the nominal 0.95 is asserted at every size. The other grid points are measured for
 //! their coverage.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build). The interval stays
+//! Ignored tests run via `assurance/measurement.sh` (release build). The interval stays
 //! labelled `not_measured` until this design has been measured.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -242,7 +242,7 @@ fn replicate(rep: u64, version: u32) -> Option<((f64, f64), f64)> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 #[doc = "antecedent-calibration-group 610 grid"]
 #[doc = "antecedent-calibration-assay capability:discovery.sample_split_analysis_effect_hc3 weighted_population_total_effect.discovery_fraction_0_75.conflict_resolution_treatment_invariant.variance_hc3 cov.sample_split_weighted_effect.cpdag.frequentist.student_t_sandwich_effective_n.l95.weighted_split_effect_interval_calibrated.v2_validation_not_applicable.discovery_fraction_0_75_conflict_resolution_treatment_invariant_variance_hc3"]
 fn weighted_split_effect_interval_calibrated() {
@@ -258,7 +258,7 @@ fn weighted_split_effect_interval_calibrated() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn weighted_split_effect_hc1_interval_calibrated() {
     measure_legacy_hc1(2);
 }

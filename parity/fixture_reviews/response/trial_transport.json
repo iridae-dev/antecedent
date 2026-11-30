@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/response/trial_transport/reference.py",
+      "path": "assurance/verification/conformance/response/trial_transport/reference.py",
       "sha256": "12ca9b3e2b974b620ac2a84be6a8edc08381704e34e4a46c30538e30adaba050"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/response/trial_transport/reference.py.lock",
+      "path": "assurance/verification/conformance/response/trial_transport/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

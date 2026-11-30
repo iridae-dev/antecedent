@@ -1,6 +1,6 @@
 # class_derivative_states
 
-**Suite path:** `conformance/response/class_derivative_states`
+**Suite path:** `assurance/verification/conformance/response/class_derivative_states`
 
 ## Expected summary
 

@@ -118,7 +118,7 @@ fn epidemic(start: [f64; 3], extra: usize) -> SdeSystem {
 
 fn reference() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../../conformance/gcm/nonlinear_sde_ensemble/expected.json"
+        "../../../../assurance/verification/conformance/gcm/nonlinear_sde_ensemble/expected.json"
     ))
     .unwrap()
 }

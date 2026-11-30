@@ -2,7 +2,7 @@
 //! `TemporalDag`, `TemporalCpdag` and `TemporalPag` against the marginal conditional effect of a
 //! stated law.
 //!
-//! The fixture `conformance/estimate/temporal_conditional_refuter_states` states
+//! The fixture `assurance/verification/conformance/estimate/temporal_conditional_refuter_states` states
 //! `x_t = a r_t + e_t`, `w_t ~ Bernoulli(p)`, `y_t = b x_{t-1} + c w_t + d x_{t-1} w_t +
 //! s u_t`: the slope of the pulse at the modifier is `b + d w`, so the effect marginal over the
 //! modifier is `b + d p`. The functional refuter state runs the circular-shift placebo

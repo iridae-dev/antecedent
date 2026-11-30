@@ -1,6 +1,6 @@
 # conditional_ipcw
 
-**Suite path:** `conformance/response/conditional_ipcw`
+**Suite path:** `assurance/verification/conformance/response/conditional_ipcw`
 
 ## Expected summary
 

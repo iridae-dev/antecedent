@@ -16,7 +16,7 @@ citation. This module checks what those do not:
 * **Executing evidence.** A cited `retained_route_test` is not a name: its body must prepare
   and execute the route, assert the retained program's identity, and assert a number or
   interval of the result.
-* **Axis rows.** Every `[[family_axis]]` route of `parity/support_graphless.toml` is a
+* **Axis rows.** Every `[[family_axis]]` route of `assurance/support/support_graphless.toml` is a
   manifest route that executes, and every support's citation is the one its graphless route
   records.
 
@@ -35,7 +35,7 @@ from _rust_source import lex, rust_mask
 SRC = "crates/antecedent/src"
 ANALYSIS = f"{SRC}/analysis"
 EXECUTION = f"{ANALYSIS}/prepared/execution.rs"
-GRAPHLESS = "parity/support_graphless.toml"
+GRAPHLESS = "assurance/support/support_graphless.toml"
 WRAPPER_TYPE = "CheckedRouteOperation"
 
 # A computation crate: a path into one of these is the family's statistical or physical work.

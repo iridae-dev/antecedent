@@ -1,6 +1,6 @@
 //! The Bayesian `ConditionalEffect` on an ADMG and a `TemporalAdmg` publishes the
 //! posterior-quantile interval of the Dirichlet row posterior of the stratified difference
-//! `conformance/estimate/admg_conditional_strata` states (7/27), from the retained plan with the
+//! `assurance/verification/conformance/estimate/admg_conditional_strata` states (7/27), from the retained plan with the
 //! builder dropped, under every validation depth.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

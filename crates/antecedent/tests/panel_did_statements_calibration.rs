@@ -8,7 +8,7 @@
 //! Records are keyed on the design axes (structure `design`, validation `not_applicable`). A
 //! replicate that publishes nothing to score is a skip (a miss).
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -338,7 +338,7 @@ fn aggregated_spec(aggregation: DidAggregation) -> HeterogeneityRobustDid {
 /// Dynamic aggregation: event times 0 to 3 are `0, 3, 6, 9` and the summary is their mean,
 /// `4.5`. The band covers the summary and the four event times jointly.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_dynamic_aggregation_intervals_and_band() {
     measure_targets(
         "rollout_dynamic_aggregation_intervals_and_band",
@@ -359,7 +359,7 @@ fn rollout_dynamic_aggregation_intervals_and_band() {
 /// Group aggregation: cohort 2 is `4.5`, cohort 4 is `1.5`, and the summary weights them by
 /// the equal cohort shares, `3`. The band covers the three jointly.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_group_aggregation_intervals_and_band() {
     measure_targets(
         "rollout_group_aggregation_intervals_and_band",
@@ -378,7 +378,7 @@ fn rollout_group_aggregation_intervals_and_band() {
 /// Calendar aggregation: periods 2 to 5 are `0, 3, 3, 6` and the summary is their mean, `3`.
 /// The band covers the summary and the four periods jointly.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_calendar_aggregation_intervals_and_band() {
     measure_targets(
         "rollout_calendar_aggregation_intervals_and_band",
@@ -402,7 +402,7 @@ fn rollout_calendar_aggregation_intervals_and_band() {
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.group_time"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.simultaneous_band.l95.rollout_group_time_and_pre_trend_simultaneous_bands.v2_validation_not_applicable.pre_trend"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_group_time_and_pre_trend_simultaneous_bands() {
     measure_targets(
         "rollout_group_time_and_pre_trend_simultaneous_bands",
@@ -482,7 +482,7 @@ fn unbalanced_interval(
 /// Callaway-Sant'Anna against not-yet-treated units: each 2x2 uses the units observed at
 /// both of its periods.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_unbalanced_callaway_santanna_multiplier_interval() {
     measure(
         "rollout_unbalanced_callaway_santanna_multiplier_interval",
@@ -501,7 +501,7 @@ fn rollout_unbalanced_callaway_santanna_multiplier_interval() {
 
 /// Sun-Abraham on the observed unit-periods: the saturated regression of the unbalanced panel.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_unbalanced_sun_abraham_multiplier_interval() {
     measure(
         "rollout_unbalanced_sun_abraham_multiplier_interval",
@@ -520,7 +520,7 @@ fn rollout_unbalanced_sun_abraham_multiplier_interval() {
 
 /// Imputation from every observed untreated unit-period.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_unbalanced_imputation_multiplier_interval() {
     measure(
         "rollout_unbalanced_imputation_multiplier_interval",
@@ -617,7 +617,7 @@ fn augmented_estimated_interval(rep: u64) -> Option<Scored> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn augmented_panel_estimated_nuisance_bootstrap_interval() {
     measure(
         "augmented_panel_estimated_nuisance_bootstrap_interval",

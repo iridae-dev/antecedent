@@ -4,7 +4,7 @@
 A publisher is an `EstimatorId`, a `PlanRoute` the lowering table or a program family
 introduces, a support-matrix cell, a graphless row, or an `owner` row of
 parity/compiled_path.toml. The declaration is a calibration list, a coverage record the
-unit names or the unit index (parity/unit_index.json) links to it, or an explicit
+unit names or the unit index (assurance/unit_index.json) links to it, or an explicit
 `no_interval_reported` / `estimator_grid_not_measured` reason. A unit that publishes no
 sampling interval declares nothing. A name with neither is a missing publisher: the claim
 is owed. The declaration is an annotation; it never decides whether a unit runs. A flagged
@@ -12,6 +12,16 @@ pass is a different failure and is not decided here.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import functools
 import json
@@ -56,7 +66,7 @@ def publishes_interval(row: dict) -> bool:
 @functools.cache
 def _index(root: Path) -> dict[tuple[str, str], int]:
     """(kind, id) -> how many coverage records the unit index links to the unit."""
-    path = root / "parity" / "unit_index.json"
+    path = root / "assurance" / "unit_index.json"
     if not path.is_file():
         return {}
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -64,7 +74,7 @@ def _index(root: Path) -> dict[tuple[str, str], int]:
 
 
 def claim_measured(root: Path, kind: str, ident: str) -> bool:
-    """A coverage record measures the unit (parity/unit_index.json)."""
+    """A coverage record measures the unit (assurance/unit_index.json)."""
     return bool(_index(root).get((kind, ident)))
 
 
@@ -96,11 +106,11 @@ def _check(row: dict) -> bool:
 
 def unit_claim_problems(root: Path = ROOT) -> list[str]:
     problems = gate_support.raw_native_publication_problems(root)
-    cells = load_toml(root / "parity/support_cells.toml").get("cell", [])
-    graphless = load_toml(root / "parity/support_graphless.toml").get("support", [])
+    cells = load_toml(root / "assurance/support/support_cells.toml").get("cell", [])
+    graphless = load_toml(root / "assurance/support/support_graphless.toml").get("support", [])
     records = {
         record["id"]: record
-        for record in load_toml(root / "parity/capability_records.toml").get("record", [])
+        for record in load_toml(root / "assurance/support/capability_records.toml").get("record", [])
     }
     source_declared = {
         owner
@@ -154,7 +164,7 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
     )
     bound = {
         row["lowering"]
-        for row in load_toml(root / "parity/supported_routes.toml").get("route", [])
+        for row in load_toml(root / "assurance/support/supported_routes.toml").get("route", [])
     }
     graphless_routes = {row.get("route") for row in graphless if isinstance(row.get("route"), str)}
     emitted = set(bound) | graphless_routes | family_names
@@ -212,7 +222,7 @@ def _self_test() -> None:
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         (root / "parity").mkdir()
-        (root / "parity" / "unit_index.json").write_text(json.dumps({"units": [
+        (root / "assurance" / "unit_index.json").write_text(json.dumps({"units": [
             {"kind": "graphless", "id": "a:b", "calibration": [0]},
             {"kind": "graphless", "id": "a:c", "calibration": []},
         ]}), encoding="utf-8")

@@ -243,22 +243,22 @@ fn run_grid(test: &'static str, binary: bool, world: usize) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_bernoulli_predictive_cluster_control_l95() {
     run_grid("graph_imputation_bernoulli_predictive_cluster_control_l95", true, 0);
 }
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_bernoulli_predictive_cluster_active_l95() {
     run_grid("graph_imputation_bernoulli_predictive_cluster_active_l95", true, 1);
 }
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_gaussian_predictive_cluster_control_l95() {
     run_grid("graph_imputation_gaussian_predictive_cluster_control_l95", false, 0);
 }
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graph_imputation_gaussian_predictive_cluster_active_l95() {
     run_grid("graph_imputation_gaussian_predictive_cluster_active_l95", false, 1);
 }

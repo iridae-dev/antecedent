@@ -1,6 +1,6 @@
 # prior_bank_transport
 
-**Suite path:** `conformance/bayesian/prior_bank_transport`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_transport`
 
 TransportPolicy is required when source and target population tags differ.
 With an explicit policy, composition succeeds and records

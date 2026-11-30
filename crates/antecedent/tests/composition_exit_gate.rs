@@ -10,7 +10,7 @@
 //! refusal or incomplete side.
 //!
 //! Story 3 checks the public analytic interval. Its coverage is measured separately
-//! in `learned_continuous_calibration.rs` under `scripts/measure_calibration.sh`.
+//! in `learned_continuous_calibration.rs` under `assurance/measurement.sh`.
 //! `scripts/gate_composition_exit.sh` verifies the corresponding coverage records.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -1784,7 +1784,7 @@ fn story_6_mixed_source_proof_by_bounded_search_and_an_incomplete_search_stays_u
 #[path = "composition_release_fixture/scenario.rs"]
 mod release_boundary;
 
-/// The release-boundary scenario end to end (`conformance/composition/release_boundary`):
+/// The release-boundary scenario end to end (`assurance/verification/conformance/composition/release_boundary`):
 /// a misclassified exposure corrected by its declared confusion model enters a
 /// finite causal model together with a pooled study effect; an affine decision reads
 /// the supported mean; new observations make the claim graph classify the claim for

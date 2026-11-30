@@ -2,7 +2,7 @@
 """Does PCMCI recover a known lagged parent, and what pulse effect follows under that graph?
 
 The series is simulated from a declared lag-1 linear mechanism, the one used by the conformance
-fixture ``conformance/discovery/pcmci_lag1``:
+fixture ``assurance/verification/conformance/discovery/pcmci_lag1``:
 
   x_t ~ N(0, 1)
   y_t = 0.8 * x_{t-1} + 0.2 * N(0, 1)

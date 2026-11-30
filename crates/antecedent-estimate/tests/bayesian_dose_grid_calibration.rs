@@ -113,7 +113,7 @@ fn measure(test: &'static str, functional_key: &str, functional: DoseFunctional,
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_dose_grid_level_credible_interval() {
     measure(
         "bayesian_dose_grid_level_credible_interval",
@@ -124,7 +124,7 @@ fn bayesian_dose_grid_level_credible_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_dose_grid_derivative_credible_interval() {
     measure(
         "bayesian_dose_grid_derivative_credible_interval",
@@ -135,7 +135,7 @@ fn bayesian_dose_grid_derivative_credible_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_dose_grid_contrast_credible_interval() {
     measure(
         "bayesian_dose_grid_contrast_credible_interval",

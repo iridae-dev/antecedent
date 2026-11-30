@@ -1,6 +1,6 @@
 """Composition exit gate, the aligned joint draw and the external finite response.
 
-Both boxes read ONLY the committed cross-surface fixtures in ``conformance/cross_surface/``
+Both boxes read ONLY the committed cross-surface fixtures in ``assurance/verification/conformance/cross_surface/``
 (``py_*`` built by ``generate_cross_surface_fixtures.py``, ``rust_*`` built by the ignored Rust
 regeneration tests) and public modules. A missing fixture fails loudly. The Rust twins are
 ``crates/antecedent-io/tests/composition_cross_surface.rs`` (``a_exit_joint_*``, ``a_exit_external_*``)

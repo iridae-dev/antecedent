@@ -1,7 +1,7 @@
 //! Coordinate-specific closure evidence for the mediation decomposition on a supplied ADMG, the
 //! contemporaneous projection of a `TemporalAdmg`, a CPDAG and a PAG.
 //!
-//! Every expected value is read from `conformance/estimate/mediation_mixed_graphs`, where an
+//! Every expected value is read from `assurance/verification/conformance/estimate/mediation_mixed_graphs`, where an
 //! independent generator enumerates the noise cells of the structural models and evaluates the
 //! outcome equation under each treatment and mediator-treatment argument (no identification
 //! formula is involved); the retained tables are the exact observed law.

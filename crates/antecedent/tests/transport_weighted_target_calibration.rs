@@ -12,7 +12,7 @@
 //! enough to fail the overlap check is refused on every replicate instead of reporting an
 //! interval, which the last test asserts.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -142,7 +142,7 @@ fn assert_coverage_over(
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.gaussian_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_06"]
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.gaussian_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_1"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn gaussian_kernel_transported_estimate_covers_across_bandwidths() {
     assert_coverage_over(
         "gaussian_kernel_transported_estimate_covers_across_bandwidths",
@@ -157,7 +157,7 @@ fn gaussian_kernel_transported_estimate_covers_across_bandwidths() {
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.epanechnikov_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_12"]
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.epanechnikov_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_25"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn epanechnikov_kernel_transported_estimate_covers_across_bandwidths() {
     assert_coverage_over(
         "epanechnikov_kernel_transported_estimate_covers_across_bandwidths",
@@ -172,7 +172,7 @@ fn epanechnikov_kernel_transported_estimate_covers_across_bandwidths() {
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.tricube_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_12"]
 #[doc = "antecedent-calibration-assay capability:estimate.weighted_target_effect kernel_weighted_neighbourhood_mean_effect cov.weighted_target_transported_prior.dag.frequentist.reweighted_mean_wald.l95.tricube_kernel_transported_estimate_covers_across_bandwidths.v2_validation_not_applicable.bandwidth_0_25"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn tricube_kernel_transported_estimate_covers_across_bandwidths() {
     assert_coverage_over(
         "tricube_kernel_transported_estimate_covers_across_bandwidths",

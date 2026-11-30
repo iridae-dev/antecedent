@@ -1004,7 +1004,7 @@ mod tests {
     #[test]
     fn conditional_effect_matches_pinned_statsmodels_oracle() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/conditional_effects/expected.json"
+            "../../../assurance/verification/conformance/estimate/conditional_effects/expected.json"
         ))
         .unwrap();
         let n = fixture["data"]["n"].as_u64().unwrap() as usize;

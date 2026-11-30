@@ -102,7 +102,7 @@ fn run(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn four_period_sequential_dr_coverage() {
     let subjects = grid_n(4_800);
     let datasets = map_replicates(n_sim(), |seed| {
@@ -288,13 +288,13 @@ fn fitted_q_coverage(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn two_period_fitted_q_internal_crossfit_coverage() {
     fitted_q_coverage("two_period_fitted_q_internal_crossfit_coverage", None, None);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn two_period_fitted_q_external_split_coverage() {
     fitted_q_coverage("two_period_fitted_q_external_split_coverage", Some(0), None);
 }
@@ -524,7 +524,7 @@ fn msm_coefficients(test: &'static str) {
 #[doc = "antecedent-calibration-assay graphless:longitudinal_regime:fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval fitted_q_binary_baseline_h2_internal_crossfit_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_regime_known_values.v2_validation_not_applicable.fitted_internal"]
 #[doc = "antecedent-calibration-assay graphless:longitudinal_regime:fitted_q_binary_baseline_h2_external_split_gaussian_v1:fold_owned_subject_refit_percentile:fixed_regime_value_pointwise_95_percentile_interval fitted_q_binary_baseline_h2_external_split_gaussian_v1 cov.longitudinal_regime.randomized_trial.frequentist.percentile_bootstrap.l95.graphless_regime_known_values.v2_validation_not_applicable.fitted_external"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_regime_known_values() {
     score_sequential(
         "graphless_regime_known_values",

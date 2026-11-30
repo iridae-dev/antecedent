@@ -1,5 +1,5 @@
 //! The calibration state of an evidence unit, derived from its current coverage evidence
-//! and declared scope (`parity/unit_index.json`). The support generator embeds these
+//! and declared scope (`assurance/unit_index.json`). The support generator embeds these
 //! annotations in `data/unit_support_status.json` ([`crate::graphless_support::UNIT_STATUS`]).
 //! A unit without an embedded annotation is [`NOT_MEASURED`].
 //!
@@ -178,13 +178,13 @@ fn states() -> &'static HashMap<String, &'static str> {
 }
 
 /// The calibration state of the unit `id` of kind `kind` (`matrix`, `construction`,
-/// `graphless` or `capability`, with its `parity/unit_index.json` record id).
+/// `graphless` or `capability`, with its `assurance/unit_index.json` record id).
 #[must_use]
 pub fn unit(kind: &str, id: &str) -> &'static str {
     states().get(&format!("{kind}:{id}")).copied().unwrap_or(NOT_MEASURED)
 }
 
-/// The calibration state of the capability unit `id` (`parity/capability_records.toml`).
+/// The calibration state of the capability unit `id` (`assurance/support/capability_records.toml`).
 #[must_use]
 pub fn capability(id: &str) -> &'static str {
     unit("capability", id)

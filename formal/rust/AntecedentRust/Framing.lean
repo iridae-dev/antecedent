@@ -18,7 +18,7 @@ Trusted:
   collision-resistant on the streams it is given;
 * `f64::to_bits` is the IEEE-754 bit pattern;
 * each identity site composes the kernels in the category its meaning needs (ordered, set or
-  multiset), which the identity-site inventory (`formal/identity_sites.toml`) records and its
+  multiset), which the identity-site inventory (`assurance/identity/identity_sites.toml`) records and its
   checks cover; the composition of kernel calls inside `CanonicalWriter` methods and
   `CanonicalEncode` implementations is not translated.
 -/

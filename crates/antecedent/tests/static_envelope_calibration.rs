@@ -9,7 +9,7 @@
 //! drops between-completion covariance or scores against one completion
 //! fails here.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -274,7 +274,7 @@ fn run_ate_coverage(
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l90.static_cpdag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.static_cpdag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_cpdag_ate_envelope_frequentist_nominal_90_coverage() {
     run_ate_coverage(
         "static_cpdag_ate_envelope_frequentist_nominal_90_coverage",
@@ -294,7 +294,7 @@ fn static_cpdag_ate_envelope_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l90.static_cpdag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.static_cpdag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_cpdag_ate_envelope_bayesian_nominal_90_coverage() {
     run_ate_coverage(
         "static_cpdag_ate_envelope_bayesian_nominal_90_coverage",
@@ -313,7 +313,7 @@ fn static_cpdag_ate_envelope_bayesian_nominal_90_coverage() {
 // ------------------------------------------------------------------ PAG ATE
 
 /// The identified multi-completion PAG of
-/// `conformance/estimate/pag_ate_envelope_identified`
+/// `assurance/verification/conformance/estimate/pag_ate_envelope_identified`
 /// (`v o-o t o-o z o-o m`, `t -> y`, `m -> y`, `x -> y`; columns
 /// `t, y, z, m, v, x`) with continuous data from `z -> t -> v`, `z -> m -> y`:
 /// `t = 0.8 z + e`, `v = 0.6 t + e`, `m = 0.9 z + e`, `x ~ N(0,1)`,
@@ -353,7 +353,7 @@ const PAG_TRUTH: f64 = (4.0 * B + 2.0 * (B + PAG_TOTAL_SHIFT)) / 6.0;
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l90.static_pag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.static_pag_ate_envelope_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_pag_ate_envelope_frequentist_nominal_90_coverage() {
     run_ate_coverage(
         "static_pag_ate_envelope_frequentist_nominal_90_coverage",
@@ -384,7 +384,7 @@ fn static_pag_ate_envelope_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l90.average_effect_pag_frequentist_envelope_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_frequentist_envelope_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_pag_frequentist_envelope_nominal_coverage() {
     run_ate_coverage(
         "average_effect_pag_frequentist_envelope_nominal_coverage",
@@ -407,7 +407,7 @@ fn average_effect_pag_frequentist_envelope_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l90.static_pag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/explicit/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.static_pag_ate_envelope_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_pag_ate_envelope_bayesian_nominal_90_coverage() {
     run_ate_coverage(
         "static_pag_ate_envelope_bayesian_nominal_90_coverage",
@@ -556,7 +556,7 @@ fn run_conditional_coverage(
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l90.conditional_effect_dag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_dag_frequentist_nominal_90_coverage() {
     run_conditional_coverage(
         "conditional_effect_dag_frequentist_nominal_90_coverage",
@@ -578,7 +578,7 @@ fn conditional_effect_dag_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l90.conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage() {
     run_conditional_coverage(
         "conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage",
@@ -598,7 +598,7 @@ fn conditional_effect_dag_frequentist_small_subgroup_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l90.conditional_effect_dag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.conditional_effect_dag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_dag_bayesian_nominal_90_coverage() {
     run_conditional_coverage(
         "conditional_effect_dag_bayesian_nominal_90_coverage",
@@ -624,7 +624,7 @@ const CONDITIONAL_CPDAG_TRUTH: f64 = B + G * 0.5 + 0.5 * KAPPA;
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l90.conditional_effect_cpdag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_cpdag_frequentist_nominal_90_coverage() {
     run_conditional_coverage(
         "conditional_effect_cpdag_frequentist_nominal_90_coverage",
@@ -644,7 +644,7 @@ fn conditional_effect_cpdag_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l90.conditional_effect_cpdag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_cpdag_bayesian_nominal_90_coverage() {
     run_conditional_coverage(
         "conditional_effect_cpdag_bayesian_nominal_90_coverage",
@@ -667,7 +667,7 @@ const CONDITIONAL_PAG_TRUTH: f64 = B + G * 0.5 + 2.0 * PAG_TOTAL_SHIFT / 6.0;
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l90.conditional_effect_pag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_frequentist_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_pag_frequentist_nominal_90_coverage() {
     run_conditional_coverage(
         "conditional_effect_pag_frequentist_nominal_90_coverage",
@@ -687,7 +687,7 @@ fn conditional_effect_pag_frequentist_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l90.conditional_effect_pag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/explicit/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_bayesian_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_pag_bayesian_nominal_90_coverage() {
     run_conditional_coverage(
         "conditional_effect_pag_bayesian_nominal_90_coverage",
@@ -842,7 +842,7 @@ fn agreeing_pag_data(n: usize, seed: u64, modifier: bool) -> TabularData {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l90.average_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.cpdag.frequentist.analytic_se.l95.average_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
     run_ate_coverage(
         "average_effect_cpdag_graph_posterior_frequentist_nominal_coverage",
@@ -862,7 +862,7 @@ fn average_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l90.average_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.cpdag.bayesian.posterior_quantile.l95.average_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
     run_ate_coverage(
         "average_effect_cpdag_graph_posterior_bayesian_nominal_coverage",
@@ -882,7 +882,7 @@ fn average_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l90.average_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.pag.frequentist.analytic_se.l95.average_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_pag_graph_posterior_frequentist_nominal_coverage() {
     run_ate_coverage(
         "average_effect_pag_graph_posterior_frequentist_nominal_coverage",
@@ -902,7 +902,7 @@ fn average_effect_pag_graph_posterior_frequentist_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l90.average_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.pag.bayesian.posterior_quantile.l95.average_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_pag_graph_posterior_bayesian_nominal_coverage() {
     run_ate_coverage(
         "average_effect_pag_graph_posterior_bayesian_nominal_coverage",
@@ -922,7 +922,7 @@ fn average_effect_pag_graph_posterior_bayesian_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l90.conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.cpdag.frequentist.analytic_se.l95.conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
     run_conditional_coverage(
         "conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage",
@@ -944,7 +944,7 @@ fn conditional_effect_cpdag_graph_posterior_frequentist_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l90.conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Cpdag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.cpdag.bayesian.posterior_quantile.l95.conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
     run_conditional_coverage(
         "conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage",
@@ -966,7 +966,7 @@ fn conditional_effect_cpdag_graph_posterior_bayesian_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l90.conditional_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.pag.frequentist.analytic_se.l95.conditional_effect_pag_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_pag_graph_posterior_frequentist_nominal_coverage() {
     run_conditional_coverage(
         "conditional_effect_pag_graph_posterior_frequentist_nominal_coverage",
@@ -986,7 +986,7 @@ fn conditional_effect_pag_graph_posterior_frequentist_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l90.conditional_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Pag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.pag.bayesian.posterior_quantile.l95.conditional_effect_pag_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn conditional_effect_pag_graph_posterior_bayesian_nominal_coverage() {
     run_conditional_coverage(
         "conditional_effect_pag_graph_posterior_bayesian_nominal_coverage",
@@ -1033,7 +1033,7 @@ fn codetermined_data(n: usize, seed: u64) -> TabularData {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Frequentist/none all_observed.mean cov.average_effect.co_determined.frequentist.analytic_se.l90.codetermined_aipw_closure_nominal_90_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/CoDetermined/explicit/Frequentist/none all_observed.mean cov.average_effect.co_determined.frequentist.analytic_se.l95.codetermined_aipw_closure_nominal_90_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn codetermined_aipw_closure_nominal_90_coverage() {
     let key =
         scalar_key("codetermined_aipw_closure_nominal_90_coverage", "codetermined_data", false);
@@ -1105,7 +1105,7 @@ fn unknown_data(n: usize, seed: u64) -> TabularData {
 /// length is therefore 1 by construction, and the summed band width is
 /// printed separately.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn unknown_two_scenario_joint_band_nominal_95_coverage() {
     const TRUTH: [f64; 2] = [1.0, -1.0];
     // No record: the runtime keys this execution's interval as `none`; the
@@ -1520,7 +1520,7 @@ fn scenario_invariance_envelope() -> (f64, f64) {
 #[doc = "antecedent-calibration-assay capability:transport.cpdag_completion cpdag_completion_scenarios.1 cov.transport.admg.frequentist.identified_set.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.cpdag_completion"]
 #[doc = "antecedent-calibration-assay capability:transport.scenario_invariance scenario_invariance_report.1 cov.transport.admg.frequentist.identified_set.l95.structural_envelope_contains_the_fixture_truth.v2_validation_not_applicable.scenario_invariance"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn structural_envelope_contains_the_fixture_truth() {
     let (_, truth) = finite_scenario_envelope();
     score_structural_envelope(

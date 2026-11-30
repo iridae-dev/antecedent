@@ -1,6 +1,6 @@
 # Checked whole-history recalculation
 
-**Suite path:** `conformance/recalculation/temporal_history`
+**Suite path:** `assurance/verification/conformance/recalculation/temporal_history`
 
 The point oracle enumerates 640 independent exogenous configurations of the stated binary structural model. Each repeated unit contributes two identical histories. The target differs only in the distribution of root baseline S0; all other declared DAG mechanisms are invariant. Integrating the structural probabilities gives the response formula and numeric pins in `expected.json`, independently of identification, fitted counts, and the recalculation adapter.
 

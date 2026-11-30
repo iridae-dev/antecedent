@@ -90,7 +90,7 @@ fn scope(rows: u64) -> ScopeFacts {
 #[doc = "antecedent-calibration-group 2036 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.observational_policy_value estimate.observational_policy_value.se.2 cov.observational_policy.not_applicable.frequentist.none.l95.policy_se_matches_the_scores.v2_validation_not_applicable.score_replay"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn policy_se_matches_the_scores() {
     let test = "policy_se_matches_the_scores";
     let mut tally = CoverageTally::for_record(
@@ -117,7 +117,7 @@ fn policy_se_matches_the_scores() {
 #[doc = "antecedent-calibration-group 2037 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.observational_policy_value estimate.observational_policy_value.point.1 cov.observational_policy.not_applicable.frequentist.none.l95.threshold_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn threshold_sits_within_four_errors() {
     let test = "threshold_sits_within_four_errors";
     let mut tally = CoverageTally::for_record(

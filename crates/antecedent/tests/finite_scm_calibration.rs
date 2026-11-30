@@ -109,7 +109,7 @@ fn expected_mean(x: f64, source: usize) -> f64 {
 #[doc = "antecedent-calibration-group 2100 once"]
 #[doc = "antecedent-calibration-assay capability:cross_world_execution.finite_markovian_scm cross_world_execution.finite_markovian_scm.values.1 cov.finite_scm.not_applicable.frequentist.none.l95.finite_scm_matches_the_mechanism_table.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_scm_matches_the_mechanism_table() {
     let unit = "cross_world_execution.finite_markovian_scm";
     let mut tally = CoverageTally::for_record(

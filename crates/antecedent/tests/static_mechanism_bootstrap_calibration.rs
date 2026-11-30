@@ -254,7 +254,7 @@ fn anomaly_attribution(test: &'static str, family: u64) {
 #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l90.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay construction:Counterfactual/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.counterfactual.dag.frequentist.bootstrap_se.l95.counterfactual_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn counterfactual_dag_explicit_frequentist_bootstrap_coverage() {
     counterfactual("counterfactual_dag_explicit_frequentist_bootstrap_coverage", 0x5342_0001);
 }
@@ -273,7 +273,7 @@ fn counterfactual_dag_explicit_frequentist_bootstrap_coverage() {
 #[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l90.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay construction:AnomalyAttribution/Dag/explicit/Frequentist/none#mechanism_refit_bootstrap_interval ~ cov.anomaly_attribution.dag.frequentist.bootstrap_se.l95.anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage() {
     anomaly_attribution(
         "anomaly_attribution_dag_explicit_frequentist_bootstrap_coverage",

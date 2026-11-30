@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 """Nonlinear SDE ensembles and quasi-likelihood fits against independent references.
 
-The expected values come from ``conformance/gcm/nonlinear_sde_ensemble/reference.py``, a
+The expected values come from ``assurance/verification/conformance/gcm/nonlinear_sde_ensemble/reference.py``, a
 NumPy implementation that shares no code with the native expression tape: a replay of the
 documented epidemic ensemble, exact moment ODEs of a square-root diffusion, and the dense
 Euler quasi-likelihood of trajectories drawn with ``numpy.random.default_rng``.
@@ -32,7 +32,7 @@ from antecedent.outcomes import require_success
 
 REFERENCE = json.loads(
     (
-        Path(__file__).resolve().parents[2] / "conformance/gcm/nonlinear_sde_ensemble/expected.json"
+        Path(__file__).resolve().parents[2] / "assurance/verification/conformance/gcm/nonlinear_sde_ensemble/expected.json"
     ).read_text(encoding="utf-8")
 )
 E = SdeExpression

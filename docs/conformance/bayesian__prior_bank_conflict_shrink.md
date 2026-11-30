@@ -1,6 +1,6 @@
 # prior_bank_conflict_shrink
 
-**Suite path:** `conformance/bayesian/prior_bank_conflict_shrink`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_conflict_shrink`
 
 ConflictPolicy shrinks α when prior-PPC / KL signals indicate conflict;
 no-conflict signals leave α unchanged.

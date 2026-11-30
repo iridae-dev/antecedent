@@ -6,13 +6,13 @@ One command after a calibration run:
     python3 scripts/collect_coverage_records.py
 
 It reads `target/calibration-records/*.log` (written by
-`scripts/calibration_groups.py run`), writes `parity/coverage_records.toml` stamped
+`assurance/measurement/calibration_groups.py run`), writes `assurance/measurement/records.toml` stamped
 with the SHA of the commit the logs were measured at, validates the supported cells'
 scientific calibration ownership (records attach to units by execution,
-`parity/unit_index.json`, never here), refreshes estimator rows, and regenerates
+`assurance/unit_index.json`, never here), refreshes estimator rows, and regenerates
 `crates/antecedent-io-core/data/coverage_records.json`
 (loaded by `crates/antecedent-io-core/src/coverage_records_data.rs`;
-`parity/coverage_records.toml` remains the registry).
+`assurance/measurement/records.toml` remains the registry).
 
 Every record is measured at each point of its sample-size grid
 (`ANTECEDENT_CALIBRATION_GRID_POINT`, `SampleGrid` in
@@ -46,7 +46,7 @@ of a group's tests (a whole-file group; the log names them in
 
 Every record measured at HEAD is written with `fingerprint`: the dependency
 fingerprint of its `test` target (`scripts/evidence_fingerprint.py`) at the
-commit it was measured at. `scripts/calibration_status.py` compares it with the
+commit it was measured at. `assurance/measurement/calibration_status.py` compares it with the
 fingerprint of the tree to say whether the record is current; nothing here or
 there fails a code change. Existing records the logs do not re-measure stay in
 the registry with the fingerprint they were measured with:
@@ -58,7 +58,7 @@ Without it the registry is exactly the logs.
 Each `calibration-record` line carries `prefix_digests`: the chained digests of
 the first 10 / 32 / 100 / 320 / 1000 replicates of that grid point. The merge
 stores them as the record's `probe` table (`probe = { p0 = { 10 = "…", … }, p1 =
-…, p2 = … }`), which `scripts/calibration_probe.py` later compares against a
+…, p2 = … }`), which `assurance/measurement/calibration_probe.py` later compares against a
 re-run at another commit. A line without digests leaves the record without a
 `probe`; such a record can only become current again by a re-measurement.
 
@@ -73,11 +73,11 @@ alone; preserving an older row does not attest or re-support it.
 `--smoke --log-dir <dir> --out <file>` collects the lines of a wiring smoke run
 (`ANTECEDENT_CALIBRATION_SMOKE=1` at a reduced replicate count) into a scratch
 registry. Smoke lines measure nothing: every other invocation refuses them, and
-`--smoke` refuses to write `parity/coverage_records.toml` or touch any registry.
+`--smoke` refuses to write `assurance/measurement/records.toml` or touch any registry.
 
 Every log must show a passing `test result: ok. N passed` with N >= 1 and no
 failure, and end with the `calibration-measured-at <sha>` line the gate wrote
-(scripts/calibration_runner.py); all logs must agree on that sha and it must equal
+(assurance/measurement/calibration_runner.py); all logs must agree on that sha and it must equal
 the stamped one. A run whose groups failed, matched no test, or was measured at
 another commit than the one being stamped is refused. Without `--keep-not_measured`
 the registry is exactly the logs, and the collector refuses to drop a record id
@@ -90,6 +90,16 @@ from HEAD, because the logs would then describe uncommitted code.
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import argparse
 import contextlib
@@ -115,10 +125,9 @@ from _repo import load_toml, read_text, strict_git_head, write_text
 coverage_family = calibration_family
 
 LOG_DIR = ROOT / "target" / "calibration-records"
-OUT = ROOT / "parity" / "coverage_records.toml"
-GATES = ROOT / "parity" / "calibration_gates.toml"
-SUPPORTED = ROOT / "parity" / "support_cells.toml"
-ESTIMATE = ROOT / "parity" / "estimate.toml"
+OUT = ROOT / "assurance" / "measurement" / "records.toml"
+GATES = ROOT / "assurance" / "measurement" / "calibration_gates.toml"
+SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
 GENERATOR = ROOT / "scripts" / "generate_support_matrix_docs.py"
 
 HEADER = """# Coverage records bound onto executions at claim time.
@@ -128,9 +137,9 @@ HEADER = """# Coverage records bound onto executions at claim time.
 # and collected by `scripts/collect_coverage_records.py`, which stamps the SHA
 # of the commit the logs were measured at. Do not edit rows by hand; re-run
 # the collector. `scripts/gate_parity_schema.sh` checks every row. The pass/fail
-# groups that emit no record are attested in parity/calibration_gates.toml. Each
+# groups that emit no record are attested in assurance/measurement/calibration_gates.toml. Each
 # row's `fingerprint` is the dependency fingerprint of its `test` target at
-# `calibration_sha` (scripts/evidence_fingerprint.py); scripts/calibration_status.py
+# `calibration_sha` (scripts/evidence_fingerprint.py); assurance/measurement/calibration_status.py
 # compares it with the tree. It is an annotation: no code change fails on it.
 """
 
@@ -259,26 +268,6 @@ def conservative_point_problem(record: dict) -> str | None:
     return None
 
 
-# Estimator rows of parity/estimate.toml and the resolved plan estimators whose
-# records back them.
-ESTIMATOR_ROW_IDS = {
-    "estimate.linear_regression": {"linear.adjustment.ate", "temporal.linear.adjustment"},
-    "estimate.glm": {"glm.adjustment"},
-    "estimate.propensity": {
-        "propensity.weighting",
-        "propensity.matching",
-        "propensity.stratification",
-    },
-    "estimate.matching": {"distance.matching"},
-    "estimate.doubly_robust": {"aipw", "cell.aipw"},
-    "estimate.iv": {"iv.wald", "iv.2sls"},
-    "estimate.rd": {"rd.sharp"},
-    "estimate.two_stage": {"frontdoor.linear_two_stage", "frontdoor.functional"},
-    "estimate.conditional": {"conditional.linear.adjustment", "bayesian.conditional"},
-    "estimate.temporal_sequential": {"temporal.sequential.gcomp"},
-    "estimate.mediation.linear": {"mediation.linear", "temporal.mediation"},
-}
-
 # Sample-size grid points every record is measured at
 # (`GRID_POINTS` in crates/antecedent/tests/common/calibration.rs).
 GRID_POINTS = 3
@@ -324,7 +313,7 @@ RECHECKED_TEST = re.compile(r"^calibration-rechecked-test (\S+)$", re.M)
 def rechecked_tests(recheck_log: Path) -> set[str] | None:
     """The test functions a recheck log re-ran, when the gate re-ran only some
     of a group's tests (`calibration-rechecked-test` lines, written by
-    scripts/calibration_runner.py); `None` when it re-ran the whole group."""
+    assurance/measurement/calibration_runner.py); `None` when it re-ran the whole group."""
     found = RECHECKED_TEST.findall(read_text(recheck_log, errors="ignore"))
     return {name.rpartition("::")[2] for name in found} or None
 
@@ -384,7 +373,7 @@ def calibration_log_group(log: Path) -> str:
 
 def required_records_at(sha: str) -> dict[str, list[str]]:
     """Read the required coverage outputs from the revision the gate ran."""
-    path = "parity/calibration_obligations.toml"
+    path = "assurance/measurement/calibration_obligations.toml"
     try:
         # Distinguish commits before the obligations existed from an unreadable
         # revision. A failed git read cannot waive a registered requirement.
@@ -506,7 +495,7 @@ def record_lines(
             if "grid_point" not in payload:
                 raise SystemExit(
                     f"{log.name}: record {rid} carries no grid_point; it was measured before "
-                    "the sample-size grid, so re-measure it with scripts/measure_calibration.sh"
+                    "the sample-size grid, so re-measure it with assurance/measurement.sh"
                 )
             validate_point_decision(payload)
             point = int(payload["grid_point"])
@@ -1004,7 +993,7 @@ def check_logs(logs: list[Path], sha: str) -> None:
 GATES_HEADER = """# Pass/fail calibration groups that emit no coverage record (CI Type I error,
 # permutation uniformity, discovery FPR/power, SBC, response calibration).
 #
-# One row per group log the calibration gate (`scripts/calibration_groups.py`) wrote and
+# One row per group log the calibration gate (`assurance/measurement/calibration_groups.py`) wrote and
 # `scripts/collect_coverage_records.py` accepted: the group ran, passed at least
 # one test and failed none, at `calibration_sha`. Do not edit rows by hand; re-run
 # the collector. `scripts/gate_parity_schema.sh` checks every row.
@@ -1199,7 +1188,7 @@ def load_records(
     allow_empty: bool = False,
 ) -> dict[str, dict]:
     if not log_dir.is_dir():
-        raise SystemExit(f"missing {log_dir}: run scripts/measure_calibration.sh first")
+        raise SystemExit(f"missing {log_dir}: run assurance/measurement.sh first")
     logs = sorted(log_dir.glob("*.log")) if selected_logs is None else selected_logs
     if not logs and allow_empty:
         return {}
@@ -1622,7 +1611,7 @@ def sync_supported_cells(
 ) -> int:
     """Validate the supported cells' scientific calibration ownership; write nothing.
 
-    A cell's records are the ones whose test executed it (`parity/unit_index.json`), so a
+    A cell's records are the ones whose test executed it (`assurance/unit_index.json`), so a
     cell binds no list. `--only-cell` names cells and the records they must own."""
     seen: set[tuple[str, str, str, str, str]] = set()
     for cell in load_toml(SUPPORTED).get("cell", []):
@@ -1648,25 +1637,6 @@ def sync_supported_cells(
     if only_cells is not None and seen != only_cells.keys():
         raise SystemExit(f"unknown --only-cell coordinates: {sorted(only_cells.keys() - seen)}")
     return 0
-
-
-def sync_estimator_rows(records: dict[str, dict]) -> int:
-    text = read_text(ESTIMATE)
-    rows = tomllib.loads(text).get("capabilities", [])
-    blocks = text.split("[[capabilities]]")
-    out = [blocks[0]]
-    changed = 0
-    for block, row in zip(blocks[1:], rows, strict=True):
-        if row.get("id") not in ESTIMATOR_ROW_IDS:
-            out.append(block)
-            continue
-        estimators = ESTIMATOR_ROW_IDS[row["id"]]
-        ids = sorted(rid for rid, rec in records.items() if rec["estimator"] in estimators)
-        new_block = replace_pair(block, ids, "estimator_grid_not_measured")
-        changed += int(new_block != block)
-        out.append(new_block)
-    write_text(ESTIMATE, "[[capabilities]]".join(out))
-    return changed
 
 
 def owed_updates(existing: dict[str, dict], measured: dict[str, dict],
@@ -1730,7 +1700,7 @@ def main() -> int:
     parser.add_argument(
         "--no-cells",
         action="store_true",
-        help="do not rewrite support_cells.toml / estimate.toml",
+        help="do not validate support cells",
     )
     parser.add_argument(
         "--keep-existing",
@@ -1929,8 +1899,7 @@ def publish_collection(args, records, sha, only_cells, collection_logs, incomple
     print(f"wrote the record-less group ledger to {GATES.relative_to(ROOT)}")
     if not args.no_cells:
         sync_supported_cells(records)
-        rows = sync_estimator_rows(records)
-        print(f"validated the supported cells; rewrote the calibration pair on {rows} estimator rows")
+        print("validated the supported cells")
     if args.defer_generated:
         print("deferred generated support assets; evidence registries are preserved")
     else:

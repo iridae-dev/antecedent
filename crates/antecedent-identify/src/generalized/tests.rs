@@ -295,7 +295,7 @@ fn envelope_preserves_mass_on_mixed_pag() {
 #[test]
 fn invisible_directed_edge_does_not_identify_even_conditionally() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/identify/generalized_adjustment/expected.json"
+        "../../../../assurance/verification/conformance/identify/generalized_adjustment/expected.json"
     ))
     .unwrap();
     assert_eq!(fixture["cases"][0]["status"], "not_identified_by_adjustment");

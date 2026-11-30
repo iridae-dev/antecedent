@@ -1,6 +1,6 @@
 # rd_sharp conformance fixture
 
-**Suite path:** `conformance/estimate/rd_sharp`
+**Suite path:** `assurance/verification/conformance/estimate/rd_sharp`
 
 Clean-room synthetic SCM generated inline by
 `crates/antecedent/tests/estimate_conformance.rs`.
@@ -21,7 +21,7 @@ sandwich SE (the `rd.sharp` default), and the classical homoskedastic SE
 (explicit opt-in) from the textbook formulas with numpy.
 `estimate_rd_sharp_analytic_se_matches_reference` checks both SEs at a
 relative tolerance of 1e-9. Run
-`python3 conformance/estimate/rd_sharp/reference.py --check`.
+`python3 assurance/verification/conformance/estimate/rd_sharp/reference.py --check`.
 
 ## Expected summary
 

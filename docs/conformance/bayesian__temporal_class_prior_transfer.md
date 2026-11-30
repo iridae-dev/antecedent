@@ -1,6 +1,6 @@
 # Temporal class prior transfer
 
-**Suite path:** `conformance/bayesian/temporal_class_prior_transfer`
+**Suite path:** `assurance/verification/conformance/bayesian/temporal_class_prior_transfer`
 
 Same-design and mapped mechanism-prior transfer onto supported Bayesian
 cells on `TemporalCpdag`. The prior binds separately against each

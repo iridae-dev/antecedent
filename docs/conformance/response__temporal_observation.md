@@ -1,10 +1,10 @@
 # Temporal response observation pairs
 
-**Suite path:** `conformance/response/temporal_observation`
+**Suite path:** `assurance/verification/conformance/response/temporal_observation`
 
 Supported `ObservationSpec` × `ObservationAssumption` pairs riding temporal
 `ResponseCurve` / `InterventionResponse` on `TemporalDag` (Frequentist `none`).
-Each pair consumes this fixture, not `conformance/response/observation_primitives`.
+Each pair consumes this fixture, not `assurance/verification/conformance/response/observation_primitives`.
 
 The stationary linear SCM is
 

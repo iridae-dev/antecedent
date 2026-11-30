@@ -6,7 +6,7 @@ Three blocks: the path-specific effect on a supplied ADMG, TemporalAdmg, CPDAG a
 (`distribution_classes`), and the mediation decomposition on a supplied ADMG, TemporalAdmg, CPDAG
 and PAG (`mediation_mixed`). The rows of a block share one fixture and one evidence test file; only
 the graph class, structure source and inference mode differ. Each block sits between marker
-comments at the end of parity/support_cells.toml and is rewritten in place, so the script is
+comments at the end of assurance/support/support_cells.toml and is rewritten in place, so the script is
 idempotent:
 
     python3 scripts/support_mixed_graph_functional_rows.py          # rewrite the blocks
@@ -17,19 +17,29 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import sys
 from pathlib import Path
 
 from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED = ROOT / "parity" / "support_cells.toml"
+SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
 SELF = "scripts/support_mixed_graph_functional_rows.py"
 
 STRUCTURES = ("explicit", "accepted")
 INFERENCES = ("Frequentist", "Bayesian")
 
-PATH_FIXTURE = "conformance/estimate/path_specific_mixed_graphs"
+PATH_FIXTURE = "assurance/verification/conformance/estimate/path_specific_mixed_graphs"
 PATH_TEST = "crates/antecedent/tests/path_specific_mixed_graph_route_evidence.rs"
 
 # graph class -> (test stem, what the graph is, the identification the fixture case exercises)
@@ -69,7 +79,7 @@ PATH_CLASSES = {
     ),
 }
 
-DIST_FIXTURE = "conformance/estimate/interventional_distribution_classes"
+DIST_FIXTURE = "assurance/verification/conformance/estimate/interventional_distribution_classes"
 DIST_TEST = "crates/antecedent/tests/interventional_distribution_class_route_evidence.rs"
 
 DIST_CLASSES = {
@@ -97,7 +107,7 @@ DIST_CLASSES = {
 }
 
 
-MED_FIXTURE = "conformance/estimate/mediation_mixed_graphs"
+MED_FIXTURE = "assurance/verification/conformance/estimate/mediation_mixed_graphs"
 MED_TEST = "crates/antecedent/tests/mediation_mixed_graph_route_evidence.rs"
 
 MED_CLASSES = {
@@ -164,7 +174,7 @@ def med_limitations(klass: str, inference: str, validation: str = "none") -> str
         "direct and pure natural indirect effect E[Y(a0, M(a1))] - E[Y(a0)], each identified by "
         f"the path-specific identifier and evaluated by the finite-discrete plug-in. {case} "
         f"{_inference_text(inference)} The components equal the exact enumerated truths of the "
-        "generating structural model on the retained exact-law table (conformance/estimate/"
+        "generating structural model on the retained exact-law table (assurance/verification/conformance/estimate/"
         "mediation_mixed_graphs; the independent generator evaluates the outcome equation under "
         "each treatment and mediator-treatment argument, not a mediation formula); the pure "
         "indirect effect is never total minus direct, and a mediator-outcome confounder the graph "
@@ -201,7 +211,7 @@ def path_limitations(klass: str, inference: str, validation: str = "none") -> st
         "Natural path-restricted effect of one treatment on one outcome through a selected set of "
         f"mediator nodes, on {what}, validation none, unconditional finite-discrete table. {case} "
         f"{_inference_text(inference)} The effect equals the exact enumerated cross-world truth "
-        "of the generating structural model on the retained exact-law table (conformance/"
+        "of the generating structural model on the retained exact-law table (assurance/verification/conformance/"
         "estimate/path_specific_mixed_graphs; the independent generator evaluates the structural "
         "equations under the cross-world assignment, not an identification formula), and a latent "
         "common cause of the selected and the complementary child is refused as a recanting "
@@ -217,7 +227,7 @@ def dist_limitations(klass: str, inference: str, validation: str = "none") -> st
         f"Unconditional finite-discrete interventional distribution on {what}, validation none. "
         f"{case} {_inference_text(inference)} The probabilities equal the exact enumerated "
         "interventional law of the generating structural model on the retained exact-law table "
-        "(conformance/estimate/interventional_distribution_classes; the independent generator "
+        "(assurance/verification/conformance/estimate/interventional_distribution_classes; the independent generator "
         "evaluates the outcome equation under the intervention, not an identification formula). "
         "Cheap and full validation, conditional queries (IDC) and graph-posterior structures stay "
         "refused. No sampling interval is claimed to cover; no coverage record measures this "
@@ -346,7 +356,7 @@ def main() -> int:
     updated = apply(text)
     if "--check" in sys.argv:
         if updated != SUPPORTED.read_text(encoding="utf-8"):
-            print("parity/support_cells.toml: a mixed-graph functional block is stale")
+            print("assurance/support/support_cells.toml: a mixed-graph functional block is stale")
             return 1
         return 0
     if updated != SUPPORTED.read_text(encoding="utf-8"):

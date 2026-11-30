@@ -1,6 +1,6 @@
 # PCMCI+ lag-0 conformance
 
-**Suite path:** `conformance/discovery/pcmci_plus_lag0`
+**Suite path:** `assurance/verification/conformance/discovery/pcmci_plus_lag0`
 
 Black-box edge-set equality vs the pinned discovery baseline.
 Oracle regeneration: see `expected.json` → `reference.command` (out-of-repo).

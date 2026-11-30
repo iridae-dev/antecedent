@@ -184,6 +184,32 @@ pub fn alignment_identity(artifact: &DistributionArtifact) -> Result<String, Ref
     .map_err(|e| Refusal::invalid(&e.to_string(), "the alignment identity could not be encoded"))
 }
 
+/// Means, covariance and `E[XY]` of an aligned joint artifact, published as
+/// `distribution.joint_alignment`.
+///
+/// # Errors
+/// The support refusal of that unit, or a moment the artifact cannot supply.
+pub fn published_joint_moments(
+    artifact: &DistributionArtifact,
+    ctx: &ExecutionContext,
+) -> Result<[f64; 4], antecedent_io::IoError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("distribution.joint_alignment")),
+        "joint_moments",
+    )
+    .map_err(|error| antecedent_io::IoError::Refused {
+        code: error.code(),
+        message: error.to_string(),
+    })?;
+    publication.finish(Ok([
+        artifact.mean(0)?,
+        artifact.mean(1)?,
+        artifact.covariance(0, 1)?,
+        artifact.joint_expectation(0, 1, |x, y| x * y)?,
+    ]))
+}
+
 /// The alignment of an artifact's draws as the propagation rule reads it: the
 /// artifact's pairing identity ([`alignment_identity`]) for draws of one joint
 /// law, and independent marginals otherwise.

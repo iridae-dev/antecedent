@@ -225,7 +225,7 @@ fn static_discovery_fixture_records_exact_pins_and_retained_generator() {
     assert_eq!(oracle["projects"]["fci_ges"]["package"]["version"], "0.1.4.3");
     assert_eq!(oracle["projects"]["direct_lingam"]["package"]["version"], "1.9.1");
     assert_eq!(oracle["generator_retained"], true);
-    assert_eq!(oracle["generator"], "conformance/discovery/static_oracle_matrix/reference.py");
+    assert_eq!(oracle["generator"], "assurance/verification/conformance/discovery/static_oracle_matrix/reference.py");
     assert_eq!(
         fixture["historical_oracle"]["generation_location"],
         "temporary external harness; not retained",

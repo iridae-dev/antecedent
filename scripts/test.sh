@@ -8,36 +8,36 @@ usage() {
   cat <<'EOF'
 Usage: bash scripts/test.sh [LANE] [arguments...]
 
-Lanes: (none)|all|engineering|scientific|calibration, and the focused lanes
+Lanes: (none)|all|engineering|verification|measurement, and the focused lanes
        dev|rust|rust-calibration-acceptance|integration|scripts|docs|python-build|python-test|python|
        python-calibration-acceptance|slow
 
-  (none)  The development-machine run: engineering, then the owed scientific
-          assertions, then the owed calibration measurements; stops at the first
-          failure and prints what was rerun. Only owed work runs: a scientific record
+  (none)  The development-machine run: engineering, then the owed verification
+          assertions, then the owed measurements; stops at the first
+          failure and prints what was rerun. Only owed work runs: a verification record
           whose fingerprint is current, or a coverage record that is current, is not
-          rerun. Commit parity/scientific_records.toml and the coverage records it
+          rerun. Commit assurance/verification/records.toml and the coverage records it
           rewrites. Spelled `all`.
   engineering  Every engineering test: script tests, Rust tests, doctests,
-          optional-feature tests and Python tests. Registered scientific assertions
-          and calibration tests are not part of it; nothing is measured. Every other
+          optional-feature tests and Python tests. Registered verification assertions
+          and measurement tests are not part of it; nothing is measured. Every other
           lane that runs begins with this one in the default run.
-  scientific   Run only the scientific assertions that are owed (no record, or the
+  verification Run only the verification assertions that are owed (no record, or the
                fingerprint of what they depend on changed). Rust targets use exact assertions in the reviewed Nix runtime.
-                 scientific --only PATTERN   owed rows whose selector, test path or id
+                 verification --only PATTERN owed rows whose selector, test path or id
                                              contains PATTERN or matches it as a glob
                                              (repeatable); the iteration loop
-                 scientific --all            rerun and re-record every assertion
+                 verification --all          rerun and re-record every assertion
                                              (manual; never CI, never a release)
-  calibration  Measure only the owed coverage records (bash scripts/measure_calibration.sh
+  measurement  Measure only the owed coverage records (bash assurance/measurement.sh
                --owed): needs a clean committed tree and many cores.
-                 calibration --only PATTERN  owed work whose group label, record id or
+                 measurement --only PATTERN  owed work whose group label, record id or
                                              test, or route contains PATTERN or matches
                                              it as a glob (repeatable)
-                 calibration --all           every Rust group (manual)
-  CI and releases run neither scientific nor calibration. They check that every
-  record is current: `python3 scripts/scientific_records.py status --check` and
-  `python3 scripts/calibration_status.py --check`.
+                 measurement --all           every Rust group (manual)
+  CI and releases run neither verification nor measurement. They check that every
+  record is current: `bash assurance/verification.sh status --check` and
+  `bash assurance/measurement.sh --check`.
 
   dev     Run a focused Rust selection with cheap test compilation (opt-level 0).
           Supply a package/target selection; numerical package overrides remain.
@@ -92,13 +92,13 @@ suite="${1:-all}"
 if [[ $# -gt 0 ]]; then shift; fi
 case "$suite" in
   -h|--help) usage; exit 0 ;;
-  engineering|dev|rust|rust-calibration-acceptance|integration|scientific|calibration|scripts|docs|python-build|python-test|python|python-calibration-acceptance|slow|all) ;;
+  engineering|dev|rust|rust-calibration-acceptance|integration|verification|measurement|scripts|docs|python-build|python-test|python|python-calibration-acceptance|slow|all) ;;
   *) usage >&2; exit 2 ;;
 esac
-# `scientific` and `calibration` take --all and repeatable --only PATTERN.
+# `verification` and `measurement` take --all and repeatable --only PATTERN.
 scientific_args=()
 calibration_args=()
-if [[ "$suite" == scientific || "$suite" == calibration ]]; then
+if [[ "$suite" == verification || "$suite" == measurement ]]; then
   lane_all=0
   lane_dry_run=0
   lane_only=()
@@ -106,7 +106,7 @@ if [[ "$suite" == scientific || "$suite" == calibration ]]; then
     case "$1" in
       --all) lane_all=1 ;;
       --dry-run)
-        if [[ "$suite" != calibration ]]; then
+        if [[ "$suite" != measurement ]]; then
           echo "$suite accepts --all and --only PATTERN, not '$1'" >&2
           exit 2
         fi
@@ -120,12 +120,12 @@ if [[ "$suite" == scientific || "$suite" == calibration ]]; then
     esac
     shift
   done
-  if [[ "$suite" == scientific ]]; then
+  if [[ "$suite" == verification ]]; then
     if [[ $lane_all == 1 ]]; then scientific_args+=(--all); fi
     for pattern in ${lane_only[@]+"${lane_only[@]}"}; do scientific_args+=(--only "$pattern"); done
   else
     if [[ $lane_all == 1 && ${#lane_only[@]} -gt 0 ]]; then
-      echo "calibration --all measures every group; --only narrows the owed work, so give one" >&2
+      echo "measurement --all measures every group; --only narrows the owed work, so give one" >&2
       exit 2
     fi
     if [[ $lane_all == 1 ]]; then calibration_args+=(--all); else calibration_args+=(--owed); fi
@@ -275,18 +275,18 @@ case "$suite" in
     if [[ $# -eq 0 ]]; then set -- "${workspace[@]}"; fi
     rust_tests "$@" -E 'kind(test)'
     ;;
-  scientific)
+  verification)
     # One entry point: scientific_records.py builds every owed Rust target in one audited
     # Nix derivation (third-party dependencies come from a cached derivation), runs each
     # exact assertion, and records each target's passes as it finishes. Current records are skipped, and with
     # nothing owed nothing is built; --all (manual) reruns and re-records all.
     # A recorded pass is support evidence, never calibration. CI never runs this lane:
     # it checks `scientific_records.py status --check`.
-    python3 "$ROOT/scripts/scientific_records.py" run ${scientific_args[@]+"${scientific_args[@]}"}
+    bash "$ROOT/assurance/verification.sh" run ${scientific_args[@]+"${scientific_args[@]}"}
     ;;
-  calibration)
+  measurement)
     # Owed coverage records only (--all: every group). Needs a clean committed tree.
-    bash "$ROOT/scripts/measure_calibration.sh" ${calibration_args[@]+"${calibration_args[@]}"}
+    bash "$ROOT/assurance/measurement.sh" ${calibration_args[@]+"${calibration_args[@]}"}
     ;;
   scripts) uv run --frozen --script "$ROOT/scripts/run_script_tests.py" "$@" ;;
   python-build) prepare_python_extension ;;
@@ -305,20 +305,20 @@ case "$suite" in
     engineering_tests
     ;;
   all)
-    # The development-machine run: engineering, then what scientific and calibration owe.
+    # The development-machine run: engineering, then what verification and measurement owe.
     engineering_tests
-    echo "== scientific: owed assertions =="
-    python3 "$ROOT/scripts/scientific_records.py" run
-    echo "== calibration: owed records =="
-    owed_calibration="$(python3 "$ROOT/scripts/calibration_status.py" status --owed | wc -l | tr -d ' ')"
-    if [[ "$owed_calibration" == 0 ]]; then
-      echo "calibration: nothing owed"
+    echo "== verification: owed assertions =="
+    bash "$ROOT/assurance/verification.sh" run
+    echo "== measurement: owed records =="
+    owed_measurement="$(python3 "$ROOT/assurance/measurement/calibration_status.py" status --owed | wc -l | tr -d ' ')"
+    if [[ "$owed_measurement" == 0 ]]; then
+      echo "measurement: nothing owed"
     else
-      echo "calibration: $owed_calibration owed item(s)"
-      bash "$ROOT/scripts/measure_calibration.sh" --owed
+      echo "measurement: $owed_measurement owed item(s)"
+      bash "$ROOT/assurance/measurement.sh" --owed
     fi
-    echo "== ran: engineering; owed scientific (the 'running N of M' line above); calibration ($owed_calibration owed before this run) =="
-    echo "Commit parity/scientific_records.toml and the coverage records (parity/coverage_records.toml"
+    echo "== ran: engineering; owed verification (the 'running N of M' line above); measurement ($owed_measurement owed before this run) =="
+    echo "Commit assurance/verification/records.toml and the coverage records (assurance/measurement/records.toml"
     echo "and the files the collector regenerates) if this run changed them: CI checks they are current."
     ;;
 esac

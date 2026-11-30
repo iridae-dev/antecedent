@@ -66,7 +66,7 @@ fn score(unit: &str, test: &'static str, product_name: &'static str, query: &str
 #[doc = "antecedent-calibration-group 2112 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.recipe_logistic_standardization estimate.recipe_logistic_standardization.point.1 cov.recipe_logistic.not_applicable.frequentist.none.l95.recipe_logistic_matches_the_two_by_two.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn recipe_logistic_matches_the_two_by_two() {
     let treatment: Vec<f64> = (0..200).map(|i| f64::from(i >= 100)).collect();
     let response: Vec<f64> =
@@ -114,7 +114,7 @@ fn recipe_logistic_matches_the_two_by_two() {
 #[doc = "antecedent-calibration-group 2113 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.temporal_linear_prediction estimate.temporal_linear_prediction.values.1 cov.temporal_linear.not_applicable.frequentist.none.l95.temporal_prediction_matches_the_lag_law.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_prediction_matches_the_lag_law() {
     let n = 60;
     let x: Vec<f64> = (0..n).map(|t| ((t * 7) % 11) as f64).collect();
@@ -161,7 +161,7 @@ fn temporal_prediction_matches_the_lag_law() {
 #[doc = "antecedent-calibration-group 2114 once"]
 #[doc = "antecedent-calibration-assay capability:gcm.root_cause_ranking gcm.root_cause_ranking.values.1 cov.root_cause_ranking.not_applicable.frequentist.none.l95.root_cause_ranking_matches_the_absolute_scores.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn root_cause_ranking_matches_the_absolute_scores() {
     let contributions = [(3_u32, -4.0), (1, 1.0), (2, 4.0), (0, -0.0)];
     let attribution = ChangeAttributionResult {
@@ -242,7 +242,7 @@ fn ols_treatment(t: &[f64], y: &[f64], covariates: &[&[f64]]) -> f64 {
 #[doc = "antecedent-calibration-group 2115 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.preflight_rank_drop estimate.preflight_rank_drop.point.1 cov.rank_drop.not_applicable.frequentist.none.l95.rank_drop_matches_the_normal_equations.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rank_drop_matches_the_normal_equations() {
     const N: usize = 600;
     let mut rng = ExecutionContext::for_tests(1).rng.stream_for(StreamDomain::Test, 1);

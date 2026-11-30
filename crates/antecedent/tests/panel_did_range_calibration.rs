@@ -27,7 +27,7 @@
 //! graph and runs no validation suite, so every record is keyed on the design axes: the
 //! query's name, structure `design`, validation `not_applicable`.
 //!
-//! The designs are `#[ignore]`d measurement designs run by `scripts/measure_calibration.sh`.
+//! The designs are `#[ignore]`d measurement designs run by `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -172,7 +172,7 @@ fn two_period_interval(rep: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1508 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:panel_2x2:normal_inverse_gamma_change_score_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.panel_did.randomized_trial.bayesian.posterior_quantile.l95.bayesian_two_period_posterior_interval_from_the_row_floor.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_two_period_posterior_interval_from_the_row_floor() {
     measure(
         "bayesian_two_period_posterior_interval_from_the_row_floor",
@@ -250,7 +250,7 @@ fn augmented_in_sample_interval(rep: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1509 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:augmented_panel:whole_cluster_bootstrap_supplied_nuisance_held_fixed:pointwise_95_normal_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.augmented_panel_in_sample_nuisance_bootstrap_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn augmented_panel_in_sample_nuisance_bootstrap_interval() {
     measure(
         "augmented_panel_in_sample_nuisance_bootstrap_interval",

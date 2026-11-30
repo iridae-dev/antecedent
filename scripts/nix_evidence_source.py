@@ -5,6 +5,16 @@ authorization to issue evidence. Evidence earning does not use it yet.
 """
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import hashlib
 import os
 import re
@@ -49,7 +59,7 @@ def _clean_head(root: Path, allowed_outputs: dict[str, str] | None = None) -> tu
         # that hash to their address, and the pass index only points passes at stored objects.
         if appended_only(root, name) or (name == PASS_INDEX and index_only_adds_stored(root)):
             continue
-        is_output = name == "parity/scientific_records.toml"
+        is_output = name == "assurance/verification/records.toml"
         path = root / name
         expected = allowed.get(name)
         if (not is_output or not isinstance(expected, str)
@@ -75,8 +85,8 @@ def _safe_path(name: str) -> PurePosixPath:
 # the build source: the scientific evidence a run writes, and the earning scripts. A
 # record commit or a script fix then leaves the next build's source, and its cached
 # derivation, unchanged. Tests that read these at run time read the checkout.
-RUN_OUTPUT_DIRS = ("parity/evidence_objects/", "scripts/")
-RUN_OUTPUT_FILES = ("parity/scientific_records.toml", "parity/passes.json")
+RUN_OUTPUT_DIRS = ("assurance/evidence_objects/", "scripts/")
+RUN_OUTPUT_FILES = ("assurance/verification/records.toml", "assurance/passes.json")
 
 
 def build_input(name: str) -> bool:

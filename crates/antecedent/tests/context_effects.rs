@@ -1,4 +1,4 @@
-//! conformance pins: load every `conformance/context/*/expected.json`.
+//! conformance pins: load every `assurance/verification/conformance/context/*/expected.json`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 

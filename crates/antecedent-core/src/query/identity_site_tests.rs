@@ -1,4 +1,4 @@
-//! Identity sites of the query encodings (`formal/identity_sites.toml`, `core.query.*`),
+//! Identity sites of the query encodings (`assurance/identity/identity_sites.toml`, `core.query.*`),
 //! checked with the category laws of [`crate::identity_site_laws`] over the fixtures of the
 //! encoding tests. Each test names the site it checks.
 //!

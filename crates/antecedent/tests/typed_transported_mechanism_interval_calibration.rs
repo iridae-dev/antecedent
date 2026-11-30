@@ -23,7 +23,7 @@
 //! `n_sim()` replicates, rechecked at 2000 near the edge. The interval conditions on the
 //! declared transport premises and on the two samples being independent.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -219,7 +219,7 @@ fn construction() -> Construction {
 #[doc = "antecedent-calibration-group 795 grid"]
 #[doc = "antecedent-calibration-assay capability:transport.typed_mechanism_interval mean_contrast_do_x_0_5 cov.typed_transported_mechanism_contrast.dag.frequentist.delta_method_wald.l95.typed_transported_poisson_mechanism_first_order_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn typed_transported_poisson_mechanism_first_order_interval() {
     let n = grid_n(BASE_ROWS);
     let truth = (0.5 + 0.2 * AT_X + 0.25 * AT_X * AT_X).exp();

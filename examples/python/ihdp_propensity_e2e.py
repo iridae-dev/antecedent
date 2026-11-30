@@ -19,7 +19,7 @@ The script asserts, with ``seed=11`` and ``bootstrap=40``: identification is
 95% Wald interval contains 4.0; and its ``"cheap"`` refutation suite runs and passes. For this
 untrimmed average effect ``aipw`` cross-fits its logistic propensity and least-squares outcome
 regressions; it is derived from the doubly robust score and is not the exact estimator analyzed
-by Chernozhukov et al. (2018), see ``provenance/estimate.aipw.toml``. One seeded table shows
+by Chernozhukov et al. (2018), see ``assurance/verification/provenance/estimate.aipw.toml``. One seeded table shows
 agreement with a known truth under a correct graph, not interval coverage.
 
 Run: ``python examples/python/ihdp_propensity_e2e.py``.
@@ -139,7 +139,7 @@ def main() -> None:
         )
 
     # AIPW combines the propensity model with outcome regressions, so it stays consistent if
-    # either is right. Its nuisance-fitting scheme is described in provenance/estimate.aipw.toml.
+    # either is right. Its nuisance-fitting scheme is described in assurance/verification/provenance/estimate.aipw.toml.
     aipw = require_success(
         analyze(
             data,

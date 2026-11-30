@@ -1,6 +1,6 @@
 # Panel hierarchical vs stacked posterior width
 
-**Suite path:** `conformance/estimate/panel_hierarchical_vs_stacked`
+**Suite path:** `assurance/verification/conformance/estimate/panel_hierarchical_vs_stacked`
 
 This fixture freezes the qualitative contract that Bayesian panel g-computation
 must not treat repeated measures on the same unit as independent rows. On a DGP

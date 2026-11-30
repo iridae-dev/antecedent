@@ -1,6 +1,6 @@
 # temporal_conditional
 
-**Suite path:** `conformance/estimate/temporal_conditional`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_conditional`
 
 ## Expected summary
 

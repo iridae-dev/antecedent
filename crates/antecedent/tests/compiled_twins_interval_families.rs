@@ -1183,7 +1183,7 @@ fn score_choice_point(label: &'static str, product: Option<&'static str>, truth:
 #[doc = "antecedent-calibration-assay capability:choice_inference.pooled_study_ranking choice_inference.pooled_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.pooled_study_ranking"]
 #[doc = "antecedent-calibration-assay capability:choice_inference.hierarchical_study_ranking choice_inference.hierarchical_study_ranking.product.1 cov.choice.not_applicable.bayesian.none.l95.choice_point_table.v2_validation_not_applicable.hierarchical_study_ranking"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn choice_point_table() {
     for (label, product, truth, point) in choice::published_choice_points() {
         score_choice_point(label, product, truth, point);
@@ -1252,7 +1252,7 @@ fn score_interval(row: &IntervalRow) {
 #[doc = "antecedent-calibration-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized cov.temporal_response.not_applicable.frequentist.bootstrap_studentized.l95.compiled_interval_table.v2_validation_not_applicable.temporal_response"]
 #[doc = "antecedent-calibration-assay capability:temporal.dependent_interval dependent_temporal_interval.studentized.measured_scalar cov.temporal_response.not_applicable.frequentist.bootstrap_studentized.l95.compiled_interval_table.v2_validation_not_applicable.temporal_measured_scalar"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn compiled_interval_table() {
     fn count_fitted() -> (f64, f64, f64) {
         let (lower, upper) = count_fitted::published_count_fitted_interval();

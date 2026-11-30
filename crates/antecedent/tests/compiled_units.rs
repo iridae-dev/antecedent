@@ -75,7 +75,7 @@ fn the_generated_table_names_every_bound_route_and_unit() {
 #[test]
 fn every_bound_unit_is_a_capability_record_with_an_embedded_status() {
     let compiled = tables(&read("parity/compiled_units.toml"), "[[route]]");
-    let records = read("parity/capability_records.toml");
+    let records = read("assurance/support/capability_records.toml");
     let record_ids: BTreeSet<String> = values(&records, "id").into_iter().collect();
     let status: serde_json::Value =
         serde_json::from_str(antecedent_io_core::graphless_support::UNIT_STATUS)

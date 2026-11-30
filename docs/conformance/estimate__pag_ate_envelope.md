@@ -1,6 +1,6 @@
 # PAG ATE envelope numeric pin
 
-**Suite path:** `conformance/estimate/pag_ate_envelope`
+**Suite path:** `assurance/verification/conformance/estimate/pag_ate_envelope`
 
 This fixture upgrades the generalized-adjustment identification pin to an
 effect pin.  The supplied PAG has three valid MAG completions for the

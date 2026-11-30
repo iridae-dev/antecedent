@@ -360,7 +360,7 @@ mod tests {
     }
 
     // Identity site `contract.joint_event_quantity.JointEventQuantity.write_canonical`
-    // (formal/identity_sites.toml): variables are ordered (the event's point is bound
+    // (assurance/identity/identity_sites.toml): variables are ordered (the event's point is bound
     // positionally to them), conditioning is a set admitted only in canonical spelling
     // (validation lowers through `ScientificQuantity::validate`).
 

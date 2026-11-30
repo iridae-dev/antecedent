@@ -24,10 +24,10 @@
 //! The two non-record tests print `calibration-measurement` lines and assert only the
 //! refusal property; they are not coverage records. The gate sweeps the sample-size grid
 //! (`ANTECEDENT_CALIBRATION_GRID_POINT`, read by `grid_n`) for the two coverage records
-//! only (`grid` in `parity/calibration_groups.toml`); these two run once, at the base
+//! only (`grid` in `assurance/measurement/calibration_groups.toml`); these two run once, at the base
 //! point.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -172,7 +172,7 @@ fn sizes() -> (usize, usize) {
 #[doc = "antecedent-calibration-group 702 grid"]
 #[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.analytic_interval target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_nested_cohort_continuous_mean_contrast.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_aipw_nested_cohort_continuous_mean_contrast() {
     analytic_record(
         Design::NestedCohort,
@@ -184,7 +184,7 @@ fn learned_trial_aipw_nested_cohort_continuous_mean_contrast() {
 #[doc = "antecedent-calibration-group 703 grid"]
 #[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.analytic_interval target_mean_contrast cov.classical_transport.admg.frequentist.analytic_se.l95.learned_trial_aipw_independent_samples_continuous_mean_contrast.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_aipw_independent_samples_continuous_mean_contrast() {
     analytic_record(
         Design::IndependentSamples,
@@ -224,7 +224,7 @@ fn report(label: &str, rows: &[(Design, u32, u32, u32)]) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_aipw_weak_overlap_boundary() {
     // Far target: membership probabilities vanish in the tail, so refusal is the result.
     let far = measure(Scenario::WeakOverlap);
@@ -238,7 +238,7 @@ fn learned_trial_aipw_weak_overlap_boundary() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn learned_trial_aipw_misspecified_nuisance_cases() {
     for (label, scenario) in [
         ("misspecified_outcome_correct_membership", Scenario::MisspecifiedOutcome),

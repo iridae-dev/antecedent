@@ -1,6 +1,6 @@
 # gam
 
-**Suite path:** `conformance/stats/gam`
+**Suite path:** `assurance/verification/conformance/stats/gam`
 
 ## Expected summary
 

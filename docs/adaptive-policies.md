@@ -111,7 +111,7 @@ The three refusal codes are described under [other registered refusal codes](ref
 
 ## Independent reference
 
-`conformance/design/adaptive_policy_search/reference.py` derives two closed forms and
+`assurance/verification/conformance/design/adaptive_policy_search/reference.py` derives two closed forms and
 checks them against its own Monte Carlo: the treat-above-a-threshold optimum for a
 stationary Gaussian state (the best fixed schedule treats never), and the linear-quadratic
 Riccati feedback optimum against the best open-loop schedule.

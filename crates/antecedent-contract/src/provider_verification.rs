@@ -791,7 +791,7 @@ mod tests {
     }
 
     // Identity sites `contract.provider_verification.write_capabilities`, `write_quantities`
-    // and `ProviderVerificationReceipt.digest` (formal/identity_sites.toml): capabilities are a
+    // and `ProviderVerificationReceipt.digest` (assurance/identity/identity_sites.toml): capabilities are a
     // set (validation refuses a repeat), coordinates are ordered (meaningful for joint samples),
     // and a receipt's verified requests are ordered as verified.
 

@@ -1,6 +1,6 @@
 # Manufacturing temporal effect conformance fixture
 
-**Suite path:** `conformance/manufacturing/temporal_pressure_defect`
+**Suite path:** `assurance/verification/conformance/manufacturing/temporal_pressure_defect`
 
 #
 # Synthetic lagged SCM: defect_t = 0.9 * pressure_{t-1}.

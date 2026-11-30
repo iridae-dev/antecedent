@@ -1,6 +1,6 @@
 # class_attribution_truth
 
-**Suite path:** `conformance/estimate/class_attribution_truth`
+**Suite path:** `assurance/verification/conformance/estimate/class_attribution_truth`
 
 ## Expected summary
 

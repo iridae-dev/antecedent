@@ -592,7 +592,7 @@ class PolicySupport:
 
     @property
     def provenance_id(self) -> str:
-        """The provenance record (``provenance/<id>.toml``) the routes' definitions come from."""
+        """The provenance record (``assurance/verification/provenance/<id>.toml``) the routes' definitions come from."""
         return PROVENANCE_ID
 
 
@@ -617,7 +617,7 @@ class PolicyValueResult:
 
     @property
     def provenance_id(self) -> str:
-        """The provenance record (``provenance/<id>.toml``) the executor is defined in."""
+        """The provenance record (``assurance/verification/provenance/<id>.toml``) the executor is defined in."""
         return PROVENANCE_ID
 
 
@@ -897,5 +897,5 @@ class PolicyProgramResult(ScientificResult):
 
     @property
     def provenance_id(self) -> str:
-        """The provenance record (``provenance/<id>.toml``) the executor is defined in."""
+        """The provenance record (``assurance/verification/provenance/<id>.toml``) the executor is defined in."""
         return PROVENANCE_ID

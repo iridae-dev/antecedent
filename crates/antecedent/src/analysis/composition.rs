@@ -1003,7 +1003,7 @@ pub fn consume_portable_chain_bundle_recomputation(
 
 // The capability unit whose support the native-fit bundle routes below run under. A route has no
 // support status of its own: while the unit is not supported, a release build refuses each entry
-// point by its route id (`parity/capability_records.toml`) and a development build runs it and
+// point by its route id (`assurance/support/capability_records.toml`) and a development build runs it and
 // records the refusal in its context.
 const BUNDLE_UNIT: UnitId = units_generated::COMPOSITION_BUNDLE;
 const BRIDGE_COMPILE_ROUTE: &str = "antecedent.composition.compile_bridge_bundle_recomputation";

@@ -1,6 +1,6 @@
 # Static mediation prior transfer
 
-**Suite path:** `conformance/bayesian/static_mediation_prior_transfer`
+**Suite path:** `assurance/verification/conformance/bayesian/static_mediation_prior_transfer`
 
 EffectFunctional maps ATE/Δ onto the outcome-mechanism NDE slope only
 (`filter_compatible` is not a class prior). Other mechanisms keep

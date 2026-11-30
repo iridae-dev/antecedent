@@ -59,7 +59,7 @@
 //! replicates by the `joint_panel_warp_speed_validation_*` tests, and
 //! `ANTECEDENT_CALIBRATION_NESTED=1` runs the nested measurement itself.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -1273,7 +1273,7 @@ fn measure_calibration(test: &'static str, cell: Cell, varying: bool, seed_base:
 macro_rules! calibration_test {
     ($name:ident, $cell:expr, $varying:expr, $seed:expr) => {
         #[test]
-        #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+        #[ignore = "coverage: measure with assurance/measurement.sh"]
         fn $name() {
             measure_calibration(stringify!($name), $cell, $varying, $seed);
         }
@@ -1310,7 +1310,7 @@ const BROADER_LAGGED: Cell = Cell { lagged: true, broader: true };
 macro_rules! contrast_test {
     ($name:ident, $cell:expr, $path:expr, $mode:expr, $seed:expr) => {
         #[test]
-        #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+        #[ignore = "coverage: measure with assurance/measurement.sh"]
         fn $name() {
             measure_contrast(stringify!($name), $cell, $path, $mode, $seed);
         }
@@ -1574,7 +1574,7 @@ fn measure_false_change(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_panel_selection_false_change_frequentist() {
     measure_false_change(
         "joint_panel_selection_false_change_frequentist",
@@ -1935,7 +1935,7 @@ fn measure_update_weights(test: &'static str, cell: Cell, path: Path, seed: u64)
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_panel_experiment_update_weights_finite_lag_bayesian_l95() {
     measure_update_weights(
         "joint_panel_experiment_update_weights_finite_lag_bayesian_l95",
@@ -1946,7 +1946,7 @@ fn joint_panel_experiment_update_weights_finite_lag_bayesian_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_panel_experiment_update_weights_time_varying_bayesian_l95() {
     measure_update_weights(
         "joint_panel_experiment_update_weights_time_varying_bayesian_l95",
@@ -2110,7 +2110,7 @@ fn measure_future_sample_standard_error(test: &'static str, cell: Cell, path: Pa
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_panel_future_sample_value_standard_error_finite_lag_bayesian_l95() {
     measure_future_sample_standard_error(
         "joint_panel_future_sample_value_standard_error_finite_lag_bayesian_l95",
@@ -2121,7 +2121,7 @@ fn joint_panel_future_sample_value_standard_error_finite_lag_bayesian_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn joint_panel_future_sample_value_standard_error_time_varying_bayesian_l95() {
     measure_future_sample_standard_error(
         "joint_panel_future_sample_value_standard_error_time_varying_bayesian_l95",
@@ -2300,7 +2300,7 @@ fn measure_response(test: &'static str, mode: Mode, seed_base: u64) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prepared_joint_response_contrast_frequentist_l95() {
     measure_response(
         "prepared_joint_response_contrast_frequentist_l95",
@@ -2310,7 +2310,7 @@ fn prepared_joint_response_contrast_frequentist_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn prepared_joint_response_contrast_bayesian_l95() {
     measure_response("prepared_joint_response_contrast_bayesian_l95", Mode::Bayesian, 36_100_000);
 }
@@ -2659,7 +2659,7 @@ fn measure_selected_program(
 macro_rules! selected_program_test {
     ($name:ident, $dgp:literal, $cell:expr, $mode:expr, $seed:expr) => {
         #[test]
-        #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+        #[ignore = "coverage: measure with assurance/measurement.sh"]
         fn $name() {
             measure_selected_program(stringify!($name), $dgp, $cell, $mode, $seed);
         }

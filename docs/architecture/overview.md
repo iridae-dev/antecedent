@@ -196,4 +196,4 @@ Related references:
 | Hot-path benches / budgets | [hot_paths.md](../hot_paths.md) |
 | Capability inventories | [parity/](https://github.com/iridae-dev/antecedent/blob/v3.1.0/parity/README.md) |
 | ADRs | [adr/](https://github.com/iridae-dev/antecedent/blob/v3.1.0/adr/README.md) |
-| Conformance fixtures | [conformance/](../conformance/README.md) |
+| Conformance fixtures | [assurance/verification/conformance/](../conformance/README.md) |

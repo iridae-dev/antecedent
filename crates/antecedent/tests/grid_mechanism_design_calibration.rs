@@ -1451,7 +1451,7 @@ macro_rules! coverage_tests {
     )+) => {$(
         $(#[$attr])*
         #[test]
-        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        #[ignore = "calibration: run via assurance/measurement.sh"]
         fn $name() {
             sharing_base(|| {$(
                 $runner(
@@ -3038,7 +3038,7 @@ fn saturation_edges(clusters: usize) -> Vec<NetworkEdge> {
 #[doc = "antecedent-calibration-assay graphless:interference:two_stage_saturation:saturation_cluster_neyman_welch:exposure_contrast_pointwise_95_student_interval exposure_contrast_pointwise_95_student_interval cov.interference_query.dag.frequentist.student_analytic.l95.saturation_exposure_contrast_intervals.v2_validation_none.spillover"]
 #[doc = "antecedent-calibration-assay graphless:interference:two_stage_saturation:saturation_cluster_neyman_welch:exposure_contrast_pointwise_95_student_interval exposure_contrast_pointwise_95_student_interval cov.interference_query.dag.frequentist.student_analytic.l95.saturation_exposure_contrast_intervals.v2_validation_none.total"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn saturation_exposure_contrast_intervals() {
     let clusters = grid_n(160);
     let edges = saturation_edges(clusters);

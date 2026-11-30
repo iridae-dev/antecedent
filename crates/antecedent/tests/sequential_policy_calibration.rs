@@ -232,7 +232,7 @@ fn value(table: &Table) -> f64 {
 #[doc = "antecedent-calibration-assay capability:sequential_evaluation.policy_evaluation sequential_evaluation.policy_evaluation.exact_value.1 cov.policy_value.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.values"]
 #[doc = "antecedent-calibration-assay capability:sequential_evaluation.policy_evaluation sequential_evaluation.policy_evaluation.rollout.1 cov.policy_rollout.not_applicable.frequentist.none.l95.sequential_policy_matches_the_fixture.v2_validation_not_applicable.rollout"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sequential_policy_matches_the_fixture() {
     let cases = owned_cases();
     score(

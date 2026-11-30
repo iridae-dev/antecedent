@@ -1,6 +1,6 @@
 # attribution_refuter_states
 
-**Suite path:** `conformance/estimate/attribution_refuter_states`
+**Suite path:** `assurance/verification/conformance/estimate/attribution_refuter_states`
 
 ## Expected summary
 

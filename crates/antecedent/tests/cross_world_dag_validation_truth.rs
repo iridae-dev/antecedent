@@ -1,6 +1,6 @@
 //! Cheap and full validation of a counterfactual and of a nested natural direct effect on a
 //! supplied or accepted DAG, against the closed forms of the equations that generated the data
-//! (`conformance/estimate/cross_world_dag_validation`).
+//! (`assurance/verification/conformance/estimate/cross_world_dag_validation`).
 //!
 //! Each effect is refuted by the placebo treatment (the permuted treatment removes the mechanism
 //! the abducted noise is pushed through), subset stability and, under full, the placebo outcome and

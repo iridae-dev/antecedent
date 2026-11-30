@@ -50,7 +50,7 @@
 //! their constructions are declared here in the form the other facade-level harnesses without a
 //! runtime key use; the estimator and functional of the temporal routes are read from the result.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -505,7 +505,7 @@ fn repeated_replicate(seed: u64) -> Option<Reading> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_binary_prevalence_wald_l95() {
     measure(
         "measurement_binary_prevalence_wald_l95",
@@ -519,7 +519,7 @@ fn measurement_binary_prevalence_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_binary_risk_difference_wald_l95() {
     measure(
         "measurement_binary_risk_difference_wald_l95",
@@ -533,7 +533,7 @@ fn measurement_binary_risk_difference_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_classical_error_declared_variance_wald_l95() {
     measure(
         "measurement_classical_error_declared_variance_wald_l95",
@@ -547,7 +547,7 @@ fn measurement_classical_error_declared_variance_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_classical_error_estimated_variance_wald_l95() {
     measure(
         "measurement_classical_error_estimated_variance_wald_l95",
@@ -561,7 +561,7 @@ fn measurement_classical_error_estimated_variance_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_repeated_measurements_wald_l95() {
     measure(
         "measurement_repeated_measurements_wald_l95",
@@ -705,7 +705,7 @@ fn posterior_replicate(seed: u64, conditioned: bool) -> Option<Reading> {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_latent_posterior_mean_substitution_wald_l95() {
     measure(
         "measurement_latent_posterior_mean_substitution_wald_l95",
@@ -719,7 +719,7 @@ fn measurement_latent_posterior_mean_substitution_wald_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_latent_posterior_multiple_imputation_wald_l95() {
     measure(
         "measurement_latent_posterior_multiple_imputation_wald_l95",
@@ -738,7 +738,7 @@ fn measurement_latent_posterior_multiple_imputation_wald_l95() {
 #[doc = "antecedent-calibration-assay capability:measurement.repeated_measurements measurement.repeated_measurements.wald_interval cov.measurement_corrected_functional.dag.frequentist.delta_method_wald.l95.repeated_measurements_wald_interval.v2_validation_not_applicable"]
 #[doc = "antecedent-calibration-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.wald_interval cov.measurement_corrected_functional.dag.bayesian.delta_method_wald.l95.latent_posterior_wald_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_correction_wald_products() {
     measure_product(
         "binary_prevalence_wald_interval",
@@ -871,7 +871,7 @@ fn pooled_replicate(seed: u64, tau: f64, target_validated: bool) -> Option<Readi
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_pooled_differential_heterogeneous_l95() {
     measure(
         "measurement_pooled_differential_heterogeneous_l95",
@@ -885,7 +885,7 @@ fn measurement_pooled_differential_heterogeneous_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_pooled_differential_target_validated_l95() {
     measure(
         "measurement_pooled_differential_target_validated_l95",
@@ -899,7 +899,7 @@ fn measurement_pooled_differential_target_validated_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn measurement_pooled_differential_homogeneous_l95() {
     // Conservative by construction: the between-population variance is at its boundary zero and
     // every drawn variance is at least zero, so no draw's predictive law is narrower than the
@@ -1038,7 +1038,7 @@ fn bayesian() -> InferenceMode {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_frequentist_contrast_l95() {
     measure(
         "temporal_misclassification_frequentist_contrast_l95",
@@ -1052,7 +1052,7 @@ fn temporal_misclassification_frequentist_contrast_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_frequentist_control_mean_l95() {
     measure(
         "temporal_misclassification_frequentist_control_mean_l95",
@@ -1066,7 +1066,7 @@ fn temporal_misclassification_frequentist_control_mean_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_bayesian_contrast_l95() {
     measure(
         "temporal_misclassification_bayesian_contrast_l95",
@@ -1080,7 +1080,7 @@ fn temporal_misclassification_bayesian_contrast_l95() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn temporal_misclassification_bayesian_control_mean_l95() {
     measure(
         "temporal_misclassification_bayesian_control_mean_l95",
@@ -1232,7 +1232,7 @@ fn posterior_composition(test: &'static str, dgp: &'static str, law: Law) {
 #[doc = "antecedent-calibration-group 1354 grid"]
 #[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_gaussian_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_contrast_aligned_posterior_gaussian_l95() {
     posterior_composition(
         "composed_contrast_aligned_posterior_gaussian_l95",
@@ -1244,7 +1244,7 @@ fn composed_contrast_aligned_posterior_gaussian_l95() {
 #[doc = "antecedent-calibration-group 1355 grid"]
 #[doc = "antecedent-calibration-assay capability:joint_law.composed_interval_check ~contrast%7Caligned_joint_law%7Cestimate%2Cestimate cov.composed_quantity.not_applicable.frequentist.normal_approximation.l95.composed_contrast_aligned_posterior_skewed_pair_l95.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composed_contrast_aligned_posterior_skewed_pair_l95() {
     posterior_composition(
         "composed_contrast_aligned_posterior_skewed_pair_l95",

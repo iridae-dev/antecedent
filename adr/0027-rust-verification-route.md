@@ -54,7 +54,7 @@ installation cost and that requirement; it was not run on the kernels.
   dependency or build script. Hashes are stubbed with arbitrary values, so a proof uses
   no property of the hash.
 - Verus and Creusot are not adopted.
-- Each assurance record (`parity/assurance_records.toml`) names which route each check
+- Each assurance record (`assurance/proof_records.toml`) names which route each check
   used. A Lean proof about a specification, a Lean proof about the translated Rust and a
   Kani proof are separate kinds of check and are never reported as one.
 

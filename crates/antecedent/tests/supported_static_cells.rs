@@ -158,12 +158,15 @@ fn assert_bayesian_validation(result: &StudyResult, suite: RefuteSuite, label: &
 
 // ---------------------------------------------------------------- AverageEffect
 
-/// `conformance/estimate/linear_gaussian_ate`: `y = 1 + 2t + 3z`,
+/// `assurance/verification/conformance/estimate/linear_gaussian_ate`: `y = 1 + 2t + 3z`,
 /// `t = 1{z > 0.5}`, `z = i/n`, so the adjusted ATE is exactly 2.
 fn linear_gaussian_ate() -> (TabularData, Dag, AverageEffectQuery, serde_json::Value) {
-    let expected =
-        json(include_str!("../../../conformance/estimate/linear_gaussian_ate/expected.json"));
-    let csv = include_str!("../../../conformance/estimate/linear_gaussian_ate/data.csv");
+    let expected = json(include_str!(
+        "../../../assurance/verification/conformance/estimate/linear_gaussian_ate/expected.json"
+    ));
+    let csv = include_str!(
+        "../../../assurance/verification/conformance/estimate/linear_gaussian_ate/data.csv"
+    );
     let mut columns: [Vec<f64>; 3] = [Vec::new(), Vec::new(), Vec::new()];
     for line in csv.lines().skip(1) {
         for (column, cell) in columns.iter_mut().zip(line.split(',')) {
@@ -186,12 +189,14 @@ fn linear_gaussian_ate() -> (TabularData, Dag, AverageEffectQuery, serde_json::V
 /// every validation level. The linear-adjustment ATE must equal the fixture's
 /// analytic truth; cheap must run overlap and the E-value; full must also run
 /// the placebo and random-common-cause refuters inside the bands pinned by
-/// `conformance/validate/refuters` (same SCM).
+/// `assurance/verification/conformance/validate/refuters` (same SCM).
 #[test]
 fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
     let (data, graph, query, expected) = linear_gaussian_ate();
     let truth = expected["true_ate"].as_f64().unwrap();
-    let refuters = json(include_str!("../../../conformance/validate/refuters/expected.json"));
+    let refuters = json(include_str!(
+        "../../../assurance/verification/conformance/validate/refuters/expected.json"
+    ));
     let bands = &refuters["expected"];
     assert_eq!(bands["original_ate"].as_f64().unwrap(), truth);
     for accepted in [false, true] {
@@ -243,13 +248,14 @@ fn average_effect_dag_frequentist_known_truth_all_structures_and_suites() {
 }
 
 /// Bayesian `AverageEffect × Dag` (`bayesian.gcomp`) on explicit and accepted
-/// structure under every validation level: `conformance/bayesian/shared_functional_ate`
+/// structure under every validation level: `assurance/verification/conformance/bayesian/shared_functional_ate`
 /// (`Y = 2T + 0.5Z`) pins the posterior mean to the structural ATE; cheap/full
 /// attach refuters and predictive checks, full adds prior sensitivity.
 #[test]
 fn average_effect_dag_bayesian_known_truth_all_structures_and_suites() {
-    let expected =
-        json(include_str!("../../../conformance/bayesian/shared_functional_ate/expected.json"));
+    let expected = json(include_str!(
+        "../../../assurance/verification/conformance/bayesian/shared_functional_ate/expected.json"
+    ));
     let truth = expected["true_ate"].as_f64().unwrap();
     let tolerance = expected["tolerance"].as_f64().unwrap();
     let n = 80;
@@ -282,14 +288,15 @@ fn average_effect_dag_bayesian_known_truth_all_structures_and_suites() {
 // ------------------------------------------------------------ ConditionalEffect
 
 /// Frequentist `ConditionalEffect × Dag` on explicit and accepted structure
-/// under every validation level. `conformance/context/conditional_effect`:
+/// under every validation level. `assurance/verification/conformance/context/conditional_effect`:
 /// `Y = 1 + 2T + 0.5 T·W` with mean W = 2, so the modifier-averaged effect is 3.
 /// Cheap runs overlap and the E-value; full refits the interaction model under
 /// the effect refuters.
 #[test]
 fn conditional_effect_dag_frequentist_known_truth_all_structures_and_suites() {
-    let expected =
-        json(include_str!("../../../conformance/context/conditional_effect/expected.json"));
+    let expected = json(include_str!(
+        "../../../assurance/verification/conformance/context/conditional_effect/expected.json"
+    ));
     let target = expected["ate_target"].as_f64().unwrap();
     let tolerance = expected["ate_tol"].as_f64().unwrap();
     let n = 200;
@@ -394,14 +401,15 @@ fn mixture_data(n: usize) -> TabularData {
 /// validation level. Both identified atoms recover the structural slope 2 of
 /// `Y = 2T + 2Z` (the modifier `z` enters every atom's interaction model); the
 /// reversed atom's mass stays unidentified at
-/// `conformance/bayesian/known_truth_mixtures` `expected_unidentified_mass`
+/// `assurance/verification/conformance/bayesian/known_truth_mixtures` `expected_unidentified_mass`
 /// and is not renormalized away. Distinct adjustment certificates keep the
 /// results graph-dependent even when these numerical atom effects agree.
 /// Cheap/full retain each contributing atom's refutations without a scalar mix.
 #[test]
 fn conditional_effect_graph_posterior_known_truth_all_inferences_and_suites() {
-    let pin =
-        json(include_str!("../../../conformance/bayesian/known_truth_mixtures/expected.json"));
+    let pin = json(include_str!(
+        "../../../assurance/verification/conformance/bayesian/known_truth_mixtures/expected.json"
+    ));
     let unidentified = pin["static_average_effect"]["expected_unidentified_mass"].as_f64().unwrap();
     let tolerance = pin["static_average_effect"]["effect_abs_tolerance"].as_f64().unwrap();
     let data = mixture_data(160);
@@ -483,7 +491,7 @@ fn conditional_effect_graph_posterior_known_truth_all_inferences_and_suites() {
 
 // -------------------------------------------------------------- MediationEffect
 
-/// `conformance/estimate/staged_static_kinds`: `A = sin(.71 i)`,
+/// `assurance/verification/conformance/estimate/staged_static_kinds`: `A = sin(.71 i)`,
 /// `M = 2A + cos(1.13 i)`, `Y = 3A + 4M + .1 sin(.31 i)`.
 fn mediation_scm() -> (TabularData, Dag) {
     let a: Vec<_> = (0..500).map(|i| (f64::from(i) * 0.71).sin()).collect();
@@ -511,7 +519,9 @@ fn mediation_scm() -> (TabularData, Dag) {
 /// common cause; full adds the data subset).
 #[test]
 fn mediation_bayesian_known_truth_all_structures_and_suites() {
-    let pin = json(include_str!("../../../conformance/estimate/staged_static_kinds/expected.json"));
+    let pin = json(include_str!(
+        "../../../assurance/verification/conformance/estimate/staged_static_kinds/expected.json"
+    ));
     let (data, graph) = mediation_scm();
     let control = pin["control"].as_f64().unwrap();
     let active = pin["active"].as_f64().unwrap();
@@ -571,7 +581,7 @@ fn mediation_bayesian_known_truth_all_structures_and_suites() {
 // --------------------------------------------------- InterventionalDistribution
 
 /// Confounded `z -> t -> y <- z` binary count table from
-/// `conformance/estimate/functional_validation`: `P(y = 1 | do(t = 1)) = 0.7`.
+/// `assurance/verification/conformance/estimate/functional_validation`: `P(y = 1 | do(t = 1)) = 0.7`.
 fn distribution_table() -> TabularData {
     let mut t = Vec::new();
     let mut y = Vec::new();
@@ -602,8 +612,9 @@ fn distribution_table() -> TabularData {
 /// fixture's report counts.
 #[test]
 fn distribution_bayesian_known_truth_all_structures_and_suites() {
-    let pin =
-        json(include_str!("../../../conformance/estimate/functional_validation/expected.json"));
+    let pin = json(include_str!(
+        "../../../assurance/verification/conformance/estimate/functional_validation/expected.json"
+    ));
     let truth = pin["distribution_mean"].as_f64().unwrap();
     let data = distribution_table();
     let graph = dag(3, &[(2, 0), (0, 1), (2, 1)]);

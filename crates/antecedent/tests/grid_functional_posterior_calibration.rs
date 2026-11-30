@@ -8,9 +8,9 @@
 //! (`none`, `cheap`, `full`) are each measured on every replicate using their own intervals and scope.
 //!
 //! The laws are the exact finite populations and stationary processes of the known-truth
-//! fixtures: `conformance/estimate/mediation_mixed_graphs` (`markov_parents`),
-//! `conformance/estimate/cross_world_class_truth` (`mediated_two_parents`) and
-//! `conformance/estimate/temporal_window_truth` (`mediation`). A replicate draws its rows
+//! fixtures: `assurance/verification/conformance/estimate/mediation_mixed_graphs` (`markov_parents`),
+//! `assurance/verification/conformance/estimate/cross_world_class_truth` (`mediated_two_parents`) and
+//! `assurance/verification/conformance/estimate/temporal_window_truth` (`mediation`). A replicate draws its rows
 //! uniformly from the enumerated table, or simulates the structural process itself, so the
 //! population value of each identified functional is the fixture's exact truth. Every candidate
 //! functional a PAG atom stands for evaluates to that truth on the law (the generating DAG is
@@ -32,7 +32,7 @@
 //! population identified set is the point at the truth and the record is gated one-sided:
 //! coverage at least the level, no upper band.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -413,7 +413,7 @@ fn med_pag_posterior(test: &'static str, family: u64, mode: Mode) {
     measure_coordinate(
         &Coordinate {
             test,
-            dgp: "conformance/estimate/mediation_mixed_graphs::markov_parents",
+            dgp: "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
             family,
         },
         mode,
@@ -435,7 +435,7 @@ fn med_pag_posterior(test: &'static str, family: u64, mode: Mode) {
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Frequentist/full natural_direct.all_observed cov.mediation_effect.pag.frequentist.identified_set.l95.mediation_effect_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Frequentist/none natural_direct.all_observed cov.mediation_effect.pag.frequentist.identified_set.l95.mediation_effect_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_effect_pag_graph_posterior_frequentist_coverage() {
     med_pag_posterior(
         "mediation_effect_pag_graph_posterior_frequentist_coverage",
@@ -449,7 +449,7 @@ fn mediation_effect_pag_graph_posterior_frequentist_coverage() {
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Bayesian/full natural_direct.all_observed cov.mediation_effect.pag.bayesian.identified_set.l90.mediation_effect_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:MediationEffect/Pag/graph_posterior/Bayesian/none natural_direct.all_observed cov.mediation_effect.pag.bayesian.identified_set.l90.mediation_effect_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn mediation_effect_pag_graph_posterior_bayesian_coverage() {
     med_pag_posterior(
         "mediation_effect_pag_graph_posterior_bayesian_coverage",
@@ -461,7 +461,7 @@ fn mediation_effect_pag_graph_posterior_bayesian_coverage() {
 // ------------------------------------------------ nested counterfactual on a PAG
 //
 // NestedCounterfactualEffect: the natural direct effect of `t` on `y` avoiding the mediator `m`
-// in the `mediated_two_parents` table of `conformance/estimate/cross_world_class_truth`, on the
+// in the `mediated_two_parents` table of `assurance/verification/conformance/estimate/cross_world_class_truth`, on the
 // PAG `c -> t`, `w -> m`, `t -> m`, `t -> y`, `m -> y` over the columns `c, w, t, m, y`, held as
 // a one-atom graph posterior. By the mediation formula
 // `sum_m P(m | t=0) [P(y=1 | t=1, m) - P(y=1 | t=0, m)] = 0.8 (0.5 - 0.1) + 0.2 (0.9 - 0.6)
@@ -499,7 +499,7 @@ fn cw_population(pin: &Value, name: &str) -> Population {
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Bayesian/full natural_direct_shared_exogenous cov.nested_counterfactual_effect.pag.bayesian.identified_set.l90.nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:NestedCounterfactualEffect/Pag/graph_posterior/Bayesian/none natural_direct_shared_exogenous cov.nested_counterfactual_effect.pag.bayesian.identified_set.l90.nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage() {
     let test = "nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage";
     let pin = cw_class_pin();
@@ -529,7 +529,7 @@ fn nested_counterfactual_effect_pag_graph_posterior_bayesian_coverage() {
 //
 // TemporalMediationEffect: the pure natural indirect effect `E[Y(0, M(1))] - E[Y(0, M(0))]` of
 // `x` on `y` through `m` at the pulse period, on the unrolled window of the stationary
-// mediation template of `conformance/estimate/temporal_window_truth`, held as a one-atom graph
+// mediation template of `assurance/verification/conformance/estimate/temporal_window_truth`, held as a one-atom graph
 // posterior of a lagged `Pag` atom. Every edge into `m` and `y` and out of `x` is visible
 // (`c(t-1)` points into `x`, `w` into `m`), and every candidate functional takes the natural
 // indirect effect `1/8` on the stationary law.
@@ -635,7 +635,7 @@ fn tw_pag_posterior(test: &'static str, family: u64, mode: Mode) {
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Frequentist/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.frequentist.identified_set.l95.temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Frequentist/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.frequentist.identified_set.l95.temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage() {
     tw_pag_posterior(
         "temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage",
@@ -649,7 +649,7 @@ fn temporal_mediation_effect_temporal_pag_graph_posterior_frequentist_coverage()
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Bayesian/full natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_full.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:TemporalMediationEffect/TemporalPag/graph_posterior/Bayesian/none natural_indirect.all_observed cov.temporal_mediation_effect.temporal_pag.bayesian.identified_set.l90.temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage() {
     tw_pag_posterior(
         "temporal_mediation_effect_temporal_pag_graph_posterior_bayesian_coverage",

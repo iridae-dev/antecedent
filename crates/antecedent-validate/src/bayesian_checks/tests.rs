@@ -248,7 +248,7 @@ fn summarize_check_p_value_is_floored_away_from_zero_and_high_near_the_centre() 
 #[test]
 fn prior_sensitivity_external_alpha_pulls_toward_source() {
     let fixture: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../conformance/validate/bayesian_checks/expected.json"
+        "../../../../assurance/verification/conformance/validate/bayesian_checks/expected.json"
     ))
     .unwrap();
     assert!(
@@ -507,7 +507,7 @@ mod calibration_gate {
     use super::*;
 
     #[test]
-    #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+    #[ignore = "calibration: run via assurance/measurement.sh"]
     fn sbc_conjugate_gaussian_ranks_are_uniform() {
         use antecedent_prob::InvGammaPrior;
         let (data, estimand, query) = toy();

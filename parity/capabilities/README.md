@@ -1,6 +1,6 @@
 # Public route manifest (B02)
 
-`route_manifest.toml` is the 2.4.1 public-route inventory. Geometric cells are grouped by query and graph class. One supported coordinate is not one record. The coordinate vocabulary stays in `parity/support_axes.toml`; cell supports stay in `support_cells.toml`, `support_refusal_reasons.toml`, and `support_n_a.toml`.
+`route_manifest.toml` is the 2.4.1 public-route inventory. Geometric cells are grouped by query and graph class. One supported coordinate is not one record. The coordinate vocabulary stays in `assurance/support/support_axes.toml`; cell supports stay in `support_cells.toml`, `support_refusal_reasons.toml`, and `support_n_a.toml`.
 
 Graphless design supports are one record each, from `support_graphless.toml`. They do not inherit a geometric cell.
 

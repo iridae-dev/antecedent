@@ -912,7 +912,7 @@ mod tests {
     #[test]
     fn mediated_only_path_identifies() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/path_specific/expected.json"
+            "../../../assurance/verification/conformance/identify/path_specific/expected.json"
         ))
         .unwrap();
         assert_eq!(fixture["cases"][0]["method"].as_str(), Some("path_specific.natural"));
@@ -1241,11 +1241,11 @@ mod tests {
         }
     }
 
-    /// Every case frozen in `conformance/identify/path_specific`.
+    /// Every case frozen in `assurance/verification/conformance/identify/path_specific`.
     #[test]
     fn frozen_identification_cases() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/path_specific/expected.json"
+            "../../../assurance/verification/conformance/identify/path_specific/expected.json"
         ))
         .unwrap();
         for case in fixture["cases"].as_array().unwrap() {

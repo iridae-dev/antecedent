@@ -7,7 +7,7 @@
 //! in every member, or the answer is a structural range) is scored as a non-report, so the
 //! coverage is of the whole procedure including its discovery and the rate at which it reports.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build). The interval stays
+//! Ignored tests run via `assurance/measurement.sh` (release build). The interval stays
 //! unbound to any record until this design is measured.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -329,7 +329,7 @@ fn pag_interval(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_pag_transport_contrast_complete_procedure_coverage() {
     let n = grid_n(4000);
     let effect = truth(1.0) - truth(0.0);
@@ -487,7 +487,7 @@ fn temporal_construction_keeps_its_own_percentile_sampling_identity() {
 /// the temporal class at horizon one, identification in every member, the estimate over the
 /// windowed tables and the circular block bootstrap interval, in every replicate.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_temporal_transport_contrast_complete_procedure_coverage() {
     let steps = grid_n(4000);
     let pi = 0.6 / 1.4;
@@ -586,7 +586,7 @@ fn series_two_lags(steps: usize, target: bool, seed: u64) -> (TimeSeriesData, Ta
 /// identification in every member, the estimate over the windowed tables and the circular block
 /// bootstrap interval, in every replicate.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovered_temporal_transport_two_lag_six_variable_complete_procedure_coverage() {
     let steps = grid_n(4000);
     let pi = 0.6 / 1.4;
@@ -721,7 +721,7 @@ fn exact_trial_scope() -> ScopeFacts {
 #[doc = "antecedent-calibration-group 1852 once"]
 #[doc = "antecedent-calibration-assay capability:transport.discovered_trial_compatible_estimate trial_refined_arm_means_and_contrast cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_compatible_exact_arm_accuracy.v2_validation_not_applicable"]
 #[test]
-#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+#[ignore = "performance: measure with assurance/measurement.sh"]
 fn discovered_trial_compatible_exact_arm_accuracy() {
     use antecedent::analysis::discovered_transport_trial::estimate_trial_compatible_discovered_transport;
 
@@ -784,7 +784,7 @@ fn discovered_trial_compatible_exact_arm_accuracy() {
 #[doc = "antecedent-calibration-group 1853 once"]
 #[doc = "antecedent-calibration-assay capability:transport.discovered_trial_confidence_set trial_confidence_set_exact_branch_and_bounds cov.discovered_transport.pag.frequentist.none.l99.discovered_trial_confidence_set_exact_branch_accuracy.v2_validation_not_applicable"]
 #[test]
-#[ignore = "performance: measure with scripts/measure_calibration.sh"]
+#[ignore = "performance: measure with assurance/measurement.sh"]
 fn discovered_trial_confidence_set_exact_branch_accuracy() {
     use antecedent::analysis::discovered_transport_trial::{
         TransportOutcomeSupport, TrialConfidenceSetKind, TrialLogicalBoundReason,

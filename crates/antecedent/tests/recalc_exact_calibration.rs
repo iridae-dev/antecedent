@@ -141,7 +141,7 @@ fn verma_request() -> StaticResponseRequest {
 #[doc = "antecedent-calibration-group 2056 once"]
 #[doc = "antecedent-calibration-assay capability:recalculation.static_response static_recalculation.1 cov.recalculation_point.not_applicable.frequentist.none.l95.verma_means_match_the_enumerated_law.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn verma_means_match_the_enumerated_law() {
     score(
         "recalculation.static_response",
@@ -227,7 +227,7 @@ fn utilities_match(got: &[f64], want: &[f64]) -> bool {
 #[doc = "antecedent-calibration-group 2057 once"]
 #[doc = "antecedent-calibration-assay capability:recalculation.composite composite_recalculation.1 cov.recalculation_point.not_applicable.frequentist.none.l95.composite_utilities_match_the_hand_response.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn composite_utilities_match_the_hand_response() {
     score(
         "recalculation.composite",

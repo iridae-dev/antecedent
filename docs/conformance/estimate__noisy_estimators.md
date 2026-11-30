@@ -1,6 +1,6 @@
 # pinned baseline noisy multi-estimator conformance
 
-**Suite path:** `conformance/estimate/noisy_estimators`
+**Suite path:** `assurance/verification/conformance/estimate/noisy_estimators`
 
 # Frozen noisy-estimator fixture (temporary generator deleted after artifact import)
 

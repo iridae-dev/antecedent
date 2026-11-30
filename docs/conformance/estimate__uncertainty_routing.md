@@ -1,6 +1,6 @@
 # uncertainty_routing
 
-**Suite path:** `conformance/estimate/uncertainty_routing`
+**Suite path:** `assurance/verification/conformance/estimate/uncertainty_routing`
 
 ## Expected summary
 

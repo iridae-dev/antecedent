@@ -190,7 +190,7 @@ pub enum GraphClass {
 }
 
 impl GraphClass {
-    /// Wire name used by the support matrix (`parity/support_axes.toml`).
+    /// Wire name used by the support matrix (`assurance/support/support_axes.toml`).
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

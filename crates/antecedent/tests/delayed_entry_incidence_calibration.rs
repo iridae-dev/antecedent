@@ -214,7 +214,7 @@ fn measure_labelled(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_unweighted_incidence_percentile_coverage() {
     measure(
         "delayed_entry_unweighted_incidence_percentile_coverage",
@@ -225,7 +225,7 @@ fn delayed_entry_unweighted_incidence_percentile_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_fixed_known_incidence_percentile_coverage() {
     measure(
         "delayed_entry_fixed_known_incidence_percentile_coverage",
@@ -239,7 +239,7 @@ fn delayed_entry_fixed_known_incidence_percentile_coverage() {
 #[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.product_limit"]
 #[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_product_limit:cumulative_incidence_difference_at_horizon_pointwise_95_percentile_interval ~ cov.survival.randomized_trial.frequentist.percentile_bootstrap.l95.delayed_entry_incidence_contrasts.v2_validation_not_applicable.fixed_known"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_incidence_contrasts() {
     measure_labelled(
         "delayed_entry_incidence_contrasts",
@@ -343,25 +343,25 @@ fn measure_band_labelled(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_unweighted_survival_band_coverage() {
     measure_band("delayed_entry_unweighted_survival_band_coverage", false, false, 0xD3E3_0000);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_unweighted_incidence_band_coverage() {
     measure_band("delayed_entry_unweighted_incidence_band_coverage", false, true, 0xD3E4_0000);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_fixed_known_survival_band_coverage() {
     measure_band("delayed_entry_fixed_known_survival_band_coverage", true, false, 0xD3E5_0000);
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_fixed_known_incidence_band_coverage() {
     measure_band("delayed_entry_fixed_known_incidence_band_coverage", true, true, 0xD3E6_0000);
 }
@@ -372,7 +372,7 @@ fn delayed_entry_fixed_known_incidence_band_coverage() {
 #[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_survival_difference_band ~difference_band%2Bentry%3Ddelayed%2Bcensoring%3Dfixed_known%2Bendpoint%3Dsurvival%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.fixed_known_survival"]
 #[doc = "antecedent-calibration-assay graphless:survival:delayed_entry_two_arm_individual_randomized:arm_stratified_subject_bootstrap_ipcw_supremum_band:simultaneous_95_cumulative_incidence_difference_band ~difference_band%2Bentry%3Ddelayed%2Bcensoring%3Dfixed_known%2Bendpoint%3Dincidence%3A1%2Btau%3D4008000000000000 cov.survival.randomized_trial.frequentist.simultaneous_band.l95.delayed_entry_difference_bands.v2_validation_not_applicable.fixed_known_incidence"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn delayed_entry_difference_bands() {
     measure_band_labelled(
         "delayed_entry_difference_bands",
@@ -475,7 +475,7 @@ fn measure_conditional_band(test: &'static str, label: Option<&'static str>) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn jointly_conditional_entry_and_censoring_survival_band_coverage() {
     measure_conditional_band("jointly_conditional_entry_and_censoring_survival_band_coverage", None);
 }
@@ -483,7 +483,7 @@ fn jointly_conditional_entry_and_censoring_survival_band_coverage() {
 #[doc = "antecedent-calibration-group 1972 grid"]
 #[doc = "antecedent-calibration-assay graphless:survival:binary_entry_and_censoring_strata_two_arm_individual_randomized:arm_stratified_subject_bootstrap_stratified_censoring_refit:simultaneous_95_standardized_survival_difference_band ~difference_band%2Bentry%3Dstandardized%2Bcensoring%3Dstratified_refit%2Bendpoint%3Dsurvival%2Btau%3D4008000000000000%2Bpopulation%3D3fe0000000000000%2F3fe0000000000000%2Bfloor%3D3fa999999999999a cov.survival.randomized_trial.frequentist.simultaneous_band.l95.stratified_censoring_refit_band.v2_validation_not_applicable.pre_entry"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn stratified_censoring_refit_band() {
     measure_conditional_band("stratified_censoring_refit_band", Some("pre_entry"));
 }
@@ -715,7 +715,7 @@ fn band_bounds(incidence: bool) -> Option<((f64, f64), Construction, ScopeFacts)
 #[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_survival_difference_band ~ cov.survival.randomized_trial.frequentist.simultaneous_band.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_survival_band"]
 #[doc = "antecedent-calibration-assay graphless:survival:two_arm_individual_randomized:arm_stratified_subject_bootstrap_supremum_band:simultaneous_95_cumulative_incidence_difference_band ~ cov.survival.randomized_trial.frequentist.simultaneous_band.l95.graphless_survival_known_points.v2_validation_not_applicable.two_arm_incidence_band"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn graphless_survival_known_points() {
     let dgp = "fixed_one_event_time_known_truth_survival_table";
     score_known(

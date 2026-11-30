@@ -1,6 +1,6 @@
 # Class-aware Cpdag/Pag response envelope
 
-**Suite path:** `conformance/response/class_aware_envelope`
+**Suite path:** `assurance/verification/conformance/response/class_aware_envelope`
 
 The supported cell is the generalized-adjustment envelope already used for ATE,
 evaluated pointwise and mass-weighted. It is not MAG/PAG response ID.
@@ -74,7 +74,7 @@ invisible causal first edges, so no response is identified there.
 `pag_identified.json` carries the positive PAG evidence.
 
 - **InterventionResponse** reuses the binary law of
-  `conformance/estimate/pag_ate_envelope_identified`. Every completion that
+  `assurance/verification/conformance/estimate/pag_ate_envelope_identified`. Every completion that
   identifies the ATE by adjustment must return `do(t=1) − do(t=0)` equal to that
   completion's numpy reference effect; the completions disagree, so the
   published response is the completion identified set.

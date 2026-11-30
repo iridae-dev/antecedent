@@ -22,7 +22,7 @@ use antecedent_prob::InferenceDiagnostics;
 
 const N: usize = 241;
 /// Structural horizon-1 mediated effect of the confounded law: the path
-/// product `a * b` (`conformance/estimate/temporal_class_mediation_truth`).
+/// product `a * b` (`assurance/verification/conformance/estimate/temporal_class_mediation_truth`).
 const MEDIATED_TRUTH: f64 = 0.8 * 0.55;
 const CHECKED_DEPENDENCY: &str = "dependencies.checked_temporal_mediation_operation";
 
@@ -314,7 +314,7 @@ fn checked_temporal_class_mediation_lifecycle_covers_all_class_envelope_coordina
 const POSTERIOR_N: usize = 320;
 
 /// `M_t = 0.8 T_{t-1}; Y_t = 0.25 T_{t-1} + 0.55 M_t` with a deterministic
-/// sinusoid treatment (`conformance/bayesian/known_truth_mixtures`,
+/// sinusoid treatment (`assurance/verification/conformance/bayesian/known_truth_mixtures`,
 /// `temporal_mediation`).
 fn posterior_series(outcome_shift: f64, extra_column: bool) -> TimeSeriesData {
     let n = POSTERIOR_N;

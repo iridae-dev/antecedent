@@ -1840,7 +1840,7 @@ mod tests {
     #[test]
     fn nested_hard_allows_overlapping_treatment_with_mediator_freeze() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/gcm/nested_temporal_counterfactual/expected.json"
+            "../../../assurance/verification/conformance/gcm/nested_temporal_counterfactual/expected.json"
         ))
         .unwrap();
         let tolerance = fixture["acceptance"]["atol"].as_f64().unwrap();

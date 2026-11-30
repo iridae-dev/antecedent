@@ -2313,7 +2313,7 @@ mod tests {
     #[test]
     fn selected_aipw_pseudo_values_match_observation_primitives_fixture() {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/response/observation_primitives/expected.json"
+            "../../../assurance/verification/conformance/response/observation_primitives/expected.json"
         ))
         .unwrap();
         let sel = &pin["selected_outcome"];

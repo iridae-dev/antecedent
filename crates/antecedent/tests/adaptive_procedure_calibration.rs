@@ -105,7 +105,7 @@ fn radius(count: f64, alpha: f64, tuning: f64) -> f64 {
 #[doc = "antecedent-calibration-assay capability:adaptive_inference.procedure_ordered_p_value adaptive_inference.procedure_ordered_p_value.values.1 cov.ordered_p_value.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.ordering"]
 #[doc = "antecedent-calibration-assay capability:adaptive_inference.procedure_weighting_simulation adaptive_inference.procedure_weighting_simulation.values.1 cov.weighting_simulation.not_applicable.frequentist.none.l95.adaptive_procedure_matches_the_fixture.v2_validation_not_applicable.weighting"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adaptive_procedure_matches_the_fixture() {
     let ctx = ExecutionContext::for_tests(7);
     let ignorable = declared(

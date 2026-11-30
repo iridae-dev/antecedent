@@ -1,7 +1,7 @@
 """The PCMCI → PulseEffect benchmark example runs.
 
 Runs ``examples/python/pcmci_pulse_benchmark.py``, which asserts Exact lag-1
-parent recovery (``conformance/discovery/pcmci_lag1``) and pulse ≈ 0.8.
+parent recovery (``assurance/verification/conformance/discovery/pcmci_lag1``) and pulse ≈ 0.8.
 """
 
 from __future__ import annotations

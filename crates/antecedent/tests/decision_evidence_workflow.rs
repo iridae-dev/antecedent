@@ -1780,7 +1780,7 @@ fn pinned_expression(value: &serde_json::Value) -> UtilityExpr {
 }
 
 /// The first-order interval of a derived margin equals the delta-method interval that
-/// `conformance/design/decision_margin_interval/reference.py` derives in exact rational
+/// `assurance/verification/conformance/design/decision_margin_interval/reference.py` derives in exact rational
 /// arithmetic (gradient by forward-mode differentiation, normal or Student critical value),
 /// for cluster, complete, matched-pair and switchback constructions.
 #[test]

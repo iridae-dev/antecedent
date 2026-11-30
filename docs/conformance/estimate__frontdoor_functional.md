@@ -1,6 +1,6 @@
 # front-door functional conformance fixture
 
-**Suite path:** `conformance/estimate/frontdoor_functional`
+**Suite path:** `assurance/verification/conformance/estimate/frontdoor_functional`
 
 Generated inline by `crates/antecedent/tests/estimate_conformance.rs` — no CSV, no
 random draw. The test expands the exact 4000-row population table of a binary SCM

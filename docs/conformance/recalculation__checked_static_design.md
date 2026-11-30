@@ -1,6 +1,6 @@
 # Checked static and design recalculation oracles
 
-**Suite path:** `conformance/recalculation/checked_static_design`
+**Suite path:** `assurance/verification/conformance/recalculation/checked_static_design`
 
 Oracle kinds: `enumerated_finite_law` for finite ADMG/multi-source response; `closed_form` for design-specific linear models. Fixtures construct their raw rows/laws independently of the selective engine. Neither frozen Antecedent outputs nor agreement between full/selective runs establishes scientific truth.
 

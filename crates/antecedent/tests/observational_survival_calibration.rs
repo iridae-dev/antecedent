@@ -97,7 +97,7 @@ fn scope(rows: u64) -> ScopeFacts {
 #[doc = "antecedent-calibration-group 2030 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.observational_survival_effect estimate.observational_survival_effect.se.2 cov.observational_survival.not_applicable.frequentist.none.l95.survival_se_matches_the_scores.v2_validation_not_applicable.score_replay"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn survival_se_matches_the_scores() {
     let test = "survival_se_matches_the_scores";
     let mut tally = CoverageTally::for_record(
@@ -132,7 +132,7 @@ fn survival_se_matches_the_scores() {
 #[doc = "antecedent-calibration-group 2031 once"]
 #[doc = "antecedent-calibration-assay capability:estimate.observational_survival_effect estimate.observational_survival_effect.point.1 cov.observational_survival.not_applicable.frequentist.none.l95.closed_form_sits_within_four_errors.v2_validation_not_applicable.closed_form"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn closed_form_sits_within_four_errors() {
     let test = "closed_form_sits_within_four_errors";
     let mut tally = CoverageTally::for_record(

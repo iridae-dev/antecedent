@@ -1,6 +1,6 @@
 # static_oracle_matrix
 
-**Suite path:** `conformance/discovery/static_oracle_matrix`
+**Suite path:** `assurance/verification/conformance/discovery/static_oracle_matrix`
 
 ## Expected summary
 

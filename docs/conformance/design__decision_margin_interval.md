@@ -1,6 +1,6 @@
 # decision_margin_interval
 
-**Suite path:** `conformance/design/decision_margin_interval`
+**Suite path:** `assurance/verification/conformance/design/decision_margin_interval`
 
 ## Expected summary
 

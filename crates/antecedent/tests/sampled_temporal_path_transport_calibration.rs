@@ -191,7 +191,7 @@ fn replicate(seed: u64, n: usize) -> Option<((f64, f64), f64, CalibrationBasis)>
 #[doc = "antecedent-calibration-group 1820 grid whole"]
 #[doc = "antecedent-calibration-assay capability:transport.temporal_path_sampled target_path_contrast:outcome=3:scope=0183d8c84127fea2e649f5bc1323103cba0f5fe1aeb0aa40591eb91ef36feb18 cov.path_specific.time_ordered_selection_admg.frequentist.paired_delta_wald_clamped_95.l95.sampled_temporal_path_transport_l95.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sampled_temporal_path_transport_l95() {
     let n = grid_n(40_000);
     let mut tally = CoverageTally::for_record(

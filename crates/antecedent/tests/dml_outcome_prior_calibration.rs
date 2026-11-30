@@ -9,7 +9,7 @@
 //! prior centred on coefficients that are badly wrong.
 //!
 //! The designs are `#[ignore]`d measurement designs registered in
-//! `parity/calibration_groups.toml`; the coverage record is the only missing piece. The
+//! `assurance/measurement/calibration_groups.toml`; the coverage record is the only missing piece. The
 //! fixed-seed truth checks of the same estimator are
 //! `crates/antecedent-estimate/tests/dml_outcome_prior_reference.rs`.
 //!
@@ -210,7 +210,7 @@ fn the_scored_interval_is_ordered_and_centred_near_the_effect() {
 #[doc = "antecedent-calibration-group 1731 grid"]
 #[doc = "antecedent-calibration-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_weak_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_outcome_prior_weak_interval() {
     measure(Route::Dml, "dml_outcome_prior_weak_interval", [0.0, 0.0, 0.0], [10.0, 10.0, 10.0]);
 }
@@ -220,7 +220,7 @@ fn dml_outcome_prior_weak_interval() {
 #[doc = "antecedent-calibration-group 1732 grid"]
 #[doc = "antecedent-calibration-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_outcome_prior_informative_interval() {
     measure(
         Route::Dml,
@@ -235,7 +235,7 @@ fn dml_outcome_prior_informative_interval() {
 #[doc = "antecedent-calibration-group 1733 grid"]
 #[doc = "antecedent-calibration-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_outcome_prior_misspecified_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_outcome_prior_misspecified_interval() {
     measure(
         Route::Dml,
@@ -249,7 +249,7 @@ fn dml_outcome_prior_misspecified_interval() {
 #[doc = "antecedent-calibration-group 1734 grid"]
 #[doc = "antecedent-calibration-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_weak_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_outcome_prior_weak_interval() {
     measure(Route::Aipw, "aipw_outcome_prior_weak_interval", [0.0, 0.0, 0.0], [10.0, 10.0, 10.0]);
 }
@@ -258,7 +258,7 @@ fn aipw_outcome_prior_weak_interval() {
 #[doc = "antecedent-calibration-group 1735 grid"]
 #[doc = "antecedent-calibration-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_outcome_prior_informative_interval() {
     measure(
         Route::Aipw,
@@ -272,7 +272,7 @@ fn aipw_outcome_prior_informative_interval() {
 #[doc = "antecedent-calibration-group 1736 grid"]
 #[doc = "antecedent-calibration-assay capability:estimate.outcome_nuisance_prior all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_outcome_prior_misspecified_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_outcome_prior_misspecified_interval() {
     measure(
         Route::Aipw,
@@ -286,7 +286,7 @@ fn aipw_outcome_prior_misspecified_interval() {
 #[doc = "antecedent-calibration-group 1761 grid"]
 #[doc = "antecedent-calibration-assay capability:prior.composed_named_coordinates all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_composed_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_composed_prior_informative_interval() {
     measure(
         Route::DmlComposed,
@@ -300,7 +300,7 @@ fn dml_composed_prior_informative_interval() {
 #[doc = "antecedent-calibration-group 1762 grid"]
 #[doc = "antecedent-calibration-assay capability:prior.composed_named_coordinates all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.dml_composed_prior_misspecified_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn dml_composed_prior_misspecified_interval() {
     measure(
         Route::DmlComposed,
@@ -314,7 +314,7 @@ fn dml_composed_prior_misspecified_interval() {
 #[doc = "antecedent-calibration-group 1763 grid"]
 #[doc = "antecedent-calibration-assay capability:prior.composed_named_coordinates all_observed.mean+outcome=gaussian_prior cov.average_effect.dag.frequentist.analytic_se.l95.aipw_composed_prior_informative_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn aipw_composed_prior_informative_interval() {
     measure(
         Route::AipwComposed,

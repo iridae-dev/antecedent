@@ -3,6 +3,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import tempfile
 import unittest
 from pathlib import Path
@@ -60,8 +70,8 @@ class Fixture(unittest.TestCase):
         self.write("Cargo.toml", '[workspace]\nmembers = ["crates/*"]\n[workspace.package]\nversion = "1.0.0"\n')
         self.write("Cargo.lock", LOCK)
         self.write("rust-toolchain.toml", '[toolchain]\nchannel = "1.90"\n')
-        self.write("conformance/a/expected.json", '{"x": 1}')
-        self.write("conformance/b/expected.json", '{"x": 2}')
+        self.write("assurance/verification/conformance/a/expected.json", '{"x": 1}')
+        self.write("assurance/verification/conformance/b/expected.json", '{"x": 2}')
 
     def write(self, rel: str, text: str):
         path = self.root / rel
@@ -79,7 +89,7 @@ class Fixture(unittest.TestCase):
     def fps(self, features: str = ""):
         fp = sr.Fingerprinter(self.root, self.metadata, features)
         return {
-            c: fp.fingerprint(self.row(c, ["conformance/a"] if c == "mid" else ["conformance/b"] if c == "top" else []))
+            c: fp.fingerprint(self.row(c, ["assurance/verification/conformance/a"] if c == "mid" else ["assurance/verification/conformance/b"] if c == "top" else []))
             for c in ("leaf", "mid", "top", "other")
         }
 
@@ -131,7 +141,7 @@ class FingerprintTests(Fixture):
 
     def test_fixture_change_owes_only_citers(self):
         before = self.fps()
-        self.write("conformance/a/expected.json", '{"x": 99}')
+        self.write("assurance/verification/conformance/a/expected.json", '{"x": 99}')
         self.assertEqual(self.changed(before, self.fps()), {"mid"})
 
     def test_test_file_change_owes_only_that_test(self):
@@ -602,8 +612,8 @@ class OneScientificEntryPoint(unittest.TestCase):
         runner = self.read("scripts/run_evidence_rows.py")
         self.assertNotIn("subprocess", runner)
         self.assertNotIn("ANTECEDENT_EVIDENCE_PASSED_OUT", runner)
-        records = self.read("scripts/scientific_records.py")
-        recipe = self.read("nix/evidence-common.nix")
+        records = self.read("assurance/verification/scientific_records.py")
+        recipe = self.read("assurance/nix/evidence-common.nix")
         self.assertIn("CARGO_PROFILE_TEST_OPT_LEVEL=2", recipe)
         self.assertIn("CARGO_PROFILE_TEST_DEBUG=line-tables-only", recipe)
         self.assertNotIn("GateSession", records)
@@ -618,7 +628,7 @@ class OneScientificEntryPoint(unittest.TestCase):
 
     def test_evidence_audit_has_no_second_runner(self):
         self.assertNotIn("run-scientific", self.read("scripts/evidence_audit.py"))
-        self.assertIn("scientific_records.py\" run", self.read("scripts/test.sh"))
+        self.assertIn("verification.sh\" run", self.read("scripts/test.sh"))
 
     def test_no_registry_row_selects_tests_by_substring(self):
         for path in sorted((self.root / "parity").rglob("*.toml")):
@@ -646,7 +656,7 @@ class OnlyAndCurrencyGates(unittest.TestCase):
         self.assertFalse(sr.matches_only(item, ["other"]))
 
     def test_run_records_after_every_batch(self):
-        body = self.read("scripts/scientific_records.py")
+        body = self.read("assurance/verification/scientific_records.py")
         loop = body[body.index("for (crate, target), todo in sorted(groups.items())"):]
         self.assertLess(loop.index("record_passes"), loop.index("return failed"))
 
@@ -655,7 +665,7 @@ class OnlyAndCurrencyGates(unittest.TestCase):
         self.assertIn("step python3 scripts/gate_support.py --check-scientific", gate)
         self.assertIn("scientific_records.report_status(ROOT, owed, current, check=True)",
                       self.read("scripts/gate_support.py"))
-        self.assertIn("step python3 scripts/calibration_status.py --check", gate)
+        self.assertIn("step bash assurance/measurement.sh --check", gate)
         self.assertNotIn("test.sh scientific", gate)
         self.assertNotIn("test.sh scientific", self.read("scripts/gate_release_candidate.sh"))
         workflow = self.read(".github/workflows/ci.yml")

@@ -24,10 +24,10 @@ imply independence.
 | ObservationSpec | ObservationAssumption | Estimation | Consuming fixture |
 |---|---|---|---|
 | Complete | None | Complete-data response | Complete-data response conformance |
-| Selected | OutcomeIndependentGiven(Z), including treatment and every causal adjustment variable | Cross-fitted logistic observation propensity and linear outcome AIPW | `conformance/response/observation_pairs/selected.json` |
-| RightCensored | IndependentGiven([]) | Marginal Kaplan–Meier IPCW | `conformance/response/observation_pairs/right_km.json` |
-| LeftCensored | IndependentGiven([]) | Marginal KM IPCW after sign reversal | `conformance/response/observation_pairs/left_km.json` |
-| RightCensored | IndependentGiven(Z), nonempty and including treatment and every causal adjustment variable | Cox IPCW | `conformance/response/conditional_ipcw/response_truth.json`, right test |
+| Selected | OutcomeIndependentGiven(Z), including treatment and every causal adjustment variable | Cross-fitted logistic observation propensity and linear outcome AIPW | `assurance/verification/conformance/response/observation_pairs/selected.json` |
+| RightCensored | IndependentGiven([]) | Marginal Kaplan–Meier IPCW | `assurance/verification/conformance/response/observation_pairs/right_km.json` |
+| LeftCensored | IndependentGiven([]) | Marginal KM IPCW after sign reversal | `assurance/verification/conformance/response/observation_pairs/left_km.json` |
+| RightCensored | IndependentGiven(Z), nonempty and including treatment and every causal adjustment variable | Cox IPCW | `assurance/verification/conformance/response/conditional_ipcw/response_truth.json`, right test |
 | LeftCensored | IndependentGiven(Z), same requirement | Cox IPCW after sign reversal | Same conditional fixture, left test |
 
 For censored outcomes, `OutcomeIndependentGiven([])` is also accepted as the
@@ -59,8 +59,8 @@ and [survival-curve API](https://www.stat.ethz.ch/R-manual/R-devel/library/survi
 document the reference conventions. Regenerate from the repository root:
 
 ```sh
-Rscript conformance/response/conditional_ipcw/generate.R
-python3 conformance/response/conditional_ipcw/freeze.py
+Rscript assurance/verification/conformance/response/conditional_ipcw/generate.R
+python3 assurance/verification/conformance/response/conditional_ipcw/freeze.py
 cargo test -p antecedent-stats cox_ipcw
 cargo test -p antecedent --test conditional_ipcw
 ```
@@ -75,13 +75,13 @@ Bayesian responses, or partial graphs.
 
 The same pairs ride Frequentist `TemporalDag` `ResponseCurve` /
 `InterventionResponse` at validation `none`. Each pair consumes
-`conformance/response/temporal_observation`, not
-`conformance/response/observation_primitives`.
+`assurance/verification/conformance/response/temporal_observation`, not
+`assurance/verification/conformance/response/observation_primitives`.
 
 | ObservationSpec | ObservationAssumption | Estimation | Consuming fixture |
 |---|---|---|---|
-| Complete | None | Existing temporal g-comp | `conformance/response/temporal_dose_horizon` |
-| Selected | OutcomeIndependentGiven(Z), including treatment and every causal adjustment process | Cross-fitted logistic AIPW on the lag-aligned series | `conformance/response/temporal_observation` |
+| Complete | None | Existing temporal g-comp | `assurance/verification/conformance/response/temporal_dose_horizon` |
+| Selected | OutcomeIndependentGiven(Z), including treatment and every causal adjustment process | Cross-fitted logistic AIPW on the lag-aligned series | `assurance/verification/conformance/response/temporal_observation` |
 | RightCensored | IndependentGiven([]) | Marginal KM IPCW | same |
 | LeftCensored | IndependentGiven([]) | Marginal KM IPCW after sign reversal | same |
 | RightCensored | IndependentGiven(Z), nonempty and including treatment and every causal adjustment process | Cox IPCW, Z lag-aligned at the policy treatment offset | same |
@@ -117,7 +117,7 @@ A temporal observation pair outside this table refuses with
 Delayed entry, interval censoring, truncation and cheap/full validation stay refused. On
 `TemporalCpdag` and `TemporalPag` the selected and marginal- or treatment-conditional censored
 pairs are adjusted per completion and the class-mass contract is applied afterwards
-(`conformance/response/temporal_class_observation`); a multi-completion identified set
+(`assurance/verification/conformance/response/temporal_class_observation`); a multi-completion identified set
 withholds the class band while each completion keeps its own. Bayesian temporal response uses
 the separate observed-data likelihood contract below.
 When bootstrap replicates are requested, observation-adjusted temporal curves,
@@ -164,4 +164,4 @@ this trajectory assumption; they are not a guarantee of repeated-sampling
 coverage.
 
 Consuming evidence: `crates/antecedent/tests/temporal_observed_bayesian.rs`;
-backend provenance: `provenance/estimate.temporal_observed_bayes.toml`.
+backend provenance: `assurance/verification/provenance/estimate.temporal_observed_bayes.toml`.

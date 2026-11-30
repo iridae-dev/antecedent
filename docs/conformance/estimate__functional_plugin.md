@@ -1,6 +1,6 @@
 # functional_plugin
 
-**Suite path:** `conformance/estimate/functional_plugin`
+**Suite path:** `assurance/verification/conformance/estimate/functional_plugin`
 
 ## Expected summary
 

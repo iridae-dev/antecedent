@@ -1,6 +1,6 @@
 # structure_change_parent_swap
 
-**Suite path:** `conformance/attribution/structure_change_parent_swap`
+**Suite path:** `assurance/verification/conformance/attribution/structure_change_parent_swap`
 
 ## Expected summary
 

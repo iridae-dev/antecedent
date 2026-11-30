@@ -155,7 +155,7 @@ fn checked_execution_logical_plan_decoys_do_not_count() {
 ORPHAN_RS = r"""
 #[test]
 fn orphan_test() {
-    let expected = std::fs::read_to_string("conformance/demo/truth/expected.json").unwrap();
+    let expected = std::fs::read_to_string("assurance/verification/conformance/demo/truth/expected.json").unwrap();
     assert!(expected.contains("2.0"), "AverageEffectQuery Dag .graph( Frequentist RefuteSuite::None load_expected");
 }
 """
@@ -184,7 +184,7 @@ import pytest
 AXES = "AverageEffectQuery Dag .graph( Frequentist RefuteSuite::None"
 
 
-def load(path="conformance/demo/truth/expected.json"):
+def load(path="assurance/verification/conformance/demo/truth/expected.json"):
     return json.loads(open(path).read())
 
 
@@ -233,7 +233,7 @@ BASE_ROW = {
     "inference": "Frequentist",
     "validation": "none",
     "evidence_kind": "internal_known_truth",
-    "known_truth_fixture": "conformance/demo/truth",
+    "known_truth_fixture": "assurance/verification/conformance/demo/truth",
     "evidence_test": "crates/selftest/tests/it.rs",
 }
 
@@ -395,7 +395,7 @@ def build(tmp: Path) -> None:
             encoding="utf-8",
             newline="\n",
         )
-    fixture = tmp / "conformance" / "demo" / "truth"
+    fixture = tmp / "assurance/verification/conformance" / "demo" / "truth"
     fixture.mkdir(parents=True)
     # A synthetic origin declaration for reader controls, never scientific evidence.
     # The behavioral-parity controls require an external origin; known-truth rows
@@ -528,7 +528,7 @@ def main() -> int:
             ("behavioral_fixture_control", rs("good_consumes_fixture", evidence_kind="behavioral_parity"), None),
             ("behavioral_reference_in_another_test_is_not_evidence",
              rs("shared_helpers_are_not_called", evidence_kind="behavioral_parity"),
-             "never names conformance/demo/truth"),
+             "never names assurance/verification/conformance/demo/truth"),
             ("fixture_with_only_a_tautology", rs("fixture_with_only_a_tautology"),
              "every assertion is a constant or self-comparison"),
             (
@@ -566,18 +566,18 @@ def main() -> int:
                     "a_nested_module_cannot_attest_the_same_qualified_name",
                     evidence_test="crates/selftest/tests/nested_scope.rs",
                 ),
-                "never names conformance/demo/truth",
+                "never names assurance/verification/conformance/demo/truth",
             ),
             ("shared_helper_control", rs("shared_helpers_consume_fixture"), None),
             (
                 "uncalled_shared_helpers",
                 rs("shared_helpers_are_not_called"),
-                "never names conformance/demo/truth",
+                "never names assurance/verification/conformance/demo/truth",
             ),
             (
                 "relative_path_without_root",
                 rs("relative_string_without_conformance_root"),
-                "never names conformance/demo/truth",
+                "never names assurance/verification/conformance/demo/truth",
             ),
             ("ignore_before_test", rs("ignored_before_test"), "is #[ignore]d"),
             ("cfg_compiled_out", rs("compiled_out"), "compiled only under #[cfg(any())]"),
@@ -632,7 +632,7 @@ def main() -> int:
             (
                 "fixture_consumed_only_elsewhere",
                 rs("never_reads_the_fixture"),
-                "never names conformance/demo/truth",
+                "never names assurance/verification/conformance/demo/truth",
             ),
             (
                 "axes_never_built",

@@ -1,6 +1,6 @@
 # temporal_adjustment
 
-**Suite path:** `conformance/estimate/temporal_adjustment`
+**Suite path:** `assurance/verification/conformance/estimate/temporal_adjustment`
 
 ## Expected summary
 

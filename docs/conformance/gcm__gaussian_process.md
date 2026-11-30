@@ -1,6 +1,6 @@
 # gaussian_process
 
-**Suite path:** `conformance/gcm/gaussian_process`
+**Suite path:** `assurance/verification/conformance/gcm/gaussian_process`
 
 ## Expected summary
 

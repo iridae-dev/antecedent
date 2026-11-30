@@ -1,6 +1,6 @@
 # Checked Bayesian retention
 
-**Suite path:** `conformance/recalculation/bayesian_retention`
+**Suite path:** `assurance/verification/conformance/recalculation/bayesian_retention`
 
 The oracle contains closed-form algebra, independently calculated from the declared design matrices. It does not contain frozen native draws. Tests also reconstruct the algebra and compare sampled posterior summaries with Monte Carlo tolerances.
 

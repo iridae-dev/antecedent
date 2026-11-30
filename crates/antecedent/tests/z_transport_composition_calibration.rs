@@ -204,7 +204,7 @@ fn score(unit: &str, test: &'static str, product_name: &'static str, query: &str
 #[doc = "antecedent-calibration-group 2110 once"]
 #[doc = "antecedent-calibration-assay capability:transport.z_transport.independent_components transport.z_transport.independent_components.values.1 cov.independent_components.not_applicable.frequentist.none.l95.independent_components_match_the_product.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn independent_components_match_the_product() {
     let ctx = ExecutionContext::for_tests(0);
     let mut graph = Admg::with_variables(4);
@@ -238,7 +238,7 @@ fn independent_components_match_the_product() {
 #[doc = "antecedent-calibration-group 2111 once"]
 #[doc = "antecedent-calibration-assay capability:transport.z_transport.intervention_factorized_components transport.z_transport.intervention_factorized_components.values.1 cov.factorized_components.not_applicable.frequentist.none.l95.factorized_components_match_the_product.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn factorized_components_match_the_product() {
     let ctx = ExecutionContext::for_tests(0);
     let mut graph = Admg::with_variables(3);

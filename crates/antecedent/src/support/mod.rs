@@ -2,9 +2,9 @@
 //!
 //! Axes, n/a predicates, supported cells, and refusal-reason rules are generated
 //! from `parity/support_*.toml`. Runtime states are three: supported
-//! (`parity/support_cells.toml`), n/a (`parity/support_n_a.toml`, typed
+//! (`assurance/support/support_cells.toml`), n/a (`assurance/support/support_n_a.toml`, typed
 //! impossibility, [`SupportRefusal::NotApplicable`]), or not supported
-//! ([`SupportRefusal::NotSupported`]). `parity/support_refusal_reasons.toml` is the reason
+//! ([`SupportRefusal::NotSupported`]). `assurance/support/support_refusal_reasons.toml` is the reason
 //! table for refused cells, not a fourth state; its filename is retained for
 //! compatibility. Any refused cell without a reason uses the shared
 //! default-refusal message.

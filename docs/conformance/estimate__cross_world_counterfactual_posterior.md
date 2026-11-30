@@ -1,6 +1,6 @@
 # cross_world_counterfactual_posterior
 
-**Suite path:** `conformance/estimate/cross_world_counterfactual_posterior`
+**Suite path:** `assurance/verification/conformance/estimate/cross_world_counterfactual_posterior`
 
 ## Expected summary
 

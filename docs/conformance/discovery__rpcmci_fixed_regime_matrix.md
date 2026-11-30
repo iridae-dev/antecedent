@@ -1,6 +1,6 @@
 # rpcmci_fixed_regime_matrix
 
-**Suite path:** `conformance/discovery/rpcmci_fixed_regime_matrix`
+**Suite path:** `assurance/verification/conformance/discovery/rpcmci_fixed_regime_matrix`
 
 ## Expected summary
 

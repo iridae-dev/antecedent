@@ -33,7 +33,7 @@
 //! support row where the base design counts only replicates that state one, is a skip, never a
 //! free pass.
 //!
-//! The designs are `#[ignore]`d measurement designs run by `scripts/measure_calibration.sh`.
+//! The designs are `#[ignore]`d measurement designs run by `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -195,7 +195,7 @@ fn cluster_replicate(clusters: usize, seed: u64) -> Option<Replicate> {
 #[doc = "antecedent-calibration-group 1674 grid"]
 #[doc = "antecedent-calibration-assay graphless:interference:cluster_randomization_total:cluster_student_reference_posterior:exposure_contrast_pointwise_95_posterior_quantiles ~ cov.interference_query.dag.bayesian.posterior_quantile.l95.cluster_bayesian_bootstrap_student_reference_law_upper_arms_credible_interval.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_bayesian_bootstrap_student_reference_law_upper_arms_credible_interval() {
     let clusters = 2 * STUDENT_ARMS.n(43);
     let runs =
@@ -208,7 +208,7 @@ fn cluster_bayesian_bootstrap_student_reference_law_upper_arms_credible_interval
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn cluster_bayesian_bootstrap_dirichlet_law_from_fifty_arms_credible_interval() {
     let clusters = 2 * DIRICHLET_ARMS.n(75);
     let runs =
@@ -568,7 +568,7 @@ const FORTY_DONORS: Panel = Panel { donors: 40, ..BASE_PANEL };
 #[doc = "antecedent-calibration-group 1676 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles ~synthetic_control%2Fposterior_average%2Bdonors%3D20%2Bpost_periods%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_twenty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_posterior_interval_twenty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_posterior_interval_twenty_donors",
@@ -582,7 +582,7 @@ fn bayesian_synthetic_control_posterior_interval_twenty_donors() {
 #[doc = "antecedent-calibration-group 1677 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D20%2Bpost_periods%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_twenty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_average_interval_twenty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_average_interval_twenty_donors",
@@ -596,7 +596,7 @@ fn bayesian_synthetic_control_predictive_path_average_interval_twenty_donors() {
 #[doc = "antecedent-calibration-group 1678 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D20%2Bpost_periods%3D5%2Bperiod%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donors",
@@ -610,7 +610,7 @@ fn bayesian_synthetic_control_predictive_path_first_period_interval_twenty_donor
 #[doc = "antecedent-calibration-group 1679 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D20%2Bpost_periods%3D5%2Bperiod%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors",
@@ -622,7 +622,7 @@ fn bayesian_synthetic_control_predictive_path_last_period_interval_twenty_donors
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_first_period_set_twenty_donors() {
     let set = ConformalSet::First;
     measure_conformal(
@@ -638,7 +638,7 @@ fn conformal_synthetic_control_first_period_set_twenty_donors() {
 #[doc = "antecedent-calibration-group 1681 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets ~ cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_last_period_set_twenty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_last_period_set_twenty_donors() {
     let set = ConformalSet::Last;
     measure_conformal(
@@ -652,7 +652,7 @@ fn conformal_synthetic_control_last_period_set_twenty_donors() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_constant_effect_set_twenty_donors() {
     let set = ConformalSet::Constant;
     measure_conformal(
@@ -668,7 +668,7 @@ fn conformal_synthetic_control_constant_effect_set_twenty_donors() {
 #[doc = "antecedent-calibration-group 1683 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles ~synthetic_control%2Fposterior_average%2Bdonors%3D40%2Bpost_periods%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_forty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_posterior_interval_forty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_posterior_interval_forty_donors",
@@ -682,7 +682,7 @@ fn bayesian_synthetic_control_posterior_interval_forty_donors() {
 #[doc = "antecedent-calibration-group 1684 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D40%2Bpost_periods%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_forty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_average_interval_forty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_average_interval_forty_donors",
@@ -696,7 +696,7 @@ fn bayesian_synthetic_control_predictive_path_average_interval_forty_donors() {
 #[doc = "antecedent-calibration-group 1685 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D40%2Bpost_periods%3D5%2Bperiod%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors",
@@ -710,7 +710,7 @@ fn bayesian_synthetic_control_predictive_path_first_period_interval_forty_donors
 #[doc = "antecedent-calibration-group 1686 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D40%2Bpost_periods%3D5%2Bperiod%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors",
@@ -722,7 +722,7 @@ fn bayesian_synthetic_control_predictive_path_last_period_interval_forty_donors(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_first_period_set_forty_donors() {
     let set = ConformalSet::First;
     measure_conformal(
@@ -738,7 +738,7 @@ fn conformal_synthetic_control_first_period_set_forty_donors() {
 #[doc = "antecedent-calibration-group 1688 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets ~ cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_last_period_set_forty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_last_period_set_forty_donors() {
     let set = ConformalSet::Last;
     measure_conformal(
@@ -754,7 +754,7 @@ fn conformal_synthetic_control_last_period_set_forty_donors() {
 #[doc = "antecedent-calibration-group 1689 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_donor_weights_conformal_test_inversion:per_period_and_constant_effect_95_conformal_sets ~ cov.synthetic_control.randomized_trial.frequentist.conformal.l95.conformal_synthetic_control_constant_effect_set_forty_donors.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_constant_effect_set_forty_donors() {
     let set = ConformalSet::Constant;
     measure_conformal(
@@ -772,7 +772,7 @@ fn conformal_synthetic_control_constant_effect_set_forty_donors() {
 #[doc = "antecedent-calibration-group 1690 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles ~synthetic_control%2Fposterior_average%2Bdonors%3D10%2Bpost_periods%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_one_post_period.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_posterior_interval_one_post_period() {
     measure_bayesian(
         "bayesian_synthetic_control_posterior_interval_one_post_period",
@@ -786,7 +786,7 @@ fn bayesian_synthetic_control_posterior_interval_one_post_period() {
 #[doc = "antecedent-calibration-group 1691 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles ~synthetic_control%2Fposterior_average%2Bdonors%3D10%2Bpost_periods%3D3 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_three_post_periods.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_posterior_interval_three_post_periods() {
     measure_bayesian(
         "bayesian_synthetic_control_posterior_interval_three_post_periods",
@@ -807,7 +807,7 @@ const CONSERVATIVE_SET: &str =
     "the known effect, conservatively at a permutation count that is not a multiple of twenty";
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_first_period_set_unaligned_pre_periods() {
     measure_conformal(
         "conformal_synthetic_control_first_period_set_unaligned_pre_periods",
@@ -820,7 +820,7 @@ fn conformal_synthetic_control_first_period_set_unaligned_pre_periods() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_last_period_set_unaligned_pre_periods() {
     measure_conformal(
         "conformal_synthetic_control_last_period_set_unaligned_pre_periods",
@@ -833,7 +833,7 @@ fn conformal_synthetic_control_last_period_set_unaligned_pre_periods() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_constant_effect_set_unaligned_pre_periods() {
     measure_conformal(
         "conformal_synthetic_control_constant_effect_set_unaligned_pre_periods",
@@ -861,7 +861,7 @@ const UPPER_TWENTIES: SampleGrid =
 #[doc = "antecedent-calibration-group 1695 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_donor_weight_posterior:average_effect_pointwise_95_posterior_quantiles ~synthetic_control%2Fposterior_average%2Bdonors%3D10%2Bpost_periods%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_posterior_interval_upper_pre_periods.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_posterior_interval_upper_pre_periods() {
     measure_bayesian(
         "bayesian_synthetic_control_posterior_interval_upper_pre_periods",
@@ -875,7 +875,7 @@ fn bayesian_synthetic_control_posterior_interval_upper_pre_periods() {
 #[doc = "antecedent-calibration-group 1696 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods",
@@ -889,7 +889,7 @@ fn bayesian_synthetic_control_predictive_path_average_interval_upper_pre_periods
 #[doc = "antecedent-calibration-group 1697 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D5%2Bperiod%3D1 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_periods.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_periods() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_periods",
@@ -903,7 +903,7 @@ fn bayesian_synthetic_control_predictive_path_first_period_interval_upper_pre_pe
 #[doc = "antecedent-calibration-group 1698 grid"]
 #[doc = "antecedent-calibration-assay graphless:synthetic_control:single_treated_unit:simplex_dirichlet_posterior_predictive_path:per_period_and_average_95_posterior_predictive_intervals ~synthetic_control%2Fpredictive_path_average%2Bdonors%3D10%2Bpost_periods%3D5%2Bperiod%3D5 cov.synthetic_control.randomized_trial.bayesian.posterior_quantile.l95.bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_periods.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_periods() {
     measure_bayesian(
         "bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_periods",
@@ -915,7 +915,7 @@ fn bayesian_synthetic_control_predictive_path_last_period_interval_upper_pre_per
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_first_period_set_upper_pre_periods() {
     let set = ConformalSet::First;
     measure_conformal(
@@ -929,7 +929,7 @@ fn conformal_synthetic_control_first_period_set_upper_pre_periods() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_last_period_set_upper_pre_periods() {
     let set = ConformalSet::Last;
     measure_conformal(
@@ -943,7 +943,7 @@ fn conformal_synthetic_control_last_period_set_upper_pre_periods() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn conformal_synthetic_control_constant_effect_set_upper_pre_periods() {
     let set = ConformalSet::Constant;
     measure_conformal(
@@ -1079,7 +1079,7 @@ fn two_period_interval(rep: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1702 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:panel_2x2:normal_inverse_gamma_change_score_posterior_prior_scale_100:pointwise_95_posterior_quantiles ~ cov.panel_did.randomized_trial.bayesian.posterior_quantile.l95.bayesian_two_period_posterior_interval_upper_group_sizes.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_two_period_posterior_interval_upper_group_sizes() {
     measure_panel(
         "bayesian_two_period_posterior_interval_upper_group_sizes",
@@ -1143,7 +1143,7 @@ fn augmented_interval(rep: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1703 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:augmented_panel:whole_cluster_bootstrap_supplied_nuisance_held_fixed:pointwise_95_normal_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.augmented_panel_true_nuisance_bootstrap_interval_upper_subjects.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn augmented_panel_true_nuisance_bootstrap_interval_upper_subjects() {
     measure_panel(
         "augmented_panel_true_nuisance_bootstrap_interval_upper_subjects",
@@ -1228,7 +1228,7 @@ const ROLLOUT_DGP: &str = "staggered_three_cohort_heterogeneous_effects_known_si
 #[doc = "antecedent-calibration-group 1704 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_callaway_santanna_not_yet_treated_multiplier_interval_upper_units.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_callaway_santanna_not_yet_treated_multiplier_interval_upper_units() {
     measure_panel(
         "rollout_callaway_santanna_not_yet_treated_multiplier_interval_upper_units",
@@ -1251,7 +1251,7 @@ fn rollout_callaway_santanna_not_yet_treated_multiplier_interval_upper_units() {
 #[doc = "antecedent-calibration-group 1705 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:callaway_santanna_never_treated_cluster_bootstrap_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_callaway_santanna_never_treated_bootstrap_interval_upper_units.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_callaway_santanna_never_treated_bootstrap_interval_upper_units() {
     measure_panel(
         "rollout_callaway_santanna_never_treated_bootstrap_interval_upper_units",
@@ -1274,7 +1274,7 @@ fn rollout_callaway_santanna_never_treated_bootstrap_interval_upper_units() {
 #[doc = "antecedent-calibration-group 1706 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:sun_abraham_never_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_sun_abraham_multiplier_interval_upper_units.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_sun_abraham_multiplier_interval_upper_units() {
     measure_panel(
         "rollout_sun_abraham_multiplier_interval_upper_units",
@@ -1294,7 +1294,7 @@ fn rollout_sun_abraham_multiplier_interval_upper_units() {
 #[doc = "antecedent-calibration-group 1707 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:imputation_not_yet_treated_cluster_multiplier_refit:simple_aggregate_pointwise_95_student_interval ~ cov.panel_did.randomized_trial.frequentist.bootstrap_se.l95.rollout_imputation_multiplier_interval_upper_units.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn rollout_imputation_multiplier_interval_upper_units() {
     measure_panel(
         "rollout_imputation_multiplier_interval_upper_units",
@@ -1336,7 +1336,7 @@ fn bayesian_rollout_interval(rep: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1708 grid"]
 #[doc = "antecedent-calibration-assay graphless:difference_in_differences:staggered_heterogeneity_robust:bayesian_bootstrap_callaway_santanna_not_yet_treated:simple_aggregate_pointwise_95_posterior_quantiles ~ cov.panel_did.randomized_trial.bayesian.posterior_quantile.l95.bayesian_rollout_bootstrap_credible_interval_upper_units.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_rollout_bootstrap_credible_interval_upper_units() {
     measure_panel(
         "bayesian_rollout_bootstrap_credible_interval_upper_units",
@@ -1563,7 +1563,7 @@ fn measure_iv(test: &'static str, bayesian: bool, edge: Edge, seed_base: u64) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn iv_bounds_imbens_manski_interval_covers_the_lower_bound_upper_rows() {
     measure_iv(
         "iv_bounds_imbens_manski_interval_covers_the_lower_bound_upper_rows",
@@ -1574,7 +1574,7 @@ fn iv_bounds_imbens_manski_interval_covers_the_lower_bound_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn iv_bounds_imbens_manski_interval_covers_the_upper_bound_upper_rows() {
     measure_iv(
         "iv_bounds_imbens_manski_interval_covers_the_upper_bound_upper_rows",
@@ -1585,7 +1585,7 @@ fn iv_bounds_imbens_manski_interval_covers_the_upper_bound_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_iv_bounds_endpoint_interval_covers_the_lower_bound_upper_rows() {
     measure_iv(
         "bayesian_iv_bounds_endpoint_interval_covers_the_lower_bound_upper_rows",
@@ -1596,7 +1596,7 @@ fn bayesian_iv_bounds_endpoint_interval_covers_the_lower_bound_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_iv_bounds_endpoint_interval_covers_the_upper_bound_upper_rows() {
     measure_iv(
         "bayesian_iv_bounds_endpoint_interval_covers_the_upper_bound_upper_rows",
@@ -1789,7 +1789,7 @@ const STATIC: Design = Design {
 const TEMPORAL: Design = Design { temporal: true, dependence: "serial_hac", ..STATIC };
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_sandwich_slope_interval_upper_rows() {
     measure_association(
         "association_static_sandwich_slope_interval_upper_rows",
@@ -1801,7 +1801,7 @@ fn association_static_sandwich_slope_interval_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_bootstrap_spread_slope_interval_upper_rows() {
     measure_association(
         "association_static_bootstrap_spread_slope_interval_upper_rows",
@@ -1818,7 +1818,7 @@ fn association_static_bootstrap_spread_slope_interval_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_temporal_newey_west_slope_interval_upper_rows() {
     measure_association(
         "association_temporal_newey_west_slope_interval_upper_rows",
@@ -1830,7 +1830,7 @@ fn association_temporal_newey_west_slope_interval_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_temporal_block_bootstrap_spread_slope_interval_upper_rows() {
     measure_association(
         "association_temporal_block_bootstrap_spread_slope_interval_upper_rows",
@@ -1848,7 +1848,7 @@ fn association_temporal_block_bootstrap_spread_slope_interval_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_static_slope_credible_interval_upper_rows() {
     measure_association(
         "bayesian_association_static_slope_credible_interval_upper_rows",
@@ -1866,7 +1866,7 @@ fn bayesian_association_static_slope_credible_interval_upper_rows() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_temporal_slope_credible_interval_upper_rows() {
     measure_association(
         "bayesian_association_temporal_slope_credible_interval_upper_rows",

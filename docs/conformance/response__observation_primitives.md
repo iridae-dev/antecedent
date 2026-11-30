@@ -1,6 +1,6 @@
 # Observation primitive calibration
 
-**Suite path:** `conformance/response/observation_primitives`
+**Suite path:** `assurance/verification/conformance/response/observation_primitives`
 
 This fixture freezes small paper-equation calculations for selected-outcome
 AIPW pseudo-values, marginal Kaplan–Meier inverse-censoring weights (with and

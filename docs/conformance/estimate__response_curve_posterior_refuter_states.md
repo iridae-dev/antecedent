@@ -1,6 +1,6 @@
 # response_curve_posterior_refuter_states
 
-**Suite path:** `conformance/estimate/response_curve_posterior_refuter_states`
+**Suite path:** `assurance/verification/conformance/estimate/response_curve_posterior_refuter_states`
 
 ## Expected summary
 

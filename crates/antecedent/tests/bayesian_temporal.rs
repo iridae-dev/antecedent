@@ -12,7 +12,7 @@
 //! regime keeps a persistent treatment, so it checks that the dependence
 //! correction does not over-widen when the iid likelihood is right.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -324,7 +324,7 @@ macro_rules! dag_coverage {
     ($($(#[$attr:meta])* $test:ident => ($cell:expr, $regime:expr $(, $measured:expr)?);)*) => {$(
         $(#[$attr])*
         #[test]
-        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        #[ignore = "calibration: run via assurance/measurement.sh"]
         fn $test() {
             coverage(
                 stringify!($test),
@@ -669,7 +669,7 @@ macro_rules! mediation_coverage {
     ($($(#[$attr:meta])* $test:ident => ($regime:expr $(, $measured:expr)?);)*) => {$(
         $(#[$attr])*
         #[test]
-        #[ignore = "calibration: run via scripts/measure_calibration.sh"]
+        #[ignore = "calibration: run via assurance/measurement.sh"]
         fn $test() {
             mediation_coverage(
                 stringify!($test),
@@ -872,7 +872,7 @@ fn bayesian_temporal_mediation_tempers_both_mechanisms() {
     );
 }
 
-/// `conformance/bayesian/posterior_moments`: the tempered mediation posteriors
+/// `assurance/verification/conformance/bayesian/posterior_moments`: the tempered mediation posteriors
 /// match the independent NIG reference (moments and each mechanism's `κ̂`).
 #[test]
 #[allow(
@@ -996,7 +996,7 @@ fn posterior_mediation_moments_and_tempering_match_the_reference() {
     }
 }
 
-/// `conformance/bayesian/posterior_moments` (`dependent_pulse`): on an AR(2)(0.3, 0.5)
+/// `assurance/verification/conformance/bayesian/posterior_moments` (`dependent_pulse`): on an AR(2)(0.3, 0.5)
 /// treatment and residual the Pulse posterior matches the independently tempered
 /// NIG reference, and the reported `κ̂` (REML order 2, residual-scale factor and
 /// delta-method spread all active) matches the numpy re-derivation.
@@ -1090,7 +1090,7 @@ fn tyz_cpdag() -> TemporalCpdag {
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l90.bayesian_temporal_cpdag_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalCpdag/accepted/Bayesian/none pulse.h1.all_observed cov.pulse_effect.temporal_cpdag.bayesian.posterior_quantile.l95.bayesian_temporal_cpdag_class_prior_ar1_rho05_n160_nominal_90_coverage.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn bayesian_temporal_cpdag_class_prior_ar1_rho05_n160_nominal_90_coverage() {
     let regime = Regime::RHO05_N160.at_grid();
     let prior = ClassPrior::from_ordered([0.5, 0.5]).unwrap();

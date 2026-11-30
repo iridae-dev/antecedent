@@ -41,11 +41,11 @@ RULE_AXES = {
     "validations": "validation",
 }
 FILES = {
-    "axes": "parity/support_axes.toml",
-    "supported": "parity/support_cells.toml",
-    "closed": "parity/support_refusal_reasons.toml",
-    "n_a": "parity/support_n_a.toml",
-    "graphless": "parity/support_graphless.toml",
+    "axes": "assurance/support/support_axes.toml",
+    "supported": "assurance/support/support_cells.toml",
+    "closed": "assurance/support/support_refusal_reasons.toml",
+    "n_a": "assurance/support/support_n_a.toml",
+    "graphless": "assurance/support/support_graphless.toml",
 }
 #: The registry file names at a published tag that predates the support vocabulary. A historical
 #: ref is read by the name the file had at that ref; the working tree by its current name.

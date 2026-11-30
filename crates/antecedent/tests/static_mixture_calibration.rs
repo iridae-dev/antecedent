@@ -26,7 +26,7 @@
 //!   BMA interval against `θ_{g*}`. Scoring it against the aggregate 2.625
 //!   instead would over-cover by construction.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -335,7 +335,7 @@ fn bayesian_coverage(conditional: bool, test: &'static str) {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l90.static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage() {
     frequentist_coverage(
         false,
@@ -348,7 +348,7 @@ fn static_graph_posterior_frequentist_ate_joint_if_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l90.static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Frequentist/none all_observed.mean cov.conditional_effect.dag.frequentist.analytic_se.l95.static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage() {
     frequentist_coverage(
         true,
@@ -361,7 +361,7 @@ fn static_graph_posterior_frequentist_cate_joint_if_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l90.static_graph_posterior_bayesian_ate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.dag.bayesian.posterior_quantile.l95.static_graph_posterior_bayesian_ate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_graph_posterior_bayesian_ate_bma_nominal_90_coverage() {
     bayesian_coverage(false, "static_graph_posterior_bayesian_ate_bma_nominal_90_coverage");
 }
@@ -370,7 +370,7 @@ fn static_graph_posterior_bayesian_ate_bma_nominal_90_coverage() {
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l90.static_graph_posterior_bayesian_cate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:ConditionalEffect/Dag/graph_posterior/Bayesian/none all_observed.mean cov.conditional_effect.dag.bayesian.posterior_quantile.l95.static_graph_posterior_bayesian_cate_bma_nominal_90_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn static_graph_posterior_bayesian_cate_bma_nominal_90_coverage() {
     bayesian_coverage(true, "static_graph_posterior_bayesian_cate_bma_nominal_90_coverage");
 }

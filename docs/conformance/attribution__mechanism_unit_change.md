@@ -1,6 +1,6 @@
 # mechanism_unit_change
 
-**Suite path:** `conformance/attribution/mechanism_unit_change`
+**Suite path:** `assurance/verification/conformance/attribution/mechanism_unit_change`
 
 ## Expected summary
 

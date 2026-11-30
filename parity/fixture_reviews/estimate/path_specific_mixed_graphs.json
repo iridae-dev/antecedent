@@ -8,12 +8,12 @@
   "artifacts": [
     {
       "role": "generator",
-      "path": "conformance/estimate/path_specific_mixed_graphs/reference.py",
+      "path": "assurance/verification/conformance/estimate/path_specific_mixed_graphs/reference.py",
       "sha256": "92075d83ee68488af1663207002c51c98b91c1e69fffae7f5ce3522658cccfd1"
     },
     {
       "role": "environment_lock",
-      "path": "conformance/estimate/path_specific_mixed_graphs/reference.py.lock",
+      "path": "assurance/verification/conformance/estimate/path_specific_mixed_graphs/reference.py.lock",
       "sha256": "51922dd59df289399dd2df4115ec463599ffe5a1061205cfb695db97a9af7479"
     },
     {

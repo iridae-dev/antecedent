@@ -1,6 +1,6 @@
 # rfci
 
-**Suite path:** `conformance/discovery/rfci`
+**Suite path:** `assurance/verification/conformance/discovery/rfci`
 
 ## Expected summary
 

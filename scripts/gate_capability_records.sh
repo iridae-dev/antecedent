@@ -60,7 +60,7 @@ EVIDENCE="$(mktemp)"
 trap 'rm -f "$EVIDENCE"' EXIT
 python3 scripts/check_prerequisites.py
 python3 scripts/check_evidence_ledger.py
-for registry in parity/capability_records.toml; do
+for registry in assurance/support/capability_records.toml; do
   echo "== capability records =="
   : > "$EVIDENCE"
   if [[ "$resolve" -eq 1 ]]; then
@@ -74,7 +74,7 @@ for registry in parity/capability_records.toml; do
     continue
   fi
   # Resolution only: the cited tests run in the engineering lane, and the cited
-  # scientific ones through scripts/scientific_records.py run (owed only).
+  # scientific ones through assurance/verification/scientific_records.py run (owed only).
   echo "== capability evidence: cited fixtures and refusals resolve to exact tests =="
   python3 scripts/run_evidence_rows.py "$ROOT" "$EVIDENCE" fixture_evidence gate_capability_records
 done

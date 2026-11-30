@@ -11,7 +11,7 @@
 //! never declared here — it is read from the runtime by binding every scored
 //! replicate's execution with `common::calibration_bind`.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -169,7 +169,7 @@ const CHANGE_CELL: Cell = Cell { estimator: "gcm.attribution.bayesian", dgp: "ch
 #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/none ~ cov.change_attribution.dag.bayesian.posterior_quantile.l90.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:ChangeAttribution/Dag/explicit/Bayesian/none ~ cov.change_attribution.dag.bayesian.posterior_quantile.l95.change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn change_attribution_dag_bayesian_shared_dirichlet_nominal_coverage() {
     // total_change = A2 − A1 (the x-laws are identical, so B·E[x] cancels).
     let truth = A2 - A1;

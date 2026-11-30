@@ -1,6 +1,6 @@
 # Static effect prior transfer
 
-**Suite path:** `conformance/bayesian/static_effect_prior_transfer`
+**Suite path:** `assurance/verification/conformance/bayesian/static_effect_prior_transfer`
 
 Same-design and mapped prior transfer ride supported Bayesian
 `AverageEffect` / `ConditionalEffect` on explicit Dag and Cpdag/Pag class

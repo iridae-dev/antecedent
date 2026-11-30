@@ -1,6 +1,6 @@
 # staged_derivatives
 
-**Suite path:** `conformance/response/staged_derivatives`
+**Suite path:** `assurance/verification/conformance/response/staged_derivatives`
 
 ## Expected summary
 

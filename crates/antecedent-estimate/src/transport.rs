@@ -1390,7 +1390,7 @@ mod tests {
     /// four-row case has `s = e = 0.5` throughout, where odds, inverse probability and the
     /// unweighted contrast coincide). Seven rows (four trial, three target); the expected values
     /// are exact rationals evaluated from the cited estimating equations in `fractions.Fraction`
-    /// with the equations of `conformance/response/trial_transport/reference.py`:
+    /// with the equations of `assurance/verification/conformance/response/trial_transport/reference.py`:
     /// IPW = 97/27, AIPW = 25/27, Kish ESS of the odds weights = 1369/457 and of the arm
     /// weights = 200/51.
     #[test]

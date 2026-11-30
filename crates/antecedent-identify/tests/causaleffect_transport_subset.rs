@@ -177,7 +177,7 @@ fn assert_frozen_fixture(fixture: &serde_json::Value) {
 /// - not `transport.sid.singleton_c_components` (the district containing Z and Y has
 ///   two nodes, so `district_count < node_count`).
 ///
-/// See `conformance/response/causaleffect_transport_subset/README.md` for what is and
+/// See `assurance/verification/conformance/response/causaleffect_transport_subset/README.md` for what is and
 /// is not oracle-backed in this file.
 #[test]
 fn multinode_c_component_outside_certified_subset_is_not_certified() {

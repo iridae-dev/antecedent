@@ -21,7 +21,7 @@ use antecedent_graph::{TemporalDag, ensure_lagged};
 
 fn fixture() -> serde_json::Value {
     serde_json::from_str(include_str!(
-        "../../../conformance/response/temporal_dose_horizon/expected.json"
+        "../../../assurance/verification/conformance/response/temporal_dose_horizon/expected.json"
     ))
     .unwrap()
 }
@@ -1429,7 +1429,7 @@ fn assert_block_band_diagnostics(
 )]
 fn bayesian_temporal_response_and_sustained_window_known_truth() {
     let pin: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../conformance/bayesian/response_surfaces/expected.json"
+        "../../../assurance/verification/conformance/bayesian/response_surfaces/expected.json"
     ))
     .unwrap();
     let (series, graph) = temporal_fixture_series();

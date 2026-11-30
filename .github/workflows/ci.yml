@@ -508,10 +508,10 @@ jobs:
           cargo nextest run -P development -p antecedent --features development --test development_build
           cargo nextest run -P development -p antecedent-core --features development --lib
 
-  # Machine-checked properties (parity/assurance_records.toml): the Lean specifications
+  # Machine-checked properties (assurance/proof_records.toml): the Lean specifications
   # and proofs under formal/, and the proofs about the Aeneas translation of production
   # Rust under formal/rust, built with the toolchain pinned in formal/toolchain.toml.
-  # A broken proof fails the build. scripts/assurance.py check (static gate) fails a
+  # A broken proof fails the build. assurance/proofs.py check (static gate) fails a
   # record whose Rust items, proofs or pins changed since its checks ran.
   proofs:
     name: Proofs
@@ -834,7 +834,7 @@ jobs:
         run: sccache --show-stats
 
   # Tier 3, record currency: the scientific and calibration records committed with the change
-  # are current (scripts/scientific_records.py status --check, scripts/calibration_status.py
+  # are current (assurance/verification/scientific_records.py status --check, assurance/measurement/calibration_status.py
   # --check). CI never executes a scientific assertion or a calibration measurement and never
   # records anything: those are earned on development machines (bash scripts/test.sh), rerunning
   # only what is owed, and committed. A record fingerprints the toolchain, lockfile, features and

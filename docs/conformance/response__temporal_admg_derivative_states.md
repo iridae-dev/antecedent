@@ -1,6 +1,6 @@
 # temporal_admg_derivative_states
 
-**Suite path:** `conformance/response/temporal_admg_derivative_states`
+**Suite path:** `assurance/verification/conformance/response/temporal_admg_derivative_states`
 
 ## Expected summary
 

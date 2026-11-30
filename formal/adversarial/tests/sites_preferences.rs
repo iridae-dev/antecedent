@@ -2,7 +2,7 @@
 //! encoders through the public API: the value model, the preference contract, the choice record
 //! set, and the member fingerprints of a Markov equivalence class and of a PAG class.
 //!
-//! The law each site obeys comes from its classification in formal/identity_sites.toml
+//! The law each site obeys comes from its classification in assurance/identity/identity_sites.toml
 //! (see tests/common/mod.rs).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

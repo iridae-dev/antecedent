@@ -9,7 +9,7 @@ Two kinds are kept apart and never merged:
   to consume the fixture).
 * **component-level**: a component the cell's execution ran is checked against
   an external oracle elsewhere. The components come from
-  `parity/supported_routes.toml`, which the supported compiler test generates from
+  `assurance/support/supported_routes.toml`, which the supported compiler test generates from
   each cell's executed logical plan (identifier and estimator ids). A parity row
   with an external evidence kind declares the components its oracle test
   exercises in `oracle_components` (`estimator:<id>`, `identifier:<id>`); the
@@ -31,9 +31,9 @@ import _repo
 from _repo import REPO_ROOT as ROOT
 from evidence_kinds import EXTERNAL_KINDS
 
-SUPPORTED = ROOT / "parity/support_cells.toml"
-ROUTES = ROOT / "parity/supported_routes.toml"
-AXES = ROOT / "parity/support_axes.toml"
+SUPPORTED = ROOT / "assurance/support/support_cells.toml"
+ROUTES = ROOT / "assurance/support/supported_routes.toml"
+AXES = ROOT / "assurance/support/support_axes.toml"
 COMPONENT_KINDS = ("estimator", "identifier", "discovery")
 
 
@@ -127,9 +127,9 @@ def check() -> list[str]:
     if not rts:
         problems.append(f"{ROUTES.relative_to(ROOT)} is missing or empty")
     for missing in sorted(supported - set(rts)):
-        problems.append(f"supported cell {missing} has no route in parity/supported_routes.toml")
+        problems.append(f"supported cell {missing} has no route in assurance/support/supported_routes.toml")
     for stale in sorted(set(rts) - supported):
-        problems.append(f"parity/supported_routes.toml routes {stale}, which is not supported")
+        problems.append(f"assurance/support/supported_routes.toml routes {stale}, which is not supported")
     ran = {kind: {r.get(kind) for r in rts.values()} for kind in ("identifier", "estimator")}
     graph_classes = set(_repo.load_toml(AXES).get("graph_classes", []))
     for component, rows in component_rows().items():
@@ -148,7 +148,7 @@ def check() -> list[str]:
         elif kind in ran and ident not in ran[kind]:
             problems.append(
                 f"oracle component {component!r} is not a {kind} any supported cell runs "
-                "(parity/supported_routes.toml)"
+                "(assurance/support/supported_routes.toml)"
             )
         elif kind == "discovery" and ident not in graph_classes:
             problems.append(f"oracle component {component!r} names no graph class")

@@ -1,6 +1,6 @@
 # Path-specific natural effect (nonparametric)
 
-**Suite path:** `conformance/context/path_specific_natural`
+**Suite path:** `assurance/verification/conformance/context/path_specific_natural`
 
 Pinned smoke for path-specific natural effects: `PathSpecificIdentifier` + `functional.effect`
 on a discrete T→M→Y chain (ATE along mediated path = 0.3).

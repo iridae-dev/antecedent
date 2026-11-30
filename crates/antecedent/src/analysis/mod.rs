@@ -329,6 +329,8 @@ mod statistical;
 pub mod structure_members;
 pub mod structure_route;
 mod structure_stability;
+pub use execute::published_randomized_quantile_on_grid;
+pub use structure_stability::published_stability_frequencies;
 pub mod target_validation;
 pub mod temporal_counterfactual;
 mod temporal_extensions;

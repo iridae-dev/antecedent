@@ -2,7 +2,7 @@
 
 Machine-checked properties of Antecedent operations and the adversarial cases run against
 them. Nothing here is needed to build or use the library. Each property is described by
-an assurance record in [`parity/assurance_records.toml`](../parity/assurance_records.toml),
+an assurance record in [`assurance/proof_records.toml`](../assurance/proof_records.toml),
 and the required adversarial cases by
 [`parity/adversarial_campaign.toml`](../parity/adversarial_campaign.toml). The choice of
 tools is [ADR 0027](../adr/0027-rust-verification-route.md).
@@ -28,8 +28,8 @@ cd formal/adversarial && cargo test
 After committing a covered Rust, proof or tool change, earn a fresh pass from a clean checkout. `AENEAS_DIR` is an unpacked Aeneas release at the pinned version:
 
 ```bash
-AENEAS_DIR=/path/to/aeneas python3 scripts/assurance.py run
-python3 scripts/assurance.py check
+AENEAS_DIR=/path/to/aeneas python3 assurance/proofs.py run
+python3 assurance/proofs.py check
 ```
 
 The verifier compares the committed pass against the shared evidence store. Proof
@@ -59,7 +59,7 @@ python3 scripts/adversarial.py check --receipt
 ## Operation records
 
 Every operation an assurance record lists in `operations` is described once, in
-[`parity/operation_records.toml`](../parity/operation_records.toml), with the fields
+[`assurance/operation_records.toml`](../assurance/operation_records.toml), with the fields
 inputs, output, premises, transformation, justification, implementation, obligations and
 limitations ([ADR 0029](../adr/0029-operation-records.md)). A record is keyed by the
 operation's defining Rust path and attached to its code by `file` and `item`.

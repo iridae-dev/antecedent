@@ -1,6 +1,6 @@
 # prior_bank_ess
 
-**Suite path:** `conformance/bayesian/prior_bank_ess`
+**Suite path:** `assurance/verification/conformance/bayesian/prior_bank_ess`
 
 Effective-sample-size (ESS) accounting on `compose_external_priors`, separate
 from `prior_bank_power_mixture` (which pins the composed Gaussian moments

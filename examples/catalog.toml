@@ -292,7 +292,7 @@ topic = "Estimate effects"
 level = "intermediate"
 dependencies = []
 runtime = "up to 1 min"
-claim = "On a synthetic IHDP-like table with true effect 4.0, IPW and AIPW land in [3.7, 4.5] under the assumed six-confounder DAG, the IPW Wald interval contains 4.0 and the cheap refuters pass. Not a claim about the real IHDP data. For this untrimmed average effect AIPW cross-fits its nuisance regressions (provenance/estimate.aipw.toml); one seeded table is not evidence of coverage."
+claim = "On a synthetic IHDP-like table with true effect 4.0, IPW and AIPW land in [3.7, 4.5] under the assumed six-confounder DAG, the IPW Wald interval contains 4.0 and the cheap refuters pass. Not a claim about the real IHDP data. For this untrimmed average effect AIPW cross-fits its nuisance regressions (assurance/verification/provenance/estimate.aipw.toml); one seeded table is not evidence of coverage."
 
 [[example]]
 id = "staged_static_kinds"

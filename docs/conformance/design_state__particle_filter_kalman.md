@@ -1,6 +1,6 @@
 # particle_filter_kalman
 
-**Suite path:** `conformance/design_state/particle_filter_kalman`
+**Suite path:** `assurance/verification/conformance/design_state/particle_filter_kalman`
 
 ## Expected summary
 

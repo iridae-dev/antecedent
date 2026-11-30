@@ -4,17 +4,17 @@
 //!
 //! Every expected value is an independent reference computed without the engine:
 //!
-//! * the closed-form two-row inverse-odds sum pinned in `conformance/estimate/staged_transport`
+//! * the closed-form two-row inverse-odds sum pinned in `assurance/verification/conformance/estimate/staged_transport`
 //!   (`(+2 * 3 - 2 * 1) / 2 = 2`) and its delta-method standard error, `sqrt(36 + 4 + 4 + 4) / 2`
 //!   from the per-row influences `+6`, `-2` (trial rows) and `-2`, `-2` (target rows);
 //! * the Dirichlet(1, 1) row-weight moments pinned in
-//!   `conformance/estimate/bayesian_trial_transport` (the draw is `8 U - 2`);
+//!   `assurance/verification/conformance/estimate/bayesian_trial_transport` (the draw is `8 U - 2`);
 //! * the Poisson-binomial moments of the pinned fixture, counted by hand: two trial rows where the
 //!   supplied selection probabilities (one half, four rows) imply two, one treated trial row where
 //!   the arm probabilities (one half, two trial rows) imply one;
-//! * the enumerated two-unit Bernoulli design of `conformance/response/randomized_interference`
+//! * the enumerated two-unit Bernoulli design of `assurance/verification/conformance/response/randomized_interference`
 //!   (Horvitz-Thompson -6, Hajek -3, Young bound 204);
-//! * the stated Gaussian exposure model of `conformance/estimate/bayesian_interference`;
+//! * the stated Gaussian exposure model of `assurance/verification/conformance/estimate/bayesian_interference`;
 //! * the exposures of small networks counted by hand.
 //!
 //! The query is the same on every structure the cells name, so one value is checked on all of
@@ -988,7 +988,7 @@ fn unit_network(data: &TabularData, edges: &[(u64, u64)]) -> NetworkData {
     .unwrap()
 }
 
-/// The enumerated two-unit Bernoulli design of `conformance/response/randomized_interference`.
+/// The enumerated two-unit Bernoulli design of `assurance/verification/conformance/response/randomized_interference`.
 struct BernoulliPin {
     outcomes: Vec<f64>,
     data: TabularData,
@@ -1032,7 +1032,7 @@ fn bernoulli_pin() -> BernoulliPin {
     }
 }
 
-/// The stated Gaussian exposure model of `conformance/estimate/bayesian_interference`:
+/// The stated Gaussian exposure model of `assurance/verification/conformance/estimate/bayesian_interference`:
 /// `y = 2 + 3 own + 4 treated neighbors`, so (own 0, one treated neighbor) -> (own 1, none) is -1.
 struct GaussianPin {
     outcomes: Vec<f64>,

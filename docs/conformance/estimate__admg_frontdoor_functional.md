@@ -1,9 +1,9 @@
 # ADMG front-door FunctionalEffect numeric pin
 
-**Suite path:** `conformance/estimate/admg_frontdoor_functional`
+**Suite path:** `assurance/verification/conformance/estimate/admg_frontdoor_functional`
 
 This fixture is the numeric companion to
-`conformance/identify/general_id_frontdoor`.  It uses the same projected ADMG,
+`assurance/verification/conformance/identify/general_id_frontdoor`.  It uses the same projected ADMG,
 `T -> M -> Y` with `T <-> Y`, and freezes a fully enumerated binary empirical
 law.  There is no random data generation.
 

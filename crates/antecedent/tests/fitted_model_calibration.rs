@@ -33,7 +33,7 @@
 //! posteriors) have no runtime calibration key: their records name the construction here, as
 //! `measurement_composition_calibration.rs` does for the measurement routes.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -443,7 +443,7 @@ fn attribute_change_bayesian(test: &'static str, family: u64, rooted: bool) {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_distribution_change_dag_frequentist_bootstrap_coverage() {
     attribute_change_frequentist(
         "attribute_distribution_change_dag_frequentist_bootstrap_coverage",
@@ -453,7 +453,7 @@ fn attribute_distribution_change_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_root_causes_dag_frequentist_bootstrap_coverage() {
     attribute_change_frequentist(
         "attribute_root_causes_dag_frequentist_bootstrap_coverage",
@@ -463,7 +463,7 @@ fn attribute_root_causes_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_distribution_change_dag_bayesian_dirichlet_coverage() {
     attribute_change_bayesian(
         "attribute_distribution_change_dag_bayesian_dirichlet_coverage",
@@ -473,7 +473,7 @@ fn attribute_distribution_change_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_root_causes_dag_bayesian_dirichlet_coverage() {
     attribute_change_bayesian(
         "attribute_root_causes_dag_bayesian_dirichlet_coverage",
@@ -561,7 +561,7 @@ fn anomaly_target() -> AttributeTarget {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_paths_dag_bayesian_dirichlet_coverage() {
     // Total, source component and the one path are each the slope.
     attribute_whole_table_bayesian(
@@ -574,7 +574,7 @@ fn attribute_paths_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_feature_relevance_dag_bayesian_dirichlet_coverage() {
     // The score is |E[y | do(x = m + 1)] - E[y]| with `m` the observed mean of `x`, held at
     // that value in every refit: slope * (m + 1 - E[x]) with E[x] = 0.
@@ -588,7 +588,7 @@ fn attribute_feature_relevance_dag_bayesian_dirichlet_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_anomaly_dag_bayesian_dirichlet_coverage() {
     // Mean of -log U for a uniform two-sided tail probability U.
     attribute_whole_table_bayesian(
@@ -634,7 +634,7 @@ fn intrinsic_target(fit_bootstrap_replicates: u32) -> CausalQuery {
 /// inequality for symmetric unimodal laws): the interval is conservative, by an amount set by the
 /// simulation budget.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_intrinsic_influence_dag_bayesian_dirichlet_coverage() {
     let test = "attribute_intrinsic_influence_dag_bayesian_dirichlet_coverage";
     let key = RecordKey { test, dgp: "chain_rows", interval: "posterior_quantile" };
@@ -694,7 +694,7 @@ struct Whole {
 /// Student-t interval at the query's level; the gate-level interval is re-formed from the
 /// published estimate, standard error and degrees of freedom.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn intrinsic_influence_whole_procedure_interval_coverage() {
     let names = ["noise_z", "noise_t", "noise_y"];
     let key = RecordKey {
@@ -845,7 +845,7 @@ fn policy_value_bayesian(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_policy_value_dag_bayesian_dirichlet_coverage() {
     policy_value_bayesian(
         "simulate_policy_value_dag_bayesian_dirichlet_coverage",
@@ -857,7 +857,7 @@ fn simulate_policy_value_dag_bayesian_dirichlet_coverage() {
 
 /// A shift program runs through the same simulation route as a hard set.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn intervention_program_shift_dag_bayesian_dirichlet_coverage() {
     policy_value_bayesian(
         "intervention_program_shift_dag_bayesian_dirichlet_coverage",
@@ -900,7 +900,7 @@ fn policy_value_frequentist(
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_policy_value_dag_frequentist_bootstrap_coverage() {
     policy_value_frequentist(
         "simulate_policy_value_dag_frequentist_bootstrap_coverage",
@@ -911,7 +911,7 @@ fn simulate_policy_value_dag_frequentist_bootstrap_coverage() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn intervention_program_shift_dag_frequentist_bootstrap_coverage() {
     policy_value_frequentist(
         "intervention_program_shift_dag_frequentist_bootstrap_coverage",
@@ -947,7 +947,7 @@ fn temporal_change_rows(seed: u64) -> (TimeSeriesData, usize) {
 /// The circular-block mechanism-refit bootstrap standard error of the total change of a lag-one
 /// chain.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_temporal_dag_frequentist_block_bootstrap_coverage() {
     let test = "attribute_temporal_dag_frequentist_block_bootstrap_coverage";
     let cell = Cell {
@@ -977,7 +977,7 @@ fn attribute_temporal_dag_frequentist_block_bootstrap_coverage() {
 
 /// The block-weight posterior over the mechanisms of the total change of a lag-one chain.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn attribute_temporal_dag_bayesian_block_weights_coverage() {
     let test = "attribute_temporal_dag_bayesian_block_weights_coverage";
     let cell = Cell {
@@ -1014,7 +1014,7 @@ fn attribute_temporal_dag_bayesian_block_weights_coverage() {
 /// `intercept + slope = 3` from the second step on. The rollout lists the mean of each variable
 /// at each step (step-major), then one simulated path per variable and step.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn simulate_temporal_rollout_bayesian_block_weights_coverage() {
     let test = "simulate_temporal_rollout_bayesian_block_weights_coverage";
     let cell = Cell {
@@ -1091,7 +1091,7 @@ fn credible_set_misses(probability: f64, change: bool, level: f64) -> bool {
 /// level. The set is encoded as the interval `[0, 1]` when it holds the truth and `[2, 3]` when
 /// it does not, so the tally counts set coverage.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn mechanism_change_posterior_probability_credible_set_coverage() {
     let key = RecordKey {
         test: "mechanism_change_posterior_probability_credible_set_coverage",
@@ -1242,7 +1242,7 @@ fn pure_chain_rows(rows: usize, seed: u64) -> TabularData {
 /// class of the true chain. A chain has no collider, so its class leaves both edges undirected.
 /// The exact posterior lists every class, so the true class is always an atom.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_static_exact_class_posterior_credible_set_coverage() {
     let mut chain_class = Cpdag::with_variables(3);
     chain_class.insert_undirected(d(0), d(1)).unwrap();
@@ -1300,7 +1300,7 @@ fn discovery_static_exact_class_posterior_credible_set_coverage() {
 /// by whether its smallest set of at least the stated mass holds the true template: no
 /// contemporaneous edge and the lagged edge `x_{t-1} -> y_t`.
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discovery_temporal_dbn_posterior_credible_set_coverage() {
     // Bit `(lag - 1) * n^2 + from * n + to` of the lag mask with two variables.
     let truth_lag: u64 = 1 << 1;

@@ -156,7 +156,7 @@ _DISTRIBUTION = antecedent.InterventionalDistribution(outcome="y", interventions
 # -- InterventionResponse fixture ------------------------------------------------------
 #
 # Same deterministic generator as the Rust known-truth pin
-# (conformance/response/intervention_response/expected.json /
+# (assurance/verification/conformance/response/intervention_response/expected.json /
 # crates/antecedent/tests/response_facade.rs::intervention_response_conforms_to_known_truth_fixture):
 # zero-noise linear structural mean, hard do(t := 0.25).
 
@@ -177,12 +177,12 @@ _IR = antecedent.InterventionResponse(
 )
 
 # `_intervention_response_table` is the exact same deterministic generator as
-# `conformance/response/intervention_response/expected.json` (see comment above), so
+# `assurance/verification/conformance/response/intervention_response/expected.json` (see comment above), so
 # unlike most fixtures in this file this coordinate has a real known-truth value to
 # compare against, not just self-consistency between `analyze()` and `PreparedAnalysis`.
 _REPO_ROOT = REPO_ROOT
 _IR_FIXTURE = load_json(
-    _REPO_ROOT / "conformance" / "response" / "intervention_response" / "expected.json"
+    _REPO_ROOT / "assurance/verification/conformance" / "response" / "intervention_response" / "expected.json"
 )
 _IR_TRUE_RESPONSE = _IR_FIXTURE["contract"]["true_response"]
 _IR_TOLERANCE = _IR_FIXTURE["tolerance"]["truth_absolute"]
@@ -400,7 +400,7 @@ def test_supported_cell_prepare_matches_analyze(data, graph, query, refute, infe
         assert click.estimate == fresh.estimate
         # Known-truth pin, not just self-consistency: `_intervention_response_table`
         # is the same deterministic generator as the Rust fixture this cell is
-        # supported against (`conformance/response/intervention_response`).
+        # supported against (`assurance/verification/conformance/response/intervention_response`).
         assert click.estimate == pytest.approx(_IR_TRUE_RESPONSE, abs=_IR_TOLERANCE)
         return
     if isinstance(query, antecedent.TemporalMediationEffect):
@@ -469,7 +469,7 @@ def test_supported_cell_prepare_matches_analyze(data, graph, query, refute, infe
                 )
 
 
-# `parity/support_cells.toml` supports `PulseEffect`/`SustainedEffect` ×
+# `assurance/support/support_cells.toml` supports `PulseEffect`/`SustainedEffect` ×
 # `TemporalDag` × `Frequentist` × `full` (explicit and accepted), and
 # `RefuteSuite::Full` now actually completes at this coordinate through both the
 # one-shot `analyze()` path and `antecedent.estimate`.

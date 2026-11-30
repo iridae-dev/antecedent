@@ -99,7 +99,7 @@ def test_bayesian_path_prepare_estimate():
 
 
 def test_bayesian_mediation_four_axes():
-    kinds = _load("conformance/estimate/staged_static_kinds/expected.json")
+    kinds = _load("assurance/verification/conformance/estimate/staged_static_kinds/expected.json")
     i = np.arange(500, dtype=float)
     a = np.sin(i * 0.71)
     m = 2 * a + np.cos(i * 1.13)
@@ -130,7 +130,7 @@ def test_bayesian_mediation_four_axes():
 
 
 def test_bayesian_counterfactual_unit_posterior():
-    kinds = _load("conformance/estimate/staged_static_kinds/expected.json")
+    kinds = _load("assurance/verification/conformance/estimate/staged_static_kinds/expected.json")
     i = np.arange(500, dtype=float)
     a = np.sin(i * 0.71)
     m = 2 * a + np.cos(i * 1.13)
@@ -176,8 +176,8 @@ def test_bayesian_counterfactual_unit_posterior():
 def test_bayesian_mediation_mapped_prior_is_used():
     from antecedent.priors import PriorMapping
 
-    pin = _load("conformance/bayesian/static_mediation_prior_transfer/expected.json")
-    kinds = _load("conformance/estimate/staged_static_kinds/expected.json")
+    pin = _load("assurance/verification/conformance/bayesian/static_mediation_prior_transfer/expected.json")
+    kinds = _load("assurance/verification/conformance/estimate/staged_static_kinds/expected.json")
     i = np.arange(500, dtype=float)
     a = np.sin(i * 0.71)
     m = 2 * a + np.cos(i * 1.13)
@@ -257,7 +257,7 @@ def test_bayesian_mediation_mapped_prior_is_used():
 def test_bayesian_mediation_refuses_a_prior_source_that_is_not_a_posterior_artifact():
     from antecedent.priors import PriorMapping
 
-    kinds = _load("conformance/estimate/staged_static_kinds/expected.json")
+    kinds = _load("assurance/verification/conformance/estimate/staged_static_kinds/expected.json")
     i = np.arange(200, dtype=float)
     a = np.sin(i * 0.71)
     m = 2 * a + np.cos(i * 1.13)

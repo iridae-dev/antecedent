@@ -3,7 +3,7 @@
 //! (`TemporalCpdag`, `TemporalPag`), graph posteriors of temporal atoms (`TemporalDag` and
 //! class atoms) and of static `Dag` atoms.
 //!
-//! Reference: `conformance/response/curve_refuter_route_states/expected.json`. Each law is
+//! Reference: `assurance/verification/conformance/response/curve_refuter_route_states/expected.json`. Each law is
 //! linear with deterministic near-Gaussian noise (the fixture's reference regenerates the
 //! stream and the exact least-squares coefficients), so the interventional mean curve has a
 //! closed form: `1.2 + 1.8 x` for the lag-one series law, `1.4 x + 0.6 mean(z)` for the

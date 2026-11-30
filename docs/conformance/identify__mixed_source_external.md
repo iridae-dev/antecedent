@@ -1,6 +1,6 @@
 # mixed_source_external
 
-**Suite path:** `conformance/identify/mixed_source_external`
+**Suite path:** `assurance/verification/conformance/identify/mixed_source_external`
 
 ## Expected summary
 

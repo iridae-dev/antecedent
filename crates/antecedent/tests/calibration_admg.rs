@@ -22,7 +22,7 @@
 //! from the runtime by binding every scored execution
 //! (`common::calibration_bind`).
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh` (release build).
+//! Ignored tests run via `assurance/measurement.sh` (release build).
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -299,7 +299,7 @@ fn coverage_on(
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/explicit/Frequentist/none all_observed.mean cov.average_effect.admg.frequentist.bootstrap_se.l90.average_effect_admg_frontdoor_frequentist_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/explicit/Frequentist/none all_observed.mean cov.average_effect.admg.frequentist.bootstrap_se.l95.average_effect_admg_frontdoor_frequentist_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_admg_frontdoor_frequentist_nominal_coverage() {
     let cell = Cell {
         query: "AverageEffect",
@@ -328,7 +328,7 @@ fn average_effect_admg_frontdoor_frequentist_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/explicit/Bayesian/none all_observed.mean cov.average_effect.admg.bayesian.posterior_quantile.l90.average_effect_admg_frontdoor_bayesian_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/explicit/Bayesian/none all_observed.mean cov.average_effect.admg.bayesian.posterior_quantile.l95.average_effect_admg_frontdoor_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_admg_frontdoor_bayesian_nominal_coverage() {
     let cell = Cell {
         query: "AverageEffect",
@@ -359,7 +359,7 @@ fn average_effect_admg_frontdoor_bayesian_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Bayesian/none all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l90.interventional_distribution_admg_frontdoor_bayesian_nominal_coverage.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:InterventionalDistribution/Admg/explicit/Bayesian/none all_observed cov.interventional_distribution.admg.bayesian.posterior_quantile.l95.interventional_distribution_admg_frontdoor_bayesian_nominal_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn interventional_distribution_admg_frontdoor_bayesian_nominal_coverage() {
     let cell = Cell {
         query: "InterventionalDistribution",
@@ -393,7 +393,7 @@ fn interventional_distribution_admg_frontdoor_bayesian_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.admg.frequentist.bootstrap_se.l90.average_effect_admg_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/graph_posterior/Frequentist/none all_observed.mean cov.average_effect.admg.frequentist.bootstrap_se.l95.average_effect_admg_graph_posterior_frequentist_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_admg_graph_posterior_frequentist_nominal_coverage() {
     let cell = Cell {
         query: "AverageEffect",
@@ -423,7 +423,7 @@ fn average_effect_admg_graph_posterior_frequentist_nominal_coverage() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.admg.bayesian.posterior_quantile.l90.average_effect_admg_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Admg/graph_posterior/Bayesian/none all_observed.mean cov.average_effect.admg.bayesian.posterior_quantile.l95.average_effect_admg_graph_posterior_bayesian_nominal_coverage.v2_validation_none.v2_structure_graph_posterior"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn average_effect_admg_graph_posterior_bayesian_nominal_coverage() {
     let cell = Cell {
         query: "AverageEffect",

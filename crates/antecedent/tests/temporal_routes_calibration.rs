@@ -32,7 +32,7 @@
 //! and the dependence of the interval the route's own fit publishes. Every other field of a
 //! construction is the runtime's.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -297,7 +297,7 @@ fn run_sequential_contrast(seed: u64, bayesian_inference: bool) -> Option<Scored
 #[doc = "antecedent-calibration-group 1404 grid"]
 #[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_wald:pointwise_95_normal_interval ~ cov.sequential_contrast.randomized_trial.frequentist.analytic_se.l95.sequential_crossfit_contrast_wald_interval_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sequential_crossfit_contrast_wald_interval_coverage() {
     measure(
         Record {
@@ -315,7 +315,7 @@ fn sequential_crossfit_contrast_wald_interval_coverage() {
 #[doc = "antecedent-calibration-group 1405 grid"]
 #[doc = "antecedent-calibration-assay graphless:sequential_contrast:two_decision_always_versus_never:crossfit_augmented_scores_bayesian_bootstrap:pointwise_95_posterior_quantiles ~ cov.sequential_contrast.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_crossfit_contrast_posterior_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_sequential_crossfit_contrast_posterior_coverage() {
     measure(
         Record {
@@ -416,7 +416,7 @@ fn run_regime(seed: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1406 grid"]
 #[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_bayesian_bootstrap:conditional_q_pointwise_95_posterior_quantiles ~ cov.longitudinal_regime.randomized_trial.bayesian.posterior_quantile.l95.bayesian_sequential_regime_value_posterior_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_sequential_regime_value_posterior_coverage() {
     measure(
         Record {
@@ -457,7 +457,7 @@ fn run_frequentist_regime(seed: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1964 grid"]
 #[doc = "antecedent-calibration-assay graphless:longitudinal_regime:known_sequential_randomized_two_period:subject_excluded_q_sequential_dr_scores:conditional_q_pointwise_95_normal_interval ~ cov.longitudinal_regime.randomized_trial.frequentist.analytic_se.l95.sequential_dr_regime_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn sequential_dr_regime_interval() {
     measure(
         Record {
@@ -542,7 +542,7 @@ fn run_policy(seed: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1407 grid"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores_bayesian_bootstrap:incremental_pointwise_95_posterior_quantiles ~ cov.policy_value.randomized_trial.bayesian.posterior_quantile.l95.bayesian_binary_policy_value_posterior_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_binary_policy_value_posterior_coverage() {
     measure(
         Record {
@@ -667,7 +667,7 @@ fn run_history_match(seed: u64, truth: f64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1408 grid"]
 #[doc = "antecedent-calibration-assay graphless:history_match:within_period_nearest_history:period_newey_west_fixed_b:pointwise_95_fixed_b_interval ~ cov.history_match.randomized_trial.frequentist.analytic_se.l95.period_history_contrast_period_interval_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn period_history_contrast_period_interval_coverage() {
     let truth = 1.0 + 2.0 * treated_mean_score();
     measure(
@@ -729,7 +729,7 @@ fn run_history_outcome_model(seed: u64) -> Option<Scored> {
 #[doc = "antecedent-calibration-group 1409 grid"]
 #[doc = "antecedent-calibration-assay graphless:history_match:within_period_history_outcome_model:conjugate_gaussian_period_outcome_model_prior_scale_10:pointwise_95_posterior_quantiles ~ cov.history_match.randomized_trial.bayesian.posterior_quantile.l95.bayesian_period_history_outcome_model_posterior_coverage.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_period_history_outcome_model_posterior_coverage() {
     measure(
         Record {
@@ -936,7 +936,7 @@ fn record(test: &'static str, dgp: &'static str) -> Record {
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.policy"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw:fixed_randomized_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_policy_intervals.v2_validation_not_applicable.incremental"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_ipw_policy_intervals() {
     let n = grid_n(300);
     measure_slots(
@@ -959,7 +959,7 @@ fn binary_ipw_policy_intervals() {
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_policy_intervals.v2_validation_not_applicable.policy"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw:fixed_held_out_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_policy_intervals.v2_validation_not_applicable.incremental"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn held_out_aipw_policy_intervals() {
     let n = grid_n(600);
     measure_slots(
@@ -982,7 +982,7 @@ fn held_out_aipw_policy_intervals() {
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.policy"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_crossfit:fixed_crossfit_randomized_aipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.crossfit_aipw_policy_intervals.v2_validation_not_applicable.incremental"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn crossfit_aipw_policy_intervals() {
     let n = grid_n(600);
     measure_slots(
@@ -1066,7 +1066,7 @@ const UPLIFT_SLOTS: [Slot; 4] = [
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_0"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_uplift:fixed_randomized_ipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.binary_ipw_uplift_intervals.v2_validation_not_applicable.bin_1"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn binary_ipw_uplift_intervals() {
     let n = grid_n(1_200);
     measure_slots(
@@ -1083,7 +1083,7 @@ fn binary_ipw_uplift_intervals() {
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_0"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_aipw_uplift:fixed_held_out_randomized_aipw_frozen_rank_scores:paired_policy_incremental_and_all_uplift_pointwise_95_normal_intervals uplift_bin cov.policy_value.randomized_trial.frequentist.analytic_se.l95.held_out_aipw_uplift_intervals.v2_validation_not_applicable.bin_1"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn held_out_aipw_uplift_intervals() {
     let n = grid_n(1_200);
     measure_slots(
@@ -1193,7 +1193,7 @@ const CATE_SLOTS: [Slot; 4] = [
 #[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals policy_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_ipw_policy_intervals.v2_validation_not_applicable.policy"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw:fixed_randomized_multi_action_ipw_scores:paired_policy_incremental_pointwise_95_normal_intervals incremental_value cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_ipw_policy_intervals.v2_validation_not_applicable.incremental"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_action_ipw_policy_intervals() {
     let n = grid_n(648);
     measure_slots(
@@ -1210,7 +1210,7 @@ fn multi_action_ipw_policy_intervals() {
 #[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals multi_action_cate cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.action_a"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:multi_action_ipw_cate:fixed_randomized_multi_action_ipw_fixed_group_scores:paired_policy_incremental_and_all_cate_pointwise_95_normal_intervals multi_action_cate cov.policy_value.randomized_trial.frequentist.analytic_se.l95.multi_action_cate_intervals.v2_validation_not_applicable.action_b"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn multi_action_cate_intervals() {
     let n = grid_n(648);
     measure_slots(
@@ -1271,7 +1271,7 @@ fn finite_class_regret(n: usize, seed: u64) -> Option<Batch> {
 #[doc = "antecedent-calibration-group 1961 grid"]
 #[doc = "antecedent-calibration-assay graphless:policy_value:binary_ipw_regret:fixed_randomized_ipw_finite_class_scores:finite_class_regret_simultaneous_95_normal_interval finite_class_regret_simultaneous_95_normal_interval cov.policy_value.randomized_trial.frequentist.simultaneous_band.l95.finite_class_regret_interval.v2_validation_not_applicable"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn finite_class_regret_interval() {
     let n = grid_n(800);
     measure_slots(

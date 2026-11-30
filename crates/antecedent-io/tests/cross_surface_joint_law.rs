@@ -171,7 +171,7 @@ fn both_directions_round_trip_through_one_wire_format() {
 
 /// Writes the Rust-built fixture the Python tests consume.
 #[test]
-#[ignore = "writes conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
+#[ignore = "writes assurance/verification/conformance/cross_surface; set ANTECEDENT_WRITE_FIXTURES=1"]
 fn regenerate_rust_fixtures() {
     assert_eq!(
         std::env::var("ANTECEDENT_WRITE_FIXTURES").as_deref(),

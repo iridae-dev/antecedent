@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Composition gate: ledger rows in parity/compiler.toml are the composition evidence.
-#
-# Citation validation is read-only. The engineering lane and the Nix scientific
-# runner execute their respective tests.
+# Composition gate. The compiler capability catalog is retired; composition
+# tests run in the engineering and verification lanes.
 #
 #   bash scripts/gate_composition.sh              # full gate
 #   bash scripts/gate_composition.sh --self-test  # broken inputs must fail
@@ -130,8 +128,6 @@ if [[ "${1:-}" != "--evidence-only" ]]; then
   bash scripts/gate_evidence_reachability.sh
 fi
 
-echo "== composition consuming tests resolve (they run in the engineering and scientific lanes) =="
-run_rows "$ROOT" parity/compiler.toml
-
+echo "== composition tests run in the engineering and verification lanes =="
 echo "revision: ${REVISION}"
 echo "gate_composition: ok"

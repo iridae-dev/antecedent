@@ -16,10 +16,10 @@ from gate_retained_routes import ANALYSIS, ROOT, SRC, retained_route_problems
 
 COPIED_FILES = (
     "parity/capabilities/route_manifest.toml",
-    "parity/supported_routes.toml",
+    "assurance/support/supported_routes.toml",
     "parity/reason_codes.toml",
     "parity/estimator_route_residual.toml",
-    "parity/support_graphless.toml",
+    "assurance/support/support_graphless.toml",
     "crates/antecedent-estimate/src/lib.rs",
 )
 LOWERING = f"{ANALYSIS}/lowering"
@@ -154,7 +154,7 @@ CASES = {
         "    sealer(ExecutionKind::Randomized, posterior::undeclared_sealer),",
     ),
     "supported route lowers an unregistered cell": lambda d: replace(
-        d, "parity/supported_routes.toml", 'lowering = "StaticMediationDag"', 'lowering = "Nope"'
+        d, "assurance/support/supported_routes.toml", 'lowering = "StaticMediationDag"', 'lowering = "Nope"'
     ),
     "retained operation names no sealed operation": lambda d: replace(
         d,
@@ -218,19 +218,19 @@ CASES = {
     ),
     "axis names a route that does not exist": lambda d: replace(
         d,
-        "parity/support_graphless.toml",
+        "assurance/support/support_graphless.toml",
         'routes = ["interference.cluster_bayesian_bootstrap"]',
         'routes = ["interference.no_such_route"]',
     ),
     "family lost its temporal axis row": lambda d: replace(
         d,
-        "parity/support_graphless.toml",
+        "assurance/support/support_graphless.toml",
         'family = "survival"\naxis = "temporal"',
         'family = "survival"\naxis = "temporal_gone"',
     ),
     "support cites a test no graphless route records": lambda d: replace(
         d,
-        "parity/support_graphless.toml",
+        "assurance/support/support_graphless.toml",
         'retained_route_test = "crates/antecedent/tests/survival_route.rs::'
         'supported_survival_scalar_intervals_round_trip_and_refuse_forgery"',
         'retained_route_test = "crates/antecedent/tests/survival_route.rs::unrecorded_test"',

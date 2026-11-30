@@ -7,7 +7,7 @@
 //! Records are keyed on the design axes (structure `design`, validation `not_applicable`). A
 //! replicate that publishes nothing to score is a skip (a miss).
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -440,7 +440,7 @@ fn descriptive_logistic_bounds_do_not_borrow_the_linear_slope_owner() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_stratum_mean_interval() {
     measure_analysis(
         "association_static_stratum_mean_interval",
@@ -453,7 +453,7 @@ fn association_static_stratum_mean_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_stratum_probability_interval() {
     measure_analysis(
         "association_static_stratum_probability_interval",
@@ -472,7 +472,7 @@ fn association_static_stratum_probability_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_stratum_mean_bootstrap_spread_interval() {
     measure_analysis(
         "association_static_stratum_mean_bootstrap_spread_interval",
@@ -490,7 +490,7 @@ fn association_static_stratum_mean_bootstrap_spread_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_logistic_slope_interval() {
     measure_analysis(
         "association_static_logistic_slope_interval",
@@ -503,7 +503,7 @@ fn association_static_logistic_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_logistic_bootstrap_spread_slope_interval() {
     measure_analysis(
         "association_static_logistic_bootstrap_spread_slope_interval",
@@ -521,7 +521,7 @@ fn association_static_logistic_bootstrap_spread_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_poisson_slope_interval() {
     measure_analysis(
         "association_static_poisson_slope_interval",
@@ -534,7 +534,7 @@ fn association_static_poisson_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_poisson_bootstrap_spread_slope_interval() {
     measure_analysis(
         "association_static_poisson_bootstrap_spread_slope_interval",
@@ -552,7 +552,7 @@ fn association_static_poisson_bootstrap_spread_slope_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_pearson_correlation_interval() {
     measure_analysis(
         "association_static_pearson_correlation_interval",
@@ -565,7 +565,7 @@ fn association_static_pearson_correlation_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_pearson_correlation_bootstrap_spread_interval() {
     measure_analysis(
         "association_static_pearson_correlation_bootstrap_spread_interval",
@@ -583,7 +583,7 @@ fn association_static_pearson_correlation_bootstrap_spread_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_static_distance_correlation_bootstrap_spread_interval() {
     // The distance correlation has no analytic error: its only interval is the spread, the
     // normal interval of the jackknife error around the unbiased point.
@@ -606,7 +606,7 @@ fn association_static_distance_correlation_bootstrap_spread_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_static_bootstrap_logistic_slope_credible_interval() {
     measure_analysis(
         "bayesian_association_static_bootstrap_logistic_slope_credible_interval",
@@ -624,7 +624,7 @@ fn bayesian_association_static_bootstrap_logistic_slope_credible_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_static_bootstrap_stratum_probability_credible_interval() {
     measure_analysis(
         "bayesian_association_static_bootstrap_stratum_probability_credible_interval",
@@ -646,7 +646,7 @@ fn bayesian_association_static_bootstrap_stratum_probability_credible_interval()
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn bayesian_association_static_bootstrap_pearson_correlation_credible_interval() {
     measure_analysis(
         "bayesian_association_static_bootstrap_pearson_correlation_credible_interval",
@@ -664,7 +664,7 @@ fn bayesian_association_static_bootstrap_pearson_correlation_credible_interval()
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_temporal_stratum_mean_newey_west_interval() {
     measure_analysis(
         "association_temporal_stratum_mean_newey_west_interval",
@@ -677,7 +677,7 @@ fn association_temporal_stratum_mean_newey_west_interval() {
 }
 
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn association_temporal_stratum_mean_block_bootstrap_spread_interval() {
     measure_analysis(
         "association_temporal_stratum_mean_block_bootstrap_spread_interval",

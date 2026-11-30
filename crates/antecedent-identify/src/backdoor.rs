@@ -1154,7 +1154,7 @@ mod tests {
     #[test]
     fn confounding_requires_z() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/identify/general_id_backdoor_chain/expected.json"
+            "../../../assurance/verification/conformance/identify/general_id_backdoor_chain/expected.json"
         ))
         .unwrap();
         assert_eq!(fixture["case"], "identifiable_backdoor");

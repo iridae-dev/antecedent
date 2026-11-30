@@ -2,7 +2,7 @@
 //! at validation none, cheap and full.
 //!
 //! The series is the confounded lag-one law of
-//! `conformance/response/temporal_admg_derivative_states/expected.json`: the observed confounder
+//! `assurance/verification/conformance/response/temporal_admg_derivative_states/expected.json`: the observed confounder
 //! `z(t-1)` separates the treatment `x(t-1)` from the latent cause of `w(t-1)` and `y(t)`, so the
 //! structural slope is the coefficient of `x(t-1)` in the regression of `y(t)` on
 //! `(1, x(t-1), z(t-1), w(t-1))`, which the fixture's reference solves in exact rational

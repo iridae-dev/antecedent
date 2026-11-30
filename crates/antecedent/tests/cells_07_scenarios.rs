@@ -31,7 +31,7 @@ fn ctx() -> ExecutionContext {
 
 // ---------------------------------------------------------------------------------------------
 // Interference: the exact two-unit Bernoulli design. The four assignments are enumerated by
-// hand in conformance/response/randomized_interference: HT -6, Hajek -3, variance bound 204.
+// hand in assurance/verification/conformance/response/randomized_interference: HT -6, Hajek -3, variance bound 204.
 // ---------------------------------------------------------------------------------------------
 
 fn contrast(from_own: f64, to_own: f64) -> InterferenceQuery {

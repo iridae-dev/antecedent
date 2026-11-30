@@ -89,7 +89,7 @@ fn ctx() -> ExecutionContext {
 #[doc = "antecedent-calibration-assay capability:adaptive_inference.anytime_valid_sequence adaptive_inference.anytime_valid_sequence.point.1 cov.anytime_sequence.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.sequence"]
 #[doc = "antecedent-calibration-assay capability:adaptive_inference.group_sequential adaptive_inference.group_sequential.point.1 cov.group_sequential.not_applicable.frequentist.none.l95.adaptive_point_matches_the_fixture.v2_validation_not_applicable.boundaries"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn adaptive_point_matches_the_fixture() {
     let variance = 7.0 / (64.0 * 9.0);
     let best_b = 0.999_708_624_708_624_8;

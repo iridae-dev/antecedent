@@ -40,7 +40,7 @@ from test_attribution_lifecycle import (
 )
 from test_temporal_extensions import SERIES, period_window, started
 
-CASES = load_json(REPO_ROOT / "conformance" / "cross_surface" / "slice_cases.json")
+CASES = load_json(REPO_ROOT / "assurance/verification/conformance" / "cross_surface" / "slice_cases.json")
 GAUSSIAN = CASES["gaussian"]
 
 _REFUSALS = (CausalSerializationError, CausalUnsupportedError, CausalValueError)

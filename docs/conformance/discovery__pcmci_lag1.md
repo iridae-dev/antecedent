@@ -1,6 +1,6 @@
 # PCMCI lag-1 conformance fixture
 
-**Suite path:** `conformance/discovery/pcmci_lag1`
+**Suite path:** `assurance/verification/conformance/discovery/pcmci_lag1`
 
 Baseline pin: `parity/baselines/tigramite.toml`.
 Comparison class: Exact (recovered lagged edge set).

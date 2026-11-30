@@ -1464,7 +1464,7 @@ mod tests {
     #[test]
     fn plug_in_matches_known_interventional_mean() {
         let fixture: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/functional_plugin/expected.json"
+            "../../../assurance/verification/conformance/estimate/functional_plugin/expected.json"
         ))
         .unwrap();
         let mut dag = Dag::with_variables(3);
@@ -1899,10 +1899,10 @@ mod tests {
     }
 
     /// Frozen two-path table (`t, m, y, c`) from
-    /// `conformance/estimate/path_specific_edge_gformula`.
+    /// `assurance/verification/conformance/estimate/path_specific_edge_gformula`.
     fn edge_gformula_table() -> (TabularData, serde_json::Value) {
         let pin: serde_json::Value = serde_json::from_str(include_str!(
-            "../../../conformance/estimate/path_specific_edge_gformula/expected.json"
+            "../../../assurance/verification/conformance/estimate/path_specific_edge_gformula/expected.json"
         ))
         .unwrap();
         let names = ["t", "m", "y", "c"];

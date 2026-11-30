@@ -1,19 +1,19 @@
 """Closing rules for manifest routes whose support unit is not a graphless row.
 
 Two kinds of hand-written route in `parity/capabilities/route_manifest.toml` close without a
-row in `parity/support_graphless.toml`:
+row in `assurance/support/support_graphless.toml`:
 
 * `status = "capability"`: a standalone or facade route whose unit is a capability record. It
   names the record (or several) in `capability_record`. The route is closed only while every
-  named record exists in `parity/capability_records.toml` with `status = "supported"` and,
+  named record exists in `assurance/support/capability_records.toml` with `status = "supported"` and,
   when the route claims an interval, every named record carries coverage record ids for it
-  or has coverage records linked to its unit in `parity/unit_index.json`.
+  or has coverage records linked to its unit in `assurance/unit_index.json`.
   The claim is the route's `capability_claim` (`interval`, `point_only` or `none`); a route
   that records none claims an interval whenever a named record does. An allocated id with no
   measured record is reported as an owed measurement, never accepted as measured.
 * `status = "supported"` on a route that is not a `supported.<query>.<graph class>` record: an
   estimator of support-matrix cells. It must name an estimator that
-  `parity/support_cells.toml` lists, with its evidence, on a cell of the route's graph class
+  `assurance/support/support_cells.toml` lists, with its evidence, on a cell of the route's graph class
   and inference.
 
 Every reader of route statuses takes the vocabulary from here.
@@ -30,8 +30,8 @@ CLAIMS = ("interval", "point_only", "none")
 METHOD_ROUTE_STATUSES = ("graphless", CAPABILITY, "execution_only", "fitting_gap")
 # Statuses that leave a route open: it executes without a support unit.
 OPEN_STATUSES = ("execution_only", "fitting_gap")
-COVERAGE_RECORDS = "parity/coverage_records.toml"
-UNIT_INDEX = "parity/unit_index.json"
+COVERAGE_RECORDS = "assurance/measurement/records.toml"
+UNIT_INDEX = "assurance/unit_index.json"
 Linked = dict[str, list[str]]
 
 
@@ -151,7 +151,7 @@ def owed_measurements(
 
 
 def linked_records(root: Path) -> Linked:
-    """Capability record id -> the coverage records `parity/unit_index.json` links to its unit."""
+    """Capability record id -> the coverage records `assurance/unit_index.json` links to its unit."""
     if not (root / UNIT_INDEX).is_file():
         return {}
     import unit_index
@@ -194,7 +194,7 @@ def estimator_route_problems(routes: list[dict], cells: list[dict]) -> list[str]
         estimator = route_estimator(route, listed)
         if estimator is None:
             problems.append(
-                f"{rid}: supported route names no estimator that parity/support_cells.toml lists"
+                f"{rid}: supported route names no estimator that assurance/support/support_cells.toml lists"
             )
             continue
         inferences = {name for name in ("Frequentist", "Bayesian") if name in route["inference"]}

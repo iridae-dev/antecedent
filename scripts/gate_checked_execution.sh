@@ -14,7 +14,7 @@
 # then adds the compiler-path, lowered-dispatch and lowering-registry assertions
 # to the evidence rows. Resolve every citation to a non-ignored libtest identity
 # without running it: the engineering lane runs the ordinary assertions and
-# scripts/scientific_records.py run (owed only) runs the scientific ones.
+# assurance/verification/scientific_records.py run (owed only) runs the scientific ones.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

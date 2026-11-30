@@ -1,6 +1,6 @@
 """Artifacts built on one language surface and consumed on the other.
 
-Fixtures live in ``conformance/cross_surface/``. Files named ``rust_*`` are
+Fixtures live in ``assurance/verification/conformance/cross_surface/``. Files named ``rust_*`` are
 written by the ignored Rust tests (``regenerate_rust_fixtures``); files named
 ``py_*`` are written by ``generate_cross_surface_fixtures.py`` and are consumed
 by the Rust tests. A missing fixture fails loudly: it is never skipped.

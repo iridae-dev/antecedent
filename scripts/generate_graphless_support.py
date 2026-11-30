@@ -2,6 +2,16 @@
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import argparse
 import functools
 import json
@@ -11,7 +21,7 @@ import test_evidence
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml, source_url
 
-SOURCE = ROOT / "parity/support_graphless.toml"
+SOURCE = ROOT / "assurance/support/support_graphless.toml"
 RUST = ROOT / "crates/antecedent-io-core/src/support_graphless_data.rs"
 DOC = ROOT / "docs/graphless-support-matrix.md"
 KEYS = ("family", "design", "method", "inference_claim")
@@ -146,7 +156,7 @@ def load_rows() -> list[dict]:
 def rust(rows: list[dict]) -> str:
     fields = (*KEYS, "assignment_unit", "known_truth_test", "retained_route_test", "limitations")
     lines = [
-        "//! Generated from `parity/support_graphless.toml`; do not edit by hand.",
+        "//! Generated from `assurance/support/support_graphless.toml`; do not edit by hand.",
         "#[allow(clippy::struct_excessive_bools)] // One flat support row; the requires_* flags are independent gates.",
         "pub(crate) struct GraphlessSupportRow {",
         *(f"    pub(crate) {field}: &'static str," for field in fields),

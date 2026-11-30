@@ -1007,7 +1007,7 @@ fn flat_bayesian(draws: usize) -> InferenceMode {
 
 /// Every evaluated atom of the class-posterior response lies within tolerance of the
 /// closed-form structural level of `series()`'s law
-/// (`conformance/estimate/temporal_class_posterior_response_truth`):
+/// (`assurance/verification/conformance/estimate/temporal_class_posterior_response_truth`):
 /// `E[y | do(t@-1 = x)] = 1.4 x + 0.6 mean(z) + mean(w)`, derived from the structural
 /// equation, not from the estimator's lag alignment. The posterior mixture of atoms that
 /// all identify this level is that level for any weights summing to one, so each atom is

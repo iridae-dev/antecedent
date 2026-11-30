@@ -4,7 +4,7 @@
     python3 scripts/gate_evidence_closure.py [--self-test]
 
 Fails when:
-  * `parity/unit_index.json` or `parity/evidence_links.json` is stale or malformed;
+  * `assurance/unit_index.json` or `assurance/evidence_links.json` is stale or malformed;
   * a compiler unit or a recorded scientific pass has no current evidence link;
   * a compiled route produced a result no unit decided, or a route whose unit is decided as it
     executes (a route cell outside parity/compiled_units.toml) ran under no traced test;
@@ -14,7 +14,7 @@ Fails when:
     record and none measures it;
   * baseline evidence is neither linked by execution nor resolved (the residue), or a
     resolution is stale;
-  * against `parity/evidence_baseline.json`, a pass linked to a unit is missing from its index
+  * against `assurance/evidence_baseline.json`, a pass linked to a unit is missing from its index
     record, or a unit that had coverage records has none and no resolution settles them;
   * an interval publisher has no calibration record or reason, or states no_interval_reported;
   * crate source that can read `antecedent_io_core::unit_calibration` states a calibration
@@ -23,6 +23,16 @@ Fails when:
 """
 
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import json
 import re
@@ -48,7 +58,7 @@ def problems() -> list[str]:
     verified, receipt_problems = el.verified_projection(links)
     out.extend(receipt_problems)
     if links != verified:
-        out.append("parity/evidence_links.json differs from its verified trace receipts")
+        out.append("assurance/evidence_links.json differs from its verified trace receipts")
     for table in ("passes", "records"):
         for ident, entry in links[table].items():
             for field in ("executed", "refused", "cited", "returned", "declared"):
@@ -58,9 +68,9 @@ def problems() -> list[str]:
     data = ui.build(links=links, verified_links=verified)
     fresh = ui.render(data)
     if not ui.OUT.is_file() or ui.OUT.read_text(encoding="utf-8") != fresh:
-        out.append("parity/unit_index.json is stale: run python3 scripts/unit_index.py")
+        out.append("assurance/unit_index.json is stale: run python3 scripts/unit_index.py")
     index = ui.resolve(data)
-    coverage = tomllib.loads((ROOT / "parity/coverage_records.toml").read_text(encoding="utf-8"))
+    coverage = tomllib.loads((ROOT / "assurance/measurement/records.toml").read_text(encoding="utf-8"))
     interval_records = {r["id"] for r in coverage.get("record", [])
                         if r.get("interval_method") not in (None, "", "none")}
     sources = er.claim_sources()

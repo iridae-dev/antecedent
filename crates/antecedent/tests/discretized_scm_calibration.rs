@@ -129,7 +129,7 @@ fn cell_means() -> [f64; 4] {
 #[doc = "antecedent-calibration-group 2101 once"]
 #[doc = "antecedent-calibration-assay capability:model.discretized_linear_gaussian_scm model.discretized_linear_gaussian_scm.values.1 cov.discretized_scm.not_applicable.frequentist.none.l95.discretized_contrast_matches_the_cell_means.v2_validation_not_applicable.hand_value"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn discretized_contrast_matches_the_cell_means() {
     let unit = "model.discretized_linear_gaussian_scm";
     let mut tally = CoverageTally::for_record(

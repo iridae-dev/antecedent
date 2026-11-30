@@ -1,6 +1,6 @@
 # graph_effect_envelope
 
-**Suite path:** `conformance/bayesian/graph_effect_envelope`
+**Suite path:** `assurance/verification/conformance/bayesian/graph_effect_envelope`
 
 Weighted graph ensemble with known unidentified fraction. Published effect
 moments and draws are E[τ | identified] (identified-atom BMA). Unidentified

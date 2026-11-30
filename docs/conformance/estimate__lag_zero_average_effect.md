@@ -1,6 +1,6 @@
 # lag_zero_average_effect
 
-**Suite path:** `conformance/estimate/lag_zero_average_effect`
+**Suite path:** `assurance/verification/conformance/estimate/lag_zero_average_effect`
 
 ## Expected summary
 

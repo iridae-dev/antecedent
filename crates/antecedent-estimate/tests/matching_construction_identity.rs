@@ -37,14 +37,14 @@ fn matching_changed_numerical_construction_has_own_identity() {
 
     // Provenance: a record of its own, distinct from the single-neighbour records, that
     // says it is a separate numerical construction and names its evidence.
-    let own = repository_file("provenance/estimate.knn_distance_matching.toml");
+    let own = repository_file("assurance/verification/provenance/estimate.knn_distance_matching.toml");
     assert!(own.contains("feature_id = \"estimate.knn_distance_matching\""));
     assert!(own.contains("separate numerical construction"));
     assert!(own.contains("no coverage measured for estimate.distance_matching applies"));
     assert!(own.contains("crates/antecedent-estimate/tests/knn_matching_calibration.rs"));
     assert!(own.contains("crates/antecedent-estimate/src/propensity/knn.rs"));
     for neighbour in ["estimate.distance_matching", "estimate.propensity_matching"] {
-        let record = repository_file(&format!("provenance/{neighbour}.toml"));
+        let record = repository_file(&format!("assurance/verification/provenance/{neighbour}.toml"));
         assert!(record.contains(&format!("feature_id = \"{neighbour}\"")));
         assert!(!record.contains("estimate.knn_distance_matching"));
     }
@@ -53,11 +53,11 @@ fn matching_changed_numerical_construction_has_own_identity() {
     // registered with the gate under its own name.
     let design = repository_file("crates/antecedent-estimate/tests/knn_matching_calibration.rs");
     assert!(design.contains("fn knn_matching_interval_ci_coverage()"));
-    assert!(design.contains("#[ignore = \"calibration: run via scripts/measure_calibration.sh\"]"));
-    let groups = repository_file("parity/calibration_groups.toml");
+    assert!(design.contains("#[ignore = \"calibration: run via assurance/measurement.sh\"]"));
+    let groups = repository_file("assurance/measurement/calibration_groups.toml");
     assert!(
         groups.contains("target = \"knn_matching_calibration\"")
             && groups.contains("tests = [\"knn_matching_interval_ci_coverage\"]"),
-        "parity/calibration_groups.toml does not register the knn matching coverage design"
+        "assurance/measurement/calibration_groups.toml does not register the knn matching coverage design"
     );
 }

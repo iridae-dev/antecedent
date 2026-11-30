@@ -1,6 +1,6 @@
 # Identify oracle: general_id_hedge
 
-**Suite path:** `conformance/identify/general_id_hedge`
+**Suite path:** `assurance/verification/conformance/identify/general_id_hedge`
 
 Recorded pinned baseline 0.14 `identify_effect` output for the bow-arc graph
 `T -> Y`, `T <-> Y`.

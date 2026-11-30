@@ -1,6 +1,6 @@
 # Discovery, attribution and simulation through the compiler: acceptance evidence.
 # Registration only: every route here executes explicitly unsupported, with no coverage
-# record, no support-matrix cell and no parity/supported_routes.toml row.
+# record, no support-matrix cell and no assurance/support/supported_routes.toml row.
 schema = 1
 id = "compiler.structure_routes"
 capability_ids = ["discovery.static", "discovery.temporal", "gcm.attribute", "gcm.simulate", "attribution.mechanism_change_detection", "attribution.unit_change"]

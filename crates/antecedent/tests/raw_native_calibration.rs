@@ -106,7 +106,7 @@ fn survival_rows(event_code: &'static [i64]) -> SurvivalRows<'static> {
 #[doc = "antecedent-calibration-group 2041 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.difference_in_differences raw_native.difference_in_differences.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.difference_in_differences_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn difference_in_differences_matches_the_independent_reference() {
     score(
         "raw_native.difference_in_differences",
@@ -131,7 +131,7 @@ fn difference_in_differences_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2042 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.group_time_att raw_native.group_time_att.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.group_time_att_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn group_time_att_matches_the_independent_reference() {
     score(
         "raw_native.group_time_att",
@@ -171,7 +171,7 @@ fn group_time_att_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2043 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.estimate_network_interference raw_native.estimate_network_interference.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.estimate_network_interference_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn estimate_network_interference_matches_the_independent_reference() {
     score(
         "raw_native.estimate_network_interference",
@@ -217,7 +217,7 @@ fn estimate_network_interference_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2044 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.estimate_observational_network_exposure raw_native.estimate_observational_network_exposure.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.estimate_observational_network_exposure_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn estimate_observational_network_exposure_matches_the_independent_reference() {
     score(
         "raw_native.estimate_observational_network_exposure",
@@ -266,7 +266,7 @@ fn estimate_observational_network_exposure_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2045 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.estimate_saturation_interference raw_native.estimate_saturation_interference.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.estimate_saturation_interference_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn estimate_saturation_interference_matches_the_independent_reference() {
     score(
         "raw_native.estimate_saturation_interference",
@@ -329,7 +329,7 @@ fn estimate_saturation_interference_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2046 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.randomized_survival_ipcw raw_native.randomized_survival_ipcw.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.randomized_survival_ipcw_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn randomized_survival_ipcw_matches_the_independent_reference() {
     score(
         "raw_native.randomized_survival_ipcw",
@@ -371,7 +371,7 @@ fn randomized_survival_ipcw_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2047 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.randomized_cumulative_incidence_ipcw raw_native.randomized_cumulative_incidence_ipcw.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.randomized_cumulative_incidence_ipcw_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn randomized_cumulative_incidence_ipcw_matches_the_independent_reference() {
     score(
         "raw_native.randomized_cumulative_incidence_ipcw",
@@ -411,7 +411,7 @@ fn randomized_cumulative_incidence_ipcw_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2048 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.evaluate_binary_policy_doubly_robust raw_native.evaluate_binary_policy_doubly_robust.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.evaluate_binary_policy_doubly_robust_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evaluate_binary_policy_doubly_robust_matches_the_independent_reference() {
     score(
         "raw_native.evaluate_binary_policy_doubly_robust",
@@ -456,7 +456,7 @@ fn evaluate_binary_policy_doubly_robust_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2049 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.evaluate_longitudinal_regime_value raw_native.evaluate_longitudinal_regime_value.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.evaluate_longitudinal_regime_value_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evaluate_longitudinal_regime_value_matches_the_independent_reference() {
     score(
         "raw_native.evaluate_longitudinal_regime_value",
@@ -498,7 +498,7 @@ fn evaluate_longitudinal_regime_value_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2050 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.evaluate_sequential_gformula raw_native.evaluate_sequential_gformula.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.evaluate_sequential_gformula_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evaluate_sequential_gformula_matches_the_independent_reference() {
     score(
         "raw_native.evaluate_sequential_gformula",
@@ -535,7 +535,7 @@ fn evaluate_sequential_gformula_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2051 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.evaluate_sequential_doubly_robust raw_native.evaluate_sequential_doubly_robust.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.evaluate_sequential_doubly_robust_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn evaluate_sequential_doubly_robust_matches_the_independent_reference() {
     score(
         "raw_native.evaluate_sequential_doubly_robust",
@@ -579,7 +579,7 @@ fn evaluate_sequential_doubly_robust_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2052 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.estimate_switchback_effect raw_native.estimate_switchback_effect.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.estimate_switchback_effect_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn estimate_switchback_effect_matches_the_independent_reference() {
     score(
         "raw_native.estimate_switchback_effect",
@@ -618,7 +618,7 @@ fn estimate_switchback_effect_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2053 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.estimate_cuped_effect raw_native.estimate_cuped_effect.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.estimate_cuped_effect_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn estimate_cuped_effect_matches_the_independent_reference() {
     score(
         "raw_native.estimate_cuped_effect",
@@ -645,7 +645,7 @@ fn estimate_cuped_effect_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2054 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.estimate_ancova_effect raw_native.estimate_ancova_effect.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.estimate_ancova_effect_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn estimate_ancova_effect_matches_the_independent_reference() {
     score(
         "raw_native.estimate_ancova_effect",
@@ -678,7 +678,7 @@ fn estimate_ancova_effect_matches_the_independent_reference() {
 #[doc = "antecedent-calibration-group 2055 once"]
 #[doc = "antecedent-calibration-assay capability:raw_native.exact_randomization_test raw_native.exact_randomization_test.point.1 cov.raw_native_point.not_applicable.frequentist.none.l95.exact_randomization_test_matches_the_independent_reference.v2_validation_not_applicable.independent_reference"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn exact_randomization_test_matches_the_independent_reference() {
     score(
         "raw_native.exact_randomization_test",

@@ -262369,7 +262369,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262428,7 +262428,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262487,7 +262487,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262546,7 +262546,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262605,7 +262605,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262664,7 +262664,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262723,7 +262723,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262782,7 +262782,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262841,7 +262841,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262900,7 +262900,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -262959,7 +262959,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263018,7 +263018,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263077,7 +263077,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263136,7 +263136,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263195,7 +263195,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263254,7 +263254,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263313,7 +263313,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263372,7 +263372,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263431,7 +263431,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263490,7 +263490,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263549,7 +263549,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263608,7 +263608,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263667,7 +263667,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263726,7 +263726,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263785,7 +263785,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263844,7 +263844,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263903,7 +263903,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -263962,7 +263962,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264021,7 +264021,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264080,7 +264080,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264139,7 +264139,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264198,7 +264198,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264257,7 +264257,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264316,7 +264316,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264375,7 +264375,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264434,7 +264434,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264493,7 +264493,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264552,7 +264552,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264611,7 +264611,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264670,7 +264670,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264729,7 +264729,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264788,7 +264788,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264847,7 +264847,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264906,7 +264906,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -264965,7 +264965,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265024,7 +265024,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265083,7 +265083,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265142,7 +265142,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265201,7 +265201,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265260,7 +265260,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265319,7 +265319,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265378,7 +265378,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265437,7 +265437,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265496,7 +265496,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265555,7 +265555,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265614,7 +265614,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265673,7 +265673,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265732,7 +265732,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265791,7 +265791,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265850,7 +265850,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265909,7 +265909,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -265968,7 +265968,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266027,7 +266027,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266086,7 +266086,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266145,7 +266145,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266204,7 +266204,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266263,7 +266263,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266322,7 +266322,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266381,7 +266381,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266440,7 +266440,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266499,7 +266499,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -266558,7 +266558,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_cpdag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -269567,7 +269567,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_posterior_calibration.rs::mediation_effect_pag_graph_posterior_bayesian_coverage",
       "calibration_sha": "a60c728db674fadfe79d9c08666dd3907d55cf53"
     },
@@ -269626,7 +269626,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_posterior_calibration.rs::mediation_effect_pag_graph_posterior_bayesian_coverage",
       "calibration_sha": "a60c728db674fadfe79d9c08666dd3907d55cf53"
     },
@@ -269685,7 +269685,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_posterior_calibration.rs::mediation_effect_pag_graph_posterior_bayesian_coverage",
       "calibration_sha": "a60c728db674fadfe79d9c08666dd3907d55cf53"
     },
@@ -269744,7 +269744,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -269803,7 +269803,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -269862,7 +269862,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -269921,7 +269921,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -269980,7 +269980,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270039,7 +270039,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270098,7 +270098,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_posterior_calibration.rs::mediation_effect_pag_graph_posterior_frequentist_coverage",
       "calibration_sha": "a60c728db674fadfe79d9c08666dd3907d55cf53"
     },
@@ -270157,7 +270157,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_posterior_calibration.rs::mediation_effect_pag_graph_posterior_frequentist_coverage",
       "calibration_sha": "a60c728db674fadfe79d9c08666dd3907d55cf53"
     },
@@ -270216,7 +270216,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_posterior_calibration.rs::mediation_effect_pag_graph_posterior_frequentist_coverage",
       "calibration_sha": "a60c728db674fadfe79d9c08666dd3907d55cf53"
     },
@@ -270275,7 +270275,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270334,7 +270334,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270393,7 +270393,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270452,7 +270452,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270511,7 +270511,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270570,7 +270570,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::markov_parents",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::markov_parents",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_pag_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270629,7 +270629,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270688,7 +270688,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270747,7 +270747,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270806,7 +270806,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270865,7 +270865,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270924,7 +270924,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -270983,7 +270983,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271042,7 +271042,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271101,7 +271101,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271160,7 +271160,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271219,7 +271219,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271278,7 +271278,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271337,7 +271337,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271396,7 +271396,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271455,7 +271455,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271514,7 +271514,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271573,7 +271573,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271632,7 +271632,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_bayesian_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271691,7 +271691,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271750,7 +271750,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271809,7 +271809,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271868,7 +271868,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271927,7 +271927,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -271986,7 +271986,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272045,7 +272045,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272104,7 +272104,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272163,7 +272163,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272222,7 +272222,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272281,7 +272281,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272340,7 +272340,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272399,7 +272399,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272458,7 +272458,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272517,7 +272517,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_given_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272576,7 +272576,7 @@
       ],
       "validation_schema": 2,
       "validation": "cheap",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272635,7 +272635,7 @@
       ],
       "validation_schema": 2,
       "validation": "full",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },
@@ -272694,7 +272694,7 @@
       ],
       "validation_schema": 2,
       "validation": "none",
-      "dgp": "conformance/estimate/mediation_mixed_graphs::covariate_latent",
+      "dgp": "assurance/verification/conformance/estimate/mediation_mixed_graphs::covariate_latent",
       "test": "crates/antecedent/tests/grid_functional_effect_calibration.rs::mediation_temporal_admg_graph_posterior_frequentist_coverage",
       "calibration_sha": "935d928b7b2812a14ef79ee21833c3955d133949"
     },

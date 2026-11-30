@@ -12,7 +12,7 @@
 //! the between-unit band `mean ± t_(N−1)·sd/√N`; it is calibrated for the
 //! unit-population mean level with heterogeneous unit slopes at N = 3 and 10.
 //!
-//! Ignored coverage tests run via `scripts/measure_calibration.sh`.
+//! Ignored coverage tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -59,7 +59,7 @@ fn panel_pulse_study(
 #[doc = "antecedent-calibration-group 1908 grid"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.analytic_se.l95.panel_pulse_cluster_se_ar09_nominal_95_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn panel_pulse_cluster_se_ar09_nominal_95_coverage() {
     let mut analytic = CoverageTally::for_record(
         RecordKey {
@@ -90,7 +90,7 @@ fn panel_pulse_cluster_se_ar09_nominal_95_coverage() {
 #[doc = "antecedent-calibration-group 1909 grid"]
 #[doc = "antecedent-calibration-assay matrix:PulseEffect/TemporalDag/explicit/Frequentist/none pulse.h1.all_observed cov.pulse_effect.temporal_dag.frequentist.bootstrap_se.l95.panel_pulse_unit_bootstrap_ar09_nominal_95_coverage.v2_validation_none"]
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn panel_pulse_unit_bootstrap_ar09_nominal_95_coverage() {
     let mut boot = CoverageTally::for_record(
         RecordKey {
@@ -165,7 +165,7 @@ fn between_unit_band_coverage(test: &'static str, units: usize, seed: u64) {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn panel_response_between_unit_band_n3_nominal_95_coverage() {
     between_unit_band_coverage(
         "panel_response_between_unit_band_n3_nominal_95_coverage",
@@ -175,7 +175,7 @@ fn panel_response_between_unit_band_n3_nominal_95_coverage() {
 }
 
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn panel_response_between_unit_band_n10_nominal_95_coverage() {
     between_unit_band_coverage(
         "panel_response_between_unit_band_n10_nominal_95_coverage",

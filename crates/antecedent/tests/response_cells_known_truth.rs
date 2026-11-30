@@ -13,7 +13,7 @@
 //!   (`E[y | do(a)] = 5 + 2 a - 0.5 mean(b)`). The surface is linear, so the kernel-weighted
 //!   local fit, the additive GAM and the Riesz average derivative are unbiased on it and the
 //!   tolerances are the ones the committed static route evidence pins.
-//! * Level design: the exact table of `conformance/response/intervention_response`
+//! * Level design: the exact table of `assurance/verification/conformance/response/intervention_response`
 //!   (`z = sin(i / 17)`, `t = z + cos(i / 11)`, `y = 1 + 2 t + 0.8 z`), where
 //!   `E[y | do(t = L)] = 1 + 2 L + 0.8 mean(z)`. The frequentist additive g-computation is
 //!   exact on the linear law; the conjugate Bayesian response is held to six Monte-Carlo

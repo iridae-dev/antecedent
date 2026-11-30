@@ -7,15 +7,15 @@ contemporaneous projection), or over a graph posterior of such atoms, then execu
 oracle of every test is the conformance fixture the Rust route evidence reads, with the same
 rows, graph and query and the fixture's declared tolerance:
 
-* derivatives: ``conformance/response/class_derivative_states`` (the slope of ``y`` and ``v`` in
+* derivatives: ``assurance/verification/conformance/response/class_derivative_states`` (the slope of ``y`` and ``v`` in
   ``a`` adjusted for the observed confounder ``z``, solved in exact rational arithmetic);
-* counterfactual and natural direct effect: ``conformance/estimate/cross_world_class_truth``;
-* mediation: ``conformance/estimate/mediation_mixed_graphs``;
-* path-specific effect: ``conformance/estimate/path_specific_mixed_graphs``;
-* interventional distribution: ``conformance/estimate/interventional_distribution_classes`` and
-  ``conformance/estimate/admg_frontdoor_distribution``;
+* counterfactual and natural direct effect: ``assurance/verification/conformance/estimate/cross_world_class_truth``;
+* mediation: ``assurance/verification/conformance/estimate/mediation_mixed_graphs``;
+* path-specific effect: ``assurance/verification/conformance/estimate/path_specific_mixed_graphs``;
+* interventional distribution: ``assurance/verification/conformance/estimate/interventional_distribution_classes`` and
+  ``assurance/verification/conformance/estimate/admg_frontdoor_distribution``;
 * graph posteriors: the same fixtures, the posterior value being the weighted mean of the atoms'
-  fixture values (``conformance/estimate/cross_world_counterfactual_posterior`` for the
+  fixture values (``assurance/verification/conformance/estimate/cross_world_counterfactual_posterior`` for the
   counterfactual).
 
 Every prepared study must bind the coordinate of the class it was handed, never a ``Dag`` the
@@ -38,7 +38,7 @@ from _repo_text import REPO_ROOT, load_json
 
 
 def _pin(path: str) -> dict[str, Any]:
-    return load_json(REPO_ROOT / "conformance" / path / "expected.json")
+    return load_json(REPO_ROOT / "assurance/verification/conformance" / path / "expected.json")
 
 
 _DERIVATIVE_PIN = _pin("response/class_derivative_states")

@@ -4,7 +4,7 @@
 //! Question: what does a two-channel panel with carryover predict for complete intervention
 //! programs, and which assignment design identifies those programs?
 //!
-//! Data: the retained conformance panels under `conformance/response/joint_panel/`, parsed by
+//! Data: the retained conformance panels under `assurance/verification/conformance/response/joint_panel/`, parsed by
 //! `joint_panel_fixture.rs`. The first panel assigns doses period by period; the second assigns
 //! whole programs to independent groups. The fixture hides no fitting.
 //!

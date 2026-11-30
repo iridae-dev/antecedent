@@ -2,7 +2,7 @@
 //! Admg atoms, at validation none, cheap and full.
 //!
 //! The data are the confounded linear law of
-//! `conformance/response/class_derivative_states/expected.json`: the observed confounder `z` of
+//! `assurance/verification/conformance/response/class_derivative_states/expected.json`: the observed confounder `z` of
 //! the treatment `a` and the outcomes makes the structural derivative the coefficient of `a` in the
 //! regression on `(1, a, z)`, which the fixture's reference solves in exact rational arithmetic.
 //! Every derivative coordinate is built under both structure routes, both inference modes and the

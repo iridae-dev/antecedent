@@ -8,7 +8,7 @@
 # [[conformance]] row is resolved by the shared row runner (--static) to an exact,
 # non-ignored test. The engineering lane runs them (the tree-provider rows with the
 # optional-feature step of scripts/test.sh); scientific rows run through
-# scripts/scientific_records.py run (owed only). Each [[performance]] benchmark runs in Criterion's smoke
+# assurance/verification/scientific_records.py run (owed only). Each [[performance]] benchmark runs in Criterion's smoke
 # mode, which executes its in-process regression and reuse assertions; a full timing run is
 # `cargo bench -p <package> --bench <bench>`.
 #

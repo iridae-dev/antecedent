@@ -1,4 +1,4 @@
-//! Generated from `parity/support_graphless.toml`; do not edit by hand.
+//! Generated from `assurance/support/support_graphless.toml`; do not edit by hand.
 #[allow(clippy::struct_excessive_bools)] // One flat support row; the requires_* flags are independent gates.
 pub(crate) struct GraphlessSupportRow {
     pub(crate) family: &'static str,

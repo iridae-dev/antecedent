@@ -108,7 +108,7 @@ dependence between more than one involved mechanism is refused. The transport
 assumption adds no variance. Support is `extrapolative`. `interval` reports
 the first-order interval of a contrast with calibration `not_measured`.
 
-The conformance fixture `conformance/transport/typed_mechanism_shift` holds a
+The conformance fixture `assurance/verification/conformance/transport/typed_mechanism_shift` holds a
 source and a target sample in which income and price are invariant and six
 outcome mechanisms (one per family) shift to a quadratic price effect. Its
 reference script fits the target sample with numpy and scipy. It evaluates the

@@ -1,6 +1,6 @@
 # admg_conditional_strata
 
-**Suite path:** `conformance/estimate/admg_conditional_strata`
+**Suite path:** `assurance/verification/conformance/estimate/admg_conditional_strata`
 
 ## Expected summary
 

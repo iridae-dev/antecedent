@@ -1,6 +1,6 @@
 # Incremental graph-score match
 
-**Suite path:** `conformance/design_state/incremental_graph_score_match`
+**Suite path:** `assurance/verification/conformance/design_state/incremental_graph_score_match`
 
 Gaussian BIC local-score cache: parent-set delta updates match a full graph
 score rebuild on a 3-node linear chain.

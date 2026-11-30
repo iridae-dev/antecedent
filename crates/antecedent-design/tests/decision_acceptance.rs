@@ -2,7 +2,7 @@
 //! structural decision policy.
 //!
 //! Every expected number below is enumerated by hand from the frozen text of
-//! `parity/capability_records.toml`, never read back from the code under test.
+//! `assurance/support/capability_records.toml`, never read back from the code under test.
 
 use std::path::{Path, PathBuf};
 

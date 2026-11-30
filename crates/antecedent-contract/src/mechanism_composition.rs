@@ -1729,7 +1729,7 @@ mod tests {
     }
 
     // Identity sites `contract.mechanism_composition.canonical_mechanism` and
-    // `contract.mechanism_composition.canonical_plan` (formal/identity_sites.toml).
+    // `contract.mechanism_composition.canonical_plan` (assurance/identity/identity_sites.toml).
 
     fn plan_identity(d: &MechanismCompositionDeclaration) -> Option<String> {
         check_mechanism_composition(d).ok().map(|plan| plan.identity_hex())

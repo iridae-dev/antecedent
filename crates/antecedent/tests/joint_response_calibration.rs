@@ -34,7 +34,7 @@
 //! The tests at the end of the file are not simulations: each compares one reading with an
 //! interval computed here from the published law and checks the key it derives.
 //!
-//! Ignored tests run via `scripts/measure_calibration.sh`.
+//! Ignored tests run via `assurance/measurement.sh`.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -343,7 +343,7 @@ fn switchback_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Optio
 /// and the unnormalized inverse-probability estimator is skewed at few sequences per
 /// history, so the smallest design is 512 sequences (32 per history).
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_switchback_contrast_l95() {
     native_cell(
         "joint_response_switchback_contrast_l95",
@@ -421,7 +421,7 @@ fn structural_iv_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Op
 
 /// The sum of the three structural coefficients, from 128 units.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_structural_iv_contrast_l95() {
     native_cell(
         "joint_response_structural_iv_contrast_l95",
@@ -498,7 +498,7 @@ fn cohort_did_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Optio
 
 /// The joint-regime interaction of three cohort effects, from four units per regime.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_cohort_did_contrast_l95() {
     native_cell(
         "joint_response_cohort_did_contrast_l95",
@@ -591,7 +591,7 @@ fn synthetic_rollout_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -
 /// conformal contrast is the projection of a Bonferroni rectangle, so it is held to at
 /// least nominal coverage.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_synthetic_rollout_contrast_l95() {
     native_cell(
         "joint_response_synthetic_rollout_contrast_l95",
@@ -712,7 +712,7 @@ fn continuous_longitudinal_data(
 /// The two-period interaction of regime means, from 96 episodes; the frequentist interval
 /// uses the covariance of 128 whole-procedure bootstrap refits.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_continuous_longitudinal_contrast_l95() {
     native_cell(
         "joint_response_continuous_longitudinal_contrast_l95",
@@ -791,7 +791,7 @@ fn weighted_geo_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Opt
 /// The weighted census contrast of two programs from eight geos. A data set with an empty
 /// arm is refused and counts as a miss.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_weighted_geo_contrast_l95() {
     native_cell(
         "joint_response_weighted_geo_contrast_l95",
@@ -853,7 +853,7 @@ fn factorial_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> Option
 
 /// The factorial interaction from 128 participants.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_factorial_contrast_l95() {
     native_cell(
         "joint_response_factorial_contrast_l95",
@@ -926,7 +926,7 @@ fn finite_longitudinal_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng)
 
 /// The always-treated against never-treated regime contrast from 512 episodes.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_finite_longitudinal_contrast_l95() {
     native_cell(
         "joint_response_finite_longitudinal_contrast_l95",
@@ -984,7 +984,7 @@ fn local_complier_data(recipe: &mut JointDesignRecipe, rng: &mut CausalRng) -> O
 
 /// The complier average effect from 800 units at a first stage of one half.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_local_complier_effect_l95() {
     native_cell(
         "joint_response_local_complier_effect_l95",
@@ -1102,21 +1102,21 @@ fn randomized_selection_cell(test: &'static str, signal: f64) {
 
 /// Three programs with equal values: the selection is a coin flip among exact ties.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_randomized_selection_exact_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_exact_ties_l95", 0.0);
 }
 
 /// One program better by 0.02 standard deviations: a near tie.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_randomized_selection_near_ties_l95() {
     randomized_selection_cell("joint_response_randomized_selection_near_ties_l95", 0.02);
 }
 
 /// One program better by 0.2 standard deviations: a separated winner.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_randomized_selection_separated_l95() {
     randomized_selection_cell("joint_response_randomized_selection_separated_l95", 0.2);
 }
@@ -1180,7 +1180,7 @@ fn structural_selection_data(seed: u64, n: usize) -> InstrumentedSelectionReques
 /// The structural value of a dose selected by certified search on the training fit over the
 /// training dose range and evaluated by an independent held-out fit, from 64 units a side.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_structural_selection_weak_separation_l95() {
     let test = "joint_response_structural_selection_weak_separation_l95";
     let n = 64 * scale();
@@ -1482,7 +1482,7 @@ fn reference_decomposition_cell(test: &'static str, temporal: bool) {
 
 /// Static decision worlds, 512 participants over sixteen arms.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_reference_decomposition_static_l95() {
     reference_decomposition_cell("joint_response_reference_decomposition_static_l95", false);
 }
@@ -1490,7 +1490,7 @@ fn joint_response_reference_decomposition_static_l95() {
 /// The same experiment compiled against two-period scheduled worlds. The fitted arm means
 /// are those of the static cell: only the compiled target differs.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_reference_decomposition_temporal_l95() {
     reference_decomposition_cell("joint_response_reference_decomposition_temporal_l95", true);
 }
@@ -1756,7 +1756,7 @@ fn experiment_update_reading(chain: &Chain) -> (Reading, bool) {
 /// over four programs. The truth is drawn from the declared prior and the likelihood scales
 /// are declared at their generating values, so this is coverage averaged over that prior.
 #[test]
-#[ignore = "calibration: run via scripts/measure_calibration.sh"]
+#[ignore = "calibration: run via assurance/measurement.sh"]
 fn joint_response_experiment_update_contrast_l95() {
     let test = "joint_response_experiment_update_contrast_l95";
     let units = 64 * scale();

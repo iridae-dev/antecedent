@@ -1,6 +1,6 @@
 # ou_trajectory_likelihood
 
-**Suite path:** `conformance/gcm/ou_trajectory_likelihood`
+**Suite path:** `assurance/verification/conformance/gcm/ou_trajectory_likelihood`
 
 ## Expected summary
 

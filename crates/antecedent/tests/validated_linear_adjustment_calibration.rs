@@ -121,7 +121,7 @@ fn measure(
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/cheap all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.validated_linear_adjustment_cheap_l95.v2_validation_cheap"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.validated_linear_adjustment_cheap_l95.v2_validation_cheap"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn validated_linear_adjustment_cheap_l95() {
     measure(
         "validated_linear_adjustment_cheap_l95",
@@ -136,7 +136,7 @@ fn validated_linear_adjustment_cheap_l95() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/full all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.validated_linear_adjustment_full_l95.v2_validation_full"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.validated_linear_adjustment_full_l95.v2_validation_full"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn validated_linear_adjustment_full_l95() {
     measure("validated_linear_adjustment_full_l95", false, "full", RefuteSuite::Full, 0x3959_b079);
 }
@@ -145,7 +145,7 @@ fn validated_linear_adjustment_full_l95() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_none_l95.v2_validation_none.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.accepted_linear_adjustment_none_l95.v2_validation_none.v2_structure_accepted"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn accepted_linear_adjustment_none_l95() {
     measure("accepted_linear_adjustment_none_l95", true, "none", RefuteSuite::None, 0x505a_ad59);
 }
@@ -154,7 +154,7 @@ fn accepted_linear_adjustment_none_l95() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/cheap all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_cheap_l95.v2_validation_cheap.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/cheap all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.accepted_linear_adjustment_cheap_l95.v2_validation_cheap.v2_structure_accepted"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn accepted_linear_adjustment_cheap_l95() {
     measure("accepted_linear_adjustment_cheap_l95", true, "cheap", RefuteSuite::Cheap, 0xa480_91b1);
 }
@@ -163,7 +163,7 @@ fn accepted_linear_adjustment_cheap_l95() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/full all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.accepted_linear_adjustment_full_l95.v2_validation_full.v2_structure_accepted"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/accepted/Frequentist/full all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.accepted_linear_adjustment_full_l95.v2_validation_full.v2_structure_accepted"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn accepted_linear_adjustment_full_l95() {
     measure("accepted_linear_adjustment_full_l95", true, "full", RefuteSuite::Full, 0x5022_9a63);
 }
@@ -172,7 +172,7 @@ fn accepted_linear_adjustment_full_l95() {
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/none all_observed.mean cov.average_effect.dag.frequentist.analytic_se.l95.explicit_linear_adjustment_none_l95.v2_validation_none"]
 #[doc = "antecedent-calibration-assay matrix:AverageEffect/Dag/explicit/Frequentist/none all_observed.mean.point_accuracy cov.average_effect.dag.frequentist.none.l95.explicit_linear_adjustment_none_l95.v2_validation_none"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn explicit_linear_adjustment_none_l95() {
     measure("explicit_linear_adjustment_none_l95", false, "none", RefuteSuite::None, 0xf303_11a6);
 }

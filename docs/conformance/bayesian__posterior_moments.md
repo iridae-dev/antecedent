@@ -1,6 +1,6 @@
 # Independent posterior moment reference
 
-**Suite path:** `conformance/bayesian/posterior_moments`
+**Suite path:** `assurance/verification/conformance/bayesian/posterior_moments`
 
 `generate.py` imports NumPy only. It freezes a 96-row Gaussian SCM and computes
 Normal-inverse-gamma posterior means/covariances from matrix equations. With the

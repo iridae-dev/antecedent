@@ -774,7 +774,7 @@ evidence_test = "crates/antecedent-identify/tests/transport_exact_scm.rs"
 evidence_assertion = "exhausted_identification_budget_is_an_error_never_a_negative_witness"
 limits = "Identification step/depth budgets; evaluation budgets are asserted by the exact and grid route evidence."
 
-# Finite scenario envelopes (parity/capability_records.toml, transport.finite_scenario_envelope).
+# Finite scenario envelopes (assurance/support/capability_records.toml, transport.finite_scenario_envelope).
 [[routes]]
 route = "antecedent.transport.advanced.prepare_transport_scenarios"
 graph = "finite_supplied_fixed_selection_admg_scenarios_over_shared_coordinates"
@@ -1012,7 +1012,7 @@ notes = "Open capability gap, not an impossibility: the aggregate is set-identif
 route = "transport.scenarios.equivalence_class_native"
 notes = "A CPDAG or PAG in place of an explicit scenario list refuses (detail scenarios.equivalence_class_input). The scenario route is a structural envelope over a supplied finite list of fixed graphs, not an equivalence-class solver."
 
-# Learned continuous trial transport (parity/capability_records.toml,
+# Learned continuous trial transport (assurance/support/capability_records.toml,
 # transport.learned_continuous_trial). The estimator menu and the point routes
 # are supported; the analytic influence interval passed its six-point coverage grid.
 # The old joint outer bootstrap is not supported after failing coverage.
@@ -1185,7 +1185,7 @@ limits = "Python surface of the design-specific analytic interval and v2 artifac
 evidence_test = "python/tests/test_learned_continuous_transport.py"
 evidence_assertion = "test_the_analytic_interval_replays_and_the_bootstrap_interval_is_reported_with_calibration"
 
-# Two-step temporal transport (parity/capability_records.toml, transport.two_step_temporal).
+# Two-step temporal transport (assurance/support/capability_records.toml, transport.two_step_temporal).
 # Point routes are supported point-only with executed checked-execution evidence; temporal
 # uncertainty is not supported with its executed refusal test.
 [[routes]]
@@ -1400,7 +1400,7 @@ notes = "Python surface of the closed temporal interval route; runtime refusal: 
 route = "transport.temporal.uncertainty"
 notes = "Temporal sampling, initial-state uncertainty and new-period refresh are not supported; an interval request refuses (temporal_transport.interval_requested)."
 
-# Mixed-source proof search (parity/capability_records.toml, identify.mixed_source_proof_search).
+# Mixed-source proof search (assurance/support/capability_records.toml, identify.mixed_source_proof_search).
 # Point-only; the generic search is sound and incomplete under the frozen rule set mixed_source_proof_rules.v1.
 [[routes]]
 route = "antecedent_identify.decide_mixed_source"
@@ -1584,7 +1584,7 @@ evidence_assertion = "test_consumer_recomputes_points_after_builder_disposal"
 route = "antecedent.transport.advanced.MixedSourceStage.prepare_empirical"
 notes = "Counted laws have no sampling theory on the searched-formula route (no coverage records exist); exact laws only. Runtime refusal: python/tests/test_transport_mixed_source.py::test_counted_laws_are_not_supported_on_the_mixed_source_route."
 
-# Multi-source limited-experiment transport (parity/capability_records.toml,
+# Multi-source limited-experiment transport (assurance/support/capability_records.toml,
 # transport.multi_source_limited_experiment). Point routes are supported point-only;
 # the joint-bootstrap interval route is not supported until its two coverage records
 # (multi_source_mz_independent_studies, multi_source_mz_shared_units) are measured.
@@ -1813,7 +1813,7 @@ evidence_assertion = "test_consumer_recomputes_points_and_contrasts_after_builde
 route = "antecedent.transport.multi_source_z_transport.uncertainty_joint_bootstrap"
 notes = "Counted laws report a nominal pointwise joint percentile-bootstrap interval annotated by calibration (crates/antecedent/tests/mz_transport_lifecycle.rs::counted_laws_report_the_interval_with_its_calibration_annotation and python/tests/test_transport_multi_source.py::test_counted_laws_report_the_interval_with_its_calibration_annotation). Coverage is measured in crates/antecedent/tests/mz_transport_calibration.rs; the estimator is antecedent_estimate::mz_transport_bootstrap_interval."
 
-# Path-specific edge-intervention cell (parity/capability_records.toml, counterfactual.path_specific_edge).
+# Path-specific edge-intervention cell (assurance/support/capability_records.toml, counterfactual.path_specific_edge).
 # A counterfactual stage API, not a transport route: it uses this registry because it has no Study query and so no support-matrix coordinate.
 [[routes]]
 route = "antecedent_identify.check_cross_world"
@@ -1897,7 +1897,7 @@ notes = "An edge set with a recanting witness refuses (detail cross_world.recant
 route = "antecedent.cross_world.query_outside_contract"
 notes = "A query shape outside the two-world contract (another number of worlds, a mixed-outcome contrast, a baseline that reads another world) refuses with detail cross_world.query_outside_contract. Not a nonidentification claim: nothing is decided about the shape."
 
-# ADMG conditional transport (parity/capability_records.toml,
+# ADMG conditional transport (assurance/support/capability_records.toml,
 # transport.admg_conditional). Point routes are supported point_only / none
 # (sound_incomplete: no completeness theorem is used; an obstruction is proven only
 # by an exactly verified two-model witness); counted laws are not supported as
@@ -2104,7 +2104,7 @@ evidence_assertion = "test_the_obstruction_artifact_consumer_needs_no_builder_pl
 route = "antecedent.transport.advanced.AdmgConditionalTransportStage.prepare_empirical"
 notes = "Counted laws have no sampling theory on the conditional route (no coverage record); exact laws and points only. Runtime refusal: python/tests/test_transport_admg_conditional.py::test_counted_laws_are_not_supported_on_the_conditional_route (detail admg_transport.counted_laws_unsupported)."
 
-# Study planning over the multi-source and mixed-source catalogs (parity/capability_records.toml, design.study_planning).
+# Study planning over the multi-source and mixed-source catalogs (assurance/support/capability_records.toml, design.study_planning).
 
 [[routes]]
 route = "antecedent_identify.plan_study_additions"
@@ -2202,7 +2202,7 @@ limits = "At most 16 candidates, 8 regimes each, subsets of at most 3; one Searc
 evidence_test = "python/tests/test_study_planning.py"
 evidence_assertion = "test_an_exported_study_plan_is_replayed_by_an_independent_consumer"
 
-# Exact binary observation recovery (parity/capability_records.toml,
+# Exact binary observation recovery (assurance/support/capability_records.toml,
 # recovery.binary_observation). Graph-supported recovery, not MAR/IPCW; point-only.
 [[routes]]
 route = "antecedent_identify.decide_observation_recovery"
@@ -2373,7 +2373,7 @@ evidence_assertion = "test_consumer_refuses_an_edited_artifact_and_limits_below_
 route = "antecedent.transport.advanced.ObservationRecoveryStage.prepare_empirical"
 notes = "Counted laws have no sampling theory on the recovery route; exact laws only. Runtime refusal: python/tests/test_observation_recovery.py::test_counted_laws_are_not_supported_on_the_recovery_route."
 
-# Smoothed dose-response transport grid (parity/capability_records.toml,
+# Smoothed dose-response transport grid (assurance/support/capability_records.toml,
 # transport.smoothed_dose_response). Point routes supported point-only; the pointwise
 # joint outer bootstrap interval is not supported until its two coverage records are measured.
 [[routes]]
@@ -2765,7 +2765,7 @@ notes = "Path-specific and recanting-district effects on ADMGs (worlds that rout
 route = "antecedent.counterfactual_id.not_identified_by_id_star"
 notes = "A conflicting-subscript district or an ID hedge on a district term, with no binary consistency complement answering, refuses route_not_supported with a checkable obstruction (details counterfactual_id.conflicting_subscripts, counterfactual_id.counterfactual_hedge): not identified by ID*, NOT a proof of non-identifiability."
 
-# Matched case-control conditional odds ratio (parity/capability_records.toml,
+# Matched case-control conditional odds ratio (assurance/support/capability_records.toml,
 # estimate.matched_case_control_odds_ratio). Conditional odds ratio with an optional Wald interval; risk-scale estimands are not supported.
 
 [[routes]]
@@ -2817,7 +2817,7 @@ notes = "Risk-scale estimands are refused at the Python surface."
 route = "antecedent.matched.interval"
 notes = "Python surface of the optional Wald interval: level in (0, 1) reports (lower, upper) with its level and a not_measured calibration annotation; no level reports no interval (python/tests/test_matched_case_control.py::test_an_interval_is_reported_with_its_calibration_status)."
 
-# Finite-action inverse-outcome query (parity/capability_records.toml, decision.finite_action_inverse). Point-only enumeration over a supported forward mean curve.
+# Finite-action inverse-outcome query (assurance/support/capability_records.toml, decision.finite_action_inverse). Point-only enumeration over a supported forward mean curve.
 
 [[routes]]
 route = "antecedent.classify_inverse_outcome"
@@ -3089,7 +3089,7 @@ route = "antecedent.estimators.DML.cluster_option"
 notes = "A cluster option in estimator_config for dml, dr.learner or causal.forest raises a typed error with the route_not_supported reason code."
 
 # Descriptive raw-versus-adjusted comparison, reporting-scale transform and tier diagnostics
-# (parity/capability_records.toml: estimate.descriptive_comparison, estimate.tier_diagnostics). Point-only; intervals are not supported.
+# (assurance/support/capability_records.toml: estimate.descriptive_comparison, estimate.tier_diagnostics). Point-only; intervals are not supported.
 
 [[routes]]
 route = "antecedent_estimate.raw_contrast"
@@ -3211,7 +3211,7 @@ notes = "No E-value interval: the converted effect-interval endpoint is an appro
 route = "antecedent.tier_diagnostics.non_tiered_result"
 notes = "A result that is not a single-treatment tiered average-effect result is refused."
 
-# Factorized joint cells and derived treatments (parity/capability_records.toml, estimate.factorized_joint_cells). Point-only; intervals and covariance are not supported; a declared learner nuisance runs point-only.
+# Factorized joint cells and derived treatments (assurance/support/capability_records.toml, estimate.factorized_joint_cells). Point-only; intervals and covariance are not supported; a declared learner nuisance runs point-only.
 
 [[routes]]
 route = "antecedent_estimate.fit_factorized_joint_cells"
@@ -3297,7 +3297,7 @@ notes = "An interval over a learner-supplied joint-cell family is refused at the
 
 # ---- estimate.batch_retarget_covariance -------------------------------------------
 # Points, joint plug-in score covariance and named contrasts of retargeted claims over one
-# row snapshot (parity/capability_records.toml). The 95% iid complete-family max-t band is covered by a coverage record.
+# row snapshot (assurance/support/capability_records.toml). The 95% iid complete-family max-t band is covered by a coverage record.
 
 [[routes]]
 route = "antecedent.PreparedBatch.retarget"
@@ -3369,7 +3369,7 @@ notes = "A plan with no score table (prepared or after an estimate) fails its me
 # ---- estimate.weighted_target_effect ---------------------------------------------------------
 # The effect for a target population declared as row weights or a kernel over a covariate
 # distance, with overlap diagnostics and a refusal when the rows do not cover it
-# (parity/capability_records.toml).
+# (assurance/support/capability_records.toml).
 
 [[routes]]
 route = "antecedent.analyze.weighted_target"
@@ -3432,7 +3432,7 @@ notes = "A weighted target with no support, a Kish effective sample size below 2
 
 # ---- estimate.dml_score_covariance -----------------------------------------------------------
 # Cross-fitted AIPW score tables of the DML, DR-Learner and CausalForest average effect, retargeted
-# through the E3 family (parity/capability_records.toml). Point-only; no interval.
+# through the E3 family (assurance/support/capability_records.toml). Point-only; no interval.
 
 [[routes]]
 route = "antecedent_estimate.DmlAte.score_table"
@@ -3475,7 +3475,7 @@ notes = "The partially linear (Robinson) score has no per-arm score; a retarget 
 route = "antecedent_estimate.DmlAte.trimmed_scores"
 notes = "Trimming redefines the estimand to the retained rows, so a trimmed fit keeps no score table and a retarget fails its members with score_table_unavailable."
 
-# Rank-drop estimation (parity/capability_records.toml, estimate.preflight_rank_drop). Point-only; no interval is returned or requestable.
+# Rank-drop estimation (assurance/support/capability_records.toml, estimate.preflight_rank_drop). Point-only; no interval is returned or requestable.
 
 [[routes]]
 route = "antecedent.estimate_with_rank_drop"
@@ -5656,7 +5656,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "population_and_regime_labelled_evidence_catalog"
 functional = "checked_counterfactual_transport_derivation_or_verified_two_model_obstruction"
 guarantee = "sound_incomplete"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Sound and incomplete: a derivation is claimed only when a bounded closure over supplied regime laws yields it; a proven obstruction only through a two-model witness (response-function mixtures over one bidirected clique, identical laws on every regime of the declared family, different query values) re-verified by exact rational enumeration. Failure to derive is not_certified, never an obstruction. One SearchBudget (at most 400000 operations, depth 256, memory cap) is shared by every stage; a stop is a receipt, never a verdict. Outside the contract (more than 8 variables, 4 levels, 6 worlds, 16 atoms, 4 sources, 64 regimes, cyclic, continuous, temporal or sampled) is route_not_supported."
 evidence_test = "crates/antecedent-identify/tests/counterfactual_transport_decisions.rs"
 evidence_assertion = "named_cases_decide_as_the_theory_says"
@@ -5667,7 +5667,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "exact_finite_laws_bound_to_population_regime_and_snapshot"
 functional = "exact_probability_of_the_counterfactual_event_given_the_conditioning_event_in_the_target"
 guarantee = "exact_point_of_the_checked_derivation_point_only"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Exact finite laws only: a counted, empirical or posterior law is refused with not_supported. A factor undefined by a zero-mass conditioning event or an absent intervention level is never replaced by a number; a conditioning event of zero mass is a support failure. No interval, posterior or calibration claim."
 evidence_test = "crates/antecedent-estimate/tests/counterfactual_transport_execution.rs"
 evidence_assertion = "identified_targets_equal_the_enumerated_truth"
@@ -5678,7 +5678,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "stored_two_model_witness_query_and_catalog"
 functional = "verified_non_transportability_of_the_query_from_the_declared_evidence_family"
 guarantee = "sound_exact_rational_enumeration"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Both models are checked to be in the declared class, to agree on every regime law of the declared family and to give different recorded query values, by exact rational enumeration. No theorem is trusted; a witness that does not verify is transport_not_certified (counterfactual_transport.invalid_witness)."
 evidence_test = "crates/antecedent-identify/tests/counterfactual_transport_decisions.rs"
 evidence_assertion = "a_mutated_derivation_or_witness_does_not_replay"
@@ -5689,7 +5689,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "population_and_regime_labelled_evidence_catalog_and_optional_exact_laws"
 functional = "decided_counterfactual_transport_derivation_or_verified_obstruction"
 guarantee = "decides_once_under_one_bounded_search_and_refuses_with_reason_codes"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Decides once; a missing declared regime is transport_missing_evidence and names the experiment, not_certified is not an obstruction, a stop is transport_budget_cancel with the receipt. Evidence supplied at preparation is validated and evaluated immediately. Point only."
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "two_source_regimes_conditional_evidence_and_latent_districts_cite_what_they_read"
@@ -5700,7 +5700,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "exact_finite_laws_bound_to_population_regime_and_snapshot"
 functional = "exact_probability_of_the_counterfactual_event_given_the_conditioning_event_in_the_target"
 guarantee = "exact_point_of_the_checked_derivation_point_only"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Evaluates the frozen derivation without re-identifying and without changing the prepared value; deterministic and invariant to the order of supplied laws. Counted, empirical and posterior laws refuse with not_supported. Point only."
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "evaluation_is_deterministic_and_invariant_to_the_order_of_supplied_laws"
@@ -5711,7 +5711,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "exact_finite_laws_bound_by_refresh"
 functional = "retained_numerical_state_of_the_bound_evidence"
 guarantee = "exact_point_of_the_checked_derivation_point_only"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Returns the numerical state built by the last successful refresh or preparation; changed numbers at an unchanged shape replace it, and a refused or cancelled refresh leaves the previous state. Without bound evidence it refuses with transport_missing_provider. Point only."
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "prepare_once_then_refresh_rebuilds_the_numbers_and_a_refused_refresh_keeps_state"
@@ -5722,7 +5722,7 @@ graph = "embedded_model_class_query_selection_diagram_and_checked_derivation_or_
 evidence = "embedded_catalog_exact_laws_and_stored_point_bound_by_two_digests_and_an_expected_identity"
 functional = "replayed_counterfactual_probability_or_re_verified_obstruction"
 guarantee = "independently_re_decided_re_evaluated_and_bit_exact_recomputed"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Re-decides under the stored limits (refused when above the consumer's maxima), requires the identical derivation and search receipt, rebuilds the laws, recomputes the point and the identity of every law read bit for bit, or re-verifies the witness by exact enumeration. The premises digest binds model class, query, variable names, limits and conclusion; the data digest binds the catalog and every law table; an expected identity held independently of the bytes is checked. Replay does not detect a producer that seals a wrong model class, query or law on purpose, nor a bug shared by producer and consumer."
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "identified_oracle_cases_export_and_replay_to_the_enumerated_truth"
@@ -5733,7 +5733,7 @@ graph = "embedded_model_class_query_selection_diagram_and_checked_derivation_or_
 evidence = "embedded_catalog_exact_laws_and_stored_point_bound_by_two_digests_and_an_expected_identity"
 functional = "replayed_counterfactual_probability_or_re_verified_obstruction"
 guarantee = "independently_re_decided_re_evaluated_and_bit_exact_recomputed"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Typed consumer: every failure names its artifact slot (version, required_features, limits, premises_digest, data_digest, expected_identity, query, derivation, obstruction, result, replay). A resealed query, selection, table or derivation mutation is refused in the slot it changes; stored limits above the consumer's refuse before any work."
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "resealed_query_selection_table_and_derivation_mutations_are_refused_by_slot"
@@ -5744,7 +5744,7 @@ graph = "checked_counterfactual_transport_derivation"
 evidence = "exact_laws_and_point_with_cited_law_identities"
 functional = "versioned_counterfactual_transport_artifact_of_an_identified_query"
 guarantee = "canonical_wire_sealed_with_premises_and_data_digests"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Seals the derivation (canonical text and search receipt), the model class, query, catalog, law tables in canonical order, evaluation limits, variable names and the point as IEEE bits. Point only: the artifact has no interval or posterior slot."
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "natural_direct_and_indirect_effects_replay_to_the_enumerated_contrasts"
@@ -5755,7 +5755,7 @@ graph = "checked_counterfactual_transport_obstruction"
 evidence = "stored_two_model_witness_and_catalog"
 functional = "versioned_counterfactual_transport_artifact_of_a_proven_obstruction"
 guarantee = "canonical_wire_sealed_with_premises_and_data_digests"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Seals the model class, query, catalog and the portable two-model witness with the values its verification established. No law table is carried: the witness shows the declared evidence family does not determine the query whatever the laws are."
 evidence_test = "crates/antecedent/tests/counterfactual_transport_lifecycle.rs"
 evidence_assertion = "obstructions_export_and_replay_their_two_model_witness_from_bytes"
@@ -5766,7 +5766,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "checked_counterfactual_transport_derivation"
 functional = "population_and_regime_tagged_expression_of_every_derived_law"
 guarantee = "structural_lowering_of_the_checked_derivation"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Every derived law is lowered to an expression whose leaves carry the population and regime of the supplied law they read, so the formula can be inspected and its identity bound; no number is computed."
 evidence_test = "crates/antecedent-estimate/tests/counterfactual_transport_execution.rs"
 evidence_assertion = "lowering_tags_every_leaf_with_its_population_and_regime"
@@ -5785,7 +5785,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "sampled_count_tables_with_declared_overlap_and_unseen_cell_rule"
 functional = "plug_in_probability_of_the_stored_derivation_with_uncalibrated_standard_error"
 guarantee = "plug_in_point_estimate_standard_error_uncalibrated_interval_not_supported"
-reference = "provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
 limits = "Plug-in of a stored derivation on count tables; a refused table, undeclared overlap or zero conditioning mass is a typed refusal, an unseen cell is refused, smoothed under a declared pseudo-count or enveloped, never zero-filled. The standard error is labelled uncalibrated and no interval is published."
 evidence_test = "crates/antecedent-estimate/tests/counterfactual_transport_sampled.rs"
 evidence_assertion = "large_samples_converge_to_the_enumerated_truth_with_four_distinct_labels"
@@ -5796,7 +5796,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "embedded_catalog_count_tables_overlap_rule_and_stored_estimate_bound_by_two_digests"
 functional = "replayed_plug_in_estimate_with_four_claim_labels"
 guarantee = "independently_re_decided_and_bit_exact_recomputed_from_the_counts"
-reference = "provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
 limits = "Re-decides under the stored limits, rebuilds the counts and recomputes every stored number, label and report bit for bit; stored limits above the consumer's are refused before any work. The format has no interval slot."
 evidence_test = "crates/antecedent-io/tests/sampled_counterfactual_transport_artifact.rs"
 evidence_assertion = "fresh_consumer_recomputes_the_plug_in_from_the_counts_bit_for_bit"
@@ -5807,7 +5807,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "evidence_ledger_sources_bound_to_count_tables"
 functional = "table_overlap_declaration_independent_shared_units_or_unknown"
 guarantee = "unknown_stays_unknown_independence_is_never_inferred"
-reference = "provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
 limits = "Derives a pairwise overlap declaration from the evidence ledger: disjoint observations are independent, shared observations are shared units, anything not computable (or any unbound table) is unknown and is refused by the estimator."
 evidence_test = "crates/antecedent-io/tests/sampled_counterfactual_transport_artifact.rs"
 evidence_assertion = "the_ledger_declares_overlap_and_unknown_stays_unknown"
@@ -5831,7 +5831,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "population_and_regime_labelled_evidence_catalog_and_declared_levels"
 functional = "decided_counterfactual_transport_derivation_or_verified_obstruction"
 guarantee = "sound_incomplete"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Python surface of antecedent.prepare_counterfactual_transport: the decision is taken once under one bounded search and the returned derivation never searches again. A missing declared regime names the experiment (transport_missing_evidence), not_certified is not an obstruction, a stop is transport_budget_cancel with the receipt, out-of-contract requests are route_not_supported and malformed ones invalid_argument. Sound and incomplete; only a re-verified two-model witness is an impossibility claim."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_identify_counterfactual_keeps_its_plan_after_the_builder_is_disposed"
@@ -5842,7 +5842,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "exact_finite_laws_bound_to_population_regime_and_snapshot"
 functional = "exact_probability_of_the_counterfactual_event_given_the_conditioning_event_in_the_target"
 guarantee = "exact_point_of_the_checked_derivation_point_only"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Evaluates the frozen derivation on supplied laws without searching again and without changing the derivation; deterministic and invariant to the order of supplied laws. Counted and empirical laws refuse with route_not_supported (counterfactual_transport.no_sampled_inference); a withheld law is transport_missing_provider and a conditioning event of zero mass is transport_support_failure. Point only."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_evaluate_runs_the_retained_plan_without_searching_again_after_builder_disposal"
@@ -5853,7 +5853,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "exact_finite_laws_bound_by_refresh"
 functional = "retained_numerical_state_of_the_bound_evidence"
 guarantee = "exact_point_of_the_checked_derivation_point_only"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Returns the numerical state built by the last successful refresh. Without bound evidence it refuses with transport_missing_provider. Point only."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_estimate_returns_the_bound_state_of_the_retained_plan_after_builder_disposal"
@@ -5864,7 +5864,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "fresh_exact_finite_laws_under_the_frozen_catalog"
 functional = "retained_numerical_state_of_the_bound_evidence"
 guarantee = "derivation_unchanged_changed_numbers_replace_the_previous_numbers"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Returns a new derivation bound to the replaced laws; the receiver is untouched and a refused refresh (counted, mislabelled or incompatible law) leaves the previous state. Laws of another population or regime are refused."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_bind_snapshot_rebinds_laws_to_the_retained_plan_after_builder_disposal"
@@ -5875,7 +5875,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "exact_laws_and_point_with_cited_law_identities"
 functional = "versioned_counterfactual_transport_artifact_of_an_identified_query"
 guarantee = "canonical_wire_sealed_with_premises_and_data_digests"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "The counterfactual_transport_v2 artifact binds variable names and cumulative search accounting in its verified identity. The reader refuses v1 receipts. Point only: no interval or posterior slot exists."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_result_export_binds_the_plan_and_the_laws_into_the_verified_identity"
@@ -5886,7 +5886,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "embedded_catalog_exact_laws_and_stored_point_bound_by_two_digests_and_an_expected_identity"
 functional = "replayed_counterfactual_probability_or_re_verified_obstruction"
 guarantee = "independently_re_decided_re_evaluated_and_bit_exact_recomputed"
-reference = "provenance/counterfactual.transport_general.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_general.toml"
 limits = "Python surface of antecedent.consume_counterfactual_transport_artifact: re-decides under the stored limits (refused when above the consumer's), requires the identical derivation and search receipt, recomputes the point bit for bit or re-verifies the witness by exact enumeration; the expected premises and data digests are held independently of the bytes."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_consumer_recomputes_the_point_and_the_plan_after_builder_disposal"
@@ -5897,7 +5897,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "sampled_count_tables_with_declared_overlap_and_unseen_cell_rule"
 functional = "plug_in_probability_of_the_stored_derivation_with_uncalibrated_standard_error"
 guarantee = "plug_in_point_estimate_standard_error_uncalibrated_interval_not_supported"
-reference = "provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
 limits = "Python surface of antecedent_estimate.estimate_sampled_counterfactual_transport: evaluates the stored derivation without searching again. Point only; the interval has no method as not_supported."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_estimate_sampled_runs_the_retained_plan_after_builder_disposal"
@@ -5908,7 +5908,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "count_tables_derivation_overlap_rule_and_estimate"
 functional = "versioned_sampled_counterfactual_transport_artifact"
 guarantee = "canonical_wire_sealed_with_premises_and_data_digests"
-reference = "provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
 limits = "The unchanged sampled_counterfactual_transport_v1 artifact. Point only: no interval slot exists."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_sampled_export_binds_the_counts_and_the_plan_after_builder_disposal"
@@ -5919,7 +5919,7 @@ graph = "static_finite_discrete_acyclic_semi_markovian_admg_at_most_8_variables_
 evidence = "embedded_catalog_count_tables_overlap_rule_and_stored_estimate_bound_by_two_digests"
 functional = "replayed_plug_in_estimate_with_four_claim_labels"
 guarantee = "independently_re_decided_and_bit_exact_recomputed_from_the_counts"
-reference = "provenance/counterfactual.transport_sampled.toml"
+reference = "assurance/verification/provenance/counterfactual.transport_sampled.toml"
 limits = "Python surface of antecedent_io.consume_sampled_counterfactual_transport; the expected digests are held independently of the bytes."
 evidence_test = "python/tests/test_transport_counterfactual.py"
 evidence_assertion = "test_sampled_consumer_recomputes_from_the_counts_after_builder_disposal"
@@ -10264,7 +10264,7 @@ graph = "cpdag_equivalence_class_members_enumerated_causal_sufficiency"
 evidence = "discovered_cpdag_declared_selection_targets_and_transport_query"
 functional = "structural_transport_verdict_and_expression_per_class_member"
 guarantee = "sound_incomplete"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 limits = "Python surface of antecedent_identify.discovered_transport.transport_across_class and discover_and_transport: a structural envelope, never a point or interval, over a CPDAG or a PAG (static PC or FCI); a temporal structure without a horizon, a class beyond the member bound or an unknown selection target refuse with discovered_structure_unresolved."
 evidence_test = "python/tests/test_discovered_transport.py"
 evidence_assertion = "test_a_chain_is_a_class_and_each_member_carries_its_structural_verdict"
@@ -10427,7 +10427,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "independent_completely_randomized_binary_source_trial_and_target_observations"
 functional = "target_interventional_contrast"
 guarantee = "point_only_with_conditional_interval_no_whole_procedure_coverage_claim"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 limits = "Predeclared shared Fisher exact test rejects only no-directed-path members. Every retained member must be identified, estimable and unanimous; structural ranges carry no probability. Maximum one million trial rows."
 evidence_test = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
 evidence_assertion = "a_real_trial_refines_an_ambiguous_class_and_replays_every_decision"
@@ -10438,7 +10438,7 @@ graph = "retained_complete_static_class"
 evidence = "exported_trial_compatibility_and_member_grid_artifacts"
 functional = "test_and_member_decision_replay"
 guarantee = "native_semantic_replay_not_new_calibration"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 limits = "16 MiB wrapper, 4096 original members; proof replay is separately bounded by caller operations and each retained grid retains its caller operation/depth limit. Exact source rows, original report identity and every retention decision replay."
 evidence_test = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
 evidence_assertion = "trial_consumer_checks_byte_budget_before_decoding"
@@ -10448,7 +10448,7 @@ graph = "independent_registered_study_sources"
 evidence = "finite_gaussian_study_estimates_common_marginal_mean"
 functional = "equal_study_population_mean"
 guarantee = "point_only_pool_with_distinct_measured_conservative_interval_via_pooled_interval"
-reference = "provenance/evidence_ledger.pooled_interval.toml"
+reference = "assurance/verification/provenance/evidence_ledger.pooled_interval.toml"
 limits = "Independent Gaussian study estimates, potentially unequal unknown variances; equal-study mean and between-study t reference. Legacy Wald/HKSJ evidence is not inherited. Twelve distinct Gaussian interval records are allocated to the pooled_interval consumer; this helper returns study summary fields."
 evidence_test = "crates/antecedent/tests/evidence_ledger_facade.rs"
 evidence_assertion = "equal_study_gaussian_pool_has_a_distinct_conservative_interval_and_durable_replay"
@@ -10536,7 +10536,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "independent_randomized_binary_source_trial_target_observations_and_declared_potential_outcome_support"
 functional = "target_interventional_contrast_confidence_set"
 guarantee = "distinct_logical_or_sampling_set_no_automatic_calibration"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 limits = "Declared finite potential-outcome support; source and any observed target outcomes checked. At least 40 bootstrap requests. Only completed scientific nonidentification permits support fallback; operational and incomplete-enumeration failures remain errors. Verification requires original datasets and the original execution seed."
 evidence_test = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
 evidence_assertion = "confidence_set_preserves_the_real_identified_sampling_interval_and_replays"
@@ -10547,7 +10547,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "independent_randomized_binary_source_trial_target_observations_and_declared_potential_outcome_support"
 functional = "target_interventional_contrast_confidence_set"
 guarantee = "distinct_logical_or_sampling_set_no_automatic_calibration"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 limits = "Declared finite potential-outcome support; source and any observed target outcomes checked. At least 40 bootstrap requests. Only completed scientific nonidentification permits support fallback; operational and incomplete-enumeration failures remain errors. Verification requires original datasets and the original execution seed."
 evidence_test = "crates/antecedent/src/analysis/discovered_transport_trial.rs"
 evidence_assertion = "selected_latent_cause_returns_a_scientific_set_after_completed_identification"
@@ -10558,7 +10558,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "searched_table_with_a_static_selective_contract_and_declared_selection_targets"
 functional = "structural_envelope_or_target_mean_response_or_contrast_set_over_the_class"
 guarantee = "compiled_composition_over_the_discover_static_program_same_kernels_as_the_direct_entries"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 evidence_test = "crates/antecedent/tests/compiled_twins_discovery_engines.rs"
 evidence_assertion = "the_discovered_transport_identity_binds_the_search_the_rows_the_query_and_the_stage"
 notes = "Compiles the DiscoverStatic search of the declared table and binds the transport request and stage over its class; the request and its evidence are checked by their kernels when the program runs."
@@ -10569,7 +10569,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "searched_table_source_and_target_rows_integer_coded"
 functional = "structural_envelope_or_target_mean_response_or_contrast_set_over_the_class"
 guarantee = "point_only_uncalibrated_no_probability_over_members"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 evidence_test = "crates/antecedent/tests/compiled_twins_discovery_engines.rs"
 evidence_assertion = "the_compiled_pag_class_estimate_is_the_direct_estimate_and_covers_the_enumerated_truth"
 notes = "Runs the compiled search, then transport_discovered_structure_with_context and the stage kernel (estimate, trial-compatible estimate, confidence set or its replay) with the direct inputs; a transport or stage refusal keeps the discovery."
@@ -10580,7 +10580,7 @@ graph = "cpdag_equivalence_class_members_enumerated_causal_sufficiency"
 evidence = "discovered_cpdag_declared_selection_targets_and_transport_query"
 functional = "structural_transport_verdict_and_expression_per_class_member"
 guarantee = "sound_incomplete"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 limits = "Python surface of the compiled DiscoveredClassTransport envelope stage: the envelope discover_and_transport returns, through the compiled DiscoverStatic search; a refusal of the search is the compiler's error."
 evidence_test = "python/tests/test_compiled_twins_discovery_engines.py"
 evidence_assertion = "test_discover_and_transport_warns_and_equals_the_compiled_envelope"
@@ -10591,7 +10591,7 @@ graph = "pag_or_cpdag_equivalence_class_members_enumerated"
 evidence = "source_experiment_rows_and_target_observational_rows_integer_coded"
 functional = "target_mean_response_per_treatment_level_point_or_labelled_structural_range"
 guarantee = "point_only_uncalibrated_no_probability_over_members"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 evidence_test = "python/tests/test_compiled_twins_discovery_engines.py"
 evidence_assertion = "test_estimate_discovered_transport_warns_and_equals_the_compiled_estimate"
 
@@ -10601,7 +10601,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "independent_randomized_binary_source_trial_and_target_observations"
 functional = "target_mean_response_over_trial_compatible_members"
 guarantee = "point_only_uncalibrated_no_probability_over_members"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 evidence_test = "python/tests/test_compiled_twins_discovery_engines.py"
 evidence_assertion = "test_the_trial_compatible_estimate_warns_and_equals_the_compiled_estimate"
 
@@ -10611,7 +10611,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "independent_randomized_binary_source_trial_target_observations_and_declared_potential_outcome_support"
 functional = "target_interventional_contrast_confidence_set"
 guarantee = "distinct_logical_or_sampling_set_no_automatic_calibration"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 evidence_test = "python/tests/test_compiled_twins_discovery_engines.py"
 evidence_assertion = "test_the_confidence_set_and_its_replay_warn_and_equal_the_compiled_set"
 
@@ -10621,7 +10621,7 @@ graph = "complete_static_cpdag_or_pag_class"
 evidence = "independent_randomized_binary_source_trial_target_observations_and_declared_potential_outcome_support"
 functional = "target_interventional_contrast_confidence_set"
 guarantee = "distinct_logical_or_sampling_set_no_automatic_calibration"
-reference = "provenance/transport.cpdag_class_envelope.toml"
+reference = "assurance/verification/provenance/transport.cpdag_class_envelope.toml"
 evidence_test = "python/tests/test_compiled_twins_discovery_engines.py"
 evidence_assertion = "test_a_receipt_that_does_not_replay_is_the_same_refusal_through_the_program"
 
@@ -11405,7 +11405,7 @@ notes = "The correction reports a Wald interval from its derived standard error 
 [[routes]]
 route = "antecedent.measurement_exposure.RepeatCodingFit.prevalence_standard_error"
 notes = "The correction reports a Wald interval from its derived standard error with its calibration annotation; the harness measures its coverage."
-# Outcome-nuisance prior of the cross-fitted AIPW score (parity/capability_records.toml: estimate.outcome_nuisance_prior).
+# Outcome-nuisance prior of the cross-fitted AIPW score (assurance/support/capability_records.toml: estimate.outcome_nuisance_prior).
 
 [[routes]]
 route = "antecedent_estimate.DmlAte.outcome_prior"

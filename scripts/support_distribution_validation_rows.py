@@ -4,7 +4,7 @@
 The cells are the interventional distribution on a supplied or accepted ADMG, TemporalAdmg,
 CPDAG and PAG under cheap and full validation, for both inference modes. The mixed graphs read the
 front-door fixture and the classes the class fixture; one evidence test file holds a test per
-cell. The block sits between marker comments at the end of parity/support_cells.toml and is
+cell. The block sits between marker comments at the end of assurance/support/support_cells.toml and is
 rewritten in place, so the script is idempotent:
 
     python3 scripts/support_distribution_validation_rows.py          # rewrite the block
@@ -15,13 +15,23 @@ SPDX-License-Identifier: MIT OR Apache-2.0
 
 from __future__ import annotations
 
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
+
 import sys
 from pathlib import Path
 
 from support_calibration import calibration_lines
 
 ROOT = Path(__file__).resolve().parents[1]
-SUPPORTED = ROOT / "parity" / "support_cells.toml"
+SUPPORTED = ROOT / "assurance" / "support" / "support_cells.toml"
 SELF = "scripts/support_distribution_validation_rows.py"
 TEST = "crates/antecedent/tests/distribution_validation_route_evidence.rs"
 NAME = "distribution_validation"
@@ -30,8 +40,8 @@ STRUCTURES = ("explicit", "accepted")
 INFERENCES = ("Frequentist", "Bayesian")
 VALIDATIONS = ("cheap", "full")
 
-FRONT_DOOR = "conformance/estimate/admg_frontdoor_distribution"
-CLASSES = "conformance/estimate/interventional_distribution_classes"
+FRONT_DOOR = "assurance/verification/conformance/estimate/admg_frontdoor_distribution"
+CLASSES = "assurance/verification/conformance/estimate/interventional_distribution_classes"
 
 # graph class -> (test stem, fixture, what the graph is, what the fixture case exercises)
 GRAPHS = {
@@ -160,7 +170,7 @@ def main() -> int:
     updated = apply(current)
     if "--check" in sys.argv:
         if updated != current:
-            print("parity/support_cells.toml: the distribution validation block is stale")
+            print("assurance/support/support_cells.toml: the distribution validation block is stale")
             return 1
         return 0
     if updated != current:

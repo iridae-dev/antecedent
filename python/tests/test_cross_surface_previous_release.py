@@ -185,9 +185,9 @@ def manifest_methods() -> list[rm.CurrentMethod]:
     supported estimator, a graphless support row or a supported capability record.
     """
     manifest = load_toml(REPO_ROOT / "parity" / "capabilities" / "route_manifest.toml")
-    cells = load_toml(REPO_ROOT / "parity" / "support_cells.toml")["cell"]
-    rows = load_toml(REPO_ROOT / "parity" / "support_graphless.toml")["support"]
-    records = load_toml(REPO_ROOT / "parity" / "capability_records.toml")["record"]
+    cells = load_toml(REPO_ROOT / "assurance" / "support" / "support_cells.toml")["cell"]
+    rows = load_toml(REPO_ROOT / "assurance" / "support" / "support_graphless.toml")["support"]
+    records = load_toml(REPO_ROOT / "assurance" / "support" / "capability_records.toml")["record"]
     supported_records = {r["id"] for r in records if r["status"] == "supported"}
     graphless_tests = {r["retained_route_test"] for r in rows if "retained_route_test" in r}
     graphless_ids = [f"graphless.{r['family']}.{r['design']}.{r['method']}" for r in rows]

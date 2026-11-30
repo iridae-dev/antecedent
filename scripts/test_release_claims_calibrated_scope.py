@@ -10,10 +10,10 @@ class LiveCalibrationClaims(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity/release_snapshots").mkdir(parents=True)
-            (root / "parity/capability_records.toml").write_text(
+            (root / "assurance/support/capability_records.toml").write_text(
                 f'[[record]]\nid="r"\ninference_claim="interval"\ncoverage_records={coverage_ids}\n'
                 '[[record.routes]]\nstage="uncertainty"\nstatus="supported"\n', encoding="utf-8")
-            (root / "parity/coverage_records.toml").write_text('[[record]]\nid="c"\n', encoding="utf-8")
+            (root / "assurance/measurement/records.toml").write_text('[[record]]\nid="c"\n', encoding="utf-8")
             return release.live_projection(root)
 
     def test_interval_claim_follows_whether_registered_coverage_backs_it(self):

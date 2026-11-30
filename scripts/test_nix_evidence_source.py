@@ -1,4 +1,14 @@
 """Disposable engineering checks for Nix source and coverage helpers."""
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 import hashlib
 import subprocess
 import tempfile
@@ -39,9 +49,9 @@ class SnapshotTest(unittest.TestCase):
         self.assertEqual((self.destination / "sub/source.rs").read_bytes(), (self.root / "sub/source.rs").read_bytes())
 
     def test_committed_evidence_outputs_stay_out_of_the_build_source(self):
-        outputs = ["parity/scientific_records.toml", "parity/passes.json",
-                   "parity/evidence_objects/ab.txt", "scripts/earn.py"]
-        for rel in outputs + ["parity/coverage_records.toml"]:
+        outputs = ["assurance/verification/records.toml", "assurance/passes.json",
+                   "assurance/evidence_objects/ab.txt", "scripts/earn.py"]
+        for rel in outputs + ["assurance/measurement/records.toml"]:
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             (self.root / rel).write_text("x\n", encoding="utf-8")
         self.git("add", "parity", "scripts")
@@ -51,7 +61,7 @@ class SnapshotTest(unittest.TestCase):
         for rel in outputs:
             self.assertFalse((self.destination / rel).exists(), rel)
         # Data a test compiles in stays, as do the other committed sources.
-        self.assertTrue((self.destination / "parity/coverage_records.toml").is_file())
+        self.assertTrue((self.destination / "assurance/measurement/records.toml").is_file())
         self.assertTrue((self.destination / "sub/source.rs").is_file())
 
     def test_dirty_or_untracked_source_refuses_without_creating_snapshot(self):
@@ -61,10 +71,10 @@ class SnapshotTest(unittest.TestCase):
         self.assertFalse(self.destination.exists())
 
     def test_only_exact_run_output_bytes_can_be_allowed(self):
-        ledger = self.root / "parity/scientific_records.toml"
+        ledger = self.root / "assurance/verification/records.toml"
         ledger.parent.mkdir()
         ledger.write_text("run output", encoding="utf-8")
-        allowed = {"parity/scientific_records.toml": hashlib.sha256(ledger.read_bytes()).hexdigest()}
+        allowed = {"assurance/verification/records.toml": hashlib.sha256(ledger.read_bytes()).hexdigest()}
         result = materialize_committed_source(self.root, self.destination, allowed_outputs=allowed)
         verify_committed_snapshot(self.root, self.destination, result["commit"], allowed_outputs=allowed)
         ledger.write_text("other edit", encoding="utf-8")

@@ -1906,7 +1906,7 @@ fn discovered_temporal_pag_records_its_algorithm() {
 // PulseEffect / SustainedEffect × TemporalDag × Frequentist × {cheap, full}
 // refuter coverage.
 //
-// `parity/support_cells.toml` supports these 8 cells with
+// `assurance/support/support_cells.toml` supports these 8 cells with
 // `staged = true`, but before this addition no test anywhere ever passed
 // `RefuteSuite::Cheap` or `RefuteSuite::Full` through the temporal Frequentist
 // path — every existing test used `RefuteSuite::None`. `execute_temporal`
@@ -1920,11 +1920,11 @@ fn discovered_temporal_pag_records_its_algorithm() {
 // "skipped" report).
 //
 // The series is the same deterministic `t`/`y` design
-// `conformance/response/temporal_dose_horizon` pins
+// `assurance/verification/conformance/response/temporal_dose_horizon` pins
 // (`y_i = 1 + 2*t_(i-1) + 3*t_(i-2)`, n chosen so both lag-aligned OLS
 // windows are exactly orthogonal): a `Pulse` at treatment lag 1 recovers the
 // structural coefficient 2.0 exactly, and the single-step `Sustained` window
-// at the same offset matches it (`parity/support_cells.toml`'s own
+// at the same offset matches it (`assurance/support/support_cells.toml`'s own
 // "Projection matches Pulse at the same offset" language for the Sustained
 // cells).
 // ---------------------------------------------------------------------------
@@ -2058,7 +2058,7 @@ fn assert_dose_horizon_ate(result: &antecedent::result::StudyResult) {
 /// refuter: `OverlapRefuter` is `NotApplicable` here (`ValidatorId::Overlap` in
 /// `crates/antecedent-validate/src/suite.rs` refuses when `problem.temporal.is_some()`),
 /// so only E-value is left in `result.refutations`. Pulse/Sustained cheap limitations
-/// in `parity/support_cells.toml` record that executed set, not the static ATE
+/// in `assurance/support/support_cells.toml` record that executed set, not the static ATE
 /// cheap-suite configuration. The Overlap skip itself is not lost: `result.diagnostics`
 /// carries a `refute.validator.not_applicable` entry for it (see
 /// `assert_cheap_temporal_overlap_skip_diagnostic`) — a per-run skip, not the support
@@ -2091,7 +2091,7 @@ fn assert_cheap_temporal_refuters(result: &antecedent::result::StudyResult) {
 /// to a caller who only reads `result.diagnostics`, and must say plainly that it is a
 /// per-run skip rather than the support matrix's permanent `SupportRefusal::NotApplicable`
 /// / wire `not_applicable` (`crates/antecedent/tests/manufacturing_temporal.rs` and
-/// `parity/support_cells.toml`'s `staged = true` on this exact cell prove the two are
+/// `assurance/support/support_cells.toml`'s `staged = true` on this exact cell prove the two are
 /// not the same claim: this cell is supported and runs, it just skips one validator).
 fn assert_cheap_temporal_overlap_skip_diagnostic(result: &antecedent::result::StudyResult) {
     let skip = result

@@ -1,6 +1,6 @@
 # linear front-door two-stage conformance fixture
 
-**Suite path:** `conformance/estimate/frontdoor`
+**Suite path:** `assurance/verification/conformance/estimate/frontdoor`
 
 Generated inline by `crates/antecedent/tests/estimate_conformance.rs` — no
 CSV, no pinned baseline install. Clean-room synthetic SCM, deterministic from a fixed
@@ -25,7 +25,7 @@ The recorded DoWhy block in `expected.json` was run on the fixture's earlier SCM
 (`M = T`, `Y = 2M`) and is kept as provenance only; nothing is compared with it.
 The linear SCM here has no treatment–mediator interaction, which is the only
 setting in which the product of coefficients equals the front-door functional;
-see `conformance/estimate/frontdoor_functional` for the case where it does not.
+see `assurance/verification/conformance/estimate/frontdoor_functional` for the case where it does not.
 
 ## Expected summary
 

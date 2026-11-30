@@ -1,6 +1,6 @@
 # interacted_did_unbalanced_panel_fixest
 
-**Suite path:** `conformance/estimate/interacted_did_unbalanced_panel_fixest`
+**Suite path:** `assurance/verification/conformance/estimate/interacted_did_unbalanced_panel_fixest`
 
 ## Expected summary
 

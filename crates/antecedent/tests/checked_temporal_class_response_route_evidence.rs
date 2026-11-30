@@ -20,7 +20,7 @@ use antecedent_core::{
 use antecedent_data::TimeSeriesData;
 use antecedent_discovery::{set_edge, temporal_cpdag_from_dbn_masks, temporal_pag_from_dbn_masks};
 
-/// The law of `conformance/estimate/temporal_class_posterior_response_truth`
+/// The law of `assurance/verification/conformance/estimate/temporal_class_posterior_response_truth`
 /// (`y_i = 1.4 t_{i-1} + 0.6 z_{i-1} + w_i`) plus a constant outcome shift.
 fn series(shift: f64) -> TimeSeriesData {
     let n = 48usize;

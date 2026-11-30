@@ -85,7 +85,7 @@ def test_portable_shared_series_replays_in_fresh_process_and_reviews_each_graph(
     fixture = json.loads(
         (
             Path(__file__).resolve().parents[2]
-            / "conformance/discovery/rpcmci_shared_portable.json"
+            / "assurance/verification/conformance/discovery/rpcmci_shared_portable.json"
         ).read_text()
     )
     config = RPCMCI(
@@ -197,7 +197,7 @@ def test_portable_replay_distinguishes_identity_memory_and_cancellation() -> Non
 
     data = (
         Path(__file__).resolve().parents[2]
-        / "conformance/discovery/rpcmci_learned_v1.artifact"
+        / "assurance/verification/conformance/discovery/rpcmci_learned_v1.artifact"
     ).read_bytes()
     token = CancellationToken()
     token.cancel()

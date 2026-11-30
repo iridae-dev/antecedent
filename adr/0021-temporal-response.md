@@ -10,7 +10,7 @@ Invariant 5 is still half-true after 0.5–0.6: `PulseEffect` and
 `ResponseCurve` / `InterventionResponse` already carry four result axes
 (identification, support, uncertainty, assumptions) on a function-valued
 payload, but they are typed-impossible on temporal graph classes
-(`parity/support_n_a.toml`). Soft and sequenced interventions are refused
+(`assurance/support/support_n_a.toml`). Soft and sequenced interventions are refused
 by the static g-computation path. `CausalState` registers only scalar ATE
 queries. Artifact format 0.3 has no temporal-grid response functional.
 
@@ -45,7 +45,7 @@ TemporalDag cells they dispatch through `execute_temporal` directly to
 dose × horizon surface (`TemporalResponseEstimator`) is built on — they are
 not computed by slicing a surface the response estimator produced. The two
 paths agree numerically as a two-point contrast on the shared known-truth
-fixture (`conformance/response/temporal_dose_horizon`); this is observed
+fixture (`assurance/verification/conformance/response/temporal_dose_horizon`); this is observed
 equivalence via shared adjustment machinery, not derivation by projection,
 and it is not a second estimand family. Pulse, single-step Sustained, and
 the dose × horizon surface share the `Study` bootstrap / replicate
@@ -130,7 +130,7 @@ Support:
 `PulseEffect` / single-step `SustainedEffect` dispatch through
 `execute_temporal` to `TemporalLinearAdjustment` directly and agree
 numerically, as a two-point contrast, with the dose × horizon surface on the
-shared fixture (`conformance/response/temporal_dose_horizon`) — shared
+shared fixture (`assurance/verification/conformance/response/temporal_dose_horizon`) — shared
 lower-level adjustment machinery, not derivation from the surface. Multi-step
 Sustained remains estimator-refused. All other nearby allowlist rows stay
 refused. Python query construction reads `TemporalResponseSpec::support()`
@@ -161,7 +161,7 @@ static responses.
 
 ## Consequences
 
-- `parity/support_n_a.toml` no longer blanket-blocks
+- `assurance/support/support_n_a.toml` no longer blanket-blocks
   `ResponseCurve` / `InterventionResponse` on every temporal graph class;
   static (no temporal attachment) vs temporal cells are distinguished at
   classification time and by supported/closed/n_a predicates.

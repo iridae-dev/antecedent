@@ -1,6 +1,6 @@
 # Finite rollout/study-update binding
 
-**Suite path:** `conformance/composition/rollout`
+**Suite path:** `assurance/verification/conformance/composition/rollout`
 
 The equal-mass state law is theta=1/4 or 3/4. Waiting pays zero and betting
 pays theta-1/2, so both prior expected utilities are zero and perfect

@@ -19,10 +19,20 @@ unchanged; the others are checked here against the same registry format.
 
 Evidence builds run offline and without substitutes, so a host first realises what
 they read besides the source (`prepare`: the pinned toolchain, the build tools and
-the crates of Cargo.lock, from `nix/evidence-inputs.nix`). On Linux the first earning
+the crates of Cargo.lock, from `assurance/nix/evidence-inputs.nix`). On Linux the first earning
 run does this itself.
 """
 from __future__ import annotations
+
+import sys as _assurance_sys
+from pathlib import Path as _assurance_path
+_assurance_here = _assurance_path(__file__).resolve()
+_assurance_root = _assurance_here.parents[2] if _assurance_here.parent.name in {"measurement", "verification", "identity"} else _assurance_here.parents[1]
+for _assurance_rel in ("scripts", "assurance", "assurance/measurement", "assurance/verification", "assurance/identity"):
+    _assurance_entry = str(_assurance_root / _assurance_rel)
+    if _assurance_entry not in _assurance_sys.path:
+        _assurance_sys.path.append(_assurance_entry)
+
 
 import contextlib
 import functools
@@ -90,22 +100,22 @@ DARWIN = Platform(
     policy=darwin_policy.POLICY,
     nix_system="aarch64-darwin",
     registry=darwin_policy.REGISTRY,
-    recipes=("nix/evidence-target.nix", "nix/evidence-deps.nix", "nix/evidence-common.nix",
-             "nix/evidence-driver.nix", "nix/evidence-toolchain.nix", "nix/evidence-discovery.nix", "flake.lock"),
-    release_recipes=("nix/calibration-release.nix", "nix/evidence-common.nix",
-                     "nix/evidence-toolchain.nix", "flake.lock"),
+    recipes=("assurance/nix/evidence-target.nix", "assurance/nix/evidence-deps.nix", "assurance/nix/evidence-common.nix",
+             "assurance/nix/evidence-driver.nix", "assurance/nix/evidence-toolchain.nix", "assurance/nix/evidence-discovery.nix", "flake.lock"),
+    release_recipes=("assurance/measurement/calibration-release.nix", "assurance/nix/evidence-common.nix",
+                     "assurance/nix/evidence-toolchain.nix", "flake.lock"),
     toolchain_pins=None,
     policy_sources=("scripts/nix_evidence_policy.py", "scripts/nix_evidence_deps.py"),
     sandbox_paths=darwin_policy.ALLOWED_SANDBOX_PATHS,
     scope="",  # stated by its registry
 )
 
-LINUX_PINS = "nix/linux/evidence-toolchain.json"
-_LINUX_RECIPES = ("nix/linux/evidence-target.nix", "nix/linux/evidence-deps.nix",
-                  "nix/linux/evidence-common.nix", "nix/linux/evidence-driver.nix",
-                  "nix/linux/evidence-toolchain.nix", LINUX_PINS, "nix/evidence-discovery.nix", "flake.lock")
-_LINUX_RELEASE = ("nix/linux/calibration-release.nix", "nix/linux/evidence-common.nix",
-                  "nix/linux/evidence-toolchain.nix", LINUX_PINS, "flake.lock")
+LINUX_PINS = "assurance/nix/linux/evidence-toolchain.json"
+_LINUX_RECIPES = ("assurance/nix/linux/evidence-target.nix", "assurance/nix/linux/evidence-deps.nix",
+                  "assurance/nix/linux/evidence-common.nix", "assurance/nix/linux/evidence-driver.nix",
+                  "assurance/nix/linux/evidence-toolchain.nix", LINUX_PINS, "assurance/nix/evidence-discovery.nix", "flake.lock")
+_LINUX_RELEASE = ("assurance/nix/linux/calibration-release.nix", "assurance/nix/linux/evidence-common.nix",
+                  "assurance/nix/linux/evidence-toolchain.nix", LINUX_PINS, "flake.lock")
 _LINUX_SCOPE = ("Scoped source audit of compile-time units built in the Linux Nix sandbox (private "
                 "mount, network and process namespaces; no host path but the store shell); trusted "
                 "local Nix daemon, pinned Nix toolchain and signed-cache dependencies, and the "
@@ -116,7 +126,7 @@ def _linux(arch: str) -> Platform:
     target = f"{arch}-unknown-linux-gnu"
     return Platform(
         target=target, policy="nix-linux-sandbox-audit-v1", nix_system=f"{arch}-linux",
-        registry=f"nix/compile-time-reviewed.{target}.json",
+        registry=f"assurance/nix/compile-time-reviewed.{target}.json",
         recipes=_LINUX_RECIPES, release_recipes=_LINUX_RELEASE, toolchain_pins=LINUX_PINS,
         policy_sources=(*DARWIN.policy_sources, "scripts/evidence_platforms.py"),
         sandbox_paths=frozenset({"/bin/sh"}), scope=_LINUX_SCOPE, prepares=True,
@@ -192,7 +202,7 @@ def earning_platform(root: Path, *, prepare: bool = False) -> Platform:
 # --------------------------------------------------------------------------
 
 # What an offline evidence build reads besides the committed source.
-INPUTS_RECIPE = "nix/evidence-inputs.nix"
+INPUTS_RECIPE = "assurance/nix/evidence-inputs.nix"
 # Recipe sets and locks whose inputs this machine has realised. Local state, as the
 # reproducibility record is: a build that lacks an input fails; nothing trusts this file.
 PREPARED = "target/nix-evidence/prepared.json"
@@ -299,8 +309,8 @@ def prepare_host(root: Path, *, run=subprocess.run, graphs=None) -> Platform:
             f"{len(uncovered)} compile-time unit(s) of this host's build are not reviewed in {platform.registry}:\n  "
             + "\n  ".join(uncovered) + "\nWhat a build script or procedural macro reads is a reviewer's "
             "finding, not something a build can measure. `python3 scripts/evidence_platforms.py draft-registry` "
-            "adds each as `unresolved`; set its `source_projection` once its source is read "
-            "(nix/linux/compile-time-audit.md), commit the registry, then run "
+            "adds each as `unresolved`; set its `source_projection` once its source is read, "
+            "commit the registry, then run "
             f"`{PREPARE}`.")
     command = ["nix", "--extra-experimental-features", "nix-command flakes", "build", "--no-link",
                "--file", str(root / INPUTS_RECIPE)]
@@ -591,7 +601,6 @@ def draft_registry(platform: Platform, lock: bytes, graphs: list[dict], existing
                                    "source_projection": "unresolved"}
     return {"schema": 1, "policy": platform.policy, "target": platform.target,
             "cargo_lock_sha256": _sha(lock), "scope": (existing or {}).get("scope", platform.scope),
-            "audit_documents": (existing or {}).get("audit_documents", []),
             "units": [rows[key] for key in sorted(rows, key=lambda s: json.dumps(s))]}
 
 

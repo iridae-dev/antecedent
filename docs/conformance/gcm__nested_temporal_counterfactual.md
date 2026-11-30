@@ -1,6 +1,6 @@
 # nested_temporal_counterfactual
 
-**Suite path:** `conformance/gcm/nested_temporal_counterfactual`
+**Suite path:** `assurance/verification/conformance/gcm/nested_temporal_counterfactual`
 
 ## Expected summary
 

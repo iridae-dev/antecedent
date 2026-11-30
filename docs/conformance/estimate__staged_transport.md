@@ -1,6 +1,6 @@
 # staged_transport
 
-**Suite path:** `conformance/estimate/staged_transport`
+**Suite path:** `assurance/verification/conformance/estimate/staged_transport`
 
 ## Expected summary
 

@@ -1,7 +1,7 @@
 //! The Bayesian joint `InterventionResponse` on a `CoDetermined` tier closure against the
 //! closed form of an additive outcome law.
 //!
-//! The fixture `conformance/estimate/codetermined_joint_level` states the design as exact cell
+//! The fixture `assurance/verification/conformance/estimate/codetermined_joint_level` states the design as exact cell
 //! counts over `(z, t1, t2)` (the treatments are confounded by `z`) and the outcome law
 //! `y = 0.2 + 0.4 t1 + 0.3 t2 + 0.2 z` up to a small deterministic wiggle. The closure
 //! adjusts for `{z}`; the outcome regression of the Bayesian cell is additive in the

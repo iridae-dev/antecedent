@@ -23,7 +23,7 @@
 //!
 //! Every route gates on the unit its program cell is bound to in `parity/compiled_units.toml`,
 //! the capability record that owns the joint-panel module and its earned evidence,
-//! `joint_response.interval_readings` in `parity/capability_records.toml`; its unit id in
+//! `joint_response.interval_readings` in `assurance/support/capability_records.toml`; its unit id in
 //! `antecedent-io-core/data/unit_support_status.json` is the same string. The record output
 //! that covers each route:
 //!

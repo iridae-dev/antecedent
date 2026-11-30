@@ -24,7 +24,7 @@ inputs: they reach a binary only through panic locations and debug information,
 which a passing assertion does not read.
 
 Storage: a file's item table (its locators in order) is an object in
-`parity/evidence_objects/`, shared by every record and file version with that
+`assurance/evidence_objects/`, shared by every record and file version with that
 structure; a manifest entry names the table and selects items by index. A file
 whose bytes are unchanged is current without being parsed.
 """

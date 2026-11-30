@@ -5,7 +5,7 @@ acceptance_command = "python3 scripts/gate_cyclic_systems.py --python /path/to/c
 parents = ["Y18", "Y19"]
 excluded_processes = ["statistical_calibration", "release_attestation"]
 implementation_guide = "docs/development/cyclic-systems.md"
-research_provenance = "provenance/cyclic.general_systems.toml"
+research_provenance = "assurance/verification/provenance/cyclic.general_systems.toml"
 python_acceptance = "python/tests/test_cyclic.py"
 test_registry = "parity/test_registry.toml"
 
@@ -73,7 +73,7 @@ independent_truth = "Fresh processes, immutable preparation, zero-refit retarget
 id = "nonlinear_sde"
 workflow = "StochasticDifferentialEquation.simulate / fit -> validated drift and diagonal diffusion in the portable expression language with scheduled inputs, bounds and interval Lipschitz certificate -> Euler-Maruyama / diagonal Milstein ensembles under named interventions with paired contrasts, Monte Carlo and step-halving error -> Euler quasi-likelihood or extended-Kalman fit with separate fitting, identification and discretization evidence -> parameter-draw spread -> evidence/artifact"
 rust = ["crates/antecedent-model/src/nonlinear_sde.rs", "crates/antecedent-estimate/src/nonlinear_sde_fit.rs", "crates/antecedent-io/src/cyclic_family_artifact.rs"]
-fixtures = ["conformance/gcm/nonlinear_sde_ensemble/expected.json"]
+fixtures = ["assurance/verification/conformance/gcm/nonlinear_sde_ensemble/expected.json"]
 tests = ["crates/antecedent-model/src/nonlinear_sde/tests.rs", "crates/antecedent-estimate/src/nonlinear_sde_fit/tests.rs", "python/tests/test_nonlinear_sde.py"]
 independent_truth = "NumPy re-implementation of the counter-based generator and the Euler-Maruyama ensembles of the documented SIR system (seasonal input, square-root state-dependent noise, reflecting bounds, a replaced-input world and a held-component world) replayed to 1e-8; exact moment ODEs of a square-root diffusion with a piecewise-constant input against Monte Carlo ensembles within standard-error tolerances; Euler recursions of the scheme's own mean and variance with the observed effect of step halving; strong error of Milstein against the exact geometric-Brownian solution under shared increments; the dense Euler quasi log likelihood of trajectories drawn with numpy.random.default_rng; typed refusals for unbounded growth, non-commutative Milstein, off-grid actions, out-of-envelope inputs, coarse observation intervals, vanishing transition variance, absent transitions and unread parameters"
 

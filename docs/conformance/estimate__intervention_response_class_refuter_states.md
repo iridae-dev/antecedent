@@ -1,6 +1,6 @@
 # intervention_response_class_refuter_states
 
-**Suite path:** `conformance/estimate/intervention_response_class_refuter_states`
+**Suite path:** `assurance/verification/conformance/estimate/intervention_response_class_refuter_states`
 
 ## Expected summary
 

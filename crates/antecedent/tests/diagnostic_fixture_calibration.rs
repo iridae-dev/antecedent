@@ -171,7 +171,7 @@ fn derivative_fixture(n: u32) -> (TabularData, Dag) {
 #[doc = "antecedent-calibration-assay capability:validate.staleness_artifact validate.staleness_artifact.diagnostic cov.staleness_artifact.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.artifact"]
 #[doc = "antecedent-calibration-assay capability:validate.target_refutation validate.target_refutation.diagnostic cov.target_refutation.not_applicable.frequentist.none.l95.diagnostic_fixtures_match.v2_validation_not_applicable.refutation"]
 #[test]
-#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+#[ignore = "coverage: measure with assurance/measurement.sh"]
 fn diagnostic_fixtures_match() {
     score(
         "moments",

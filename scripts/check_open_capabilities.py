@@ -7,9 +7,9 @@ ledger records it:
   capability    a capability record that is not supported and names no closed question, or
                 a capability unit the support gate (`gate_support.check_capability`) does
                 not find supported, with the gate's missing evidence
-  measurement   a calibration row still owed in `parity/pending_measurement.toml`
+  measurement   a calibration row still owed in `assurance/measurement/pending_measurement.toml`
   statement     a published uncertainty statement no measurement covers
-                (`parity/unmeasured_statements.toml`)
+                (`assurance/measurement/unmeasured_statements.toml`)
 
     python3 scripts/check_open_capabilities.py                 # print the open list
     python3 scripts/check_open_capabilities.py --require-zero  # release: fail while any is open
@@ -47,10 +47,9 @@ def open_items(
     gate_items: list[tuple[str, str, str]] | None = None,
 ) -> list[tuple[str, str, str]]:
     """Every open item as (kind, id, what is missing)."""
-    parity = root / "parity"
-    records = load_toml(parity / "capability_records.toml").get("record", [])
+    records = load_toml(root / "assurance/support/capability_records.toml").get("record", [])
     items: list[tuple[str, str, str]] = []
-    for row in load_toml(parity / "pending_measurement.toml").get("pending", []):
+    for row in load_toml(root / "assurance/measurement/pending_measurement.toml").get("pending", []):
         items.append(("measurement", row["row"], f"{row['owed']} ({row['facet']})"))
     declared: set[str] = set()
     for record in records:
@@ -60,7 +59,7 @@ def open_items(
     if gate_items is None:
         gate_items = gate_unsupported_capabilities()
     items.extend(item for item in gate_items if item[1] not in declared)
-    statements = parity / "unmeasured_statements.toml"
+    statements = root / "assurance/measurement/unmeasured_statements.toml"
     if statements.is_file():
         for row in load_toml(statements).get("statement", []):
             items.append(("statement", row["route"], row["statement"]))

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Declared integer bounds agree with the code that enforces them.
 
-For every regex-mapped record of parity/capability_records.toml, each integer entry of its
+For every regex-mapped record of assurance/support/capability_records.toml, each integer entry of its
 `bounds` table must equal the value read from each place mapped to it in `MAPPING` below:
 
   rust      a Rust constant (`const NAME: ty = <int | OTHER_CONST>;`) or an integer literal picked
@@ -48,7 +48,7 @@ from _repo import REPO_ROOT as REPO
 from _repo import load_toml
 
 ROOT = Path(os.environ.get("LIMITS_AGREEMENT_ROOT", REPO))
-RECORDS = "parity/capability_records.toml"
+RECORDS = "assurance/support/capability_records.toml"
 # Records whose bounds are compared here by regex-mapped places; every other record is
 # compared by scripts/check_limits.py.
 CELLS = frozenset(
@@ -100,7 +100,7 @@ def L(path: str, regex: str) -> Place:
 
 @dataclass(frozen=True)
 class Bound:
-    record: str  # full record id in parity/capability_records.toml
+    record: str  # full record id in assurance/support/capability_records.toml
     key: str  # key of the record's `bounds` table
     rust: tuple[Place, ...] = ()
     python: tuple[Place, ...] = ()
