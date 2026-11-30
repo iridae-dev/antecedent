@@ -540,6 +540,10 @@ name = "enumerated_law_calibration"
 path = "tests/enumerated_law_calibration.rs"
 
 [[test]]
+name = "prior_composition_calibration"
+path = "tests/prior_composition_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

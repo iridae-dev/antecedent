@@ -3603,6 +3603,25 @@
       "review": "Two fixed adjusted-retarget interval procedures with source-declared Fisher/HC1 keys, fixed four-cell target and truth, and one 0.95 confidence level; observed coverage selects no hypothesis."
     },
     {
+      "path": "crates/antecedent/tests/prior_composition_calibration.rs",
+      "sha256": "77f1396716cace5e48231392210167ad9dc5807a0c56db46f0a6b042ba5f31eb",
+      "labelled_calls": [
+        {
+          "line": 73,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 65,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"prior_composition_matches_the_precision_and_count_updates\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed external-prior composition: the Gaussian precision sum, the Beta count update and the Gamma count update are that publisher's closed forms. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/proposal_arrival_calibration.rs",
       "sha256": "8f120cefe8ecae75c6514ae879def745882bc314298e1e6b03a7cff48e45d3d1",
       "labelled_calls": [
