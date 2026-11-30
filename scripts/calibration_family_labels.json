@@ -2538,6 +2538,25 @@
       "review": "One source-fixed enumeration per publisher: the contrast set, the path spread, the conjugate transport posterior and the inverse-odds mean are those publishers' hand values. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/hand_law_calibration.rs",
+      "sha256": "76747a87fe650e5ed450169b9cc9208e572dacc3d4611688f609a3b6cad8d492",
+      "labelled_calls": [
+        {
+          "line": 39,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 38,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed hand laws: the weighted normal equations of a four-row file, and the transported Gaussian mean and variance under do(X=2). Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
       "sha256": "9ca2eb05b26d34a65e8fe84ee8386b36a4681d72ae1e309fe60e13b06d03301a",
       "labelled_calls": [],

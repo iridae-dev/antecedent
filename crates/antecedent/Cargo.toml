@@ -592,6 +592,10 @@ name = "closed_form_publishers_calibration"
 path = "tests/closed_form_publishers_calibration.rs"
 
 [[test]]
+name = "hand_law_calibration"
+path = "tests/hand_law_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
