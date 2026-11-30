@@ -27,19 +27,18 @@ const ROWS: usize = 500;
 
 fn score_components(
     label: &'static str,
+    unit: &'static str,
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
     rows: u64,
-    returned: &[f64],
+    compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[(f64, f64)],
 ) {
-    let matched = returned.len() == truth.len()
-        && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
-    assert!(matched, "{label}: {returned:?} vs {truth:?}");
     let mut tally =
         CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
             .labelled(label)
+            .measures("capability", unit)
             .for_product(product);
     let construction = Construction {
         query: query.into(),
@@ -55,7 +54,7 @@ fn score_components(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: rows,
@@ -63,10 +62,12 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    let digest: Vec<f64> = returned.to_vec();
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
+        assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&digest, matched);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance("every_component_within_the_fixture_tolerance");
 }
@@ -238,30 +239,6 @@ fn weighted_slope(x: &[f64], y: &[f64], weights: &[f64], hc3: bool) -> (f64, f64
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn sample_split_effect_matches_the_fixture() {
     let doc = doc();
-    let ctx = ExecutionContext::for_tests(9);
-    let weighted = discover_on_split(
-        &reference_contract("weighted_parcorr"),
-        &weighted_masked_table(&doc),
-        SplitRule::SeededPermutation { seed: 9, discovery_fraction: 0.5 },
-        &ctx,
-    )
-    .unwrap();
-    let weighted_effect = weighted.estimate_analysis_effect(&reference_request(), &ctx).unwrap();
-    let plain_columns: Vec<Vec<f64>> =
-        doc["unweighted"]["columns"].as_array().unwrap().iter().map(cells).collect();
-    let plain = TabularData::from_f64_columns(
-        ["a", "b", "c"].into_iter().zip(plain_columns.iter().map(Vec::as_slice)),
-    )
-    .unwrap();
-    let plain_effect = discover_on_split(
-        &reference_contract("parcorr"),
-        &plain,
-        SplitRule::SeededPermutation { seed: 9, discovery_fraction: 0.5 },
-        &ctx,
-    )
-    .unwrap()
-    .estimate_analysis_effect(&reference_request(), &ctx)
-    .unwrap();
     let weighted_want = &doc["weighted"];
     let plain_want = &doc["unweighted"];
     let pins = [
@@ -272,16 +249,44 @@ fn sample_split_effect_matches_the_fixture() {
     ];
     score_components(
         "hc3",
+        "discovery.sample_split_analysis_effect_hc3",
         "discovery.sample_split_analysis_effect_hc3.product.1",
         "sample_split_reference",
         "Hc3Effect",
         70,
-        &[
-            weighted_effect.effect,
-            weighted_effect.standard_error,
-            plain_effect.effect,
-            plain_effect.standard_error,
-        ],
+        || {
+            let ctx = ExecutionContext::for_tests(9);
+            let weighted = discover_on_split(
+                &reference_contract("weighted_parcorr"),
+                &weighted_masked_table(&doc),
+                SplitRule::SeededPermutation { seed: 9, discovery_fraction: 0.5 },
+                &ctx,
+            )
+            .unwrap();
+            let weighted_effect =
+                weighted.estimate_analysis_effect(&reference_request(), &ctx).unwrap();
+            let plain_columns: Vec<Vec<f64>> =
+                doc["unweighted"]["columns"].as_array().unwrap().iter().map(cells).collect();
+            let plain = TabularData::from_f64_columns(
+                ["a", "b", "c"].into_iter().zip(plain_columns.iter().map(Vec::as_slice)),
+            )
+            .unwrap();
+            let plain_effect = discover_on_split(
+                &reference_contract("parcorr"),
+                &plain,
+                SplitRule::SeededPermutation { seed: 9, discovery_fraction: 0.5 },
+                &ctx,
+            )
+            .unwrap()
+            .estimate_analysis_effect(&reference_request(), &ctx)
+            .unwrap();
+            vec![
+                weighted_effect.effect,
+                weighted_effect.standard_error,
+                plain_effect.effect,
+                plain_effect.standard_error,
+            ]
+        },
         &pins.map(|want| (want, rel_tol(want))),
     );
 
@@ -312,18 +317,42 @@ fn sample_split_effect_matches_the_fixture() {
         levels: (0.0, 1.0),
         clusters: None,
     };
-    let hc1 = split.estimate_analysis_effect_hc1(&request, &ctx).unwrap();
     let rows = split.analysis_rows();
     let x = rows.float64_values(v(0)).unwrap();
     let y = rows.float64_values(v(1)).unwrap();
     let (slope, se) = weighted_slope(&x, &y, split.analysis_weights().unwrap(), false);
     score_components(
         "hc1",
+        "discovery.sample_split_analysis_effect_hc1",
         "discovery.sample_split_analysis_effect_hc1.product.1",
         "weighted_generated_table",
         "Hc1Effect",
         ROWS as u64,
-        &[hc1.effect, hc1.standard_error],
+        || {
+            let ctx = ExecutionContext::for_tests(8_675);
+            let weights: Vec<f64> = (0..ROWS).map(|i| [0.0, 1.0, 2.5, 4.0][i % 4]).collect();
+            let generated = generated_table(9);
+            let storage = generated.storage();
+            let weighted_rows = TabularData::new(
+                OwnedColumnarStorage::try_new(
+                    storage.schema().clone(),
+                    storage.columns().to_vec(),
+                    None,
+                    Some(Arc::from(weights)),
+                )
+                .unwrap(),
+            );
+            let hc1 = discover_on_split(
+                &generated_contract("weighted_parcorr"),
+                &weighted_rows,
+                SplitRule::SeededPermutation { seed: 3, discovery_fraction: 0.4 },
+                &ctx,
+            )
+            .unwrap()
+            .estimate_analysis_effect_hc1(&request, &ctx)
+            .unwrap();
+            vec![hc1.effect, hc1.standard_error]
+        },
         &[(slope, 1e-9), (se, 1e-9)],
     );
 
@@ -351,25 +380,36 @@ fn sample_split_effect_matches_the_fixture() {
         * scores.iter().map(|score| score * score).sum::<f64>())
     .sqrt()
         / sxx;
-    let clustered = split
-        .estimate_analysis_effect(
-            &AnalysisEffectRequest {
-                treatment: v(0),
-                outcome: v(1),
-                adjustment: vec![],
-                levels: (0.0, 1.0),
-                clusters: Some(groups),
-            },
-            &ctx,
-        )
-        .unwrap();
     score_components(
         "cluster",
+        "discovery.sample_split_analysis_effect_cluster",
         "discovery.sample_split_analysis_effect_cluster.product.1",
         "ten_groups",
         "ClusterEffect",
         ROWS as u64,
-        &[clustered.effect, clustered.standard_error],
+        || {
+            let ctx = ExecutionContext::for_tests(8_675);
+            let groups: Vec<u32> = (0..x.len()).map(|i| (i % 10) as u32).collect();
+            let clustered = discover_on_split(
+                &generated_contract("parcorr"),
+                &generated_table(10),
+                SplitRule::SeededPermutation { seed: 4, discovery_fraction: 0.4 },
+                &ctx,
+            )
+            .unwrap()
+            .estimate_analysis_effect(
+                &AnalysisEffectRequest {
+                    treatment: v(0),
+                    outcome: v(1),
+                    adjustment: vec![],
+                    levels: (0.0, 1.0),
+                    clusters: Some(groups),
+                },
+                &ctx,
+            )
+            .unwrap();
+            vec![clustered.effect, clustered.standard_error]
+        },
         &[(slope, 1e-9), (se, 1e-9)],
     );
 }

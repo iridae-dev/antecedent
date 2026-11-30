@@ -8,14 +8,17 @@
 
 mod common;
 
-use antecedent::analysis::decision_reliability_programs::compile_decision_reliability_derivation;
+use antecedent::analysis::decision_reliability_programs::{
+    compile_decision_reliability_derivation, sampled_decision_estimate,
+    selection_aware_winners_curse,
+};
 use antecedent::analysis::input_decision_programs::compile_decision_draws_ranking;
 use antecedent_core::ExecutionContext;
 use antecedent_design::decision_reliability::{
     BatchPlan, CandidateCoupling, CandidateDraws, CandidateOrigin, DecisionDraws, DrawSegment,
     Functional, IntervalRequest, McEstimate, NoiseDependence, ProbabilityQuantity, RankingRequest,
     ReliabilityRequest, SourceParadigm, StandardErrorMethod, StreamId, StreamPurpose,
-    WithinStreamDependence, derive_uncertainty, estimate, winners_curse_bound,
+    WithinStreamDependence,
 };
 use antecedent_kernels::{NORMAL_Q975, norm_inv, standard_normal};
 use common::calibration::{
@@ -164,18 +167,19 @@ fn decision_reliability_matches_the_fixture() {
         "curse",
         "decision_reliability.selection_aware_evaluation",
         "decision_reliability.selection_aware_evaluation.1",
-        "two_unit_gaussians",
+        "two_independent_unit_normals",
         "WinnersCurse",
         2,
         || {
-            let independent = winners_curse_bound(
+            let bound = selection_aware_winners_curse(
                 &[se(1.0), se(1.0)],
                 2,
                 NoiseDependence::IndependentStreams,
                 0.0,
+                &ctx(),
             )
             .unwrap();
-            vec![independent.bound, independent.union_bound]
+            vec![bound.bound, bound.union_bound]
         },
         &[(1.0 / std::f64::consts::PI.sqrt(), 1e-8), ((2.0 * 2.0_f64.ln()).sqrt(), 1e-12)],
     );
@@ -266,6 +270,14 @@ fn tail(mass: f64) -> f64 {
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn decision_interval_matches_the_fixture() {
+    let derived = compile_decision_reliability_derivation(
+        three(100),
+        None,
+        ReliabilityRequest::expected_utility(),
+        IntervalRequest::marginal(0.95),
+        &ctx(),
+    )
+    .unwrap();
     score_components(
         "decision_interval_matches_the_fixture",
         "set",
@@ -275,14 +287,7 @@ fn decision_interval_matches_the_fixture() {
         "OptimalitySet",
         100,
         || {
-            let derived = derive_uncertainty(
-                &three(100),
-                None,
-                &ReliabilityRequest::expected_utility(),
-                &IntervalRequest::marginal(0.95),
-                &ctx(),
-            )
-            .unwrap();
+            let derived = derived.execute(&ctx()).unwrap();
             let set = &derived.selection.confidence_set;
             let membership = f64::from(u8::from(
                 set.members == ["A".to_owned(), "B".to_owned()] && set.excluded == ["C".to_owned()],
@@ -303,14 +308,7 @@ fn decision_interval_matches_the_fixture() {
         "SelectionCorrected",
         100,
         || {
-            let derived = derive_uncertainty(
-                &three(100),
-                None,
-                &ReliabilityRequest::expected_utility(),
-                &IntervalRequest::marginal(0.95),
-                &ctx(),
-            )
-            .unwrap();
+            let derived = derived.execute(&ctx()).unwrap();
             let corrected = derived.selection.corrected.as_ref().unwrap();
             vec![
                 corrected.in_sample,
@@ -337,6 +335,16 @@ fn decision_interval_matches_the_fixture() {
     let sigma2 = 1.0 / (1.0 - phi * phi);
     let theory_se = (sigma2 * (1.0 + phi) / ((1.0 - phi) * n as f64)).sqrt();
     let theory_ess = n as f64 * (1.0 - phi) / (1.0 + phi);
+    let stream = StreamId::new(20_240, StreamPurpose::Source, 11, "test_stream");
+    let mut rng = stream.rng();
+    let stationary_sd = (1.0 / (1.0 - phi * phi)).sqrt();
+    let mut previous = stationary_sd * standard_normal(&mut rng);
+    let values: Vec<f64> = (0..n)
+        .map(|_| {
+            previous = phi * previous + standard_normal(&mut rng);
+            previous
+        })
+        .collect();
     score_components(
         "decision_interval_matches_the_fixture",
         "monte_carlo",
@@ -346,22 +354,13 @@ fn decision_interval_matches_the_fixture() {
         "MonteCarloError",
         n as u64,
         || {
-            let stream = StreamId::new(20_240, StreamPurpose::Source, 11, "test_stream");
-            let mut rng = stream.rng();
-            let stationary_sd = (1.0 / (1.0 - phi * phi)).sqrt();
-            let mut previous = stationary_sd * standard_normal(&mut rng);
-            let values: Vec<f64> = (0..n)
-                .map(|_| {
-                    previous = phi * previous + standard_normal(&mut rng);
-                    previous
-                })
-                .collect();
-            let dependent = estimate(
+            let dependent = sampled_decision_estimate(
                 &values,
                 None,
                 WithinStreamDependence::Autocorrelated,
                 BatchPlan::SquareRoot,
                 &Functional::ExpectedUtility,
+                &ctx(),
             )
             .unwrap()
             .estimate;

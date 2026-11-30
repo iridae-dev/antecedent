@@ -72,8 +72,7 @@ class TableTests(unittest.TestCase):
         slots = range(1, len(groups) + len(reserved) + 1)
         self.assertEqual([g.index for g in groups], [i for i in slots if i not in reserved])
         self.assertEqual(len({g.label for g in groups}), len(groups))
-        whole = [g for g in groups if g.tests is None]
-        self.assertTrue(whole and all(g.ignored and g.target != "lib" for g in whole))
+        self.assertTrue(all(g.tests for g in groups))
 
 
 class FirstPassTests(unittest.TestCase):

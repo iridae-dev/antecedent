@@ -8,7 +8,9 @@
 
 mod common;
 
+use antecedent::analysis::posterior_point;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
+use antecedent_core::ExecutionContext;
 use antecedent_design::decision_contract::{
     ActionKind, DecisionAction, DecisionContract, DecisionCriterion, DecisionFunctional,
     StructuralPolicy, UtilityExpr,
@@ -26,11 +28,6 @@ use antecedent_estimate::mechanism_discrepancy::{
 };
 use antecedent_estimate::posterior_mean::{
     DirichletNamespace, LocalQuadraticNamespace, PosteriorRequest, ScalarNamespace, ScoreNamespace,
-    categorical_treatment_posterior, covariance_entry_posterior, dirichlet_posterior_mean,
-    dirichlet_supported_mean, known_variance_posterior, latent_class_effect_posterior,
-    learned_continuous_score_posterior, local_quadratic_posterior, mechanism_coefficient_posterior,
-    mediation_coefficient_posterior, normal_mean_posterior, score_contrast_posterior,
-    smoothed_dose_score_posterior, vector_treatment_posterior,
 };
 use antecedent_estimate::scenario_covariance::covariance_estimator_moments;
 use antecedent_estimate::vector_treatment::DesignSummary;
@@ -42,7 +39,7 @@ use antecedent_io::distribution_artifact::{
     DistributionProvenance, DistributionTrust, DrawAlignment,
 };
 use antecedent_io::quantity_wire::DistributionMeaningWire;
-use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum, msm_dirichlet_posterior};
+use antecedent_validate::msm_sensitivity::{MsmOutcomeLaw, MsmStratum};
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
 };
@@ -50,22 +47,26 @@ use common::calibration::{
 const LEVEL: f64 = 0.95;
 const WIDE_PRIOR: f64 = 1_000.0;
 
+fn ctx() -> ExecutionContext {
+    ExecutionContext::for_tests(7)
+}
+
 fn score_components(
+    test: &'static str,
     label: &'static str,
+    unit: &'static str,
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
     rows: u64,
-    returned: &[f64],
+    compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[f64],
     tolerance: f64,
 ) {
-    let mut tally = CoverageTally::for_record(
-        RecordKey { test: "posterior_mean_matches_the_fixture", dgp, interval: "none" },
-        LEVEL,
-    )
-    .labelled(label)
-    .for_product(product);
+    let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, LEVEL)
+        .labelled(label)
+        .measures("capability", unit)
+        .for_product(product);
     let construction = Construction {
         query: query.into(),
         graph_class: "NotApplicable".into(),
@@ -80,7 +81,7 @@ fn score_components(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: rows,
@@ -88,12 +89,12 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    let matched = returned.len() == truth.len()
-        && returned.iter().zip(truth).all(|(got, want)| (got - want).abs() <= tolerance);
-    let digest: Vec<f64> = returned.to_vec();
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(truth).all(|(got, want)| (got - want).abs() <= tolerance);
+        assert!(matched, "{label}: {returned:?} vs {truth:?} ± {tolerance}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&digest, matched);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance("every_component_within_the_fixture_tolerance");
 }
@@ -114,7 +115,8 @@ fn treatment(name: &str, values: &[f64]) -> TreatmentColumn<'static> {
 fn line(at: f64, bandwidth: f64, namespace: LocalQuadraticNamespace) -> (f64, f64) {
     let dose: Vec<f64> = (0..24_i32).map(f64::from).collect();
     let outcome: Vec<f64> = dose.iter().map(|d| 1.0 + 2.0 * d).collect();
-    local_quadratic_posterior(&dose, &outcome, at, bandwidth, wide(), namespace).unwrap()
+    posterior_point::local_quadratic(&dose, &outcome, at, bandwidth, wide(), namespace, &ctx())
+        .unwrap()
 }
 
 #[doc = "antecedent-calibration-group 1981 grid"]
@@ -125,26 +127,24 @@ fn line(at: f64, bandwidth: f64, namespace: LocalQuadraticNamespace) -> (f64, f6
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn posterior_mean_matches_the_fixture() {
-    let joint = vector_treatment_posterior(
-        &VectorTreatmentInput {
-            outcome: vec![3.0, 2.0, 5.0, 1.0, 0.0, 4.0].into(),
-            row_snapshot: "snap".into(),
-            adjustment: vec![],
-            treatments: vec![
-                treatment("t1", &[1.0, 0.0, 1.0, 0.0, 0.0, 1.0]),
-                treatment("t2", &[1.0, 1.0, 1.0, 0.0, 0.0, 0.0]),
-            ],
-        },
-        wide(),
-    )
-    .unwrap();
+    let input = VectorTreatmentInput {
+        outcome: vec![3.0, 2.0, 5.0, 1.0, 0.0, 4.0].into(),
+        row_snapshot: "snap".into(),
+        adjustment: vec![],
+        treatments: vec![
+            treatment("t1", &[1.0, 0.0, 1.0, 0.0, 0.0, 1.0]),
+            treatment("t2", &[1.0, 1.0, 1.0, 0.0, 0.0, 0.0]),
+        ],
+    };
     score_components(
+        "posterior_mean_matches_the_fixture",
         "vector",
+        "estimate.vector_treatment.bayesian",
         "estimate.vector_treatment.bayesian.point.1",
         "six_row_joint_regression_wide_prior",
         "VectorCoefficient",
         6,
-        &joint,
+        || posterior_point::vector_treatment(&input, wide(), &ctx()).unwrap(),
         &[2.75, 0.75],
         1e-3,
     );
@@ -160,56 +160,70 @@ fn posterior_mean_matches_the_fixture() {
         ("b", 5.0),
         ("c", 9.0),
     ];
-    let categorical = categorical_treatment_posterior(
-        &CategoricalTreatmentInput {
-            outcome: rows.iter().map(|row| row.1).collect(),
-            row_snapshot: "snap".into(),
-            adjustment: vec![],
-            levels: rows.iter().map(|row| row.0.to_string()).collect(),
-        },
-        &CategoricalTreatmentSpec {
-            declared_levels: ["a", "b", "c"].into_iter().map(str::to_string).collect(),
-            scale: LevelScale::Unordered,
-            reference: "a".into(),
-            min_level_rows: 2,
-            pairwise: vec![],
-            monotonicity: None,
-            covariance: VectorCovariance::ModelBased,
-        },
-        wide(),
-    )
-    .unwrap();
+    let categorical_input = CategoricalTreatmentInput {
+        outcome: rows.iter().map(|row| row.1).collect(),
+        row_snapshot: "snap".into(),
+        adjustment: vec![],
+        levels: rows.iter().map(|row| row.0.to_string()).collect(),
+    };
+    let categorical_spec = CategoricalTreatmentSpec {
+        declared_levels: ["a", "b", "c"].into_iter().map(str::to_string).collect(),
+        scale: LevelScale::Unordered,
+        reference: "a".into(),
+        min_level_rows: 2,
+        pairwise: vec![],
+        monotonicity: None,
+        covariance: VectorCovariance::ModelBased,
+    };
     score_components(
+        "posterior_mean_matches_the_fixture",
         "categorical",
+        "estimate.categorical_treatment.bayesian",
         "estimate.categorical_treatment.bayesian.point.1",
         "three_group_hand_anchor_wide_prior",
         "CategoricalCoefficient",
         9,
-        &categorical,
+        || {
+            posterior_point::categorical_treatment(
+                &categorical_input,
+                &categorical_spec,
+                wide(),
+                &ctx(),
+            )
+            .unwrap()
+        },
         &[3.0, 7.0],
         1e-3,
     );
 
-    let (level, derivative) = line(10.0, 3.0, LocalQuadraticNamespace::QuadraticDose);
     score_components(
+        "posterior_mean_matches_the_fixture",
         "quadratic_dose",
+        "estimate.quadratic_dose.bayesian",
         "estimate.quadratic_dose.bayesian.point.1",
         "line_y_equals_1_plus_2d_at_10",
         "LocalQuadratic",
         24,
-        &[level, derivative],
+        || {
+            let (level, derivative) = line(10.0, 3.0, LocalQuadraticNamespace::QuadraticDose);
+            vec![level, derivative]
+        },
         &[21.0, 2.0],
         0.05,
     );
 
-    let (level, derivative) = line(8.0, 2.5, LocalQuadraticNamespace::DoseGrid);
     score_components(
+        "posterior_mean_matches_the_fixture",
         "dose_grid",
+        "estimate.dose_grid_functional.bayesian",
         "estimate.dose_grid_functional.bayesian.point.1",
         "line_y_equals_1_plus_2d_at_8",
         "DoseGrid",
         24,
-        &[level, derivative],
+        || {
+            let (level, derivative) = line(8.0, 2.5, LocalQuadraticNamespace::DoseGrid);
+            vec![level, derivative]
+        },
         &[17.0, 2.0],
         0.05,
     );
@@ -330,53 +344,57 @@ fn selected_actions(weights: &[f64]) -> Vec<f64> {
 }
 
 fn tiny_dirichlet(namespace: DirichletNamespace) -> Vec<f64> {
-    dirichlet_posterior_mean(
+    posterior_point::dirichlet_mean(
         &[1.0, 3.0],
         PosteriorRequest::IndependentNormal { scale: 1e-8 },
         namespace,
+        &ctx(),
     )
     .unwrap()
 }
 
 #[doc = "antecedent-calibration-group 1982 grid"]
-#[doc = "antecedent-calibration-assay capability:decision.functionals.bayesian decision.functionals.bayesian.point.1 cov.decision_functional.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.functionals"]
-#[doc = "antecedent-calibration-assay capability:decision.functional_inverse.bayesian decision.functional_inverse.bayesian.point.1 cov.functional_inverse.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.functional_inverse"]
-#[doc = "antecedent-calibration-assay capability:decision.finite_action_inverse.bayesian decision.finite_action_inverse.bayesian.point.1 cov.finite_action_inverse.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.finite_action"]
+#[doc = "antecedent-calibration-assay capability:decision.functionals.bayesian decision.functionals.bayesian.point.1 cov.decision_functional.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functionals"]
+#[doc = "antecedent-calibration-assay capability:decision.functional_inverse.bayesian decision.functional_inverse.bayesian.point.1 cov.functional_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.functional_inverse"]
+#[doc = "antecedent-calibration-assay capability:decision.finite_action_inverse.bayesian decision.finite_action_inverse.bayesian.point.1 cov.finite_action_inverse.not_applicable.frequentist.none.l95.decision_posterior_matches_the_fixture.v2_validation_not_applicable.finite_action"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn decision_posterior_matches_the_fixture() {
     let weights = &[1.0, 3.0];
     let raw_actions = selected_actions(weights);
-    let functional = tiny_dirichlet(DirichletNamespace::Decision);
     score_components(
+        "decision_posterior_matches_the_fixture",
         "functionals",
+        "decision.functionals.bayesian",
         "decision.functionals.bayesian.point.1",
         "weights_1_3_tiny_dirichlet",
         "DecisionFunctional",
         2,
-        &[decision_expectation(&functional)],
+        || vec![decision_expectation(&tiny_dirichlet(DirichletNamespace::Decision))],
         &[1.5],
         1e-6,
     );
-    let inverse = tiny_dirichlet(DirichletNamespace::FunctionalInverse);
     score_components(
+        "decision_posterior_matches_the_fixture",
         "functional_inverse",
+        "decision.functional_inverse.bayesian",
         "decision.functional_inverse.bayesian.point.1",
         "weights_1_3_tiny_dirichlet",
         "FunctionalInverse",
         2,
-        &selected_actions(&inverse),
+        || selected_actions(&tiny_dirichlet(DirichletNamespace::FunctionalInverse)),
         &raw_actions,
         0.0,
     );
-    let finite = tiny_dirichlet(DirichletNamespace::FiniteActionInverse);
     score_components(
+        "decision_posterior_matches_the_fixture",
         "finite_action",
+        "decision.finite_action_inverse.bayesian",
         "decision.finite_action_inverse.bayesian.point.1",
         "weights_1_3_tiny_dirichlet",
         "FiniteActionInverse",
         2,
-        &selected_actions(&finite),
+        || selected_actions(&tiny_dirichlet(DirichletNamespace::FiniteActionInverse)),
         &raw_actions,
         0.0,
     );
@@ -397,48 +415,67 @@ fn msm_stratum(mass: f64, propensity: f64, treated: f64, control: f64) -> MsmStr
 }
 
 #[doc = "antecedent-calibration-group 1983 grid"]
-#[doc = "antecedent-calibration-assay capability:temporal.new_period_refresh.bayesian temporal.new_period_refresh.bayesian.point.1 cov.refresh_mean.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.refresh"]
-#[doc = "antecedent-calibration-assay capability:temporal.effect_constancy.bayesian temporal.effect_constancy.bayesian.point.1 cov.constancy_contrast.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.constancy"]
-#[doc = "antecedent-calibration-assay capability:sensitivity.marginal_structural_model.bayesian sensitivity.marginal_structural_model.bayesian.point.1 cov.msm_ate.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.msm"]
+#[doc = "antecedent-calibration-assay capability:temporal.new_period_refresh.bayesian temporal.new_period_refresh.bayesian.point.1 cov.refresh_mean.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.refresh"]
+#[doc = "antecedent-calibration-assay capability:temporal.effect_constancy.bayesian temporal.effect_constancy.bayesian.point.1 cov.constancy_contrast.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.constancy"]
+#[doc = "antecedent-calibration-assay capability:sensitivity.marginal_structural_model.bayesian sensitivity.marginal_structural_model.bayesian.point.1 cov.msm_ate.not_applicable.frequentist.none.l95.scalar_posterior_matches_the_fixture.v2_validation_not_applicable.msm"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn scalar_posterior_matches_the_fixture() {
-    let refreshed =
-        normal_mean_posterior(&[3.0, 5.0, 10.0], wide_prior(), ScalarNamespace::Refresh).unwrap();
+    let strata = [msm_stratum(0.5, 0.5, 0.8, 0.4), msm_stratum(0.5, 0.25, 0.5, 0.3)];
     score_components(
+        "scalar_posterior_matches_the_fixture",
         "refresh",
+        "temporal.new_period_refresh.bayesian",
         "temporal.new_period_refresh.bayesian.point.1",
         "new_period_outcomes_3_5_10",
         "RefreshMean",
         3,
-        &[refreshed],
+        || {
+            vec![
+                posterior_point::normal_mean(
+                    &[3.0, 5.0, 10.0],
+                    wide_prior(),
+                    ScalarNamespace::Refresh,
+                    &ctx(),
+                )
+                .unwrap(),
+            ]
+        },
         &[6.0],
         1e-6,
     );
-    let contrast =
-        known_variance_posterior(-1.0, 0.5, wide_prior(), ScalarNamespace::Constancy).unwrap();
     score_components(
+        "scalar_posterior_matches_the_fixture",
         "constancy",
+        "temporal.effect_constancy.bayesian",
         "temporal.effect_constancy.bayesian.point.1",
         "partitions_1_and_2_se_0_5",
         "ConstancyContrast",
         2,
-        &[contrast],
+        || {
+            vec![
+                posterior_point::known_variance(
+                    -1.0,
+                    0.5,
+                    wide_prior(),
+                    ScalarNamespace::Constancy,
+                    &ctx(),
+                )
+                .unwrap(),
+            ]
+        },
         &[-1.0],
         1e-6,
     );
-    let ate = msm_dirichlet_posterior(
-        &[msm_stratum(0.5, 0.5, 0.8, 0.4), msm_stratum(0.5, 0.25, 0.5, 0.3)],
-        tiny_prior(),
-    )
-    .unwrap();
     score_components(
+        "scalar_posterior_matches_the_fixture",
         "msm",
+        "sensitivity.marginal_structural_model.bayesian",
         "sensitivity.marginal_structural_model.bayesian.point.1",
         "two_stratum_binary_outcome",
         "MsmAte",
         2,
-        &[ate],
+        || vec![posterior_point::marginal_structural_model(&strata, tiny_prior(), &ctx()).unwrap()],
         &[0.3],
         1e-5,
     );
@@ -447,11 +484,12 @@ fn scalar_posterior_matches_the_fixture() {
 fn shrunk_score_contrast(namespace: ScoreNamespace) -> f64 {
     let control = [0.0, 1.0, 0.5];
     let treated = [1.0, 2.0, 2.5];
-    score_contrast_posterior(
+    posterior_point::score_contrast(
         &control,
         &treated,
         PosteriorRequest::IndependentNormal { scale: 1.0 },
         namespace,
+        &ctx(),
     )
     .unwrap()
 }
@@ -465,10 +503,10 @@ fn hand_shrunk_contrast() -> f64 {
 }
 
 #[doc = "antecedent-calibration-group 1984 grid"]
-#[doc = "antecedent-calibration-assay capability:sensitivity.mechanism_discrepancy.bayesian sensitivity.mechanism_discrepancy.bayesian.point.1 cov.mechanism_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.mechanism"]
-#[doc = "antecedent-calibration-assay capability:estimate.penalized_propensity_aipw.bayesian estimate.penalized_propensity_aipw.bayesian.point.1 cov.penalized_score.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.penalized"]
-#[doc = "antecedent-calibration-assay capability:estimate.clustered_dml_aipw.bayesian estimate.clustered_dml_aipw.bayesian.point.1 cov.clustered_score.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.clustered"]
-#[doc = "antecedent-calibration-assay capability:estimate.batch_retarget_covariance.bayesian estimate.batch_retarget_covariance.bayesian.point.1 cov.batch_retarget_score.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.batch_retarget"]
+#[doc = "antecedent-calibration-assay capability:sensitivity.mechanism_discrepancy.bayesian sensitivity.mechanism_discrepancy.bayesian.point.1 cov.mechanism_coefficient.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.mechanism"]
+#[doc = "antecedent-calibration-assay capability:estimate.penalized_propensity_aipw.bayesian estimate.penalized_propensity_aipw.bayesian.point.1 cov.penalized_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.penalized"]
+#[doc = "antecedent-calibration-assay capability:estimate.clustered_dml_aipw.bayesian estimate.clustered_dml_aipw.bayesian.point.1 cov.clustered_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.clustered"]
+#[doc = "antecedent-calibration-assay capability:estimate.batch_retarget_covariance.bayesian estimate.batch_retarget_covariance.bayesian.point.1 cov.batch_retarget_score.not_applicable.frequentist.none.l95.coefficient_posterior_matches_the_fixture.v2_validation_not_applicable.batch_retarget"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn coefficient_posterior_matches_the_fixture() {
@@ -485,46 +523,52 @@ fn coefficient_posterior_matches_the_fixture() {
         unit_ids: vec![],
     };
     let summary = summarize_population(&source).unwrap();
-    let coefficients = mechanism_coefficient_posterior(&summary, wide_prior()).unwrap();
     score_components(
+        "coefficient_posterior_matches_the_fixture",
         "mechanism",
+        "sensitivity.mechanism_discrepancy.bayesian",
         "sensitivity.mechanism_discrepancy.bayesian.point.1",
         "one_parent_ols_y_1_3_2_4",
         "MechanismCoefficient",
         4,
-        &coefficients,
+        || posterior_point::mechanism_coefficients(&summary, wide_prior(), &ctx()).unwrap(),
         &[1.3, 0.8],
         1e-9,
     );
 
     let want = hand_shrunk_contrast();
-    for (label, product, query, namespace) in [
+    for (label, unit, product, query, namespace) in [
         (
             "penalized",
+            "estimate.penalized_propensity_aipw.bayesian",
             "estimate.penalized_propensity_aipw.bayesian.point.1",
             "PenalizedScore",
             ScoreNamespace::Penalized,
         ),
         (
             "clustered",
+            "estimate.clustered_dml_aipw.bayesian",
             "estimate.clustered_dml_aipw.bayesian.point.1",
             "ClusteredScore",
             ScoreNamespace::Clustered,
         ),
         (
             "batch_retarget",
+            "estimate.batch_retarget_covariance.bayesian",
             "estimate.batch_retarget_covariance.bayesian.point.1",
             "BatchRetargetScore",
             ScoreNamespace::BatchRetarget,
         ),
     ] {
         score_components(
+            "coefficient_posterior_matches_the_fixture",
             label,
+            unit,
             product,
             "scores_0_1_0_5_against_1_2_2_5",
             query,
             3,
-            &[shrunk_score_contrast(namespace)],
+            || vec![shrunk_score_contrast(namespace)],
             &[want],
             1e-12,
         );
@@ -542,36 +586,38 @@ fn hand_dirichlet_pair() -> [f64; 2] {
 }
 
 #[doc = "antecedent-calibration-group 1985 grid"]
-#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.bayesian transport.learned_continuous_trial.bayesian.point.1 cov.learned_continuous.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.learned_continuous"]
-#[doc = "antecedent-calibration-assay capability:transport.smoothed_dose_response.bayesian transport.smoothed_dose_response.bayesian.point.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.smoothed_dose"]
-#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects.bayesian estimate.latent_class_effects.bayesian.point.1 cov.latent_class.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.latent_class"]
-#[doc = "antecedent-calibration-assay capability:transport.admg_conditional.bayesian transport.admg_conditional.bayesian.point.1 cov.admg_conditional.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.admg"]
-#[doc = "antecedent-calibration-assay capability:transport.multi_source_limited_experiment.bayesian transport.multi_source_limited_experiment.bayesian.point.1 cov.multi_source.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.multi_source"]
-#[doc = "antecedent-calibration-assay capability:transport.two_step_temporal.bayesian transport.two_step_temporal.bayesian.point.1 cov.two_step.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.two_step"]
+#[doc = "antecedent-calibration-assay capability:transport.learned_continuous_trial.bayesian transport.learned_continuous_trial.bayesian.point.1 cov.learned_continuous.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.learned_continuous"]
+#[doc = "antecedent-calibration-assay capability:transport.smoothed_dose_response.bayesian transport.smoothed_dose_response.bayesian.point.1 cov.smoothed_dose.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.smoothed_dose"]
+#[doc = "antecedent-calibration-assay capability:estimate.latent_class_effects.bayesian estimate.latent_class_effects.bayesian.point.1 cov.latent_class.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.latent_class"]
+#[doc = "antecedent-calibration-assay capability:transport.admg_conditional.bayesian transport.admg_conditional.bayesian.point.1 cov.admg_conditional.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.admg"]
+#[doc = "antecedent-calibration-assay capability:transport.multi_source_limited_experiment.bayesian transport.multi_source_limited_experiment.bayesian.point.1 cov.multi_source.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.multi_source"]
+#[doc = "antecedent-calibration-assay capability:transport.two_step_temporal.bayesian transport.two_step_temporal.bayesian.point.1 cov.two_step.not_applicable.frequentist.none.l95.transport_posterior_matches_the_fixture.v2_validation_not_applicable.two_step"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn transport_posterior_matches_the_fixture() {
     let scale = PosteriorRequest::IndependentNormal { scale: 1.0 };
     let want = hand_two_score_mean();
-    let learned = learned_continuous_score_posterior(&[1.0, 3.0], scale).unwrap();
     score_components(
+        "transport_posterior_matches_the_fixture",
         "learned_continuous",
+        "transport.learned_continuous_trial.bayesian",
         "transport.learned_continuous_trial.bayesian.point.1",
         "scores_1_and_3",
         "LearnedContinuous",
         2,
-        &[learned],
+        || vec![posterior_point::learned_continuous(&[1.0, 3.0], scale, &ctx()).unwrap()],
         &[want],
         1e-12,
     );
-    let smoothed = smoothed_dose_score_posterior(&[vec![1.0, 3.0]], scale).unwrap();
     score_components(
+        "transport_posterior_matches_the_fixture",
         "smoothed_dose",
+        "transport.smoothed_dose_response.bayesian",
         "transport.smoothed_dose_response.bayesian.point.1",
         "scores_1_and_3",
         "SmoothedDose",
         2,
-        &smoothed,
+        || posterior_point::smoothed_dose(&[vec![1.0, 3.0]], scale, &ctx()).unwrap(),
         &[want],
         1e-12,
     );
@@ -579,51 +625,62 @@ fn transport_posterior_matches_the_fixture() {
     let penalty = 0.9;
     let det = 4.0 * (14.0 + penalty) - 36.0;
     let slope = (-6.0 * 10.0 + 4.0 * 19.0) / det;
-    let effects = latent_class_effect_posterior(
-        &[DesignSummary {
-            n_rows: 4,
-            first_treatment: 1,
-            gram: vec![4.0, 6.0, 6.0, 14.0],
-            xty: vec![10.0, 19.0],
-            rss: 1.8,
-        }],
-        scale,
-    )
-    .unwrap();
+    let designs = [DesignSummary {
+        n_rows: 4,
+        first_treatment: 1,
+        gram: vec![4.0, 6.0, 6.0, 14.0],
+        xty: vec![10.0, 19.0],
+        rss: 1.8,
+    }];
     score_components(
+        "transport_posterior_matches_the_fixture",
         "latent_class",
+        "estimate.latent_class_effects.bayesian",
         "estimate.latent_class_effects.bayesian.point.1",
         "one_class_normal_equations",
         "LatentClass",
         4,
-        &effects,
+        || posterior_point::latent_class(&designs, scale, &ctx()).unwrap(),
         &[slope],
         1e-9,
     );
 
     let pair = hand_dirichlet_pair();
-    for (label, product, query, namespace) in [
+    for (label, unit, product, query, namespace) in [
         (
             "admg",
+            "transport.admg_conditional.bayesian",
             "transport.admg_conditional.bayesian.point.1",
             "AdmgConditional",
             DirichletNamespace::AdmgConditional,
         ),
         (
             "multi_source",
+            "transport.multi_source_limited_experiment.bayesian",
             "transport.multi_source_limited_experiment.bayesian.point.1",
             "MultiSource",
             DirichletNamespace::MultiSource,
         ),
         (
             "two_step",
+            "transport.two_step_temporal.bayesian",
             "transport.two_step_temporal.bayesian.point.1",
             "TwoStep",
             DirichletNamespace::TwoStepTemporal,
         ),
     ] {
-        let mean = dirichlet_supported_mean(&[1.0, 3.0], scale, namespace).unwrap();
-        score_components(label, product, "weights_1_and_3", query, 2, &mean, &pair, 1e-12);
+        score_components(
+            "transport_posterior_matches_the_fixture",
+            label,
+            unit,
+            product,
+            "weights_1_and_3",
+            query,
+            2,
+            || posterior_point::dirichlet_supported(&[1.0, 3.0], scale, namespace, &ctx()).unwrap(),
+            &pair,
+            1e-12,
+        );
     }
 }
 
@@ -636,8 +693,8 @@ fn ridge_pair() -> [f64; 2] {
 }
 
 #[doc = "antecedent-calibration-group 1986 grid"]
-#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation.bayesian estimate.nonlinear_mediation.bayesian.point.1 cov.mediation_coefficient.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.mediation"]
-#[doc = "antecedent-calibration-assay capability:transport.shared_scenario_covariance.bayesian transport.shared_scenario_covariance.bayesian.point.1 cov.scenario_covariance.not_applicable.frequentist.none.l95.posterior_mean_matches_the_fixture.v2_validation_not_applicable.covariance"]
+#[doc = "antecedent-calibration-assay capability:estimate.nonlinear_mediation.bayesian estimate.nonlinear_mediation.bayesian.point.1 cov.mediation_coefficient.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.mediation"]
+#[doc = "antecedent-calibration-assay capability:transport.shared_scenario_covariance.bayesian transport.shared_scenario_covariance.bayesian.point.1 cov.scenario_covariance.not_applicable.frequentist.none.l95.equation_posterior_matches_the_fixture.v2_validation_not_applicable.covariance"]
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn equation_posterior_matches_the_fixture() {
@@ -648,22 +705,23 @@ fn equation_posterior_matches_the_fixture() {
         xty: vec![10.0, 19.0],
         rss: 1.8,
     };
-    let (mediator, outcome) = mediation_coefficient_posterior(
-        &design,
-        &design,
-        PosteriorRequest::IndependentNormal { scale: 1.0 },
-    )
-    .unwrap();
     let beta = ridge_pair();
-    let mut returned = mediator;
-    returned.extend(outcome);
+    let scale = PosteriorRequest::IndependentNormal { scale: 1.0 };
     score_components(
+        "equation_posterior_matches_the_fixture",
         "mediation",
+        "estimate.nonlinear_mediation.bayesian",
         "estimate.nonlinear_mediation.bayesian.point.1",
         "shared_normal_equations",
         "MediationCoefficient",
         4,
-        &returned,
+        || {
+            let (mediator, outcome) =
+                posterior_point::mediation_coefficients(&design, &design, scale, &ctx()).unwrap();
+            let mut returned = mediator;
+            returned.extend(outcome);
+            returned
+        },
         &[beta[0], beta[1], beta[0], beta[1]],
         1e-9,
     );
@@ -678,20 +736,16 @@ fn equation_posterior_matches_the_fixture() {
         products.iter().map(|product| (product - moment) * (product - moment)).sum::<f64>() / 3.0;
     let sampling_variance = kappa / 3.0;
     let weight = (1.0 / sampling_variance) / (1.0 / sampling_variance + 1.0);
-    let posterior = covariance_entry_posterior(
-        &covariance,
-        &variance,
-        PosteriorRequest::IndependentNormal { scale: 1.0 },
-    )
-    .unwrap();
-    let want = vec![weight * moment; posterior.len()];
+    let want = vec![weight * moment; covariance.len()];
     score_components(
+        "equation_posterior_matches_the_fixture",
         "covariance",
+        "transport.shared_scenario_covariance.bayesian",
         "transport.shared_scenario_covariance.bayesian.point.1",
         "paired_replicates_0_1_3",
         "ScenarioCovariance",
         3,
-        &posterior,
+        || posterior_point::covariance_entries(&covariance, &variance, scale, &ctx()).unwrap(),
         &want,
         1e-12,
     );

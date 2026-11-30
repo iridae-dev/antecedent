@@ -288,6 +288,7 @@ pub mod pag_identification;
 pub mod per_population_discovery;
 pub mod planning;
 pub mod posterior_boundaries;
+pub mod posterior_point;
 pub mod predictive_assessment;
 pub mod preference_decision;
 pub mod preference_learning_programs;

@@ -12,6 +12,7 @@ mod common;
 
 use std::collections::BTreeMap;
 
+use antecedent::analysis::Study;
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
     ArmBinding, ErrorStructure, MeasurementBinding, MeasurementKind, MeasurementModel,
@@ -21,7 +22,7 @@ use antecedent_core::measurement_model::{
 use antecedent_design::sequential_evaluation::{
     ActionRole, ActionSpec, ActionSupport, CensoringRule, ContingentPolicy, DelayedOutcome,
     EvaluationLimits, FiniteSequentialModel, HistoryKey, HistoryStep, ObservationChannel,
-    RolloutConfig, StoppingBoundary, evaluate_policy, rollout_policy,
+    RolloutConfig, StoppingBoundary,
 };
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
@@ -46,13 +47,9 @@ fn score(
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
-    returned: &[f64],
-    truth: &[(f64, f64)],
+    compute: impl Fn() -> (Vec<f64>, Vec<(f64, f64)>) + Sync,
     criterion: &'static str,
 ) {
-    let matched = returned.len() == truth.len()
-        && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
-    assert!(matched, "{label}: {returned:?} vs {truth:?}");
     let mut tally =
         CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
             .labelled(label)
@@ -72,7 +69,7 @@ fn score(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some("capability\tsequential_evaluation.policy_evaluation".to_owned()),
     };
     let scope = ScopeFacts {
         row_count: 1,
@@ -80,10 +77,12 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    let digest: Vec<f64> = returned.to_vec();
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for (returned, truth) in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(&truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
+        assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&digest, matched);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance(criterion);
 }
@@ -217,9 +216,18 @@ fn policy(version: &str, table: &Table) -> ContingentPolicy {
 }
 
 fn value(table: &Table) -> f64 {
-    evaluate_policy(&model(), &policy("v", table), EvaluationLimits::default(), &ctx())
-        .unwrap()
-        .value
+    Study::compile_sequential_evaluation_seal(
+        model(),
+        policy("v", table),
+        None,
+        None,
+        EvaluationLimits::default(),
+        &ctx(),
+    )
+    .unwrap()
+    .seal(&ctx())
+    .unwrap()
+    .value()
 }
 
 #[doc = "antecedent-calibration-group 1997 once"]
@@ -229,39 +237,47 @@ fn value(table: &Table) -> f64 {
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn sequential_policy_matches_the_fixture() {
     let cases = owned_cases();
-    let values: Vec<f64> = cases.iter().map(|(table, _)| value(table)).collect();
-    let truth: Vec<(f64, f64)> = cases.iter().map(|(_, hand)| (*hand, 1e-12)).collect();
     score(
         "values",
         "sequential_evaluation.policy_evaluation.exact_value.1",
         "inspection_tree_ten_policies",
         "PolicyValue",
-        &values,
-        &truth,
+        || {
+            (
+                cases.iter().map(|(table, _)| value(table)).collect(),
+                cases.iter().map(|(_, hand)| (*hand, 1e-12)).collect(),
+            )
+        },
         "enumerated_value_within_1e-12_of_the_hand_computation",
     );
 
-    let problem = model();
-    let mut errors = Vec::new();
-    let mut bands = Vec::new();
-    for (table, hand) in [cases[3].clone(), cases[4].clone()] {
-        let estimate = rollout_policy(
-            &problem,
-            &policy("v", &table),
-            RolloutConfig { seed: 20_260_101, rollouts: 20_000 },
-            &ctx(),
-        )
-        .unwrap();
-        errors.push((estimate.mean - hand).abs());
-        bands.push((0.0, 5.0 * estimate.monte_carlo_standard_error));
-    }
+    let rolled = [cases[3].clone(), cases[4].clone()];
     score(
         "rollout",
         "sequential_evaluation.policy_evaluation.rollout.1",
         "inspection_tree_two_policies_seed_20260101",
         "PolicyRollout",
-        &errors,
-        &bands,
+        || {
+            let mut errors = Vec::new();
+            let mut bands = Vec::new();
+            for (table, hand) in &rolled {
+                let artifact = Study::compile_sequential_evaluation_seal(
+                    model(),
+                    policy("v", table),
+                    None,
+                    Some(RolloutConfig { seed: 20_260_101, rollouts: 20_000 }),
+                    EvaluationLimits::default(),
+                    &ctx(),
+                )
+                .unwrap()
+                .seal(&ctx())
+                .unwrap();
+                let rollout = artifact.body.rollout.as_ref().unwrap();
+                errors.push((f64::from_bits(rollout.mean_bits) - hand).abs());
+                bands.push((0.0, 5.0 * f64::from_bits(rollout.standard_error_bits)));
+            }
+            (errors, bands)
+        },
         "rollout_mean_within_five_monte_carlo_standard_errors_of_the_enumeration",
     );
 }

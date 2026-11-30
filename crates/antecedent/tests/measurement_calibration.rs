@@ -9,23 +9,23 @@
 
 mod common;
 
+use antecedent::StudyBuilder;
+use antecedent::analysis::kernel_programs::exposure_measurement::{
+    DetectionColumns, RepeatCodings, SoftExposureColumns, SoftExposureMethod,
+};
+use antecedent::analysis::{
+    CategoricalTarget, MeasurementAnalysisBinding, MeasurementEstimate, MeasurementInput, Study,
+};
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
     ArmBinding, BinaryArmRates, DifferentialAxis, ErrorStructure, MeasurementBinding,
     MeasurementKind, MeasurementModel, MeasurementParameters, MeasurementRoute,
     MeasurementVariable, ParameterEvidence, RepresentationVersion,
 };
-use antecedent_estimate::measurement::{
-    CategoricalFunctional, DataBinding, RiskDifferenceInput, SoftExposureCombination,
-    correct_binary_prevalence, correct_binary_risk_difference, correct_categorical,
-    correct_detection_dependent_prevalence, correct_exposure_misclassification,
-    correct_soft_exposure_effect, fit_repeat_codings,
-};
 use antecedent_stats::measurement_error::{
-    BinaryErrorRates, DetectionAdjusted, DetectionData, DetectionDeclaration, DetectionFunction,
+    BinaryErrorRates, DetectionAdjusted, DetectionDeclaration, DetectionFunction,
     ExposureErrorStructure, ExposureOutcomeCounts, FalsePositiveRate, LatentClassConstraints,
-    LatentClassData, LatentClassSettings, ObservedClassSummary, SoftExposureData, TwoByTwoCounts,
-    exposure_rates_from_validation,
+    LatentClassSettings, ObservedClassSummary, TwoByTwoCounts, exposure_rates_from_validation,
 };
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
@@ -37,19 +37,18 @@ const TEST: &str = "measurement_point_matches_the_fixture";
 
 fn score_components(
     label: &'static str,
+    unit: &'static str,
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
     rows: u64,
-    returned: &[f64],
+    compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[(f64, f64)],
 ) {
-    let matched = returned.len() == truth.len()
-        && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
-    assert!(matched, "{label}: {returned:?} vs {truth:?}");
     let mut tally =
         CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
             .labelled(label)
+            .measures("capability", unit)
             .for_product(product);
     let construction = Construction {
         query: query.into(),
@@ -65,7 +64,7 @@ fn score_components(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: rows,
@@ -73,12 +72,34 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    let digest: Vec<f64> = returned.to_vec();
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
+        assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&digest, matched);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance("every_component_within_the_fixture_tolerance");
+}
+
+fn analysis_binding(structure: ErrorStructure) -> MeasurementAnalysisBinding {
+    MeasurementAnalysisBinding {
+        construct_id: "construct:latent".into(),
+        population_id: "cohort".into(),
+        regime_id: "observational".into(),
+        arm_id: None,
+        representation: scalar(),
+        representation_mapping: None,
+        assumed_structure: structure,
+    }
+}
+
+fn estimate_model(model: MeasurementModel, input: MeasurementInput) -> MeasurementEstimate {
+    let structure = model.structure.clone();
+    StudyBuilder::measurement_model(model, analysis_binding(structure), input, None, &ctx())
+        .unwrap()
+        .estimate(&ctx())
+        .unwrap()
 }
 
 fn abs_tol(want: f64, relative: f64) -> f64 {
@@ -102,15 +123,6 @@ fn floats(v: &Value) -> Vec<f64> {
 
 fn scalar() -> RepresentationVersion {
     RepresentationVersion { coordinate_system_id: "scalar".into(), version: 1 }
-}
-
-fn data_binding() -> DataBinding {
-    DataBinding {
-        population_id: "cohort".into(),
-        regime_id: "observational".into(),
-        arm_id: None,
-        representation: scalar(),
-    }
 }
 
 fn model(
@@ -177,8 +189,6 @@ fn measurement_point_matches_the_fixture() {
             min_youden: 0.1,
         },
     );
-    let prevalence =
-        correct_binary_prevalence(&binary, &data_binding(), 410, 1000, &ctx()).unwrap();
     let variance = (0.41 * 0.59 / 1000.0 + 0.49 * 0.0004 + 0.09 * 0.0001) / 0.49;
     let differential = model(
         MeasurementRoute::BinaryMisclassification,
@@ -198,24 +208,28 @@ fn measurement_point_matches_the_fixture() {
         unexposed_events: 180,
         unexposed_total: 1000,
     };
-    let risk = correct_binary_risk_difference(
-        &differential,
-        &data_binding(),
-        &RiskDifferenceInput { exposed_arm_id: "treated", unexposed_arm_id: "control", table },
-        &ctx(),
-    )
-    .unwrap();
     score_components(
         "binary",
+        "measurement.binary_misclassification",
         "measurement.binary_misclassification.point.1",
         "prevalence_0_3_and_risk_difference_0_2",
         "BinaryPrevalence",
         1000,
-        &[
-            prevalence.record.point,
-            prevalence.record.standard_error.unwrap().powi(2),
-            risk.record.point,
-        ],
+        || {
+            let prevalence = estimate_model(
+                binary.clone(),
+                MeasurementInput::BinaryPrevalence { events: 410, total: 1000 },
+            );
+            let risk = estimate_model(
+                differential.clone(),
+                MeasurementInput::BinaryRiskDifference {
+                    exposed_arm_id: "treated".into(),
+                    unexposed_arm_id: "control".into(),
+                    table,
+                },
+            );
+            vec![prevalence.point(), prevalence.standard_error().unwrap().powi(2), risk.point()]
+        },
         &[(0.3, 1e-12), (variance, 1e-12), (0.2, 1e-12)],
     );
 
@@ -243,108 +257,136 @@ fn measurement_point_matches_the_fixture() {
             ObservedClassSummary { count, mean: ybar, variance: 1.0 }
         })
         .collect();
-    let classes = correct_categorical(&categorical, &data_binding(), &classes, &ctx()).unwrap();
-    let mut returned = Vec::new();
-    let mut truth = Vec::new();
-    for (level, want) in [("low", 0.5), ("mid", 0.3), ("high", 0.2)] {
-        let (value, _, _) = classes.functional(&CategoricalFunctional::Proportion(level)).unwrap();
-        returned.push(value);
-        truth.push((want, 1e-9));
-    }
-    let (contrast, _, _) = classes
-        .functional(&CategoricalFunctional::OutcomeContrast { first: "high", second: "low" })
-        .unwrap();
-    returned.push(contrast);
-    truth.push((3.0, 1e-6));
     score_components(
         "categorical",
+        "measurement.probabilistic_categorical",
         "measurement.probabilistic_categorical.point.1",
         "confusion_inversion_10_000",
         "CategoricalProportion",
         10_000,
-        &returned,
-        &truth,
+        || {
+            let point = |target| {
+                estimate_model(
+                    categorical.clone(),
+                    MeasurementInput::Categorical { classes: classes.clone(), target },
+                )
+                .point()
+            };
+            vec![
+                point(CategoricalTarget::Proportion("low".into())),
+                point(CategoricalTarget::Proportion("mid".into())),
+                point(CategoricalTarget::Proportion("high".into())),
+                point(CategoricalTarget::OutcomeContrast {
+                    first: "high".into(),
+                    second: "low".into(),
+                }),
+            ]
+        },
+        &[(0.5, 1e-9), (0.3, 1e-9), (0.2, 1e-9), (3.0, 1e-6)],
     );
 
     let oracle = reference();
-    let mut returned = Vec::new();
-    let mut truth = Vec::new();
+    let mut exposure_truth = Vec::new();
     for case in oracle["exposure"].as_array().unwrap() {
-        let c: Vec<u64> =
-            case["counts"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
-        let counts = ExposureOutcomeCounts {
-            exposed_cases: c[0],
-            cases: c[1],
-            exposed_controls: c[2],
-            controls: c[3],
-        };
-        let r = floats(&case["rates"]);
-        let v = floats(&case["rate_variances"]);
-        let structure = if case["shared"].as_bool().unwrap() {
-            ExposureErrorStructure::Shared(rates(r[0], r[1], v[0], v[1]))
-        } else if case.get("validation_cases").is_some() {
-            let tuple = |key: &str| {
-                let a: Vec<u64> =
-                    case[key].as_array().unwrap().iter().map(|x| x.as_u64().unwrap()).collect();
-                (a[0], a[1], a[2], a[3])
-            };
-            exposure_rates_from_validation(tuple("validation_controls"), tuple("validation_cases"))
-                .unwrap()
-        } else {
-            ExposureErrorStructure::ByOutcome {
-                cases: rates(r[0], r[1], v[0], v[1]),
-                controls: rates(r[2], r[3], v[2], v[3]),
-            }
-        };
-        let fit = correct_exposure_misclassification(&counts, &structure, 0.1, &ctx()).unwrap();
-        let total = fit.association.variance_sampling + fit.association.variance_rates;
         let lor = case["log_odds_ratio"].as_f64().unwrap();
-        returned.push(fit.association.log_odds_ratio);
-        truth.push((lor, abs_tol(lor, 1e-12)));
-        returned.push(fit.estimate.standard_error.unwrap());
-        truth.push((total.sqrt(), abs_tol(total.sqrt(), 1e-12)));
+        exposure_truth.push((lor, abs_tol(lor, 1e-12)));
     }
     score_components(
         "exposure",
+        "measurement.exposure_misclassification",
         "measurement.exposure_misclassification.point.1",
         "exposure_oracle_cases",
         "ExposureLogOdds",
         1,
-        &returned,
-        &truth,
+        || {
+            let mut returned = Vec::new();
+            for case in oracle["exposure"].as_array().unwrap() {
+                let c: Vec<u64> = case["counts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_u64().unwrap())
+                    .collect();
+                let counts = ExposureOutcomeCounts {
+                    exposed_cases: c[0],
+                    cases: c[1],
+                    exposed_controls: c[2],
+                    controls: c[3],
+                };
+                let r = floats(&case["rates"]);
+                let v = floats(&case["rate_variances"]);
+                let structure = if case["shared"].as_bool().unwrap() {
+                    ExposureErrorStructure::Shared(rates(r[0], r[1], v[0], v[1]))
+                } else if case.get("validation_cases").is_some() {
+                    let tuple = |key: &str| {
+                        let a: Vec<u64> = case[key]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|x| x.as_u64().unwrap())
+                            .collect();
+                        (a[0], a[1], a[2], a[3])
+                    };
+                    exposure_rates_from_validation(
+                        tuple("validation_controls"),
+                        tuple("validation_cases"),
+                    )
+                    .unwrap()
+                } else {
+                    ExposureErrorStructure::ByOutcome {
+                        cases: rates(r[0], r[1], v[0], v[1]),
+                        controls: rates(r[2], r[3], v[2], v[3]),
+                    }
+                };
+                let fit = Study::compile_exposure_misclassification(counts, structure, 0.1, &ctx())
+                    .unwrap()
+                    .correct(&ctx())
+                    .unwrap();
+                let total = fit.association.variance_sampling + fit.association.variance_rates;
+                let se = fit.estimate.standard_error.unwrap();
+                assert!((se - total.sqrt()).abs() <= abs_tol(total.sqrt(), 1e-12));
+                returned.push(fit.association.log_odds_ratio);
+            }
+            returned
+        },
+        &exposure_truth,
     );
 
     let soft = &oracle["soft"];
     let outcome = floats(&soft["outcome"]);
     let probability = floats(&soft["probability"]);
     let covariate = floats(&soft["covariate"]);
-    let fit = correct_soft_exposure_effect(
-        &SoftExposureData {
-            outcome: &outcome,
-            probability: &probability,
-            covariates: &covariate,
-            covariate_count: 1,
-        },
-        &SoftExposureCombination::PosteriorMean,
-        &ctx(),
-    )
-    .unwrap();
-    let mut returned = Vec::new();
     let mut truth = Vec::new();
-    for (got, want) in fit.coefficients.iter().zip(floats(&soft["coefficients"])) {
-        returned.push(*got);
+    for want in floats(&soft["coefficients"]) {
         truth.push((want, abs_tol(want, 1e-9)));
     }
     let hc0 = soft["hc0_variance"].as_f64().unwrap();
-    returned.push(fit.substitution.as_ref().unwrap().variance);
     truth.push((hc0, abs_tol(hc0, 1e-9)));
     score_components(
         "soft",
+        "measurement.soft_exposure",
         "measurement.soft_exposure.point.1",
         "soft_exposure_oracle",
         "SoftExposure",
         outcome.len() as u64,
-        &returned,
+        || {
+            let fit = Study::compile_soft_exposure_effect(
+                SoftExposureColumns {
+                    outcome: outcome.clone(),
+                    probability: probability.clone(),
+                    covariates: covariate.clone(),
+                    covariate_count: 1,
+                },
+                SoftExposureMethod::PosteriorMean,
+                &ctx(),
+            )
+            .unwrap()
+            .correct(&ctx())
+            .unwrap();
+            let mut returned = fit.coefficients.clone();
+            returned.push(fit.substitution.as_ref().unwrap().variance);
+            returned
+        },
         &truth,
     );
 
@@ -360,81 +402,107 @@ fn measurement_point_matches_the_fixture() {
             covariate.push(c as f64);
         }
     }
-    let result = correct_detection_dependent_prevalence(
-        &DetectionData { detected: &detected, covariate: &covariate },
-        &DetectionDeclaration::Full(DetectionFunction::Logistic {
-            intercept: case["intercept"].as_f64().unwrap(),
-            slope: case["slope"].as_f64().unwrap(),
-            intercept_variance: case["intercept_variance"].as_f64().unwrap(),
-            covariance: case["covariance"].as_f64().unwrap(),
-            slope_variance: case["slope_variance"].as_f64().unwrap(),
-        }),
-        &FalsePositiveRate {
-            rate: case["false_positive"].as_f64().unwrap(),
-            variance: case["false_positive_variance"].as_f64().unwrap(),
-        },
-        0.05,
-        &ctx(),
-    )
-    .unwrap();
-    let DetectionAdjusted::Point(point) = result.adjusted else { panic!("a point is expected") };
     let prevalence = case["prevalence"].as_f64().unwrap();
+    let declaration = DetectionDeclaration::Full(DetectionFunction::Logistic {
+        intercept: case["intercept"].as_f64().unwrap(),
+        slope: case["slope"].as_f64().unwrap(),
+        intercept_variance: case["intercept_variance"].as_f64().unwrap(),
+        covariance: case["covariance"].as_f64().unwrap(),
+        slope_variance: case["slope_variance"].as_f64().unwrap(),
+    });
+    let false_positive = FalsePositiveRate {
+        rate: case["false_positive"].as_f64().unwrap(),
+        variance: case["false_positive_variance"].as_f64().unwrap(),
+    };
     score_components(
         "detection",
+        "measurement.detection_dependent_prevalence",
         "measurement.detection_dependent_prevalence.point.1",
         "logistic_detection_oracle",
         "DetectionPrevalence",
         detected.len() as u64,
-        &[point.prevalence],
+        || {
+            let result = Study::compile_detection_dependent_prevalence(
+                DetectionColumns { detected: detected.clone(), covariate: covariate.clone() },
+                declaration.clone(),
+                false_positive,
+                0.05,
+                &ctx(),
+            )
+            .unwrap()
+            .correct(&ctx())
+            .unwrap();
+            let DetectionAdjusted::Point(point) = result.adjusted else {
+                panic!("a point is expected")
+            };
+            vec![point.prevalence]
+        },
         &[(prevalence, abs_tol(prevalence, 1e-12))],
     );
 
-    let mut returned = Vec::new();
     let mut truth = Vec::new();
     let mut units = 0_u64;
     for case in oracle["latent_class"].as_array().unwrap() {
-        let k = case["k"].as_u64().unwrap() as usize;
-        let c = case["c"].as_u64().unwrap() as usize;
-        let j = case["j"].as_u64().unwrap() as usize;
         let counts: Vec<u64> =
             case["counts"].as_array().unwrap().iter().map(|v| v.as_u64().unwrap()).collect();
-        let mut codings: Vec<u8> = Vec::new();
-        let mut n = 0_usize;
-        for (pattern, &count) in counts.iter().enumerate() {
-            for _ in 0..count {
-                for coding in 0..k {
-                    let digit = (pattern / c.pow((k - 1 - coding) as u32)) % c;
-                    codings.push(digit as u8);
-                }
-                n += 1;
-            }
-        }
-        units += n as u64;
-        let fit = fit_repeat_codings(
-            &LatentClassData {
-                codings: &codings,
-                units: n,
-                coding_count: k,
-                categories: c,
-                latent_levels: j,
-            },
-            &LatentClassConstraints::default(),
-            &LatentClassSettings { tolerance: 1e-14, max_iterations: 50_000, ..Default::default() },
-            &ctx(),
-        )
-        .unwrap();
-        for (got, want) in fit.prevalence.iter().zip(floats(&case["prevalence"])) {
-            returned.push(*got);
+        units += counts.iter().sum::<u64>();
+        for want in floats(&case["prevalence"]) {
             truth.push((want, abs_tol(want, 1e-5)));
         }
     }
     score_components(
         "latent_class",
+        "measurement.repeat_codings_latent_class",
         "measurement.repeat_codings_latent_class.point.1",
         "latent_class_oracle",
         "LatentCoding",
         units,
-        &returned,
+        || {
+            let mut returned = Vec::new();
+            for case in oracle["latent_class"].as_array().unwrap() {
+                let k = case["k"].as_u64().unwrap() as usize;
+                let c = case["c"].as_u64().unwrap() as usize;
+                let j = case["j"].as_u64().unwrap() as usize;
+                let counts: Vec<u64> = case["counts"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|v| v.as_u64().unwrap())
+                    .collect();
+                let mut codings: Vec<u8> = Vec::new();
+                let mut n = 0_usize;
+                for (pattern, &count) in counts.iter().enumerate() {
+                    for _ in 0..count {
+                        for coding in 0..k {
+                            let digit = (pattern / c.pow((k - 1 - coding) as u32)) % c;
+                            codings.push(digit as u8);
+                        }
+                        n += 1;
+                    }
+                }
+                let fit = Study::compile_repeat_codings(
+                    RepeatCodings {
+                        codings,
+                        units: n,
+                        coding_count: k,
+                        categories: c,
+                        latent_levels: j,
+                    },
+                    LatentClassConstraints::default(),
+                    LatentClassSettings {
+                        tolerance: 1e-14,
+                        max_iterations: 50_000,
+                        ..Default::default()
+                    },
+                    &ctx(),
+                )
+                .unwrap()
+                .fit(&ctx())
+                .unwrap();
+                returned.extend(fit.prevalence);
+            }
+            returned
+        },
         &truth,
     );
 }

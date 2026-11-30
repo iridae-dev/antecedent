@@ -142,8 +142,25 @@ def _calibration_attrs(attrs: list[str]) -> bool:
     return any(attr.startswith("#[") and _MARKERS.search(attr) for attr in attrs)
 
 
+def _macro_expands_to_test(source: str, macro: str) -> bool:
+    """The macro body must itself declare `#[test] fn $name`."""
+    definition = re.search(rf"\bmacro_rules!\s*{re.escape(macro)}\b", source)
+    if definition is None:
+        return False
+    start = source.find("{", definition.end())
+    if start < 0:
+        return False
+    stop = _match_bracket(source, start) + 1
+    body = source[start:stop]
+    return "#[test]" in body and re.search(r"\bfn\s+\$name\b", body) is not None
+
+
 def invocation_tests(masked) -> list[tuple[str, list[str]]]:
-    """A calibration doc directly above a one-test macro call names that test."""
+    """A calibration doc directly above a one-test macro call names that test.
+
+    The macro is a test only when its own body expands to `#[test] fn $name`.
+    A macro that expands to an ordinary function is not a Cargo test.
+    """
     source = masked.skeleton
     result = []
     depth = cursor = 0
@@ -159,6 +176,10 @@ def invocation_tests(masked) -> list[tuple[str, list[str]]]:
         name = re.match(r"\s*([A-Za-z_]\w*)\s*,", source[call.end():])
         if name is None:
             raise ValueError(f"{call[1]}: calibration declaration has no test name")
+        if not _macro_expands_to_test(source, call[1]):
+            raise ValueError(
+                f"{call[1]}: calibration declaration is not on a macro that expands to #[test] fn $name"
+            )
         result.append((name[1], ["#[test]", "#[ignore]", *attrs]))
     return result
 

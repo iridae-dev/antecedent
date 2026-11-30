@@ -263,6 +263,17 @@ mod unrelated {
         with self.assertRaisesRegex(ValueError, "overlaps an existing group"):
             load_groups(self.root)
 
+    def test_a_macro_that_expands_to_an_ordinary_function_is_not_a_test(self):
+        self.write(self.source, """
+macro_rules! effect_gate {
+    ($name:ident) => { fn $name() {} };
+}
+#[doc = "antecedent-calibration-group 3 grid"]
+effect_gate!(ordinary_function, 1);
+""")
+        with self.assertRaisesRegex(ValueError, "expands to #\\[test\\]"):
+            load_groups(self.root)
+
     def test_immutable_source_is_read_independently_of_checkout(self):
         self.write(self.source, DECLARATION)
 

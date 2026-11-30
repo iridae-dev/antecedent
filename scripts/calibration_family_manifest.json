@@ -19,9 +19,9 @@
       "weight": 0.25
     }
   ],
-  "gate_sha256": "a7f1e781745e31c7af0e516d20e0efce484b2e8130b590666a084ff12fb96cb8",
+  "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "08189d9f7b579a575569a85ebb2e1cd19f29eca1466e269483accda914f45fc2",
+  "label_audit_sha256": "57adf3fa52d4c0ed17356b9853cab04906cf103373cbf92490466e837e7c6d5c",
   "groups": [
     {
       "index": 1,
@@ -9502,8 +9502,528 @@
       "index": 1896,
       "label": "temporal_modality_calibration: panel_intervention_response_pag_bayesian",
       "grid": true
+    },
+    {
+      "index": 1897,
+      "label": "grid_functional_effect_calibration: nested_counterfactual_effect_admg_frequentist_coverage",
+      "grid": true
+    },
+    {
+      "index": 1898,
+      "label": "grid_functional_effect_calibration: nested_counterfactual_effect_cpdag_frequentist_coverage",
+      "grid": true
+    },
+    {
+      "index": 1899,
+      "label": "grid_functional_effect_calibration: nested_counterfactual_effect_temporal_admg_frequentist_coverage",
+      "grid": true
+    },
+    {
+      "index": 1900,
+      "label": "grid_functional_effect_calibration: nested_counterfactual_effect_pag_frequentist_coverage",
+      "grid": true
+    },
+    {
+      "index": 1901,
+      "label": "grid_functional_effect_calibration: nested_counterfactual_effect_dag_frequentist_coverage",
+      "grid": true
+    },
+    {
+      "index": 1902,
+      "label": "grid_functional_effect_calibration: nested_counterfactual_effect_dag_linear_frequentist_coverage",
+      "grid": true
+    },
+    {
+      "index": 1903,
+      "label": "grid_functional_effect_calibration: nested_counterfactual_effect_dag_linear_bayesian_coverage",
+      "grid": true
+    },
+    {
+      "index": 1904,
+      "label": "temporal_response_calibration: frequentist_temporal_dag_response_ar1_treatment_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 1905,
+      "label": "temporal_response_calibration: frequentist_temporal_dag_response_ar1_treatment_n400_boundary",
+      "grid": true
+    },
+    {
+      "index": 1906,
+      "label": "temporal_response_calibration: frequentist_temporal_dag_response_ar1_treatment_n1000_boundary",
+      "grid": true
+    },
+    {
+      "index": 1907,
+      "label": "temporal_response_calibration: frequentist_temporal_dag_response_ar1_treatment_n100_boundary",
+      "grid": true
+    },
+    {
+      "index": 1908,
+      "label": "panel_calibration: panel_pulse_cluster_se_ar09_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 1909,
+      "label": "panel_calibration: panel_pulse_unit_bootstrap_ar09_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 1910,
+      "label": "temporal_response_calibration: bayesian_temporal_dag_intervention_response_iid_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 1911,
+      "label": "temporal_response_calibration: bayesian_temporal_dag_intervention_response_ar1_nominal_95_coverage",
+      "grid": true
+    },
+    {
+      "index": 1912,
+      "label": "grid_functional_effect_calibration: conditional_effect_admg_given_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1913,
+      "label": "grid_functional_effect_calibration: conditional_effect_admg_graph_posterior_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1914,
+      "label": "grid_functional_effect_calibration: conditional_effect_temporal_admg_given_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1915,
+      "label": "grid_functional_effect_calibration: conditional_effect_temporal_admg_graph_posterior_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1916,
+      "label": "grid_functional_effect_calibration: counterfactual_admg_given_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1917,
+      "label": "grid_functional_effect_calibration: counterfactual_temporal_admg_given_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1918,
+      "label": "grid_functional_effect_calibration: counterfactual_pag_given_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1919,
+      "label": "grid_functional_effect_calibration: counterfactual_cpdag_given_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1920,
+      "label": "grid_functional_effect_calibration: counterfactual_dag_given_none_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1921,
+      "label": "grid_functional_effect_calibration: counterfactual_dag_given_validation_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1922,
+      "label": "grid_functional_effect_calibration: counterfactual_dag_graph_posterior_frequentist_point",
+      "grid": true
+    },
+    {
+      "index": 1923,
+      "label": "grid_temporal_effect_calibration: pulse_effect_temporal_dag_bayesian_white_innovation_unvalidated",
+      "grid": true
+    },
+    {
+      "index": 1924,
+      "label": "grid_temporal_effect_calibration: sustained_effect_temporal_dag_bayesian_white_innovation_accepted_unvalidated",
+      "grid": true
+    },
+    {
+      "index": 1925,
+      "label": "temporal_response_calibration: bayesian_temporal_dag_intervention_response_joint_horizon_coverage",
+      "grid": true
+    },
+    {
+      "index": 1926,
+      "label": "temporal_response_calibration: joint_horizon_intervention_accepted_none",
+      "grid": true
+    },
+    {
+      "index": 1927,
+      "label": "temporal_response_calibration: joint_horizon_intervention_explicit_cheap",
+      "grid": true
+    },
+    {
+      "index": 1928,
+      "label": "temporal_response_calibration: joint_horizon_intervention_explicit_full",
+      "grid": true
+    },
+    {
+      "index": 1929,
+      "label": "temporal_response_calibration: joint_horizon_intervention_accepted_cheap",
+      "grid": true
+    },
+    {
+      "index": 1930,
+      "label": "temporal_response_calibration: joint_horizon_intervention_accepted_full",
+      "grid": true
+    },
+    {
+      "index": 1931,
+      "label": "temporal_response_calibration: joint_horizon_response_curve_explicit_none",
+      "grid": true
+    },
+    {
+      "index": 1932,
+      "label": "temporal_response_calibration: joint_horizon_response_curve_explicit_cheap",
+      "grid": true
+    },
+    {
+      "index": 1933,
+      "label": "temporal_response_calibration: joint_horizon_response_curve_explicit_full",
+      "grid": true
+    },
+    {
+      "index": 1934,
+      "label": "temporal_response_calibration: joint_horizon_response_curve_accepted_none",
+      "grid": true
+    },
+    {
+      "index": 1935,
+      "label": "temporal_response_calibration: joint_horizon_response_curve_accepted_cheap",
+      "grid": true
+    },
+    {
+      "index": 1936,
+      "label": "temporal_response_calibration: joint_horizon_response_curve_accepted_full",
+      "grid": true
+    },
+    {
+      "index": 1937,
+      "label": "panel_did_calibration: panel_2x2_cluster_change_score_interval",
+      "grid": true
+    },
+    {
+      "index": 1938,
+      "label": "panel_did_calibration: repeated_cross_section_cluster_score_interval",
+      "grid": true
+    },
+    {
+      "index": 1939,
+      "label": "panel_did_calibration: staggered_event_study_cluster_score_interval",
+      "grid": true
+    },
+    {
+      "index": 1940,
+      "label": "local_designs_calibration: fuzzy_rd_fixed_bandwidth_rbc_interval_covers_the_local_ratio",
+      "grid": true
+    },
+    {
+      "index": 1941,
+      "label": "local_designs_calibration: regression_kink_fixed_bandwidth_rbc_interval_covers_the_slope_ratio",
+      "grid": true
+    },
+    {
+      "index": 1942,
+      "label": "randomized_interval_calibration: complier_wald_influence_interval",
+      "grid": true
+    },
+    {
+      "index": 1943,
+      "label": "randomized_interval_calibration: one_sided_tot_influence_interval",
+      "grid": true
+    },
+    {
+      "index": 1944,
+      "label": "randomized_interval_calibration: switchback_student_interval",
+      "grid": true
+    },
+    {
+      "index": 1945,
+      "label": "randomized_interval_calibration: fixed_cuped_balanced_interval",
+      "grid": true
+    },
+    {
+      "index": 1946,
+      "label": "randomized_interval_calibration: estimated_cuped_balanced_interval",
+      "grid": true
+    },
+    {
+      "index": 1947,
+      "label": "temporal_routes_calibration: binary_ipw_policy_intervals",
+      "grid": true
+    },
+    {
+      "index": 1948,
+      "label": "temporal_routes_calibration: held_out_aipw_policy_intervals",
+      "grid": true
+    },
+    {
+      "index": 1949,
+      "label": "temporal_routes_calibration: crossfit_aipw_policy_intervals",
+      "grid": true
+    },
+    {
+      "index": 1950,
+      "label": "temporal_routes_calibration: binary_ipw_uplift_intervals",
+      "grid": true
+    },
+    {
+      "index": 1951,
+      "label": "temporal_routes_calibration: held_out_aipw_uplift_intervals",
+      "grid": true
+    },
+    {
+      "index": 1952,
+      "label": "temporal_routes_calibration: multi_action_ipw_policy_intervals",
+      "grid": true
+    },
+    {
+      "index": 1953,
+      "label": "temporal_routes_calibration: multi_action_cate_intervals",
+      "grid": true
+    },
+    {
+      "index": 1954,
+      "label": "grid_mechanism_design_calibration: saturation_exposure_contrast_intervals",
+      "grid": true
+    },
+    {
+      "index": 1955,
+      "label": "randomized_interval_calibration: cluster_neyman_interval",
+      "grid": true
+    },
+    {
+      "index": 1956,
+      "label": "randomized_interval_calibration: cluster_fixed_cuped_interval",
+      "grid": true
+    },
+    {
+      "index": 1957,
+      "label": "randomized_interval_calibration: stratified_blocked_neyman_interval",
+      "grid": true
+    },
+    {
+      "index": 1958,
+      "label": "randomized_interval_calibration: factorial_fixed_cell_intervals",
+      "grid": true
+    },
+    {
+      "index": 1959,
+      "label": "randomized_interval_calibration: factorial_bernoulli_intervals",
+      "grid": true
+    },
+    {
+      "index": 1960,
+      "label": "randomized_interval_calibration: multi_arm_action_intervals",
+      "grid": true
+    },
+    {
+      "index": 1961,
+      "label": "temporal_routes_calibration: finite_class_regret_interval",
+      "grid": true
+    },
+    {
+      "index": 1962,
+      "label": "bayesian_randomized_calibration: kernel_dose_policy_intervals",
+      "grid": true
+    },
+    {
+      "index": 1963,
+      "label": "randomized_interval_calibration: cluster_estimated_cuped_interval",
+      "grid": true
+    },
+    {
+      "index": 1964,
+      "label": "temporal_routes_calibration: sequential_dr_regime_interval",
+      "grid": true
+    },
+    {
+      "index": 1965,
+      "label": "delayed_entry_incidence_calibration: delayed_entry_incidence_contrasts",
+      "grid": true
+    },
+    {
+      "index": 1966,
+      "label": "compiled_twins_z_mechanism_sensitivity: assumption_range_table",
+      "grid": true
+    },
+    {
+      "index": 1967,
+      "label": "compiled_twins_interval_families: choice_point_table",
+      "grid": true
+    },
+    {
+      "index": 1968,
+      "label": "compiled_twins_interval_families: compiled_interval_table",
+      "grid": true
+    },
+    {
+      "index": 1969,
+      "label": "transport_statistical_calibration: statistical_posterior_table",
+      "grid": true
+    },
+    {
+      "index": 1970,
+      "label": "composition_chain: pooled_imputation_posterior_interval",
+      "grid": true
+    },
+    {
+      "index": 1971,
+      "label": "delayed_entry_incidence_calibration: delayed_entry_difference_bands",
+      "grid": true
+    },
+    {
+      "index": 1972,
+      "label": "delayed_entry_incidence_calibration: stratified_censoring_refit_band",
+      "grid": true
+    },
+    {
+      "index": 1973,
+      "label": "delayed_entry_incidence_calibration: graphless_survival_known_points",
+      "grid": true
+    },
+    {
+      "index": 1974,
+      "label": "longitudinal_regime_calibration: graphless_regime_known_values",
+      "grid": true
+    },
+    {
+      "index": 1975,
+      "label": "longitudinal_schedule_calibration: graphless_schedule_known_contrasts",
+      "grid": true
+    },
+    {
+      "index": 1976,
+      "label": "bayesian_randomized_calibration: graphless_ipow_shrinkage",
+      "grid": true
+    },
+    {
+      "index": 1977,
+      "label": "static_envelope_calibration: structural_envelope_contains_the_fixture_truth",
+      "grid": true
+    },
+    {
+      "index": 1978,
+      "label": "evidence_synthesis_calibration: known_point_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1979,
+      "label": "scientific_bridge_interval_calibration: affine_bridge_interval_contains_the_fixture_value",
+      "grid": true
+    },
+    {
+      "index": 1980,
+      "label": "joint_law_composed_interval_calibration: composed_interval_linear_contrast_covers_the_law",
+      "grid": true
+    },
+    {
+      "index": 1981,
+      "label": "posterior_mean_calibration: posterior_mean_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1982,
+      "label": "posterior_mean_calibration: decision_posterior_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1983,
+      "label": "posterior_mean_calibration: scalar_posterior_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1984,
+      "label": "posterior_mean_calibration: coefficient_posterior_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1985,
+      "label": "posterior_mean_calibration: transport_posterior_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1986,
+      "label": "posterior_mean_calibration: equation_posterior_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1987,
+      "label": "adaptive_inference_calibration: adaptive_point_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1988,
+      "label": "measurement_calibration: measurement_point_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1989,
+      "label": "predictive_assessment_calibration: predictive_score_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1990,
+      "label": "sample_split_calibration: sample_split_effect_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1991,
+      "label": "decision_reliability_calibration: decision_reliability_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1992,
+      "label": "decision_reliability_calibration: decision_interval_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1993,
+      "label": "measurement_exposure_calibration: measurement_exposure_wald_products",
+      "grid": true
+    },
+    {
+      "index": 1994,
+      "label": "measurement_composition_calibration: measurement_correction_wald_products",
+      "grid": true
+    },
+    {
+      "index": 1995,
+      "label": "measured_exposure_calibration: measured_exposure_interval_products",
+      "grid": true
+    },
+    {
+      "index": 1996,
+      "label": "measured_exposure_calibration: measured_exposure_point_matches_the_fixture",
+      "grid": true
+    },
+    {
+      "index": 1997,
+      "label": "sequential_policy_calibration: sequential_policy_matches_the_fixture",
+      "grid": false
+    },
+    {
+      "index": 1998,
+      "label": "adaptive_procedure_calibration: adaptive_procedure_matches_the_fixture",
+      "grid": false
+    },
+    {
+      "index": 1999,
+      "label": "closed_form_calibration: closed_form_matches_the_fixture",
+      "grid": false
+    },
+    {
+      "index": 2000,
+      "label": "diagnostic_fixture_calibration: diagnostic_fixtures_match",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "0f30f41d3a95f0a9ecef5a3ce0e6bb73dd827248e4d23692af2c0c982c90d53b",
+  "source_groups_sha256": "e1a659cdfabb39625d6a5802806025a5d6205f9aa9b87b963cf5ad24aaf47c21",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

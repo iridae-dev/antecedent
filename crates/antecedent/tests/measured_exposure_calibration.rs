@@ -68,7 +68,7 @@ fn construction(estimator: &str, dependence: &str) -> Construction {
         functional: "measured_exposure_effect".into(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some("capability\tmeasurement.measured_exposure_effect".into()),
     }
 }
 
@@ -387,13 +387,6 @@ fn planted_cases_match() -> bool {
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn measured_exposure_point_matches_the_fixture() {
-    let matched = antecedent::support::caller_thread()
-        .stack_size(16 * 1024 * 1024)
-        .spawn(planted_cases_match)
-        .expect("stack")
-        .join()
-        .expect("planted cases");
-    assert!(matched, "a cited planting missed its four-standard-error or Rubin check");
     let mut tally = CoverageTally::for_record(
         RecordKey {
             test: "measured_exposure_point_matches_the_fixture",
@@ -419,7 +412,7 @@ fn measured_exposure_point_matches_the_fixture() {
         functional: String::new(),
         identification: "point".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some("capability\tmeasurement.measured_exposure_effect".into()),
     };
     let scope = ScopeFacts {
         row_count: 3000,
@@ -427,7 +420,8 @@ fn measured_exposure_point_matches_the_fixture() {
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for matched in map_replicates(n_sim(), |_| planted_cases_match()) {
+        assert!(matched, "a cited planting missed its four-standard-error or Rubin check");
         tally.bind_validation(&construction, scope, "not_applicable");
         tally.record_performance(&[1.0_f64][..], matched);
     }

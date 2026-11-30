@@ -8,13 +8,14 @@
 
 mod common;
 
-use antecedent_core::ExecutionContext;
-use antecedent_estimate::adaptive_inference::{
-    ArmCounts, Estimand, GroupSequentialPlan, OutcomeModelPrior, PosteriorRule, Sidedness,
-    SpendingFunction, WeightScheme, WeightedHistory, WeightedOptions, adaptively_weighted_estimate,
-    anytime_valid_arm_sequences, bayesian_posterior, expected_loss_stopping,
-    group_sequential_boundaries,
+use antecedent::analysis::AdaptiveInferenceSession;
+use antecedent_contract::adaptive_design::{
+    AdaptiveDesignDeclaration, AssignmentFamily, BoundarySidedness, DelayMechanism,
+    InterimAnalysis, MonitoringStrategy, OutcomeAvailability, OutcomeStructure, PolicyEpoch,
+    ProcedureCell, SpendingKind, StoppingRuleDeclaration, StoppingRuleKind, StoppingSpec,
 };
+use antecedent_core::{ExecutionContext, SemanticDigest};
+use antecedent_io::adaptive_inference_result_artifact::AdaptiveResultSpec;
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
 };
@@ -24,17 +25,19 @@ const TEST: &str = "adaptive_point_matches_the_fixture";
 
 fn score_components(
     label: &'static str,
+    unit: &'static str,
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
     rows: u64,
-    returned: &[f64],
+    compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[f64],
     tolerance: f64,
 ) {
     let mut tally =
         CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
             .labelled(label)
+            .measures("capability", unit)
             .for_product(product);
     let construction = Construction {
         query: query.into(),
@@ -50,7 +53,7 @@ fn score_components(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: rows,
@@ -58,14 +61,23 @@ fn score_components(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    let matched = returned.len() == truth.len()
-        && returned.iter().zip(truth).all(|(got, want)| (got - want).abs() <= tolerance);
-    let digest: Vec<f64> = returned.to_vec();
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(truth).all(|(got, want)| (got - want).abs() <= tolerance);
+        assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&digest, matched);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance("every_component_within_the_fixture_tolerance");
+}
+
+fn analyse(declaration: AdaptiveDesignDeclaration, request: &AdaptiveResultSpec) -> Vec<f64> {
+    AdaptiveInferenceSession::prepare(declaration)
+        .unwrap()
+        .analyse(request, &ctx())
+        .unwrap()
+        .result
+        .values
 }
 
 fn ctx() -> ExecutionContext {
@@ -81,33 +93,18 @@ fn ctx() -> ExecutionContext {
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn adaptive_point_matches_the_fixture() {
-    let posterior = bayesian_posterior(
-        1.0,
-        1.0,
-        &[ArmCounts { successes: 0, failures: 6 }, ArmCounts { successes: 6, failures: 0 }],
-        &ctx(),
-    )
-    .unwrap();
     let variance = 7.0 / (64.0 * 9.0);
     let best_b = 0.999_708_624_708_624_8;
-    let mut arms = Vec::new();
-    for arm in &posterior.arms {
-        arms.extend([
-            arm.alpha,
-            arm.beta,
-            arm.mean,
-            arm.variance,
-            arm.probability_best,
-            arm.expected_loss,
-        ]);
-    }
+    let posterior =
+        AdaptiveResultSpec::BayesianPosterior { look: 1, prior_alpha: 1.0, prior_beta: 1.0 };
     score_components(
         "bayesian",
+        "adaptive_inference.bayesian_posterior",
         "adaptive_inference.bayesian_posterior.point.1",
         "six_failures_then_six_successes",
         "BayesianPosterior",
         12,
-        &arms,
+        || analyse(thompson(), &posterior),
         &[
             1.0,
             7.0,
@@ -125,89 +122,251 @@ fn adaptive_point_matches_the_fixture() {
         1e-9,
     );
 
-    let decision =
-        expected_loss_stopping(&posterior, PosteriorRule::ExpectedLoss { loss_threshold: 0.05 })
-            .unwrap();
+    let stopping =
+        AdaptiveResultSpec::PosteriorStopping { look: 1, prior_alpha: 1.0, prior_beta: 1.0 };
     score_components(
         "stopping",
+        "adaptive_inference.decision_theoretic_stopping",
         "adaptive_inference.decision_theoretic_stopping.point.1",
         "six_failures_then_six_successes",
         "ExpectedLossStop",
         12,
-        &[
-            decision.best_arm as f64,
-            decision.probability_best,
-            decision.expected_loss,
-            f64::from(u8::from(decision.stop)),
-        ],
+        || analyse(decision_thompson(), &stopping),
         &[1.0, best_b, 1.942_501_942_501_718_5e-5, 1.0],
         1e-9,
     );
 
-    let assigned = [0_usize, 1, 1, 0];
-    let probabilities = [0.5, 0.5, 0.5, 0.5, 0.3, 0.7, 0.2, 0.8];
-    let outcomes = [1.0, 0.0, 1.0, 0.0];
-    let weighted = adaptively_weighted_estimate(
-        &WeightedHistory {
-            arms: 2,
-            assigned: &assigned,
-            probabilities: &probabilities,
-            outcomes: &outcomes,
-            multiplier: None,
-        },
-        Estimand::Contrast { plus: 1, minus: 0 },
-        &WeightedOptions {
-            scheme: WeightScheme::Uniform,
-            prior: OutcomeModelPrior { mean: 0.5, strength: 1.0 },
-            probability_floor: 0.05,
-        },
-        &ctx(),
-    )
-    .unwrap();
+    let weighting = AdaptiveResultSpec::AdaptiveWeighting {
+        look: 1,
+        plus_arm: 1,
+        minus_arm: Some(0),
+        scheme: "uniform".to_owned(),
+        prior_mean: 0.5,
+        prior_strength: 1.0,
+        size_weighted: false,
+    };
     score_components(
         "weighting",
+        "adaptive_inference.adaptive_weighting",
         "adaptive_inference.adaptive_weighting.point.1",
         "hand_scores_four_units",
         "AdaptiveWeight",
         4,
-        &[weighted.estimate, weighted.uncalibrated_variance, weighted.units as f64],
+        || {
+            let values = analyse(weighted(), &weighting);
+            values[..3].to_vec()
+        },
         &[0.455_357_142_857_142_85, 0.894_351_881_377_551, 4.0],
         1e-14,
     );
 
-    let mut arm_a = vec![1.0; 150];
-    arm_a.extend(vec![0.0; 50]);
-    let sequence = anytime_valid_arm_sequences(&[arm_a], None, 0.05, 100.0, &ctx()).unwrap();
-    let arm = &sequence.arms[0];
+    let sequence = AdaptiveResultSpec::ConfidenceSequence {
+        look: 1,
+        alpha: 0.05,
+        tuning_samples: 100.0,
+        contrast: None,
+    };
     score_components(
         "sequence",
+        "adaptive_inference.anytime_valid_sequence",
         "adaptive_inference.anytime_valid_sequence.point.1",
         "one_hundred_fifty_then_fifty",
         "AnytimeSequence",
         200,
-        &[arm.lower, arm.mean, arm.upper],
+        || {
+            let values = analyse(sequence_trial(), &sequence);
+            vec![values[2], values[1], values[3]]
+        },
         &[0.861_478_488_644_240_8, 0.75, 0.865_299_150_331_128_5],
         1e-12,
     );
 
-    let boundaries = group_sequential_boundaries(
-        &GroupSequentialPlan {
-            fractions: vec![1.0 / 3.0, 2.0 / 3.0, 1.0],
-            alpha: 0.025,
-            spending: SpendingFunction::OBrienFlemingType,
-            sidedness: Sidedness::OneSidedUpper,
-        },
-        &ctx(),
-    )
-    .unwrap();
+    let boundaries =
+        AdaptiveResultSpec::GroupSequential { look: 2, control_arm: 0, treatment_arm: 1 };
     score_components(
         "boundaries",
+        "adaptive_inference.group_sequential",
         "adaptive_inference.group_sequential.point.1",
         "three_equal_looks_alpha_0_025",
         "GroupSequential",
         3,
-        &boundaries.critical,
+        || {
+            let values = analyse(group_trial(), &boundaries);
+            vec![values[1], values[4], values[7]]
+        },
         &[3.7103, 2.5114, 1.9930],
         2e-4,
     );
+}
+
+fn thompson() -> AdaptiveDesignDeclaration {
+    let assigned_arm: Vec<u32> = (0..12).map(|unit| unit % 2).collect();
+    AdaptiveDesignDeclaration {
+        label: "thompson_trial".to_owned(),
+        cell: ProcedureCell {
+            assignment: AssignmentFamily::ThompsonBetaBernoulli,
+            outcome: OutcomeStructure::SingleOutcome,
+            monitoring: MonitoringStrategy::FixedInterimLooks,
+            stopping: StoppingRuleKind::Efficacy,
+        },
+        arm_labels: vec!["a".to_owned(), "b".to_owned()],
+        assigned_arm: assigned_arm.clone(),
+        policy_history: Some(vec![PolicyEpoch {
+            first_unit: 0,
+            policy_identity: SemanticDigest::from_bytes([3; 32]),
+        }]),
+        assignment_probabilities: Some(vec![vec![0.5, 0.5]; 12]),
+        exposure: Some(assigned_arm),
+        availability: Some(OutcomeAvailability {
+            available_at_look: (0..12).map(|unit| Some(u32::from(unit >= 6))).collect(),
+            delay: DelayMechanism::Immediate,
+        }),
+        outcomes: (0..12).map(|unit| vec![f64::from(unit % 2)]).collect(),
+        interim_analyses: Some(vec![
+            InterimAnalysis { units_enrolled: 6, information_fraction: 0.5 },
+            InterimAnalysis { units_enrolled: 12, information_fraction: 1.0 },
+        ]),
+        stopping_rule: Some(StoppingRuleDeclaration {
+            kind: StoppingRuleKind::Efficacy,
+            spec: StoppingSpec::PosteriorProbabilityBest { threshold: 0.95 },
+            ended_by_rule: false,
+        }),
+        probability_floor: 0.05,
+    }
+}
+
+fn decision_thompson() -> AdaptiveDesignDeclaration {
+    let mut declaration = thompson();
+    declaration.cell.stopping = StoppingRuleKind::DecisionTheoretic;
+    declaration.stopping_rule = Some(StoppingRuleDeclaration {
+        kind: StoppingRuleKind::DecisionTheoretic,
+        spec: StoppingSpec::PosteriorExpectedLoss { loss_threshold: 0.05 },
+        ended_by_rule: false,
+    });
+    declaration
+}
+
+fn weighted() -> AdaptiveDesignDeclaration {
+    let assigned_arm = vec![0, 1, 1, 0];
+    AdaptiveDesignDeclaration {
+        label: "epsilon_greedy_trial".to_owned(),
+        cell: ProcedureCell {
+            assignment: AssignmentFamily::EpsilonGreedy,
+            outcome: OutcomeStructure::SingleOutcome,
+            monitoring: MonitoringStrategy::FixedInterimLooks,
+            stopping: StoppingRuleKind::Efficacy,
+        },
+        arm_labels: vec!["a".to_owned(), "b".to_owned()],
+        assigned_arm: assigned_arm.clone(),
+        policy_history: Some(vec![PolicyEpoch {
+            first_unit: 0,
+            policy_identity: SemanticDigest::from_bytes([4; 32]),
+        }]),
+        assignment_probabilities: Some(vec![
+            vec![0.5, 0.5],
+            vec![0.5, 0.5],
+            vec![0.3, 0.7],
+            vec![0.2, 0.8],
+        ]),
+        exposure: Some(assigned_arm),
+        availability: Some(OutcomeAvailability {
+            available_at_look: vec![Some(0), Some(0), Some(1), Some(1)],
+            delay: DelayMechanism::Immediate,
+        }),
+        outcomes: vec![vec![1.0], vec![0.0], vec![1.0], vec![0.0]],
+        interim_analyses: Some(vec![
+            InterimAnalysis { units_enrolled: 2, information_fraction: 0.5 },
+            InterimAnalysis { units_enrolled: 4, information_fraction: 1.0 },
+        ]),
+        stopping_rule: Some(StoppingRuleDeclaration {
+            kind: StoppingRuleKind::Efficacy,
+            spec: StoppingSpec::PosteriorProbabilityBest { threshold: 0.95 },
+            ended_by_rule: false,
+        }),
+        probability_floor: 0.05,
+    }
+}
+
+/// Two hundred outcomes on arm 0, one hundred fifty ones then fifty zeros, and one outcome on
+/// arm 1 so the contract has two arms. The scored sequence is arm 0.
+fn sequence_trial() -> AdaptiveDesignDeclaration {
+    let mut assigned_arm = vec![0; 200];
+    assigned_arm.push(1);
+    let mut outcomes = vec![vec![1.0]; 150];
+    outcomes.extend(vec![vec![0.0]; 50]);
+    outcomes.push(vec![0.0]);
+    AdaptiveDesignDeclaration {
+        label: "sequence_trial".to_owned(),
+        cell: ProcedureCell {
+            assignment: AssignmentFamily::ThompsonBetaBernoulli,
+            outcome: OutcomeStructure::SingleOutcome,
+            monitoring: MonitoringStrategy::FixedInterimLooks,
+            stopping: StoppingRuleKind::Efficacy,
+        },
+        arm_labels: vec!["a".to_owned(), "b".to_owned()],
+        assigned_arm: assigned_arm.clone(),
+        policy_history: Some(vec![PolicyEpoch {
+            first_unit: 0,
+            policy_identity: SemanticDigest::from_bytes([5; 32]),
+        }]),
+        assignment_probabilities: Some(vec![vec![0.5, 0.5]; 201]),
+        exposure: Some(assigned_arm),
+        availability: Some(OutcomeAvailability {
+            available_at_look: (0..201).map(|unit| Some(u32::from(unit >= 100))).collect(),
+            delay: DelayMechanism::Immediate,
+        }),
+        outcomes,
+        interim_analyses: Some(vec![
+            InterimAnalysis { units_enrolled: 100, information_fraction: 0.5 },
+            InterimAnalysis { units_enrolled: 201, information_fraction: 1.0 },
+        ]),
+        stopping_rule: Some(StoppingRuleDeclaration {
+            kind: StoppingRuleKind::Efficacy,
+            spec: StoppingSpec::PosteriorProbabilityBest { threshold: 0.95 },
+            ended_by_rule: false,
+        }),
+        probability_floor: 0.05,
+    }
+}
+
+/// Three equal looks, alpha 0.025, one-sided O'Brien-Fleming. Four units at each look, two per arm.
+fn group_trial() -> AdaptiveDesignDeclaration {
+    let assigned_arm: Vec<u32> = (0..12).map(|unit| unit % 2).collect();
+    AdaptiveDesignDeclaration {
+        label: "group_trial".to_owned(),
+        cell: ProcedureCell {
+            assignment: AssignmentFamily::FixedRandomization,
+            outcome: OutcomeStructure::SingleOutcome,
+            monitoring: MonitoringStrategy::GroupSequential,
+            stopping: StoppingRuleKind::Efficacy,
+        },
+        arm_labels: vec!["a".to_owned(), "b".to_owned()],
+        assigned_arm: assigned_arm.clone(),
+        policy_history: Some(vec![PolicyEpoch {
+            first_unit: 0,
+            policy_identity: SemanticDigest::from_bytes([6; 32]),
+        }]),
+        assignment_probabilities: Some(vec![vec![0.5, 0.5]; 12]),
+        exposure: Some(assigned_arm),
+        availability: Some(OutcomeAvailability {
+            available_at_look: (0..12).map(|unit| Some(u32::try_from(unit / 4).unwrap())).collect(),
+            delay: DelayMechanism::Immediate,
+        }),
+        outcomes: (0..12).map(|unit| vec![f64::from((unit / 2) % 2)]).collect(),
+        interim_analyses: Some(vec![
+            InterimAnalysis { units_enrolled: 4, information_fraction: 1.0 / 3.0 },
+            InterimAnalysis { units_enrolled: 8, information_fraction: 2.0 / 3.0 },
+            InterimAnalysis { units_enrolled: 12, information_fraction: 1.0 },
+        ]),
+        stopping_rule: Some(StoppingRuleDeclaration {
+            kind: StoppingRuleKind::Efficacy,
+            spec: StoppingSpec::AlphaSpending {
+                spending: SpendingKind::OBrienFlemingType,
+                total_alpha: 0.025,
+                sidedness: BoundarySidedness::OneSidedUpper,
+            },
+            ended_by_rule: false,
+        }),
+        probability_floor: 0.05,
+    }
 }

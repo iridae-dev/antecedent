@@ -486,6 +486,163 @@ impl PreparedPredictiveAssessment {
     }
 }
 
+fn publish_predictive<T>(
+    ctx: &ExecutionContext,
+    unit: &'static str,
+    entry: &'static str,
+    value: Result<T, PredictiveAssessmentError>,
+) -> Result<T, PredictiveAssessmentError> {
+    use crate::support::unit::{SupportKey, UnitId, begin_publication};
+
+    let publication = begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new(unit)), entry)
+        .map_err(|refusal| PredictiveAssessmentError {
+            code: refusal.code(),
+            detail: refusal.detail,
+            message: refusal.message().to_owned(),
+        })?;
+    publication.finish(value)
+}
+
+/// CRPS of a Gaussian law, published as `predictive_assessment.proper_scores`.
+pub fn proper_score_crps_gaussian(
+    mean: f64,
+    sd: f64,
+    y: f64,
+    ctx: &ExecutionContext,
+) -> Result<f64, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.proper_scores",
+        "proper_score_crps_gaussian",
+        Ok(antecedent_validate::predictive_assessment::crps_gaussian(mean, sd, y)),
+    )
+}
+
+/// Log score of a Gaussian law, published as `predictive_assessment.proper_scores`.
+pub fn proper_score_log_gaussian(
+    mean: f64,
+    sd: f64,
+    y: f64,
+    ctx: &ExecutionContext,
+) -> Result<f64, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.proper_scores",
+        "proper_score_log_gaussian",
+        Ok(antecedent_validate::predictive_assessment::log_score_gaussian(mean, sd, y)),
+    )
+}
+
+/// Brier score of a binary probability, published as `predictive_assessment.proper_scores`.
+pub fn proper_score_brier(
+    probability: f64,
+    outcome: bool,
+    ctx: &ExecutionContext,
+) -> Result<f64, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.proper_scores",
+        "proper_score_brier",
+        Ok(antecedent_validate::predictive_assessment::brier_binary(probability, outcome)),
+    )
+}
+
+/// One case score, published as `predictive_assessment.proper_scores`.
+///
+/// # Errors
+/// The scoring contract's refusal, or the support refusal.
+pub fn proper_score_case(
+    kind: ScoreKind,
+    form: EnsembleCrpsForm,
+    law: &ForecastLaw,
+    outcome: &Outcome,
+    ctx: &ExecutionContext,
+) -> Result<f64, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.proper_scores",
+        "proper_score_case",
+        antecedent_validate::predictive_assessment::score_case(kind, form, law, outcome),
+    )
+}
+
+/// Energy score of a weighted ensemble, published as `predictive_assessment.proper_scores`.
+pub fn proper_score_energy(
+    atoms: &[f64],
+    weights: &[f64],
+    dimension: usize,
+    y: &[f64],
+    ctx: &ExecutionContext,
+) -> Result<f64, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.proper_scores",
+        "proper_score_energy",
+        Ok(antecedent_validate::predictive_assessment::energy_score_weighted(
+            atoms, weights, dimension, y,
+        )),
+    )
+}
+
+/// Variance of a mean under a declared dependence, published as
+/// `predictive_assessment.score_differences`.
+///
+/// # Errors
+/// The comparison contract's refusal, or the support refusal.
+pub fn score_difference_variance(
+    differences: &[f64],
+    dependence: &DependenceDeclaration,
+    cluster: Option<&[u32]>,
+    ctx: &ExecutionContext,
+) -> Result<f64, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.score_differences",
+        "score_difference_variance",
+        antecedent_validate::predictive_assessment::variance_of_mean(
+            differences,
+            dependence,
+            cluster,
+        ),
+    )
+}
+
+/// Calibration diagnostics of one assessment, published as
+/// `predictive_assessment.calibration_diagnostics`.
+///
+/// # Errors
+/// The assessment contract's refusal, or the support refusal.
+pub fn calibration_diagnostics(
+    spec: &PredictiveAssessmentSpec,
+    ctx: &ExecutionContext,
+) -> Result<PredictiveAssessmentReport, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.calibration_diagnostics",
+        "calibration_diagnostics",
+        antecedent_validate::predictive_assessment::assess_predictive_laws(spec, ctx),
+    )
+}
+
+/// Distribution drift between two windows, published as
+/// `predictive_assessment.distribution_drift`.
+///
+/// # Errors
+/// The diagnostic contract's refusal, or the support refusal.
+pub fn distribution_drift_diagnostic(
+    reference: &[f64],
+    comparison: &[f64],
+    bins: usize,
+    ctx: &ExecutionContext,
+) -> Result<DistributionDrift, PredictiveAssessmentError> {
+    publish_predictive(
+        ctx,
+        "predictive_assessment.distribution_drift",
+        "distribution_drift_diagnostic",
+        antecedent_validate::predictive_assessment::distribution_drift(reference, comparison, bins),
+    )
+}
+
 /// Consume a `predictive_assessment_v1` artifact by re-scoring every case.
 ///
 /// `expected` is an identity the caller retained independently of the bytes: a

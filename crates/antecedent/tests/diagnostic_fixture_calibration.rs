@@ -37,13 +37,10 @@ fn score(
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
-    returned: &[f64],
+    compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[(f64, f64)],
     criterion: &'static str,
 ) {
-    let matched = returned.len() == truth.len()
-        && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
-    assert!(matched, "{label}: {returned:?} vs {truth:?}");
     let mut tally =
         CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
             .labelled(label)
@@ -63,7 +60,7 @@ fn score(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: 1,
@@ -71,10 +68,12 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    let digest: Vec<f64> = returned.to_vec();
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
+        assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&digest, matched);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance(criterion);
 }
@@ -176,113 +175,130 @@ fn derivative_fixture(n: u32) -> (TabularData, Dag) {
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn diagnostic_fixtures_match() {
-    let ctx = ExecutionContext::for_tests(7);
-    let values = [-2., -1., 0., 1., 2.];
-    let data = TabularData::from_f64_columns([("x", values.as_slice())]).unwrap();
-    let report =
-        diagnose_data(&data, &DataDiagnostics::default(), &DataDiagnosticContext::default(), &ctx)
-            .unwrap();
-    let column = &report.columns[0];
     score(
         "moments",
         "data.diagnostics",
         "data.diagnostics.diagnostic",
         "five_symmetric_values",
         "DataDiagnostic",
-        &[
-            report.rows_complete.unwrap() as f64,
-            report.duplicate_rows.unwrap() as f64,
-            column.sample_distinct as f64,
-            column.skewness.unwrap(),
-            column.excess_kurtosis.unwrap(),
-        ],
+        || {
+            let ctx = ExecutionContext::for_tests(7);
+            let values = [-2., -1., 0., 1., 2.];
+            let data = TabularData::from_f64_columns([("x", values.as_slice())]).unwrap();
+            let report = diagnose_data(
+                &data,
+                &DataDiagnostics::default(),
+                &DataDiagnosticContext::default(),
+                &ctx,
+            )
+            .unwrap();
+            let column = &report.columns[0];
+            vec![
+                report.rows_complete.unwrap() as f64,
+                report.duplicate_rows.unwrap() as f64,
+                column.sample_distinct as f64,
+                column.skewness.unwrap(),
+                column.excess_kurtosis.unwrap(),
+            ]
+        },
         &[(5.0, 0.0), (0.0, 0.0), (5.0, 0.0), (0.0, 1e-14), (-1.3, 1e-14)],
         "counts_agree_exactly_and_moments_within_1e-14",
     );
 
-    let prepared = two_column_study(None).prepare_deferred(&ctx).unwrap();
-    let report = prepared.diagnose_data(&DataDiagnostics::default(), &ctx).unwrap();
     score(
         "arms",
         "data.diagnostics_prepared",
         "data.diagnostics_prepared.diagnostic",
         "two_hundred_rows_balanced_binary_treatment",
         "PreparedDiagnostic",
-        &[
-            report.rows_complete.unwrap() as f64,
-            count(&report.treatment_arms["t"], 0.0),
-            count(&report.treatment_arms["t"], 1.0),
-        ],
+        || {
+            let ctx = ExecutionContext::for_tests(7);
+            let prepared = two_column_study(None).prepare_deferred(&ctx).unwrap();
+            let report = prepared.diagnose_data(&DataDiagnostics::default(), &ctx).unwrap();
+            vec![
+                report.rows_complete.unwrap() as f64,
+                count(&report.treatment_arms["t"], 0.0),
+                count(&report.treatment_arms["t"], 1.0),
+            ]
+        },
         &[(200.0, 0.0), (100.0, 0.0), (100.0, 0.0)],
         "complete_rows_and_arm_counts_agree_exactly",
     );
 
-    let t: Vec<f64> = (0..200).map(|i| f64::from(i % 2)).collect();
-    let b: Vec<f64> = (0..200).map(|i| f64::from(u8::from(i % 4 == 0))).collect();
-    let y: Vec<f64> = (0..200).map(|i| f64::from(i).sin()).collect();
-    let data = TabularData::from_f64_columns([
-        ("t", t.as_slice()),
-        ("b", b.as_slice()),
-        ("y", y.as_slice()),
-    ])
-    .unwrap();
-    let mut graph = Dag::with_variables(3);
-    graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
-    graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-    let query = |treatment| {
-        AverageEffectQuery::binary_ate(VariableId::from_raw(treatment), VariableId::from_raw(2))
-    };
-    let batch = BatchStudy::new(data, graph)
-        .estimator(EstimatorId::LinearAdjustmentAte)
-        .refute(RefuteSuite::None)
-        .data_diagnostics(None)
-        .prepare_deferred(&[query(1), query(0)], &ctx)
-        .unwrap();
-    let reports = batch.diagnose_data(&DataDiagnostics::default(), &ctx).unwrap();
-    assert_eq!(reports[0].snapshot_identity, reports[1].snapshot_identity);
-    assert_ne!(reports[0].context.plan_identity, reports[1].context.plan_identity);
     score(
         "batch",
         "data.diagnostics_batch",
         "data.diagnostics_batch.diagnostic",
         "two_members_sharing_one_snapshot",
         "BatchDiagnostic",
-        &[
-            reports[0].rows_complete.unwrap() as f64,
-            count(&reports[0].treatment_arms["b"], 0.0),
-            count(&reports[0].treatment_arms["b"], 1.0),
-            reports[1].rows_complete.unwrap() as f64,
-            count(&reports[1].treatment_arms["t"], 0.0),
-            count(&reports[1].treatment_arms["t"], 1.0),
-        ],
+        || {
+            let ctx = ExecutionContext::for_tests(7);
+            let t: Vec<f64> = (0..200).map(|i| f64::from(i % 2)).collect();
+            let b: Vec<f64> = (0..200).map(|i| f64::from(u8::from(i % 4 == 0))).collect();
+            let y: Vec<f64> = (0..200).map(|i| f64::from(i).sin()).collect();
+            let data = TabularData::from_f64_columns([
+                ("t", t.as_slice()),
+                ("b", b.as_slice()),
+                ("y", y.as_slice()),
+            ])
+            .unwrap();
+            let mut graph = Dag::with_variables(3);
+            graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
+            graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+            let query = |treatment| {
+                AverageEffectQuery::binary_ate(
+                    VariableId::from_raw(treatment),
+                    VariableId::from_raw(2),
+                )
+            };
+            let batch = BatchStudy::new(data, graph)
+                .estimator(EstimatorId::LinearAdjustmentAte)
+                .refute(RefuteSuite::None)
+                .data_diagnostics(None)
+                .prepare_deferred(&[query(1), query(0)], &ctx)
+                .unwrap();
+            let reports = batch.diagnose_data(&DataDiagnostics::default(), &ctx).unwrap();
+            assert_eq!(reports[0].snapshot_identity, reports[1].snapshot_identity);
+            assert_ne!(reports[0].context.plan_identity, reports[1].context.plan_identity);
+            vec![
+                reports[0].rows_complete.unwrap() as f64,
+                count(&reports[0].treatment_arms["b"], 0.0),
+                count(&reports[0].treatment_arms["b"], 1.0),
+                reports[1].rows_complete.unwrap() as f64,
+                count(&reports[1].treatment_arms["t"], 0.0),
+                count(&reports[1].treatment_arms["t"], 1.0),
+            ]
+        },
         &[(200.0, 0.0), (150.0, 0.0), (50.0, 0.0), (200.0, 0.0), (100.0, 0.0), (100.0, 0.0)],
         "member_order_and_arm_counts_agree_exactly",
     );
 
-    let staleness_ctx = ExecutionContext::for_tests(17);
-    let mut old = columns(400, 1);
-    old[2].1 = (0..400).map(|i| if i % 2 == 0 { -2. } else { 2. }).collect();
-    let prepared = prepare_ate(table(&old), &staleness_ctx);
-    let baseline = prepared.staleness_baseline(&policy(), &staleness_ctx).unwrap();
-    let wire = baseline.wire();
-    wire.verify().unwrap();
-    let covariate = wire.columns.iter().find(|column| column.name == "z").unwrap();
-    let numeric = covariate.numeric.as_ref().unwrap();
     score(
         "baseline",
         "validate.staleness_baseline",
         "validate.staleness_baseline.diagnostic",
         "alternating_covariate_negative_two_and_two",
         "StalenessBaseline",
-        &[
-            wire.rows as f64,
-            wire.complete_rows as f64,
-            numeric.mean,
-            numeric.m2,
-            numeric.min,
-            numeric.max,
-            numeric.bin_counts.iter().sum::<u64>() as f64,
-        ],
+        || {
+            let staleness_ctx = ExecutionContext::for_tests(17);
+            let mut old = columns(400, 1);
+            old[2].1 = (0..400).map(|i| if i % 2 == 0 { -2. } else { 2. }).collect();
+            let prepared = prepare_ate(table(&old), &staleness_ctx);
+            let baseline = prepared.staleness_baseline(&policy(), &staleness_ctx).unwrap();
+            let wire = baseline.wire();
+            wire.verify().unwrap();
+            let covariate = wire.columns.iter().find(|column| column.name == "z").unwrap();
+            let numeric = covariate.numeric.as_ref().unwrap();
+            vec![
+                wire.rows as f64,
+                wire.complete_rows as f64,
+                numeric.mean,
+                numeric.m2,
+                numeric.min,
+                numeric.max,
+                numeric.bin_counts.iter().sum::<u64>() as f64,
+            ]
+        },
         &[
             (400.0, 0.0),
             (400.0, 0.0),
@@ -295,107 +311,120 @@ fn diagnostic_fixtures_match() {
         "row_counts_and_extrema_agree_exactly_mean_within_1e-12_and_m2_within_1e-9",
     );
 
-    let retained = columns(600, 2);
-    let prepared = prepare_ate(table(&retained), &staleness_ctx);
-    let report = prepared.staleness(&table(&retained), &policy(), &staleness_ctx).unwrap();
-    assert_eq!(report.recommendation, Recommendation::Reuse);
-    assert!(report.changed_keys.is_empty());
-    let mean = report.evaluations.iter().find(|finding| finding.subject == "z:mean").unwrap();
     score(
         "prepared",
         "validate.staleness_prepared",
         "validate.staleness_prepared.diagnostic",
         "same_six_hundred_rows_seed_2",
         "StalenessPrepared",
-        &[report.new_rows as f64, mean.statistic],
+        || {
+            let staleness_ctx = ExecutionContext::for_tests(17);
+            let retained = columns(600, 2);
+            let prepared = prepare_ate(table(&retained), &staleness_ctx);
+            let report = prepared.staleness(&table(&retained), &policy(), &staleness_ctx).unwrap();
+            assert_eq!(report.recommendation, Recommendation::Reuse);
+            assert!(report.changed_keys.is_empty());
+            let mean =
+                report.evaluations.iter().find(|finding| finding.subject == "z:mean").unwrap();
+            vec![report.new_rows as f64, mean.statistic]
+        },
         &[(600.0, 0.0), (0.0, 1e-14)],
         "reuse_on_the_retained_rows_and_mean_difference_within_1e-14",
     );
 
-    let artifact_rows = columns(400, 12);
-    let artifact_data = table(&artifact_rows);
-    let bytes = {
-        let prepared = prepare_ate(artifact_data.clone(), &staleness_ctx);
-        StalenessBaseline::build(
-            &artifact_data,
-            &prepared.staleness_plan(),
-            &policy(),
-            &staleness_ctx,
-        )
-        .unwrap()
-        .export()
-        .unwrap()
-    };
-    let mut wider = artifact_rows;
-    wider.push(("unseen".into(), vec![1.0; 400]));
-    let report =
-        assess_artifact_staleness(&bytes, &table(&wider), &policy(), &staleness_ctx).unwrap();
-    assert_eq!(report.recommendation, Recommendation::Refuse);
-    assert!(report.findings().any(|finding| finding.kind == FindingKind::SchemaChange));
     score(
         "artifact",
         "validate.staleness_artifact",
         "validate.staleness_artifact.diagnostic",
         "added_column_after_the_baseline_is_exported",
         "StalenessArtifact",
-        &[report.new_rows as f64],
+        || {
+            let staleness_ctx = ExecutionContext::for_tests(17);
+            let artifact_rows = columns(400, 12);
+            let artifact_data = table(&artifact_rows);
+            let prepared = prepare_ate(artifact_data.clone(), &staleness_ctx);
+            let bytes = StalenessBaseline::build(
+                &artifact_data,
+                &prepared.staleness_plan(),
+                &policy(),
+                &staleness_ctx,
+            )
+            .unwrap()
+            .export()
+            .unwrap();
+            let mut wider = artifact_rows;
+            wider.push(("unseen".into(), vec![1.0; 400]));
+            let report =
+                assess_artifact_staleness(&bytes, &table(&wider), &policy(), &staleness_ctx)
+                    .unwrap();
+            assert_eq!(report.recommendation, Recommendation::Refuse);
+            assert!(report.findings().any(|finding| finding.kind == FindingKind::SchemaChange));
+            vec![report.new_rows as f64]
+        },
         &[(400.0, 0.0)],
         "schema_change_is_refused_and_the_row_count_stays_400",
     );
 
-    let (data, graph) = derivative_fixture(500);
-    let ctx = ExecutionContext::for_tests(61);
-    let prepared = Study::tabular(data.clone())
-        .graph(graph)
-        .query(CausalQuery::Response(ResponseQuery::new(ResponseFunctional::PointDerivative {
-            outcome: VariableId::from_raw(2),
-            treatment: VariableId::from_raw(0),
-            at: 2.0,
-            order: 1,
-            scale: DerivativeScale::Identity,
-        })))
-        .response_options(ContinuousResponseOptions { bandwidth: Some(0.35), ..Default::default() })
-        .refute(RefuteSuite::None)
-        .build()
-        .unwrap()
-        .prepare(&ctx)
-        .unwrap();
-    let result = prepared.estimate(&data, &ctx).unwrap();
-    let (_, _, values) = result_target_values(&result).unwrap();
-    let outcome = refute_prepared_target(
-        &prepared,
-        &result,
-        PreparedTargetData::Tabular(&data),
-        TargetSuite::Cheap,
-        &TargetRefutationConfig { replicates: 12, ..TargetRefutationConfig::default() },
-        &TargetRefitOptions::default(),
-        &ctx,
-    )
-    .unwrap();
-    let placebo = outcome
-        .run
-        .reports
-        .iter()
-        .find(|report| report.kind == TargetRefuterKind::PlaceboTreatment)
-        .unwrap();
-    let again = refute_prepared_target(
-        &prepared,
-        &result,
-        PreparedTargetData::Tabular(&data),
-        TargetSuite::Cheap,
-        &TargetRefutationConfig { replicates: 12, ..TargetRefutationConfig::default() },
-        &TargetRefitOptions::default(),
-        &ctx,
-    )
-    .unwrap();
-    assert_eq!(again.run, outcome.run);
     score(
         "refutation",
         "validate.target_refutation",
         "validate.target_refutation.diagnostic",
         "linear_derivative_two_five_hundred_rows",
         "TargetRefutation",
-        &[values[0], placebo.refuted[0].abs()],
+        || {
+            let (data, graph) = derivative_fixture(500);
+            let ctx = ExecutionContext::for_tests(61);
+            let prepared = Study::tabular(data.clone())
+                .graph(graph)
+                .query(CausalQuery::Response(ResponseQuery::new(
+                    ResponseFunctional::PointDerivative {
+                        outcome: VariableId::from_raw(2),
+                        treatment: VariableId::from_raw(0),
+                        at: 2.0,
+                        order: 1,
+                        scale: DerivativeScale::Identity,
+                    },
+                )))
+                .response_options(ContinuousResponseOptions {
+                    bandwidth: Some(0.35),
+                    ..Default::default()
+                })
+                .refute(RefuteSuite::None)
+                .build()
+                .unwrap()
+                .prepare(&ctx)
+                .unwrap();
+            let result = prepared.estimate(&data, &ctx).unwrap();
+            let (_, _, values) = result_target_values(&result).unwrap();
+            let outcome = refute_prepared_target(
+                &prepared,
+                &result,
+                PreparedTargetData::Tabular(&data),
+                TargetSuite::Cheap,
+                &TargetRefutationConfig { replicates: 12, ..TargetRefutationConfig::default() },
+                &TargetRefitOptions::default(),
+                &ctx,
+            )
+            .unwrap();
+            let placebo = outcome
+                .run
+                .reports
+                .iter()
+                .find(|report| report.kind == TargetRefuterKind::PlaceboTreatment)
+                .unwrap();
+            let again = refute_prepared_target(
+                &prepared,
+                &result,
+                PreparedTargetData::Tabular(&data),
+                TargetSuite::Cheap,
+                &TargetRefutationConfig { replicates: 12, ..TargetRefutationConfig::default() },
+                &TargetRefitOptions::default(),
+                &ctx,
+            )
+            .unwrap();
+            assert_eq!(again.run, outcome.run);
+            vec![values[0], placebo.refuted[0].abs()]
+        },
         &[(2.0, 0.03), (0.0, 0.25)],
         "derivative_within_0_03_of_2_and_placebo_within_0_25_of_zero",
     );

@@ -163,6 +163,25 @@ impl StudyBuilder {
         .map_err(estimate_err)?;
         Ok(PreparedTransportScenarios { inner, catalog })
     }
+
+    /// The selection differences behind `report` (the result of evaluating `prepared`).
+    ///
+    /// # Errors
+    /// A report that does not describe the prepared decision, or the support refusal.
+    pub fn scenario_invariance(
+        prepared: &PreparedScenarioSet,
+        report: &ScenarioSetReport,
+        ctx: &ExecutionContext,
+    ) -> Result<antecedent_estimate::scenario_invariance_report::ScenarioSetInvarianceReport, IoError>
+    {
+        let publication = begin_publication(
+            Some(ctx),
+            &SupportKey::Unit(UnitId::new("transport.scenario_invariance")),
+            "StudyBuilder::scenario_invariance",
+        )
+        .map_err(antecedent_estimate::EstimationError::from)?;
+        publication.finish(prepared.invariance_report(report).map_err(estimate_err))
+    }
 }
 
 impl PreparedTransportScenarios {

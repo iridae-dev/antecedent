@@ -38,11 +38,7 @@ mod common;
 
 use antecedent::analysis::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
 use antecedent::{BetweenStudy, PoolingDeclaration, PoolingRequest, StudyBuilder, StudySummary};
-use antecedent_core::{CancellationToken, ExecutionContext};
-use antecedent_stats::{
-    ValueFunctional, aligned_functional_mean, fixed_effect_inverse_variance,
-    linear_combination_moments, mixture_moments, random_effects_dersimonian_laird,
-};
+use antecedent_core::ExecutionContext;
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
 };
@@ -586,10 +582,11 @@ fn pooled_random_effects_homogeneous_thirty_studies() {
 /// Point against the constant the existing fixture already asserts.
 fn score_known_point(
     label: &'static str,
+    unit: &'static str,
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
-    returned: f64,
+    compute: impl Fn() -> f64 + Sync,
     truth: f64,
     rows: u64,
 ) {
@@ -598,6 +595,7 @@ fn score_known_point(
         LEVEL,
     )
     .labelled(label)
+    .measures("capability", unit)
     .for_product(product);
     let construction = Construction {
         query: query.into(),
@@ -613,7 +611,7 @@ fn score_known_point(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: rows,
@@ -621,9 +619,11 @@ fn score_known_point(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = (returned - truth).abs() <= 1e-12;
+        assert!(matched, "{label}: {returned} vs {truth}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&returned, (returned - truth).abs() <= 1e-12);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance("absolute_error_of_the_published_point_at_most_1e-12");
 }
@@ -638,74 +638,243 @@ fn score_known_point(
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn known_point_matches_the_fixture() {
-    let gaussian = antecedent_stats::synthesis::equal_study_gaussian(&[1.0, 4.0, 7.0]).unwrap();
     score_known_point(
         "equal_study_gaussian",
+        "evidence_ledger.equal_study_gaussian",
         "evidence_ledger.equal_study_gaussian.product.1",
         "studies_1_4_7_unweighted_mean",
         "StudyMean",
-        gaussian.estimate,
+        || pooled_estimate(&[1.0, 4.0, 7.0], &[1.0, 1.0, 1.0], PoolKind::EqualStudy),
         4.0,
         3,
     );
-    let pooled = fixed_effect_inverse_variance(&[1.0, 3.0], &[1.0, 4.0]).unwrap();
     score_known_point(
         "inverse_variance",
+        "evidence_ledger.statistical_pooling",
         "evidence_ledger.statistical_pooling.point.1",
         "two_study_inverse_variance",
         "FixedEffect",
-        pooled.estimate,
+        || pooled_estimate(&[1.0, 3.0], &[1.0, 4.0], PoolKind::InverseVariance),
         1.4,
         2,
     );
-    let random = random_effects_dersimonian_laird(&[0.0, 3.0], &[1.0, 1.0]).unwrap();
     score_known_point(
         "dersimonian_laird",
+        "evidence_ledger.random_effects",
         "evidence_ledger.random_effects.point.1",
         "two_study_equal_variance",
         "RandomEffects",
-        random.estimate,
+        || pooled_estimate(&[0.0, 3.0], &[1.0, 1.0], PoolKind::DerSimonianLaird),
         1.5,
         2,
     );
-    let contrast =
-        linear_combination_moments(&[1.0, -1.0], &[5.0, 2.0], &[4.0, 3.0, 3.0, 9.0]).unwrap();
     score_known_point(
         "linear_contrast",
+        "joint_law.linear_moment_propagation",
         "joint_law.linear_moment_propagation.values.1",
         "contrast_mean_sx2_4_sy2_9_cov_3",
         "LinearContrast",
-        contrast.mean,
+        || {
+            use antecedent::analysis::joint_law_propagation::{
+                LinearDependence, MomentInput, propagate_linear_moments,
+            };
+            use antecedent_contract::{InputRole, PropagationOperation};
+            let inputs = [
+                MomentInput {
+                    id: "x".into(),
+                    evidence_id: "sx".into(),
+                    role: InputRole::Estimate,
+                    mean: 5.0,
+                },
+                MomentInput {
+                    id: "y".into(),
+                    evidence_id: "sy".into(),
+                    role: InputRole::Estimate,
+                    mean: 2.0,
+                },
+            ];
+            propagate_linear_moments(
+                PropagationOperation::Contrast,
+                &inputs,
+                &[1.0, -1.0],
+                &[4.0, 3.0, 3.0, 9.0],
+                &LinearDependence::Covariance { id: "joint".into() },
+                &ExecutionContext::for_tests(1),
+            )
+            .unwrap()
+            .value("mean")
+            .unwrap()
+        },
         3.0,
         2,
     );
-    let mixture = mixture_moments(&[0.25, 0.75], &[0.0, 4.0], &[1.0, 4.0]).unwrap();
     score_known_point(
         "known_weight_mixture",
+        "joint_law.known_weight_mixture",
         "joint_law.known_weight_mixture.values.1",
         "weights_0.25_0.75_components_0_and_4",
         "Mixture",
-        mixture.mean,
+        || {
+            use antecedent::analysis::joint_law_propagation::{
+                MixtureComponent, propagate_mixture,
+            };
+            propagate_mixture(
+                &[
+                    MixtureComponent {
+                        id: "a".into(),
+                        evidence_id: "ea".into(),
+                        weight: 0.25,
+                        mean: 0.0,
+                        variance: 1.0,
+                    },
+                    MixtureComponent {
+                        id: "b".into(),
+                        evidence_id: "eb".into(),
+                        weight: 0.75,
+                        mean: 4.0,
+                        variance: 4.0,
+                    },
+                ],
+                &ExecutionContext::for_tests(1),
+            )
+            .unwrap()
+            .value("mean")
+            .unwrap()
+        },
         3.0,
         2,
     );
-    let (mut xs, mut ys) = (Vec::new(), Vec::new());
-    for (i, count) in [1, 4, 3, 2].into_iter().enumerate() {
-        for _ in 0..count {
-            xs.push([0.0, 0.0, 1.0, 1.0][i]);
-            ys.push([0.0, 2.0, 0.0, 2.0][i]);
-        }
-    }
-    let product =
-        aligned_functional_mean(&xs, &ys, ValueFunctional::Product, &CancellationToken::new())
-            .unwrap();
     score_known_point(
         "aligned_product",
+        "joint_law.aligned_nonlinear_functional",
         "joint_law.aligned_nonlinear_functional.values.1",
         "ten_row_joint_law_product",
         "AlignedFunctional",
-        product,
+        aligned_product,
         0.4,
         10,
     );
+}
+
+enum PoolKind {
+    EqualStudy,
+    InverseVariance,
+    DerSimonianLaird,
+}
+
+fn pooled_estimate(estimates: &[f64], variances: &[f64], kind: PoolKind) -> f64 {
+    use antecedent::analysis::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
+    use antecedent::{
+        BetweenStudy, PoolingDeclaration, PoolingRequest, StudyBuilder, StudySummary,
+        SynthesisValue,
+    };
+
+    let mut session = StudyBuilder::evidence_ledger();
+    let summaries = estimates
+        .iter()
+        .zip(variances)
+        .enumerate()
+        .map(|(i, (&estimate, &variance))| {
+            let start = u32::try_from(i * 20).unwrap();
+            let rows: Vec<_> = (start..start + 20)
+                .map(|k| ObservationId::from_key("cohort", &k.to_le_bytes()))
+                .collect();
+            let source = session
+                .add_source(
+                    SourceDeclaration::new(format!("study_{i}"), SourceKind::ObservationSet)
+                        .with_observations(rows),
+                )
+                .unwrap();
+            StudySummary { source, estimate, variance }
+        })
+        .collect();
+    let request = PoolingRequest { label: "fixture".into(), summaries, replaces: None };
+    let ctx = ExecutionContext::for_tests(1);
+    let outcome = match kind {
+        PoolKind::EqualStudy => session.pool_gaussian_studies(request, &ctx).unwrap(),
+        PoolKind::InverseVariance => {
+            session.pool_summaries(request, PoolingDeclaration::Independent, &ctx).unwrap()
+        }
+        PoolKind::DerSimonianLaird => {
+            session.random_effects(request, BetweenStudy::DerSimonianLaird, &ctx).unwrap()
+        }
+    };
+    match outcome.value {
+        SynthesisValue::EqualStudyGaussian(fit) => fit.estimate,
+        SynthesisValue::FixedEffect(fit) => fit.estimate,
+        SynthesisValue::RandomEffects(fit) => fit.estimate,
+        other => panic!("unexpected synthesis {other:?}"),
+    }
+}
+
+fn aligned_product() -> f64 {
+    use antecedent::analysis::joint_law_propagation::{
+        PropagationDraws, ValueFunctional, propagate_aligned_functional,
+    };
+    use antecedent_contract::{PropagationOperation, QuantityRole, ScientificQuantity};
+    use antecedent_io::distribution_artifact::{
+        DistributionArtifact, DistributionCalibration, DistributionIdentity, DistributionMetadata,
+        DistributionProvenance, DistributionTrust, DrawAlignment,
+    };
+    use antecedent_io::quantity_wire::DistributionMeaningWire;
+
+    let xs = [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0, 1.0];
+    let ys = [0.0, 2.0, 2.0, 2.0, 2.0, 0.0, 0.0, 0.0, 2.0, 2.0];
+    let quantity = |name: &str| ScientificQuantity {
+        variable_id: name.into(),
+        variable_name: name.into(),
+        role: QuantityRole::Outcome,
+        units: "1".into(),
+        population_id: "cohort".into(),
+        regime_id: "observational".into(),
+        horizon: 0,
+        functional_id: "mean".into(),
+        conditioning: vec![],
+        transform_id: "identity".into(),
+    };
+    let identity = DistributionIdentity::new(
+        DistributionMeaningWire::InterventionalPredictive,
+        &[quantity("x"), quantity("y")],
+        DrawAlignment::Joint,
+        DistributionProvenance {
+            source_id: "study-product".into(),
+            provider_id: "engine".into(),
+            rng_id: "splitmix-product".into(),
+            snapshot_id: "product".into(),
+            causal_contract_id: "checked-contract".into(),
+        },
+    )
+    .unwrap();
+    let mut draws = Vec::new();
+    for (x, y) in xs.iter().zip(ys) {
+        draws.extend([*x, y]);
+    }
+    let artifact = DistributionArtifact::new(
+        DistributionMetadata {
+            version: 1,
+            identity,
+            axes: ["draw".into(), "quantity".into()],
+            shape: [xs.len(), 2],
+            weights: None,
+            supported: None,
+            calibration: DistributionCalibration::NotMeasured,
+            trust: DistributionTrust::NativeSupported,
+            legacy_posterior: None,
+            legacy_bindings: None,
+        },
+        draws,
+    )
+    .unwrap();
+    let x = PropagationDraws::from_artifact_column("x", &artifact, 0).unwrap();
+    let y = PropagationDraws::from_artifact_column("y", &artifact, 1).unwrap();
+    propagate_aligned_functional(
+        PropagationOperation::Product,
+        &x,
+        &y,
+        ValueFunctional::Product,
+        &ExecutionContext::for_tests(1),
+    )
+    .unwrap()
+    .value("mean")
+    .unwrap()
 }

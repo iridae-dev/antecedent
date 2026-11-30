@@ -7,13 +7,16 @@
 
 mod common;
 
+use antecedent::analysis::mnar_sensitivity::mnar_sensitivity;
+use antecedent::analysis::transport_assumption_program::compile_transport_assumption_range;
 use antecedent_contract::{QuantityRole, ScientificQuantity};
+use antecedent_core::ExecutionContext;
 use antecedent_design::transport_sensitivity::{
-    TransportRoute, TransportSensitivitySpec, ViolationFamily, transport_assumption_range,
+    TransportRoute, TransportSensitivitySpec, ViolationFamily,
 };
 use antecedent_validate::mnar_sensitivity::{
     ArmLoading, MnarConclusionKind, MnarData, MnarDecision, MnarMechanism, MnarModel,
-    MnarSensitivitySpec, mnar_sensitivity,
+    MnarSensitivitySpec,
 };
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, map_replicates, n_sim,
@@ -22,19 +25,20 @@ use common::calibration::{
 const LEVEL: f64 = 0.95;
 const TEST: &str = "closed_form_matches_the_fixture";
 
+fn ctx() -> ExecutionContext {
+    ExecutionContext::for_tests(1)
+}
+
 fn score(
     label: &'static str,
     unit: &'static str,
     product: &'static str,
     dgp: &'static str,
     query: &'static str,
-    returned: &[f64],
+    compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[(f64, f64)],
     criterion: &'static str,
 ) {
-    let matched = returned.len() == truth.len()
-        && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
-    assert!(matched, "{label}: {returned:?} vs {truth:?}");
     let mut tally =
         CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
             .labelled(label)
@@ -54,7 +58,7 @@ fn score(
         functional: String::new(),
         identification: "point".into(),
         reported_level: LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: 1,
@@ -62,10 +66,12 @@ fn score(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    let digest: Vec<f64> = returned.to_vec();
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
+        assert!(matched, "{label}: {returned:?} vs {truth:?}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record_performance(&digest, matched);
+        tally.record_performance(&returned, matched);
     }
     tally.assert_performance(criterion);
 }
@@ -112,42 +118,53 @@ fn closed_form_matches_the_fixture() {
         10.0,
     );
     treated.decisions = vec![MnarDecision { name: "treat".into(), threshold: 1.0 }];
-    let treated_result = mnar_sensitivity(&data, &treated).unwrap();
-    let sign = treated_result.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
-    let common = mnar_sensitivity(
-        &data,
-        &MnarSensitivitySpec::new(
-            MnarMechanism { model: MnarModel::DeltaPatternMixture, loading: ArmLoading::common() },
-            -20.0,
-            20.0,
-        ),
-    )
-    .unwrap();
-    let common_sign = common.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
-    let mut interval = MnarSensitivitySpec::new(
-        MnarMechanism { model: MnarModel::DeltaPatternMixture, loading: ArmLoading::common() },
-        -10.0,
-        10.0,
-    );
-    interval.level = 0.95;
-    let interval_result = mnar_sensitivity(&data, &interval).unwrap();
-    let at_two = interval_result.grid.iter().find(|p| p.parameter == 2.0).unwrap();
     let variance: f64 = 3.5 / 6.0 + 4.0 * 0.24 / 10.0 + 2.5 / 5.0 + 4.0 * 0.25 / 10.0;
+    let treated_spec = treated;
     score(
         "mnar",
         "sensitivity.missing_outcome_departure",
         "mnar_sensitivity.1",
         "shift_table_treated_mean_3_5_control_mean_2",
         "MnarTipping",
-        &[
-            treated_result.mar.effect,
-            treated_result.mar.treated_mean,
-            treated_result.mar.control_mean,
-            sign.negative.unwrap().parameter,
-            treated_result.decisions[0].tipping.negative.unwrap().parameter,
-            common_sign.positive.unwrap().parameter,
-            at_two.sampling.unwrap().standard_error,
-        ],
+        || {
+            let treated_result = mnar_sensitivity(&data, &treated_spec).unwrap();
+            let sign =
+                treated_result.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
+            let common = mnar_sensitivity(
+                &data,
+                &MnarSensitivitySpec::new(
+                    MnarMechanism {
+                        model: MnarModel::DeltaPatternMixture,
+                        loading: ArmLoading::common(),
+                    },
+                    -20.0,
+                    20.0,
+                ),
+            )
+            .unwrap();
+            let common_sign =
+                common.tipping.iter().find(|t| t.kind == MnarConclusionKind::Sign).unwrap();
+            let mut interval = MnarSensitivitySpec::new(
+                MnarMechanism {
+                    model: MnarModel::DeltaPatternMixture,
+                    loading: ArmLoading::common(),
+                },
+                -10.0,
+                10.0,
+            );
+            interval.level = 0.95;
+            let interval_result = mnar_sensitivity(&data, &interval).unwrap();
+            let at_two = interval_result.grid.iter().find(|p| p.parameter == 2.0).unwrap();
+            vec![
+                treated_result.mar.effect,
+                treated_result.mar.treated_mean,
+                treated_result.mar.control_mean,
+                sign.negative.unwrap().parameter,
+                treated_result.decisions[0].tipping.negative.unwrap().parameter,
+                common_sign.positive.unwrap().parameter,
+                at_two.sampling.unwrap().standard_error,
+            ]
+        },
         &[
             (1.5, 1e-12),
             (3.5, 1e-12),
@@ -160,60 +177,53 @@ fn closed_form_matches_the_fixture() {
         "mar_means_tipping_points_and_delta_method_standard_error_within_the_fixture_tolerance",
     );
 
-    let additive = transport_assumption_range(&TransportSensitivitySpec {
-        route: TransportRoute::CohortDecision,
+    let range = |route, point_value, family| TransportSensitivitySpec {
+        route,
         quantity: quantity(),
-        point_value: 3.0,
-        family: ViolationFamily::AdditiveShift { bound: 2.0 },
+        point_value,
+        family,
         grid_points: 3,
         source_population: "source".into(),
         target_population: "target".into(),
         query_binding: "derivation:1".into(),
         provider_snapshot: "snapshot:1".into(),
         causal_contract_id: "contract:1".into(),
-    })
-    .unwrap();
-    let proportional = transport_assumption_range(&TransportSensitivitySpec {
-        route: TransportRoute::MeasurementTransport,
-        quantity: quantity(),
-        point_value: -4.0,
-        family: ViolationFamily::ProportionalShift { bound: 0.5 },
-        grid_points: 3,
-        source_population: "source".into(),
-        target_population: "target".into(),
-        query_binding: "derivation:1".into(),
-        provider_snapshot: "snapshot:1".into(),
-        causal_contract_id: "contract:1".into(),
-    })
-    .unwrap();
-    let reached = transport_assumption_range(&TransportSensitivitySpec {
-        route: TransportRoute::MechanismTransport,
-        quantity: quantity(),
-        point_value: 3.0,
-        family: ViolationFamily::AdditiveShift { bound: 2.0 },
-        grid_points: 3,
-        source_population: "source".into(),
-        target_population: "target".into(),
-        query_binding: "derivation:1".into(),
-        provider_snapshot: "snapshot:1".into(),
-        causal_contract_id: "contract:1".into(),
-    })
-    .unwrap();
-    assert!(reached.reference_reached_at(0.0).is_none());
-    let mut returned = Vec::new();
-    returned.extend_from_slice(additive.lower());
-    returned.extend_from_slice(additive.upper());
-    returned.extend_from_slice(proportional.lower());
-    returned.extend_from_slice(proportional.upper());
-    returned.push(reached.reference_reached_at(1.5).unwrap());
-    returned.push(reached.reference_reached_at(5.0).unwrap());
+    };
     score(
         "range",
         "transport.assumption_range",
         "transport.assumption_range.values.1",
         "additive_bound_2_and_proportional_bound_0_5",
         "TransportRange",
-        &returned,
+        || {
+            let run = |spec| {
+                compile_transport_assumption_range(spec, &ctx()).unwrap().execute(&ctx()).unwrap()
+            };
+            let additive = run(range(
+                TransportRoute::CohortDecision,
+                3.0,
+                ViolationFamily::AdditiveShift { bound: 2.0 },
+            ));
+            let proportional = run(range(
+                TransportRoute::MeasurementTransport,
+                -4.0,
+                ViolationFamily::ProportionalShift { bound: 0.5 },
+            ));
+            let reached = run(range(
+                TransportRoute::MechanismTransport,
+                3.0,
+                ViolationFamily::AdditiveShift { bound: 2.0 },
+            ));
+            assert!(reached.reference_reached_at(0.0).is_none());
+            let mut returned = Vec::new();
+            returned.extend_from_slice(additive.lower());
+            returned.extend_from_slice(additive.upper());
+            returned.extend_from_slice(proportional.lower());
+            returned.extend_from_slice(proportional.upper());
+            returned.push(reached.reference_reached_at(1.5).unwrap());
+            returned.push(reached.reference_reached_at(5.0).unwrap());
+            returned
+        },
         &[
             (3.0, 0.0),
             (2.0, 0.0),

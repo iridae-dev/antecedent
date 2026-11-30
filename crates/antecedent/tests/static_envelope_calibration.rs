@@ -1163,9 +1163,10 @@ fn unknown_two_scenario_joint_band_nominal_95_coverage() {
 /// the CPDAG completion envelope `[0.38, 0.8]`, and the invariance envelope `[0.35, 0.56]`.
 fn score_structural_envelope(
     label: &'static str,
+    unit: &'static str,
     product: Option<&'static str>,
     dgp: &'static str,
-    bounds: (f64, f64),
+    bounds: impl Fn() -> (f64, f64) + Sync,
     truth: f64,
     rows: u64,
 ) {
@@ -1177,7 +1178,8 @@ fn score_structural_envelope(
         },
         REPORTED_LEVEL,
     )
-    .labelled(label);
+    .labelled(label)
+    .measures("capability", unit);
     if let Some(product) = product {
         tally = tally.for_product(product);
     }
@@ -1195,7 +1197,7 @@ fn score_structural_envelope(
         functional: String::new(),
         identification: "set".into(),
         reported_level: REPORTED_LEVEL,
-        unit: None,
+        unit: Some(format!("capability\t{unit}")),
     };
     let scope = ScopeFacts {
         row_count: rows,
@@ -1203,9 +1205,10 @@ fn score_structural_envelope(
         posterior_draws: None,
         unidentified_mass: 0.0,
     };
-    for _ in map_replicates(n_sim(), |_| ()) {
+    for got in map_replicates(n_sim(), |_| bounds()) {
+        assert!(got.0 <= truth && truth <= got.1, "{label}: {got:?} does not contain {truth}");
         tally.bind_validation(&construction, scope, "not_applicable");
-        tally.record(Some(bounds), truth);
+        tally.record(Some(got), truth);
     }
     tally.assert_one_sided(CoverageSide::Lower, "the fixture truth lies inside the envelope");
 }
@@ -1281,20 +1284,18 @@ fn finite_scenario_envelope() -> ((f64, f64), f64) {
 fn cpdag_completion_envelope() -> (f64, f64) {
     use std::sync::Arc;
 
+    use antecedent::{CpdagEvaluation, StudyBuilder};
     use antecedent_core::{
         DistributionAvailability, EvidenceCatalog, EvidenceKind, EvidenceRegime, ExecutionContext,
         RegimeId, RegimeKind, SearchLimits, Value, VariableDomain, VariableId,
     };
-    use antecedent_estimate::cpdag_scenarios::prepare_cpdag_scenarios;
     use antecedent_expr::{
         Assignment, DiscreteAxis, ExactDiscreteLaw, ExactEvaluationLimits, ExactTransportData,
         LawTolerance,
     };
     use antecedent_graph::{Cpdag, DenseNodeId};
     use antecedent_identify::ClassicalTransportQuery;
-    use antecedent_identify::sid::cpdag_completion::{
-        CpdagCompletionInput, CpdagEvidence, decide_cpdag_completions,
-    };
+    use antecedent_identify::sid::cpdag_completion::{CpdagCompletionInput, CpdagEvidence};
     use antecedent_identify::sid::scenarios::ScenarioCoordinate;
 
     let v = VariableId::from_raw;
@@ -1357,24 +1358,21 @@ fn cpdag_completion_envelope() -> (f64, f64) {
         evidence_identity: Arc::from("target-law"),
         catalog: EvidenceCatalog::try_new([], vec![regime], [], None).unwrap(),
     };
-    let decision = decide_cpdag_completions(
-        &CpdagCompletionInput::new(graph),
-        &coordinates,
-        &query,
-        &evidence,
+    let report = StudyBuilder::cpdag_completion_scenarios(
+        CpdagCompletionInput::new(graph),
+        coordinates,
+        query,
+        evidence,
         SearchLimits { operations: 100_000, depth: 256 },
-        &ctx,
-    )
-    .unwrap();
-    let report = prepare_cpdag_scenarios(
-        decision,
-        ExactTransportData::try_new(vec![law], 1000).unwrap(),
-        Assignment::from_pairs([(v(1), Value::f64(1.0))]),
-        ExactEvaluationLimits::default(),
+        CpdagEvaluation {
+            data: ExactTransportData::try_new(vec![law], 1000).unwrap(),
+            request: Assignment::from_pairs([(v(1), Value::f64(1.0))]),
+            limits: ExactEvaluationLimits::default(),
+        },
         &ctx,
     )
     .unwrap()
-    .evaluate(&ctx)
+    .estimate(&ctx)
     .unwrap();
     let mean = &report.report.unwrap().envelope.unwrap().means[0];
     (mean.lower, mean.upper)
@@ -1502,16 +1500,16 @@ fn scenario_invariance_envelope() -> (f64, f64) {
         &ctx,
     )
     .unwrap();
-    let report = prepare_transport_scenarios(
+    let prepared = prepare_transport_scenarios(
         decision,
         laws,
         Assignment::from_pairs([(v(1), Value::f64(1.0))]),
         ExactEvaluationLimits::default(),
         &ctx,
     )
-    .unwrap()
-    .evaluate(&ctx)
     .unwrap();
+    let report = prepared.evaluate(&ctx).unwrap();
+    antecedent::StudyBuilder::scenario_invariance(&prepared, &report, &ctx).unwrap();
     let mean = &report.envelope.unwrap().means[0];
     (mean.lower, mean.upper)
 }
@@ -1524,32 +1522,31 @@ fn scenario_invariance_envelope() -> (f64, f64) {
 #[test]
 #[ignore = "coverage: measure with scripts/measure_calibration.sh"]
 fn structural_envelope_contains_the_fixture_truth() {
-    let ((lower, upper), truth) = finite_scenario_envelope();
+    let (_, truth) = finite_scenario_envelope();
     score_structural_envelope(
         "finite_scenario",
+        "transport.finite_scenario_envelope",
         None,
         "conditional_chain_scenario_envelope",
-        (lower, upper),
+        || finite_scenario_envelope().0,
         truth,
         1_000_000,
     );
-    let (lower, upper) = cpdag_completion_envelope();
-    // `cpdag_enumerated_truth_effects_and_envelope` pins the upper completion at 0.8.
     score_structural_envelope(
         "cpdag_completion",
+        "transport.cpdag_completion",
         Some("cpdag_completion_scenarios.1"),
         "chain_cpdag_completion_envelope",
-        (lower, upper),
+        cpdag_completion_envelope,
         0.8,
         1000,
     );
-    let (lower, upper) = scenario_invariance_envelope();
-    // The report pins the direct extreme at 0.08 + 0.48.
     score_structural_envelope(
         "scenario_invariance",
+        "transport.scenario_invariance",
         Some("scenario_invariance_report.1"),
         "selection_invariance_envelope",
-        (lower, upper),
+        scenario_invariance_envelope,
         0.08 + 0.48,
         1000,
     );

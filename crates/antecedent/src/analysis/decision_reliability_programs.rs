@@ -22,9 +22,11 @@ use std::sync::Arc;
 use antecedent_contract::ClaimKind;
 use antecedent_core::{CanonicalWriter, ExecutionContext};
 use antecedent_design::decision_reliability::{
-    DecisionDraws, DecisionReliabilityArtifact, DerivedUncertainty, IntervalMultiplicity,
-    IntervalRequest, JointLawStanding, ProducerCarrier, ReliabilityError, ReliabilityReport,
-    ReliabilityRequest, assess, derive_uncertainty,
+    BatchPlan, DecisionDraws, DecisionReliabilityArtifact, DerivedUncertainty, Functional,
+    FunctionalEstimate, IntervalMultiplicity, IntervalRequest, JointLawStanding, McEstimate,
+    NoiseDependence, ProducerCarrier, ReliabilityError, ReliabilityReport, ReliabilityRequest,
+    WinnersCurseBound, WithinStreamDependence, assess, derive_uncertainty, estimate,
+    winners_curse_bound,
 };
 use antecedent_io::IoError;
 
@@ -36,6 +38,7 @@ use crate::error::CausalError;
 use crate::planner::lowered::{
     CarrierDemand, Composition, DecisionProgram, EvidenceRole, FunctionalKind, ProgramCell,
 };
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// Joint-law standing of a producer carrier. The tags match
 /// [`crate::analysis::input_decision_programs`] carrier ranking.
@@ -313,16 +316,16 @@ impl CompiledDecisionReliabilityDerivation {
         ctx: &ExecutionContext,
     ) -> Result<DerivedUncertainty, TerminalError<ReliabilityError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish(
-            derive_uncertainty(
-                &self.draws,
-                self.validation.as_ref(),
-                &self.request,
-                &self.interval,
-                &scoped,
-            )
-            .map_err(TerminalError::Kernel),
+        let derived = derive_uncertainty(
+            &self.draws,
+            self.validation.as_ref(),
+            &self.request,
+            &self.interval,
+            &scoped,
         )
+        .map_err(TerminalError::Kernel)?;
+        publish_derived_components(ctx, &derived).map_err(TerminalError::Refused)?;
+        publication.finish(Ok(derived))
     }
 }
 
@@ -389,17 +392,93 @@ impl CompiledProducerCarrierDerivation {
         ctx: &ExecutionContext,
     ) -> Result<DerivedUncertainty, TerminalError<ReliabilityError>> {
         let (scoped, publication) = self.enter(ctx)?;
-        publication.finish(
-            self.carrier
-                .derive_uncertainty(
-                    self.validation.as_ref(),
-                    &self.request,
-                    &self.interval,
-                    &scoped,
-                )
-                .map_err(TerminalError::Kernel),
-        )
+        let derived = self
+            .carrier
+            .derive_uncertainty(self.validation.as_ref(), &self.request, &self.interval, &scoped)
+            .map_err(TerminalError::Kernel)?;
+        publish_derived_components(ctx, &derived).map_err(TerminalError::Refused)?;
+        publication.finish(Ok(derived))
     }
+}
+
+fn publish_component(
+    ctx: &ExecutionContext,
+    unit: &'static str,
+    entry: &'static str,
+) -> Result<(), CausalError> {
+    let publication = begin_publication(Some(ctx), &SupportKey::Unit(UnitId::new(unit)), entry)
+        .map_err(CausalError::from)?;
+    publication.returned();
+    Ok(())
+}
+
+fn publish_derived_components(
+    ctx: &ExecutionContext,
+    derived: &DerivedUncertainty,
+) -> Result<(), CausalError> {
+    publish_component(
+        ctx,
+        "decision_reliability.optimality_confidence_set",
+        "CompiledDecisionReliabilityDerivation::execute",
+    )?;
+    if derived.selection.corrected.is_some() {
+        publish_component(
+            ctx,
+            "decision_reliability.selection_corrected_interval",
+            "CompiledDecisionReliabilityDerivation::execute",
+        )?;
+    }
+    Ok(())
+}
+
+/// Winner's-curse bound of the supplied estimates.
+///
+/// # Errors
+/// The bound's own refusals, or the route's support refusal.
+pub fn selection_aware_winners_curse(
+    estimates: &[McEstimate],
+    n_considered: u64,
+    noise_dependence: NoiseDependence,
+    in_sample_value: f64,
+    ctx: &ExecutionContext,
+) -> Result<WinnersCurseBound, ReliabilityError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_reliability.selection_aware_evaluation")),
+        "selection_aware_winners_curse",
+    )
+    .map_err(|refusal| ReliabilityError::RouteNotSupported {
+        message: refusal.message().to_owned(),
+    })?;
+    publication.finish(winners_curse_bound(
+        estimates,
+        n_considered,
+        noise_dependence,
+        in_sample_value,
+    ))
+}
+
+/// Monte Carlo error of one functional of one candidate's utilities.
+///
+/// # Errors
+/// The estimator's own refusals, or the route's support refusal.
+pub fn sampled_decision_estimate(
+    values: &[f64],
+    weights: Option<&[f64]>,
+    dependence: WithinStreamDependence,
+    plan: BatchPlan,
+    functional: &Functional,
+    ctx: &ExecutionContext,
+) -> Result<FunctionalEstimate, ReliabilityError> {
+    let publication = begin_publication(
+        Some(ctx),
+        &SupportKey::Unit(UnitId::new("decision_reliability.sampled_decision")),
+        "sampled_decision_estimate",
+    )
+    .map_err(|refusal| ReliabilityError::RouteNotSupported {
+        message: refusal.message().to_owned(),
+    })?;
+    publication.finish(estimate(values, weights, dependence, plan, functional))
 }
 
 #[cfg(test)]

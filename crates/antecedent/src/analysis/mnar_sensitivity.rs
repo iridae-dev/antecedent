@@ -43,6 +43,7 @@ pub use antecedent_validate::mnar_sensitivity::{
 
 use super::builder::DataInput;
 use super::execute::Study;
+use crate::support::unit::{SupportKey, UnitId, begin_publication};
 
 /// The declared estimand re-run across the declared bounded grid of an MNAR departure.
 ///
@@ -57,7 +58,17 @@ pub fn mnar_sensitivity(
     data: &MnarData<'_>,
     spec: &MnarSensitivitySpec,
 ) -> Result<MnarSensitivityResult, MnarSensitivityError> {
-    antecedent_validate::mnar_sensitivity::mnar_sensitivity(data, spec)
+    let publication = begin_publication(
+        None,
+        &SupportKey::Unit(UnitId::new("sensitivity.missing_outcome_departure")),
+        "mnar_sensitivity",
+    )
+    .map_err(|refusal| MnarSensitivityError {
+        code: refusal.code(),
+        detail: refusal.detail,
+        message: refusal.message().to_owned(),
+    })?;
+    publication.finish(antecedent_validate::mnar_sensitivity::mnar_sensitivity(data, spec))
 }
 
 fn unreadable(message: String) -> MnarSensitivityError {

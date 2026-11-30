@@ -191,7 +191,7 @@
     },
     {
       "path": "crates/antecedent-estimate/tests/adaptive_whole_procedure_calibration.rs",
-      "sha256": "af4ab68d8fa6ff093e969011feb89843548e49c6f40c1e9ea492b8c4317f9fc5",
+      "sha256": "798261010e05da3e79d15b35ea9771fb59e55e03ada24f73af042644bd34ab3f",
       "labelled_calls": [
         {
           "line": 597,
@@ -376,7 +376,7 @@
     },
     {
       "path": "crates/antecedent-estimate/tests/descriptive_comparison_interval_calibration.rs",
-      "sha256": "7f1094f9c056c633efdba7026fd9d71984a81f0a85d07545c1b5e13426bced3e",
+      "sha256": "ed06b997cf24be12bcb15a7643cd44a524da48eefa57505f6991768e652ebc37",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -428,11 +428,11 @@
     },
     {
       "path": "crates/antecedent-estimate/tests/matched_odds_ratio_interval_calibration.rs",
-      "sha256": "55cce2114739cda3380cbde8677041824c0797c25ea6e8dce88d05e794910a59",
+      "sha256": "10713243a7da44505e2dbf2c711992bfd3ac27f4612d390aef984b8aaa74b62c",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 89,
+          "line": 91,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"matched_pairs_conditional_odds_ratio_wald_interval\",\n            dgp: \"matched_pairs_heterogeneous_baseline_known_conditional_odds_ratio\",\n            interval: \"wald_normal\",\n        },\n        LEVEL,"
         }
@@ -591,6 +591,44 @@
       "review": "Caller-declared functional labels from fixed nominal/boundary test configurations."
     },
     {
+      "path": "crates/antecedent/tests/adaptive_inference_calibration.rs",
+      "sha256": "d8e92294a6e44e2001622956e3afe9bed1cdb4e10378e3530f93e2bec81c0538",
+      "labelled_calls": [
+        {
+          "line": 39,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 38,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Fixed declared adaptive procedure, arm truths, stopping rules and source-selected confidence levels; whole-procedure target is fixed."
+    },
+    {
+      "path": "crates/antecedent/tests/adaptive_procedure_calibration.rs",
+      "sha256": "cfcd4b159719e3109093b2be96201cfe788585efec324346de76843956020210",
+      "labelled_calls": [
+        {
+          "line": 37,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 36,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Five source-fixed adaptive-procedure fixtures on one declared Thompson assignment (martingale gap, decision report, anytime exclusion, ordered p-values, weighting simulation). Each label is that literal quantity, scored against the fixture of the published report. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs",
       "sha256": "0a1a885947f750ac9d22118fa894291c3eef57d9c80e405a95dcfa07148095fc",
       "labelled_calls": [],
@@ -623,20 +661,31 @@
     },
     {
       "path": "crates/antecedent/tests/bayesian_randomized_calibration.rs",
-      "sha256": "9a1950900dd363db7438d3769ff8a1f232e1d3e0d20cba7ddca361874461ddf7",
-      "labelled_calls": [],
+      "sha256": "006b7bd6e386f0a7095df98ac7fad39e1c7f20e3b02875dda6d96d0a3cc20f0f",
+      "labelled_calls": [
+        {
+          "line": 997,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
-          "line": 130,
+          "line": 140,
           "call": "CoverageTally::for_record(",
-          "argument": "RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL"
+          "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
+        },
+        {
+          "line": 989,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"graphless_ipow_shrinkage\",\n            dgp: \"post_stratified_gaussian_ipow_pseudo_units_5\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
       ],
       "review": "Twelve source-fixed designs of the Bayesian design posteriors (finite-population and superpopulation arm contrasts, switchback, complier effect, piecewise survival, dose policy, the few-cluster reference posterior and the model-based arm effect), each scoring one named coordinate's equal-tailed 0.95 posterior interval against its analytic truth with static record keys; no label, level or coordinate is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/bayesian_randomized_statements_calibration.rs",
-      "sha256": "02ee7f1b4c3327fceed26ec3b2a08f99f1791ddbdc8f6b2d9fe540a55b1f2f12",
+      "sha256": "f08e0f47a2a473da1d12e6eb82106d5780f8de461369594f909ae75a295cde46",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -649,15 +698,15 @@
     },
     {
       "path": "crates/antecedent/tests/bayesian_temporal.rs",
-      "sha256": "530c86023890297cb6508d969dcb1064d8e7b6faa29d1de11a69ccaed6fe92dc",
+      "sha256": "f3482c0d37cd34970c6518fec86b800f237b406b8805ec2bd986e6f63108fae4",
       "labelled_calls": [
         {
-          "line": 516,
+          "line": 625,
           "call": ".labelled(",
           "argument": "name.to_lowercase()"
         },
         {
-          "line": 522,
+          "line": 631,
           "call": ".labelled(",
           "argument": "name.to_lowercase()"
         }
@@ -674,22 +723,22 @@
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 516,
+          "line": 625,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 521,
+          "line": 630,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 919,
+          "line": 1102,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 920,
+          "line": 1103,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }
@@ -755,7 +804,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_admg.rs",
-      "sha256": "912075223b4e02e319da5c0dae579a0c87e1dfdf49d87384b1a1bc88fca4ec99",
+      "sha256": "e34116703e800c19329832b90e66eb4acd13b5159cd9d7de3aef12b1fb6b20c5",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -768,7 +817,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_anomaly_bayesian.rs",
-      "sha256": "3edd6a9980eea4dfd94467df7eb9149f67f27ef5a68ac85edf99a781bef6d1cb",
+      "sha256": "0fce010be42e39a73ea5a1f5a1936e8c28e7dcba8438bfeb77d7016bf6d351fe",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -781,7 +830,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_attribution_bayesian.rs",
-      "sha256": "77bcb4c9201c16466a132c71f95834c0cd3bcb315514bfd478190e537a5b7689",
+      "sha256": "3c00fae92446b7f1937eafe9a032aca45f60d08b501f40f1c8c7401005aea7f1",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -794,7 +843,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_backlog.rs",
-      "sha256": "1278a215979d9148a48bbe5e0678eb6866512d29a5212506e038ad028146e42c",
+      "sha256": "d1ab8c97d080e2c0e7682982a3e7365279238fd433dfa22ead052e9ed064879f",
       "labelled_calls": [
         {
           "line": 221,
@@ -802,32 +851,32 @@
           "argument": "*label"
         },
         {
-          "line": 531,
+          "line": 558,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 749,
+          "line": 793,
           "call": ".labelled(",
           "argument": "format!(\"a={a}\")"
         },
         {
-          "line": 787,
+          "line": 834,
           "call": ".labelled(",
           "argument": "format!(\"a={a}\")"
         },
         {
-          "line": 832,
+          "line": 879,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 1147,
+          "line": 1215,
           "call": ".labelled(",
           "argument": "format!(\"a={a}\")"
         },
         {
-          "line": 1516,
+          "line": 1586,
           "call": ".labelled(",
           "argument": "format!(\"a={dose}\")"
         }
@@ -839,42 +888,42 @@
           "argument": "RecordKey { test, dgp, interval: \"posterior_quantile\" }, level"
         },
         {
-          "line": 530,
+          "line": 557,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"analytic_se\" }, REPORTED_LEVEL"
         },
         {
-          "line": 741,
+          "line": 785,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                    test: \"response_curve_admg_bayesian_pointwise_nominal_coverage\",\n                    dgp: \"frontdoor_data\",\n                    interval: \"posterior_quantile\",\n                },\n                REPORTED_LEVEL,"
         },
         {
-          "line": 779,
+          "line": 826,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                    test: \"response_curve_admg_bayesian_accepted_pointwise_nominal_coverage\",\n                    dgp: \"frontdoor_data\",\n                    interval: \"posterior_quantile\",\n                },\n                REPORTED_LEVEL,"
         },
         {
-          "line": 831,
+          "line": 878,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"bootstrap_se\" }, REPORTED_LEVEL"
         },
         {
-          "line": 1139,
+          "line": 1207,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                    test: \"response_curve_admg_graph_posterior_bayesian_pointwise_nominal_coverage\",\n                    dgp: \"frontdoor_data\",\n                    interval: \"posterior_quantile\",\n                },\n                REPORTED_LEVEL,"
         },
         {
-          "line": 1243,
+          "line": 1313,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"average_effect_unknown_frequentist_joint_band_nominal_coverage\",\n            dgp: \"unknown_data\",\n            interval: \"simultaneous_band\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1472,
+          "line": 1542,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"agreeing_temporal_series\", interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1512,
+          "line": 1582,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"agreeing_temporal_series\", interval },\n                REPORTED_LEVEL,"
         }
@@ -883,7 +932,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_bayesian_static.rs",
-      "sha256": "fa04703ffc92e382dcaaae28e1e6f67cb050a014f3005989321ab2f34bb5ce25",
+      "sha256": "22f147e368c32cb7af9f334e08390406bf693c06cc88c9ab2106b434f43f990e",
       "labelled_calls": [
         {
           "line": 100,
@@ -955,7 +1004,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_counterfactual.rs",
-      "sha256": "bb18ef35fc913e8bb31c15cc1254f5463fcc3c6ed4ac334ffdf56d6100fc4318",
+      "sha256": "9a4126e2e8788ae57e26e895fa5875f7d25129932de5ffa6da1eca10e063d427",
       "labelled_calls": [
         {
           "line": 180,
@@ -974,7 +1023,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_design.rs",
-      "sha256": "2469c2eda50049ae740dac742f477e4968f2cf646160dae1877464988ad982b9",
+      "sha256": "988eb58ea5438b05724735d5463b5f210a8dbec331970d0aefbce0e82d69335e",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -987,7 +1036,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_design_bayesian.rs",
-      "sha256": "81cb91ed1118be1469562d49ff535b029bfd7584a02a031bd5f762dd158439f8",
+      "sha256": "42cacc5d59e3fe984570cb73dd22f4cb1e48f4f09bf4ecfe014adbebe631b925",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1000,16 +1049,16 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_distribution_admg.rs",
-      "sha256": "48019fd0262ccc1587987c66c0491eb93742a3b90441a58f06cd83a604a2f678",
+      "sha256": "343d4aa0b151a00fc3f0da6edbcd90fcb3abaf337c5e318ad06faafbd63023f2",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 68,
+          "line": 71,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: \"frontdoor_data\", interval: \"bootstrap_se\" },\n            level,"
         },
         {
-          "line": 107,
+          "line": 113,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: ACCEPTED_TEST, dgp: \"frontdoor_data\", interval: \"bootstrap_se\" },\n            level,"
         }
@@ -1031,7 +1080,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_posterior_draws.rs",
-      "sha256": "703da9f9d56b5937a2eb1e678efce15e951ddc83b710ec474d68450cfb2a6fda",
+      "sha256": "cc3547269c7c50e932ad7b80dccefd4575971ef210716757a1ac54543b635090",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1044,35 +1093,35 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_response.rs",
-      "sha256": "83f7f72ad75a0e123ab1895e811c213c9ab18925d929fe9f8c96440920344254",
+      "sha256": "4a102a5f11af30f0edd96ef01cc779adbef03afb85611d03e498a63af5320073",
       "labelled_calls": [
         {
-          "line": 727,
+          "line": 741,
           "call": ".labelled(",
           "argument": "label.clone()"
         },
         {
-          "line": 728,
+          "line": 742,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 822,
+          "line": 836,
           "call": ".labelled(",
           "argument": "label.clone()"
         },
         {
-          "line": 823,
+          "line": 837,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 1100,
+          "line": 1169,
           "call": ".labelled(",
           "argument": "label.clone()"
         },
         {
-          "line": 1101,
+          "line": 1170,
           "call": ".labelled(",
           "argument": "label"
         }
@@ -1088,7 +1137,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_temporal.rs",
-      "sha256": "f42908101ead0575ab55b34826b66128bf91be69f3c0dd1245bbd0c9e1baf9b9",
+      "sha256": "c50e4cdb402e0d1fcc6d165d3e9794c6cd3842ca37f34654343031bf5320e613",
       "labelled_calls": [
         {
           "line": 60,
@@ -1107,7 +1156,7 @@
     },
     {
       "path": "crates/antecedent/tests/calibration_temporal_class.rs",
-      "sha256": "1d3d1c6ea984328b84608eb3e8b64aacb9551b0d10e88e07347cab4edbd1a645",
+      "sha256": "70370c496f575b12605871bbee97fee21cc7afa121f8f9c3b32cf9fee35fa4d4",
       "labelled_calls": [
         {
           "line": 378,
@@ -1155,21 +1204,40 @@
     },
     {
       "path": "crates/antecedent/tests/class_posterior_calibration.rs",
-      "sha256": "6571e2f02359afc81cac499f1ffe26d7da84c5138795cbbea50ed6b4a3f81e2d",
+      "sha256": "92041d70a1c9547fde09d41662c40db8a865e50c7845d256bf59ae0d6188565f",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 135,
+          "line": 138,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 136,
+          "line": 139,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }
       ],
       "review": "Fixed class-posterior procedures and declared source test configurations."
+    },
+    {
+      "path": "crates/antecedent/tests/closed_form_calibration.rs",
+      "sha256": "132f04ce7732b4fa8b6d30d9bed405cc9886a2efa263c42f89ae38287d20d5d2",
+      "labelled_calls": [
+        {
+          "line": 44,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 43,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed closed forms: the missing-outcome departure at the declared deltas, and the transport assumption range on three declared specifications. Labels are the literal names of those quantities. No label or delta is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/cluster_dml_calibration.rs",
@@ -1186,11 +1254,11 @@
     },
     {
       "path": "crates/antecedent/tests/cluster_sampling_assumption_union_calibration.rs",
-      "sha256": "4bc778d25fc553f16fd780a50611e372c9cf63c38fb55cec85df83797d1f5b75",
+      "sha256": "83c8bdc7362bb279d79127be70d61675af6a6aab498d21b5a7620d9116a79cbd",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 88,
+          "line": 90,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -1255,8 +1323,69 @@
       "review": "Shared per-test reporting wrapper; one source-fixed test execution context, no empirical hypothesis selection."
     },
     {
+      "path": "crates/antecedent/tests/compiled_twins_interval_families.rs",
+      "sha256": "7e522b951fa1b566a10b2523760810bd76c3c90c752399fcf795c79a6bd48255",
+      "labelled_calls": [
+        {
+          "line": 1143,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 1210,
+          "call": ".labelled(",
+          "argument": "row.label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 1139,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: \"choice_point_table\", dgp: label, interval: \"none\" },\n        calibration::REPORTED_LEVEL,"
+        },
+        {
+          "line": 1206,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: \"compiled_interval_table\", dgp: row.label, interval: row.method },\n        calibration::REPORTED_LEVEL,"
+        }
+      ],
+      "review": "Choice-point labels and compiled-interval row labels are literal names in the test's declared tables (pooled and hierarchical posterior and stopping, operating characteristics, study rankings, and the compiled interval rows). Each record scores the published point or interval of that fixed row. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/compiled_twins_z_mechanism_sensitivity.rs",
+      "sha256": "dcf5e759261370074e6604b9be4bf715379d9484385537e2a2747ea1132249b6",
+      "labelled_calls": [
+        {
+          "line": 579,
+          "call": ".labelled(",
+          "argument": "row.label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 571,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"assumption_range_table\",\n            dgp: row.label,\n            interval: \"identified_set\",\n        },\n        calibration::REPORTED_LEVEL,"
+        }
+      ],
+      "review": "Five literal assumption-range labels (joint mechanism, outcome kernel, treatment-level kernel, root mechanism, conditional mechanism) on one fixed graph. Each record scores that row's published identified set. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/composition_chain.rs",
+      "sha256": "d67b5d26c60386ac16277e5bf2a4790206918afec54ff22ce21acf8cf8c17ec3",
+      "labelled_calls": [],
+      "constructor_calls": [
+        {
+          "line": 474,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"pooled_imputation_posterior_interval\",\n            dgp: \"kernel_weighted_effect\",\n            interval: \"student_analytic\",\n        },\n        REPORTED_LEVEL,"
+        }
+      ],
+      "review": "One source-fixed kernel-weighted effect under a declared graph posterior and outcome-prior selection. The record is that interval at the reported level. The construction is fixed in the test; outcomes do not choose a label."
+    },
+    {
       "path": "crates/antecedent/tests/conjugate_routes_calibration.rs",
-      "sha256": "906a83c5df140237fe7e8d0a0eb8b8d9a6fcc1eba41ab19dfb2e71581ec38922",
+      "sha256": "1a67eb788f6c86c3eb5b172b0f611f7d3593cb9426b729e5a810d00ffd3150b6",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1265,7 +1394,7 @@
           "argument": "RecordKey { test, dgp, interval: POSTERIOR_INTERVAL },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 280,
+          "line": 286,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: construction.0 },\n        REPORTED_LEVEL,"
         }
@@ -1318,11 +1447,11 @@
     },
     {
       "path": "crates/antecedent/tests/cyclic_posterior_predictive_calibration.rs",
-      "sha256": "783dd471333fff2969721d9dbca85114733b9e3d745b724be4aab24b16b86ad2",
+      "sha256": "28d0f5a936df12cab237b557449413e124edc8bc168915a7ac4ba2c77a707fc9",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 150,
+          "line": 152,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -1330,44 +1459,89 @@
       "review": "One source-fixed two-equation Gaussian feedback system with known covariance, one fitted cyclic weight and two hard-clamp worlds. The 120/240/480 training-row grid refits the joint MCMC posterior, draws population disturbances, solves both worlds and compiles utility each replicate; the ordinary-world 0.95 outcome interval is scored against an independent future equilibrium under the same model. Diagnostics and runtime basis are checked before coverage is seen. The warmup-tuned random walk with dispersed chain starts replaced a fixed-step walk from one start after 9 of 400 replicates at the largest grid point failed the convergence gate."
     },
     {
-      "path": "crates/antecedent/tests/delayed_entry_incidence_calibration.rs",
-      "sha256": "e9dc34f1e0b05d66274e8b8877cb44233bb3dfec8048710415504d19ea306d7e",
-      "labelled_calls": [],
+      "path": "crates/antecedent/tests/decision_reliability_calibration.rs",
+      "sha256": "b573a8b86c2a82a44f1d51e6ee3186dd2f4496def996279e03159b8f4ca9009d",
+      "labelled_calls": [
+        {
+          "line": 42,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
-          "line": 192,
+          "line": 41,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Six source-fixed decision-reliability fixtures (enumerated ranking probabilities, the winner's-curse bound of two unit normals, the Wilson interval at one half and size 100, the optimality set, the selection-corrected interval, and the AR(1) Monte Carlo error). Each label is a literal quantity name scored against the hand value. No label is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/delayed_entry_incidence_calibration.rs",
+      "sha256": "1af19654deb07acfd836f897c787fb349abb6739955c71f78a49baeff567a8ea",
+      "labelled_calls": [
+        {
+          "line": 203,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 327,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 464,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 553,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 198,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"percentile_bootstrap\" },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 279,
+          "line": 318,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"independent_delayed_entry_two_cause_complete_analysis_grid\",\n            interval: \"simultaneous_band\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 331,
+          "line": 455,
           "call": "CoverageTally::for_record(",
-          "argument": "RecordKey {\n            test: \"jointly_conditional_entry_and_censoring_survival_band_coverage\",\n            dgp: \"binary_baseline_entry_and_conditional_loss_pre_entry_survival_source\",\n            interval: \"simultaneous_band\",\n        },\n        REPORTED_LEVEL,"
+          "argument": "RecordKey {\n            test,\n            dgp: \"binary_baseline_entry_and_conditional_loss_pre_entry_survival_source\",\n            interval: \"simultaneous_band\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 552,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
       ],
       "review": "Six source-fixed two-cause randomized designs with independent delayed entry and either unweighted or fixed known censoring survival. Two score the pointwise 0.95 target-cause interval at horizon three, and four score the simultaneous 0.95 whole-grid bands for survival and incidence. A seventh source-fixed design scores the whole pre-entry standardized survival contrast under baseline-dependent entry and censoring at 1000, 2000 and 4000 observed subjects per arm, with exact source mixture weights and one censoring refit per same-subject bootstrap draw. The seven gates count every attempted study and treat absence of a supported publication as a miss. A prespecified closed-form curve at all observed grid points defines each binary whole-grid coverage event; no outcome selects a cause, horizon, method or record."
     },
     {
       "path": "crates/antecedent/tests/derivative_calibration.rs",
-      "sha256": "097d5e1b94230e098728a67c4ff18d0ab6823f27228429938c0b0f3bc87b7ea9",
+      "sha256": "05ef34c7bdbbad3f6765c2dd1cd8f2908c1a47de380b997c914429c05a9a633a",
       "labelled_calls": [
         {
-          "line": 883,
+          "line": 921,
           "call": ".labelled(",
           "argument": "format!(\"j={j}\")"
         },
         {
-          "line": 888,
+          "line": 926,
           "call": ".labelled(",
           "argument": "format!(\"j={j}\")"
         },
         {
-          "line": 1127,
+          "line": 1179,
           "call": ".labelled(",
           "argument": "format!(\"j={j}\")"
         }
@@ -1389,32 +1563,51 @@
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 738,
+          "line": 768,
           "call": "CoverageTally::for_record(",
           "argument": "key, level"
         },
         {
-          "line": 832,
+          "line": 870,
           "call": "CoverageTally::new(",
           "argument": "\"elasticity_weak_positive_level_fieller_probe\", 0.95"
         },
         {
-          "line": 883,
+          "line": 921,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 888,
+          "line": 926,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1126,
+          "line": 1178,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         }
       ],
       "review": "Fixed derivative-coordinate indices from the declared finite target dimension."
+    },
+    {
+      "path": "crates/antecedent/tests/diagnostic_fixture_calibration.rs",
+      "sha256": "19ac3c10a5fe7b3de0420599043a40c295a6785fcc5db349cdd0e4135cb14a05",
+      "labelled_calls": [
+        {
+          "line": 46,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 45,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Seven source-fixed diagnostic fixtures (moments, treatment arms, a shared-snapshot batch, the baseline, a prepared study, an added-column artifact, and a target refutation). Each label is that literal diagnostic, scored against the number the published diagnostic returns on its fixed input. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/discovered_transport_calibration.rs",
@@ -1496,7 +1689,7 @@
     },
     {
       "path": "crates/antecedent/tests/dml_outcome_prior_calibration.rs",
-      "sha256": "ee92fdca8c6b3d5b4cae94d959352fb04e72b97ad68719d00593d8164bc3a7a3",
+      "sha256": "b6a181c19114b6f9bd258aa6eb00169ba414d18b7d98f44e639ed4153ecd90df",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1551,13 +1744,24 @@
     },
     {
       "path": "crates/antecedent/tests/evidence_synthesis_calibration.rs",
-      "sha256": "7b0ecb28f3e74dfa53421e8d2fc0e71220b798c0bf864500ad36630286fc7553",
-      "labelled_calls": [],
+      "sha256": "35f5fe27394b44139ea85c93736c02e686384a380eb09fb4fbc8d73ab1ab5cb1",
+      "labelled_calls": [
+        {
+          "line": 597,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
           "line": 273,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp,\n            interval: if design.fixed_effect {\n                \"wald_z\"\n            } else if protocol_version() == 1 {\n                \"hksj_t\"\n            } else {\n                \"independent_gaussian_study_t\"\n            },\n        },\n        LEVEL,"
+        },
+        {
+          "line": 593,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: \"known_point_matches_the_fixture\", dgp, interval: \"none\" },\n        LEVEL,"
         }
       ],
       "review": "Fixed6 study counts across4 declared heterogeneity regimes; distinct source-fixed legacy/new pooling methods and confidence."
@@ -1803,7 +2007,7 @@
     },
     {
       "path": "crates/antecedent/tests/graph_posterior_weighted_target_calibration.rs",
-      "sha256": "8a4b55a84d8a1dac2c06194ba0034cc8936a68ed19b2564d2d638f1042b3760e",
+      "sha256": "fecc757d5ed63bceb3b3de15790de06382ea72e28b4d7e09e04ca3daae4216bd",
       "labelled_calls": [
         {
           "line": 199,
@@ -1832,7 +2036,7 @@
     },
     {
       "path": "crates/antecedent/tests/graphless_wider_range_calibration.rs",
-      "sha256": "ddc5de98384977093225f27fae8786216b804878588cb334355b3f6fbe122ec2",
+      "sha256": "0a67b0e607c86e1dc059f42299fb7ffeb4940090a0c43024bdf931aec8380bd6",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1841,22 +2045,22 @@
           "argument": "RecordKey { test, dgp, interval: POSTERIOR_QUANTILE },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 330,
+          "line": 332,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: SC_DGP, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 989,
+          "line": 1025,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1499,
+          "line": 1549,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"response_type_mixture_population_law\", interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1712,
+          "line": 1762,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: design.interval },\n        REPORTED_LEVEL,"
         }
@@ -1865,7 +2069,7 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_effect_calibration.rs",
-      "sha256": "0aa6a99a132d91511b05832dffafa61a418e89c0e4e4ad0927c275c6f62bfba4",
+      "sha256": "666823df4c1bf186ecf7ef70a527ae1a91bc7a534e551b48bf5c2204077e3cef",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1878,7 +2082,7 @@
     },
     {
       "path": "crates/antecedent/tests/grid_functional_posterior_calibration.rs",
-      "sha256": "1c0fb6b5e7f71e0646ef14c1f674e59c88113177d0e28ad26a980d24e9f61e0c",
+      "sha256": "009aaeb46b06d6695d2d8fb96071228fb28f19d86ece0cae7358c82fbbda4c7b",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -1890,6 +2094,25 @@
       "review": "One test per graph-posterior PAG coordinate scoring the identified set the route publishes, at the coordinate's own source-fixed level (0.95 frequentist, 0.90 Bayesian): one tally per fixed validation variant, named by its variant index, each checked to report the base identified set bit for bit; the coordinate list, truths and variants are source-fixed before any replicate runs, never chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/grid_mechanism_design_calibration.rs",
+      "sha256": "e5c6270e60013868ebd4df64411e3bdb52a3d79093c2382b62023cb8526ac69e",
+      "labelled_calls": [
+        {
+          "line": 3073,
+          "call": ".labelled(",
+          "argument": "contrast.label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 3065,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n                test: \"saturation_exposure_contrast_intervals\",\n                dgp: \"constant_coefficient_two_stage_saturation\",\n                interval: \"student_analytic\",\n            },\n            REPORTED_LEVEL,"
+        }
+      ],
+      "review": "Source-fixed mechanism and trial-transport variants test the returned estimate and published interval independently. Network-interference designs retain their previous coverage procedure. The synthetic truths, validation variants and record labels are fixed before measurement."
+    },
+    {
       "path": "crates/antecedent/tests/grid_response_calibration.rs",
       "sha256": "ac80966ee1ec324dabccfb2afb718923f2028043f12a9050af994dee89e98736",
       "labelled_calls": [],
@@ -1898,14 +2121,14 @@
     },
     {
       "path": "crates/antecedent/tests/grid_static_calibration.rs",
-      "sha256": "e4a7f15f06ce5b2256627c5157b1277cee9c60269d73ce515b9eef37870fbbca",
+      "sha256": "954b3cc979b61134bb38aba4ceb4a962f259ef25196fd65a012fccced42c88f9",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "Static estimator studies use fixed structure and validation variants and source-fixed truths. Typed scalar studies score each variant's published 0.95 interval and its point estimate at a target accuracy of 0.95, with fixed absolute error tolerances of 0.5 outcome units for intervention responses and 0.125 probability units for binary distributions. Other studies use at most three caller-declared targets per variant and two source-fixed coverage levels. No target, variant, label or criterion depends on outcomes."
     },
     {
       "path": "crates/antecedent/tests/grid_temporal_effect_calibration.rs",
-      "sha256": "a14888fe82860ab3239ed4f0642e74fed631e9971a5be456a0326370b41e9101",
+      "sha256": "71a174f83b97a171647f519926a5798a0b79f3c61e89365b9576cc4a2d153774",
       "labelled_calls": [],
       "constructor_calls": [],
       "review": "One test per supported temporal-effect coordinate through the shared sibling driver: the scored targets (labels and closed-form truths) are a caller-declared list handed to the driver before any replicate runs, at most three per test, at the two source-fixed levels; the sibling variants are the fixed validation modes and the accepted twin of the coordinate, never chosen from outcomes."
@@ -1926,11 +2149,11 @@
     },
     {
       "path": "crates/antecedent/tests/iid_sampling_assumption_union_calibration.rs",
-      "sha256": "0a08ba87da9cb536568f1abb0c89c28b1dc0a505ef94f924e4a9a735e8333026",
+      "sha256": "9ca2eb05b26d34a65e8fe84ee8386b36a4681d72ae1e309fe60e13b06d03301a",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 83,
+          "line": 85,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: TEST, dgp: DGP, interval: INTERVAL },\n        REPORTED_LEVEL,"
         }
@@ -1952,16 +2175,22 @@
     },
     {
       "path": "crates/antecedent/tests/joint_law_composed_interval_calibration.rs",
-      "sha256": "dee0b6d7673d07c699d415a7e9f14d42d9d34db3fcc836404f18e2b367cf8181",
-      "labelled_calls": [],
+      "sha256": "6928219080b7137ac32849888eeaa0134f0fa7ee04099f22d2ab94f21a8242d3",
+      "labelled_calls": [
+        {
+          "line": 186,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
-          "line": 177,
+          "line": 179,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },\n        LEVEL,"
         },
         {
-          "line": 337,
+          "line": 387,
           "call": "CoverageTally::new(",
           "argument": "\"a_violated_declared_independence_under_covers\", LEVEL"
         }
@@ -2067,7 +2296,7 @@
     },
     {
       "path": "crates/antecedent/tests/learned_continuous_bootstrap_calibration.rs",
-      "sha256": "7da43a7a9e400da725369b24fa58b4f25e5b60bdc0804bac6c2369d2b8e8051d",
+      "sha256": "d42992eaaed349bc5ce26dca4e0b2bc851e1efebbcb296d069cce13aa6cee186",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -2093,25 +2322,30 @@
     },
     {
       "path": "crates/antecedent/tests/local_designs_calibration.rs",
-      "sha256": "ffd821ef23d6f08760f52a1346380f8e987fdd58ae7ff2b9570521789a79b540",
+      "sha256": "96f3e38a5f92c884ea76451d6f84b671303f7c4afdb71e8b3da1d45bd0250baa",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 299,
+          "line": 300,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 442,
+          "line": 453,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: POSTERIOR_QUANTILE },\n        level,"
+        },
+        {
+          "line": 616,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval },\n        REPORTED_LEVEL,"
         }
       ],
       "review": "Nine source-fixed local-ratio designs (fuzzy jump and kink at the MSE-optimal bandwidth, fuzzy jump at a declared bandwidth with the density test, sharp jump and kink in calendar time under AR(1) errors in bootstrap and block-posterior form, fixed-bandwidth Bayesian jump and kink on the model's own local-linear likelihood), each scoring the route's published 0.95 interval (and the 0.90 quantiles of the same posterior draws) against the generated ratio with static record keys; no label, bandwidth or level is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/local_designs_statements_calibration.rs",
-      "sha256": "3098a92e0af71570379896398923833c56d04005b78a01519935dfb2f439caf4",
+      "sha256": "d197d845380712046de7a9b8c8baf49859b085150956d907c4253c764b6812a5",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -2120,7 +2354,7 @@
           "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: cell.interval },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 471,
+          "line": 475,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: cell.test, dgp: cell.dgp, interval: POSTERIOR_QUANTILE },\n        level,"
         }
@@ -2158,25 +2392,61 @@
     },
     {
       "path": "crates/antecedent/tests/longitudinal_regime_calibration.rs",
-      "sha256": "cb2b687e2028860dc0f178c09f7ac0669e4e011068c52df0a8783e4e9c84a7b3",
-      "labelled_calls": [],
+      "sha256": "ee79941368389839cfb0d9d602276180cd8fc588ecbdda6f6954e436abb96caf",
+      "labelled_calls": [
+        {
+          "line": 277,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 328,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 413,
+          "call": ".labelled(",
+          "argument": "\"g_formula\""
+        },
+        {
+          "line": 497,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
-          "line": 118,
+          "line": 119,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"four_period_sequential_dr_coverage\",\n            dgp: \"four_randomized_fair_coin_decisions_monotone_censoring_additive_gaussian_value\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 263,
+          "line": 268,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"two_fair_coin_decisions_binary_baseline_additive_normal_terminal_reward\",\n            interval: \"percentile_bootstrap\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 320,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"always_treat_additive_gaussian_regime\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 405,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"mirrored_fixed_known_q_regime_value_5\",\n            interval: \"analytic_se\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 489,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n                test,\n                dgp: \"balanced_factorial_additive_msm\",\n                interval: \"analytic_se\",\n            },\n            REPORTED_LEVEL,"
         }
       ],
       "review": "Source-fixed fair-coin always-treat designs. The four-decision study holds conditional censoring survival at 0.95, freezes external fold-indexed Q predictions, and scores the compiled 0.95 normal interval against the additive Gaussian outcome's value of six over 2400/4800/9600 subjects. The two uncensored two-decision studies use a binary baseline and additive Gaussian terminal outcome with population value 3.75 over 400/800/1600 subjects. Each scores the compiled 0.95 percentile interval of 199 whole-subject refits, with fixed internal fold exclusion or a separate external training fold. Refused refits remain in the denominator. The targets, labels, interval levels and hypotheses are fixed before any measurement."
     },
     {
       "path": "crates/antecedent/tests/longitudinal_schedule_calibration.rs",
-      "sha256": "be1ca82d574f9084e244596de406fe39a0cf2d22f7a18b4d3d63140c5b927f97",
+      "sha256": "9ed9be8bd9035b0a2f386c8b0bf7c6f759dc86eb73feab9c068b4d494f6a3195",
       "labelled_calls": [
         {
           "line": 170,
@@ -2187,6 +2457,16 @@
           "line": 175,
           "call": ".labelled(",
           "argument": "\"all_true_optima\""
+        },
+        {
+          "line": 246,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 280,
+          "call": ".labelled(",
+          "argument": "label"
         }
       ],
       "constructor_calls": [
@@ -2204,35 +2484,80 @@
           "line": 171,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"simultaneous_band\" },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 238,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test,\n            dgp: \"fixed_h2_schedule_means_1_2_3_10\",\n            interval: \"simultaneous_band\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 276,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"learned_h2_selected_schedule_value_10\", interval: \"analytic_se\" },\n        REPORTED_LEVEL,"
         }
       ],
       "review": "Three source-fixed two-decision fair-coin laws, four binary schedules, two fixed candidates for the optimum multiplicity, and 199 subject-level draws. The fixed family scores coverage of all three contrasts to never-treat over the 400/800/1600 source grid. The other laws train on alternating rows and independently evaluate the chosen schedule and all six class contrasts. The selected-value target is the known population value of the realized trained schedule, paired with a separately predeclared nominal lower bound on inclusion of every true optimum. Unique and tied studies have distinct declared outcome laws, and refused overlap remains in both denominators. Neither the family, labels nor score construction is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/measured_exposure_calibration.rs",
-      "sha256": "0c044e4ff23384a8561b712f80d8549d466f19fd14128dc0885b4a73b14ec6fc",
-      "labelled_calls": [],
+      "sha256": "390dd38883c76141177c9e3a298bac0f61360b1a99471872344b8c5184232cb0",
+      "labelled_calls": [
+        {
+          "line": 398,
+          "call": ".labelled(",
+          "argument": "\"point\""
+        }
+      ],
       "constructor_calls": [
         {
           "line": 83,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: \"rubin_t_interval\" },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 114,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"rubin_t_interval\" },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 390,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"measured_exposure_point_matches_the_fixture\",\n            dgp: \"planted_cases_seeds_11_21_41_51_61\",\n            interval: \"none\",\n        },\n        REPORTED_LEVEL,"
         }
       ],
       "review": "Five source-fixed designs of the measured-exposure route (shared and outcome-differential misclassification, calibrated soft probabilities, covariate-dependent detection, repeat codings of a latent facet), each scoring the Rubin pooled 0.95 interval of the planted exposure effect against its closed-form truth; every estimator, functional, dependence and interval label is a literal at the test's call site and no label depends on a simulated outcome."
     },
     {
+      "path": "crates/antecedent/tests/measurement_calibration.rs",
+      "sha256": "de74bf77eb898835a22470986407feae635e36946adc519a2de986ed82016a52",
+      "labelled_calls": [
+        {
+          "line": 50,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 49,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Source-fixed measurement fixtures (binary prevalence and risk difference, categorical proportions and contrast, exposure, soft exposure, detection and latent class). Each label is a literal quantity name scored against the hand value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/measurement_composition_calibration.rs",
-      "sha256": "59c7fc3573d9c51f61e3c202af1aa6ffcbc0fc4622134ad47afc400a59049c3b",
+      "sha256": "25cb9d27e457bfffc21300339eb47ef4cca827049fb299719884f404e9a3ac70",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 137,
+          "line": 152,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         },
         {
-          "line": 1125,
+          "line": 1190,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: NORMAL_APPROXIMATION_CONSTRUCTION },\n        COMPOSED_LEVEL,"
         }
@@ -2272,11 +2597,11 @@
     },
     {
       "path": "crates/antecedent/tests/measurement_exposure_calibration.rs",
-      "sha256": "b01c5a23679a2ef9169926947124df635c531efdeb08702a766047e118168631",
+      "sha256": "9155306219275fdfb4713e0956d9b15eb2ad3720b34c1c48671f50b0e25880a7",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 82,
+          "line": 95,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
@@ -2285,7 +2610,7 @@
     },
     {
       "path": "crates/antecedent/tests/mechanism_composition_interval_calibration.rs",
-      "sha256": "8514b5e995a46e729824ef49a75edab84a02cc6c3102d87cfbfc7d2b9929cbac",
+      "sha256": "7e3b9a7fcb8f08164f6f8b3b84f4c43f929f9ed5786980b6c8de669285f5b03d",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -2311,45 +2636,45 @@
     },
     {
       "path": "crates/antecedent/tests/mixture_interval_calibration.rs",
-      "sha256": "1c04242e6239c8da33f47ef57d1e78e9dd2916bbe2cefa8effe5a4f57d431986",
+      "sha256": "ba313f45379df04501e87eaae37757c7162c53fe27848837a1111de2620ee72f",
       "labelled_calls": [
         {
-          "line": 984,
+          "line": 1043,
           "call": ".labelled(",
           "argument": "\"x=1\""
         },
         {
-          "line": 1067,
+          "line": 1128,
           "call": ".labelled(",
           "argument": "\"x=1\""
         },
         {
-          "line": 1248,
+          "line": 1317,
           "call": ".labelled(",
           "argument": "format!(\"x={dose}\")"
         },
         {
-          "line": 1560,
+          "line": 1651,
           "call": ".labelled(",
           "argument": "*label"
         },
         {
-          "line": 1565,
+          "line": 1656,
           "call": ".labelled(",
           "argument": "*label"
         },
         {
-          "line": 1683,
+          "line": 1781,
           "call": ".labelled(",
           "argument": "*label"
         },
         {
-          "line": 1688,
+          "line": 1786,
           "call": ".labelled(",
           "argument": "*label"
         },
         {
-          "line": 1746,
+          "line": 1848,
           "call": ".labelled(",
           "argument": "*label"
         }
@@ -2386,102 +2711,102 @@
           "argument": "\"rule\", 0.9"
         },
         {
-          "line": 834,
+          "line": 885,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 835,
+          "line": 886,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
-        },
-        {
-          "line": 865,
-          "call": "CoverageTally::for_record(",
-          "argument": "key, LEVEL"
-        },
-        {
-          "line": 866,
-          "call": "CoverageTally::for_record(",
-          "argument": "key, REPORTED_LEVEL"
-        },
-        {
-          "line": 918,
-          "call": "CoverageTally::for_record(",
-          "argument": "key, LEVEL"
         },
         {
           "line": 919,
           "call": "CoverageTally::for_record(",
+          "argument": "key, LEVEL"
+        },
+        {
+          "line": 920,
+          "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 984,
-          "call": "CoverageTally::for_record(",
-          "argument": "key, *level"
-        },
-        {
-          "line": 1067,
-          "call": "CoverageTally::for_record(",
-          "argument": "key, *level"
-        },
-        {
-          "line": 1093,
+          "line": 975,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1094,
+          "line": 976,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1172,
+          "line": 1043,
+          "call": "CoverageTally::for_record(",
+          "argument": "key, *level"
+        },
+        {
+          "line": 1128,
+          "call": "CoverageTally::for_record(",
+          "argument": "key, *level"
+        },
+        {
+          "line": 1157,
+          "call": "CoverageTally::for_record(",
+          "argument": "key, LEVEL"
+        },
+        {
+          "line": 1158,
+          "call": "CoverageTally::for_record(",
+          "argument": "key, REPORTED_LEVEL"
+        },
+        {
+          "line": 1238,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: TEST,\n            dgp: \"noisy_xy_single_atom_graph_posterior\",\n            interval: \"circular_block_se\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1240,
+          "line": 1309,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n                    test: TEST,\n                    dgp: \"noisy_xy_single_atom_graph_posterior\",\n                    interval: \"circular_block_se\",\n                },\n                REPORTED_LEVEL,"
         },
         {
-          "line": 1396,
+          "line": 1477,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1397,
+          "line": 1478,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1466,
+          "line": 1550,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{name} completion {i} (\u03b8={t:.3})\"), LEVEL"
         },
         {
-          "line": 1560,
+          "line": 1651,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1565,
+          "line": 1656,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1683,
+          "line": 1781,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1688,
+          "line": 1786,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1745,
+          "line": 1847,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }
@@ -2558,37 +2883,37 @@
     },
     {
       "path": "crates/antecedent/tests/panel_calibration.rs",
-      "sha256": "62ef339e3bf829ad3678a700f1add5d918605ecf0399bad7c87051c915573cfd",
+      "sha256": "4ea5119ea6f2d222f6ae3b43bc7c202ae909c8db13e406b3719402715f899f68",
       "labelled_calls": [
         {
-          "line": 127,
+          "line": 131,
           "call": ".labelled(",
           "argument": "format!(\"N={units} dose 0\")"
         },
         {
-          "line": 128,
+          "line": 132,
           "call": ".labelled(",
           "argument": "format!(\"N={units} dose 1\")"
         }
       ],
       "constructor_calls": [
         {
-          "line": 62,
+          "line": 64,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"panel_pulse_cluster_se_ar09_nominal_95_coverage\",\n            dgp: \"crates/antecedent/tests/common/panel_dgp.rs::unit_series\",\n            interval: \"analytic_se\",\n        },\n        0.95,"
         },
         {
-          "line": 91,
+          "line": 95,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"panel_pulse_unit_bootstrap_ar09_nominal_95_coverage\",\n            dgp: \"crates/antecedent/tests/common/panel_dgp.rs::unit_series\",\n            interval: \"bootstrap_se\",\n        },\n        0.95,"
         },
         {
-          "line": 127,
+          "line": 131,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         },
         {
-          "line": 128,
+          "line": 132,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.95"
         }
@@ -2597,7 +2922,7 @@
     },
     {
       "path": "crates/antecedent/tests/panel_did_calibration.rs",
-      "sha256": "fde4ae946aa9e06009da260a4e8cf50f5c8a80f857742c6ff5a8f1a60bee81c6",
+      "sha256": "4bd6acfeb1b25004085eb43edbea92a7b37a73f02b760a09ffe20f889f54c96b",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -2610,7 +2935,7 @@
     },
     {
       "path": "crates/antecedent/tests/panel_did_range_calibration.rs",
-      "sha256": "b6b10288e8a0ebe947a864de29da13bb54c4b784f3b841fdee957d789b5bbc81",
+      "sha256": "e3777e54b457cb81253f67ace51bafeffb6788ce79ed5571764509e073c5efa5",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -2623,7 +2948,7 @@
     },
     {
       "path": "crates/antecedent/tests/panel_did_statements_calibration.rs",
-      "sha256": "b45455431f2411043fa4867a8b68b543a43999e62f75cff7fd9e409443b9e8d5",
+      "sha256": "17989be079b090e194d9495fa5bf286076e28f0e74e4aebb26c612429b8793df",
       "labelled_calls": [
         {
           "line": 308,
@@ -2659,26 +2984,45 @@
       "review": "The two source-declared outcome-prior studies use fixed uniform and bias-aware selection protocols, predetermined candidate discounts and a fixed Gaussian data-generating design. They score the two named published intervals separately. Outcomes can drive the prespecified selection procedure but do not choose a hypothesis or label."
     },
     {
-      "path": "crates/antecedent/tests/practitioner_scale_calibration.rs",
-      "sha256": "7db85abf3184c3643112365d263571961ed582e46e1930ebf273e24a7d70693b",
+      "path": "crates/antecedent/tests/posterior_mean_calibration.rs",
+      "sha256": "2248a908c30ad138cb89df4e4b6f46c35e15984226097ca8d8e85a576c438ac4",
       "labelled_calls": [
         {
-          "line": 721,
+          "line": 67,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 66,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Twenty-two source-fixed posterior means. Each label is a literal quantity name (vector, categorical, local quadratic, dose grid, decision functionals and inverses, refresh, constancy, MSM, mechanism, score contrasts, transport scores, latent class, mediation and scenario covariance), scored against the hand update of that fixture. No label or coordinate is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/practitioner_scale_calibration.rs",
+      "sha256": "ce431b4d415d6dd8ec55f8ae81eb67b4a24ac1840cbcbc47afb218836b6bbbdd",
+      "labelled_calls": [
+        {
+          "line": 752,
           "call": ".labelled(",
           "argument": "*name"
         },
         {
-          "line": 726,
+          "line": 757,
           "call": ".labelled(",
           "argument": "*name"
         },
         {
-          "line": 823,
+          "line": 861,
           "call": ".labelled(",
           "argument": "*name"
         },
         {
-          "line": 828,
+          "line": 866,
           "call": ".labelled(",
           "argument": "*name"
         }
@@ -2695,37 +3039,56 @@
           "argument": "key, GATE_LEVEL"
         },
         {
-          "line": 599,
+          "line": 611,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.9"
         },
         {
-          "line": 600,
+          "line": 612,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 721,
+          "line": 752,
           "call": "CoverageTally::for_record(",
           "argument": "key, 0.9"
         },
         {
-          "line": 726,
+          "line": 757,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 823,
+          "line": 861,
           "call": "CoverageTally::for_record(",
           "argument": "key, GATE_LEVEL"
         },
         {
-          "line": 828,
+          "line": 866,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }
       ],
       "review": "Source-fixed named dose/horizon coordinates and two declared confidence levels."
+    },
+    {
+      "path": "crates/antecedent/tests/predictive_assessment_calibration.rs",
+      "sha256": "809a8d50eda84ee110fbe651a665113ed65df06b965fc514da196495407db356",
+      "labelled_calls": [
+        {
+          "line": 41,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 40,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Source-fixed proper scores, a score-difference variance, calibration diagnostics and a distribution-drift diagnostic. Each label is a literal score name, scored against the hand value of that fixed case. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/predictive_score_interval_calibration.rs",
@@ -2755,48 +3118,69 @@
     },
     {
       "path": "crates/antecedent/tests/randomized_interval_calibration.rs",
-      "sha256": "f4f4b361fe1d69d8edbd0976580bc430549bd609ca39374af27644ff492b2e16",
-      "labelled_calls": [],
+      "sha256": "9daeff62cfd52dfb6e1b899fe74016312aab6fe50e63b3a9d7505fbfcac5dc85",
+      "labelled_calls": [
+        {
+          "line": 1688,
+          "call": ".labelled(",
+          "argument": "sample.0[index].label"
+        }
+      ],
       "constructor_calls": [
         {
-          "line": 219,
+          "line": 231,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL"
         },
         {
-          "line": 543,
+          "line": 585,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL"
         },
         {
-          "line": 719,
+          "line": 763,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp: \"cluster_margin_fixed_population\",\n            interval: \"delta_method_normal_95\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 880,
+          "line": 924,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"decision_margin_matched_pair_delta_interval\",\n            dgp: \"fixed_matched_pair_margin\",\n            interval: \"delta_method_student_95\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 989,
+          "line": 1033,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"decision_margin_switchback_delta_interval\",\n            dgp: \"fixed_switchback_margin\",\n            interval: \"delta_method_student_95\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1108,
+          "line": 1152,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"decision_margin_lagged_excursion_delta_interval\",\n            dgp: \"fixed_lagged_excursion_margin\",\n            interval: \"delta_method_normal_95\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1201,
+          "line": 1245,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"decision_margin_static_regime_bootstrap_delta_interval\",\n            dgp: \"fixed_single_period_regime_margin\",\n            interval: \"delta_method_normal_95\",\n        },\n        REPORTED_LEVEL,"
         },
         {
-          "line": 1306,
+          "line": 1350,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"decision_margin_adaptive_regime_jackknife_delta_interval\",\n            dgp: \"randomized_treatment_affected_binary_state\",\n            interval: \"delta_method_normal_95\",\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 1524,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: law.test, dgp: law.dgp, interval: INTERVAL },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 1636,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"switchback_student_interval\",\n            dgp: \"independent_sequences_probability_one_half_effect_0_7\",\n            interval: INTERVAL,\n        },\n        REPORTED_LEVEL,"
+        },
+        {
+          "line": 1686,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL"
         }
       ],
       "review": "Fixed randomized procedures and source-declared interval levels."
@@ -2842,6 +3226,25 @@
         }
       ],
       "review": "Eleven source-fixed refuter error-rate designs (static and series, frequentist and Bayesian predictive check; sound procedure, spurious effect, misreported target): each label is the string id of a refuter kind taken from the design's literal kind list, and every record is a non-rejection rate at the source-fixed 1 - 0.05 level against a known null; the detection rates are printed, not asserted, and no kind, violation or level is chosen from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/sample_split_calibration.rs",
+      "sha256": "dab05a0ee5eee7949d3830563270a847e526a7dacb0b83cbd5cedb85f1c02d12",
+      "labelled_calls": [
+        {
+          "line": 40,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 39,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed split. The records are the declared discovery analysis and the HC1 and HC3 analysis-effect estimates that split publishes. Labels are those literal quantities. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/sample_split_effect_calibration.rs",
@@ -2954,16 +3357,35 @@
     },
     {
       "path": "crates/antecedent/tests/scientific_bridge_interval_calibration.rs",
-      "sha256": "c47e87d85c0e66537b6bac2555ad5fbe34b66639298359d77c8c13d7b5759ea0",
+      "sha256": "b4ef2d70f3be387db2812c0a97b96b44863435f87befb7fd877119a40c88d40a",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 355,
+          "line": 356,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: interval_method }, LEVEL"
         }
       ],
       "review": "Finite prespecified scientific bridge queries, models and confidence. The two trial-pairs additions fix shared vs independent source law, equal sample counts, 399 refits and nominal 0.95 on the 40/80/160 grid. They use two literal hypotheses and do not choose them from outcomes."
+    },
+    {
+      "path": "crates/antecedent/tests/sequential_policy_calibration.rs",
+      "sha256": "935604bd0ba1b23e7ab30dd77fe3493e4e3db7354cd49ba2a876d4b8b0dabb73",
+      "labelled_calls": [
+        {
+          "line": 55,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 54,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: TEST, dgp, interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed sequential policy: ten hand policy values and two rollout means. Labels are the literal policy names. No label is chosen from outcomes."
     },
     {
       "path": "crates/antecedent/tests/smoothed_dose_calibration.rs",
@@ -2980,7 +3402,7 @@
     },
     {
       "path": "crates/antecedent/tests/static_calibration.rs",
-      "sha256": "59ae671c68a3303a388d8e341adb2241874d562957197715486a46f252ffeebb",
+      "sha256": "e8feed0caf334997047a3e4e3502a55e59aef4b47a73e4e6442a7d3099da040e",
       "labelled_calls": [
         {
           "line": 250,
@@ -2993,22 +3415,22 @@
           "argument": "format!(\"a={a}\")"
         },
         {
-          "line": 1080,
+          "line": 1128,
           "call": ".labelled(",
           "argument": "*label"
         },
         {
-          "line": 1176,
+          "line": 1232,
           "call": ".labelled(",
           "argument": "label"
         },
         {
-          "line": 1667,
+          "line": 1753,
           "call": ".labelled(",
           "argument": "\"linear_outcome\""
         },
         {
-          "line": 1669,
+          "line": 1755,
           "call": ".labelled(",
           "argument": "\"linear_outcome\""
         }
@@ -3025,112 +3447,112 @@
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 416,
+          "line": 430,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 417,
+          "line": 431,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 531,
+          "line": 556,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 532,
+          "line": 557,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 564,
+          "line": 589,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 565,
+          "line": 590,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 638,
+          "line": 663,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"intervention_response_cell_aipw_nominal_95_coverage\",\n            dgp: \"cell_data\",\n            interval: \"analytic_se\",\n        },\n        0.95,"
         },
         {
-          "line": 774,
+          "line": 799,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 775,
+          "line": 800,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 967,
+          "line": 1003,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 968,
+          "line": 1004,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1080,
+          "line": 1128,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1176,
+          "line": 1232,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1268,
+          "line": 1324,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1269,
+          "line": 1325,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1406,
+          "line": 1474,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1407,
+          "line": 1475,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1486,
+          "line": 1560,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp: \"distribution_data\", interval: \"bootstrap_se\" },\n        PUBLISHED_LEVEL,"
         },
         {
-          "line": 1596,
+          "line": 1679,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1597,
+          "line": 1680,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1667,
+          "line": 1753,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 1669,
+          "line": 1755,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         }
@@ -3139,50 +3561,61 @@
     },
     {
       "path": "crates/antecedent/tests/static_envelope_calibration.rs",
-      "sha256": "eddb2bf59fe2c3fc7cf2831232191af0455c79684a6810d7332ccccda2701b73",
-      "labelled_calls": [],
+      "sha256": "af34c707a6a16df4161958e61273a40777224aca373ffeecd1d60b3f33d48fcd",
+      "labelled_calls": [
+        {
+          "line": 1181,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
-          "line": 249,
+          "line": 252,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 250,
+          "line": 253,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 515,
+          "line": 533,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 516,
+          "line": 534,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 974,
+          "line": 1040,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 975,
+          "line": 1041,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 1047,
+          "line": 1113,
           "call": "CoverageTally::new(",
           "argument": "\"unknown_two_scenario_joint_band\", 0.95"
+        },
+        {
+          "line": 1173,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"structural_envelope_contains_the_fixture_truth\",\n            dgp,\n            interval: \"identified_set\",\n        },\n        REPORTED_LEVEL,"
         }
       ],
       "review": "Fixed envelope query/functionals; endpoint selection is inside the scored fixed algorithm."
     },
     {
       "path": "crates/antecedent/tests/static_mixture_calibration.rs",
-      "sha256": "74e3a096f21fe558880009d615db4dea86e2807863b3443968b1bd496a521186",
+      "sha256": "65839b5c3b86167c25f2718ae01474d309475437d1e0c0a57874c166f374e529",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3210,7 +3643,7 @@
     },
     {
       "path": "crates/antecedent/tests/synthetic_control_calibration.rs",
-      "sha256": "84e829ab9a4187497c433c103865972011d20dcb08874767169a57659dd55b9e",
+      "sha256": "5593bb338d9ca9d8a90e34b528821257a3c9f2a258f0a4e747542aedc80182ef",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3219,7 +3652,7 @@
           "argument": "RecordKey { test, dgp: DGP, interval: INTERVAL }, REPORTED_LEVEL"
         },
         {
-          "line": 396,
+          "line": 404,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
@@ -3228,7 +3661,7 @@
     },
     {
       "path": "crates/antecedent/tests/synthetic_control_range_calibration.rs",
-      "sha256": "9cee876ac28ba49b74ffe2edb4b158375568d0c70e91e33023b84008a15a0045",
+      "sha256": "6909015b35c134ce7ba6b96ca2d57239f36601a5f8c9d6a75895387de4adab12",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3241,7 +3674,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_class_calibration.rs",
-      "sha256": "dd5ecae2993cade279e219afa1adc8066eb7fd6795c1c7c0ac0b9e1faf0ec956",
+      "sha256": "3593c7e2ee537305b0539de8fb8a0b7fd72c4b3cb29dcfaaf1cab0d9c46923c6",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3260,27 +3693,27 @@
           "argument": "format!(\"{test} short-series-warned\"), 0.95"
         },
         {
-          "line": 573,
+          "line": 609,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 574,
+          "line": 610,
           "call": "CoverageTally::for_record(",
           "argument": "key, REPORTED_LEVEL"
         },
         {
-          "line": 723,
+          "line": 771,
           "call": "CoverageTally::for_record(",
           "argument": "key, LEVEL"
         },
         {
-          "line": 725,
+          "line": 773,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{name} identified-set interval [true effect]\"), LEVEL"
         },
         {
-          "line": 734,
+          "line": 782,
           "call": "CoverageTally::new(",
           "argument": "format!(\"{name} identified-set interval [other endpoint, info]\"),\n                        LEVEL,"
         }
@@ -3289,7 +3722,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_design_calibration.rs",
-      "sha256": "26ae4acb7040c4ca886a4dd5285d655094d9f880e2a0be1bab21209e75409c73",
+      "sha256": "540a8544093d5dda867f91fe1397e149a734dd163ecdb7beb92ee2d6b89998c2",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3302,7 +3735,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_design_range_calibration.rs",
-      "sha256": "e6c7fbdcbc9b3e47969d785e6fe887538fce5035d8a77533eb8988cdca4b3e82",
+      "sha256": "c0f0962abd0890aa132d0afc7b87bcfa560b30f161a313fc28eb6549b4dc982f",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3315,7 +3748,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_design_statements_calibration.rs",
-      "sha256": "ee357986ce2e151d2af58223395cabf42e6f63f693de176dc82cf447cee5af73",
+      "sha256": "5d1f11d31588ca66c86606f12a500bdf8de161ec2e123f61f747240fbf4a9133",
       "labelled_calls": [
         {
           "line": 687,
@@ -3349,7 +3782,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_frequentist.rs",
-      "sha256": "68c709f5b4953dae8ab44393e642c70cc80c216c7e9e36354a22615d07cb4bff",
+      "sha256": "0f20ba879f84ef65cdd98d0abbe9f274759b9f857761838f6abce954ad3dd782",
       "labelled_calls": [
         {
           "line": 141,
@@ -3393,7 +3826,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_modality_calibration.rs",
-      "sha256": "7b0c8bb6595120f833567f731b7423beca4b7eff0df74209e5aede6ef4328ce9",
+      "sha256": "d93800d5a2068f3ce495d1cd58e5116fb55677738fe3fdf86c91982a27189f27",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3419,7 +3852,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_response_calibration.rs",
-      "sha256": "23f31365dd9231eea7c3a5ec31a00ce4e0ff521981e7be0f48d1cc11888217fc",
+      "sha256": "82298fd87270f7b7ccc78a0f663c37266aead57b5d0a4a7495c41b10dcbd3ba2",
       "labelled_calls": [
         {
           "line": 261,
@@ -3458,11 +3891,17 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_routes_calibration.rs",
-      "sha256": "289e2de89e72d97c93b338d49e05fb911be00ef3265e0f74d96cbdccfb23adac",
-      "labelled_calls": [],
+      "sha256": "54eb863395adc3d15ad170d3baa03041cb4e26129d7fa88090ed85a56899a648",
+      "labelled_calls": [
+        {
+          "line": 176,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
-          "line": 122,
+          "line": 174,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval }, REPORTED_LEVEL"
         }
@@ -3471,7 +3910,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_routes_range_calibration.rs",
-      "sha256": "5e0cd38f27c9e356ff2fbf0028e6a292869f0afce68704699d75bac3570a42cf",
+      "sha256": "a2cb391de80a3d6b80843151af48de2e0b07e23c4abe35199e653c4c62be22fe",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3484,11 +3923,11 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_routes_statements_calibration.rs",
-      "sha256": "9e6998f02bb8bd32d7d69da09c3e9be2a33bda8b4843b38fcd561aba52297c46",
+      "sha256": "ee482400b5a4abf7498d684d90016ab70ca0cc001f5dbc060a595c8fcd54cdc5",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 220,
+          "line": 222,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"bayesian_sequential_regime_value_fitted_crossfit_posterior_coverage\",\n            dgp: \"crossfit_regime_trial\",\n            interval: POSTERIOR_INTERVAL,\n        },\n        REPORTED_LEVEL,"
         }
@@ -3497,7 +3936,7 @@
     },
     {
       "path": "crates/antecedent/tests/temporal_wider_range_calibration.rs",
-      "sha256": "0916d533a3708f0313c77faa9a819f0c413edc3e40d204ecf37aa97c68f4b157",
+      "sha256": "48c726610999d27a105374c366e0b6379f3a6cd3128607c1533796fe6a298500",
       "labelled_calls": [],
       "constructor_calls": [
         {
@@ -3533,20 +3972,31 @@
     },
     {
       "path": "crates/antecedent/tests/transport_statistical_calibration.rs",
-      "sha256": "9db4be69323b6e0233a1aa39ff8231f3a184239ddcae9b186da7c40524b9a29a",
-      "labelled_calls": [],
+      "sha256": "b129095bae543d31ba8f1a615396eb7176e09a3792e5546e864a4540ee25c4a8",
+      "labelled_calls": [
+        {
+          "line": 593,
+          "call": ".labelled(",
+          "argument": "label"
+        }
+      ],
       "constructor_calls": [
         {
           "line": 40,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test, dgp, interval: INTERVAL }, REPORTED_LEVEL"
+        },
+        {
+          "line": 589,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test: \"statistical_posterior_table\", dgp: label, interval: \"posterior_quantile\" },\n        REPORTED_LEVEL,"
         }
       ],
       "review": "Finite source-declared transport construction/target cases and confidence."
     },
     {
       "path": "crates/antecedent/tests/transport_weighted_target_calibration.rs",
-      "sha256": "ed9487cc5b973efa809adb37391f87eb7f3e1cabbbc7b69818ef587af974261a",
+      "sha256": "73f87d7e934d4f6c037b6b76410122782358ebae32ccd228a847c2005a41d6d8",
       "labelled_calls": [
         {
           "line": 117,
@@ -3578,11 +4028,11 @@
     },
     {
       "path": "crates/antecedent/tests/typed_transported_mechanism_interval_calibration.rs",
-      "sha256": "50ac6089a756e38e317fb95bdb6d0310960e5f5da3922929224de5121af8a8aa",
+      "sha256": "a813f660c2207530a4ea33b95c6805c0b7de1d9a2756131d9d58477fd08b28f8",
       "labelled_calls": [],
       "constructor_calls": [
         {
-          "line": 223,
+          "line": 226,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test: \"typed_transported_poisson_mechanism_first_order_interval\",\n            dgp: \"source_and_shifted_target_poisson_count_closed_form_interventional_mean\",\n            interval: \"delta_method_wald\",\n        },\n        REPORTED_LEVEL,"
         }
