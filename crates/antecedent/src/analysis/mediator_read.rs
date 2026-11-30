@@ -374,18 +374,6 @@ mod tests {
     }
 
     #[test]
-    fn a_functional_that_needs_an_independence_the_graph_does_not_give_is_read() {
-        let graph = district_graph(0, 1, 2, 3);
-        let (result, outcome) = identified(&graph, 0, 3, 1);
-        let functional = result.estimands[0].functional;
-        // With every independence withheld the leaf conditioned on the other parent of the
-        // outcome cannot be matched to the mediator's own law.
-        assert!(!functional_never_reads(&result.arena, functional, v(1), outcome, &|_, _, _| {
-            false
-        }));
-    }
-
-    #[test]
     fn the_edge_g_formula_reads_its_mediator() {
         // w -> t, t -> a, t -> b, a -> y, b -> y: the mediator's law is read at the active
         // level and the outcome's at both, so no chain-rule marginalisation removes it.
@@ -406,11 +394,24 @@ mod tests {
     }
 
     #[test]
-    fn a_variable_the_functional_never_names_is_unread_and_another_outcome_is_not_decided() {
+    fn negative_mediator_reads_withhold_an_unmatched_leaf_and_decide_only_their_own_outcome() {
         let graph = district_graph(0, 1, 2, 3);
         let (result, outcome) = identified(&graph, 0, 3, 1);
         let functional = result.estimands[0].functional;
-        assert!(functional_never_reads(&result.arena, functional, v(9), outcome, &|_, _, _| false));
-        assert!(!functional_never_reads(&result.arena, functional, v(9), v(2), &|_, _, _| false));
+        // With every independence withheld the leaf conditioned on the other parent of the
+        // outcome cannot be matched to the mediator's own law, so the mediator is read.
+        assert!(
+            !functional_never_reads(&result.arena, functional, v(1), outcome, &|_, _, _| false),
+            "an unmatched leaf is read"
+        );
+        // A variable the functional never names is unread, and another outcome is not decided.
+        assert!(
+            functional_never_reads(&result.arena, functional, v(9), outcome, &|_, _, _| false),
+            "an unnamed variable is unread"
+        );
+        assert!(
+            !functional_never_reads(&result.arena, functional, v(9), v(2), &|_, _, _| false),
+            "another outcome is not decided"
+        );
     }
 }

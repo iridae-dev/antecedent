@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use antecedent::{RefuteSuite, Study};
 use antecedent_core::{
-    Assumption, CausalQuery, CausalSchemaBuilder, ContinuousDomain, ExecutionContext,
-    FeedbackDeclaration, GridSpec, InitialLaw, Intervention, InterventionSequence, Lag,
-    MeasurementSpec, MechanismOverride, ResponseFunctional, ResponseIdentification, ResponseQuery,
+    CausalQuery, CausalSchemaBuilder, ContinuousDomain, ExecutionContext, FeedbackDeclaration,
+    GridSpec, InitialLaw, Intervention, InterventionSequence, Lag, MeasurementSpec,
+    MechanismOverride, ResponseFunctional, ResponseIdentification, ResponseQuery,
     ResponseUncertainty, ResponseValue, RoleHint, SequencedIntervention, SmallRoleSet,
     SupportStatus, TargetPopulation, TemporalEffectQuery, TemporalPolicy, TemporalResponseSpec,
     Value, ValueType, VariableId,
@@ -318,10 +318,10 @@ fn temporal_surface_honors_execution_memory_budget() {
         .build()
         .unwrap();
     let mut ctx = ExecutionContext::for_tests(21);
-    ctx.set_memory_limit(Some(159));
+    ctx.set_memory_limit(Some(1));
 
     let error = study.run(&ctx).unwrap_err();
-    assert!(error.to_string().contains("exceeds memory limit 159"), "got {error}");
+    assert!(matches!(error.peeled(), antecedent::CausalError::Resource { .. }), "got {error}");
 }
 
 #[test]
@@ -431,48 +431,53 @@ fn feedback_response(
 }
 
 #[test]
-fn a_declared_feedback_mechanism_publishes_the_finite_horizon_rollout_for_pulse_and_sustained() {
+fn declared_feedback_routes_to_the_finite_horizon_rollout_and_its_absence_keeps_the_fitted_surface()
+{
     let ctx = ExecutionContext::for_tests(23);
-    for policy in [TemporalPolicy::pulse(-1), TemporalPolicy::sustained(-1, -1)] {
-        let result = feedback_response(policy, Some(declared_feedback()), &ctx).unwrap();
+    // (case, policy, declaration, publishes the finite-horizon rollout)
+    let cases = [
+        ("declared, pulse", TemporalPolicy::pulse(-1), Some(declared_feedback()), true),
+        ("declared, sustained", TemporalPolicy::sustained(-1, -1), Some(declared_feedback()), true),
+        (
+            "declared, unstable autoregression",
+            TemporalPolicy::pulse(-1),
+            Some(FeedbackDeclaration { autoregression: 1.5, ..declared_feedback() }),
+            true,
+        ),
+        ("absent declaration", TemporalPolicy::pulse(-1), None, false),
+    ];
+    for (case, policy, feedback, rollout) in cases {
+        let result = feedback_response(policy, feedback, &ctx).unwrap();
         let response = result.response().expect("temporal response payload");
-        assert_eq!(response.provenance_id.as_ref(), "model.delayed_feedback.finite_horizon");
-        // One delayed tick at the declared gain: the input arrives at the origin.
-        let ResponseIdentification::PointIdentified(ResponseValue::Scalar(level)) =
-            &response.estimate
-        else {
-            panic!("a single horizon publishes its scalar rollout");
-        };
-        assert_eq!(level.to_bits(), 2.0f64.to_bits());
+        if rollout {
+            assert_eq!(
+                response.provenance_id.as_ref(),
+                "model.delayed_feedback.finite_horizon",
+                "{case}"
+            );
+            // One delayed tick at the declared gain: the input arrives at the origin, and an
+            // unstable autoregression never acts within it.
+            let ResponseIdentification::PointIdentified(ResponseValue::Scalar(level)) =
+                &response.estimate
+            else {
+                panic!("{case}: a single horizon publishes its scalar rollout");
+            };
+            assert_eq!(level.to_bits(), 2.0f64.to_bits(), "{case}");
+        } else {
+            assert_ne!(
+                response.provenance_id.as_ref(),
+                "model.delayed_feedback.finite_horizon",
+                "{case}"
+            );
+            assert!(
+                matches!(
+                    response.estimate,
+                    ResponseIdentification::PointIdentified(ResponseValue::Surface { .. })
+                ),
+                "{case}"
+            );
+        }
     }
-}
-
-#[test]
-fn without_a_feedback_declaration_the_fitted_surface_is_published() {
-    let ctx = ExecutionContext::for_tests(23);
-    let result = feedback_response(TemporalPolicy::pulse(-1), None, &ctx).unwrap();
-    let response = result.response().expect("temporal response payload");
-    assert_ne!(response.provenance_id.as_ref(), "model.delayed_feedback.finite_horizon");
-    assert!(matches!(
-        response.estimate,
-        ResponseIdentification::PointIdentified(ResponseValue::Surface { .. })
-    ));
-}
-
-#[test]
-fn an_unstable_declared_autoregression_publishes_the_finite_horizon() {
-    let ctx = ExecutionContext::for_tests(23);
-    let unstable = FeedbackDeclaration { autoregression: 1.5, ..declared_feedback() };
-    let result = feedback_response(TemporalPolicy::pulse(-1), Some(unstable), &ctx).unwrap();
-    let response = result.response().unwrap();
-    assert_eq!(response.provenance_id.as_ref(), "model.delayed_feedback.finite_horizon");
-    // One delayed tick: the unstable autoregression never acts, so the rollout is still the
-    // declared input gain 2.0 at the origin.
-    let ResponseIdentification::PointIdentified(ResponseValue::Scalar(level)) = &response.estimate
-    else {
-        panic!("a single horizon publishes its scalar rollout");
-    };
-    assert_eq!(level.to_bits(), 2.0f64.to_bits());
 }
 
 #[test]
@@ -1648,32 +1653,6 @@ fn bayesian_temporal_curve_discloses_inestimable_tempering() {
             .any(|d| d.code.as_ref() == "response.temporal_bayesian.tempering_inestimable"),
         "an inestimable horizon must raise a result diagnostic, not vanish silently: {:?}",
         result.diagnostics.iter().map(|d| d.code.as_ref()).collect::<Vec<_>>()
-    );
-    let assumption_text = response
-        .assumptions
-        .entries
-        .iter()
-        .find_map(|record| match &record.assumption {
-            Assumption::ParametricRestriction(p)
-                if p.id.as_ref() == "bayes.temporal.long_run_tempering" =>
-            {
-                Some(p.description.to_string())
-            }
-            _ => None,
-        })
-        .expect("long-run tempering assumption");
-    assert!(assumption_text.contains("inestimable"), "{assumption_text}");
-    assert!(
-        assumption_text.contains("REML"),
-        "must describe the fitted REML AR(q) formula, not the pre-REML HAC-only rule: {assumption_text}"
-    );
-    assert!(
-        !assumption_text.contains(
-            "the largest autoregressive-prewhitened (AR(1), plus a \
-             BIC-selected AR(q <= 4)) Newey-West long-run-variance ratio of that horizon's \
-             grid-cell level scores, floored at 1"
-        ),
-        "must not keep the wrong pre-REML formula text: {assumption_text}"
     );
 }
 

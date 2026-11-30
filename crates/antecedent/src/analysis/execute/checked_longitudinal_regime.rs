@@ -568,6 +568,7 @@ impl CheckedLongitudinalRegimeOperation {
     }
 
     /// Decides the graphless support from the published interval plus the exact retained matrix row.
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
     fn graphless_supported(
         &self,
         estimation: &RegimeEstimation,

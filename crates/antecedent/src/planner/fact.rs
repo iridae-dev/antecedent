@@ -183,7 +183,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn a_tree_renders_variables_as_ids_and_leaves_as_json_would() {
+    fn a_tree_renders_variables_as_ids_and_leaves_and_non_finite_reals_as_json_would() {
         let tree = fact!({
             "name": "x",
             "count": 3_usize,
@@ -193,6 +193,8 @@ mod tests {
             "nested": fact!({"flag": true}),
             "rows": vec![fact!({"id": 1_u32}), fact!({"id": 2_u32})],
             "maybe": Some(fact!({"k": "v"})),
+            "nan": f64::NAN,
+            "inf": f64::INFINITY,
         });
         let json = Json::from(&tree);
         assert_eq!(
@@ -206,17 +208,15 @@ mod tests {
                 "nested": {"flag": true},
                 "rows": [{"id": 1}, {"id": 2}],
                 "maybe": {"k": "v"},
+                "nan": null,
+                "inf": null,
             })
         );
+        // A non-finite real is absent, as it is in JSON.
+        assert_eq!(tree.get("nan"), &Fact::Null);
+        assert_eq!(tree.get("inf"), &Fact::Null);
         assert_eq!(tree.get("nested").get("flag"), &Fact::Bool(true));
         assert_eq!(tree.get("absent").get("deeper"), &Fact::Null);
         assert_eq!(tree.get("name").as_text(), Some("x"));
-    }
-
-    #[test]
-    fn a_non_finite_real_is_absent_as_it_is_in_json() {
-        let tree = fact!({"nan": f64::NAN, "inf": f64::INFINITY});
-        assert_eq!(tree.get("nan"), &Fact::Null);
-        assert_eq!(tree.get("inf"), &Fact::Null);
     }
 }

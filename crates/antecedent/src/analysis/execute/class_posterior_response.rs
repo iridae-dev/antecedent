@@ -1940,110 +1940,122 @@ mod nested_weight_tests {
     }
 
     #[test]
-    fn scalar_refuter_dispatch_runs_complete_nested_inputs() {
-        let (cache, mut evals, query, dag) = fixture();
-        for eval in &mut evals {
-            eval.plugin_levels = eval
-                .point_weights
-                .iter()
-                .map(|weight| {
-                    (
-                        *weight,
-                        [u8::try_from(eval.key).unwrap(); 32],
-                        eval.status,
-                        eval.estimand.as_ref().unwrap().clone(),
-                        match &eval.response.as_ref().unwrap().estimate {
-                            ResponseIdentification::PointIdentified(ResponseValue::Scalar(
-                                value,
-                            )) => *value,
-                            _ => unreachable!(),
-                        },
-                        antecedent_core::AssumptionSet::default(),
-                    )
-                })
-                .collect();
-        }
-        let data = TabularData::from_f64_columns([
-            ("t", &[0.0, 1.0, 0.0, 1.0][..]),
-            ("y", &[1.0, 2.0, 1.0, 2.0][..]),
-        ])
-        .unwrap();
-        let study = Study::tabular(data.clone())
-            .graph(dag)
-            .query(query.clone())
-            .refute(RefuteSuite::Cheap)
-            .build()
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
+    fn scalar_refuter_dispatch_runs_complete_nested_inputs_and_withholds_incomplete_completion_inputs()
+     {
+        // complete nested inputs run
+        {
+            let (cache, mut evals, query, dag) = fixture();
+            for eval in &mut evals {
+                eval.plugin_levels = eval
+                    .point_weights
+                    .iter()
+                    .map(|weight| {
+                        (
+                            *weight,
+                            [u8::try_from(eval.key).unwrap(); 32],
+                            eval.status,
+                            eval.estimand.as_ref().unwrap().clone(),
+                            match &eval.response.as_ref().unwrap().estimate {
+                                ResponseIdentification::PointIdentified(ResponseValue::Scalar(
+                                    value,
+                                )) => *value,
+                                _ => unreachable!(),
+                            },
+                            antecedent_core::AssumptionSet::default(),
+                        )
+                    })
+                    .collect();
+            }
+            let data = TabularData::from_f64_columns([
+                ("t", &[0.0, 1.0, 0.0, 1.0][..]),
+                ("y", &[1.0, 2.0, 1.0, 2.0][..]),
+            ])
             .unwrap();
-        let mixed = mix_class_posterior_responses(&cache, &evals, 0.0, &query, 4, 0.95).unwrap();
-        let mut diagnostics = Vec::new();
-        let (reports, notes) = study
-            .refute_class_graph_posterior_response(
-                ClassResponseRefuteInput {
-                    data: &data,
-                    query: &query,
-                    identified: &cache,
-                    evals: &evals,
-                    mixed: &mixed,
-                    source: Some([3; 32]),
-                    estimator_id: EstimatorId::LinearAdjustmentAte,
-                    treatment: VariableId::from_raw(0),
-                    outcome: VariableId::from_raw(1),
-                },
-                &mut diagnostics,
-                &ExecutionContext::for_tests(0),
-            )
-            .unwrap();
-        assert!(
-            !notes
-                .iter()
-                .any(|d| d.code.as_ref() == "refute.class_response.incomplete_completions")
-        );
-        assert!(!reports.is_empty(), "the complete route must produce scoped reports: {notes:?}");
-        for report in &reports {
-            assert!(matches!(report.original_ate, 0.0 | 6.0));
-            assert!(matches!(
-                &report.scope,
-                Some(antecedent_validate::RefutationScope::StaticClassCompletion { .. })
-            ));
+            let study = Study::tabular(data.clone())
+                .graph(dag)
+                .query(query.clone())
+                .refute(RefuteSuite::Cheap)
+                .build()
+                .unwrap();
+            let mixed =
+                mix_class_posterior_responses(&cache, &evals, 0.0, &query, 4, 0.95).unwrap();
+            let mut diagnostics = Vec::new();
+            let (reports, notes) = study
+                .refute_class_graph_posterior_response(
+                    ClassResponseRefuteInput {
+                        data: &data,
+                        query: &query,
+                        identified: &cache,
+                        evals: &evals,
+                        mixed: &mixed,
+                        source: Some([3; 32]),
+                        estimator_id: EstimatorId::LinearAdjustmentAte,
+                        treatment: VariableId::from_raw(0),
+                        outcome: VariableId::from_raw(1),
+                    },
+                    &mut diagnostics,
+                    &ExecutionContext::for_tests(0),
+                )
+                .unwrap();
+            assert!(
+                !notes
+                    .iter()
+                    .any(|d| d.code.as_ref() == "refute.class_response.incomplete_completions")
+            );
+            assert!(
+                !reports.is_empty(),
+                "the complete route must produce scoped reports: {notes:?}"
+            );
+            for report in &reports {
+                assert!(matches!(report.original_ate, 0.0 | 6.0));
+                assert!(matches!(
+                    &report.scope,
+                    Some(antecedent_validate::RefutationScope::StaticClassCompletion { .. })
+                ));
+            }
         }
-    }
 
-    #[test]
-    fn scalar_refuter_dispatch_withholds_incomplete_completion_inputs() {
-        let (cache, evals, query, dag) = fixture();
-        let data = TabularData::from_f64_columns([
-            ("t", &[0.0, 1.0, 0.0, 1.0][..]),
-            ("y", &[1.0, 2.0, 1.0, 2.0][..]),
-        ])
-        .unwrap();
-        let study = Study::tabular(data.clone())
-            .graph(dag)
-            .query(query.clone())
-            .refute(RefuteSuite::Cheap)
-            .build()
+        // incomplete completion inputs are withheld
+        {
+            let (cache, evals, query, dag) = fixture();
+            let data = TabularData::from_f64_columns([
+                ("t", &[0.0, 1.0, 0.0, 1.0][..]),
+                ("y", &[1.0, 2.0, 1.0, 2.0][..]),
+            ])
             .unwrap();
-        let mixed = mix_class_posterior_responses(&cache, &evals, 0.0, &query, 4, 0.95).unwrap();
-        let mut diagnostics = Vec::new();
-        let (reports, notes) = study
-            .refute_class_graph_posterior_response(
-                ClassResponseRefuteInput {
-                    data: &data,
-                    query: &query,
-                    identified: &cache,
-                    evals: &evals,
-                    mixed: &mixed,
-                    source: Some([3; 32]),
-                    estimator_id: EstimatorId::LinearAdjustmentAte,
-                    treatment: VariableId::from_raw(0),
-                    outcome: VariableId::from_raw(1),
-                },
-                &mut diagnostics,
-                &ExecutionContext::for_tests(0),
-            )
-            .unwrap();
-        assert!(reports.is_empty());
-        assert!(
-            notes.iter().any(|d| d.code.as_ref() == "refute.class_response.incomplete_completions")
-        );
+            let study = Study::tabular(data.clone())
+                .graph(dag)
+                .query(query.clone())
+                .refute(RefuteSuite::Cheap)
+                .build()
+                .unwrap();
+            let mixed =
+                mix_class_posterior_responses(&cache, &evals, 0.0, &query, 4, 0.95).unwrap();
+            let mut diagnostics = Vec::new();
+            let (reports, notes) = study
+                .refute_class_graph_posterior_response(
+                    ClassResponseRefuteInput {
+                        data: &data,
+                        query: &query,
+                        identified: &cache,
+                        evals: &evals,
+                        mixed: &mixed,
+                        source: Some([3; 32]),
+                        estimator_id: EstimatorId::LinearAdjustmentAte,
+                        treatment: VariableId::from_raw(0),
+                        outcome: VariableId::from_raw(1),
+                    },
+                    &mut diagnostics,
+                    &ExecutionContext::for_tests(0),
+                )
+                .unwrap();
+            assert!(reports.is_empty());
+            assert!(
+                notes
+                    .iter()
+                    .any(|d| d.code.as_ref() == "refute.class_response.incomplete_completions")
+            );
+        }
     }
 }

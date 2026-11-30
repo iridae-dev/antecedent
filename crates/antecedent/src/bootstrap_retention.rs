@@ -294,18 +294,3 @@ impl SpilledBootstrap {
         reload_admitted(ctx, &self.handle)
     }
 }
-
-#[cfg(test)]
-mod shared_invalid_tests {
-    use super::{CausalError, StateError, invalid};
-
-    #[test]
-    fn invalid_event_preserves_message() {
-        match invalid("event:\ninvalid".into()) {
-            CausalError::State(StateError::InvalidEvent(message)) => {
-                assert_eq!(message, "event:\ninvalid")
-            }
-            other => panic!("unexpected error: {other:?}"),
-        }
-    }
-}

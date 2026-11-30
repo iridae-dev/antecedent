@@ -141,87 +141,85 @@ fn assert_twin(
 const EIGHT: [bool; 8] = [true, true, true, false, false, true, false, false];
 
 #[test]
-fn complete_randomization_route_equals_the_direct_estimator_under_every_mapping() {
+#[allow(clippy::type_complexity, reason = "a local case table of heterogeneous fixture fields")]
+fn compiled_route_equals_the_direct_estimator_under_every_design_and_mapping() {
     let complete = || AssignmentDesign::CompleteRandomization { treated: 4 };
-    assert_twin(
-        "complete own",
-        complete(),
-        ExposureMapping::OwnTreatment,
-        (0.0, 0.0),
-        (1.0, 0.0),
-        &EIGHT,
-    );
-    assert_twin(
-        "complete count",
-        complete(),
-        ExposureMapping::NeighborCount,
-        (0.0, 1.0),
-        (1.0, 1.0),
-        &EIGHT,
-    );
-    assert_twin(
-        "complete fraction",
-        complete(),
-        ExposureMapping::NeighborFraction,
-        (0.0, 0.5),
-        (1.0, 0.5),
-        &EIGHT,
-    );
-    // Weighted exposures between zero and one are unit-specific, so the contrast compares a
-    // treated unit with no treated neighbour against one with both.
-    assert_twin(
-        "complete weighted",
-        complete(),
-        ExposureMapping::WeightedNeighborExposure,
-        (1.0, 0.0),
-        (1.0, 1.0),
-        &EIGHT,
-    );
-}
-
-#[test]
-fn bernoulli_route_equals_the_direct_estimator_under_the_other_mappings() {
     let bernoulli = || AssignmentDesign::Bernoulli { probabilities: Arc::from([0.5]) };
-    assert_twin(
-        "bernoulli own",
-        bernoulli(),
-        ExposureMapping::OwnTreatment,
-        (0.0, 0.0),
-        (1.0, 0.0),
-        &EIGHT,
-    );
-    assert_twin(
-        "bernoulli fraction",
-        bernoulli(),
-        ExposureMapping::NeighborFraction,
-        (0.0, 0.5),
-        (1.0, 0.5),
-        &EIGHT,
-    );
-    assert_twin(
-        "bernoulli weighted",
-        bernoulli(),
-        ExposureMapping::WeightedNeighborExposure,
-        (1.0, 0.0),
-        (1.0, 1.0),
-        &EIGHT,
-    );
-}
-
-#[test]
-fn monte_carlo_exposure_probabilities_agree_under_the_derived_seed() {
     // Twenty-four units exceed the exact-enumeration bound, so both paths draw Monte Carlo
     // exposure probabilities from the seed the route derives.
-    let assignment = (0..24).map(|unit| unit % 3 == 0 || unit % 5 == 0).collect::<Vec<_>>();
-    let treated = assignment.iter().filter(|&&on| on).count();
-    assert_twin(
-        "complete fraction monte carlo",
-        AssignmentDesign::CompleteRandomization { treated },
-        ExposureMapping::NeighborFraction,
-        (0.0, 0.5),
-        (1.0, 0.5),
-        &assignment,
-    );
+    let large = (0..24).map(|unit| unit % 3 == 0 || unit % 5 == 0).collect::<Vec<_>>();
+    let large_treated = large.iter().filter(|&&on| on).count();
+    // Weighted exposures between zero and one are unit-specific, so the contrast compares a
+    // treated unit with no treated neighbour against one with both.
+    let cases: Vec<(&str, AssignmentDesign, ExposureMapping, (f64, f64), (f64, f64), &[bool])> = vec![
+        (
+            "complete own",
+            complete(),
+            ExposureMapping::OwnTreatment,
+            (0.0, 0.0),
+            (1.0, 0.0),
+            &EIGHT[..],
+        ),
+        (
+            "complete count",
+            complete(),
+            ExposureMapping::NeighborCount,
+            (0.0, 1.0),
+            (1.0, 1.0),
+            &EIGHT[..],
+        ),
+        (
+            "complete fraction",
+            complete(),
+            ExposureMapping::NeighborFraction,
+            (0.0, 0.5),
+            (1.0, 0.5),
+            &EIGHT[..],
+        ),
+        (
+            "complete weighted",
+            complete(),
+            ExposureMapping::WeightedNeighborExposure,
+            (1.0, 0.0),
+            (1.0, 1.0),
+            &EIGHT[..],
+        ),
+        (
+            "bernoulli own",
+            bernoulli(),
+            ExposureMapping::OwnTreatment,
+            (0.0, 0.0),
+            (1.0, 0.0),
+            &EIGHT[..],
+        ),
+        (
+            "bernoulli fraction",
+            bernoulli(),
+            ExposureMapping::NeighborFraction,
+            (0.0, 0.5),
+            (1.0, 0.5),
+            &EIGHT[..],
+        ),
+        (
+            "bernoulli weighted",
+            bernoulli(),
+            ExposureMapping::WeightedNeighborExposure,
+            (1.0, 0.0),
+            (1.0, 1.0),
+            &EIGHT[..],
+        ),
+        (
+            "complete fraction monte carlo",
+            AssignmentDesign::CompleteRandomization { treated: large_treated },
+            ExposureMapping::NeighborFraction,
+            (0.0, 0.5),
+            (1.0, 0.5),
+            &large[..],
+        ),
+    ];
+    for (label, design, exposure, from, to, assignment) in cases {
+        assert_twin(label, design, exposure, from, to, assignment);
+    }
 }
 
 /// A ring of `n` units, each reading both neighbours with unit weight: the network the

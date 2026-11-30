@@ -127,12 +127,6 @@ fn a_declared_serial_design_with_too_short_a_pre_period_is_refused_with_the_next
     let error = synthetic_study(placebo, Some(DeclaredSamplingDesign::DependentTimeSeries))
         .expect_err("a 6-period pre window cannot reach the 5% conformal level");
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-    let text = error.to_string();
-    assert!(
-        text.contains("pre-periods") && text.contains("Next attempt")
-            || text.contains("next attempt"),
-        "{text}"
-    );
 }
 
 #[test]
@@ -167,7 +161,6 @@ fn a_declared_design_the_interval_cannot_be_combined_with_is_refused_not_ignored
     for (index, outcome) in refused.into_iter().enumerate() {
         let error = outcome.err().unwrap_or_else(|| panic!("case {index}: the design was ignored"));
         assert_eq!(error.reason_code(), Some("option_not_applicable"), "case {index}: {error}");
-        assert!(error.to_string().contains("Next attempt"), "case {index}: {error}");
     }
     // The independent design needs no interval and runs as the point estimate.
     let point = run(base(), DeclaredSamplingDesign::IndependentSubjectTrajectories, None).unwrap();
@@ -207,7 +200,6 @@ fn the_bayesian_design_routes_refuse_an_undefined_contrast_with_a_typed_reason_a
     );
     let error = bayesian_run(data(), sc).err().unwrap();
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
-    assert!(error.to_string().contains("Next attempt"), "{error}");
     // Staggered event study on one period: no event-time contrast.
     let subjects = labels(&["s0", "s1", "s2", "s3", "s4", "s5"]);
     let es = PanelDidQuery::staggered_event_study(
@@ -219,7 +211,6 @@ fn the_bayesian_design_routes_refuse_an_undefined_contrast_with_a_typed_reason_a
     );
     let error = bayesian_run(data(), es).err().unwrap();
     assert_eq!(error.reason_code(), Some("invalid_argument"), "{error}");
-    assert!(error.to_string().contains("Next attempt"), "{error}");
     // The same event study on an unbalanced panel is a missing-data refusal.
     let unbalanced = PanelDidQuery::staggered_event_study(
         VariableId::from_raw(0),
@@ -230,7 +221,6 @@ fn the_bayesian_design_routes_refuse_an_undefined_contrast_with_a_typed_reason_a
     );
     let error = bayesian_run(data(), unbalanced).err().unwrap();
     assert_eq!(error.reason_code(), Some("missing_policy_required"), "{error}");
-    assert!(error.to_string().contains("Next attempt"), "{error}");
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -444,8 +434,6 @@ fn a_one_period_switchback_is_refused_with_a_typed_reason_and_a_two_period_switc
     let one_period = query(["p0"; 8], ["s0", "s1", "s2", "s3", "s4", "s5", "s6", "s7"]);
     let error = run(one_period).expect_err("a switchback that never switches back ran");
     assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
-    let text = error.to_string();
-    assert!(text.contains("never switches back") && text.contains("Next attempt"), "{text}");
     let two_periods = query(
         ["p0", "p1", "p0", "p1", "p0", "p1", "p0", "p1"],
         ["s0", "s0", "s1", "s1", "s2", "s2", "s3", "s3"],

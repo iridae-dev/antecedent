@@ -20,6 +20,7 @@ use antecedent_validate::{
 };
 use std::sync::Arc;
 
+#[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
 fn fixture(
     dependent_parent: bool,
     threshold: f64,

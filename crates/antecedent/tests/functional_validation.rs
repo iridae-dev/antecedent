@@ -272,8 +272,15 @@ fn attribution_study(data: &TabularData, graph: &Dag, accepted: bool, suite: Ref
         .unwrap()
 }
 
+/// The mean score of the first attributed row set.
+fn mean_score(result: &antecedent::StudyResult) -> f64 {
+    let scores = &result.anomaly().unwrap()[0];
+    scores.scores.iter().sum::<f64>() / scores.rows.len() as f64
+}
+
 #[test]
-fn an_attribution_is_refitted_whole_and_its_contributions_keep_the_efficiency_identity() {
+fn an_attribution_validation_never_moves_the_scores_and_contributions_keep_the_efficiency_identity()
+{
     let (data, graph) = linear_fixture(96);
     let ctx = ExecutionContext::for_tests(23);
     let validated = attribution_study(&data, &graph, false, RefuteSuite::Full).run(&ctx).unwrap();
@@ -302,6 +309,14 @@ fn an_attribution_is_refitted_whole_and_its_contributions_keep_the_efficiency_id
     assert!(
         (mean_score - mean_baseline - mean_contributions).abs() < 1e-6 * (1.0 + mean_score.abs())
     );
+}
+
+#[test]
+fn an_attribution_is_refitted_whole_by_each_refuter_of_the_full_suite() {
+    let (data, graph) = linear_fixture(96);
+    let ctx = ExecutionContext::for_tests(23);
+    let validated = attribution_study(&data, &graph, false, RefuteSuite::Full).run(&ctx).unwrap();
+    let mean_score = mean_score(&validated);
     assert_eq!(validated.support_status(), Some(CellStatus::Supported));
     for refuter in ["target.subset_stability", "target.bootstrap_stability"] {
         let check = report(&validated, refuter);
@@ -320,6 +335,14 @@ fn an_attribution_is_refitted_whole_and_its_contributions_keep_the_efficiency_id
     let blocks = report(&validated, "target.noise_block_permutation");
     assert!(blocks.comparison < 0.5, "alignment {}", blocks.comparison);
     assert!(blocks.passed, "{:?}", blocks.failure_condition);
+}
+
+#[test]
+fn an_attribution_suite_selects_its_refuters_and_an_accepted_structure_attributes_as_supplied() {
+    let (data, graph) = linear_fixture(96);
+    let ctx = ExecutionContext::for_tests(23);
+    let plain = attribution_study(&data, &graph, false, RefuteSuite::None).run(&ctx).unwrap();
+    let reference = &plain.anomaly().unwrap()[0];
     // Cheap runs the held-out-population check only.
     let cheap = attribution_study(&data, &graph, false, RefuteSuite::Cheap).run(&ctx).unwrap();
     assert!(cheap.refutations.iter().any(|r| r.refuter.as_ref() == "target.subset_stability"));

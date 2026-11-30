@@ -276,16 +276,19 @@ fn the_natural_direct_effect_over_a_pag_lies_in_its_identified_set() {
     }
 }
 
-fn assert_refused_as_not_identified(builder: StudyBuilder, seed: u64) {
+fn assert_refused_as_not_identified(label: &str, builder: StudyBuilder, seed: u64) {
     let Ok(study) = builder.build() else { return };
     let error = study.run(&ExecutionContext::for_tests(seed)).unwrap_err();
-    assert_eq!(error.reason_code(), Some("effect_not_identified"), "{error}");
+    assert_eq!(error.reason_code(), Some("effect_not_identified"), "{label}: {error}");
 }
 
-/// The same table and effect that a CPDAG identifies: the PAG cannot rule out `T <-> A`, which
-/// leaves the kernel of `A` with a hedge, so there is no functional to report.
+/// An invisible treatment edge leaves the kernel of `A` with a hedge, so there is no functional
+/// to report; and `M -> Y` is invisible when `T` is adjacent to `Y` and nothing else points into
+/// `M`, so a mediator-outcome confounder cannot be excluded and the natural direct effect has a
+/// recanting district in one of the ADMGs the PAG stands for.
 #[test]
-fn an_invisible_treatment_edge_refuses_the_effect() {
+fn an_invisible_treatment_or_mediator_outcome_edge_refuses_the_effect() {
+    // The same table and effect that a CPDAG identifies: the PAG cannot rule out `T <-> A`.
     let data = table_from_joint(["t", "a", "b", "y"], |[t, a, b, y]| {
         let p_t = bernoulli(0.5, t);
         let p_a = bernoulli(0.15 + 0.4 * t as f64, a);
@@ -295,22 +298,22 @@ fn an_invisible_treatment_edge_refuses_the_effect() {
     let query = CausalQuery::PathSpecific(
         PathSpecificEffectQuery::binary(v(0), v(3)).with_path_nodes([v(1)]),
     );
-    assert_refused_as_not_identified(
-        study(data, unparented_pag(), query).bootstrap_replicates(0),
-        45,
-    );
-}
-
-/// `M -> Y` is invisible when `T` is adjacent to `Y` and nothing else points into `M`, so a
-/// mediator-outcome confounder cannot be excluded and the natural direct effect has a
-/// recanting district in one of the ADMGs the PAG stands for.
-#[test]
-fn an_invisible_mediator_outcome_edge_refuses_the_natural_direct_effect() {
     let pag = pag_of(5, &[(0, 2), (2, 3), (2, 4), (3, 4)]);
-    assert_refused_as_not_identified(
-        study(mediated_data(), pag, natural_direct_query()).bootstrap_replicates(0),
-        46,
-    );
+    let cases = [
+        (
+            "invisible treatment edge",
+            study(data, unparented_pag(), query).bootstrap_replicates(0),
+            45,
+        ),
+        (
+            "invisible mediator-outcome edge",
+            study(mediated_data(), pag, natural_direct_query()).bootstrap_replicates(0),
+            46,
+        ),
+    ];
+    for (label, builder, seed) in cases {
+        assert_refused_as_not_identified(label, builder, seed);
+    }
 }
 
 #[test]

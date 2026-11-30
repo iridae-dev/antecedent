@@ -2304,7 +2304,7 @@ mod tests {
     use crate::support::CellStatus;
 
     #[test]
-    fn every_route_cell_has_a_plan_route_of_its_registered_family() {
+    fn every_route_cell_and_joint_panel_route_has_a_plan_route_naming_its_cell_in_its_family() {
         let mut names = BTreeSet::new();
         for (cell, family) in REGISTERED {
             let route = cell.plan_route();
@@ -2323,10 +2323,7 @@ mod tests {
         assert_eq!(PlanRoute::CyclicFamily("system").as_str(), "CyclicFamily");
         assert_eq!(PlanRoute::Planning("bernoulli").family(), RouteFamily::Planning);
         assert_eq!(PlanRoute::Planning("bernoulli").as_str(), "ExperimentPlanning");
-    }
 
-    #[test]
-    fn every_joint_panel_route_names_its_cell_in_the_joint_panel_family() {
         let mut names = BTreeSet::new();
         for route in crate::planner::lowered::JointPanelRoute::ALL {
             let cell = route.cell();

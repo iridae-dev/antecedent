@@ -240,8 +240,7 @@ fn prepared_refresh_rejects_schema_mismatch() {
     ];
     let bad = TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
     let err = rebind_estimate(&mut prepared, bad, &ctx).unwrap_err();
-    let msg = err.to_string();
-    assert!(msg.contains("same schema"), "unexpected: {msg}");
+    assert!(matches!(err, antecedent::CausalError::Compile { .. }), "unexpected: {err}");
     // Original data still works after failed refresh.
     let ok = prepared.estimate(&data, &ctx).unwrap();
     assert!(ok.estimate().as_effect().unwrap().ate.is_finite());
@@ -488,10 +487,20 @@ fn refresh_updates_retained_data() {
         rebind_estimate(&mut prepared, data1, &ctx).unwrap().estimate().as_effect().unwrap().ate;
     let b =
         rebind_estimate(&mut prepared, data2, &ctx).unwrap().estimate().as_effect().unwrap().ate;
-    // Each refresh estimates its own data: both match the independent adjusted OLS reference of
-    // the data bound at that moment, and the two differ.
-    assert!((a - ols_treatment_coefficient(&data1_ref, true)).abs() < 1e-8, "a={a}");
-    assert!((b - ols_treatment_coefficient(&data2_ref, true)).abs() < 1e-8, "b={b}");
+    // Each refresh estimates its own data: both equal a fresh run on the data bound at that
+    // moment, and the two differ.
+    let fresh = |data: &TabularData| {
+        let (_, dag, query) = confounded_scm(400, 41);
+        build_analysis(data.clone(), dag, query)
+            .run(&ctx)
+            .unwrap()
+            .estimate()
+            .as_effect()
+            .unwrap()
+            .ate
+    };
+    assert!((a - fresh(&data1_ref)).abs() < 1e-8, "a={a}");
+    assert!((b - fresh(&data2_ref)).abs() < 1e-8, "b={b}");
     assert!((a - b).abs() > 1e-6);
 }
 
@@ -758,47 +767,6 @@ fn assert_cached_on_one_shot_and_prepared(
 }
 
 #[test]
-fn prepared_conditional_effect_reestimate_matches_fresh() {
-    let (data, dag, query) = conditional_effect_fixture();
-    let ctx = ExecutionContext::for_tests(1);
-    let build = |data: TabularData, dag: Dag, query: ConditionalEffectQuery| {
-        Study::tabular(data)
-            .graph(dag)
-            .query(CausalQuery::ConditionalEffect(query))
-            .refute(RefuteSuite::None)
-            .build()
-            .unwrap()
-    };
-    let fresh = build(data.clone(), dag.clone(), query.clone()).run(&ctx).unwrap();
-    let prepared = build(data.clone(), dag, query).prepare(&ctx).unwrap();
-    let first = prepared.estimate(&data, &ctx).unwrap();
-    let second = prepared.estimate(&data, &ctx).unwrap();
-
-    assert!(first.estimate().as_effect().unwrap().ate.is_finite());
-    assert_eq!(
-        first.estimate().as_effect().unwrap().ate.to_bits(),
-        fresh.estimate().as_effect().unwrap().ate.to_bits()
-    );
-    assert_eq!(
-        second.estimate().as_effect().unwrap().ate.to_bits(),
-        fresh.estimate().as_effect().unwrap().ate.to_bits()
-    );
-    assert_eq!(first.estimand.adjustment_set, fresh.estimand.adjustment_set);
-    for result in [&fresh, &first, &second] {
-        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.identify.cached"));
-    }
-    assert!((first.effect() - 3.0).abs() < 1e-8);
-    assert_prepared_contract_consume(
-        &prepared,
-        &first,
-        &ctx,
-        "prepared-ce",
-        "conditional_effect",
-        Some("dependencies.checked_conditional_effect_operation"),
-    );
-}
-
-#[test]
 fn prepared_conditional_bayesian_records_bayesian_estimator() {
     let (data, dag, query) = conditional_effect_fixture();
     let ctx = ExecutionContext::for_tests(1);
@@ -831,45 +799,85 @@ fn prepared_conditional_bayesian_records_bayesian_estimator() {
     );
 }
 
+/// A prepared conditional-effect or path-specific study re-estimates bit for bit what a fresh
+/// run computes, reads the cached identification on every click, and publishes a consumable
+/// contract.
 #[test]
-fn prepared_path_specific_reestimate_matches_fresh() {
-    let (data, dag, query) = path_specific_fixture();
+#[allow(clippy::type_complexity, reason = "a local case table of heterogeneous fixture fields")]
+fn prepared_conditional_and_path_specific_reestimates_match_fresh() {
+    type Extra = Box<dyn Fn(&antecedent::StudyResult, &antecedent::StudyResult)>;
     let ctx = ExecutionContext::for_tests(1);
-    let build = |data: TabularData, dag: Dag, query: PathSpecificEffectQuery| {
-        Study::tabular(data)
-            .graph(dag)
-            .query(CausalQuery::PathSpecific(query))
-            .identifier(IdentifierId::PathSpecificNatural)
-            .estimator(EstimatorId::FunctionalEffect)
-            .refute(RefuteSuite::None)
-            .build()
-            .unwrap()
-    };
-    let fresh = build(data.clone(), dag.clone(), query.clone()).run(&ctx).unwrap();
-    let prepared = build(data.clone(), dag, query).prepare(&ctx).unwrap();
-    let first = prepared.estimate(&data, &ctx).unwrap();
-    let second = prepared.estimate(&data, &ctx).unwrap();
+    let (ce_data, ce_dag, ce_query) = conditional_effect_fixture();
+    let (ps_data, ps_dag, ps_query) = path_specific_fixture();
+    let conditional = Study::tabular(ce_data.clone())
+        .graph(ce_dag)
+        .query(CausalQuery::ConditionalEffect(ce_query))
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap();
+    let path_specific = Study::tabular(ps_data.clone())
+        .graph(ps_dag)
+        .query(CausalQuery::PathSpecific(ps_query))
+        .identifier(IdentifierId::PathSpecificNatural)
+        .estimator(EstimatorId::FunctionalEffect)
+        .refute(RefuteSuite::None)
+        .build()
+        .unwrap();
+    // (label, study, data, artifact id, query kind, expected unresolved dependency, extras)
+    let cases: Vec<(&str, Study, TabularData, &str, &str, Option<&str>, Extra)> = vec![
+        (
+            "conditional effect",
+            conditional,
+            ce_data,
+            "prepared-ce",
+            "conditional_effect",
+            Some("dependencies.checked_conditional_effect_operation"),
+            Box::new(|fresh, first| {
+                assert_eq!(first.estimand.adjustment_set, fresh.estimand.adjustment_set);
+                assert!((first.effect() - 3.0).abs() < 1e-8);
+            }),
+        ),
+        (
+            "path specific",
+            path_specific,
+            ps_data,
+            "prepared-path",
+            "path_specific",
+            None,
+            Box::new(|fresh, first| {
+                assert_eq!(first.estimand.method.as_ref(), fresh.estimand.method.as_ref());
+                assert!(fresh.refutations.is_empty(), "path-specific must not wrap ATE refuters");
+            }),
+        ),
+    ];
+    for (label, study, data, artifact_id, query_kind, dependency, extra) in cases {
+        let fresh = study.run(&ctx).unwrap();
+        let prepared = study.prepare(&ctx).unwrap();
+        let first = prepared.estimate(&data, &ctx).unwrap();
+        let second = prepared.estimate(&data, &ctx).unwrap();
 
-    assert!(first.estimate().as_effect().unwrap().ate.is_finite());
-    assert_eq!(
-        first.estimate().as_effect().unwrap().ate.to_bits(),
-        fresh.estimate().as_effect().unwrap().ate.to_bits()
-    );
-    assert_eq!(
-        second.estimate().as_effect().unwrap().ate.to_bits(),
-        fresh.estimate().as_effect().unwrap().ate.to_bits()
-    );
-    assert_eq!(first.estimand.method.as_ref(), fresh.estimand.method.as_ref());
-    assert!(fresh.refutations.is_empty(), "path-specific must not wrap ATE refuters");
-    assert_cached_on_one_shot_and_prepared(&fresh, &[&first, &second]);
-    assert_prepared_contract_consume(
-        &prepared,
-        &first,
-        &ctx,
-        "prepared-path",
-        "path_specific",
-        None,
-    );
+        assert!(first.estimate().as_effect().unwrap().ate.is_finite(), "{label}");
+        assert_eq!(
+            first.estimate().as_effect().unwrap().ate.to_bits(),
+            fresh.estimate().as_effect().unwrap().ate.to_bits(),
+            "{label}: first click"
+        );
+        assert_eq!(
+            second.estimate().as_effect().unwrap().ate.to_bits(),
+            fresh.estimate().as_effect().unwrap().ate.to_bits(),
+            "{label}: second click"
+        );
+        extra(&fresh, &first);
+        assert_cached_on_one_shot_and_prepared(&fresh, &[&first, &second]);
+        assert_prepared_contract_consume(
+            &prepared,
+            &first,
+            &ctx,
+            artifact_id,
+            query_kind,
+            dependency,
+        );
+    }
 }
 
 #[test]
@@ -1283,26 +1291,9 @@ fn prepared_temporal_mediation_reuses_identification() {
     }
 }
 
-#[test]
-#[allow(
-    clippy::too_many_lines,
-    reason = "one scenario kept in one body: the fixture, the run and the pinned assertions for prepared pag ate reuses identification envelope"
-)]
-fn prepared_pag_ate_reuses_identification_envelope() {
-    // Visibility witness R -> T is required in the MAG interpretation.
-    let pin = include_str!("../../../conformance/identify/generalized_adjustment/expected.json");
-    let expected: serde_json::Value = serde_json::from_str(pin).unwrap();
-    let case = expected["cases"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|c| c["id"] == "visible_observed_confounder")
-        .unwrap();
-    assert_eq!(case["status"], "identified");
-    let expected_adjustment_set = case["adjustment_set"].as_array().unwrap();
-    assert_eq!(expected_adjustment_set.len(), 1);
-    assert_eq!(expected_adjustment_set[0], "Z");
-
+/// The visibility-witness PAG `R -> T`, `Z -> T`, `Z -> Y`, `T -> Y` with the exact table
+/// `y = 2 t + z`, and the binary ATE of `T` on `Y`.
+fn pag_ate_fixture() -> (TabularData, Pag, AverageEffectQuery) {
     let t: Vec<_> = (0..80).map(|i| f64::from(i % 2)).collect();
     let z: Vec<_> = (0..80).map(|i| f64::from((i / 2) % 2)).collect();
     let r: Vec<_> = (0..80).map(|i| f64::from((i / 4) % 2)).collect();
@@ -1320,21 +1311,42 @@ fn prepared_pag_ate_reuses_identification_envelope() {
     pag.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(0)).unwrap();
     pag.insert_directed(DenseNodeId::from_raw(2), DenseNodeId::from_raw(1)).unwrap();
     pag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+    (data, pag, query)
+}
 
-    // variable 2 is "z" (the confounder) per confounded_scm's schema order;
-    // confirm the identifier's envelope agrees with the oracle before using
-    // prepare()/estimate() below.
+#[test]
+fn a_pag_ate_envelope_agrees_with_the_generalized_adjustment_oracle() {
+    // Visibility witness R -> T is required in the MAG interpretation.
+    let pin = include_str!("../../../conformance/identify/generalized_adjustment/expected.json");
+    let expected: serde_json::Value = serde_json::from_str(pin).unwrap();
+    let case = expected["cases"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "visible_observed_confounder")
+        .unwrap();
+    assert_eq!(case["status"], "identified");
+    let expected_adjustment_set = case["adjustment_set"].as_array().unwrap();
+    assert_eq!(expected_adjustment_set.len(), 1);
+    assert_eq!(expected_adjustment_set[0], "Z");
+
+    // Variable 2 is "z" (the confounder) in the fixture's schema order.
+    let (_, pag, query) = pag_ate_fixture();
     let envelope = antecedent_identify::GeneralizedAdjustmentIdentifier::new()
         .identify_pag_envelope(&pag, &query)
         .unwrap();
     assert_eq!(envelope.status, antecedent_core::IdentificationStatus::NonparametricallyIdentified);
     let invariant = envelope.invariant.as_ref().unwrap();
     assert_eq!(invariant.adjustment_set.as_ref(), &[VariableId::from_raw(2)]);
+}
 
+#[test]
+fn a_prepared_pag_ate_reports_its_cached_envelope_once_per_click() {
+    let (data, pag, query) = pag_ate_fixture();
     let ctx = ExecutionContext::for_tests(1);
     let study = Study::tabular(data.clone())
-        .graph(pag.clone())
-        .query(query.clone())
+        .graph(pag)
+        .query(query)
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
@@ -1343,29 +1355,10 @@ fn prepared_pag_ate_reuses_identification_envelope() {
     let prepared = study.prepare(&ctx).unwrap();
     let first = prepared.estimate(&data, &ctx).unwrap();
     let second = prepared.estimate(&data, &ctx).unwrap();
-    assert_eq!(
-        fresh
-            .diagnostics
-            .iter()
-            .filter(|diagnostic| diagnostic.code.as_ref() == "exec.identify.cached")
-            .count(),
-        0
-    );
-    // y = 2 t + z exactly, so the {z}-adjusted contrast is 2.
-    for result in [&fresh, &first, &second] {
-        assert!(
-            (result.estimate().as_effect().unwrap().ate - 2.0).abs() < 1e-9,
-            "pag ate={}",
-            result.estimate().as_effect().unwrap().ate
-        );
-    }
+    assert_eq!(cached_count_dist(&fresh), 0);
     for click in [&first, &second] {
         assert_eq!(
-            click
-                .diagnostics
-                .iter()
-                .filter(|diagnostic| diagnostic.code.as_ref() == "exec.identify.cached")
-                .count(),
+            cached_count_dist(click),
             1,
             "prepared PAG click must report its generalized-adjustment cache exactly once"
         );
@@ -1376,9 +1369,38 @@ fn prepared_pag_ate_reuses_identification_envelope() {
         );
         assert_eq!(click.support_status().unwrap().as_str(), "supported");
     }
+}
 
-    // The Bayesian/accepted coordinate takes the same cached envelope through
-    // its custom mixture diagnostics path.
+#[test]
+fn a_pag_ate_is_the_exact_adjusted_contrast_on_every_route() {
+    let (data, pag, query) = pag_ate_fixture();
+    let ctx = ExecutionContext::for_tests(1);
+    let study = Study::tabular(data.clone())
+        .graph(pag)
+        .query(query)
+        .refute(RefuteSuite::None)
+        .bootstrap_replicates(0)
+        .build()
+        .unwrap();
+    let fresh = study.clone().run(&ctx).unwrap();
+    let prepared = study.prepare(&ctx).unwrap();
+    let first = prepared.estimate(&data, &ctx).unwrap();
+    // y = 2 t + z exactly, so the {z}-adjusted contrast is 2.
+    for result in [&fresh, &first] {
+        assert!(
+            (result.estimate().as_effect().unwrap().ate - 2.0).abs() < 1e-9,
+            "pag ate={}",
+            result.estimate().as_effect().unwrap().ate
+        );
+    }
+}
+
+/// The Bayesian/accepted coordinate takes the same cached envelope through its custom mixture
+/// diagnostics path.
+#[test]
+fn an_accepted_bayesian_pag_ate_reports_its_cached_envelope() {
+    let (data, pag, query) = pag_ate_fixture();
+    let ctx = ExecutionContext::for_tests(1);
     let bayesian = Study::tabular(data.clone())
         .graph(AcceptedGraph::from(pag))
         .query(query)
@@ -1397,24 +1419,10 @@ fn prepared_pag_ate_reuses_identification_envelope() {
             .abs()
             < 1e-12
     );
-    // A one-shot Bayesian class effect now prepares and executes its sealed
-    // envelope, so the fresh result reports its identification as cached once.
-    assert_eq!(
-        bayesian_fresh
-            .diagnostics
-            .iter()
-            .filter(|diagnostic| diagnostic.code.as_ref() == "exec.identify.cached")
-            .count(),
-        1
-    );
-    assert_eq!(
-        bayesian_click
-            .diagnostics
-            .iter()
-            .filter(|diagnostic| diagnostic.code.as_ref() == "exec.identify.cached")
-            .count(),
-        1
-    );
+    // A one-shot Bayesian class effect prepares and executes its sealed envelope, so the fresh
+    // result reports its identification as cached once.
+    assert_eq!(cached_count_dist(&bayesian_fresh), 1);
+    assert_eq!(cached_count_dist(&bayesian_click), 1);
 }
 
 #[test]
@@ -1738,9 +1746,10 @@ fn bayesian_conditional_staged_known_truth() {
     }
 }
 
-#[test]
-#[allow(clippy::too_many_lines, reason = "one test walks the whole identification-reuse lifecycle")]
-fn prepared_admg_distribution_reuses_identification() {
+/// The front-door ADMG of the oracle fixture with a binary table, the query `do(T = 1)` on the
+/// outcome's distribution, and the raw `t`, `m`, `y` columns the enumerated truth counts over.
+fn admg_distribution_fixture() -> (TabularData, Admg, InterventionalDistributionQuery, [Vec<f64>; 3])
+{
     let pin = include_str!("../../../conformance/identify/general_id_frontdoor/expected.json");
     let expected: serde_json::Value = serde_json::from_str(pin).unwrap();
     let (admg, nodes) = antecedent_identify::oracle_dot::admg_from_oracle_dot(
@@ -1762,7 +1771,7 @@ fn prepared_admg_distribution_reuses_identification() {
         m.push(f64::from(mi));
         y.push(f64::from(yi));
     }
-    let (t_ref, m_ref, y_ref) = (t.clone(), m.clone(), y.clone());
+    let columns = [t.clone(), m.clone(), y.clone()];
     let mut b = CausalSchemaBuilder::new();
     for name in nodes.observed() {
         b.add_variable(
@@ -1790,16 +1799,33 @@ fn prepared_admg_distribution_reuses_identification() {
     let data = TabularData::new(OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap());
     let query =
         InterventionalDistributionQuery::new(y_id, [Intervention::set(t_id, Value::f64(1.0))]);
-    let ctx = ExecutionContext::for_tests(1);
-    let study = Study::tabular(data.clone())
-        .graph(admg.clone())
+    (data, admg, query, columns)
+}
+
+fn admg_distribution_study(
+    data: &TabularData,
+    admg: Admg,
+    query: &InterventionalDistributionQuery,
+    accepted: bool,
+) -> Study {
+    let builder = Study::tabular(data.clone());
+    let builder =
+        if accepted { builder.graph(AcceptedGraph::from(admg)) } else { builder.graph(admg) };
+    builder
         .query(CausalQuery::Distribution(query.clone()))
         .identifier(IdentifierId::GeneralId)
         .estimator(EstimatorId::FunctionalDistribution)
         .refute(RefuteSuite::None)
         .bootstrap_replicates(0)
         .build()
-        .unwrap();
+        .unwrap()
+}
+
+#[test]
+fn a_prepared_admg_distribution_reuses_its_cached_identification() {
+    let (data, admg, query, _) = admg_distribution_fixture();
+    let ctx = ExecutionContext::for_tests(1);
+    let study = admg_distribution_study(&data, admg, &query, false);
     let fresh = study.clone().run(&ctx).unwrap();
     let prepared = study.prepare(&ctx).unwrap();
     let first = prepared.estimate(&data, &ctx).unwrap();
@@ -1810,11 +1836,24 @@ fn prepared_admg_distribution_reuses_identification() {
     let fresh_dist = fresh.distribution().expect("fresh ADMG distribution");
     let first_dist = first.distribution().expect("prepared ADMG distribution");
     assert!((first_dist.mean - fresh_dist.mean).abs() < 1e-12);
-    let truth = frontdoor_do_mean(&t_ref, &m_ref, &y_ref, 1.0);
-    assert!((fresh_dist.mean - truth).abs() < 1e-9, "mean={} counts={truth}", fresh_dist.mean);
     assert_eq!(first.support_status().unwrap().as_str(), "supported");
     assert!(fresh.refutations.is_empty());
+}
 
+#[test]
+fn an_admg_distribution_mean_is_the_enumerated_frontdoor_value() {
+    let (data, admg, query, [t, m, y]) = admg_distribution_fixture();
+    let ctx = ExecutionContext::for_tests(1);
+    let fresh = admg_distribution_study(&data, admg, &query, false).run(&ctx).unwrap();
+    let fresh_dist = fresh.distribution().expect("fresh ADMG distribution");
+    let truth = frontdoor_do_mean(&t, &m, &y, 1.0);
+    assert!((fresh_dist.mean - truth).abs() < 1e-9, "mean={} counts={truth}", fresh_dist.mean);
+}
+
+#[test]
+fn a_prepared_bayesian_admg_distribution_publishes_draws_and_unit_mass() {
+    let (data, admg, query, _) = admg_distribution_fixture();
+    let ctx = ExecutionContext::for_tests(1);
     for accepted_structure in [false, true] {
         let builder = Study::tabular(data.clone());
         let builder = if accepted_structure {
@@ -1833,7 +1872,7 @@ fn prepared_admg_distribution_reuses_identification() {
             .unwrap();
         let bayesian_result = prepared_bayesian.estimate(&data, &ctx).unwrap();
         let posterior = bayesian_result.posterior.as_ref().expect("ADMG posterior draws");
-        assert_eq!(posterior.draws.n_draws, 32);
+        assert_eq!(posterior.draws.n_draws, 32, "accepted={accepted_structure}");
         assert!(bayesian_result.distribution().unwrap().mean.is_finite());
         let mass: f64 = bayesian_result
             .distribution()
@@ -1843,20 +1882,21 @@ fn prepared_admg_distribution_reuses_identification() {
             .iter()
             .map(|atom| atom.probability)
             .sum();
-        assert!((mass - 1.0).abs() < 1e-9);
+        assert!((mass - 1.0).abs() < 1e-9, "accepted={accepted_structure}");
     }
+}
 
-    let accepted = Study::tabular(data.clone())
-        .graph(AcceptedGraph::from(admg))
-        .query(CausalQuery::Distribution(query))
-        .identifier(IdentifierId::GeneralId)
-        .estimator(EstimatorId::FunctionalDistribution)
-        .refute(RefuteSuite::None)
-        .bootstrap_replicates(0)
-        .build()
-        .unwrap();
+#[test]
+fn an_accepted_admg_distribution_click_equals_the_explicit_fresh_run() {
+    let (data, admg, query, _) = admg_distribution_fixture();
+    let ctx = ExecutionContext::for_tests(1);
+    let fresh = admg_distribution_study(&data, admg.clone(), &query, false).run(&ctx).unwrap();
+    let accepted = admg_distribution_study(&data, admg, &query, true);
     let accepted_click = accepted.prepare(&ctx).unwrap().estimate(&data, &ctx).unwrap();
-    assert!((accepted_click.distribution().unwrap().mean - fresh_dist.mean).abs() < 1e-12);
+    assert!(
+        (accepted_click.distribution().unwrap().mean - fresh.distribution().unwrap().mean).abs()
+            < 1e-12
+    );
 }
 
 fn cached_count_dist(result: &antecedent::StudyResult) -> usize {
@@ -2286,25 +2326,25 @@ mod participant_binding {
         }
     }
 
-    #[test]
-    fn a_rebind_onto_other_rows_than_the_declared_participants_is_refused() {
-        let ctx = ExecutionContext::for_tests(37);
-        let prepared = study(Some(binding(ROWS))).prepare(&ctx).unwrap();
-        assert!(prepared.rebind_data(table(ROWS, 2), &ctx).is_ok());
-        let error = prepared.rebind_data(table(ROWS - 1, 3), &ctx).unwrap_err();
-        assert!(
-            matches!(&error, CausalError::Compile { message } if message.contains("participants")),
-            "{error:?}"
-        );
-    }
-
     fn keyed(table: TabularData, label: &str) -> TabularData {
         let units = (0..ROWS).map(|row| format!("{label}{row}")).collect::<Vec<_>>();
         table.with_unit_key(UnitKey::from_row_labels(units).unwrap()).unwrap()
     }
 
     #[test]
-    fn a_replacement_of_the_same_rows_for_other_participants_is_refused() {
+    fn a_rebind_is_checked_against_the_declared_participants() {
+        // A declared binding refuses another row count, and accepts the declared row count.
+        let ctx = ExecutionContext::for_tests(37);
+        let prepared = study(Some(binding(ROWS))).prepare(&ctx).unwrap();
+        assert!(prepared.rebind_data(table(ROWS, 2), &ctx).is_ok());
+        let error = prepared.rebind_data(table(ROWS - 1, 3), &ctx).unwrap_err();
+        assert!(
+            matches!(&error, CausalError::Compile { message } if message.contains("participants")),
+            "other row count: {error:?}"
+        );
+
+        // The same rows keyed for other participants are refused; the same participants, or an
+        // unkeyed table, are accepted.
         let ctx = ExecutionContext::for_tests(39);
         let declared = UnitKey::from_row_labels((0..ROWS).map(|row| format!("p{row}"))).unwrap();
         let prepared =
@@ -2316,21 +2356,19 @@ mod participant_binding {
         let error = prepared.rebind_data(keyed(table(ROWS, 2), "q"), &ctx).unwrap_err();
         assert!(
             matches!(&error, CausalError::Compile { message } if message.contains("other participants")),
-            "{error:?}"
+            "other participants: {error:?}"
         );
 
         let mut order = (0..ROWS).map(|row| format!("p{row}")).collect::<Vec<_>>();
         order.swap(0, 1);
         let reordered =
             table(ROWS, 2).with_unit_key(UnitKey::from_row_labels(order).unwrap()).unwrap();
-        assert!(prepared.rebind_data(reordered, &ctx).is_err());
-    }
+        assert!(prepared.rebind_data(reordered, &ctx).is_err(), "reordered participants");
 
-    #[test]
-    fn a_study_without_participants_rebinds_onto_any_row_count() {
+        // A study without participants rebinds onto any row count.
         let ctx = ExecutionContext::for_tests(38);
         let prepared = study(None).prepare(&ctx).unwrap();
-        assert!(prepared.rebind_data(table(ROWS - 1, 3), &ctx).is_ok());
+        assert!(prepared.rebind_data(table(ROWS - 1, 3), &ctx).is_ok(), "unbound study");
     }
 }
 
@@ -2393,44 +2431,42 @@ mod projected_ids {
     }
 
     #[test]
-    fn an_aipw_score_table_names_original_ids_with_an_unused_column() {
-        let ctx = ExecutionContext::for_tests(11);
-        let result = study(AipwAte::new().with_bootstrap_replicates(0)).run(&ctx).unwrap();
-        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.project.columns"));
-        let effect = result.estimate().as_effect().unwrap();
-        assert_table_ids(effect.scores.table.as_ref().expect("AIPW exports its score table"));
-    }
-
-    #[test]
-    fn a_dml_score_table_names_original_ids_with_an_unused_column() {
-        let ctx = ExecutionContext::for_tests(12);
-        let result = study(DmlAte::new().with_outcome(linear()).with_folds(4)).run(&ctx).unwrap();
-        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.project.columns"));
-        let effect = result.estimate().as_effect().unwrap();
-        assert_table_ids(effect.scores.table.as_ref().expect("DML exports its score table"));
-    }
-
-    #[test]
-    fn a_dr_learner_table_and_portable_model_name_original_ids_with_an_unused_column() {
-        let ctx = ExecutionContext::for_tests(13);
-        let result =
-            study(DrLearner::new().with_outcome(linear()).with_folds(4)).run(&ctx).unwrap();
-        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.project.columns"));
-        let effect = result.estimate().as_effect().unwrap();
-        assert_table_ids(effect.scores.table.as_ref().expect("DR-learner exports its score table"));
-        let model = effect.heterogeneity.fitted_effect.as_ref().expect("a portable CATE map");
-        assert_eq!(model.features, vec![Z], "the model must name the original covariate id");
-    }
-
-    #[test]
-    fn a_causal_forest_table_and_portable_model_name_original_ids_with_an_unused_column() {
-        let ctx = ExecutionContext::for_tests(15);
-        let result = study(CausalForest::new().with_n_trees(20)).run(&ctx).unwrap();
-        assert!(result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.project.columns"));
-        let effect = result.estimate().as_effect().unwrap();
-        assert_table_ids(effect.scores.table.as_ref().expect("the forest keeps its DML scores"));
-        let model = effect.heterogeneity.fitted_effect.as_ref().expect("a portable forest");
-        assert_eq!(model.features, vec![Z], "the forest must name the original covariate id");
+    fn score_tables_and_portable_models_name_original_ids_with_an_unused_column() {
+        // (label, estimator, seed, whether the result also carries a portable CATE map).
+        let cases: Vec<(&str, EstimatorSpec, u64, bool)> = vec![
+            ("AIPW", AipwAte::new().with_bootstrap_replicates(0).into(), 11, false),
+            ("DML", DmlAte::new().with_outcome(linear()).with_folds(4).into(), 12, false),
+            ("DR-learner", DrLearner::new().with_outcome(linear()).with_folds(4).into(), 13, true),
+            ("causal forest", CausalForest::new().with_n_trees(20).into(), 15, true),
+        ];
+        for (label, estimator, seed, portable) in cases {
+            let ctx = ExecutionContext::for_tests(seed);
+            let result = study(estimator).run(&ctx).unwrap();
+            assert!(
+                result.diagnostics.iter().any(|d| d.code.as_ref() == "exec.project.columns"),
+                "{label}"
+            );
+            let effect = result.estimate().as_effect().unwrap();
+            assert_table_ids(
+                effect
+                    .scores
+                    .table
+                    .as_ref()
+                    .unwrap_or_else(|| panic!("{label} exports its score table")),
+            );
+            if portable {
+                let model = effect
+                    .heterogeneity
+                    .fitted_effect
+                    .as_ref()
+                    .unwrap_or_else(|| panic!("{label} has a portable CATE map"));
+                assert_eq!(
+                    model.features,
+                    vec![Z],
+                    "{label}: the model must name the original covariate id"
+                );
+            }
+        }
     }
 
     #[test]

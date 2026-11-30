@@ -454,21 +454,13 @@ mod tests {
     ];
 
     #[test]
-    fn table_order_is_the_documented_priority() {
+    fn the_sealer_table_is_prioritized_unique_and_yields_only_upward() {
         let table: Vec<_> = SEALERS.iter().map(|sealer| sealer.kind).collect();
-        assert_eq!(table, PRIORITY);
-    }
-
-    #[test]
-    fn every_sealed_kind_has_exactly_one_sealer() {
-        let sealed: HashSet<_> = SEALERS.iter().map(|sealer| sealer.kind).collect();
+        assert_eq!(table, PRIORITY, "table order is the documented priority");
+        let sealed: HashSet<_> = table.iter().copied().collect();
         assert_eq!(sealed.len(), SEALERS.len(), "a kind has two sealers");
         let expected: HashSet<_> = ExecutionKind::ALL.iter().copied().collect();
-        assert_eq!(sealed, expected);
-    }
-
-    #[test]
-    fn declared_overlaps_name_higher_priority_routes() {
+        assert_eq!(sealed, expected, "every sealed kind has exactly one sealer");
         let position = |kind: ExecutionKind| {
             SEALERS.iter().position(|sealer| sealer.kind == kind).expect("tabled kind")
         };

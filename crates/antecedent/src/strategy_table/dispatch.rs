@@ -1406,7 +1406,8 @@ mod class_context_tests {
     }
 
     #[test]
-    fn a_cpdag_envelope_leases_its_completion_search_from_the_callers_pool() {
+    fn cpdag_and_pag_envelopes_lease_their_completions_from_the_callers_pool() {
+        // CPDAG envelope.
         let mut cpdag = Cpdag::with_variables(3);
         let (a, b, c) =
             (DenseNodeId::from_raw(0), DenseNodeId::from_raw(1), DenseNodeId::from_raw(2));
@@ -1417,8 +1418,8 @@ mod class_context_tests {
         let starved =
             identify_cpdag_in_context(IdentifierId::GeneralizedAdjustment, &cpdag, &q, Some(&ctx))
                 .unwrap_err();
-        assert!(matches!(starved, crate::CausalError::Resource { .. }));
-        assert_eq!(pool.available().bytes(), 1);
+        assert!(matches!(starved, crate::CausalError::Resource { .. }), "cpdag envelope");
+        assert_eq!(pool.available().bytes(), 1, "cpdag envelope");
         drop(held);
         let funded = identify_cpdag_in_context(
             IdentifierId::GeneralizedAdjustment,
@@ -1427,11 +1428,9 @@ mod class_context_tests {
             Some(&ExecutionContext::for_tests(1)),
         )
         .unwrap();
-        assert_eq!(funded.cases.len(), 3);
-    }
+        assert_eq!(funded.cases.len(), 3, "cpdag envelope");
 
-    #[test]
-    fn a_pag_envelope_leases_its_completions_from_the_callers_pool() {
+        // PAG envelope.
         let mut pag = Pag::with_variables(2);
         pag.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let q = query(0, 1);
@@ -1439,8 +1438,8 @@ mod class_context_tests {
         let starved =
             identify_pag_in_context(IdentifierId::GeneralizedAdjustment, &pag, &q, Some(&ctx))
                 .unwrap_err();
-        assert!(matches!(starved, crate::CausalError::Resource { .. }));
-        assert_eq!(pool.available().bytes(), 1);
+        assert!(matches!(starved, crate::CausalError::Resource { .. }), "pag envelope");
+        assert_eq!(pool.available().bytes(), 1, "pag envelope");
         drop(held);
         let funded = identify_pag_in_context(
             IdentifierId::GeneralizedAdjustment,
@@ -1449,6 +1448,6 @@ mod class_context_tests {
             Some(&ExecutionContext::for_tests(1)),
         )
         .unwrap();
-        assert!(!funded.cases.is_empty());
+        assert!(!funded.cases.is_empty(), "pag envelope");
     }
 }

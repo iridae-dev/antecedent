@@ -937,30 +937,25 @@ mod tests {
     }
 
     #[test]
-    fn cancelled_slice_execution_returns_no_claim() {
-        let ctx = ExecutionContext::for_tests(1);
-        let study = linear_study(FourWayCell::StaticFrequentist).unwrap();
-        let route = study.prepare(&ctx).unwrap();
-        ctx.cancellation.cancel();
-        let gaussian = route.estimate_retained(&ctx).unwrap_err();
-        assert!(matches!(gaussian, crate::CausalError::Cancelled { .. }), "{gaussian}");
-        let Err(discrete) = finite_discrete_slice(&ctx) else {
-            panic!("a cancelled discrete slice must refuse");
-        };
-        assert!(matches!(discrete, crate::CausalError::Cancelled { .. }), "{discrete}");
-    }
-
-    #[test]
-    fn over_budget_slice_execution_is_refused() {
-        let mut ctx = ExecutionContext::for_tests(1);
-        let study = linear_study(FourWayCell::StaticFrequentist).unwrap();
-        let route = study.prepare(&ctx).unwrap();
-        ctx.set_memory_limit(Some(1));
-        let gaussian = route.estimate_retained(&ctx).unwrap_err();
-        assert!(matches!(gaussian, crate::CausalError::Resource { .. }), "{gaussian}");
-        let Err(discrete) = finite_discrete_slice(&ctx) else {
-            panic!("an over-budget discrete slice must refuse");
-        };
-        assert!(matches!(discrete, crate::CausalError::Resource { .. }), "{discrete}");
+    fn cancelled_or_over_budget_slice_execution_is_refused_without_a_claim() {
+        for cause in ["cancelled", "over budget"] {
+            let mut ctx = ExecutionContext::for_tests(1);
+            let study = linear_study(FourWayCell::StaticFrequentist).unwrap();
+            let route = study.prepare(&ctx).unwrap();
+            match cause {
+                "cancelled" => ctx.cancellation.cancel(),
+                _ => ctx.set_memory_limit(Some(1)),
+            }
+            let refused = |error: &crate::CausalError| match cause {
+                "cancelled" => matches!(error, crate::CausalError::Cancelled { .. }),
+                _ => matches!(error, crate::CausalError::Resource { .. }),
+            };
+            let gaussian = route.estimate_retained(&ctx).unwrap_err();
+            assert!(refused(&gaussian), "{cause} gaussian slice: {gaussian}");
+            let Err(discrete) = finite_discrete_slice(&ctx) else {
+                panic!("a {cause} discrete slice must refuse");
+            };
+            assert!(refused(&discrete), "{cause} discrete slice: {discrete}");
+        }
     }
 }

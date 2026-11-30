@@ -48,47 +48,42 @@ fn static_ate_compiles_with_schedule_and_copies() {
 }
 
 #[test]
-fn temporal_query_on_tabular_fails() {
-    let q = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0);
-    let plan = LogicalAnalysisPlan {
-        record: LogicalAnalysisPlanRecord {
-            plan_id: Arc::from("bad"),
-            data_classification: DataClassification::Tabular,
-            discovery_algorithm: None,
-            graph_review_required: false,
-            identifier: None,
-            estimator: None,
-            validation_suite: None,
-            query_variables: Arc::from([VariableId::from_raw(0), VariableId::from_raw(1)]),
-        },
-        query: CausalQuery::TemporalEffect(q),
-        split: None,
-        design_columns_hint: 2,
-        row_count_hint: 10,
-    };
-    assert!(matches!(plan.validate(), Err(CausalError::Compile { .. })));
-}
-
-#[test]
-fn pcmci_on_tabular_fails() {
-    let q = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-    let plan = LogicalAnalysisPlan {
-        record: LogicalAnalysisPlanRecord {
-            plan_id: Arc::from("bad"),
-            data_classification: DataClassification::Tabular,
-            discovery_algorithm: Some(Arc::from("pcmci")),
-            graph_review_required: true,
-            identifier: None,
-            estimator: None,
-            validation_suite: None,
-            query_variables: Arc::from([VariableId::from_raw(0), VariableId::from_raw(1)]),
-        },
-        query: CausalQuery::AverageEffect(q),
-        split: None,
-        design_columns_hint: 2,
-        row_count_hint: 10,
-    };
-    assert!(matches!(plan.validate(), Err(CausalError::Compile { .. })));
+fn tabular_plans_with_a_temporal_query_or_a_temporal_discovery_algorithm_fail_validation() {
+    let v0 = VariableId::from_raw(0);
+    let v1 = VariableId::from_raw(1);
+    let cases = [
+        (
+            "temporal query",
+            CausalQuery::TemporalEffect(TemporalEffectQuery::pulse(v0, v1, 1.0)),
+            None,
+            false,
+        ),
+        (
+            "pcmci discovery",
+            CausalQuery::AverageEffect(AverageEffectQuery::binary_ate(v0, v1)),
+            Some(Arc::from("pcmci")),
+            true,
+        ),
+    ];
+    for (name, query, discovery_algorithm, graph_review_required) in cases {
+        let plan = LogicalAnalysisPlan {
+            record: LogicalAnalysisPlanRecord {
+                plan_id: Arc::from("bad"),
+                data_classification: DataClassification::Tabular,
+                discovery_algorithm,
+                graph_review_required,
+                identifier: None,
+                estimator: None,
+                validation_suite: None,
+                query_variables: Arc::from([v0, v1]),
+            },
+            query,
+            split: None,
+            design_columns_hint: 2,
+            row_count_hint: 10,
+        };
+        assert!(matches!(plan.validate(), Err(CausalError::Compile { .. })), "{name}");
+    }
 }
 
 #[test]
@@ -183,45 +178,26 @@ fn toy_static_input() -> (TabularData, Dag, AverageEffectQuery) {
 }
 
 #[test]
-fn refuses_iv_estimator_with_backdoor_identifier() {
+fn incompatible_identifier_estimator_pairs_are_refused() {
     let (data, graph, query) = toy_static_input();
-    let err = compile_logical_static_ate(StaticAteCompileInput {
-        data: &data,
-        graph: &graph,
-        query: &query,
-        validation_suite: None,
-        identifier: IdentifierId::BackdoorAdjustment,
-        estimator: EstimatorId::Iv2Sls,
-    })
-    .unwrap_err();
-    assert!(matches!(err, CausalError::Compile { .. }));
-}
-
-#[test]
-fn refuses_propensity_estimator_with_frontdoor_identifier() {
-    let (data, graph, query) = toy_static_input();
-    let err = compile_logical_static_ate(StaticAteCompileInput {
-        data: &data,
-        graph: &graph,
-        query: &query,
-        validation_suite: None,
-        identifier: IdentifierId::Frontdoor,
-        estimator: EstimatorId::PropensityWeighting,
-    })
-    .unwrap_err();
-    assert!(matches!(err, CausalError::Compile { .. }));
-}
-
-#[test]
-fn closed_ids_refuse_unknown_wire_names_before_a_compile_input_exists() {
-    // The compile inputs carry the closed ids, so an unknown wire name is refused where it is
-    // parsed, not inside the compile.
-    assert!("not.a.real.estimator".parse::<EstimatorId>().is_err());
-    assert!("not.a.real.identifier".parse::<IdentifierId>().is_err());
-    assert_eq!(
-        "linear.adjustment.ate".parse::<EstimatorId>(),
-        Ok(EstimatorId::LinearAdjustmentAte)
-    );
+    for (identifier, estimator) in [
+        (IdentifierId::BackdoorAdjustment, EstimatorId::Iv2Sls),
+        (IdentifierId::Frontdoor, EstimatorId::PropensityWeighting),
+    ] {
+        let err = compile_logical_static_ate(StaticAteCompileInput {
+            data: &data,
+            graph: &graph,
+            query: &query,
+            validation_suite: None,
+            identifier,
+            estimator,
+        })
+        .unwrap_err();
+        assert!(
+            matches!(err, CausalError::Compile { .. }),
+            "{identifier:?} with {estimator:?}: {err:?}"
+        );
+    }
 }
 
 #[test]
@@ -246,72 +222,9 @@ fn refuses_att_target_population_with_linear_adjustment() {
     );
 }
 
-#[test]
-fn refuses_planned_target_population_on_temporal_effect() {
-    use antecedent_core::{
-        CausalSchemaBuilder, MeasurementSpec, PredicateExpr, RoleHint, SmallRoleSet,
-        TargetPopulation, ValueType,
-    };
-    use antecedent_data::{
-        Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
-        ValidityBitmap,
-    };
-    use std::sync::Arc as StdArc;
-
-    let n = 8usize;
-    let mut b = CausalSchemaBuilder::new();
-    b.add_variable(
-        "x",
-        ValueType::Continuous,
-        SmallRoleSet::from_hint(RoleHint::TreatmentCandidate),
-        None,
-        None,
-        MeasurementSpec::default(),
-    )
-    .unwrap();
-    b.add_variable(
-        "y",
-        ValueType::Continuous,
-        SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
-        None,
-        None,
-        MeasurementSpec::default(),
-    )
-    .unwrap();
-    let schema = b.build().unwrap();
-    let cols = vec![
-        OwnedColumn::Float64(
-            Float64Column::new(
-                VariableId::from_raw(0),
-                StdArc::from(vec![0.0; n]),
-                ValidityBitmap::all_valid(n),
-            )
-            .unwrap(),
-        ),
-        OwnedColumn::Float64(
-            Float64Column::new(
-                VariableId::from_raw(1),
-                StdArc::from(vec![0.0; n]),
-                ValidityBitmap::all_valid(n),
-            )
-            .unwrap(),
-        ),
-    ];
-    let storage = OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap();
-    let data = TimeSeriesData::try_new(
-        storage,
-        TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: n },
-    )
-    .unwrap();
-    let graph = TemporalDag::empty();
-    let query = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
-        .with_target_population(TargetPopulation::Predicate(PredicateExpr::named("cohort_a")));
-    let err = compile_logical_temporal_effect(&data, &graph, &query, None, false).unwrap_err();
-    assert!(matches!(err, CausalError::Compile { .. }));
-}
-
-#[test]
-fn refuses_temporal_query_vars_not_in_temporal_dag() {
+/// All-zero regular series over up to four variables: treatment, outcome, then two context
+/// columns.
+fn zero_series(variables: usize, n: usize) -> TimeSeriesData {
     use antecedent_core::{
         CausalSchemaBuilder, MeasurementSpec, RoleHint, SmallRoleSet, ValueType,
     };
@@ -321,51 +234,68 @@ fn refuses_temporal_query_vars_not_in_temporal_dag() {
     };
     use std::sync::Arc as StdArc;
 
-    let n = 8usize;
     let mut b = CausalSchemaBuilder::new();
-    b.add_variable(
-        "x",
-        ValueType::Continuous,
-        SmallRoleSet::from_hint(RoleHint::TreatmentCandidate),
-        None,
-        None,
-        MeasurementSpec::default(),
-    )
-    .unwrap();
-    b.add_variable(
-        "y",
-        ValueType::Continuous,
-        SmallRoleSet::from_hint(RoleHint::OutcomeCandidate),
-        None,
-        None,
-        MeasurementSpec::default(),
-    )
-    .unwrap();
+    for (name, hint) in [
+        ("t", RoleHint::TreatmentCandidate),
+        ("y", RoleHint::OutcomeCandidate),
+        ("lo", RoleHint::Context),
+        ("hi", RoleHint::Context),
+    ]
+    .into_iter()
+    .take(variables)
+    {
+        b.add_variable(
+            name,
+            ValueType::Continuous,
+            SmallRoleSet::from_hint(hint),
+            None,
+            None,
+            MeasurementSpec::default(),
+        )
+        .unwrap();
+    }
     let schema = b.build().unwrap();
-    let cols = vec![
-        OwnedColumn::Float64(
-            Float64Column::new(
-                VariableId::from_raw(0),
-                StdArc::from(vec![0.0; n]),
-                ValidityBitmap::all_valid(n),
+    let zeros = vec![0.0; n];
+    let columns: Vec<OwnedColumn> = (0_u32..)
+        .take(variables)
+        .map(|i| {
+            OwnedColumn::Float64(
+                Float64Column::new(
+                    VariableId::from_raw(i),
+                    StdArc::from(zeros.clone()),
+                    ValidityBitmap::all_valid(n),
+                )
+                .unwrap(),
             )
-            .unwrap(),
-        ),
-        OwnedColumn::Float64(
-            Float64Column::new(
-                VariableId::from_raw(1),
-                StdArc::from(vec![0.0; n]),
-                ValidityBitmap::all_valid(n),
-            )
-            .unwrap(),
-        ),
-    ];
-    let storage = OwnedColumnarStorage::try_new(schema, cols, None, None).unwrap();
-    let data = TimeSeriesData::try_new(
+        })
+        .collect();
+    let storage = OwnedColumnarStorage::try_new(schema, columns, None, None).unwrap();
+    TimeSeriesData::try_new(
         storage,
         TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: n },
     )
-    .unwrap();
+    .unwrap()
+}
+
+#[test]
+fn temporal_compiles_refuse_an_unplanned_population_foreign_query_variables_and_unsupported_observation()
+ {
+    use antecedent_core::{
+        ContinuousDomain, GridSpec, ObservationAssumption, ObservationSpec, PredicateExpr,
+        ResponseFunctional, ResponseQuery, TEMPORAL_OBSERVATION_UNSUPPORTED, TargetPopulation,
+        TemporalPolicy, TemporalResponseSpec,
+    };
+    use antecedent_graph::ensure_lagged;
+    use std::sync::Arc as StdArc;
+
+    // A planned target population is refused on a temporal effect.
+    let data = zero_series(2, 8);
+    let graph = TemporalDag::empty();
+    let query = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0)
+        .with_target_population(TargetPopulation::Predicate(PredicateExpr::named("cohort_a")));
+    let err = compile_logical_temporal_effect(&data, &graph, &query, None, false).unwrap_err();
+    assert!(matches!(err, CausalError::Compile { .. }), "planned population: {err:?}");
+
     // A populated temporal DAG that does NOT name the query variables: the plan must
     // fail at compile time rather than silently accepting an unfounded query
     // (target_population is left at the default AllObserved so the later population
@@ -380,108 +310,15 @@ fn refuses_temporal_query_vars_not_in_temporal_dag() {
     let query = TemporalEffectQuery::pulse(VariableId::from_raw(0), VariableId::from_raw(1), 1.0);
     let err = compile_logical_temporal_effect(&data, &graph, &query, None, false).unwrap_err();
     let Some(message) = err.compile_message() else {
-        panic!("expected a compile refusal, got {err:?}");
+        panic!("foreign query variables: expected a compile refusal, got {err:?}");
     };
     assert!(
         message.contains("not in temporal graph"),
         "expected a temporal-DAG membership error, got: {message}"
     );
-}
 
-#[test]
-fn accepts_default_pair() {
-    let (data, graph, query) = toy_static_input();
-    let plan = compile_logical_static_ate(StaticAteCompileInput {
-        data: &data,
-        graph: &graph,
-        query: &query,
-        validation_suite: None,
-        identifier: IdentifierId::BackdoorAdjustment,
-        estimator: EstimatorId::LinearAdjustmentAte,
-    })
-    .unwrap();
-    assert_eq!(plan.record.identifier.as_deref(), Some("backdoor.adjustment"));
-    assert_eq!(plan.record.estimator.as_deref(), Some("linear.adjustment.ate"));
-}
-
-#[test]
-fn accepts_propensity_weighting_with_backdoor_adjustment() {
-    let (data, graph, query) = toy_static_input();
-    let plan = compile_logical_static_ate(StaticAteCompileInput {
-        data: &data,
-        graph: &graph,
-        query: &query,
-        validation_suite: None,
-        identifier: IdentifierId::BackdoorAdjustment,
-        estimator: EstimatorId::PropensityWeighting,
-    })
-    .unwrap();
-    assert_eq!(plan.record.estimator.as_deref(), Some("propensity.weighting"));
-}
-
-#[test]
-fn refuses_dag_only_identifier_on_pag() {
-    use antecedent_graph::Pag;
-    let structure = AcceptedGraph::pag(Pag::with_variables(2));
-    let err = reject_dag_only_on_pag(&structure, IdentifierId::BackdoorAdjustment).unwrap_err();
-    assert!(matches!(err, CausalError::Compile { .. }));
-    // Class-aware identifier is allowed through this gate.
-    let structure = AcceptedGraph::pag(Pag::with_variables(2));
-    reject_dag_only_on_pag(&structure, IdentifierId::GeneralizedAdjustment).unwrap();
-}
-
-#[test]
-fn compile_temporal_response_refuses_unsupported_observation() {
-    use antecedent_core::{
-        CausalSchemaBuilder, ContinuousDomain, GridSpec, MeasurementSpec, ObservationAssumption,
-        ObservationSpec, ResponseFunctional, ResponseQuery, RoleHint, SmallRoleSet,
-        TEMPORAL_OBSERVATION_UNSUPPORTED, TemporalPolicy, TemporalResponseSpec, ValueType,
-    };
-    use antecedent_data::{
-        Float64Column, OwnedColumn, OwnedColumnarStorage, SamplingRegularity, TimeIndex,
-        ValidityBitmap,
-    };
-    use antecedent_graph::ensure_lagged;
-    use std::sync::Arc as StdArc;
-
-    let n = 16usize;
-    let mut b = CausalSchemaBuilder::new();
-    for (name, hint) in [
-        ("t", RoleHint::TreatmentCandidate),
-        ("y", RoleHint::OutcomeCandidate),
-        ("lo", RoleHint::Context),
-        ("hi", RoleHint::Context),
-    ] {
-        b.add_variable(
-            name,
-            ValueType::Continuous,
-            SmallRoleSet::from_hint(hint),
-            None,
-            None,
-            MeasurementSpec::default(),
-        )
-        .unwrap();
-    }
-    let schema = b.build().unwrap();
-    let zeros = vec![0.0; n];
-    let columns: Vec<OwnedColumn> = (0..4)
-        .map(|i| {
-            OwnedColumn::Float64(
-                Float64Column::new(
-                    VariableId::from_raw(i),
-                    StdArc::from(zeros.clone()),
-                    ValidityBitmap::all_valid(n),
-                )
-                .unwrap(),
-            )
-        })
-        .collect();
-    let storage = OwnedColumnarStorage::try_new(schema, columns, None, None).unwrap();
-    let data = TimeSeriesData::try_new(
-        storage,
-        TimeIndex { regularity: SamplingRegularity::Regular { interval_ns: 1 }, length: n },
-    )
-    .unwrap();
+    // An unsupported observation model is refused by its stable constant.
+    let data = zero_series(4, 16);
     let mut graph = TemporalDag::empty();
     let t1 = ensure_lagged(&mut graph, VariableId::from_raw(0), antecedent_core::Lag::from_raw(1))
         .unwrap();
@@ -507,7 +344,42 @@ fn compile_temporal_response_refuses_unsupported_observation() {
     );
     let err = compile_logical_temporal_response(&data, &graph, &query, false).unwrap_err();
     let Some(message) = err.compile_message() else {
-        panic!("expected a compile refusal, got {err:?}");
+        panic!("unsupported observation: expected a compile refusal, got {err:?}");
     };
-    assert!(message.contains(TEMPORAL_OBSERVATION_UNSUPPORTED), "stable refuse, got {message}");
+    assert!(
+        message.contains(TEMPORAL_OBSERVATION_UNSUPPORTED),
+        "unsupported observation: stable refuse, got {message}"
+    );
+}
+
+#[test]
+fn accepted_identifier_estimator_pairs_record_their_wire_names() {
+    let (data, graph, query) = toy_static_input();
+    for (estimator, wire) in [
+        (EstimatorId::LinearAdjustmentAte, "linear.adjustment.ate"),
+        (EstimatorId::PropensityWeighting, "propensity.weighting"),
+    ] {
+        let plan = compile_logical_static_ate(StaticAteCompileInput {
+            data: &data,
+            graph: &graph,
+            query: &query,
+            validation_suite: None,
+            identifier: IdentifierId::BackdoorAdjustment,
+            estimator,
+        })
+        .unwrap();
+        assert_eq!(plan.record.identifier.as_deref(), Some("backdoor.adjustment"), "{wire}");
+        assert_eq!(plan.record.estimator.as_deref(), Some(wire), "{wire}");
+    }
+}
+
+#[test]
+fn refuses_dag_only_identifier_on_pag() {
+    use antecedent_graph::Pag;
+    let structure = AcceptedGraph::pag(Pag::with_variables(2));
+    let err = reject_dag_only_on_pag(&structure, IdentifierId::BackdoorAdjustment).unwrap_err();
+    assert!(matches!(err, CausalError::Compile { .. }));
+    // Class-aware identifier is allowed through this gate.
+    let structure = AcceptedGraph::pag(Pag::with_variables(2));
+    reject_dag_only_on_pag(&structure, IdentifierId::GeneralizedAdjustment).unwrap();
 }

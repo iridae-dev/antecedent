@@ -204,20 +204,23 @@ fn assert_factorial_twin(design: &Factorial, fit: &RandomizedEffectEstimate) {
 }
 
 #[test]
-fn declared_factorial_reproduces_the_direct_kernel_bit_for_bit() {
-    let design = factorial(160);
-    let fit = run_factorial(&design.y, four_cell_query(&design)).unwrap();
-    assert!(fit.interval_95.is_some(), "forty rows in every cell publish the three intervals");
-    assert_factorial_twin(&design, &fit);
-}
-
-#[test]
-fn declared_factorial_with_thin_cells_is_point_only_and_bit_identical() {
-    let design = factorial(12);
-    let fit = run_factorial(&design.y, four_cell_query(&design)).unwrap();
-    assert!(fit.interval_95.is_none() && fit.standard_error.is_none());
-    assert_eq!(&*fit.uncertainty, "factorial_bernoulli_ht_young_variance_bound_no_interval");
-    assert_factorial_twin(&design, &fit);
+fn declared_factorial_reproduces_the_direct_kernel_bit_for_bit_on_thick_and_thin_cells() {
+    // (rows, publishes the intervals): forty rows in every cell publish the three intervals;
+    // three rows leave them point-only.
+    for (rows, publishes_interval) in [(160, true), (12, false)] {
+        let case = format!("rows={rows}");
+        let design = factorial(rows);
+        let fit = run_factorial(&design.y, four_cell_query(&design)).unwrap();
+        assert_eq!(fit.interval_95.is_some(), publishes_interval, "{case}");
+        if !publishes_interval {
+            assert!(fit.standard_error.is_none(), "{case}");
+            assert_eq!(
+                &*fit.uncertainty, "factorial_bernoulli_ht_young_variance_bound_no_interval",
+                "{case}"
+            );
+        }
+        assert_factorial_twin(&design, &fit);
+    }
 }
 
 #[test]

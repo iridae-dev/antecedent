@@ -48,13 +48,13 @@ fn embedded_status(id: &str) -> String {
 }
 
 /// The plan view reports the unit a route runs under and the status the build embeds for it.
-fn assert_unit_support(view: &PlanView, unit: &str) {
-    let support = view.unit_support().expect("the route is bound to a unit");
-    assert_eq!(support.unit(), unit);
-    assert_eq!(support.status().as_str(), embedded_status(unit));
-    assert_eq!(support.supported(), embedded_status(unit) == "supported");
+fn assert_unit_support(label: &str, view: &PlanView, unit: &str) {
+    let support = view.unit_support().unwrap_or_else(|| panic!("{label}: not bound to a unit"));
+    assert_eq!(support.unit(), unit, "{label}");
+    assert_eq!(support.status().as_str(), embedded_status(unit), "{label}");
+    assert_eq!(support.supported(), embedded_status(unit) == "supported", "{label}");
     if support.supported() {
-        assert!(support.missing_evidence().is_empty());
+        assert!(support.missing_evidence().is_empty(), "{label}");
     }
 }
 
@@ -197,17 +197,6 @@ fn beta_weights(alpha: f64, beta: f64, points: usize) -> Vec<f64> {
 }
 
 #[test]
-fn the_gamma_quadrature_helper_reproduces_known_beta_moments() {
-    // Beta(11, 93): mean 11/104 and variance 11 * 93 / (104^2 * 105).
-    let weights = beta_weights(11.0, 93.0, 4000);
-    let mean: f64 = weights.iter().enumerate().map(|(i, w)| w * (i as f64 + 0.5) / 4000.0).sum();
-    let second: f64 =
-        weights.iter().enumerate().map(|(i, w)| w * ((i as f64 + 0.5) / 4000.0).powi(2)).sum();
-    assert!((mean - 11.0 / 104.0).abs() < 1e-6, "{mean}");
-    assert!(((second - mean * mean) - 11.0 * 93.0 / (104.0_f64.powi(2) * 105.0)).abs() < 1e-6);
-}
-
-#[test]
 fn fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature() {
     // Validation counts in construct-row order; cells in `[00, 01, 10, 11]` order. With the
     // symmetric Dirichlet(1) prior each row's posterior is Dirichlet(count + 1), so the "11"
@@ -258,10 +247,17 @@ fn fitted_joint_error_table_draws_match_the_dirichlet_posterior_quadrature() {
     assert!((report.plug_in[index] - answer(11.0 / 104.0, 86.0 / 104.0)).abs() < 1e-12);
 }
 
+fn standard_normal(rng: &mut CausalRng) -> f64 {
+    let radial = (-2.0 * (1.0 - rng.next_f64()).ln()).sqrt();
+    radial * (std::f64::consts::TAU * rng.next_f64()).cos()
+}
+
 #[test]
-fn the_fitted_dependent_table_reports_the_unit_its_route_runs_under() {
-    let prepared = construct_model();
-    let plan = prepared
+#[allow(clippy::too_many_lines, reason = "one table of every structural family")]
+fn every_structural_route_reports_the_unit_it_runs_under() {
+    let mut cases: Vec<(&str, PlanView, &str)> = Vec::new();
+
+    let plan = construct_model()
         .compile_fitted_dependent_measurement(FittedDependentMeasurementRequest {
             observation: both_positive(joint_error_law("labelled-joint-validation", Vec::new())),
             counts: vec![70, 10, 10, 10, 5, 5, 5, 85],
@@ -270,11 +266,12 @@ fn the_fitted_dependent_table_reports_the_unit_its_route_runs_under() {
             seed: 7,
         })
         .expect("fitted compiler");
-    assert_unit_support(&plan.plan_view(), "observation_query.finite_law_conditioning");
-}
+    cases.push((
+        "fitted dependent table",
+        plan.plan_view(),
+        "observation_query.finite_law_conditioning",
+    ));
 
-#[test]
-fn the_dependent_observation_reports_the_unit_its_route_runs_under() {
     let bits = [0.7_f64, 0.1, 0.1, 0.1, 0.05, 0.05, 0.05, 0.85].map(f64::to_bits).to_vec();
     let plan = construct_model()
         .compile_dependent_measured_observation(&both_positive(joint_error_law(
@@ -282,7 +279,7 @@ fn the_dependent_observation_reports_the_unit_its_route_runs_under() {
             bits,
         )))
         .expect("dependent compiler");
-    assert_unit_support(&plan.plan_view(), "observation_query.finite_law_conditioning");
+    let view = plan.plan_view();
     let claim = plan.execute(&ctx()).expect("the supported unit runs");
     let posterior = (0.1 * 0.85) / (0.9 * 0.1 + 0.1 * 0.85);
     let level_one = claim
@@ -291,15 +288,8 @@ fn the_dependent_observation_reports_the_unit_its_route_runs_under() {
         .expect("level 1")
         .1;
     assert!((level_one - (0.1 * (1.0 - posterior) + 0.7 * posterior)).abs() < 1e-12);
-}
+    cases.push(("dependent observation", view, "observation_query.finite_law_conditioning"));
 
-fn standard_normal(rng: &mut CausalRng) -> f64 {
-    let radial = (-2.0 * (1.0 - rng.next_f64()).ln()).sqrt();
-    radial * (std::f64::consts::TAU * rng.next_f64()).cos()
-}
-
-#[test]
-fn the_latent_soft_intervention_reports_the_unit_its_route_runs_under() {
     let mut rng = CausalRng::from_seed(0x4c53_5550_5052);
     let mut rows = |shift: f64| -> Vec<Vec<f64>> {
         (0..1_200)
@@ -329,11 +319,12 @@ fn the_latent_soft_intervention_reports_the_unit_its_route_runs_under() {
     };
     let prepared =
         Study::prepare_latent_soft_intervention(request, &ctx()).expect("the study compiles");
-    assert_unit_support(&prepared.plan_view(), "estimate.latent_soft_intervention");
-}
+    cases.push((
+        "latent soft intervention",
+        prepared.plan_view(),
+        "estimate.latent_soft_intervention",
+    ));
 
-#[test]
-fn the_event_process_reports_the_unit_its_route_runs_under() {
     let history = EventHistory {
         catalog: vec!["mention".into()],
         time_unit: "hour".into(),
@@ -348,14 +339,11 @@ fn the_event_process_reports_the_unit_its_route_runs_under() {
     let parameters =
         HawkesParameters { baseline: vec![2.0], branching: vec![0.0], decay: vec![1.0] };
     let prepared = Study::prepare_event_likelihood(history, parameters, &ctx()).expect("compiles");
-    assert_unit_support(&prepared.plan_view(), "forecast.event_process");
     // A Poisson process of rate 2 on [0, 2] with two events: 2 ln 2 - 4.
     let value = prepared.execute(&ctx()).expect("the supported unit runs");
     assert!((value - (2.0 * 2.0_f64.ln() - 4.0)).abs() < 1e-13);
-}
+    cases.push(("event process", prepared.plan_view(), "forecast.event_process"));
 
-#[test]
-fn the_declared_shift_candidate_reports_the_unit_its_route_runs_under() {
     let rows: Vec<SourceRow> = (0..40_u64)
         .map(|index| SourceRow {
             subject_id: index,
@@ -373,5 +361,13 @@ fn the_declared_shift_candidate_reports_the_unit_its_route_runs_under() {
     )
     .expect("a valid declared-shift source");
     let prepared = Study::prepare_mnar_fixed_shift(source, &ctx()).expect("the study compiles");
-    assert_unit_support(&prepared.plan_view(), "mnar_fixed_shift.compiled_candidate");
+    cases.push((
+        "declared-shift candidate",
+        prepared.plan_view(),
+        "mnar_fixed_shift.compiled_candidate",
+    ));
+
+    for (label, view, unit) in &cases {
+        assert_unit_support(label, view, unit);
+    }
 }

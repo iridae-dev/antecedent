@@ -242,7 +242,7 @@ fn bayesian_dag_ate_poisson_mean_contrast_uses_the_count_scale() {
 }
 
 #[test]
-fn bayesian_dag_ate_hmc_draw_floor_and_population_refusal_keep_scope_visible() {
+fn bayesian_dag_ate_hmc_draw_floor_keeps_scope_visible() {
     let (data, graph, query) = confounded_scm(256, 11);
     let ctx = ExecutionContext::for_tests(3);
     let config = BayesianConfig::hmc().n_draws(50);
@@ -265,7 +265,12 @@ fn bayesian_dag_ate_hmc_draw_floor_and_population_refusal_keep_scope_visible() {
     assert!(
         result.diagnostics.iter().any(|d| d.code.as_ref() == "estimate.bayesian.hmc_draw_floor")
     );
+}
 
+#[test]
+fn bayesian_dag_ate_refuses_a_population_it_cannot_estimate() {
+    let (data, graph, query) = confounded_scm(256, 11);
+    let ctx = ExecutionContext::for_tests(3);
     let mut other_population = query;
     other_population.target_population =
         antecedent_core::TargetPopulation::Environment(antecedent_core::EnvironmentId::from_raw(1));
@@ -281,7 +286,7 @@ fn bayesian_dag_ate_hmc_draw_floor_and_population_refusal_keep_scope_visible() {
         }
         Err(error) => error,
     };
-    assert!(error.to_string().contains("population_not_estimable"), "{error}");
+    assert_eq!(error.reason_code(), Some("population_not_estimable"), "{error}");
 }
 
 /// Bind `data` on a new branch, materialize and estimate it, then adopt the branch as the handle.

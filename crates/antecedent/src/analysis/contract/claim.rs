@@ -105,6 +105,7 @@ impl StudyResult {
     /// field (kind, value, domains, calibration, attested evidence,
     /// execution), and [`antecedent_io::result_digest`] of the body. Kind and
     /// domains come from the rules the independent consumer re-derives.
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
     pub(super) fn claim_with_body(
         &self,
         contract: &CausalContract,

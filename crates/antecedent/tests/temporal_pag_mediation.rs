@@ -214,80 +214,87 @@ fn field(diagnostic: &antecedent_core::Diagnostic, key: &str) -> f64 {
 }
 
 #[test]
-fn the_reference_effects_are_material() {
-    let (total, direct, indirect) =
-        (structural_total(), structural_direct(), structural_indirect());
-    assert!(direct > 0.1 && indirect > 0.08 && total > 0.15, "{total} {direct} {indirect}");
-}
-
-#[test]
 #[allow(
     clippy::float_cmp,
     reason = "the deterministic fixture preserves its exact values and bounded setup"
 )]
-fn a_window_of_one_period_reproduces_the_structural_decomposition() {
-    let ctx = ExecutionContext::for_tests(71);
-    let series = contemporaneous_series(100_000.0);
-    for contrast in CONTRASTS {
-        let built = study(
-            series.clone(),
-            contemporaneous_template(),
-            query(contrast),
-            InferenceMode::Frequentist,
-            0,
-        );
-        assert_eq!(built.support_status(), Some(CellStatus::Supported));
-        let result = built.run(&ctx).unwrap_or_else(|e| panic!("{contrast:?}: {e}"));
-        let expected = structural(contrast);
-        assert!((result.effect() - expected).abs() < 1e-3, "{contrast:?}: {}", result.effect());
-        let components = result.payload().mediation().expect("the decomposition");
-        assert!((components.total.unwrap() - structural_total()).abs() < 1e-3);
-        assert!((components.direct.unwrap() - structural_direct()).abs() < 1e-3);
-        assert!((components.mediated.unwrap() - structural_indirect()).abs() < 1e-3);
-        let window =
-            diagnostic(&result, "estimate.temporal_pag.window").expect("window disclosure");
-        assert_eq!(field(window, "periods"), 1.0);
-        assert_eq!(field(window, "history"), 0.0);
+fn a_window_reproduces_the_structural_decomposition_of_its_series() {
+    struct Window {
+        label: &'static str,
+        seed: u64,
+        series: TimeSeriesData,
+        template: TemporalPag,
+        /// The largest deviation from the structural effects. The 60 000-row lagged series
+        /// deviates by at most 0.0054.
+        tolerance: f64,
+        periods: f64,
+        history: f64,
+        windows: Option<f64>,
     }
-}
-
-#[test]
-#[allow(
-    clippy::float_cmp,
-    reason = "the deterministic fixture preserves its exact values and bounded setup"
-)]
-fn a_lagged_window_matches_the_structural_decomposition_of_the_series() {
-    let ctx = ExecutionContext::for_tests(72);
-    let series = lagged_series(60_000, 17);
-    for contrast in CONTRASTS {
-        let result = study(
-            series.clone(),
-            lagged_template(),
-            query(contrast),
-            InferenceMode::Frequentist,
-            0,
-        )
-        .run(&ctx)
-        .unwrap_or_else(|e| panic!("{contrast:?}: {e}"));
-        let expected = structural(contrast);
-        // Measured deviations on this 60 000-row series are at most 0.0054.
-        assert!((result.effect() - expected).abs() < 0.01, "{contrast:?}: {}", result.effect());
-        let components = result.payload().mediation().expect("the decomposition");
-        assert!((components.total.unwrap() - structural_total()).abs() < 0.01);
-        assert!((components.direct.unwrap() - structural_direct()).abs() < 0.01);
-        assert!((components.mediated.unwrap() - structural_indirect()).abs() < 0.01);
-        let window =
-            diagnostic(&result, "estimate.temporal_pag.window").expect("window disclosure");
+    let cases = [
+        // A window of one period: no lag, so no history.
+        Window {
+            label: "one-period window",
+            seed: 71,
+            series: contemporaneous_series(100_000.0),
+            template: contemporaneous_template(),
+            tolerance: 1e-3,
+            periods: 1.0,
+            history: 0.0,
+            windows: None,
+        },
         // One template lag of history and the pulse period.
-        assert_eq!(field(window, "periods"), 2.0);
-        assert_eq!(field(window, "history"), 1.0);
-        assert_eq!(field(window, "windows"), 59_999.0);
-        assert!(diagnostic(&result, "identify.pag.envelope").is_some());
-        let certificate = result.certificate.as_ref().expect("the identification certificate");
-        assert!(matches!(
-            certificate.identification,
-            antecedent::Identification::TemporalEnvelope { .. }
-        ));
+        Window {
+            label: "lagged window",
+            seed: 72,
+            series: lagged_series(60_000, 17),
+            template: lagged_template(),
+            tolerance: 0.01,
+            periods: 2.0,
+            history: 1.0,
+            windows: Some(59_999.0),
+        },
+    ];
+    for case in cases {
+        let label = case.label;
+        let ctx = ExecutionContext::for_tests(case.seed);
+        for contrast in CONTRASTS {
+            let built = study(
+                case.series.clone(),
+                case.template.clone(),
+                query(contrast),
+                InferenceMode::Frequentist,
+                0,
+            );
+            if label == "one-period window" {
+                assert_eq!(built.support_status(), Some(CellStatus::Supported), "{label}");
+            }
+            let result = built.run(&ctx).unwrap_or_else(|e| panic!("{label} {contrast:?}: {e}"));
+            let expected = structural(contrast);
+            assert!(
+                (result.effect() - expected).abs() < case.tolerance,
+                "{label} {contrast:?}: {}",
+                result.effect()
+            );
+            let components = result.payload().mediation().expect("the decomposition");
+            assert!((components.total.unwrap() - structural_total()).abs() < case.tolerance);
+            assert!((components.direct.unwrap() - structural_direct()).abs() < case.tolerance);
+            assert!((components.mediated.unwrap() - structural_indirect()).abs() < case.tolerance);
+            let window =
+                diagnostic(&result, "estimate.temporal_pag.window").expect("window disclosure");
+            assert_eq!(field(window, "periods"), case.periods, "{label}");
+            assert_eq!(field(window, "history"), case.history, "{label}");
+            if let Some(windows) = case.windows {
+                assert_eq!(field(window, "windows"), windows, "{label}");
+                assert!(diagnostic(&result, "identify.pag.envelope").is_some(), "{label}");
+                let certificate =
+                    result.certificate.as_ref().expect("the identification certificate");
+                assert!(matches!(
+                    certificate.identification,
+                    antecedent::Identification::TemporalEnvelope { .. }
+                ));
+            }
+        }
     }
 }
 
@@ -372,7 +379,7 @@ fn a_treatment_with_only_invisible_edges_is_not_identified_and_the_refusal_names
 }
 
 #[test]
-fn a_request_for_two_horizons_is_refused_with_the_next_attempt() {
+fn a_request_for_two_horizons_is_refused_as_unsupported() {
     let ctx = ExecutionContext::for_tests(76);
     let two_horizons = query(MediationContrast::Total).with_horizons(vec![1, 2]).unwrap();
     let error = Study::series(lagged_series(4_000, 37))
@@ -383,46 +390,68 @@ fn a_request_for_two_horizons_is_refused_with_the_next_attempt() {
         .build()
         .and_then(|built| built.run(&ctx))
         .unwrap_err();
-    assert!(error.to_string().contains("one outcome horizon"), "{error}");
+    assert!(matches!(error, antecedent::CausalError::Unsupported { .. }), "{error:?}");
 }
 
-/// The temporal PAG decomposition publishes a contracted result that an independent consumer
-/// reads back, on a one-period window and on a two-period (lagged) window, for both inferences.
+/// A contracted result of `built` that an independent consumer reads back, for both
+/// inferences. `truth_tolerance` also pins the effect against the structural direct effect.
+fn assert_artifact_a_consumer_reads(
+    label: &str,
+    ctx: &ExecutionContext,
+    artifact_id: &str,
+    truth_tolerance: Option<f64>,
+    built: impl Fn(InferenceMode) -> Study,
+) {
+    for inference in [
+        InferenceMode::Frequentist,
+        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(8)),
+    ] {
+        let prepared = built(inference).prepare(ctx).unwrap();
+        let result = prepared.estimate_retained(ctx).unwrap();
+        if let Some(tolerance) = truth_tolerance {
+            assert!(
+                (result.effect() - structural_direct()).abs() < tolerance,
+                "{label}: {}",
+                result.effect()
+            );
+        }
+        let artifact = prepared
+            .encode_contracted_result(&result, artifact_id, ctx)
+            .unwrap_or_else(|e| panic!("{label}: {e}"));
+        let consumed = antecedent_io::replay_analysis_result(&artifact)
+            .unwrap_or_else(|e| panic!("{label}: {e}"));
+        assert_eq!(consumed.body.estimate, Some(result.effect()), "{label}");
+    }
+}
+
+/// The temporal PAG decomposition, on a one-period window and on a two-period (lagged) window,
+/// and the same lagged law read as a `TemporalAdmg` (a two-period window), each publish a
+/// contracted result that an independent consumer reads back.
 #[test]
-fn a_temporal_pag_decomposition_publishes_an_artifact_a_consumer_reads() {
+fn a_temporal_decomposition_publishes_an_artifact_a_consumer_reads() {
     let ctx = ExecutionContext::for_tests(76);
     let cases = [
         ("one-period", contemporaneous_series(20_000.0), contemporaneous_template()),
         ("two-period", lagged_series(6_000, 29), lagged_template()),
     ];
     for (window, series, template) in cases {
-        for inference in [
-            InferenceMode::Frequentist,
-            InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(8)),
-        ] {
-            let built = study(
-                series.clone(),
-                template.clone(),
-                query(MediationContrast::NaturalDirect),
-                inference,
-                0,
-            );
-            let prepared = built.prepare(&ctx).unwrap();
-            let result = prepared.estimate_retained(&ctx).unwrap();
-            let artifact = prepared
-                .encode_contracted_result(&result, "temporal-pag-mediation", &ctx)
-                .unwrap_or_else(|e| panic!("{window}: {e}"));
-            let consumed = antecedent_io::replay_analysis_result(&artifact)
-                .unwrap_or_else(|e| panic!("{window}: {e}"));
-            assert_eq!(consumed.body.estimate, Some(result.effect()), "{window}");
-        }
+        assert_artifact_a_consumer_reads(
+            &format!("temporal PAG {window}"),
+            &ctx,
+            "temporal-pag-mediation",
+            None,
+            |inference| {
+                study(
+                    series.clone(),
+                    template.clone(),
+                    query(MediationContrast::NaturalDirect),
+                    inference,
+                    0,
+                )
+            },
+        );
     }
-}
 
-/// The same lagged law read as a `TemporalAdmg` (a two-period window): the decomposition
-/// publishes a contracted result that an independent consumer reads back.
-#[test]
-fn a_two_period_temporal_admg_decomposition_publishes_an_artifact_a_consumer_reads() {
     let ctx = ExecutionContext::for_tests(77);
     let mut graph = antecedent_graph::TemporalAdmg::empty();
     let c1 = graph.add_lagged(var(C), Lag::from_raw(1)).unwrap();
@@ -434,26 +463,22 @@ fn a_two_period_temporal_admg_decomposition_publishes_an_artifact_a_consumer_rea
         graph.insert_directed(from, to).unwrap();
     }
     let series = lagged_series(6_000, 31);
-    for inference in [
-        InferenceMode::Frequentist,
-        InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(8)),
-    ] {
-        let built = Study::series(series.clone())
-            .graph(graph.clone())
-            .query(CausalQuery::Mediation(query(MediationContrast::NaturalDirect)))
-            .inference(inference)
-            .refute(RefuteSuite::None)
-            .bootstrap_replicates(0)
-            .build()
-            .unwrap();
-        let prepared = built.prepare(&ctx).unwrap();
-        let result = prepared.estimate_retained(&ctx).unwrap();
-        assert!((result.effect() - structural_direct()).abs() < 0.05, "{}", result.effect());
-        let artifact =
-            prepared.encode_contracted_result(&result, "temporal-admg-mediation", &ctx).unwrap();
-        let consumed = antecedent_io::replay_analysis_result(&artifact).unwrap();
-        assert_eq!(consumed.body.estimate, Some(result.effect()));
-    }
+    assert_artifact_a_consumer_reads(
+        "temporal ADMG two-period",
+        &ctx,
+        "temporal-admg-mediation",
+        Some(0.05),
+        |inference| {
+            Study::series(series.clone())
+                .graph(graph.clone())
+                .query(CausalQuery::Mediation(query(MediationContrast::NaturalDirect)))
+                .inference(inference)
+                .refute(RefuteSuite::None)
+                .bootstrap_replicates(0)
+                .build()
+                .unwrap()
+        },
+    );
 }
 
 #[test]

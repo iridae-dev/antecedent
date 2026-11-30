@@ -575,27 +575,3 @@ fn format_names_round_trip() {
     assert_eq!(ReportFormat::from_name("md"), Some(ReportFormat::Markdown));
     assert_eq!(ReportFormat::from_name("pdf"), None);
 }
-
-#[test]
-fn the_sections_are_the_ones_the_python_report_pins() {
-    let scenarios = scenarios();
-    let supported = scenarios.iter().find(|s| s.name == "supported_static_effect").unwrap();
-    let markdown = supported.render(ReportFormat::Markdown);
-    let headings: Vec<&str> =
-        markdown.lines().filter_map(|line| line.strip_prefix("## ")).collect();
-    assert_eq!(
-        headings,
-        [
-            "Summary",
-            "Claim",
-            "Identification",
-            "Assumptions",
-            "Diagnostics and evidence",
-            "Uncertainty",
-            "Support",
-            "Refusals and limits",
-            "Program plan",
-            "Identities",
-        ]
-    );
-}

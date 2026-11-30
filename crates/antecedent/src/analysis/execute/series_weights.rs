@@ -115,46 +115,56 @@ mod tests {
     }
 
     #[test]
-    fn an_unweighted_series_is_admitted_to_every_route() {
-        let data = series(None);
-        assert!(refuse_unread_series_weights(&data, "temporal mediation").is_ok());
-        assert!(
-            admit_series_weights(false, "a route", SeriesWeightReading::unread("it reads nothing"))
+    fn series_weight_admission_follows_whether_the_route_honours_the_weights_and_names_its_reason()
+    {
+        // an unweighted series is admitted to every route
+        {
+            let data = series(None);
+            assert!(refuse_unread_series_weights(&data, "temporal mediation").is_ok());
+            assert!(
+                admit_series_weights(
+                    false,
+                    "a route",
+                    SeriesWeightReading::unread("it reads nothing")
+                )
                 .is_ok()
-        );
-    }
+            );
+        }
 
-    #[test]
-    fn a_weighted_series_is_admitted_only_to_a_route_that_honours_the_weights() {
-        let data = series(Some(&[1.0, 2.0, 1.0, 2.0]));
-        assert!(
-            admit_series_weights(true, "the window fit", SeriesWeightReading::Honoured).is_ok()
-        );
-        let error = refuse_unread_series_weights(&data, "temporal mediation")
-            .expect_err("a route without a weighted construction refuses")
+        // a weighted series is admitted only to a route that honours the weights
+        {
+            let data = series(Some(&[1.0, 2.0, 1.0, 2.0]));
+            assert!(
+                admit_series_weights(true, "the window fit", SeriesWeightReading::Honoured).is_ok()
+            );
+            let error = refuse_unread_series_weights(&data, "temporal mediation")
+                .expect_err("a route without a weighted construction refuses")
+                .to_string();
+            assert!(
+                error
+                    .contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+                "{error}"
+            );
+            assert!(error.contains("temporal mediation"), "{error}");
+            assert!(error.contains("Next attempt:"), "{error}");
+            assert!(error.contains("refute(None)"), "{error}");
+        }
+
+        // the refusal names the reason the route gave
+        {
+            let error = admit_series_weights(
+                true,
+                "the conditional effect",
+                SeriesWeightReading::unread("its interaction design centres at unweighted means"),
+            )
+            .expect_err("refused")
             .to_string();
-        assert!(
-            error.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-            "{error}"
-        );
-        assert!(error.contains("temporal mediation"), "{error}");
-        assert!(error.contains("Next attempt:"), "{error}");
-        assert!(error.contains("refute(None)"), "{error}");
-    }
-
-    #[test]
-    fn the_refusal_names_the_reason_the_route_gave() {
-        let error = admit_series_weights(
-            true,
-            "the conditional effect",
-            SeriesWeightReading::unread("its interaction design centres at unweighted means"),
-        )
-        .expect_err("refused")
-        .to_string();
-        assert!(error.contains("centres at unweighted means"), "{error}");
-        assert!(
-            error.contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
-            "{error}"
-        );
+            assert!(error.contains("centres at unweighted means"), "{error}");
+            assert!(
+                error
+                    .contains(antecedent_core::reason_details::sampling_weights::ROUTE_UNSUPPORTED),
+                "{error}"
+            );
+        }
     }
 }

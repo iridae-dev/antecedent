@@ -75,7 +75,7 @@ fn latent_free() -> Admg {
     admg
 }
 
-fn assert_twin(cells: &[(f64, f64, f64, usize)]) {
+fn assert_twin(label: &str, cells: &[(f64, f64, f64, usize)]) {
     let (t, m, y) = columns(cells);
     let summary = mediation_sensitivity_fit(&t, &m, &y, &[]).unwrap();
     let target =
@@ -117,19 +117,25 @@ fn assert_twin(cells: &[(f64, f64, f64, usize)]) {
         .find(|report| report.refuter.as_ref() == "mediation.sequential_ignorability")
         .expect("the compiled sensitivity report");
 
-    assert_eq!(range.break_even.map(f64::to_bits), Some(summary.rho_tilde.to_bits()));
-    assert_eq!(report.comparison.to_bits(), summary.rho_tilde.to_bits(), "break-even rho");
-    assert_eq!(report.refuted_ate.to_bits(), worst.to_bits(), "indirect effect at the range end");
-    assert_eq!(report.passed, survives);
-    assert!(report.informative);
+    assert_eq!(
+        range.break_even.map(f64::to_bits),
+        Some(summary.rho_tilde.to_bits()),
+        "{label}: direct break-even"
+    );
+    assert_eq!(report.comparison.to_bits(), summary.rho_tilde.to_bits(), "{label}: break-even rho");
+    assert_eq!(
+        report.refuted_ate.to_bits(),
+        worst.to_bits(),
+        "{label}: indirect effect at the range end"
+    );
+    assert_eq!(report.passed, survives, "{label}");
+    assert!(report.informative, "{label}");
 }
 
 #[test]
-fn compiled_mediation_sensitivity_equals_the_direct_range_on_the_mixture_table() {
-    assert_twin(&CELLS);
-}
-
-#[test]
-fn compiled_mediation_sensitivity_equals_the_direct_range_when_the_mediator_is_weak() {
-    assert_twin(&WEAK);
+fn compiled_mediation_sensitivity_equals_the_direct_range_on_the_mixture_and_weak_mediator_tables()
+{
+    for (label, cells) in [("mixture table", &CELLS[..]), ("weak mediator", &WEAK[..])] {
+        assert_twin(label, cells);
+    }
 }

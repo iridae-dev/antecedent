@@ -340,9 +340,20 @@ fn linear_pulse_warm_up_drops_a_row_and_the_matched_static_cohort_reproduces_it(
     // The raw rows are another cohort (all N) and another target (contemporaneous).
     assert_eq!(raw_effect.provenance.n_obs, Some(u64::try_from(N).unwrap()));
     assert!((raw_effect.ate - contrast).abs() > 0.5, "raw static effect {}", raw_effect.ate);
+}
 
-    // Uncertainty interpretation: the static iid analytic interval stays an interval of
-    // that kind; the temporal route replaces it by a circular-block interval.
+/// outcome: `not_equivalent` interval interpretation on the raw series.
+///
+/// The static iid analytic interval stays an interval of that kind; the temporal route replaces
+/// it by a circular-block interval.
+#[test]
+fn linear_pulse_temporal_interval_is_a_circular_block_interval_not_the_iid_analytic_one() {
+    let (t, y) = pulse_series();
+    let aligned_t = &t[..N - 1];
+    let aligned_y = &y[1..];
+    let contrast = mean_contrast(aligned_t, aligned_y);
+    let data = series(&[("t", &t), ("y", &y)]);
+    let matched = run(frequentist(static_pulse_study(aligned_t, aligned_y)));
     let static_interval = matched.primary_interval_binding(false);
     assert_eq!(static_interval.method, IntervalMethod::AnalyticSe);
     assert_eq!(static_interval.dependence, "iid");
@@ -554,7 +565,7 @@ fn horizon_one_response_curve_reproduces_the_least_squares_mean_and_the_static_c
 /// default); the Bayesian twin publishes the posterior of the slope times the contrast.
 /// The mean values agree (both equal the fitted slope) but the objects do not.
 #[test]
-fn temporal_counterfactual_is_a_population_average_without_unit_effects_or_posterior() {
+fn static_counterfactual_publishes_unit_effects_and_a_posterior_under_bayesian_inference() {
     let (t, y) = pulse_series();
     let aligned_t = &t[..N - 1];
     let aligned_y = &y[1..];
@@ -590,7 +601,18 @@ fn temporal_counterfactual_is_a_population_average_without_unit_effects_or_poste
         .estimate(&static_data, &context)
         .unwrap();
     assert!(static_bayes.posterior.is_some());
+}
 
+/// The temporal cross-world effect is a population average: no unit payload, and a posterior
+/// only under Bayesian inference.
+#[test]
+fn temporal_counterfactual_is_a_population_average_without_unit_effects_or_posterior() {
+    let (t, y) = pulse_series();
+    let aligned_t = &t[..N - 1];
+    let aligned_y = &y[1..];
+    let slope = ols(&[aligned_t], aligned_y)[1];
+    let query = CounterfactualQuery::new(id(1), [Intervention::set(id(0), Value::f64(1.0))])
+        .with_control_level(0.0);
     let data = series(&[("t", &t), ("y", &y)]);
     for bayes in [false, true] {
         let mut builder = Study::series(data.clone())
@@ -997,15 +1019,13 @@ fn repeated_measures(measurements: u32, rho: f64) -> RepeatedMeasuresDeclaration
     }
 }
 
-/// outcome: `not_equivalent` (typed refusal) at one measurement; limit case at independence.
+/// outcome: `not_equivalent` (typed refusal) at one measurement.
 ///
 /// One measurement per unit is not a repeated-measures cell: the declaration is
 /// refused with the invalid measurement count, and the one-outcome-per-unit procedures
-/// own that case. Two uncorrelated measurements recover the independent case: the
-/// design effect is 1, so the unit mean has variance `sigma^2 / m` (the closed form),
-/// and the two-unit fixed-allocation contrast has variance `2 sigma^2 / m`.
+/// own that case.
 #[test]
-fn repeated_measures_refuses_one_measurement_and_reduces_to_independence_at_zero_correlation() {
+fn repeated_measures_refuses_one_measurement_per_unit() {
     let refusals = RepeatedMeasuresProcedure::declare(repeated_measures(1, 0.0))
         .expect_err("a single measurement per unit has no within-unit dependence to declare");
     assert_eq!(refusals[0].code, antecedent_core::reason_code!("invalid_argument"));
@@ -1013,7 +1033,15 @@ fn repeated_measures_refuses_one_measurement_and_reduces_to_independence_at_zero
         refusals[0].detail,
         antecedent_core::reason_details::adaptive_inference::MEASUREMENTS_INVALID
     );
+}
 
+/// outcome: limit case at independence.
+///
+/// Two uncorrelated measurements recover the independent case: the design effect is 1, so the
+/// unit mean has variance `sigma^2 / m` (the closed form), and the two-unit fixed-allocation
+/// contrast has variance `2 sigma^2 / m`.
+#[test]
+fn repeated_measures_reduce_to_independence_at_zero_correlation() {
     let procedure = RepeatedMeasuresProcedure::declare(repeated_measures(2, 0.0))
         .expect("uncorrelated pairs are a valid declaration");
     let report = procedure

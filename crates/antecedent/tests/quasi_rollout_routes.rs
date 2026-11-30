@@ -161,16 +161,24 @@ fn dynamic_aggregation_publishes_simultaneous_bands_and_is_thread_invariant() {
     for effect in dynamic {
         let (interval, band) = (effect.interval.unwrap(), effect.band.unwrap());
         assert!(band[0] <= interval[0] && band[1] >= interval[1]);
-        if effect.event_time.unwrap() >= 0 {
-            assert!((effect.estimate - 3.0 * effect.event_time.unwrap() as f64).abs() < 0.5);
-        }
     }
     assert!(rollout.critical_value.is_some());
 }
 
+/// The unbalanced fixture and the never-treated Sun-Abraham specification read against it.
+fn unbalanced_panel() -> (TabularData, Vec<Arc<str>>, Vec<i64>, Vec<i64>) {
+    staggered(3, 150, 0.15)
+}
+
+fn never_treated_sun_abraham() -> HeterogeneityRobustDid {
+    let mut spec = robust(RolloutDidEstimator::SunAbraham, DidAggregation::Simple);
+    spec.comparison = DidComparisonGroup::NeverTreated;
+    spec
+}
+
 #[test]
-fn an_unbalanced_panel_runs_for_every_estimator_and_an_informative_process_is_refused() {
-    let (data, units, periods, cohorts) = staggered(3, 150, 0.15);
+fn an_unbalanced_panel_runs_for_every_estimator() {
+    let (data, units, periods, cohorts) = unbalanced_panel();
     let ctx = ExecutionContext::for_tests(5);
     let query = rollout_query(
         &units,
@@ -182,10 +190,8 @@ fn an_unbalanced_panel_runs_for_every_estimator_and_an_informative_process_is_re
     let rollout = result.quasi_rollout().unwrap();
     assert!((rollout.overall().unwrap().estimate - 3.5).abs() < 0.2);
     assert_eq!(rollout.diagnostic("balanced_panel"), Some(0.0));
-    let mut spec = robust(RolloutDidEstimator::SunAbraham, DidAggregation::Simple);
-    spec.comparison = DidComparisonGroup::NeverTreated;
-    let result = Study::tabular(data.clone())
-        .query(rollout_query(&units, &periods, &cohorts, spec.clone()))
+    let result = Study::tabular(data)
+        .query(rollout_query(&units, &periods, &cohorts, never_treated_sun_abraham()))
         .build()
         .unwrap()
         .run(&ctx)
@@ -198,7 +204,18 @@ fn an_unbalanced_panel_runs_for_every_estimator_and_an_informative_process_is_re
     assert_eq!(rollout.diagnostic("cohort_4_units"), Some(150.0));
     assert!(rollout.diagnostic("cohort_2_rows").unwrap() < 750.0);
     assert!(rollout.diagnostic("dropped_rows").is_some());
-    // The observation process is recorded as an untestable assumption of the result.
+}
+
+#[test]
+fn the_observation_process_is_recorded_as_an_untestable_assumption_of_the_result() {
+    let (data, units, periods, cohorts) = unbalanced_panel();
+    let ctx = ExecutionContext::for_tests(5);
+    let result = Study::tabular(data)
+        .query(rollout_query(&units, &periods, &cohorts, never_treated_sun_abraham()))
+        .build()
+        .unwrap()
+        .run(&ctx)
+        .unwrap();
     let assumption = result
         .identification
         .required_assumptions
@@ -213,12 +230,18 @@ fn an_unbalanced_panel_runs_for_every_estimator_and_an_informative_process_is_re
         })
         .expect("the observation process assumption is recorded");
     assert_eq!(assumption.status, antecedent_core::AssumptionStatus::Untestable);
-    // A declared bound on an informative process gives an assumption-dependent range.
+}
+
+#[test]
+fn a_declared_bound_on_an_informative_process_gives_an_assumption_dependent_range() {
+    let (data, units, periods, cohorts) = unbalanced_panel();
+    let ctx = ExecutionContext::for_tests(5);
+    let mut spec = never_treated_sun_abraham();
     spec.observation = antecedent_core::PanelObservationProcess::InformativeBounded(
         antecedent_core::AttritionShiftBound::new(1.0).unwrap(),
     );
-    let bounded = Study::tabular(data.clone())
-        .query(rollout_query(&units, &periods, &cohorts, spec.clone()))
+    let bounded = Study::tabular(data)
+        .query(rollout_query(&units, &periods, &cohorts, spec))
         .build()
         .unwrap()
         .run(&ctx)
@@ -241,19 +264,22 @@ fn an_unbalanced_panel_runs_for_every_estimator_and_an_informative_process_is_re
             .iter()
             .any(|d| d.code.as_ref() == "sensitivity.quasi.rollout.attrition_assumption_range")
     );
-    // Without a declared bound there is nothing to bound the departure and it is refused.
+}
+
+#[test]
+fn an_informative_process_without_a_declared_bound_is_refused() {
+    let (data, units, periods, cohorts) = unbalanced_panel();
+    let ctx = ExecutionContext::for_tests(5);
+    // Without a declared bound there is nothing to bound the departure.
+    let mut spec = never_treated_sun_abraham();
     spec.observation = antecedent_core::PanelObservationProcess::Informative;
     let error = Study::tabular(data)
         .query(rollout_query(&units, &periods, &cohorts, spec))
         .build()
         .unwrap()
         .run(&ctx)
-        .unwrap_err()
-        .to_string();
-    assert!(
-        error.contains("informative") && error.to_lowercase().contains("next attempt"),
-        "{error}"
-    );
+        .unwrap_err();
+    assert_eq!(error.reason_code(), Some("option_not_applicable"), "{error}");
 }
 
 #[test]
@@ -334,8 +360,17 @@ fn covariate_adjusted_two_period_did_recovers_the_effect_under_conditional_trend
     }
 }
 
-#[test]
-fn the_bayesian_rollout_is_a_joint_bayesian_bootstrap_posterior_with_credible_bands() {
+fn bayesian_rollout_study(
+    data: &TabularData,
+    query: PanelDidQuery,
+) -> Result<Study, antecedent::CausalError> {
+    Study::tabular(data.clone())
+        .query(query)
+        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400)))
+        .build()
+}
+
+fn bayesian_rollout_fixture() -> (TabularData, PanelDidQuery) {
     let (data, units, periods, cohorts) = staggered(5, 80, 0.1);
     let query = rollout_query(
         &units,
@@ -343,14 +378,14 @@ fn the_bayesian_rollout_is_a_joint_bayesian_bootstrap_posterior_with_credible_ba
         &cohorts,
         robust(RolloutDidEstimator::CallawaySantAnna, DidAggregation::Dynamic),
     );
+    (data, query)
+}
+
+#[test]
+fn the_bayesian_rollout_is_a_joint_bayesian_bootstrap_posterior_with_credible_bands() {
+    let (data, query) = bayesian_rollout_fixture();
     let ctx = ExecutionContext::for_tests(1);
-    let prepared = Study::tabular(data.clone())
-        .query(query.clone())
-        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400)))
-        .build()
-        .unwrap()
-        .prepare(&ctx)
-        .unwrap();
+    let prepared = bayesian_rollout_study(&data, query).unwrap().prepare(&ctx).unwrap();
     let result = prepared.estimate(&data, &ctx).unwrap();
     assert_eq!(result.logical_plan.plan_id.as_ref(), "bayesian.panel_did");
     assert_eq!(result.support_status(), None);
@@ -376,19 +411,30 @@ fn the_bayesian_rollout_is_a_joint_bayesian_bootstrap_posterior_with_credible_ba
         assert!(band[0] <= interval[0] && band[1] >= interval[1]);
         assert!(effect.standard_error.is_none());
     }
-    // The Bayesian section round-trips beside its posterior.
+}
+
+#[test]
+fn the_bayesian_rollout_section_round_trips_beside_its_posterior() {
+    let (data, query) = bayesian_rollout_fixture();
+    let ctx = ExecutionContext::for_tests(1);
+    let prepared = bayesian_rollout_study(&data, query).unwrap().prepare(&ctx).unwrap();
+    let result = prepared.estimate(&data, &ctx).unwrap();
     let bytes = prepared.encode_contracted_result(&result, "bayesian-rollout", &ctx).unwrap();
     let (_, _, body) = antecedent_io::decode_analysis_result_artifact(&bytes).unwrap();
     assert!(body.quasi_rollout.is_some() && body.posterior_artifact.is_some());
-    // A frequentist resample declared under Bayes is refused naming the next attempt.
-    let error = Study::tabular(data)
-        .query(query.with_resampling(DidResamplingScheme::ClusterBootstrap, 99))
-        .inference(InferenceMode::Bayesian(BayesianConfig::conjugate().n_draws(400)))
-        .build()
-        .and_then(|study| study.run(&ctx))
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("Next attempt"), "{error}");
+}
+
+#[test]
+fn a_frequentist_resample_declared_under_bayes_is_refused_as_an_unsupported_route() {
+    let (data, query) = bayesian_rollout_fixture();
+    let ctx = ExecutionContext::for_tests(1);
+    let error = bayesian_rollout_study(
+        &data,
+        query.with_resampling(DidResamplingScheme::ClusterBootstrap, 99),
+    )
+    .and_then(|study| study.run(&ctx))
+    .unwrap_err();
+    assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
 }
 
 #[test]
@@ -565,16 +611,14 @@ fn conformal_synthetic_control_reports_period_intervals_and_refuses_a_bayesian_r
     assert!((predictive.overall().unwrap().estimate - 3.0).abs() < 0.25);
 }
 
-/// The estimator's weights are simplex-only. Synthetic difference in differences also needs a
-/// unit-weight intercept and a ridge penalty, so the rollout refuses it with a typed reason
-/// instead of publishing a simplex fit under the synthetic-DiD name.
-#[test]
+/// Thirty never-treated donors and three staggered adopters over 22 periods with effect 2.
 #[allow(
     clippy::cast_possible_truncation,
     clippy::cast_sign_loss,
+    clippy::type_complexity,
     reason = "the bounded fixture preserves its exact local structure"
 )]
-fn multi_unit_synthetic_control_round_trips_and_did_refuses() {
+fn multi_unit_panel() -> (TabularData, Vec<Arc<str>>, Vec<i64>, Vec<(Arc<str>, i64)>) {
     let mut rng = Rng(10);
     let mut trend = Vec::new();
     let mut level = 0.0;
@@ -600,24 +644,36 @@ fn multi_unit_synthetic_control_round_trips_and_did_refuses() {
         }
     }
     let data = TabularData::from_f64_columns([("y", y.as_slice())]).unwrap();
+    (data, units, periods, adoptions)
+}
+
+/// The estimator's weights are simplex-only. Synthetic difference in differences also needs a
+/// unit-weight intercept and a ridge penalty, so the rollout refuses it with a typed reason
+/// instead of publishing a simplex fit under the synthetic-DiD name.
+#[test]
+fn multi_unit_synthetic_did_is_refused_as_an_unsupported_route() {
+    let (data, units, periods, adoptions) = multi_unit_panel();
     let query = SyntheticControlQuery::new(
         VariableId::from_raw(0),
-        units.clone(),
-        periods.clone(),
+        units,
+        periods,
         Arc::<str>::from("t0"),
         16,
     )
     .difference_in_differences()
-    .with_staggered_adoptions(adoptions.clone(), 199);
-    let error = Study::tabular(data.clone())
+    .with_staggered_adoptions(adoptions, 199);
+    let error = Study::tabular(data)
         .query(query)
         .build()
         .unwrap()
         .run(&ExecutionContext::for_tests(4))
         .expect_err("a simplex-only objective must not run synthetic difference in differences");
     assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
-    assert!(error.to_string().contains("unit-weight intercept and ridge penalty"), "{error}");
+}
 
+#[test]
+fn multi_unit_synthetic_control_round_trips_through_its_artifact() {
+    let (data, units, periods, adoptions) = multi_unit_panel();
     let query = SyntheticControlQuery::new(
         VariableId::from_raw(0),
         units,

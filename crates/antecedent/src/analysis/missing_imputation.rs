@@ -640,7 +640,8 @@ mod tests {
     }
 
     #[test]
-    fn posterior_stack_preserves_schema_and_rejects_semantic_mutations() {
+    fn posterior_stack_preserves_schema_and_mass_and_rejects_semantic_mutations() {
+        // Schema and draws are preserved; a different estimand or contrast is refused.
         let first = posterior_fixture("ate");
         let second = first.clone();
         let pooled = stacked_posterior(&[first.clone(), second]).unwrap();
@@ -651,10 +652,8 @@ mod tests {
         let mut changed = first.clone();
         changed.treatment_contrast = Some(2.0);
         assert!(stacked_posterior(&[first, changed]).is_err());
-    }
 
-    #[test]
-    fn posterior_stack_never_drops_failed_or_unidentified_mass() {
+        // Failed, unevaluable and subsampled mass is never dropped.
         let mut first = posterior_fixture("ate");
         first.unidentified_mass = 0.1;
         first.unevaluable_mass = 0.2;
@@ -670,7 +669,10 @@ mod tests {
                 1 => changed.unevaluable_mass = 0.21,
                 _ => changed.subsampled_out_mass = 0.31,
             }
-            assert!(stacked_posterior(&[first.clone(), changed]).is_err());
+            assert!(
+                stacked_posterior(&[first.clone(), changed]).is_err(),
+                "mass mutation {mutation} must be refused"
+            );
         }
         let mut invalid = first.clone();
         invalid.unevaluable_mass = f64::NAN;

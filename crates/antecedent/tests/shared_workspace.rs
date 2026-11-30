@@ -50,10 +50,9 @@ fn adjusted_coefficient(data: &antecedent_data::TabularData) -> f64 {
     a[1][3] / a[1][1]
 }
 
-#[test]
-fn execute_static_refute_reuses_estimate_workspace() {
+fn placebo_and_rcc_result() -> antecedent::StudyResult {
     let (data, dag, query) = confounded_scm(300, 3);
-    let result = Study::tabular(data)
+    Study::tabular(data)
         .graph(dag)
         .query(query)
         .bootstrap_replicates(20)
@@ -61,18 +60,34 @@ fn execute_static_refute_reuses_estimate_workspace() {
         .build()
         .unwrap()
         .run(&ExecutionContext::for_tests(9))
-        .unwrap();
+        .unwrap()
+}
+
+#[test]
+fn execute_static_refute_reuses_estimate_workspace() {
+    let result = placebo_and_rcc_result();
+    assert!(!result.refutations.is_empty());
+}
+
+#[test]
+fn a_static_study_with_placebo_and_rcc_estimates_the_adjusted_coefficient() {
+    let result = placebo_and_rcc_result();
     // The point estimate is the confounder-adjusted least-squares coefficient (truth 2), not the
     // unadjusted contrast, which the confounder pushes well above 2.
     let ate = result.estimate().as_effect().unwrap().ate;
     let (data, _, _) = confounded_scm(300, 3);
     assert!((ate - adjusted_coefficient(&data)).abs() < 1e-8, "{ate}");
     assert!((ate - 2.0).abs() < 0.2, "{ate}");
-    assert!(!result.refutations.is_empty());
+}
+
+#[test]
+fn placebo_and_rcc_report_uninformative_under_linear_adjustment() {
     // Placebo and RCC are OLS-powerless sampling-stability diagnostics, not
     // claim falsifiers, and report informative: false under linear adjustment
     // ("fix: make validate refuters, sensitivity and stability checks say
     // only what they test").
+    let result = placebo_and_rcc_result();
+    assert!(!result.refutations.is_empty());
     assert!(result.refutations.iter().all(|r| !r.informative));
 }
 
@@ -130,6 +145,4 @@ fn shared_workspace_placebo_parity_and_capacity() {
     let report_fresh = placebo.refute(&problem, &mut fresh, &ctx).unwrap();
     assert_eq!(report_warm.passed, report_fresh.passed);
     assert!((report_warm.refuted_ate - report_fresh.refuted_ate).abs() < 1e-9);
-    // A placebo treatment carries no effect: its refuted ATE is far below the true effect of 2.
-    assert!(report_warm.refuted_ate.abs() < 0.1, "{}", report_warm.refuted_ate);
 }

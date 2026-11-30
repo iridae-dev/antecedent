@@ -13,7 +13,6 @@ use antecedent_core::{
 use antecedent_data::{TabularData, TimeSeriesData};
 
 use super::{lowered_analysis, retained_refusal};
-use crate::analysis::lowering::registry::REGISTERED;
 use crate::planner::lowered::{FunctionalKind, IdentificationLayer, LoweredProgram, ProblemTarget};
 use crate::planner::statistical::{
     PosteriorAlgorithm, Realization, ResampleUnit, ResamplingMethod,
@@ -47,16 +46,6 @@ fn series() -> TimeSeriesData {
 
 fn study(query: AssociationQuery) -> Study {
     Study::tabular(table()).query(CausalQuery::Association(query)).build().unwrap()
-}
-
-#[test]
-fn every_association_cell_is_lowered_by_its_family() {
-    let cells: Vec<_> = REGISTERED
-        .iter()
-        .filter(|(_, family)| *family == "associational")
-        .map(|(cell, _)| cell.as_str())
-        .collect();
-    assert_eq!(cells, ["AssociationStatic", "AssociationTemporal"]);
 }
 
 #[test]

@@ -1602,24 +1602,36 @@ mod extreme_rank_normalization_tests {
     use antecedent_core::ExecutionContext;
 
     #[test]
-    fn finite_huge_and_tiny_columns_keep_their_rank() {
+    fn extreme_scales_keep_their_rank_and_scaled_duplicates_stay_dependent() {
         let ones = [1.0; 4];
+        let ctx = ExecutionContext::for_tests(1);
+        // Huge and tiny finite columns are independent of the constant and of each other.
         let huge = [1e308, -1e308, 1e308, -1e308];
         let tiny = [1e-300, 1e-300, -1e-300, -1e-300];
         let cols: Vec<&[f64]> = vec![&ones, &huge, &tiny];
-        let scan = scan_rank(&cols, tolerance(4, 3), &ExecutionContext::for_tests(1)).unwrap();
-        assert_eq!(scan.columns.iter().filter(|column| column.kept).count(), 3);
-        assert!(scan.columns.iter().all(|column| column.ratio.is_finite()));
-    }
-
-    #[test]
-    fn scaled_duplicates_remain_dependent() {
-        let ones = [1.0; 4];
+        let scan = scan_rank(&cols, tolerance(4, 3), &ctx).unwrap();
+        assert_eq!(
+            scan.columns.iter().filter(|column| column.kept).count(),
+            3,
+            "huge and tiny columns keep their rank"
+        );
+        assert!(
+            scan.columns.iter().all(|column| column.ratio.is_finite()),
+            "huge and tiny columns keep finite ratios"
+        );
+        // Scaled copies of one column are dependent whatever their scale.
         let small = [-5e-156, 5e-156, -5e-156, 5e-156];
         let large = [-5e153, 5e153, -5e153, 5e153];
         let cols: Vec<&[f64]> = vec![&ones, &small, &large];
-        let scan = scan_rank(&cols, tolerance(4, 3), &ExecutionContext::for_tests(1)).unwrap();
-        assert_eq!(scan.columns.iter().filter(|column| column.kept).count(), 2);
-        assert!(scan.columns[2].explained_by.iter().any(|(i, c)| *i == 1 && c.is_infinite()));
+        let scan = scan_rank(&cols, tolerance(4, 3), &ctx).unwrap();
+        assert_eq!(
+            scan.columns.iter().filter(|column| column.kept).count(),
+            2,
+            "scaled duplicates remain dependent"
+        );
+        assert!(
+            scan.columns[2].explained_by.iter().any(|(i, c)| *i == 1 && c.is_infinite()),
+            "the large copy is explained by the small one"
+        );
     }
 }

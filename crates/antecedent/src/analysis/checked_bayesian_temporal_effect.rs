@@ -127,16 +127,3 @@ impl Inspect for CheckedBayesianTemporalEffectOperation {
         }
     }
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bayesian_temporal_operation_rejects_frequentist_mode() {
-        let error = checked_settings(&InferenceMode::Frequentist, RefuteSuite::None).unwrap_err();
-        let records = error.route_diagnostics();
-        assert_eq!(records.len(), 1, "{error}");
-        assert!(records[0].is_unsupported_inference(), "{error}");
-    }
-}

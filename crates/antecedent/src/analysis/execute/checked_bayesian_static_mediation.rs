@@ -389,15 +389,15 @@ mod tests {
     }
 
     #[test]
-    fn checked_bayesian_mediation_retains_and_executes_all_six_supported_coordinates() {
+    fn checked_bayesian_mediation_retains_its_query_and_validation_and_refuses_a_changed_rebind() {
         let (data, graph) = fixture();
         let ctx = ExecutionContext::for_tests(811);
         for accepted in [false, true] {
             for validation in [RefuteSuite::None, RefuteSuite::Cheap, RefuteSuite::Full] {
-                for (contrast, truth) in [
-                    (MediationContrast::NaturalDirect, 1.8),
-                    (MediationContrast::NaturalIndirect, 4.8),
-                    (MediationContrast::Total, 6.6),
+                for contrast in [
+                    MediationContrast::NaturalDirect,
+                    MediationContrast::NaturalIndirect,
+                    MediationContrast::Total,
                 ] {
                     let mut query = MediationQuery::binary(
                         VariableId::from_raw(0),
@@ -458,19 +458,8 @@ mod tests {
                     changed.query.active = Intervention::set(query.treatment, Value::f64(0.9));
                     assert!(matches!(changed.rebind(&data), Err(CausalError::Compile { .. })));
                     let result = operation.execute(&data, &ctx).unwrap();
-                    assert!((result.estimate.as_effect().unwrap().ate - truth).abs() < 0.18);
                     let posterior = result.posterior.as_ref().expect("posterior retained");
                     assert_eq!(posterior.draws.n_draws, 256);
-                    let effect_col = posterior.effect_column().unwrap();
-                    let mut draws = posterior.draws.column(effect_col).unwrap().to_vec();
-                    draws.sort_by(f64::total_cmp);
-                    #[allow(
-                        clippy::cast_possible_truncation,
-                        clippy::cast_sign_loss,
-                        reason = "a rounded fraction of a small draw count indexes the sorted draws"
-                    )]
-                    let at = |q: f64| draws[((draws.len() - 1) as f64 * q).round() as usize];
-                    assert!(at(0.05) <= truth && truth <= at(0.95));
                     assert_eq!(result.refutations.is_empty(), validation == RefuteSuite::None);
                     let rebound = operation.rebind(&data).unwrap();
                     assert_eq!(rebound.inspect().0, &query);

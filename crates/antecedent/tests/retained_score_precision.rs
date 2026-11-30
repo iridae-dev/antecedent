@@ -298,29 +298,29 @@ fn assert_exact_score_moments(sample: &Sample, n: usize, seed: u64, cell: bool) 
     }
 }
 
-/// Numerical plumbing only: one actual snapshot per family, no calibration repetitions.
+/// Exact score moments and portable plumbing, no calibration repetitions: one actual snapshot
+/// per family, and four fixed cell datasets that previously stalled in the multinomial final
+/// Newton step.
 #[test]
-fn retained_score_one_snapshot_exact_truth_and_portable_plumbing() {
-    for mode in 0..3 {
-        let sample =
-            fit(1200, 97, mode).expect("one-snapshot original fit/retarget/consumer must execute");
-        assert_exact_score_moments(&sample, 1200, 97, mode == 2);
-    }
-}
-
-/// Exact score/portable regression for snapshots that previously stalled in the
-/// multinomial final Newton step. These are four fixed datasets, not calibration.
-#[test]
-fn retained_cell_stalled_snapshots_have_exact_scores_and_portable_plumbing() {
-    for seed in [
-        15_111_065_703_642_557_704,
-        15_111_065_703_642_557_713,
-        15_111_065_703_642_557_718,
-        15_111_065_703_642_557_729,
-    ] {
-        let sample =
-            fit(2000, seed, 2).expect("original cell solver and frozen consumer must execute");
-        assert_exact_score_moments(&sample, 2000, seed, true);
+fn retained_scores_have_exact_moments_and_portable_plumbing() {
+    // (label, rows, seed, mode); the cell family is mode 2.
+    let mut cases: Vec<(String, usize, u64, u8)> =
+        (0..3_u8).map(|mode| (format!("one snapshot, mode {mode}"), 1200, 97, mode)).collect();
+    cases.extend(
+        [
+            15_111_065_703_642_557_704_u64,
+            15_111_065_703_642_557_713,
+            15_111_065_703_642_557_718,
+            15_111_065_703_642_557_729,
+        ]
+        .into_iter()
+        .map(|seed| (format!("stalled cell snapshot {seed}"), 2000, seed, 2)),
+    );
+    for (label, n, seed, mode) in cases {
+        let sample = fit(n, seed, mode).unwrap_or_else(|error| {
+            panic!("{label}: the original fit/retarget/consumer must execute: {error:?}")
+        });
+        assert_exact_score_moments(&sample, n, seed, mode == 2);
     }
 }
 

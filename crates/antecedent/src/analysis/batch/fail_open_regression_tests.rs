@@ -8,18 +8,6 @@ fn a_nan_q_value_is_never_the_winner_and_order_does_not_matter() {
 }
 
 #[test]
-fn degenerate_se_is_undefined_not_a_discovery() {
-    // `se == 0` with a nonzero point estimate is a broken/degenerate estimate
-    // (e.g. a constant influence column), not infinite precision.
-    assert!(two_sided_p(5.0, 0.0).is_nan());
-    // `se == NaN` (e.g. `sqrt` of a negative covariance entry) is likewise undefined.
-    assert!(two_sided_p(5.0, f64::NAN).is_nan());
-    // a genuinely testable claim is unaffected.
-    let p = two_sided_p(3.0, 1.0);
-    assert!(p.is_finite() && p > 0.0 && p < 1.0);
-}
-
-#[test]
 fn wald_p_value_is_the_two_sided_standard_normal_tail() {
     // Phi^-1(0.975) = 1.959963984540054 gives a two-sided tail of 0.05.
     assert!((two_sided_p(1.959_963_984_540_054, 1.0) - 0.05).abs() < 1e-12);
@@ -39,7 +27,17 @@ fn screen_row_bitmap_rejects_duplicates_and_out_of_range_in_one_pass() {
 }
 
 #[test]
-fn degenerate_se_is_excluded_from_bh_by_instead_of_ranked_first() {
+fn a_degenerate_standard_error_gives_an_undefined_p_that_bh_and_by_exclude_rather_than_rank_first()
+{
+    // `se == 0` with a nonzero point estimate is a broken/degenerate estimate
+    // (e.g. a constant influence column), not infinite precision.
+    assert!(two_sided_p(5.0, 0.0).is_nan());
+    // `se == NaN` (e.g. `sqrt` of a negative covariance entry) is likewise undefined.
+    assert!(two_sided_p(5.0, f64::NAN).is_nan());
+    // a genuinely testable claim is unaffected.
+    let p = two_sided_p(3.0, 1.0);
+    assert!(p.is_finite() && p > 0.0 && p < 1.0);
+
     // One degenerate claim (se=0, nonzero point estimate) next to one ordinary
     // claim (se=1). Before the fix `two_sided_p(5.0, 0.0) == 0.0`, which BH/BY
     // treat as the strongest possible discovery (adjusted p = q = 0).

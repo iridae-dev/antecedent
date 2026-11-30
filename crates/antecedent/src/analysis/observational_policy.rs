@@ -982,6 +982,7 @@ impl CompiledObservationalPolicy {
         publication.finish(self.cross_fitted_value_with_readout(ctx, PolicyReadout::Live))
     }
 
+    #[allow(clippy::too_many_lines, reason = "a table-driven case list or fixture-heavy check")]
     fn cross_fitted_value_with_readout(
         &self,
         ctx: &ExecutionContext,

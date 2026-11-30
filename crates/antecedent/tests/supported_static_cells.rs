@@ -725,6 +725,30 @@ fn subgroup_mean(effects: &[f64], key: &[f64], want: f64) -> f64 {
 /// Before the heterogeneity families existed this cell returned the same
 /// contrast for all 800 units (spread 0) and disclosed it; that is the defect
 /// this pins.
+/// Run the interaction cell on every structure source and inference mode and hand each result
+/// to `check` with its label and whether its inference is Bayesian.
+fn for_each_interaction_cell(
+    mut check: impl FnMut(&str, bool, &antecedent::StudyResult, &antecedent_data::TabularData),
+) {
+    let (data, graph) = interaction_scm(false);
+    for accepted in [false, true] {
+        for inference in [InferenceMode::Frequentist, bayes(64, 1_000.0)] {
+            let bayesian = matches!(inference, InferenceMode::Bayesian(_));
+            let label = format!("accepted={accepted} inference={inference:?}");
+            let result = staged(
+                &data,
+                &graph,
+                accepted,
+                counterfactual_query(),
+                inference,
+                RefuteSuite::None,
+                21,
+            );
+            check(&label, bayesian, &result, &data);
+        }
+    }
+}
+
 #[test]
 fn counterfactual_dag_interaction_outcome_recovers_subgroup_unit_effects() {
     let (data, graph) = interaction_scm(false);
@@ -820,6 +844,76 @@ fn counterfactual_dag_interaction_outcome_recovers_subgroup_unit_effects() {
             }
         }
     }
+}
+
+/// The interaction cell discloses its selection and its uncertainty: it is not disclosed as
+/// homogeneous, the selected mechanism family is auditable, a Bayesian run publishes per-unit
+/// posterior intervals, and a Frequentist run says that per-unit uncertainty is unavailable.
+#[test]
+fn counterfactual_dag_interaction_outcome_discloses_its_selection_and_unit_uncertainty() {
+    for_each_interaction_cell(|label, bayesian, result, _| {
+        let cf = result.counterfactual().unwrap();
+        assert!(
+            !result.estimate().as_effect().unwrap().heterogeneity.unit_effects_homogeneous,
+            "{label}"
+        );
+        assert!(homogeneity_diagnostic(result).is_none(), "{label}");
+        let mechanisms = diagnostic(result, "gcm.counterfactual.mechanisms").unwrap();
+        assert!(
+            mechanisms.message.contains("linear_interactions")
+                || mechanisms.message.contains("linear_spline"),
+            "{label}: the selection must be auditable: {}",
+            mechanisms.message
+        );
+        let engine = diagnostic(result, "gcm.counterfactual").unwrap();
+        // `a` is categorical, so the model-wide mode is Posterior exactly as it
+        // was for the linear family; the outcome's own abduction is exact
+        // inversion (pinned in the model crate).
+        assert!(engine.message.contains("noise_inference="), "{label}");
+
+        if bayesian {
+            let intervals = cf
+                .unit_effect_intervals
+                .as_ref()
+                .unwrap_or_else(|| panic!("{label}: Bayesian unit intervals missing"));
+            assert_eq!(intervals.level, antecedent::result::REPORTED_SE_INTERVAL_LEVEL, "{label}");
+            assert_eq!(intervals.method, "unit_posterior_quantile", "{label}");
+            assert_eq!(intervals.lower.len(), 800, "{label}");
+            for (unit, effect) in cf.unit_effects.iter().enumerate() {
+                assert!(
+                    intervals.lower[unit] <= *effect && *effect <= intervals.upper[unit],
+                    "{label}: unit {unit} mean {effect} outside [{}, {}]",
+                    intervals.lower[unit],
+                    intervals.upper[unit]
+                );
+            }
+            assert!(diagnostic(result, "gcm.counterfactual.uncertainty_unavailable").is_none());
+        } else {
+            // Deliberately None (see `IteResult::unit_effect_intervals`): no
+            // frequentist per-unit interval is synthesised, and the diagnostic
+            // says why and where the per-unit interval does live.
+            assert!(cf.unit_effect_intervals.is_none(), "{label}");
+            let unavailable = diagnostic(result, "gcm.counterfactual.uncertainty_unavailable")
+                .unwrap_or_else(|| {
+                    panic!(
+                        "{label}: Frequentist unit effects must keep saying \
+                         uncertainty is unavailable"
+                    )
+                });
+            for needle in [
+                "sampling uncertainty is unavailable",
+                "not identified",
+                "selected",
+                "unit_posterior_quantile",
+            ] {
+                assert!(
+                    unavailable.message.contains(needle),
+                    "{label}: diagnostic must name `{needle}`: {}",
+                    unavailable.message
+                );
+            }
+        }
+    });
 }
 
 /// `y = 0.8a + z + e` has no effect modifier. The interaction families are scored

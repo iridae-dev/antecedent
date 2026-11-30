@@ -319,36 +319,44 @@ fn the_bayesian_posterior_centres_on_the_structural_effect() {
 }
 
 /// Built, then refused by identification at run (typed `NotIdentified`), never estimated.
-fn assert_refused_by_identification(builder: antecedent::analysis::StudyBuilder, seed: u64) {
+fn assert_refused_by_identification(
+    label: &str,
+    builder: antecedent::analysis::StudyBuilder,
+    seed: u64,
+) {
     let study = builder.build().expect("the study builds; identification refuses at run");
     let error = study.run(&ExecutionContext::for_tests(seed)).unwrap_err();
     assert!(
         matches!(&error, antecedent::CausalError::NotIdentified { .. })
             && error.to_string().contains("reason=effect_not_identified"),
-        "the refusal must come from identification, got: {error}"
+        "{label}: the refusal must come from identification, got: {error}"
     );
 }
 
 #[test]
-fn a_recanting_district_is_refused_not_estimated() {
-    // `A <-> B` puts the selected child and the complementary child in one district.
-    assert_refused_by_identification(
-        base(routed_data(), routed_admg(Some((1, 2))), path_through_a()).bootstrap_replicates(0),
-        15,
-    );
-}
-
-#[test]
-fn mediator_outcome_confounding_refuses_the_natural_direct_effect() {
-    let mut graph = Admg::with_variables(4);
+fn a_recanting_district_or_mediator_outcome_confounding_is_refused_not_estimated() {
+    let mut confounded = Admg::with_variables(4);
     for (from, to) in [(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)] {
-        graph.insert_directed(d(from), d(to)).unwrap();
+        confounded.insert_directed(d(from), d(to)).unwrap();
     }
-    graph.insert_bidirected(d(2), d(3)).unwrap();
-    assert_refused_by_identification(
-        base(covariate_data(), graph, natural_direct_query()).bootstrap_replicates(0),
-        16,
-    );
+    confounded.insert_bidirected(d(2), d(3)).unwrap();
+    let cases = [
+        // `A <-> B` puts the selected child and the complementary child in one district.
+        (
+            "recanting district",
+            base(routed_data(), routed_admg(Some((1, 2))), path_through_a())
+                .bootstrap_replicates(0),
+            15,
+        ),
+        (
+            "mediator-outcome confounding refuses the natural direct effect",
+            base(covariate_data(), confounded, natural_direct_query()).bootstrap_replicates(0),
+            16,
+        ),
+    ];
+    for (label, builder, seed) in cases {
+        assert_refused_by_identification(label, builder, seed);
+    }
 }
 
 #[test]

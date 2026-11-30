@@ -1020,28 +1020,33 @@ mod tests {
     use super::*;
 
     #[test]
-    fn block_counts_draw_every_row_once_in_total_and_keep_blocks_contiguous() {
-        let mut rng = antecedent_core::RngFactory::from_seed(5)
-            .stream_for(antecedent_core::StreamDomain::Test, 2);
-        let counts = block_bootstrap_counts(10, 4, &mut rng);
-        assert_eq!(counts.len(), 10);
-        assert!((counts.iter().sum::<f64>() - 10.0).abs() < 1e-12);
-        assert!(counts.iter().all(|count| *count >= 0.0 && count.fract() == 0.0));
-        let full = block_bootstrap_counts(7, 7, &mut rng);
-        assert!(full.iter().all(|count| (*count - 1.0).abs() < 1e-12));
+    fn block_resampling_draws_every_row_once_keeps_blocks_contiguous_and_shares_weights_within_a_block()
+     {
+        // block counts draw every row once in total and keep blocks contiguous
+        {
+            let mut rng = antecedent_core::RngFactory::from_seed(5)
+                .stream_for(antecedent_core::StreamDomain::Test, 2);
+            let counts = block_bootstrap_counts(10, 4, &mut rng);
+            assert_eq!(counts.len(), 10);
+            assert!((counts.iter().sum::<f64>() - 10.0).abs() < 1e-12);
+            assert!(counts.iter().all(|count| *count >= 0.0 && count.fract() == 0.0));
+            let full = block_bootstrap_counts(7, 7, &mut rng);
+            assert!(full.iter().all(|count| (*count - 1.0).abs() < 1e-12));
+        }
+
+        // block weights are shared within each block
+        {
+            let mut rng = antecedent_core::RngFactory::from_seed(3)
+                .stream_for(antecedent_core::StreamDomain::Test, 1);
+            let weights = block_dirichlet_row_weights(10, 4, &mut rng);
+            assert_eq!(weights.len(), 10);
+            assert!(weights[..4].iter().all(|w| (*w - weights[0]).abs() < 1e-15));
+            assert!(weights[4..8].iter().all(|w| (*w - weights[4]).abs() < 1e-15));
+            assert!(weights[8..].iter().all(|w| (*w - weights[8]).abs() < 1e-15));
+            assert!(weights.iter().all(|w| *w > 0.0));
+        }
     }
 
-    #[test]
-    fn block_weights_are_shared_within_each_block() {
-        let mut rng = antecedent_core::RngFactory::from_seed(3)
-            .stream_for(antecedent_core::StreamDomain::Test, 1);
-        let weights = block_dirichlet_row_weights(10, 4, &mut rng);
-        assert_eq!(weights.len(), 10);
-        assert!(weights[..4].iter().all(|w| (*w - weights[0]).abs() < 1e-15));
-        assert!(weights[4..8].iter().all(|w| (*w - weights[4]).abs() < 1e-15));
-        assert!(weights[8..].iter().all(|w| (*w - weights[8]).abs() < 1e-15));
-        assert!(weights.iter().all(|w| *w > 0.0));
-    }
     use antecedent_core::Lag;
 
     #[test]
@@ -1194,31 +1199,82 @@ mod tests {
         assert_eq!(pool.available().bytes(), before);
     }
     #[test]
-    fn rollout_history_keeps_real_contemporaneous_values_when_auxiliary_history_is_absent() {
-        let mut graph = TemporalDag::empty();
-        let parent = graph.add_lagged(VariableId::from_raw(0), Lag::from_raw(2)).unwrap();
-        let child = graph.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
-        graph.insert_directed(parent, child).unwrap();
-        let x = [5.0, 11.0, 13.0];
-        let y = [7.0, 31.0, 37.0];
-        let series =
-            TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1)
-                .unwrap();
-        let aligned = LagAlignedScm::unfold(&graph, &series).unwrap();
-        let ctx = antecedent_core::ExecutionContext::for_tests(0);
-        let mut budget =
-            antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
-        let input =
-            CompleteWindowInput::build(&aligned, &series, 2, None, &mut budget, &ctx).unwrap();
-        let history = aligned.observed_initial_history(&input, 1, 2, &mut budget, &ctx).unwrap();
-        let x_now = aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 0).unwrap();
-        let x_lag = aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 2).unwrap();
-        let width = aligned.columns.len();
-        assert_eq!(history.batches[0].values[x_now].to_bits(), 13.0_f64.to_bits());
-        assert_eq!(history.batches[1].values[x_now].to_bits(), 11.0_f64.to_bits());
-        assert!(history.available[width + x_now]);
-        assert!(!history.available[width + x_lag]);
-        assert!(history.batches[1].values[x_lag].is_nan());
+    fn rollout_history_keeps_real_contemporaneous_values_and_does_not_cross_a_refit_block_boundary()
+    {
+        // rollout history keeps real contemporaneous values when auxiliary history is absent
+        {
+            let mut graph = TemporalDag::empty();
+            let parent = graph.add_lagged(VariableId::from_raw(0), Lag::from_raw(2)).unwrap();
+            let child = graph.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+            graph.insert_directed(parent, child).unwrap();
+            let x = [5.0, 11.0, 13.0];
+            let y = [7.0, 31.0, 37.0];
+            let series =
+                TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1)
+                    .unwrap();
+            let aligned = LagAlignedScm::unfold(&graph, &series).unwrap();
+            let ctx = antecedent_core::ExecutionContext::for_tests(0);
+            let mut budget =
+                antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+            let input =
+                CompleteWindowInput::build(&aligned, &series, 2, None, &mut budget, &ctx).unwrap();
+            let history =
+                aligned.observed_initial_history(&input, 1, 2, &mut budget, &ctx).unwrap();
+            let x_now =
+                aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 0).unwrap();
+            let x_lag =
+                aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 2).unwrap();
+            let width = aligned.columns.len();
+            assert_eq!(history.batches[0].values[x_now].to_bits(), 13.0_f64.to_bits());
+            assert_eq!(history.batches[1].values[x_now].to_bits(), 11.0_f64.to_bits());
+            assert!(history.available[width + x_now]);
+            assert!(!history.available[width + x_lag]);
+            assert!(history.batches[1].values[x_lag].is_nan());
+        }
+
+        // rollout history does not cross a refit block boundary
+        {
+            let mut graph = TemporalDag::empty();
+            let parent = graph.add_lagged(VariableId::from_raw(0), Lag::from_raw(2)).unwrap();
+            let child = graph.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
+            graph.insert_directed(parent, child).unwrap();
+            let x = [1., 2., 3., 4., 5., 6., 7.];
+            let y = [8., 9., 10., 11., 12., 13., 14.];
+            let series =
+                TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1)
+                    .unwrap();
+            let ctx = antecedent_core::ExecutionContext::for_tests(0);
+            let mut budget =
+                antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+            let provenance = TemporalRowProvenance::admit_fixed_blocks(
+                &[0, 1, 2, 3, 4, 5, 6],
+                Some(4),
+                false,
+                &mut budget,
+                &ctx,
+            )
+            .unwrap();
+            let aligned = LagAlignedScm::unfold(&graph, &series).unwrap();
+            let input = CompleteWindowInput::build(
+                &aligned,
+                &series,
+                2,
+                Some(&provenance),
+                &mut budget,
+                &ctx,
+            )
+            .unwrap();
+            let history =
+                aligned.observed_initial_history(&input, 1, 2, &mut budget, &ctx).unwrap();
+            let x_now =
+                aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 0).unwrap();
+            let x_lag =
+                aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 2).unwrap();
+            let width = aligned.columns.len();
+            assert_eq!(history.batches[1].values[x_now].to_bits(), 6.0_f64.to_bits());
+            assert!(history.available[width + x_now]);
+            assert!(!history.available[width + x_lag]);
+        }
     }
     #[test]
     fn a_missing_historical_cell_stays_missing_on_an_eligible_anchor() {
@@ -1247,40 +1303,6 @@ mod tests {
         assert!(!column.validity.is_valid(0));
         assert_eq!(column.values[1].to_bits(), 11.0_f64.to_bits());
         assert!(column.validity.is_valid(1));
-    }
-    #[test]
-    fn rollout_history_does_not_cross_a_refit_block_boundary() {
-        let mut graph = TemporalDag::empty();
-        let parent = graph.add_lagged(VariableId::from_raw(0), Lag::from_raw(2)).unwrap();
-        let child = graph.add_lagged(VariableId::from_raw(1), Lag::CONTEMPORANEOUS).unwrap();
-        graph.insert_directed(parent, child).unwrap();
-        let x = [1., 2., 3., 4., 5., 6., 7.];
-        let y = [8., 9., 10., 11., 12., 13., 14.];
-        let series =
-            TimeSeriesData::from_f64_columns([("x", x.as_slice()), ("y", y.as_slice())], 1)
-                .unwrap();
-        let ctx = antecedent_core::ExecutionContext::for_tests(0);
-        let mut budget =
-            antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
-        let provenance = TemporalRowProvenance::admit_fixed_blocks(
-            &[0, 1, 2, 3, 4, 5, 6],
-            Some(4),
-            false,
-            &mut budget,
-            &ctx,
-        )
-        .unwrap();
-        let aligned = LagAlignedScm::unfold(&graph, &series).unwrap();
-        let input =
-            CompleteWindowInput::build(&aligned, &series, 2, Some(&provenance), &mut budget, &ctx)
-                .unwrap();
-        let history = aligned.observed_initial_history(&input, 1, 2, &mut budget, &ctx).unwrap();
-        let x_now = aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 0).unwrap();
-        let x_lag = aligned.columns.iter().position(|&(v, lag)| v.raw() == 0 && lag == 2).unwrap();
-        let width = aligned.columns.len();
-        assert_eq!(history.batches[1].values[x_now].to_bits(), 6.0_f64.to_bits());
-        assert!(history.available[width + x_now]);
-        assert!(!history.available[width + x_lag]);
     }
     #[test]
     fn zero_history_keeps_the_first_observation() {

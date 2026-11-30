@@ -614,29 +614,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn default_spec_carries_id_only_and_is_unconfigured() {
-        let spec: EstimatorSpec = EstimatorId::Aipw.into();
-        assert_eq!(spec.id(), EstimatorId::Aipw);
-        assert!(!spec.is_configured());
-    }
-
-    #[test]
-    fn configured_spec_carries_its_id_and_is_configured() {
-        let spec: EstimatorSpec = LinearAdjustmentAte::new().with_bootstrap_replicates(500).into();
-        assert_eq!(spec.id(), EstimatorId::LinearAdjustmentAte);
-        assert!(spec.is_configured());
-    }
-
-    #[test]
-    fn configured_spec_round_trips_its_fields() {
-        let spec: EstimatorSpec = LinearAdjustmentAte::new().with_bootstrap_replicates(500).into();
-        let EstimatorSpec::LinearAdjustmentAte(cfg) = &spec else {
-            panic!("expected EstimatorSpec::LinearAdjustmentAte");
-        };
-        assert_eq!(cfg.inference.bootstrap_replicates, 500);
-    }
-
-    #[test]
     fn matching_and_iv_default_ids_refuse_the_same_dependent_designs_as_configurations() {
         use antecedent_core::DeclaredSamplingDesign as Design;
 

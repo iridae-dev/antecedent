@@ -667,7 +667,7 @@ mod tests {
                 plan: None,
             })
             .unwrap_err();
-        assert!(err.to_string().contains("Set levels 0 or 1"));
+        assert!(matches!(err, CausalError::Unsupported { .. }), "{err}");
     }
     #[test]
     fn checked_cell_score_execution_uses_caller_admission() {

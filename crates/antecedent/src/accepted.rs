@@ -1001,12 +1001,16 @@ mod tests {
     }
 
     #[test]
-    fn from_dag_is_version_one_with_no_algorithm() {
+    fn an_accepted_dag_starts_at_version_one_without_an_algorithm_and_replace_bumps_it() {
         let accepted = AcceptedGraph::from(toy_dag());
         assert_eq!(accepted.class(), GraphClass::Dag);
         assert_eq!(accepted.version(), 1);
         assert!(accepted.algorithm_id().is_none());
         assert!(accepted.as_dag().is_some());
+
+        let second = accepted.replace(AcceptedGraph::from(toy_dag()));
+        assert_eq!(second.version(), 2);
+        assert_eq!(accepted.version(), 1);
     }
 
     #[test]
@@ -1050,13 +1054,5 @@ mod tests {
         let accepted = AcceptedGraph::accept(review).unwrap();
         assert_eq!(accepted.class(), GraphClass::Cpdag);
         assert_eq!(accepted.algorithm_id(), Some("pc"));
-    }
-
-    #[test]
-    fn replace_bumps_version() {
-        let first = AcceptedGraph::from(toy_dag());
-        let second = first.replace(AcceptedGraph::from(toy_dag()));
-        assert_eq!(second.version(), 2);
-        assert_eq!(first.version(), 1);
     }
 }

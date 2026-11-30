@@ -223,7 +223,7 @@ fn the_prepared_path_keeps_the_refused_status_and_the_disclosure() {
 }
 
 #[test]
-fn modifiers_other_functionals_and_populations_are_refused_with_the_next_attempt() {
+fn modifiers_other_functionals_and_populations_are_refused_as_an_unsupported_route() {
     let graph: AcceptedGraph = TemporalCpdag::from_temporal_dag(&dag()).into();
     let mut modified = average();
     modified.effect_modifiers = std::sync::Arc::from([z()]);
@@ -235,9 +235,8 @@ fn modifiers_other_functionals_and_populations_are_refused_with_the_next_attempt
             .query(CausalQuery::AverageEffect(query))
             .refute(RefuteSuite::None)
             .build()
-            .unwrap_err()
-            .to_string();
-        assert!(error.contains("Next attempt"), "{error}");
+            .unwrap_err();
+        assert_eq!(error.reason_code(), Some("route_not_supported"), "{error}");
     }
 }
 
