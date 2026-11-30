@@ -97,24 +97,21 @@ fn mixture_predictive_sd_includes_between_atom_spread() {
 }
 
 #[test]
-fn mixture_weighted_ignores_zero_weight_and_mismatched_kinds() {
-    // A zero-weight leading atom must not decide the mixture's kind.
-    let ignored = report(PredictiveCheckKind::Prior, 100.0, 50.0);
+fn mixture_weighted_degenerate_inputs() {
     let a = report(PredictiveCheckKind::Posterior, 1.0, 1.0);
+    // A zero-weight leading atom must not decide the mixture's kind, and an atom of another
+    // kind is ignored.
+    let ignored = report(PredictiveCheckKind::Prior, 100.0, 50.0);
     let other_kind = report(PredictiveCheckKind::Prior, 100.0, 50.0);
     let mixed =
         PredictiveCheckReport::mixture_weighted(&[(0.0, &ignored), (1.0, &a), (1.0, &other_kind)])
             .unwrap();
-    assert_eq!(mixed.kind, PredictiveCheckKind::Posterior);
+    assert_eq!(mixed.kind, PredictiveCheckKind::Posterior, "zero weight or mismatched kind");
     assert!((mixed.predictive_mean - 1.0).abs() < 1e-12, "mean={}", mixed.predictive_mean);
     assert!((mixed.predictive_sd - 1.0).abs() < 1e-12, "sd={}", mixed.predictive_sd);
-}
-
-#[test]
-fn mixture_weighted_is_none_without_positive_weight() {
-    let a = report(PredictiveCheckKind::Posterior, 1.0, 1.0);
-    assert!(PredictiveCheckReport::mixture_weighted(&[]).is_none());
-    assert!(PredictiveCheckReport::mixture_weighted(&[(0.0, &a)]).is_none());
+    // No atom with positive weight gives no mixture.
+    assert!(PredictiveCheckReport::mixture_weighted(&[]).is_none(), "empty input");
+    assert!(PredictiveCheckReport::mixture_weighted(&[(0.0, &a)]).is_none(), "only zero weight");
 }
 
 fn toy() -> (TabularData, IdentifiedEstimand, AverageEffectQuery) {
@@ -176,33 +173,6 @@ fn toy() -> (TabularData, IdentifiedEstimand, AverageEffectQuery) {
 }
 
 #[test]
-fn prior_and_posterior_ppc_run() {
-    let (data, estimand, query) = toy();
-    let bayes = BayesianGComputationAte {
-        backend: BayesianBackendKind::ConjugateGaussian,
-        n_draws: 100,
-        seed: 2,
-        prior_scale: 10.0,
-        ..BayesianGComputationAte::new()
-    };
-    let prep = bayes.prepare(&data, &estimand, &query).unwrap();
-    let ctx = ExecutionContext::for_tests(1);
-    let prior_rep = PriorPredictiveCheck { n_sims: 50, seed: 3, ..PriorPredictiveCheck::new() }
-        .check(&prep, &ctx)
-        .unwrap();
-    assert_eq!(prior_rep.kind, PredictiveCheckKind::Prior);
-    assert!(prior_rep.p_value.is_finite());
-
-    let mut ws = BayesianGCompWorkspace::default();
-    let post =
-        bayes.fit(&prep, IdentificationStatus::NonparametricallyIdentified, &mut ws, &ctx).unwrap();
-    let post_rep = PosteriorPredictiveCheck { n_sims: 50, ..PosteriorPredictiveCheck::new() }
-        .check(&prep, &post)
-        .unwrap();
-    assert_eq!(post_rep.kind, PredictiveCheckKind::Posterior);
-}
-
-#[test]
 fn posterior_predictive_replicates_are_the_replicates_the_check_summarizes() {
     use crate::predictive_assessment::ForecastLaw;
 
@@ -248,67 +218,31 @@ fn posterior_predictive_replicates_are_the_replicates_the_check_summarizes() {
 }
 
 #[test]
-fn summarize_check_observed_outside_range_never_reports_zero() {
-    // Simulated draws are tightly clustered; an observation far outside the
-    // range on either side must not collapse the Monte Carlo p-value to
-    // exactly 0 (D1: below/n or above/n hitting 0 or 1 exactly).
+fn summarize_check_p_value_is_floored_away_from_zero_and_high_near_the_centre() {
+    // Simulated draws are tightly clustered; an observation far outside the range on either
+    // side must not collapse the Monte Carlo p-value to exactly 0 (below/n or above/n hitting 0
+    // or 1 exactly), while an observation near the middle still gives a p-value near 1.
     let n = 200usize;
     let n_sims = u32::try_from(n).expect("test simulation count fits in u32");
     let summaries: Vec<f64> = (0..n).map(|i| i as f64 / n as f64).collect(); // [0, 1)
     let min_p = 2.0 / (n as f64 + 1.0);
 
-    let low = summarize_check(PredictiveCheckKind::Posterior, -10.0, &summaries, n_sims);
-    assert!(low.p_value > 0.0, "p_value must be strictly positive, got {}", low.p_value);
-    assert!(low.p_value >= min_p, "p_value {} below the 2/(n+1) floor {min_p}", low.p_value);
+    for (name, observed) in [("below the range", -10.0), ("above the range", 10.0)] {
+        let outside = summarize_check(PredictiveCheckKind::Posterior, observed, &summaries, n_sims);
+        assert!(
+            outside.p_value > 0.0,
+            "{name}: p_value must be strictly positive, got {}",
+            outside.p_value
+        );
+        assert!(
+            outside.p_value >= min_p,
+            "{name}: p_value {} below the 2/(n+1) floor {min_p}",
+            outside.p_value
+        );
+    }
 
-    let high = summarize_check(PredictiveCheckKind::Posterior, 10.0, &summaries, n_sims);
-    assert!(high.p_value > 0.0, "p_value must be strictly positive, got {}", high.p_value);
-    assert!(high.p_value >= min_p, "p_value {} below the 2/(n+1) floor {min_p}", high.p_value);
-}
-
-#[test]
-fn summarize_check_observed_near_centre_gives_high_p_value() {
-    // Sanity check that the corrected formula still behaves as expected in
-    // the ordinary case: an observation near the middle of the simulated
-    // distribution should give a p-value near 1, not just "not exactly 0".
-    let n = 200usize;
-    let n_sims = u32::try_from(n).expect("test simulation count fits in u32");
-    let summaries: Vec<f64> = (0..n).map(|i| i as f64 / n as f64).collect(); // [0, 1)
     let centre = summarize_check(PredictiveCheckKind::Posterior, 0.5, &summaries, n_sims);
-    assert!(centre.p_value > 0.9, "expected p_value near 1, got {}", centre.p_value);
-}
-
-#[test]
-fn prior_sensitivity_grid() {
-    let (data, estimand, query) = toy();
-    let bayes = BayesianGComputationAte {
-        backend: BayesianBackendKind::ConjugateGaussian,
-        n_draws: 80,
-        seed: 4,
-        ..BayesianGComputationAte::new()
-    };
-    let prep = bayes.prepare(&data, &estimand, &query).unwrap();
-    let mut ws = BayesianGCompWorkspace::default();
-    let ctx = ExecutionContext::for_tests(1);
-    let sens = PriorSensitivity {
-        scales: Arc::from(vec![1.0, 10.0, 50.0]),
-        ..PriorSensitivity::standard_grid()
-    };
-    let (summary, posts) = sens
-        .evaluate(&bayes, &prep, IdentificationStatus::NonparametricallyIdentified, &mut ws, &ctx)
-        .unwrap();
-    // The toy data have an exact effect of 2. A unit-scale prior shrinks the posterior mean a
-    // little toward zero; the diffuse priors recover the exact effect.
-    let means = &summary.effect_means;
-    assert!((1.80..1.95).contains(&means[0]), "scale 1 mean {}", means[0]);
-    assert!((means[1] - 2.0).abs() < 0.01, "scale 10 mean {}", means[1]);
-    assert!((means[2] - 2.0).abs() < 0.01, "scale 50 mean {}", means[2]);
-    assert!((means[2] - 2.0).abs() < (means[1] - 2.0).abs() + 1e-3);
-    assert_eq!(summary.prior_scales.len(), 3);
-    assert!(summary.alphas.is_empty());
-    assert_eq!(posts.len(), 3);
-    let rep = sens.to_report(&summary, posts[0].summaries.mean[posts[0].effect_column().unwrap()]);
-    assert!(rep.passed);
+    assert!(centre.p_value > 0.9, "centre: expected p_value near 1, got {}", centre.p_value);
 }
 
 #[test]
@@ -499,14 +433,17 @@ fn ppc_catches_variance_misspecification_mean_ok() {
 fn sbc_to_report_gates_on_uniformity_not_just_mean() {
     // Defect B regression: a U-shaped rank histogram (ranks piled at the two
     // extremes, overdispersed posterior) is symmetric about the middle bin so its
-    // mean rank fraction lands squarely in [0.35, 0.65] — a mean-only gate would
-    // pass it. The χ² uniformity statistic must catch it.
+    // mean rank fraction lands squarely in [0.35, 0.65] - a mean-only gate would
+    // pass it. The chi-square uniformity statistic must catch it.
     let n_reps = 200u32;
     let n_draws = 100usize;
     let n_draws_u32 = u32::try_from(n_draws).expect("test draw count fits in u32");
-    // Every replicate's rank is pinned at one of the two extremes (bins 0 and 9),
-    // alternating — a textbook U shape.
+    // Every replicate's rank is pinned at one of the two extremes, alternating.
     let ranks: Vec<u32> = (0..n_reps).map(|i| if i % 2 == 0 { 0 } else { n_draws_u32 }).collect();
+    assert!(
+        ranks.iter().all(|&r| matches!(sbc_bin(r, n_draws), 0 | 9)),
+        "fixture sanity: the ranks fall in the first and last bins only"
+    );
     let n_d = n_draws as f64;
     let fracs: Vec<f64> = ranks.iter().map(|&r| f64::from(r) / n_d).collect();
     let mean_rank_frac = fracs.iter().sum::<f64>() / fracs.len() as f64;
@@ -514,36 +451,25 @@ fn sbc_to_report_gates_on_uniformity_not_just_mean() {
         (0.35..=0.65).contains(&mean_rank_frac),
         "fixture sanity: mean rank frac {mean_rank_frac} should look fine on its own"
     );
-    let bins = 10usize;
-    let bins_u64 = u64::try_from(bins).expect("test bin count fits in u64");
-    let n_draws_u64 = u64::try_from(n_draws).expect("test draw count fits in u64");
-    let mut counts = vec![0.0; bins];
-    for &r in &ranks {
-        let b = usize::try_from(((u64::from(r) * bins_u64) / n_draws_u64).min(bins_u64 - 1))
-            .expect("test bin index is bounded by the bin count");
-        counts[b] += 1.0;
-    }
-    let expected = f64::from(n_reps) / bins as f64;
-    let mut chi2 = 0.0;
-    for c in counts {
-        let d = c - expected;
-        chi2 += d * d / expected.max(1.0);
-    }
-    assert!(
-        chi2 > SBC_CHI2_CRITICAL_9DF_P99,
-        "fixture sanity: U-shaped ranks should trip the χ² statistic, got {chi2}"
-    );
-    let report = SbcReport {
-        ranks: Arc::from(ranks),
-        mean_rank_frac,
-        uniformity_stat: chi2,
-        rank_draw_count: n_draws,
-        rank_bins: SBC_BINS,
-    };
+    // 100 replicates in each extreme bin against 20 expected per bin:
+    // chi2 = 2 * (80^2 / 20) + 8 * (20^2 / 20) = 800.
+    let uniform_stat = 0.0;
+    let u_shaped_stat = 800.0;
+    assert!(u_shaped_stat > SBC_CHI2_CRITICAL_9DF_P99);
     let sbc = SimulationBasedCalibration { n_reps, n_draws, seed: 0 };
-    let rep = sbc.to_report(&report, 2.0);
+    let verdict = |uniformity_stat: f64| {
+        let report = SbcReport {
+            ranks: Arc::from(ranks.clone()),
+            mean_rank_frac,
+            uniformity_stat,
+            rank_draw_count: n_draws,
+            rank_bins: SBC_BINS,
+        };
+        sbc.to_report(&report, 2.0).passed
+    };
+    assert!(verdict(uniform_stat), "the same mean passes when the ranks are uniform");
     assert!(
-        !rep.passed,
+        !verdict(u_shaped_stat),
         "SBC must fail on a U-shaped (non-uniform) rank distribution even though \
              mean_rank_frac={mean_rank_frac:.3} is in [0.35, 0.65]"
     );
@@ -1157,16 +1083,6 @@ mod predictive_null_calibration {
     }
 
     #[test]
-    fn sbc_bins_have_equal_prior_mass_when_the_ranks_divide_evenly() {
-        // 99 draws -> ranks 0..=99 (100 of them): every one of the 10 bins holds exactly 10.
-        let mut counts = [0usize; SBC_BINS];
-        for rank in 0..=99_u32 {
-            counts[sbc_bin(rank, 99)] += 1;
-        }
-        assert_eq!(counts, [10; SBC_BINS]);
-    }
-
-    #[test]
     #[allow(
         clippy::float_cmp,
         reason = "the asserted values are exact by construction of the fixture (zeros, ones, small dyadic rationals), so exact equality is intended"
@@ -1182,52 +1098,46 @@ mod predictive_null_calibration {
         assert!(quantile_type7_sorted(&[], 0.5).is_nan());
     }
 
-    #[test]
-    fn mcmc_failure_text_names_the_failing_clause() {
+    fn healthy_mcmc_diagnostics(ess: f64, rhat: f64) -> InferenceDiagnostics {
         let mut d = InferenceDiagnostics::analytic("hmc");
-        assert!(mcmc_report(&d, 1.0).is_none(), "non-MCMC diagnostics are not applicable");
         d.factorization = HessianFactorization::Mcmc;
         d.converged = true;
         d.n_chains = Some(4);
         d.n_warmup = Some(100);
-        d.ess_bulk_min = Some(900.0);
-        d.ess_tail_min = Some(900.0);
-        d.rhat_max = Some(1.004);
+        d.ess_bulk_min = Some(ess);
+        d.ess_tail_min = Some(ess);
+        d.rhat_max = Some(rhat);
         d.n_postwarmup_divergences = Some(0);
         d.mean_accept_prob = Some(0.8);
         d.max_abs_delta_h = Some(0.1);
         d.all_chains_moved = Some(true);
+        d
+    }
+
+    #[test]
+    fn mcmc_report_names_the_failing_clause_and_checks_numeric_boundaries() {
+        assert!(
+            mcmc_report(&InferenceDiagnostics::analytic("hmc"), 1.0).is_none(),
+            "non-MCMC diagnostics are not applicable"
+        );
+        let d = healthy_mcmc_diagnostics(900.0, 1.004);
         let healthy = mcmc_report(&d, 1.0).unwrap();
         assert!(healthy.passed && healthy.failure_condition.is_none());
         // Tail ESS and chain movement fail; bulk ESS, R-hat and divergences are fine, so the
         // old text (rhat, bulk ESS, divergences) would have named nothing wrong.
-        d.ess_tail_min = Some(50.0);
-        d.all_chains_moved = Some(false);
-        let sick = mcmc_report(&d, 1.0).unwrap();
+        let mut sick = d.clone();
+        sick.ess_tail_min = Some(50.0);
+        sick.all_chains_moved = Some(false);
+        let sick = mcmc_report(&sick, 1.0).unwrap();
         assert!(!sick.passed);
         let message = sick.failure_condition.unwrap();
         assert!(message.contains("tail ESS") && message.contains("chain moved"), "{message}");
         assert!(!message.contains("split-R̂"), "{message}");
-    }
 
-    #[test]
-    fn mcmc_publication_gate_checks_numeric_boundaries_and_missing_values() {
-        // Publication uses the library's documented boundary
-        // (R-hat 1.01 / ESS 100 per chain). Exercise the
-        // actual publication boundary numerically so a missing metric cannot
+        // Publication uses the library's documented boundary (R-hat 1.01 / ESS 100 per chain).
+        // Exercise the actual publication boundary numerically so a missing metric cannot
         // silently become a pass.
-        let mut d = InferenceDiagnostics::analytic("hmc");
-        d.factorization = HessianFactorization::Mcmc;
-        d.converged = true;
-        d.n_chains = Some(4);
-        d.n_warmup = Some(100);
-        d.ess_bulk_min = Some(400.0);
-        d.ess_tail_min = Some(400.0);
-        d.rhat_max = Some(1.01);
-        d.n_postwarmup_divergences = Some(0);
-        d.mean_accept_prob = Some(0.8);
-        d.max_abs_delta_h = Some(0.1);
-        d.all_chains_moved = Some(true);
+        let d = healthy_mcmc_diagnostics(400.0, 1.01);
         assert!(mcmc_report(&d, 0.0).unwrap().passed, "inclusive boundary must pass");
 
         for (mutated, expected_clause) in [

@@ -336,6 +336,34 @@ mod tests {
     }
 
     #[test]
+    fn finite_difference_consistency_passes_a_correct_derivative_and_fails_an_inconsistent_one() {
+        let xs = [-1.0, -0.3, 0.0, 0.7, 1.4];
+        let check =
+            finite_difference_consistency(|x| Ok(x.sin()), &points(&xs, f64::cos), 1e-2, 1e-6)
+                .unwrap();
+        assert!(check.passed(), "sin: {:?}", check.standardized);
+        let cubic = finite_difference_consistency(
+            |x| Ok(x * x * x),
+            &points(&xs, |x| 3.0 * x * x),
+            1e-1,
+            1e-6,
+        )
+        .unwrap();
+        assert!(cubic.passed(), "cubic: {:?}", cubic.standardized);
+
+        // A reported derivative off by a constant is inconsistent.
+        let xs = [-1.0, 0.0, 1.0];
+        let inconsistent = finite_difference_consistency(
+            |x| Ok(x.sin()),
+            &points(&xs, |x| x.cos() + 0.05),
+            1e-2,
+            1e-3,
+        )
+        .unwrap();
+        assert!(!inconsistent.passed(), "an offset derivative must fail");
+    }
+
+    #[test]
     fn linear_responses_are_locally_linear_and_steep_curves_are_not() {
         let xs = [0.0, 0.5, 1.0];
         let linear = local_linearity(|x| Ok(2.0 * x + 1.0), &xs, 0.5, 0.1, 1e-12).unwrap();

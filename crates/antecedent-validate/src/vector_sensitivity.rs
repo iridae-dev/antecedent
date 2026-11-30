@@ -641,6 +641,31 @@ mod tests {
     }
 
     #[test]
+    fn the_standardized_scale_converts_posterior_draws_to_risk_ratios() {
+        let one = target(TargetFamily::ConditionalEffect, TargetQuadrant::STATIC_BAYESIAN, &["d"]);
+        let draws: Vec<f64> = (0..101).map(|i| 0.4 + 0.1 * (f64::from(i) / 100.0 - 0.5)).collect();
+        let (summary, _) =
+            evalue_posterior_range(one, &[draws], EffectScale::StandardizedMeanDifference, 0.9)
+                .unwrap();
+        assert!((summary.median_risk_ratio[0] - smd_to_risk_ratio(0.4)).abs() < 1e-12);
+    }
+
+    #[test]
+    fn posterior_draws_that_cannot_be_analysed_are_refused_as_not_applicable() {
+        let one = target(TargetFamily::ConditionalEffect, TargetQuadrant::STATIC_BAYESIAN, &["d"]);
+        for (case, draws, level) in [
+            ("a single draw", vec![1.0], 0.9),
+            // A ratio draw must be positive.
+            ("a negative ratio draw", vec![1.0, -2.0], 0.9),
+            ("a credible level outside (0, 1)", vec![1.0, 2.0], 1.5),
+        ] {
+            let refused =
+                evalue_posterior_range(one.clone(), &[draws], EffectScale::RiskRatio, level);
+            assert!(matches!(refused, Err(ValidationError::NotApplicable { .. })), "{case}");
+        }
+    }
+
+    #[test]
     fn vector_ovb_refuses_invalid_public_summary() {
         let valid = LinearAdjustmentSummary::new(1.0, 0.2, 10.0).unwrap();
         let bad = LinearAdjustmentSummary { standard_error: f64::NAN, ..valid };

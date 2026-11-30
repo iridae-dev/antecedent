@@ -11,8 +11,8 @@ use antecedent_validate::target_native::TargetCertificationError;
 use antecedent_validate::{
     EffectInterval, EffectScale, LinearAdjustmentSummary, MatchedSet, MatchedSetScore,
     RefutationTarget, SensitivityAssumption, TargetFamily, TargetQuadrant, ValidationError,
-    evalue_range, matched_sets_break_even, mediation_range, mediation_sensitivity_fit, ovb_range,
-    rosenbaum_range,
+    evalue_range, matched_sets_break_even, matched_sets_upper_p, mediation_range,
+    mediation_sensitivity_fit, ovb_range, rosenbaum_range,
 };
 
 fn scalar(source: u8) -> RefutationTarget {
@@ -169,8 +169,15 @@ fn matched_sets_with_several_controls_have_a_break_even_gamma() {
             MatchedSet { outcomes: vec![base + 1.5, base, base + 0.2, base - 0.1], treated: 0 }
         })
         .collect();
-    let gamma = matched_sets_break_even(&sets, MatchedSetScore::AlignedRanks, 0.05).unwrap();
-    assert!(gamma.is_some_and(|g| g > 1.0));
+    let score = MatchedSetScore::AlignedRanks;
+    let gamma = matched_sets_break_even(&sets, score, 0.05)
+        .unwrap()
+        .expect("the unbiased bound is already significant");
+    assert!(gamma.is_finite() && gamma > 1.0, "{gamma}");
+    // The break-even is where the upper bound crosses alpha: still significant at it, not just
+    // beyond it.
+    assert!(matched_sets_upper_p(&sets, score, gamma).unwrap().p_value <= 0.05);
+    assert!(matched_sets_upper_p(&sets, score, gamma * 1.001).unwrap().p_value > 0.05);
 }
 
 #[test]

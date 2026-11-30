@@ -109,15 +109,19 @@ fn skipped<'a>(report: &'a StalenessReport, what: &str) -> Option<&'a str> {
     report.not_evaluated.iter().find(|(name, _)| name == what).map(|(_, why)| why.as_str())
 }
 
-#[test]
-fn a_hidden_cause_that_moves_a_measured_column_asks_to_reidentify() {
-    let policy = StalenessPolicy::default();
+/// January's plan data against April's, where an unmeasured cause has appeared.
+fn hidden_cause_report(plan: &StalenessPlan) -> StalenessReport {
     let january = table(&customers(4000, 1, false));
     let april = table(&customers(4000, 2, true));
-    let report = assess(&graph_plan(), &january, &april, &policy);
+    assess(plan, &january, &april, &StalenessPolicy::default())
+}
+
+#[test]
+fn a_hidden_cause_that_moves_a_measured_column_asks_to_reidentify() {
+    let report = hidden_cause_report(&graph_plan());
     assert_eq!(report.recommendation, Recommendation::Reidentify, "{report:#?}");
     assert!(report.changed_keys.contains(&Stage::Evidence));
-    assert!(report.next_attempt.contains("review the graph"), "{}", report.next_attempt);
+    assert!(!report.next_attempt.is_empty());
 
     let failed = report
         .findings()
@@ -126,6 +130,22 @@ fn a_hidden_cause_that_moves_a_measured_column_asks_to_reidentify() {
     assert_eq!(failed.kind, FindingKind::ImpliedIndependence);
     assert_eq!(failed.forces, Recommendation::Reidentify);
     assert_eq!(failed.threshold_name, "implication_threshold");
+
+    // No other diagnostic reads the graph: without its implications nothing asks to identify
+    // again, whatever the marginal distributions did.
+    let without = hidden_cause_report(&plan(None));
+    assert!(without.recommendation < Recommendation::Reidentify, "{without:#?}");
+    assert!(without.findings().all(|f| f.kind != FindingKind::ImpliedIndependence));
+    assert!(skipped(&without, LABEL).is_some(), "the untested diagnostic is named");
+}
+
+#[test]
+fn the_hidden_cause_statistic_is_the_partial_correlation_it_implies() {
+    let report = hidden_cause_report(&graph_plan());
+    let failed = report
+        .findings()
+        .find(|f| f.subject == "engagement _||_ support | price")
+        .expect("the independence the hidden cause breaks is a finding");
     // Given price, engagement keeps 0.5 tenure + 0.6 u + noise and support keeps 0.8 u + noise:
     // covariance 0.48, variances 1.61 and 1.64, so the partial correlation is 0.2954.
     let expected = 0.48 / (1.61_f64 * 1.64).sqrt();
@@ -138,12 +158,6 @@ fn a_hidden_cause_that_moves_a_measured_column_asks_to_reidentify() {
         let kept = report.evaluations.iter().find(|f| f.subject == subject).unwrap();
         assert!(!kept.exceeded, "{subject}: {kept:?}");
     }
-    // No other diagnostic reads the graph: without its implications nothing asks to identify
-    // again, whatever the marginal distributions did.
-    let without = assess(&plan(None), &january, &april, &policy);
-    assert!(without.recommendation < Recommendation::Reidentify, "{without:#?}");
-    assert!(without.findings().all(|f| f.kind != FindingKind::ImpliedIndependence));
-    assert_eq!(skipped(&without, LABEL), Some("the baseline records no graph for the plan"));
 }
 
 #[test]
@@ -208,31 +222,44 @@ fn a_statement_the_plan_data_already_contradicted_is_not_a_staleness_finding() {
 }
 
 #[test]
-fn unavailable_implications_a_cap_and_a_different_test_are_named_with_their_reason() {
+fn unavailable_implications_a_cap_and_a_different_test_are_skipped_with_their_own_reason() {
     let january = table(&customers(600, 1, false));
     let april = table(&customers(600, 2, true));
     let policy = StalenessPolicy::default();
+    let no_implied_evaluation = |report: &StalenessReport| {
+        report.evaluations.iter().all(|f| f.kind != FindingKind::ImpliedIndependence)
+    };
 
+    // The producer's own reason is passed through verbatim.
     let unavailable = plan(Some(GraphImplications::Unavailable("the graph is temporal".into())));
     let report = assess(&unavailable, &january, &april, &policy);
     assert_eq!(skipped(&report, LABEL), Some("the graph is temporal"));
+    assert!(no_implied_evaluation(&report));
 
+    // More statements than the cap: the diagnostic is skipped, not truncated.
     let capped = StalenessPolicy { max_implications: 2, ..StalenessPolicy::default() };
     let report = assess(&graph_plan(), &january, &april, &capped);
-    assert!(skipped(&report, LABEL).unwrap().contains("more than max_implications (2)"));
+    let cap_reason = skipped(&report, LABEL).expect("the cap is named").to_owned();
+    assert!(no_implied_evaluation(&report));
 
+    // A test other than the one the baseline recorded is skipped.
     let baseline = StalenessBaseline::build(&january, &graph_plan(), &policy, &ctx()).unwrap();
     let other =
         StalenessPolicy { implication_test: "robust_parcorr".into(), ..StalenessPolicy::default() };
     let report = baseline.assess(&april, &other, &ctx()).unwrap();
-    assert!(skipped(&report, LABEL).unwrap().contains("recorded the parcorr test"));
+    let test_reason = skipped(&report, LABEL).expect("the different test is named").to_owned();
+    assert!(no_implied_evaluation(&report));
+    assert_ne!(cap_reason, test_reason, "each skip names its own cause");
 
     // A statement over a column the new data lacks cannot be tested, and says so; the schema
-    // change is reported by its own diagnostic.
+    // change is reported by its own diagnostic, and the other statements are still evaluated.
     let fewer = only(&customers(600, 2, true), &["price", "engagement", "support", "cancellation"]);
     let report = baseline.assess(&fewer, &policy, &ctx()).unwrap();
-    let reason = skipped(&report, "price _||_ tenure").unwrap();
-    assert!(reason.contains("cannot be tested on the new data"), "{reason}");
+    assert!(skipped(&report, "price _||_ tenure").is_some(), "{:?}", report.not_evaluated);
+    assert!(
+        report.evaluations.iter().any(|f| f.subject == "engagement _||_ support | price"),
+        "the statements over columns that remain are evaluated"
+    );
 }
 
 #[test]

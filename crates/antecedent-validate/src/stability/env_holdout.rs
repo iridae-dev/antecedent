@@ -199,6 +199,44 @@ mod tests {
     }
 
     #[test]
+    fn env_holdout_finds_the_shared_lagged_link_in_both_environment_sets() {
+        let multi =
+            MultiEnvironmentData::try_new([shared_lag_env(180, 0.0), shared_lag_env(180, 1.0)])
+                .unwrap();
+        let split = EnvHoldoutSplit::try_prefix(2, 1).unwrap();
+        let constraints = DiscoveryConstraints {
+            temporal: TemporalConstraints { max_lag: Lag::from_raw(1), min_lag: Lag::from_raw(1) },
+            max_cond_size: 1,
+            alpha: 0.15,
+            ..Default::default()
+        };
+        let hold = EnvironmentHoldout::new(
+            JpcmciPlus::new().with_fdr(false).with_constraints(constraints),
+            split,
+        );
+        let mut ws = DiscoveryWorkspace::default();
+        let ctx = ExecutionContext::for_tests(4);
+        let vars = [VariableId::from_raw(0), VariableId::from_raw(1)];
+        let report = hold.run(&multi, &vars, &mut ws, &ctx).unwrap();
+        // Both environments share the generating lag, x(t-1) -> y(t), so the link is found on
+        // the discovery side and on the held-out side, and the two agree on it.
+        let known = LaggedLink {
+            source: VariableId::from_raw(0),
+            source_lag: Lag::from_raw(1),
+            target: VariableId::from_raw(1),
+            target_lag: Lag::CONTEMPORANEOUS,
+        };
+        assert!(report.discovery_links.contains(&known), "{:?}", report.discovery_links);
+        assert!(report.holdout_links.contains(&known), "{:?}", report.holdout_links);
+        assert!(
+            report.shared_frequency > 0.0 && report.shared_frequency <= 1.0,
+            "shared_frequency {}",
+            report.shared_frequency
+        );
+        assert!(report.jaccard > 0.0 && report.jaccard <= 1.0, "jaccard {}", report.jaccard);
+    }
+
+    #[test]
     #[allow(
         clippy::float_cmp,
         reason = "the agreement of tiny fixed sets is exactly 0 or 1/2, so exact equality is intended"

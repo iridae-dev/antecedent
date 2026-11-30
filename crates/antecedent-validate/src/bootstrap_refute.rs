@@ -596,10 +596,6 @@ fn coverage_report(
         .build()
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
     #[test]
     fn survivor_floor_is_ninety_percent_of_the_requested_replicates() {
         assert!(require_survivors(180, 200).is_ok());
@@ -615,5 +611,33 @@ mod tests {
         assert!(require_survivors(1, 1).is_err());
         assert!(require_survivors(0, 2).is_err());
         assert!(require_survivors(2, 2).is_ok());
+    }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn survivor_floor_is_ninety_percent_of_the_requested_replicates_and_at_least_two() {
+        // (survivors, requested, admitted)
+        for (survivors, requested, admitted) in [
+            (180, 200, true),
+            (200, 200, true),
+            (179, 200, false),
+            // Seven survivors of two hundred are refused, never reported as a 200-replicate interval.
+            (7, 200, false),
+            // Never fewer than two replicates.
+            (1, 1, false),
+            (0, 2, false),
+            (2, 2, true),
+        ] {
+            assert_eq!(
+                require_survivors(survivors, requested).is_ok(),
+                admitted,
+                "{survivors} of {requested}"
+            );
+        }
+        let err = require_survivors(179, 200).unwrap_err().to_string();
+        assert!(err.contains("179 of 200"), "{err}");
     }
 }
