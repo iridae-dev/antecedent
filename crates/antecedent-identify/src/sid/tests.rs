@@ -100,12 +100,17 @@ fn target_frontdoor_uses_recursive_multinode_district() {
             .is_err()
     );
 }
-#[test]
-fn source_rescues_unconfounded_selection_mechanism_and_rejects_changed_premise() {
+/// `X -> Z` with `X <-> Z`: a source population rescues the unconfounded selection mechanism.
+fn confounded_pair() -> Admg {
     let mut graph = Admg::with_variables(3);
     graph.insert_directed(d(0), d(2)).unwrap();
     graph.insert_bidirected(d(0), d(2)).unwrap();
-    let diagram = SelectionDiagram::try_new(graph.clone(), []).unwrap();
+    graph
+}
+
+#[test]
+fn source_rescues_unconfounded_selection_mechanism() {
+    let diagram = SelectionDiagram::try_new(confounded_pair(), []).unwrap();
     let ctx = ExecutionContext::for_tests(1);
     let ClassicalTransportResult::Identified(proof) =
         identify_classical_transport(&diagram, &query(), SidLimits::default(), &ctx).unwrap()
@@ -113,14 +118,37 @@ fn source_rescues_unconfounded_selection_mechanism_and_rejects_changed_premise()
         panic!("direct transport");
     };
     assert!(proof.rules().contains(&"sid.line10"));
-    let changed = SelectionDiagram::try_new(graph, [v(2)]).unwrap();
+}
+
+#[test]
+fn a_source_rescue_proof_does_not_verify_against_a_changed_selection_premise() {
+    let diagram = SelectionDiagram::try_new(confounded_pair(), []).unwrap();
+    let ctx = ExecutionContext::for_tests(1);
+    let ClassicalTransportResult::Identified(proof) =
+        identify_classical_transport(&diagram, &query(), SidLimits::default(), &ctx).unwrap()
+    else {
+        panic!("direct transport");
+    };
+    let changed = SelectionDiagram::try_new(confounded_pair(), [v(2)]).unwrap();
     assert!(
         verify_classical_transport(&changed, &query(), &proof, SidLimits::default(), &ctx).is_err()
     );
+}
+
+#[test]
+fn a_step_budget_of_one_refuses_the_source_rescue() {
+    let diagram = SelectionDiagram::try_new(confounded_pair(), []).unwrap();
+    let ctx = ExecutionContext::for_tests(1);
     assert!(
         identify_classical_transport(&diagram, &query(), SidLimits { steps: 1, depth: 1 }, &ctx)
             .is_err()
     );
+}
+
+#[test]
+fn cancellation_refuses_the_source_rescue() {
+    let diagram = SelectionDiagram::try_new(confounded_pair(), []).unwrap();
+    let ctx = ExecutionContext::for_tests(1);
     ctx.cancellation.cancel();
     assert!(identify_classical_transport(&diagram, &query(), SidLimits::default(), &ctx).is_err());
 }

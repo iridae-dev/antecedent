@@ -1102,6 +1102,20 @@ mod tests {
         assert!(certified_minimal(&decided, Some(&top(2)), Some(2)));
     }
 
+    #[test]
+    fn subset_enumeration_and_its_size_limit_follow_the_operation_budget() {
+        // 16 + 120 + 560 = 696 subsets of size at most three; 4: 2516.
+        let candidates = (0..16).map(|i| candidate(&format!("c{i:02}"), 1, 0)).collect::<Vec<_>>();
+        assert_eq!(subsets(&candidates, 3).unwrap().len(), 16 + 120 + 560);
+        assert_eq!(subsets(&candidates, usize::MAX).unwrap().len(), (1 << 16) - 1);
+        assert_eq!(subset_size_limit(16, 696), 3);
+        assert_eq!(subset_size_limit(16, 695), 2);
+        assert_eq!(subset_size_limit(16, 200_000), 16);
+        assert_eq!(subset_size_limit(16, 0), 1);
+        assert_eq!(subset_size_limit(500, 200_000), 2);
+        assert_eq!(subset_size_limit(0, 10), 0);
+    }
+
     fn record(cost: u64, outcome: StudySubsetOutcome) -> StudySubsetRecord {
         StudySubsetRecord {
             candidates: vec![Arc::from(format!("c{cost}"))],

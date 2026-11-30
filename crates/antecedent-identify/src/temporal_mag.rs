@@ -544,6 +544,7 @@ mod tests {
         assert_eq!(bundle.envelope.cases.len(), 1);
         assert_eq!(bundle.envelope.status, IdentificationStatus::NonparametricallyIdentified);
     }
+
     #[test]
     fn ancestry_depth_is_exact_for_acyclic_templates_and_unbounded_for_cycles() {
         let mut graph = TemporalPag::empty();
@@ -565,6 +566,7 @@ mod tests {
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
         assert_eq!(ancestry_depth(&graph, &seeds, &mut budget, &ctx).unwrap(), None);
     }
+
     #[test]
     fn contemporaneous_circle_edge_does_not_make_ancestry_unbounded() {
         let mut graph = TemporalPag::empty();
@@ -585,6 +587,49 @@ mod tests {
             antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
         // Y[t] o-o X[t] and W[t-2] -> X[t]: the possible ancestry of Y spans two steps.
         assert_eq!(ancestry_depth(&graph, &seeds, &mut budget, &ctx).unwrap(), Some(2));
+    }
+    #[test]
+    fn ancestry_depth_is_exact_for_acyclic_and_circle_edge_templates_and_unbounded_for_cycles() {
+        let seeds = query_keys(&query()).unwrap();
+        let ctx = antecedent_core::ExecutionContext::for_tests(0);
+        let depth = |case: &str, graph: &TemporalPag| {
+            let mut budget =
+                antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+            ancestry_depth(graph, &seeds, &mut budget, &ctx)
+                .unwrap_or_else(|e| panic!("{case}: {e:?}"))
+        };
+
+        // Y[t] <- X[t-1] <- W[t-3]: the longest chain spans three steps.
+        let mut graph = TemporalPag::empty();
+        let treatment = node(&mut graph, 0, 1);
+        let outcome = node(&mut graph, 1, 0);
+        let witness = node(&mut graph, 2, 3);
+        graph.insert_directed(witness, treatment).unwrap();
+        graph.insert_directed(treatment, outcome).unwrap();
+        assert_eq!(depth("acyclic chain", &graph), Some(3), "acyclic chain");
+        // X[t-2] -> X[t-1] is autoregression: the ancestry never ends.
+        let earlier = node(&mut graph, 0, 2);
+        graph.insert_directed(earlier, treatment).unwrap();
+        assert_eq!(depth("autoregressive cycle", &graph), None, "autoregressive cycle");
+
+        // Y[t] o-o X[t] and W[t-2] -> X[t]: the possible ancestry of Y spans two steps.
+        let mut graph = TemporalPag::empty();
+        let treatment = node(&mut graph, 0, 0);
+        let outcome = node(&mut graph, 1, 0);
+        let witness = node(&mut graph, 2, 2);
+        graph
+            .insert_circle_circle_with_middle(
+                treatment,
+                outcome,
+                antecedent_graph::MiddleMark::Unknown,
+            )
+            .unwrap();
+        graph.insert_directed(witness, treatment).unwrap();
+        assert_eq!(
+            depth("contemporaneous circle edge", &graph),
+            Some(2),
+            "contemporaneous circle edge"
+        );
     }
     #[test]
     fn history_caps_retain_uncertified_mass() {

@@ -883,6 +883,58 @@ mod tests {
     }
 
     #[test]
+    fn extreme_variable_ids_are_refused_before_dense_allocation() {
+        // A sparse template node with an extreme id: the unfolding window is refused (node
+        // limit) before any dense allocation.
+        let mut graph = chain_template();
+        let sparse =
+            graph.add_lagged(VariableId::from_raw(1_000_000_000), Lag::from_raw(1)).unwrap();
+        graph.insert_directed(sparse, antecedent_graph::DenseNodeId::from_index(2)).unwrap();
+        let query = MediationQuery::binary(
+            VariableId::from_raw(0),
+            VariableId::from_raw(2),
+            [VariableId::from_raw(1)],
+            MediationContrast::Mediated,
+        );
+        assert!(
+            TemporalMediationIdentifier::adjustment_nodes(&graph, &query).is_err(),
+            "sparse template node with an extreme id"
+        );
+
+        // A mediator naming the maximum variable id is refused as out of range.
+        let query = MediationQuery::binary(
+            VariableId::from_raw(0),
+            VariableId::from_raw(2),
+            [VariableId::from_raw(u32::MAX)],
+            MediationContrast::Mediated,
+        );
+        assert!(
+            matches!(
+                TemporalMediationIdentifier::adjustment_nodes(&chain_template(), &query),
+                Err(IdentificationError::OutOfRange { .. })
+            ),
+            "mediator with the maximum variable id"
+        );
+
+        // A template node carrying the maximum variable id is refused as out of range.
+        let mut graph = chain_template();
+        graph.add_lagged(VariableId::from_raw(u32::MAX), Lag::CONTEMPORANEOUS).unwrap();
+        let query = MediationQuery::binary(
+            VariableId::from_raw(0),
+            VariableId::from_raw(2),
+            [VariableId::from_raw(1)],
+            MediationContrast::Mediated,
+        );
+        assert!(
+            matches!(
+                TemporalMediationIdentifier::adjustment_nodes(&graph, &query),
+                Err(IdentificationError::OutOfRange { .. })
+            ),
+            "template node with the maximum variable id"
+        );
+    }
+
+    #[test]
     fn earlier_mediator_on_causal_path_refuses_without_blocking_supported_horizons() {
         // T(-1) -> M(0) -> Y(1) via the lag-one M -> Y edge. The
         // estimator's M(1) coefficient alone cannot represent that path.
@@ -966,6 +1018,52 @@ mod tests {
         );
         let id = TemporalMediationIdentifier::new().identify(&g, &q).unwrap();
         assert!(matches!(id.status, IdentificationStatus::IdentifiedUnderParametricRestrictions));
+    }
+
+    #[test]
+    fn mediated_graphs_identify_with_the_expected_mediators_and_status() {
+        // Chain T@1 -> M -> Y.
+        let chain = chain_template();
+        // The same chain plus a direct T@1 -> Y edge.
+        let mut direct = chain_template();
+        let t1 = direct.add_lagged(VariableId::from_raw(0), Lag::from_raw(1)).unwrap();
+        let y0 = direct.add_lagged(VariableId::from_raw(2), Lag::CONTEMPORANEOUS).unwrap();
+        direct.insert_directed(t1, y0).unwrap();
+        let single = MediationQuery::binary(
+            VariableId::from_raw(0),
+            VariableId::from_raw(2),
+            [VariableId::from_raw(1)],
+            MediationContrast::Mediated,
+        );
+        let ordered = MediationQuery::binary(
+            VariableId::from_raw(0),
+            VariableId::from_raw(3),
+            [VariableId::from_raw(1), VariableId::from_raw(2)],
+            MediationContrast::Mediated,
+        );
+        let cases = [
+            ("mediated chain", chain, single.clone(), 1),
+            ("mediated with direct edge", direct, single, 1),
+            ("ordered mediator set", ordered_mediators_template(), ordered, 2),
+        ];
+        for (case, graph, query, mediators) in cases {
+            let id = TemporalMediationIdentifier::new().identify(&graph, &query).unwrap();
+            assert!(
+                matches!(id.status, IdentificationStatus::IdentifiedUnderParametricRestrictions),
+                "{case}"
+            );
+            assert_eq!(id.estimands[0].mediators.len(), mediators, "{case}");
+            assert!(id.estimands[0].method.as_ref().starts_with("temporal_mediation."), "{case}");
+            assert_eq!(
+                id.arena.derivation(id.estimands[0].functional).map(|d| d.rule.as_ref()),
+                Some("temporal_mediation"),
+                "{case}"
+            );
+            if case == "ordered mediator set" {
+                // The ordered mediators are not adjustment covariates of one another.
+                assert!(id.estimands[0].adjustment_set.is_empty(), "{case}");
+            }
+        }
     }
 
     #[test]

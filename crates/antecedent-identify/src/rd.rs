@@ -445,6 +445,43 @@ mod tests {
     }
 
     #[test]
+    fn sharp_rd_refuses_unsupported_levels_and_running_variable_roles() {
+        for (control, active) in [(0.0, 2.0), (1.0, 0.0)] {
+            let query = AverageEffectQuery::with_levels(
+                VariableId::from_raw(T),
+                VariableId::from_raw(Y),
+                control,
+                active,
+            );
+            assert!(matches!(
+                identifier().identify(CausalQuery::AverageEffect(query)),
+                Err(IdentificationError::UnsupportedQuery { .. })
+            ));
+        }
+        assert!(identifier().identify(CausalQuery::AverageEffect(ate())).is_ok());
+        let near = AverageEffectQuery::with_levels(
+            VariableId::from_raw(T),
+            VariableId::from_raw(Y),
+            5e-13,
+            1.0 + 5e-13,
+        );
+        assert!(identifier().identify(CausalQuery::AverageEffect(near)).is_ok());
+
+        // The running variable cannot be the treatment or the outcome.
+        for running in [T, Y] {
+            let id =
+                SharpRdIdentifier::new(SharpRdConfig::new(VariableId::from_raw(running), 0.0, 1.0));
+            assert!(
+                matches!(
+                    id.identify(CausalQuery::AverageEffect(ate())),
+                    Err(IdentificationError::UnsupportedQuery { .. })
+                ),
+                "running variable {running}"
+            );
+        }
+    }
+
+    #[test]
     fn population_ate_request_is_answered_with_the_cutoff_effect_and_says_so() {
         let result = identifier().identify(CausalQuery::AverageEffect(ate())).unwrap();
         assert_eq!(result.status, IdentificationStatus::NonparametricallyIdentified);

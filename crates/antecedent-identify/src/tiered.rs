@@ -742,6 +742,37 @@ mod tests {
     }
 
     #[test]
+    fn single_treatment_closure_examines_one_candidate_at_scale() {
+        // (node count, tier width, treatment index): the closure is certified directly, as
+        // exactly one candidate set equal to the tier closure, never by enumeration.
+        for (n, width, treatment_index) in [(200u32, 10usize, 50usize), (667, 7, 80)] {
+            let mut b = CausalSchemaBuilder::new();
+            let mut names = Vec::new();
+            for i in 0..n {
+                let name = format!("v{i}");
+                b = b.continuous(name.clone()).finish();
+                names.push(name);
+            }
+            let schema = b.build().unwrap();
+            let mut tiers = Vec::new();
+            for c in names.chunks(width) {
+                tiers.push(c.iter().map(String::as_str).collect::<Vec<_>>());
+            }
+            let background =
+                TieredBackground::from_named(&schema, &tiers, WithinTier::CoDetermined).unwrap();
+            let t = schema.id_of(&names[treatment_index]).unwrap();
+            let y = schema.id_of(&names[n as usize - 1]).unwrap();
+            let q = AverageEffectQuery::binary_ate(t, y);
+            let id = identify_tiered(&background, &q).unwrap();
+            let expected = background.tier_closure(t, y).unwrap();
+            assert!(!id.estimands[0].adjustment_set.is_empty(), "p={n}");
+            assert_eq!(id.estimands[0].adjustment_set.as_ref(), expected.as_ref(), "p={n}");
+            assert_eq!(id.performance.candidates_examined, 1, "p={n}");
+            assert_eq!(id.performance.sets_returned, 1, "p={n}");
+        }
+    }
+
+    #[test]
     fn joint_identification_p667_examines_two_candidates() {
         // The p=667 facet clique (~221k bidirected edges). The bound is the work
         // done, not the clock: the helper asserts the closure set has exactly

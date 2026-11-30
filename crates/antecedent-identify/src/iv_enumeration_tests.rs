@@ -160,16 +160,6 @@ fn search_agrees_with_the_common_ancestor_criterion_on_every_four_node_dag() {
 }
 
 #[test]
-fn a_candidate_sharing_a_cause_with_the_outcome_is_not_an_instrument() {
-    // Z <- U -> Y with Z -> T -> Y: relevant, but the open path Z <- U -> Y violates
-    // exogeneity once T's out-edges are cut, so neither Z nor U qualifies.
-    let g = dag_of(&[(0, 1), (1, 2), (3, 0), (3, 2)]);
-    let (status, found) = reported_instruments(&InstrumentalVariableIdentifier::new(), &g, 1, 2);
-    assert!(found.is_empty());
-    assert_eq!(status, IdentificationStatus::NotIdentified);
-}
-
-#[test]
 fn the_result_limit_truncates_the_listing_in_candidate_order() {
     // Z1 -> T <- Z2, U -> T, U -> Y, T -> Y has two valid instruments; a limit of one reports
     // the first candidate only. The limit is a caller-set output bound, not a validity test.

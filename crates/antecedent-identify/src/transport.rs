@@ -882,6 +882,82 @@ mod tests {
     }
 
     #[test]
+    fn selection_diagram_shape_picks_the_transport_formula() {
+        // (case, directed edges, bidirected edges, selection variable, expected formula kind),
+        // over variables 0 (treatment), 1 and 2 (outcome).
+        type Edges<'a> = &'a [(u32, u32)];
+        let cases: [(&str, Edges, Edges, u32, &str); 5] = [
+            ("direct transport when selection is irrelevant", &[(0, 2)], &[], 1, "direct"),
+            (
+                "intervening on a selected treatment removes the population difference",
+                &[(0, 2)],
+                &[(0, 2)],
+                0,
+                "direct",
+            ),
+            (
+                "exogenous pre-treatment selection standardizes",
+                &[(1, 2), (0, 2)],
+                &[],
+                1,
+                "standardize",
+            ),
+            (
+                "singleton c-components use recursive population factors",
+                &[(0, 1), (1, 2)],
+                &[],
+                1,
+                "recursive",
+            ),
+            (
+                "selection upstream of the intervened treatment needs no target covariate law",
+                &[(1, 0), (0, 2)],
+                &[(0, 2)],
+                1,
+                "direct",
+            ),
+        ];
+        for (case, directed, bidirected, selection, expected) in cases {
+            let mut graph = Admg::with_variables(3);
+            for &(from, to) in directed {
+                graph
+                    .insert_directed(
+                        dense(&graph, VariableId::from_raw(from)),
+                        dense(&graph, VariableId::from_raw(to)),
+                    )
+                    .unwrap();
+            }
+            for &(a, b) in bidirected {
+                graph
+                    .insert_bidirected(
+                        dense(&graph, VariableId::from_raw(a)),
+                        dense(&graph, VariableId::from_raw(b)),
+                    )
+                    .unwrap();
+            }
+            let diagram =
+                SelectionDiagram::try_new(graph, [VariableId::from_raw(selection)]).unwrap();
+            let result = TransportIdentifier::new().identify(&diagram, &query()).unwrap();
+            let kind = match &result {
+                TransportIdentification::Transportable {
+                    formula: TransportFormula::Direct(_),
+                    ..
+                } => "direct",
+                TransportIdentification::Transportable {
+                    formula: TransportFormula::Standardize { .. },
+                    ..
+                } => "standardize",
+                TransportIdentification::Transportable {
+                    formula: TransportFormula::RecursiveFactorization { .. },
+                    ..
+                } => "recursive",
+                _ => "other",
+            };
+            assert_eq!(kind, expected, "{case}: {result:?}");
+        }
+    }
+
+    #[test]
     fn general_s_admissibility_accepts_nonexogenous_pre_treatment_standardizer() {
         let mut graph = Admg::with_variables(4);
         graph
@@ -1203,6 +1279,40 @@ mod tests {
     #[test]
     fn standardizer_is_reported_in_variable_ids_not_dense_positions() {
         // Z=10 -> Y=30 <- X=20 with Z selected: standardize over Z, whose dense node is 0.
+        let mut graph = graph_with_ids(&[10, 20, 30]);
+        graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
+        graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+        let diagram = SelectionDiagram::try_new(graph, [VariableId::from_raw(10)]).unwrap();
+        let result = TransportIdentifier::new().identify(&diagram, &query_over(30, 20)).unwrap();
+        let TransportIdentification::Transportable {
+            formula: TransportFormula::Standardize { over, .. },
+            ..
+        } = result
+        else {
+            panic!("standardization expected: {result:?}");
+        };
+        assert_eq!(*over, [VariableId::from_raw(10)]);
+    }
+
+    #[test]
+    fn graph_nodes_numbered_unlike_their_variable_ids_are_reported_in_variable_ids() {
+        // Variables 17 -> 41 -> 99 occupy dense nodes 0 -> 1 -> 2. Selection on 17 is
+        // blocked from 99 by the treatment 41, so the source experiment transports directly.
+        let mut graph = graph_with_ids(&[17, 41, 99]);
+        graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+        graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
+        let diagram = SelectionDiagram::try_new(graph, [VariableId::from_raw(17)]).unwrap();
+        let result = TransportIdentifier::new().identify(&diagram, &query_over(99, 41)).unwrap();
+        let TransportIdentification::Transportable { formula, certificate } = result else {
+            panic!("direct transport expected: {result:?}");
+        };
+        assert_eq!(&*certificate.rule, "transport.sid.direct");
+        let TransportFormula::Direct(factor) = formula else { panic!("direct formula") };
+        assert_eq!(*factor.variables, [VariableId::from_raw(99)]);
+        assert_eq!(*factor.interventions, [VariableId::from_raw(41)]);
+
+        // Z=10 -> Y=30 <- X=20 with Z selected: standardize over Z, whose dense node is 0, and
+        // report it as the variable id 10 rather than the dense position.
         let mut graph = graph_with_ids(&[10, 20, 30]);
         graph.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(2)).unwrap();
         graph.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();

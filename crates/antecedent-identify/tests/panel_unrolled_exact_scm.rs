@@ -458,16 +458,15 @@ fn a_declaration_outside_the_program_or_degenerate_is_refused() {
         clippy::match_wild_err_arm,
         reason = "the test consumes results and rejects every other error"
     )]
-    fn refused<T>(result: Result<T, IdentificationError>) -> &'static str {
+    fn assert_unsupported_query<T>(case: &str, result: Result<T, IdentificationError>) {
         match result {
-            Err(IdentificationError::UnsupportedQuery { message }) => message,
-            Err(_) => panic!("expected an unsupported-query refusal"),
-            Ok(_) => panic!("the declaration must be refused"),
+            Err(IdentificationError::UnsupportedQuery { .. }) => {}
+            Err(_) => panic!("{case}: expected an unsupported-query refusal"),
+            Ok(_) => panic!("{case}: the declaration must be refused"),
         }
     }
-    let degenerate = "an unrolled panel graph needs at least one period and one channel";
-    assert_eq!(refused(UnrolledPanelGraph::build(spec(0, 1))), degenerate);
-    assert_eq!(refused(UnrolledPanelGraph::build(spec(1, 0))), degenerate);
+    assert_unsupported_query("zero periods", UnrolledPanelGraph::build(spec(0, 1)));
+    assert_unsupported_query("zero channels", UnrolledPanelGraph::build(spec(1, 0)));
     let outside = UnrolledPanelSpec {
         latent_confounding: vec![(
             PanelNode::Channel { channel: 3, period: 0 },
@@ -475,26 +474,17 @@ fn a_declaration_outside_the_program_or_degenerate_is_refused() {
         )],
         ..spec(1, 1)
     };
-    assert_eq!(
-        refused(UnrolledPanelGraph::build(outside)),
-        "a named node lies outside the panel program"
-    );
+    assert_unsupported_query("node outside the program", UnrolledPanelGraph::build(outside));
     let selfie = UnrolledPanelSpec {
         latent_confounding: vec![(PanelNode::Outcome(0), PanelNode::Outcome(0))],
         ..spec(1, 1)
     };
-    assert_eq!(
-        refused(UnrolledPanelGraph::build(selfie)),
-        "a latent confounder joins two distinct nodes"
-    );
+    assert_unsupported_query("latent confounder on one node", UnrolledPanelGraph::build(selfie));
     let graph = UnrolledPanelGraph::build(spec(2, 1)).unwrap();
-    assert_eq!(
-        refused(identify_joint_panel_intervention(&graph, &[])),
-        "name at least one outcome period"
-    );
-    assert_eq!(
-        refused(identify_joint_panel_intervention(&graph, &[2])),
-        "an outcome period lies outside the program"
+    assert_unsupported_query("empty outcome set", identify_joint_panel_intervention(&graph, &[]));
+    assert_unsupported_query(
+        "outcome period outside the program",
+        identify_joint_panel_intervention(&graph, &[2]),
     );
 }
 

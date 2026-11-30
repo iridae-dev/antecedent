@@ -188,36 +188,33 @@ fn identified_derivations_cite_catalog_regimes_and_use_the_binary_complement() {
 }
 
 #[test]
-fn conditional_reduction_moves_an_independent_conditioning_atom() {
-    let cases = all_cases();
-    let case = cases.iter().find(|c| c.name == "zero_support_conditioning_event").unwrap();
-    let target = &case.targets[1];
-    let decision = decide(case, target);
-    let derivation = decision.derivation().expect("identified");
-    // Y_{x=0} does not depend on the factual X: the conditioning moves into do(X=1).
-    assert!(!derivation.moved.is_empty());
-    // The original conditioning mass P(X = 1) is derivable from the target marginal
-    // and stays a positivity guard.
-    assert!(derivation.positivity_guard.is_some());
-    assert!(derivation.conditioning_mass_checked);
-}
-
-#[test]
-fn dependent_conditioning_is_not_reduced_when_the_event_depends_on_it() {
-    let cases = all_cases();
-    let case =
-        cases.iter().find(|c| c.name == "effect_of_treatment_on_treated_with_selection").unwrap();
-    let decision = decide(case, &case.targets[0]);
-    let derivation = decision.derivation().expect("identified");
-    // X <-> Y: the event Y_{x=1} is dependent on the factual X; no atom moves.
-    assert!(derivation.moved.is_empty());
-    assert!(derivation.positivity_guard.is_none());
-    assert!(derivation.conditioning_mass_checked);
-    assert!(
-        !matches!(derivation.denominator, CounterfactualFunctional::Zero),
-        "{:?}",
-        derivation.denominator
-    );
+fn conditional_reduction_moves_only_an_independent_conditioning_atom() {
+    let all = all_cases();
+    // (case, target index, whether the conditioning atom moves into the intervention).
+    // zero_support_conditioning_event: Y_{x=0} does not depend on the factual X, so the
+    // conditioning moves into do(X=1) and the original conditioning mass P(X = 1), derivable
+    // from the target marginal, stays a positivity guard.
+    // effect_of_treatment_on_treated_with_selection: X <-> Y makes the event Y_{x=1}
+    // dependent on the factual X, so no atom moves.
+    let rows = [
+        ("zero_support_conditioning_event", 1usize, true),
+        ("effect_of_treatment_on_treated_with_selection", 0, false),
+    ];
+    for (name, target_index, moves) in rows {
+        let case = all.iter().find(|c| c.name == name).unwrap();
+        let decision = decide(case, &case.targets[target_index]);
+        let derivation = decision.derivation().expect("identified");
+        assert_eq!(!derivation.moved.is_empty(), moves, "{name}: moved atoms");
+        assert_eq!(derivation.positivity_guard.is_some(), moves, "{name}: positivity guard");
+        assert!(derivation.conditioning_mass_checked, "{name}");
+        if !moves {
+            assert!(
+                !matches!(derivation.denominator, CounterfactualFunctional::Zero),
+                "{name}: {:?}",
+                derivation.denominator
+            );
+        }
+    }
 }
 
 #[test]

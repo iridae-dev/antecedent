@@ -162,6 +162,23 @@ mod tests {
     }
 
     #[test]
+    fn first_set_by_size_budget_accounting() {
+        let c: Vec<DenseNodeId> = (0..3).map(DenseNodeId::from_raw).collect();
+        // 2^3 = 8 subsets, all rejected. (case, tests already spent, budget, exhausted, examined)
+        let cases = [
+            ("ending exactly on the budget is complete", 0, 8, false, 8),
+            ("a budget one short refuses the eighth subset", 0, 7, true, 7),
+            ("spent tests are charged against the budget", 5, 6, true, 6),
+        ];
+        for (case, spent, budget, exhausted, examined) in cases {
+            let out = first_set_by_size(&c, spent, budget, |_| Ok(false)).unwrap();
+            assert!(out.found.is_none(), "{case}");
+            assert_eq!(out.budget_exhausted, exhausted, "{case}");
+            assert_eq!(out.examined, examined, "{case}");
+        }
+    }
+
+    #[test]
     fn early_stop_halts() {
         let c: Vec<DenseNodeId> = (0..8).map(DenseNodeId::from_raw).collect();
         let mut n = 0usize;

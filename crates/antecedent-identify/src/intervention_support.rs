@@ -367,6 +367,34 @@ mod tests {
     }
 
     #[test]
+    fn normalize_to_set_refuses_non_hard_interventions() {
+        let v = VariableId::from_raw(0);
+        let cases = [
+            ("shift", Intervention::shift(v, Value::f64(0.25)), Some("Shift")),
+            (
+                "soft additive shift",
+                Intervention::soft(v, MechanismOverride::named("additive_shift", vec![0.25])),
+                Some("additive_shift"),
+            ),
+            (
+                "soft linear gaussian",
+                Intervention::soft(v, MechanismOverride::named("linear_gaussian", vec![1.0, 0.0])),
+                None,
+            ),
+        ];
+        for (case, iv, fragment) in cases {
+            let err = normalize_to_set(&iv).expect_err(case);
+            match (&err, fragment) {
+                (IdentificationError::UnsupportedQuery { message }, Some(fragment)) => {
+                    assert!(message.contains(fragment), "{case}: {message}");
+                }
+                (_, None) => {}
+                _ => panic!("{case}: expected UnsupportedQuery, got {err:?}"),
+            }
+        }
+    }
+
+    #[test]
     fn conflicting_levels_are_an_input_error() {
         use antecedent_expr::InterventionAssignment;
         let t = VariableId::from_raw(3);

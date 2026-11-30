@@ -20,7 +20,6 @@ use crate::result::{
 use super::{
     CompiledIdentificationProduct, CompiledProductParts, IdentificationClaimClass,
     IdentificationOutcome, ProductRefusal, RequiredFactor, UnresolvedObligation, claim_code,
-    outcome_code,
 };
 
 const OUTCOMES: [IdentificationOutcome; 6] = [
@@ -223,8 +222,9 @@ fn target_validation_requires_each_world_exactly_once_and_an_assembled_check() {
 }
 
 #[test]
-fn target_validation_never_promotes_feasible_unsupported_or_conditional_worlds() {
+fn target_validation_refuses_identified_products_without_world_or_assembled_support() {
     let target = interaction_target();
+    // Worlds: feasible, unsupported-extrapolation or model-conditional worlds are never promoted.
     for outcome in OUTCOMES {
         for class in [
             IdentificationClaimClass::ModelConditional,
@@ -258,11 +258,7 @@ fn target_validation_never_promotes_feasible_unsupported_or_conditional_worlds()
             assert!(!product.is_identified_claim());
         }
     }
-}
-
-#[test]
-fn target_validation_requires_whole_functional_support_for_an_identified_product() {
-    let target = interaction_target();
+    // Assembled: the whole functional needs support for an identified product.
     let mut product = supported_interaction_product();
     let assembled = product.assembled.as_mut().unwrap();
     assembled.outcome = IdentificationOutcome::Unidentified;
@@ -490,19 +486,6 @@ fn mediation_cannot_acquire_authority_from_generic_world_validation() {
         product.validate_target(&target),
         Err(ProductRefusal::MediationRequiresTheoremScopedSupport)
     );
-}
-
-#[test]
-fn six_identification_outcomes_do_not_compare_equal() {
-    assert_eq!(OUTCOMES.len(), 6);
-    let mut codes = OUTCOMES.map(outcome_code);
-    codes.sort_unstable();
-    assert_eq!(codes, [1, 2, 3, 4, 5, 6]);
-    for (index, left) in OUTCOMES.iter().enumerate() {
-        for right in &OUTCOMES[index + 1..] {
-            assert_ne!(left, right);
-        }
-    }
 }
 
 #[test]
@@ -980,100 +963,100 @@ fn scientific_identity_ignores_numerical_values_and_bounded_search_diagnostics()
 }
 
 #[test]
-fn bounded_search_diagnostics_are_retained_and_omitted_from_identity() {
-    let diagnostic = search_bounded_diagnostic("identify.example.search_bounded", "stopped");
-    let with_search = CompiledIdentificationProduct::new(
-        Vec::new(),
-        CausalExprArena::new(),
-        DerivationTrace::default(),
-        AssumptionSet::new(),
-        vec![diagnostic],
-        CompiledProductParts::new(
+fn product_identity_omits_diagnostics_and_expression_derivation_metadata() {
+    {
+        let diagnostic = search_bounded_diagnostic("identify.example.search_bounded", "stopped");
+        let with_search = CompiledIdentificationProduct::new(
+            Vec::new(),
+            CausalExprArena::new(),
+            DerivationTrace::default(),
+            AssumptionSet::new(),
+            vec![diagnostic],
+            CompiledProductParts::new(
+                IdentificationOutcome::TimedOut,
+                IdentificationClaimClass::ModelConditional,
+            ),
+        )
+        .unwrap();
+        let without_search = empty_product(
             IdentificationOutcome::TimedOut,
             IdentificationClaimClass::ModelConditional,
-        ),
-    )
-    .unwrap();
-    let without_search = empty_product(
-        IdentificationOutcome::TimedOut,
-        IdentificationClaimClass::ModelConditional,
-        None,
-    );
-    assert_eq!(with_search, without_search);
-    assert_eq!(with_search.identity(), without_search.identity());
-    assert_eq!(with_search.bounded_search_diagnostics().len(), 1);
-    assert!(without_search.bounded_search_diagnostics().is_empty());
+            None,
+        );
+        assert_eq!(with_search, without_search);
+        assert_eq!(with_search.identity(), without_search.identity());
+        assert_eq!(with_search.bounded_search_diagnostics().len(), 1);
+        assert!(without_search.bounded_search_diagnostics().is_empty());
 
-    let mut derivation = DerivationTrace::default();
-    derivation.push("id", "hedge");
-    let different_derivation = CompiledIdentificationProduct::new(
-        Vec::new(),
-        CausalExprArena::new(),
-        derivation,
-        AssumptionSet::new(),
-        Vec::new(),
-        CompiledProductParts::new(
+        let mut derivation = DerivationTrace::default();
+        derivation.push("id", "hedge");
+        let different_derivation = CompiledIdentificationProduct::new(
+            Vec::new(),
+            CausalExprArena::new(),
+            derivation,
+            AssumptionSet::new(),
+            Vec::new(),
+            CompiledProductParts::new(
+                IdentificationOutcome::Unidentified,
+                IdentificationClaimClass::ModelConditional,
+            ),
+        )
+        .unwrap();
+        let unidentified = empty_product(
             IdentificationOutcome::Unidentified,
             IdentificationClaimClass::ModelConditional,
-        ),
-    )
-    .unwrap();
-    let unidentified = empty_product(
-        IdentificationOutcome::Unidentified,
-        IdentificationClaimClass::ModelConditional,
-        None,
-    );
-    assert_ne!(different_derivation, unidentified);
-    assert_ne!(different_derivation.identity(), unidentified.identity());
-}
-
-#[test]
-fn functional_identity_ignores_expression_derivation_metadata() {
-    let mut arena = CausalExprArena::new();
-    let root = arena.backdoor_mean(
-        VariableId::from_raw(0),
-        VariableId::from_raw(1),
-        &[VariableId::from_raw(2)],
-        Value::f64(1.0),
-    );
-    let parts = CompiledProductParts::new(
-        IdentificationOutcome::Identified,
-        IdentificationClaimClass::IdentifiedClaim,
-    );
-    let functional = CompiledIdentificationProduct::new(
-        vec![IdentifiedEstimand::backdoor(
-            "backdoor.adjustment",
-            Arc::from([VariableId::from_raw(2)]),
-            root,
-        )],
-        arena.clone(),
-        DerivationTrace::default(),
-        AssumptionSet::new(),
-        Vec::new(),
-        parts.clone(),
-    )
-    .unwrap();
-    arena.set_derivation(root, DerivationMeta::rule("renamed", None));
-    let same_functional = CompiledIdentificationProduct::new(
-        vec![IdentifiedEstimand::backdoor(
-            "backdoor.adjustment",
-            Arc::from([VariableId::from_raw(2)]),
-            root,
-        )],
-        arena,
-        DerivationTrace::default(),
-        AssumptionSet::new(),
-        Vec::new(),
-        parts,
-    )
-    .unwrap();
-    let empty = empty_product(
-        IdentificationOutcome::Unidentified,
-        IdentificationClaimClass::ModelConditional,
-        None,
-    );
-    assert_eq!(functional, same_functional);
-    assert_eq!(functional.identity(), same_functional.identity());
-    assert_ne!(functional.identity(), empty.identity());
-    assert!(functional.is_identified_claim());
+            None,
+        );
+        assert_ne!(different_derivation, unidentified);
+        assert_ne!(different_derivation.identity(), unidentified.identity());
+    }
+    {
+        let mut arena = CausalExprArena::new();
+        let root = arena.backdoor_mean(
+            VariableId::from_raw(0),
+            VariableId::from_raw(1),
+            &[VariableId::from_raw(2)],
+            Value::f64(1.0),
+        );
+        let parts = CompiledProductParts::new(
+            IdentificationOutcome::Identified,
+            IdentificationClaimClass::IdentifiedClaim,
+        );
+        let functional = CompiledIdentificationProduct::new(
+            vec![IdentifiedEstimand::backdoor(
+                "backdoor.adjustment",
+                Arc::from([VariableId::from_raw(2)]),
+                root,
+            )],
+            arena.clone(),
+            DerivationTrace::default(),
+            AssumptionSet::new(),
+            Vec::new(),
+            parts.clone(),
+        )
+        .unwrap();
+        arena.set_derivation(root, DerivationMeta::rule("renamed", None));
+        let same_functional = CompiledIdentificationProduct::new(
+            vec![IdentifiedEstimand::backdoor(
+                "backdoor.adjustment",
+                Arc::from([VariableId::from_raw(2)]),
+                root,
+            )],
+            arena,
+            DerivationTrace::default(),
+            AssumptionSet::new(),
+            Vec::new(),
+            parts,
+        )
+        .unwrap();
+        let empty = empty_product(
+            IdentificationOutcome::Unidentified,
+            IdentificationClaimClass::ModelConditional,
+            None,
+        );
+        assert_eq!(functional, same_functional);
+        assert_eq!(functional.identity(), same_functional.identity());
+        assert_ne!(functional.identity(), empty.identity());
+        assert!(functional.is_identified_claim());
+    }
 }

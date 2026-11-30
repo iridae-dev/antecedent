@@ -604,6 +604,23 @@ mod tests {
     }
 
     #[test]
+    fn joint_route_refuses_an_inexpressible_intervention_as_unsupported() {
+        let query = joint_with(Intervention::shift(
+            VariableId::from_raw(1),
+            Value::symbolic_intervention(),
+        ));
+        let error = GeneralizedAdjustmentIdentifier::new()
+            .identify_joint_dag_response(&confounded_pair(), &query)
+            .unwrap_err();
+        assert_eq!(
+            error,
+            IdentificationError::unsupported(
+                crate::response_intervention::RESPONSE_INTERVENTION_UNSUPPORTED
+            )
+        );
+    }
+
+    #[test]
     fn joint_and_response_delegation_share_context_without_changing_the_claim() {
         let mut dag = Dag::with_variables(4);
         for child in [1, 2, 3] {

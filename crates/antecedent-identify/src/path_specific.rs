@@ -1197,6 +1197,50 @@ mod tests {
         assert!(witness(&res).expect("witness").contains("dense=1"));
     }
 
+    /// A treatment child that starts both a selected and an unselected path is a recanting
+    /// witness, and the refusal names that child.
+    ///
+    /// - `T → L → M → Y`, `T → L → Y`, `T → M → Y`: `L` starts a mediated and an unmediated
+    ///   path, a genuine witness for both natural effects and for the path set through `M`.
+    /// - `T → A → R → Z → Y` selected alone, a selection that is not closed under the path
+    ///   edges: `A` starts it and the unselected `T → A → R → Y`.
+    #[test]
+    fn a_treatment_child_starting_both_kinds_of_path_is_refused_as_the_recanting_witness() {
+        // Per case: nodes, edges, the queries to refuse, and the witness's dense id.
+        let cases: [(&str, Dag, Vec<CausalQuery>, &str); 2] = [
+            (
+                "L starts a mediated and an unmediated path",
+                // 0=T 1=L 2=M 3=Y
+                dag_from(4, &[(0, 1), (1, 2), (1, 3), (0, 2), (2, 3)]),
+                vec![
+                    path_query(0, 3, &[2]),
+                    mediation_query(0, 3, &[2], MediationContrast::NaturalIndirect),
+                    mediation_query(0, 3, &[2], MediationContrast::NaturalDirect),
+                ],
+                "dense=1",
+            ),
+            (
+                "selection splitting below a treatment child",
+                // 0=T 1=A 2=B 3=R 4=Z 5=Y
+                dag_from(6, &[(0, 1), (0, 2), (1, 3), (2, 3), (3, 5), (3, 4), (4, 5)]),
+                vec![path_query(0, 5, &[1, 4])],
+                "dense=1",
+            ),
+        ];
+        for (case, dag, queries, witness_id) in cases {
+            for query in &queries {
+                let res = identify_on(&dag, query);
+                assert_eq!(res.status, IdentificationStatus::NotIdentified, "{case}");
+                let detail =
+                    witness(&res).unwrap_or_else(|| panic!("{case}: recanting witness step"));
+                assert!(
+                    detail.contains(witness_id),
+                    "{case}: the witness is {witness_id}: {detail}"
+                );
+            }
+        }
+    }
+
     /// Every case frozen in `conformance/identify/path_specific`.
     #[test]
     fn frozen_identification_cases() {
@@ -1302,5 +1346,29 @@ mod tests {
         let mut ws = IdentificationWorkspace::default();
         let res = id.identify(&prep, &cq, &mut ws).unwrap();
         assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified);
+    }
+
+    #[test]
+    fn the_total_contrast_is_identified_for_all_paths_and_for_an_explicit_set_control() {
+        for (case, explicit_set_control) in [("all paths", false), ("explicit set control", true)] {
+            let dag = chain_with_direct();
+            let id = PathSpecificIdentifier::new();
+            let prep = id.prepare_dag(&dag).unwrap();
+            let mut q =
+                PathSpecificEffectQuery::binary(VariableId::from_raw(0), VariableId::from_raw(2));
+            if explicit_set_control {
+                q.control = Intervention::set(VariableId::from_raw(0), Value::f64(0.0));
+            }
+            let cq = CausalQuery::PathSpecific(q);
+            let mut ws = IdentificationWorkspace::default();
+            let res = id.identify(&prep, &cq, &mut ws).unwrap();
+            assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified, "{case}");
+            if !explicit_set_control {
+                assert!(
+                    !has_rule(&res, "path_specific.edge_gformula"),
+                    "{case}: no complement, total effect"
+                );
+            }
+        }
     }
 }

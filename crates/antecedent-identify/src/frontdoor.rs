@@ -490,6 +490,53 @@ mod tests {
     }
 
     #[test]
+    fn frontdoor_identifies_tiny_dags_only_through_a_mediator() {
+        // (case, variables, directed edges, outcome, mediator that must be found)
+        type Case<'a> = (&'a str, u32, &'a [(u32, u32)], u32, Option<u32>);
+        let cases: [Case<'_>; 3] = [
+            // U=3 -> T=0, U -> Y=2, T -> M=1 -> Y (U unmeasured; here modeled but never
+            // adjustable so the direct T<-U->Y backdoor is unblockable without M).
+            (
+                "classic with unmeasured confounder",
+                4,
+                &[(0, 1), (1, 2), (3, 0), (3, 2)],
+                2,
+                Some(1),
+            ),
+            // T -> M -> Y only.
+            ("chain without confounder", 3, &[(0, 1), (1, 2)], 2, Some(1)),
+            // T -> Y directly (plus T -> W): no mediator can block the direct path.
+            ("direct edge with no mediator", 3, &[(0, 1), (0, 2)], 1, None),
+        ];
+        for (case, variables, edges, outcome, mediator) in cases {
+            let mut g = Dag::with_variables(variables);
+            for &(from, to) in edges {
+                g.insert_directed(DenseNodeId::from_raw(from), DenseNodeId::from_raw(to)).unwrap();
+            }
+            let id = FrontDoorIdentifier::new();
+            let prep = id.prepare(&g).unwrap();
+            let q = CausalQuery::average_effect(AverageEffectQuery::binary_ate(
+                VariableId::from_raw(0),
+                VariableId::from_raw(outcome),
+            ));
+            let mut ws = IdentificationWorkspace::default();
+            let res = id.identify(&prep, &q, &mut ws).unwrap();
+            if let Some(mediator) = mediator {
+                assert_eq!(res.status, IdentificationStatus::NonparametricallyIdentified, "{case}");
+                assert!(
+                    res.estimands
+                        .iter()
+                        .any(|e| e.mediators.as_ref() == [VariableId::from_raw(mediator)]),
+                    "{case}: no estimand through mediator {mediator}"
+                );
+            } else {
+                assert_eq!(res.status, IdentificationStatus::NotIdentified, "{case}");
+                assert!(res.estimands.is_empty(), "{case}");
+            }
+        }
+    }
+
+    #[test]
     fn proper_subset_of_children_identifies_when_full_set_fails_backdoor() {
         // T→M1→Y, T→M2→Y, T→M3 with W confounding M3–Y and U confounding T–Y.
         // No singleton intercepts both directed paths; {M1,M2} is FD; {M1,M2,M3} fails

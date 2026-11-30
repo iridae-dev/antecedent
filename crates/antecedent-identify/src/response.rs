@@ -719,6 +719,100 @@ mod tests {
         assert!(error.contains("next attempt"), "{error}");
     }
 
+    /// A shift or a declared law is not the 1-versus-0 contrast: the result is the dose-response
+    /// surface under back-door adjustment, labelled with the policy actually answered and
+    /// carrying the positivity assumption that policy needs.
+    #[test]
+    fn non_set_interventions_are_labelled_policy_surfaces_and_set_levels_carry_no_label() {
+        let t = VariableId::from_raw(0);
+        for intervention in [
+            antecedent_core::Intervention::shift(t, Value::f64(0.5)),
+            antecedent_core::Intervention::stochastic(
+                t,
+                antecedent_core::StochasticPolicy::bernoulli(0.3),
+            ),
+            antecedent_core::Intervention::stochastic(
+                t,
+                antecedent_core::StochasticPolicy::gaussian(0.5, 0.25),
+            ),
+        ] {
+            let result = identify_query(&confounded(), &intervention_response(1, intervention));
+            assert_eq!(result.status, IdentificationStatus::NonparametricallyIdentified);
+            assert_eq!(result.estimands[0].adjustment_set.as_ref(), &[VariableId::from_raw(2)]);
+            assert!(
+                matches!(
+                    result.arena.node(result.estimands[0].functional),
+                    antecedent_expr::ExprNode::Expectation { .. }
+                ),
+                "a policy is not a treated-versus-control contrast"
+            );
+            let step = result
+                .derivation
+                .steps
+                .iter()
+                .find(|step| &*step.rule == "response.intervention")
+                .expect("the answered intervention is labelled");
+            assert!(step.detail.contains("answered intervention on"), "{step:?}");
+            assert!(result.required_assumptions.entries.iter().any(|record| {
+                record.assumption == Assumption::Positivity
+                    && record.scope == AssumptionScope::Identification
+            }));
+        }
+
+        // A hard level is not a policy: no policy label, no extra assumption.
+        let result = identify_query(
+            &confounded(),
+            &intervention_response(1, antecedent_core::Intervention::set(t, Value::f64(1.0))),
+        );
+        assert!(!result.derivation.steps.iter().any(|step| &*step.rule == "response.intervention"));
+        assert!(matches!(
+            result.arena.node(result.estimands[0].functional),
+            antecedent_expr::ExprNode::Expectation { .. }
+        ));
+    }
+
+    /// An inexpressible intervention is refused as unsupported, and so is a policy on a
+    /// treatment with no back-door adjustment (`Y1 -> T -> Y2`: for (T, Y1) the outcome precedes
+    /// the treatment, so no adjustment set exists; a level may fall to general ID, a policy needs
+    /// the surface and must refuse rather than answer a contrast).
+    #[test]
+    fn a_response_intervention_identification_cannot_state_is_refused_as_unsupported() {
+        let t = VariableId::from_raw(0);
+        let identifier = ResponseIdentifier::new();
+
+        let dag = confounded();
+        let prepared = identifier.prepare_with_assumptions(&dag, AssumptionSet::new()).unwrap();
+        // A shift whose size is itself unbound is not a declared shift.
+        let unbound = intervention_response(
+            1,
+            antecedent_core::Intervention::shift(t, Value::symbolic_intervention()),
+        );
+        let error = identifier
+            .identify(&prepared, &unbound, &mut IdentificationWorkspace::default())
+            .unwrap_err();
+        assert_eq!(
+            error,
+            IdentificationError::unsupported(
+                crate::response_intervention::RESPONSE_INTERVENTION_UNSUPPORTED
+            ),
+            "inexpressible intervention"
+        );
+
+        let mut dag = Dag::with_variables(2);
+        dag.insert_directed(DenseNodeId::from_raw(1), DenseNodeId::from_raw(0)).unwrap();
+        let prepared = identifier.prepare_with_assumptions(&dag, AssumptionSet::new()).unwrap();
+        let query =
+            intervention_response(1, antecedent_core::Intervention::shift(t, Value::f64(0.5)));
+        let error = identifier
+            .identify(&prepared, &query, &mut IdentificationWorkspace::default())
+            .unwrap_err();
+        assert_eq!(
+            error,
+            IdentificationError::unsupported(RESPONSE_POLICY_NEEDS_ADJUSTMENT),
+            "policy without back-door adjustment"
+        );
+    }
+
     #[test]
     fn static_identifier_refuses_temporal_response_attachment() {
         let dag = Dag::with_variables(2);

@@ -1077,6 +1077,32 @@ mod tests {
     }
 
     #[test]
+    fn adjustment_set_contains_confounders_and_never_mediators() {
+        // Case "latent elsewhere": the observed confounder 2 is adjusted.
+        let g = observed_confounder_with_latent_elsewhere();
+        let result = identify_admg_response_adjustment(&g, &point_derivative(0, 1)).unwrap();
+        assert_eq!(result.status, IdentificationStatus::NonparametricallyIdentified);
+        let set: Vec<_> = result.estimands[0].adjustment_set.iter().map(|v| v.raw()).collect();
+        assert!(
+            set.contains(&2),
+            "latent elsewhere: the observed confounder must be adjusted: {set:?}"
+        );
+
+        // Case "mediator": X=0 -> M=1 -> Y=2, with W=3 -> X and W -> Y.
+        let mut g = Admg::with_variables(4);
+        g.insert_directed(node(0), node(1)).unwrap();
+        g.insert_directed(node(1), node(2)).unwrap();
+        g.insert_directed(node(3), node(0)).unwrap();
+        g.insert_directed(node(3), node(2)).unwrap();
+        g.insert_bidirected(node(1), node(3)).unwrap();
+        let result = identify_admg_response_adjustment(&g, &point_derivative(0, 2)).unwrap();
+        assert_eq!(result.status, IdentificationStatus::NonparametricallyIdentified);
+        let set: Vec<_> = result.estimands[0].adjustment_set.iter().map(|v| v.raw()).collect();
+        assert!(!set.contains(&1), "mediator: the mediator is forbidden: {set:?}");
+        assert!(set.contains(&3), "mediator: the confounder is required: {set:?}");
+    }
+
+    #[test]
     fn front_door_search_shares_one_budget_and_polls_cancellation() {
         // X=0 -> M=1 -> Y=2 with X <-> Y: the front-door set is {M}.
         let mut g = Admg::with_variables(3);
@@ -1230,5 +1256,29 @@ mod tests {
         let result =
             identify_admg_response_adjustment(&g, &multi_treatment(&[0, 1], &[2], false)).unwrap();
         assert_eq!(result.status, IdentificationStatus::NotIdentified);
+    }
+
+    /// Latent confounding of the treatment and outcome is refused: directly for a single
+    /// derivative, and `T1 <-> Y` stays an open back-door in the joint route even though `T2`
+    /// alone is adjustable.
+    #[test]
+    fn latent_confounding_of_the_treatment_refuses_the_derivative() {
+        // Case "direct": 0 -> 1 with 0 <-> 1 and 2 -> 0.
+        let mut g = Admg::with_variables(3);
+        g.insert_directed(node(0), node(1)).unwrap();
+        g.insert_bidirected(node(0), node(1)).unwrap();
+        g.insert_directed(node(2), node(0)).unwrap();
+        let result = identify_admg_response_adjustment(&g, &point_derivative(0, 1)).unwrap();
+        assert_eq!(result.status, IdentificationStatus::NotIdentified, "direct");
+        assert!(result.estimands.is_empty(), "direct");
+
+        // Case "joint": T1 <-> Y refuses the joint derivative.
+        let mut g = Admg::with_variables(3);
+        g.insert_directed(node(0), node(2)).unwrap();
+        g.insert_directed(node(1), node(2)).unwrap();
+        g.insert_bidirected(node(0), node(2)).unwrap();
+        let result =
+            identify_admg_response_adjustment(&g, &multi_treatment(&[0, 1], &[2], false)).unwrap();
+        assert_eq!(result.status, IdentificationStatus::NotIdentified, "joint");
     }
 }

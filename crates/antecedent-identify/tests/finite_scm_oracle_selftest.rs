@@ -43,35 +43,128 @@ fn y_under(x: usize) -> CfVar {
     CfVar::under("Y", &[("X", x)])
 }
 
+/// Hand-calculated values of the finite-SCM oracle: marginal and interventional laws, cross-world
+/// joints, the consistency and composition axioms, nested natural effects, and conditionals on
+/// null events.
 #[test]
-fn marginal_interventional_probabilities_match_hand_values() {
-    // Y_{X=1} = 1 xor Uy is 1 iff Uy = 0 (3/4); Y_{X=0} = Uy is 1 w.p. 1/4.
-    let m = xor_model();
-    assert_eq!(m.probability(&[Atom::new(y_under(1), 1)]), 0.75);
-    assert_eq!(m.probability(&[Atom::new(y_under(0), 1)]), 0.25);
-    // Observational P(Y=1) = 1/2 * 3/4 + 1/2 * 1/4.
-    assert_eq!(m.observational().probability(&[("Y", 1)]), 0.5);
-    // The interventional law table agrees with the counterfactual marginal.
-    let law = m.interventional(&[("X", 1)]);
-    assert_eq!(law.probability(&[("X", 1), ("Y", 1)]), 0.75);
-    assert_eq!(law.probability(&[("X", 1), ("Y", 0)]), 0.25);
-    assert_eq!(law.probability(&[("X", 0)]), 0.0);
-}
-
-#[test]
-fn counterfactual_joint_differs_from_product_of_marginals() {
-    // (Y_1, Y_0) = (1 xor Uy, Uy): never (1,1) or (0,0); (1,0) iff Uy = 0.
-    let m = xor_model();
-    let t = m.counterfactual_table(&[y_under(1), y_under(0)]);
-    assert_eq!(t.variables, vec!["Y_{X=1}", "Y_{X=0}"]);
-    assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]), 0.0);
-    assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 0)]), 0.75);
-    assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 1)]), 0.25);
-    assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 0)]), 0.0);
-    // The product of marginals would put 3/4 * 1/4 = 3/16 on (1,1).
-    let product = 0.75 * 0.25;
-    assert_eq!(product, 0.1875);
-    assert_ne!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]), product);
+fn oracle_values_match_hand_calculations() {
+    // marginal interventional probabilities
+    {
+        // Y_{X=1} = 1 xor Uy is 1 iff Uy = 0 (3/4); Y_{X=0} = Uy is 1 w.p. 1/4.
+        let m = xor_model();
+        assert_eq!(m.probability(&[Atom::new(y_under(1), 1)]), 0.75);
+        assert_eq!(m.probability(&[Atom::new(y_under(0), 1)]), 0.25);
+        // Observational P(Y=1) = 1/2 * 3/4 + 1/2 * 1/4.
+        assert_eq!(m.observational().probability(&[("Y", 1)]), 0.5);
+        // The interventional law table agrees with the counterfactual marginal.
+        let law = m.interventional(&[("X", 1)]);
+        assert_eq!(law.probability(&[("X", 1), ("Y", 1)]), 0.75);
+        assert_eq!(law.probability(&[("X", 1), ("Y", 0)]), 0.25);
+        assert_eq!(law.probability(&[("X", 0)]), 0.0);
+    }
+    // counterfactual joint differs from the product of marginals
+    {
+        // (Y_1, Y_0) = (1 xor Uy, Uy): never (1,1) or (0,0); (1,0) iff Uy = 0.
+        let m = xor_model();
+        let t = m.counterfactual_table(&[y_under(1), y_under(0)]);
+        assert_eq!(t.variables, vec!["Y_{X=1}", "Y_{X=0}"]);
+        assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]), 0.0);
+        assert_eq!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 0)]), 0.75);
+        assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 1)]), 0.25);
+        assert_eq!(t.probability(&[("Y_{X=1}", 0), ("Y_{X=0}", 0)]), 0.0);
+        // The product of marginals would put 3/4 * 1/4 = 3/16 on (1,1).
+        let product = 0.75 * 0.25;
+        assert_eq!(product, 0.1875);
+        assert_ne!(t.probability(&[("Y_{X=1}", 1), ("Y_{X=0}", 1)]), product);
+    }
+    // consistency
+    {
+        // Y_{X=x} = Y whenever X = x: P(Y_{X=1}=1, X=1) = P(Y=1, X=1) = 1/2 * 3/4.
+        let m = xor_model();
+        let cf = m.probability(&[Atom::new(y_under(1), 1), Atom::factual("X", 1)]);
+        let fact = m.probability(&[Atom::factual("Y", 1), Atom::factual("X", 1)]);
+        assert_eq!(cf, 0.375);
+        assert_eq!(cf, fact);
+        let cond = m.conditional(&[Atom::new(y_under(1), 1)], &[Atom::factual("X", 1)]);
+        assert_eq!(cond.value(), Some(0.75));
+        // Fully pointwise: the joint of (Y_{X=1}, Y, X) puts no mass where X=1 and
+        // Y_{X=1} differs from Y.
+        let t = m.counterfactual_table(&[y_under(1), CfVar::factual("Y"), CfVar::factual("X")]);
+        for c in 0..t.probs.len() {
+            let d = t.decode(c);
+            if d[2] == 1 && d[0] != d[1] {
+                assert_eq!(t.probs[c], 0.0);
+            }
+        }
+    }
+    // composition
+    {
+        // X -> W -> Y with W = X xor Uw (Uw ~ Bern(1/4)), Y = W.
+        // Composition: Y_{X=1, W=W_{X=1}} = Y_{X=1}.
+        let m = FiniteScm::new()
+            .exo("Ux", bern(0.5))
+            .exo("Uw", bern(0.25))
+            .endo("X", 2, Mechanism::new(|_, u| u[0]))
+            .endo("W", 2, Mechanism::new(|v, u| v[0] ^ u[1]))
+            .endo("Y", 2, Mechanism::new(|v, _| v[1]));
+        let w1 = CfVar::under("W", &[("X", 1)]);
+        let composed =
+            CfVar::nested("Y", vec![("X", Setting::Level(1)), ("W", Setting::cf(w1.clone()))]);
+        let plain = CfVar::under("Y", &[("X", 1)]);
+        let a = m.counterfactual_table(&[composed, w1.clone()]);
+        let b = m.counterfactual_table(&[plain, w1]);
+        assert_eq!(a.probs, b.probs);
+        // Y_{X=1} = 1 xor Uw is 1 w.p. 3/4.
+        assert_eq!(b.marginal(&["Y_{X=1}"]).probs, vec![0.25, 0.75]);
+    }
+    // nested natural effects
+    {
+        // X = Ux, M = X xor Um (Um ~ Bern(1/4)), Y = M xor X.
+        // Y_{1, M_0} = M_0 xor 1 = Um xor 1  -> P = 3/4.
+        // Y_{0, M_0} = Um                    -> P = 1/4.
+        // Y_{0, M_1} = M_1 = 1 xor Um        -> P = 3/4.
+        let m = FiniteScm::new()
+            .exo("Ux", bern(0.5))
+            .exo("Um", bern(0.25))
+            .endo("X", 2, Mechanism::new(|_, u| u[0]))
+            .endo("M", 2, Mechanism::new(|v, u| v[0] ^ u[1]))
+            .endo("Y", 2, Mechanism::new(|v, _| v[1] ^ v[0]));
+        let nested = |x: usize, xp: usize| {
+            Atom::new(
+                CfVar::nested(
+                    "Y",
+                    vec![
+                        ("X", Setting::Level(x)),
+                        ("M", Setting::cf(CfVar::under("M", &[("X", xp)]))),
+                    ],
+                ),
+                1,
+            )
+        };
+        assert_eq!(m.probability(&[nested(1, 0)]), 0.75);
+        assert_eq!(m.probability(&[nested(0, 0)]), 0.25);
+        assert_eq!(m.probability(&[nested(0, 1)]), 0.75);
+        // NDE = 3/4 - 1/4 and NIE = 3/4 - 1/4.
+        assert_eq!(m.probability(&[nested(1, 0)]) - m.probability(&[nested(0, 0)]), 0.5);
+        assert_eq!(m.probability(&[nested(0, 1)]) - m.probability(&[nested(0, 0)]), 0.5);
+    }
+    // conditional counterfactual and zero support
+    {
+        // X = U, Y = U with U ~ Bern(1/2): ETT P(Y_{X=0}=1 | X=1) = P(U=1 | U=1) = 1,
+        // while P(Y_{X=0}=1) = P(U=1) = 1/2.
+        let m = FiniteScm::new()
+            .exo("U", bern(0.5))
+            .endo("X", 2, Mechanism::new(|_, u| u[0]))
+            .endo("Y", 2, Mechanism::new(|_, u| u[0]));
+        let event = [Atom::new(y_under(0), 1)];
+        assert_eq!(m.conditional(&event, &[Atom::factual("X", 1)]).value(), Some(1.0));
+        assert_eq!(m.probability(&event), 0.5);
+        // A null conditioning event is undefined, not zero.
+        let degenerate = m.with_exo_law("U", bern(0.0));
+        let cond = degenerate.conditional(&event, &[Atom::factual("X", 1)]);
+        assert_eq!(cond.evidence, 0.0);
+        assert_eq!(cond.value(), None);
+    }
 }
 
 #[test]
@@ -88,96 +181,6 @@ fn laws_are_normalized() {
             assert_eq!(table.table.total(), 1.0, "{}", case.name);
         }
     }
-}
-
-#[test]
-fn consistency_holds() {
-    // Y_{X=x} = Y whenever X = x: P(Y_{X=1}=1, X=1) = P(Y=1, X=1) = 1/2 * 3/4.
-    let m = xor_model();
-    let cf = m.probability(&[Atom::new(y_under(1), 1), Atom::factual("X", 1)]);
-    let fact = m.probability(&[Atom::factual("Y", 1), Atom::factual("X", 1)]);
-    assert_eq!(cf, 0.375);
-    assert_eq!(cf, fact);
-    let cond = m.conditional(&[Atom::new(y_under(1), 1)], &[Atom::factual("X", 1)]);
-    assert_eq!(cond.value(), Some(0.75));
-    // Fully pointwise: the joint of (Y_{X=1}, Y, X) puts no mass where X=1 and
-    // Y_{X=1} differs from Y.
-    let t = m.counterfactual_table(&[y_under(1), CfVar::factual("Y"), CfVar::factual("X")]);
-    for c in 0..t.probs.len() {
-        let d = t.decode(c);
-        if d[2] == 1 && d[0] != d[1] {
-            assert_eq!(t.probs[c], 0.0);
-        }
-    }
-}
-
-#[test]
-fn composition_holds() {
-    // X -> W -> Y with W = X xor Uw (Uw ~ Bern(1/4)), Y = W.
-    // Composition: Y_{X=1, W=W_{X=1}} = Y_{X=1}.
-    let m = FiniteScm::new()
-        .exo("Ux", bern(0.5))
-        .exo("Uw", bern(0.25))
-        .endo("X", 2, Mechanism::new(|_, u| u[0]))
-        .endo("W", 2, Mechanism::new(|v, u| v[0] ^ u[1]))
-        .endo("Y", 2, Mechanism::new(|v, _| v[1]));
-    let w1 = CfVar::under("W", &[("X", 1)]);
-    let composed =
-        CfVar::nested("Y", vec![("X", Setting::Level(1)), ("W", Setting::cf(w1.clone()))]);
-    let plain = CfVar::under("Y", &[("X", 1)]);
-    let a = m.counterfactual_table(&[composed, w1.clone()]);
-    let b = m.counterfactual_table(&[plain, w1]);
-    assert_eq!(a.probs, b.probs);
-    // Y_{X=1} = 1 xor Uw is 1 w.p. 3/4.
-    assert_eq!(b.marginal(&["Y_{X=1}"]).probs, vec![0.25, 0.75]);
-}
-
-#[test]
-fn nested_natural_effects_match_hand_values() {
-    // X = Ux, M = X xor Um (Um ~ Bern(1/4)), Y = M xor X.
-    // Y_{1, M_0} = M_0 xor 1 = Um xor 1  -> P = 3/4.
-    // Y_{0, M_0} = Um                    -> P = 1/4.
-    // Y_{0, M_1} = M_1 = 1 xor Um        -> P = 3/4.
-    let m = FiniteScm::new()
-        .exo("Ux", bern(0.5))
-        .exo("Um", bern(0.25))
-        .endo("X", 2, Mechanism::new(|_, u| u[0]))
-        .endo("M", 2, Mechanism::new(|v, u| v[0] ^ u[1]))
-        .endo("Y", 2, Mechanism::new(|v, _| v[1] ^ v[0]));
-    let nested = |x: usize, xp: usize| {
-        Atom::new(
-            CfVar::nested(
-                "Y",
-                vec![("X", Setting::Level(x)), ("M", Setting::cf(CfVar::under("M", &[("X", xp)])))],
-            ),
-            1,
-        )
-    };
-    assert_eq!(m.probability(&[nested(1, 0)]), 0.75);
-    assert_eq!(m.probability(&[nested(0, 0)]), 0.25);
-    assert_eq!(m.probability(&[nested(0, 1)]), 0.75);
-    // NDE = 3/4 - 1/4 and NIE = 3/4 - 1/4.
-    assert_eq!(m.probability(&[nested(1, 0)]) - m.probability(&[nested(0, 0)]), 0.5);
-    assert_eq!(m.probability(&[nested(0, 1)]) - m.probability(&[nested(0, 0)]), 0.5);
-}
-
-#[test]
-fn conditional_counterfactual_and_zero_support() {
-    // X = U, Y = U with U ~ Bern(1/2): ETT P(Y_{X=0}=1 | X=1) = P(U=1 | U=1) = 1,
-    // while P(Y_{X=0}=1) = P(U=1) = 1/2.
-    let m = FiniteScm::new().exo("U", bern(0.5)).endo("X", 2, Mechanism::new(|_, u| u[0])).endo(
-        "Y",
-        2,
-        Mechanism::new(|_, u| u[0]),
-    );
-    let event = [Atom::new(y_under(0), 1)];
-    assert_eq!(m.conditional(&event, &[Atom::factual("X", 1)]).value(), Some(1.0));
-    assert_eq!(m.probability(&event), 0.5);
-    // A null conditioning event is undefined, not zero.
-    let degenerate = m.with_exo_law("U", bern(0.0));
-    let cond = degenerate.conditional(&event, &[Atom::factual("X", 1)]);
-    assert_eq!(cond.evidence, 0.0);
-    assert_eq!(cond.value(), None);
 }
 
 #[test]
@@ -267,97 +270,112 @@ fn sorted(mut v: Vec<(String, String)>) -> Vec<(String, String)> {
     v
 }
 
+/// The fixture library agrees with its models: declared graphs match the induced structure,
+/// populations differ only at declared selection nodes, values, classes and witness flags are
+/// consistent, and a zero-support target is undefined while the source is defined.
 #[test]
-fn declared_graphs_match_the_structure_induced_by_the_models() {
-    for c in all_cases() {
-        let declared_directed: Vec<(String, String)> = sorted(
-            c.graph.directed.iter().map(|(a, b)| ((*a).to_owned(), (*b).to_owned())).collect(),
-        );
-        let declared_bidirected: Vec<(String, String)> = sorted(
-            c.graph
-                .bidirected
-                .iter()
-                .map(|(a, b)| {
-                    let (a, b) = ((*a).to_owned(), (*b).to_owned());
-                    if a <= b { (a, b) } else { (b, a) }
-                })
-                .collect(),
-        );
-        let families = std::iter::once(&c.populations).chain(c.alternative.iter());
-        for (n, family) in families.enumerate() {
-            for pop in family {
-                let ind = pop.scm.induced_structure();
-                for e in &ind.directed {
-                    assert!(
-                        declared_directed.contains(e),
-                        "{} {}: extra edge {e:?}",
-                        c.name,
-                        pop.name
-                    );
-                }
-                for e in &ind.bidirected {
-                    assert!(
-                        declared_bidirected.contains(e),
-                        "{} {}: extra bidirected edge {e:?}",
-                        c.name,
-                        pop.name
-                    );
-                }
-                // The primary family realizes the declared graph exactly.
-                if n == 0 {
-                    assert_eq!(ind.directed, declared_directed, "{} {}", c.name, pop.name);
-                    assert_eq!(ind.bidirected, declared_bidirected, "{} {}", c.name, pop.name);
+fn fixture_library_is_consistent_with_its_models() {
+    // declared graphs match the induced structure
+    {
+        for c in all_cases() {
+            let declared_directed: Vec<(String, String)> = sorted(
+                c.graph.directed.iter().map(|(a, b)| ((*a).to_owned(), (*b).to_owned())).collect(),
+            );
+            let declared_bidirected: Vec<(String, String)> = sorted(
+                c.graph
+                    .bidirected
+                    .iter()
+                    .map(|(a, b)| {
+                        let (a, b) = ((*a).to_owned(), (*b).to_owned());
+                        if a <= b { (a, b) } else { (b, a) }
+                    })
+                    .collect(),
+            );
+            let families = std::iter::once(&c.populations).chain(c.alternative.iter());
+            for (n, family) in families.enumerate() {
+                for pop in family {
+                    let ind = pop.scm.induced_structure();
+                    for e in &ind.directed {
+                        assert!(
+                            declared_directed.contains(e),
+                            "{} {}: extra edge {e:?}",
+                            c.name,
+                            pop.name
+                        );
+                    }
+                    for e in &ind.bidirected {
+                        assert!(
+                            declared_bidirected.contains(e),
+                            "{} {}: extra bidirected edge {e:?}",
+                            c.name,
+                            pop.name
+                        );
+                    }
+                    // The primary family realizes the declared graph exactly.
+                    if n == 0 {
+                        assert_eq!(ind.directed, declared_directed, "{} {}", c.name, pop.name);
+                        assert_eq!(ind.bidirected, declared_bidirected, "{} {}", c.name, pop.name);
+                    }
                 }
             }
         }
     }
-}
-
-#[test]
-fn populations_differ_only_at_declared_selection_nodes() {
-    for c in all_cases() {
-        let flagged_ok: Vec<&str> = c.graph.selection.iter().map(|(_, v)| *v).collect();
-        let mut families = vec![&c.populations];
-        if let Some(alt) = &c.alternative {
-            families.push(alt);
-        }
-        for family in families {
-            if family.len() < 2 {
-                continue;
+    // populations differ only at declared selection nodes
+    {
+        for c in all_cases() {
+            let flagged_ok: Vec<&str> = c.graph.selection.iter().map(|(_, v)| *v).collect();
+            let mut families = vec![&c.populations];
+            if let Some(alt) = &c.alternative {
+                families.push(alt);
             }
-            let src = &family[0].scm;
-            for other in &family[1..] {
-                let d = selection_discrepancy(src, &other.scm);
-                for v in &d.flagged {
-                    assert!(
-                        flagged_ok.contains(&v.as_str()),
-                        "{}: {} differs at undeclared node {v}",
-                        c.name,
-                        other.name
-                    );
+            for family in families {
+                if family.len() < 2 {
+                    continue;
+                }
+                let src = &family[0].scm;
+                for other in &family[1..] {
+                    let d = selection_discrepancy(src, &other.scm);
+                    for v in &d.flagged {
+                        assert!(
+                            flagged_ok.contains(&v.as_str()),
+                            "{}: {} differs at undeclared node {v}",
+                            c.name,
+                            other.name
+                        );
+                    }
                 }
             }
         }
     }
-}
-
-#[test]
-fn fixture_values_class_and_witness_flags_are_consistent() {
-    let cases = all_cases();
-    assert_eq!(cases.len(), 8);
-    for c in &cases {
-        assert!(!c.derivation.is_empty());
-        for t in &c.targets {
-            if t.class == ExpectedClass::UndefinedZeroSupport {
-                assert!(t.expected_value.is_none());
-            } else {
-                let v = t.expected_value.expect("defined target");
-                assert!((0.0..=1.0).contains(&v), "{} {}", c.name, t.label);
+    // values, classes and witness flags
+    {
+        let cases = all_cases();
+        assert_eq!(cases.len(), 8);
+        for c in &cases {
+            assert!(!c.derivation.is_empty());
+            for t in &c.targets {
+                if t.class == ExpectedClass::UndefinedZeroSupport {
+                    assert!(t.expected_value.is_none());
+                } else {
+                    let v = t.expected_value.expect("defined target");
+                    assert!((0.0..=1.0).contains(&v), "{} {}", c.name, t.label);
+                }
             }
+            let obstructed = c.targets[0].class != ExpectedClass::Identified
+                && c.targets[0].class != ExpectedClass::UndefinedZeroSupport;
+            assert_eq!(c.alternative.is_some(), obstructed, "{}", c.name);
         }
-        let obstructed = c.targets[0].class != ExpectedClass::Identified
-            && c.targets[0].class != ExpectedClass::UndefinedZeroSupport;
-        assert_eq!(c.alternative.is_some(), obstructed, "{}", c.name);
+    }
+    // zero-support target
+    {
+        let c = case("zero_support_conditioning_event");
+        assert_eq!(c.targets[0].expected_value, Some(0.25));
+        assert_eq!(c.targets[0].class, ExpectedClass::Identified);
+        assert_eq!(c.targets[1].expected_value, None);
+        assert_eq!(c.targets[1].class, ExpectedClass::UndefinedZeroSupport);
+        // The null event is exactly zero mass in the supplied target table.
+        let ev = build_evidence(&c.populations, &c.evidence);
+        assert_eq!(ev[2].table.probability(&[("X", 1)]), 0.0);
     }
 }
 
@@ -436,83 +454,75 @@ fn latent_district_front_door_formula_matches_enumeration() {
     assert!((f - 0.5).abs() <= FORMULA_TOL, "{f}");
 }
 
+/// The fixture non-identifiability witnesses are valid: the recanting-witness models agree on every
+/// regime and differ on the target, the outcome-selection witness obstructs, and the missing
+/// experiment is witnessed and resolved by supplying it.
 #[test]
-fn recanting_witness_models_agree_on_every_regime_and_differ_on_the_target() {
-    let c = case("recanting_witness_without_selection");
-    let alt = c.alternative.as_ref().unwrap();
-    // 1 + 4 + 4 + 4 + 2 combos per subset size: all subsets of 4 binary variables = 3^4 regimes.
-    assert_eq!(c.evidence.len(), 81);
-    assert_eq!(evidence_discrepancy(&c.populations, alt, &c.evidence), 0.0);
-    let report = verify_non_identifiability_witness(
-        &c.populations,
-        alt,
-        &c.evidence,
-        &c.targets[0].query,
-        EVIDENCE_TOL,
-        GAP_TOL,
-    )
-    .expect("recanting witness");
-    assert_eq!(report.value_a, 0.75);
-    assert_eq!(report.value_b, 0.25);
-    // Cross-world joint of (W_{X=1}, W_{X=0}): differs although both marginals match.
-    let w = [CfVar::under("W", &[("X", 1)]), CfVar::under("W", &[("X", 0)])];
-    let ta = c.populations[0].scm.counterfactual_table(&w);
-    let tb = alt[0].scm.counterfactual_table(&w);
-    assert_eq!(ta.marginal(&["W_{X=1}"]).probs, tb.marginal(&["W_{X=1}"]).probs);
-    assert_eq!(ta.marginal(&["W_{X=0}"]).probs, tb.marginal(&["W_{X=0}"]).probs);
-    assert_ne!(ta.probs, tb.probs);
-}
-
-#[test]
-fn outcome_selection_witness_is_a_valid_obstruction() {
-    let c = case("selection_on_outcome_mechanism");
-    let alt = c.alternative.as_ref().unwrap();
-    let report = verify_non_identifiability_witness(
-        &c.populations,
-        alt,
-        &c.evidence,
-        &c.targets[0].query,
-        EVIDENCE_TOL,
-        GAP_TOL,
-    )
-    .expect("selection-on-outcome witness");
-    assert_eq!(report.value_a, 7.0 / 8.0);
-    assert_eq!(report.value_b, 7.0 / 16.0);
-    assert_eq!(c.targets[0].expected_value, Some(7.0 / 8.0));
-}
-
-#[test]
-fn zero_support_target_is_undefined_but_source_is_defined() {
-    let c = case("zero_support_conditioning_event");
-    assert_eq!(c.targets[0].expected_value, Some(0.25));
-    assert_eq!(c.targets[0].class, ExpectedClass::Identified);
-    assert_eq!(c.targets[1].expected_value, None);
-    assert_eq!(c.targets[1].class, ExpectedClass::UndefinedZeroSupport);
-    // The null event is exactly zero mass in the supplied target table.
-    let ev = build_evidence(&c.populations, &c.evidence);
-    assert_eq!(ev[2].table.probability(&[("X", 1)]), 0.0);
-}
-
-#[test]
-fn missing_experiment_is_witnessed_and_resolved_by_supplying_it() {
-    let c = case("missing_interventional_evidence");
-    let alt = c.alternative.as_ref().unwrap();
-    let report = verify_non_identifiability_witness(
-        &c.populations,
-        alt,
-        &c.evidence,
-        &c.targets[0].query,
-        EVIDENCE_TOL,
-        GAP_TOL,
-    )
-    .expect("missing-experiment witness");
-    assert_eq!(report.value_a, 19.0 / 32.0);
-    assert_eq!(report.value_b, 23.0 / 64.0);
-    // Supplying the source do(X=1) table separates the two models, so the
-    // witness no longer applies: the same target is identified from it.
-    let mut with_experiment = c.evidence.clone();
-    with_experiment.push(EvidenceSpec::new("source", &[("X", 1)], &["Z", "X", "Y"]));
-    assert!(evidence_discrepancy(&c.populations, alt, &with_experiment) > GAP_TOL);
-    let c2 = case("joint_counterfactual_two_source_regimes");
-    assert!(c2.evidence.iter().any(|e| e.population == "source" && !e.regime.is_empty()));
+fn non_identifiability_witnesses_are_valid_obstructions() {
+    // recanting witness
+    {
+        let c = case("recanting_witness_without_selection");
+        let alt = c.alternative.as_ref().unwrap();
+        // 1 + 4 + 4 + 4 + 2 combos per subset size: all subsets of 4 binary variables = 3^4 regimes.
+        assert_eq!(c.evidence.len(), 81);
+        assert_eq!(evidence_discrepancy(&c.populations, alt, &c.evidence), 0.0);
+        let report = verify_non_identifiability_witness(
+            &c.populations,
+            alt,
+            &c.evidence,
+            &c.targets[0].query,
+            EVIDENCE_TOL,
+            GAP_TOL,
+        )
+        .expect("recanting witness");
+        assert_eq!(report.value_a, 0.75);
+        assert_eq!(report.value_b, 0.25);
+        // Cross-world joint of (W_{X=1}, W_{X=0}): differs although both marginals match.
+        let w = [CfVar::under("W", &[("X", 1)]), CfVar::under("W", &[("X", 0)])];
+        let ta = c.populations[0].scm.counterfactual_table(&w);
+        let tb = alt[0].scm.counterfactual_table(&w);
+        assert_eq!(ta.marginal(&["W_{X=1}"]).probs, tb.marginal(&["W_{X=1}"]).probs);
+        assert_eq!(ta.marginal(&["W_{X=0}"]).probs, tb.marginal(&["W_{X=0}"]).probs);
+        assert_ne!(ta.probs, tb.probs);
+    }
+    // outcome selection
+    {
+        let c = case("selection_on_outcome_mechanism");
+        let alt = c.alternative.as_ref().unwrap();
+        let report = verify_non_identifiability_witness(
+            &c.populations,
+            alt,
+            &c.evidence,
+            &c.targets[0].query,
+            EVIDENCE_TOL,
+            GAP_TOL,
+        )
+        .expect("selection-on-outcome witness");
+        assert_eq!(report.value_a, 7.0 / 8.0);
+        assert_eq!(report.value_b, 7.0 / 16.0);
+        assert_eq!(c.targets[0].expected_value, Some(7.0 / 8.0));
+    }
+    // missing experiment
+    {
+        let c = case("missing_interventional_evidence");
+        let alt = c.alternative.as_ref().unwrap();
+        let report = verify_non_identifiability_witness(
+            &c.populations,
+            alt,
+            &c.evidence,
+            &c.targets[0].query,
+            EVIDENCE_TOL,
+            GAP_TOL,
+        )
+        .expect("missing-experiment witness");
+        assert_eq!(report.value_a, 19.0 / 32.0);
+        assert_eq!(report.value_b, 23.0 / 64.0);
+        // Supplying the source do(X=1) table separates the two models, so the
+        // witness no longer applies: the same target is identified from it.
+        let mut with_experiment = c.evidence.clone();
+        with_experiment.push(EvidenceSpec::new("source", &[("X", 1)], &["Z", "X", "Y"]));
+        assert!(evidence_discrepancy(&c.populations, alt, &with_experiment) > GAP_TOL);
+        let c2 = case("joint_counterfactual_two_source_regimes");
+        assert!(c2.evidence.iter().any(|e| e.population == "source" && !e.regime.is_empty()));
+    }
 }

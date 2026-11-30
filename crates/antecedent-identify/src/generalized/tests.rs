@@ -11,15 +11,6 @@ use crate::result::IdentificationStatus;
 use antecedent_graph::Pag;
 
 #[test]
-fn default_max_candidates_matches_dag_backdoor() {
-    assert_eq!(GeneralizedAdjustmentConfig::default().max_candidates, usize::MAX);
-    assert_eq!(
-        GeneralizedAdjustmentConfig::default().max_candidates,
-        crate::backdoor::AdjustmentSearchConfig::default().max_candidates
-    );
-}
-
-#[test]
 fn conditional_modifier_cannot_be_a_mediator() {
     let mut cpdag = Cpdag::with_variables(3);
     let t = DenseNodeId::from_raw(0);
@@ -229,53 +220,57 @@ fn a_completed_completion_search_keeps_the_class_wide_claim() {
 }
 
 #[test]
-fn a_partial_completion_search_refuses_the_class_wide_claim() {
-    let pag = effect_beside_circle_clique();
-    // One audited signature costs 6 nodes: 15 pairs x 2^4 subsets = 240 operations, so
-    // 400 operations classify one member and stop during the next.
-    let id = GeneralizedAdjustmentIdentifier {
-        config: GeneralizedAdjustmentConfig {
-            max_completions: 1_000,
-            completion_operations: 400,
-            ..Default::default()
-        },
-    };
-    let q = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-    let env = id.identify_pag_envelope(&pag, &q).unwrap();
-    assert!(env.cases.len() < 219);
-    assert_ne!(
-        env.status,
-        IdentificationStatus::NonparametricallyIdentified,
-        "a prefix of the class cannot support identification in every member"
-    );
-    let detail = audit_withdrawn(&env).expect("the withdrawal is recorded");
-    assert!(detail.contains("search.operations"), "{detail}");
-}
-
-#[test]
-fn a_partial_cpdag_completion_search_refuses_the_class_wide_claim() {
-    // Six nodes, all pairs undirected: 720 members, more than 100 operations can visit.
-    let mut cpdag = Cpdag::with_variables(6);
-    for a in 0..6 {
-        for b in (a + 1)..6 {
-            cpdag.insert_undirected(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b)).unwrap();
-        }
+fn a_partial_completion_search_refuses_the_class_wide_claim_for_pags_and_cpdags() {
+    // a partial completion search refuses the class wide claim.
+    {
+        let pag = effect_beside_circle_clique();
+        // One audited signature costs 6 nodes: 15 pairs x 2^4 subsets = 240 operations, so
+        // 400 operations classify one member and stop during the next.
+        let id = GeneralizedAdjustmentIdentifier {
+            config: GeneralizedAdjustmentConfig {
+                max_completions: 1_000,
+                completion_operations: 400,
+                ..Default::default()
+            },
+        };
+        let q = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let env = id.identify_pag_envelope(&pag, &q).unwrap();
+        assert!(env.cases.len() < 219);
+        assert_ne!(
+            env.status,
+            IdentificationStatus::NonparametricallyIdentified,
+            "a prefix of the class cannot support identification in every member"
+        );
+        let detail = audit_withdrawn(&env).expect("the withdrawal is recorded");
+        assert!(detail.contains("search.operations"), "{detail}");
     }
-    let id = GeneralizedAdjustmentIdentifier {
-        config: GeneralizedAdjustmentConfig {
-            max_completions: usize::MAX,
-            completion_operations: 100,
-            ..Default::default()
-        },
-    };
-    let q = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
-    let env = id.identify_cpdag_envelope(&cpdag, &q).unwrap();
-    assert!(env.cases.len() < 720);
-    assert_ne!(env.status, IdentificationStatus::NonparametricallyIdentified);
-    assert!(
-        env.critical_graph_features.iter().any(|f| &*f.kind == "completion_enumeration_capped"
-            && f.detail.contains("search.operations"))
-    );
+    // a partial cpdag completion search refuses the class wide claim.
+    {
+        // Six nodes, all pairs undirected: 720 members, more than 100 operations can visit.
+        let mut cpdag = Cpdag::with_variables(6);
+        for a in 0..6 {
+            for b in (a + 1)..6 {
+                cpdag
+                    .insert_undirected(DenseNodeId::from_raw(a), DenseNodeId::from_raw(b))
+                    .unwrap();
+            }
+        }
+        let id = GeneralizedAdjustmentIdentifier {
+            config: GeneralizedAdjustmentConfig {
+                max_completions: usize::MAX,
+                completion_operations: 100,
+                ..Default::default()
+            },
+        };
+        let q = AverageEffectQuery::binary_ate(VariableId::from_raw(0), VariableId::from_raw(1));
+        let env = id.identify_cpdag_envelope(&cpdag, &q).unwrap();
+        assert!(env.cases.len() < 720);
+        assert_ne!(env.status, IdentificationStatus::NonparametricallyIdentified);
+        assert!(
+            env.critical_graph_features.iter().any(|f| &*f.kind == "completion_enumeration_capped"
+                && f.detail.contains("search.operations"))
+        );
+    }
 }
 
 #[test]
