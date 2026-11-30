@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "5089ab18e8b7cce50fcad14b0ec4414df130427cc05b37f91f4616f4cde86d28",
+  "label_audit_sha256": "5d8b00a78e4b8c456d787b1fb3a988cc75393da9f04e746c50bab148dace0661",
   "groups": [
     {
       "index": 1,
@@ -10632,8 +10632,23 @@
       "index": 2122,
       "label": "likelihood_correction_calibration: cohort_transport_matches_the_weighted_contrasts",
       "grid": false
+    },
+    {
+      "index": 2123,
+      "label": "supplied_formula_calibration: evalue_matches_the_vanderweele_ding_form",
+      "grid": false
+    },
+    {
+      "index": 2124,
+      "label": "supplied_formula_calibration: positive_pairs_match_the_gamma_power",
+      "grid": false
+    },
+    {
+      "index": 2125,
+      "label": "supplied_formula_calibration: learned_categorical_matches_the_group_proportion",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "ce270b1c5a739bbd1c5e44890aa80c8c497077e8f6bba40726d0735665bf13ea",
+  "source_groups_sha256": "1c6a8719afd9a866294f51bb2d3ee2b51d3b332771b910fd647406ff1683daf9",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

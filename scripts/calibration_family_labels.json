@@ -4470,6 +4470,25 @@
       "review": "Prespecified static mixture/posterior constructions and source-fixed confidence."
     },
     {
+      "path": "crates/antecedent/tests/supplied_formula_calibration.rs",
+      "sha256": "ae07e191ff35671cac83fe4b5642662175c5bf288ab15276aabd99e2bf25d621",
+      "labelled_calls": [
+        {
+          "line": 41,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 40,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Three source-fixed formulas: the VanderWeele-Ding E-value, the matched-pair Gamma power, and the saturated logistic proportion. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/synthetic_control_calibration.rs",
       "sha256": "5593bb338d9ca9d8a90e34b528821257a3c9f2a258f0a4e747542aedc80182ef",
       "labelled_calls": [],

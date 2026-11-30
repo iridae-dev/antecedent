@@ -604,6 +604,10 @@ name = "likelihood_correction_calibration"
 path = "tests/likelihood_correction_calibration.rs"
 
 [[test]]
+name = "supplied_formula_calibration"
+path = "tests/supplied_formula_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
