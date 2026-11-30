@@ -3485,6 +3485,25 @@
       "review": "Eleven source-fixed refuter error-rate designs (static and series, frequentist and Bayesian predictive check; sound procedure, spurious effect, misreported target): each label is the string id of a refuter kind taken from the design's literal kind list, and every record is a non-rejection rate at the source-fixed 1 - 0.05 level against a known null; the detection rates are printed, not asserted, and no kind, violation or level is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/repair_ranking_calibration.rs",
+      "sha256": "d8f30ebbe3c9e734d4843ab4666e68d55f1c64720ebb6f3b5200c5b86ecb0662",
+      "labelled_calls": [
+        {
+          "line": 197,
+          "call": ".labelled(",
+          "argument": "\"enumeration\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 193,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"registered_surrogate\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed repair ranking: the joint source experiment is the only sufficient candidate, and a one-operation budget leaves one candidate unevaluated. The label is that literal ranking. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/sample_split_calibration.rs",
       "sha256": "dab05a0ee5eee7949d3830563270a847e526a7dacb0b83cbd5cedb85f1c02d12",
       "labelled_calls": [

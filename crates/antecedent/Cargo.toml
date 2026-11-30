@@ -468,6 +468,10 @@ name = "target_refutation_retained_calibration"
 path = "tests/target_refutation_retained_calibration.rs"
 
 [[test]]
+name = "repair_ranking_calibration"
+path = "tests/repair_ranking_calibration.rs"
+
+[[test]]
 name = "evidence_synthesis_calibration"
 path = "tests/evidence_synthesis_calibration.rs"
 
