@@ -648,6 +648,10 @@ name = "composition_boundary_calibration"
 path = "tests/composition_boundary_calibration.rs"
 
 [[test]]
+name = "inverse_ranking_calibration"
+path = "tests/inverse_ranking_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

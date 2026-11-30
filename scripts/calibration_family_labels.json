@@ -2640,6 +2640,25 @@
       "review": "Two source-fixed studies share the same eight-cell bounded-outcome, sequential assignment, censoring and independent target baseline laws. Each fixes the candidate schedules, structural alternatives, utility cost worlds and sample-size ratio before sampling. The final optimum set is a hit only if it covers every true maximizing schedule in every world and in their union. Refused overlap replicates remain in the denominator. One design includes ties. Neither the label nor the known truth is selected from fitted outcomes."
     },
     {
+      "path": "crates/antecedent/tests/inverse_ranking_calibration.rs",
+      "sha256": "6dc9b42aadbc3bfa6b43dc73bce9786935fe1c70c676c329e2f7fdfa6a01a5c7",
+      "labelled_calls": [
+        {
+          "line": 39,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 38,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed outputs: four Bernoulli rows have means 1/4, 1/2 and 3/4, and four ranking states with one three-way tie have best-action shares 7/12, 1/3 and 1/12. Each label is that literal output. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/joint_bayesian_candidate_calibration.rs",
       "sha256": "048701ed867cc50a52f5124e08b42dbf6e02cbb21ee32c7efb81e2f37a47b4cb",
       "labelled_calls": [
