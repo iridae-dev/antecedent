@@ -59,31 +59,41 @@ class NativeArtifactTests(unittest.TestCase):
         )
         self.import_check.assert_called_once_with(self.extension, TEST_PACKAGE_VERSION)
 
-    def test_refuses_other_commit_before_copy_or_import(self) -> None:
-        with self.assertRaisesRegex(ValueError, "commit"):
-            native.install(self.root, self.artifact, "commit-b")
-        self.assertFalse(self.extension.exists())
-        self.import_check.assert_not_called()
+    def test_install_refuses_a_mismatched_or_tampered_artifact(self) -> None:
+        def other_commit() -> None:
+            pass
 
-    def test_refuses_incompatible_python_abi(self) -> None:
-        runtime = native.runtime_identity()
-        runtime["python"] = [3, 11] if runtime["python"] != [3, 11] else [3, 12]
-        self.rewrite_manifest("runtime", runtime)
-        with self.assertRaisesRegex(ValueError, "runtime"):
-            native.install(self.root, self.artifact, "commit-a")
-        self.assertFalse(self.extension.exists())
+        def incompatible_abi() -> None:
+            runtime = native.runtime_identity()
+            runtime["python"] = [3, 11] if runtime["python"] != [3, 11] else [3, 12]
+            self.rewrite_manifest("runtime", runtime)
 
-    def test_refuses_corrupted_extension(self) -> None:
-        (self.artifact / self.extension.name).write_bytes(b"corrupt bytes")
-        with self.assertRaisesRegex(ValueError, "checksum"):
-            native.install(self.root, self.artifact, "commit-a")
-        self.import_check.assert_not_called()
+        def corrupted_extension() -> None:
+            (self.artifact / self.extension.name).write_bytes(b"corrupt bytes")
 
-    def test_refuses_filename_outside_artifact(self) -> None:
-        self.rewrite_manifest("filename", "../unexpected.so")
-        with self.assertRaisesRegex(ValueError, "filename"):
-            native.install(self.root, self.artifact, "commit-a")
-        self.assertFalse(self.extension.exists())
+        def filename_outside_artifact() -> None:
+            self.rewrite_manifest("filename", "../unexpected.so")
+
+        # (name, tamper, commit, message, extension stays absent, import never attempted)
+        cases = [
+            ("other commit before copy or import", other_commit, "commit-b", "commit", True, True),
+            ("incompatible python abi", incompatible_abi, "commit-a", "runtime", True, False),
+            ("corrupted extension", corrupted_extension, "commit-a", "checksum", False, True),
+            ("filename outside artifact", filename_outside_artifact, "commit-a", "filename", True, False),
+        ]
+        pristine = {path: path.read_bytes() for path in self.artifact.iterdir()}
+        for name, tamper, commit, message, stays_absent, no_import in cases:
+            with self.subTest(name):
+                for path, content in pristine.items():
+                    path.write_bytes(content)
+                self.import_check.reset_mock()
+                tamper()
+                with self.assertRaisesRegex(ValueError, message):
+                    native.install(self.root, self.artifact, commit)
+                if stays_absent:
+                    self.assertFalse(self.extension.exists(), name)
+                if no_import:
+                    self.import_check.assert_not_called()
 
 
 if __name__ == "__main__":

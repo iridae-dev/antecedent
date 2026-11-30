@@ -10,23 +10,20 @@ import scientific_records
 
 
 class PreflightTests(unittest.TestCase):
-    def test_actual_override_is_refused_without_leaking_its_value(self):
-        with (
-            patch.dict(os.environ, {'HOME': '/tmp', 'CC': 'private compiler'}, clear=True),
-            self.assertRaises(RuntimeError) as error,
+    def test_an_actual_override_is_refused_without_leaking_its_value(self):
+        # (override name, its value, a fragment of the value that must not appear in the refusal)
+        for name, value, leak in (
+            ('CC', 'private compiler', 'private compiler'),
+            ('RUSTFLAGS', '--cfg secret', 'secret'),
         ):
-            evidence_earning.require_compile_environment(Path('/tmp/repo'))
-        self.assertIn('environment override CC', str(error.exception))
-        self.assertNotIn('private compiler', str(error.exception))
-
-    def test_noncanonical_build_flags_are_refused_before_metadata(self):
-        with (
-            patch.dict(os.environ, {'HOME': '/tmp', 'RUSTFLAGS': '--cfg secret'}, clear=True),
-            self.assertRaises(RuntimeError) as error,
-        ):
-            evidence_earning.require_compile_environment(Path('/tmp/repo'))
-        self.assertIn('environment override RUSTFLAGS', str(error.exception))
-        self.assertNotIn('secret', str(error.exception))
+            with self.subTest(name):
+                with (
+                    patch.dict(os.environ, {'HOME': '/tmp', name: value}, clear=True),
+                    self.assertRaises(RuntimeError) as error,
+                ):
+                    evidence_earning.require_compile_environment(Path('/tmp/repo'))
+                self.assertIn(f'environment override {name}', str(error.exception))
+                self.assertNotIn(leak, str(error.exception))
 
     def test_snapshot_refuses_before_fingerprint_or_metadata(self):
         with (

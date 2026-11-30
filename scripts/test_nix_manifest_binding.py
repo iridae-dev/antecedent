@@ -1,4 +1,5 @@
 """Draft Nix receipt checks; no project assertions or evidence are run."""
+import copy
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -34,48 +35,56 @@ class DraftReceiptTests(unittest.TestCase):
         self.build['artifact']['binary_sha256'] = 'changed'
         self.assertNotEqual(draft['artifact']['binary_sha256'], 'changed')
 
-    def test_fabricated_success_or_unmatched_source_is_refused(self):
-        self.build['sandbox_verified'] = True
-        with self.assertRaisesRegex(binding.InvalidNixReceipt, 'unverified'):
-            binding.draft_receipt(self.build, self.assumptions)
-        self.build['sandbox_verified'] = False
-        self.build['artifact']['source_nar_hash'] = 'different'
-        with self.assertRaisesRegex(binding.InvalidNixReceipt, 'identity'):
-            binding.draft_receipt(self.build, self.assumptions)
+    def test_draft_receipt_refuses_fabricated_success_unmatched_source_and_missing_assumptions(self):
+        def sandbox_verified(build, assumptions):
+            build['sandbox_verified'] = True
 
-    def test_every_trust_assumption_must_be_recorded(self):
-        del self.assumptions['private_tmp']
-        with self.assertRaisesRegex(binding.InvalidNixReceipt, 'assumptions'):
-            binding.draft_receipt(self.build, self.assumptions)
+        def unmatched_source(build, assumptions):
+            build['artifact']['source_nar_hash'] = 'different'
 
-    def test_source_and_artifact_are_rechecked_on_both_sides_of_fixture(self):
-        calls = []
-        with patch.object(binding, 'verify_committed_snapshot', side_effect=lambda *a: calls.append('source')), \
-             patch.object(binding, 'recheck_artifact', side_effect=lambda *a: calls.append('artifact')):
-            draft = binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions,
-                                             lambda binary: calls.append(str(binary)))
-        self.assertEqual(calls, ['source', 'artifact', '/nix/store/output/targets/toy/test/fixture/bin/test', 'source', 'artifact'])
-        self.assertIs(draft['publication_authorized'], False)
+        def missing_assumption(build, assumptions):
+            del assumptions['private_tmp']
 
-    def test_changed_artifact_after_fixture_is_refused(self):
-        with (
-            patch.object(binding, 'verify_committed_snapshot'),
-            patch.object(binding, 'recheck_artifact', side_effect=[None, ValueError('changed artifact')]),
-            self.assertRaisesRegex(ValueError, 'changed artifact'),
-        ):
-            binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions, lambda binary: None)
+        for case, corrupt, pattern in [
+            ('fabricated success', sandbox_verified, 'unverified'),
+            ('unmatched source', unmatched_source, 'identity'),
+            ('unrecorded trust assumption', missing_assumption, 'assumptions'),
+        ]:
+            with self.subTest(case=case):
+                build, assumptions = copy.deepcopy(self.build), dict(self.assumptions)
+                corrupt(build, assumptions)
+                with self.assertRaisesRegex(binding.InvalidNixReceipt, pattern):
+                    binding.draft_receipt(build, assumptions)
 
-    def test_fixture_failure_still_rechecks_source_and_artifact(self):
-        def fail(binary):
-            raise RuntimeError('fixture failure')
-        with (
-            patch.object(binding, 'verify_committed_snapshot') as source,
-            patch.object(binding, 'recheck_artifact') as artifact,
-            self.assertRaisesRegex(RuntimeError, 'fixture failure'),
-        ):
-            binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions, fail)
-        self.assertEqual(source.call_count, 2)
-        self.assertEqual(artifact.call_count, 2)
+    def test_source_and_artifact_are_rechecked_around_the_fixture(self):
+        with self.subTest(case='both sides of a passing fixture'):
+            calls = []
+            with patch.object(binding, 'verify_committed_snapshot', side_effect=lambda *a: calls.append('source')), \
+                 patch.object(binding, 'recheck_artifact', side_effect=lambda *a: calls.append('artifact')):
+                draft = binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions,
+                                                 lambda binary: calls.append(str(binary)))
+            self.assertEqual(calls, ['source', 'artifact', '/nix/store/output/targets/toy/test/fixture/bin/test', 'source', 'artifact'])
+            self.assertIs(draft['publication_authorized'], False)
+
+        with self.subTest(case='changed artifact after fixture is refused'):
+            with (
+                patch.object(binding, 'verify_committed_snapshot'),
+                patch.object(binding, 'recheck_artifact', side_effect=[None, ValueError('changed artifact')]),
+                self.assertRaisesRegex(ValueError, 'changed artifact'),
+            ):
+                binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions, lambda binary: None)
+
+        with self.subTest(case='fixture failure still rechecks'):
+            def fail(binary):
+                raise RuntimeError('fixture failure')
+            with (
+                patch.object(binding, 'verify_committed_snapshot') as source,
+                patch.object(binding, 'recheck_artifact') as artifact,
+                self.assertRaisesRegex(RuntimeError, 'fixture failure'),
+            ):
+                binding.exercise_fixture(self.root, self.root, self.snapshot, self.build, self.assumptions, fail)
+            self.assertEqual(source.call_count, 2)
+            self.assertEqual(artifact.call_count, 2)
 
 
 if __name__ == '__main__':
