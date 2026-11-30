@@ -636,6 +636,10 @@ name = "sealed_report_calibration"
 path = "tests/sealed_report_calibration.rs"
 
 [[test]]
+name = "typed_functional_calibration"
+path = "tests/typed_functional_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

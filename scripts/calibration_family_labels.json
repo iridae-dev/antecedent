@@ -5083,6 +5083,25 @@
       "review": "One source-fixed two-step temporal transport: the sequence means are that publisher's enumeration of the target mechanisms. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/typed_functional_calibration.rs",
+      "sha256": "3c8cdb0d02b55ef31e590747ff3a148114e0f565b5d559896a92441503de2446",
+      "labelled_calls": [
+        {
+          "line": 33,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 32,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed decision outputs: mass 1/4 at 0 and 3/4 at 2 gives 3/2, 3/4, 3/4 and 2, and the joint rows (0, 2) and (2, 0) give utilities 0, 1 and 1. Each label is that literal output. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/typed_mechanism_moment_calibration.rs",
       "sha256": "c888e6e59d25b7fbfc9d9b8af06ad5eb188bbc9bbae266971b0578c2843a85d1",
       "labelled_calls": [
