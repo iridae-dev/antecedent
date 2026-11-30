@@ -352,7 +352,7 @@ def schema_cases() -> list[bool]:
             g,
             "no_interval_reported_out_of_scope",
             {
-                "parity/reason_codes.toml": in_block(
+                "contract/reason_codes.toml": in_block(
                     "code", "no_interval_reported", replace(', "ChangeAttribution"', "")
                 )
             },
@@ -373,9 +373,9 @@ def schema_cases() -> list[bool]:
             g,
             "required_job_not_a_job",
             {
-                "parity/release.toml": replace(
-                    '"scientific", "python-wheels", "proofs", "kani", "adversarial"]',
-                    '"scientific", "python-wheels", "proofs", "kani", "adversarial", "pull_request"]',
+                "release/release.toml": replace(
+                    '"records", "python-wheels", "proofs", "kani", "adversarial"]',
+                    '"records", "python-wheels", "proofs", "kani", "adversarial", "pull_request"]',
                 )
             },
             ["required job 'pull_request' missing from ci.yml"],
@@ -403,7 +403,7 @@ def schema_cases() -> list[bool]:
             g,
             "reason_code_list_stale",
             {
-                "parity/reason_codes.toml": append(
+                "contract/reason_codes.toml": append(
                     '[[code]]\nid = "selftest_unlisted"\napplies_to = ["runtime_refusal"]\n'
                     'meaning = "Not in the generated list."\nmax_uses = 0'
                 )

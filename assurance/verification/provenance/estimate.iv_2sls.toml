@@ -23,7 +23,7 @@ upstream_implementations_observed = [
 
 test_sources = [
  "independently generated synthetic SCMs with unmeasured T-Y confounding and a valid instrument (binary for Wald, continuous for 2SLS) with known structural effect",
- "assurance/verification/conformance/estimate/iv_2sls (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/iv_2sls (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in assurance/verification/baselines/dowhy.toml)",
  "crates/antecedent-estimate/tests/iv_reference.rs (exact rational two-stage fits, first-stage F and partial R2, and Anderson-Rubin sets by direct refits, including unit rescaling)",
 ]
 

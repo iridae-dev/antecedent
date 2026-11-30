@@ -273,10 +273,10 @@ fn exactly_the_delivered_cells_are_supported_with_their_own_paradigms() {
     }
 }
 
-/// Parse the `[[cell]]` rows of `parity/adaptive_procedures.toml`:
+/// Parse the `[[cell]]` rows of `assurance/support/adaptive_procedures.toml`:
 /// `(id, status, owner, paradigms)`.
 fn registry_rows() -> Vec<(String, String, Option<String>, Vec<String>)> {
-    let text = include_str!("../../../parity/adaptive_procedures.toml");
+    let text = include_str!("../../../assurance/support/adaptive_procedures.toml");
     let mut rows: Vec<(String, String, Option<String>, Vec<String>)> = Vec::new();
     for line in text.lines() {
         let line = line.trim();

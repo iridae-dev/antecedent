@@ -199,7 +199,7 @@ pub enum EstimationError {
         message: String,
     },
     /// A refusal carrying a registered runtime reason code
-    /// (`parity/reason_codes.toml`), rendered `reason=<code>: <message>` so every
+    /// (`contract/reason_codes.toml`), rendered `reason=<code>: <message>` so every
     /// boundary reads the code the same way.
     #[error("{}{code}: {message}", antecedent_core::reason_code::PREFIX)]
     Refused {

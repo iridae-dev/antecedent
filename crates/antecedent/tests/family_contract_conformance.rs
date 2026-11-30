@@ -1,7 +1,7 @@
 //! Cross-family contract conformance.
 //!
 //! Every route family obeys the same contracts, not merely compiles. The row table
-//! `parity/capabilities/family_conformance.toml` is generated from the public route
+//! `assurance/support/capabilities/family_conformance.toml` is generated from the public route
 //! table and holds one row per route family; this suite runs the same six obligations
 //! on a representative study of each covered family:
 //!
@@ -2392,7 +2392,7 @@ fn quoted(value: &str) -> Vec<String> {
 
 /// Route ids of the public route table, in file order.
 fn manifest_route_ids() -> Vec<String> {
-    let text = fs::read_to_string(workspace_root().join("parity/capabilities/route_manifest.toml"))
+    let text = fs::read_to_string(workspace_root().join("assurance/support/capabilities/route_manifest.toml"))
         .expect("route manifest");
     let mut ids = Vec::new();
     let mut in_route = false;
@@ -2410,7 +2410,7 @@ type Row = BTreeMap<String, Vec<String>>;
 
 fn conformance_rows() -> Vec<Row> {
     let text =
-        fs::read_to_string(workspace_root().join("parity/capabilities/family_conformance.toml"))
+        fs::read_to_string(workspace_root().join("assurance/support/capabilities/family_conformance.toml"))
             .expect("family conformance table");
     let mut rows: Vec<Row> = Vec::new();
     for line in text.lines() {

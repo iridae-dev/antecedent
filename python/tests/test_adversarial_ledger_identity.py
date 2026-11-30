@@ -4,7 +4,7 @@ The identity rules make a pooling's sources order-insensitive, and the ledger ho
 transport's source populations and assumptions as sets. A permitted reordering, or naming
 a population or assumption twice, must keep the identity; adding a new declaration,
 dropping one, changing the target, or moving one between the two lists must change it. The expected outcome comes from those rules (proved for the
-canonical encoding in formal/Antecedent/Identity.lean), never from an earlier output.
+canonical encoding in assurance/proofs/Antecedent/Identity.lean), never from an earlier output.
 """
 
 from __future__ import annotations

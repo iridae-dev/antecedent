@@ -5,7 +5,7 @@ The measurement (`crates/antecedent/tests/short_series_measurement.rs`, an ignor
 provenance run, not a gate) writes one CSV row per replicate when
 `ANTECEDENT_SHORT_SERIES_CSV=<path>` is set. This script owns the rule that turns those
 rows into a per-family threshold, the registry of the latest result
-(`parity/short_series_thresholds.toml`) and the two tables in
+(`assurance/measurement/short_series_thresholds.toml`) and the two tables in
 `docs/short-series-thresholds.md`, so neither table is typed by hand.
 `[response] rows` is the single owner of `RESPONSE_SHORT_SERIES_ROWS`: this script
 writes that const and the response-band sentence on the same page.
@@ -41,7 +41,7 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-REGISTRY = ROOT / "parity" / "short_series_thresholds.toml"
+REGISTRY = ROOT / "assurance" / "measurement" / "short_series_thresholds.toml"
 DOC = ROOT / "docs" / "short-series-thresholds.md"
 TEMPORAL_BLOCK = ROOT / "crates" / "antecedent-estimate" / "src" / "temporal_block.rs"
 RESPONSE_CONST = ROOT / "crates" / "antecedent-estimate" / "src" / "temporal_response_dispersion.rs"
@@ -231,7 +231,7 @@ def check() -> list[str]:
     if substitute(text, rows, response_rows) != text:
         problems.append(
             f"{DOC.relative_to(ROOT)}: a table or the response prose differs from "
-            "parity/short_series_thresholds.toml; regenerate with "
+            "assurance/measurement/short_series_thresholds.toml; regenerate with "
             "`python3 scripts/short_series_thresholds.py write` (docs only) "
             "or from a measurement (`write --sweep ... --replication ...`)"
         )

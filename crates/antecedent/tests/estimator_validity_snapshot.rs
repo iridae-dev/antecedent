@@ -2,7 +2,7 @@
 //! cell's quantity (declarative, nothing executes), which the cell lists, and which are valid
 //! but unlisted (the under-support inventory).
 //!
-//! `UPDATE_ESTIMATOR_VALIDITY=1` rewrites `parity/estimator_validity.toml`; otherwise the file
+//! `UPDATE_ESTIMATOR_VALIDITY=1` rewrites `assurance/support/estimator_validity.toml`; otherwise the file
 //! must match.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -75,7 +75,7 @@ fn render(rows: &BTreeMap<String, Row>) -> String {
 }
 
 fn snapshot_path() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/estimator_validity.toml")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/support/estimator_validity.toml")
 }
 
 #[test]
@@ -85,7 +85,7 @@ fn estimator_validity_matches_the_snapshot() {
     let rendered = render(&rows);
     let path = snapshot_path();
     if std::env::var_os("UPDATE_ESTIMATOR_VALIDITY").is_some_and(|value| value == "1") {
-        std::fs::write(&path, &rendered).expect("write parity/estimator_validity.toml");
+        std::fs::write(&path, &rendered).expect("write assurance/support/estimator_validity.toml");
         return;
     }
     let committed = std::fs::read_to_string(&path).unwrap_or_else(|error| {
@@ -97,7 +97,7 @@ fn estimator_validity_matches_the_snapshot() {
     });
     assert!(
         committed.replace("\r\n", "\n") == rendered,
-        "parity/estimator_validity.toml is stale; regenerate it with UPDATE_ESTIMATOR_VALIDITY=1"
+        "assurance/support/estimator_validity.toml is stale; regenerate it with UPDATE_ESTIMATOR_VALIDITY=1"
     );
 }
 

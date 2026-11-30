@@ -16,7 +16,7 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-REGISTRY = "parity/limits.toml"
+REGISTRY = "contract/limits.toml"
 RECORDS = "assurance/support/capability_records.toml"
 OPS = {
     ast.Add: operator.add,

@@ -52,7 +52,7 @@ class AcceptanceReplicateCounts(unittest.TestCase):
         import check_acceptance_manifest as manifest
 
         cases = tomllib.loads(
-            (ROOT / "parity/acceptance_manifest.toml").read_text(encoding="utf-8")
+            (ROOT / "release/acceptance_manifest.toml").read_text(encoding="utf-8")
         )["case"]
         case = next(c for c in cases if c["id"] == "weighted_aipw_interval_calibrated")
         self.assertFalse(manifest.case_problems(case))

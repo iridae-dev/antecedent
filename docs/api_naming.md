@@ -284,7 +284,7 @@ live on ``antecedent._native`` only, which is an advanced FFI surface.
 ## Identity dictionary
 
 One row per identity domain, including `target_weights`. Rendered from
-`parity/identity.toml`.
+`contract/identity.toml`.
 
 <!-- generated:identity-dictionary:begin -->
 | Capability | Rust | Python |

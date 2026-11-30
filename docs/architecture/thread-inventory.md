@@ -53,7 +53,7 @@ graph-posterior atoms. Each worker receives the inner context the map hands it.
 | faer | `FaerScope` (`crates/antecedent-stats/src/faer_scope.rs`) passes each kernel an explicit degree: `Par::Seq` for one worker, or `Par::Rayon` with the caller's exact worker count, never zero. The library never calls `faer::Par::rayon`, `get_global_parallelism` or `set_global_parallelism`, and does not use the convenience factorizations that read the process-global pool (`ColPivQr::new`, `thin_svd`, `self_adjoint_eigenvalues`, `self_adjoint_eigen`). Scratch is admitted against the same lease before it is allocated. |
 | forust-ml (gradient-boosted trees) | `crates/antecedent-learn/src/gbt.rs` always calls `set_parallel(false)`: the crate exposes only a global-pool boolean, so the outer folds own the parallelism budget. |
 | Burn (neural learner) | Initial weights are drawn on the host from the learner seed and no training step is stochastic, so concurrent fits share no state and need no process-wide lock (`crates/antecedent-learn-burn/src/lib.rs`). |
-| Polars | Not linked. Python ingest reads a Polars frame through the Arrow C data interface and never sizes a Polars pool; the decision record is `parity/polars_decision/`. |
+| Polars | Not linked. Python ingest reads a Polars frame through the Arrow C data interface and never sizes a Polars pool; the decision record is `engineering/polars_decision/`. |
 
 ## Outside the study budget
 

@@ -100,7 +100,7 @@ fn inference_of(text: &str) -> &'static str {
 }
 
 fn routes_and_methods() -> (Vec<Route>, Vec<CurrentMethod>) {
-    let routes: Vec<Route> = tables(&read("parity/capabilities/route_manifest.toml"), "[[route]]")
+    let routes: Vec<Route> = tables(&read("assurance/support/capabilities/route_manifest.toml"), "[[route]]")
         .iter()
         .map(|t| Route {
             id: value(t, "id").unwrap_or_default(),

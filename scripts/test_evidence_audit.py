@@ -93,11 +93,12 @@ class Classification(unittest.TestCase):
             crate = root / "crates/p"
             (crate / "src").mkdir(parents=True)
             (root / "parity").mkdir()
+            (root / "engineering").mkdir()
             (crate / "Cargo.toml").write_text('[package]\nname="p"\nversion="0.1.0"\nautotests=false\n', encoding="utf-8")
             source = crate / "src/lib.rs"
             text = '#[cfg(test)] mod tests { #[test] fn truth() { assert_eq!(actual(), 2); } }'
             source.write_text(text, encoding="utf-8")
-            registry = root / "parity/test_registry.toml"
+            registry = root / "engineering/test_registry.toml"
             registry.write_text('[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\ncalibration_acceptance_assertions=["truth"]\n', encoding="utf-8")
             rows = evidence.registered_calibration_acceptance(root)
             self.assertEqual(rows[0]["libtest_name"], "tests::truth")
@@ -123,11 +124,12 @@ class Classification(unittest.TestCase):
             crate = root / "crates/p"
             (crate / "src").mkdir(parents=True)
             (root / "parity").mkdir()
+            (root / "engineering").mkdir()
             (crate / "Cargo.toml").write_text('[package]\nname="p"\nversion="0.1.0"\nautotests=false\n', encoding="utf-8")
             source = crate / "src/lib.rs"
             text = '#[cfg(test)] mod tests { #[test] fn truth() { assert_eq!(actual(), 2); } }'
             source.write_text(text, encoding="utf-8")
-            registry = root / "parity/test_registry.toml"
+            registry = root / "engineering/test_registry.toml"
             registry.write_text('[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\n', encoding="utf-8")
             rows = evidence.registered_rust_assertions([("crates/p/src/lib.rs", "truth")] * 2, root)
             self.assertEqual([r["libtest_name"] for r in rows], ["tests::truth"])
@@ -138,7 +140,7 @@ class Classification(unittest.TestCase):
             listing = {"rust-suites": {"p": {"testcases": {"tests::truth": {"ignored": False, "filter-match": {"status": "matches"}}}}}}
             self.assertEqual(evidence.calibration_discovery_problems(rows, listing), [])
             self.assertTrue(evidence.calibration_discovery_problems(rows, {"rust-suites": {}}))
-            with self.assertRaisesRegex(ValueError, "not in parity/test_registry"):
+            with self.assertRaisesRegex(ValueError, "not in engineering/test_registry"):
                 evidence.registered_rust_assertions([("crates/p/src/other.rs", "truth")], root)
             for changed in (text.replace("#[test]", "#[test] #[ignore]"), text.replace("fn truth", "fn removed")):
                 source.write_text(changed, encoding="utf-8")
@@ -812,7 +814,7 @@ class Classification(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / "parity").mkdir()
-            (root / "parity/test_registry.toml").write_text("test = []\n", encoding="utf-8")
+            (root / "engineering/test_registry.toml").write_text("test = []\n", encoding="utf-8")
             (root / "python/tests").mkdir(parents=True)
             (root / "parity/example.toml").write_text(
                 '[[claim]]\nevidence_kind = "internal_known_truth"\n'
@@ -820,7 +822,7 @@ class Classification(unittest.TestCase):
                 'evidence_assertion = "test_acceptance"\n', encoding="utf-8"
             )
             (root / "python/tests/test_example.py").write_text(
-                'import pytest\n@pytest.mark.requires_calibration\n'
+                'import pytest\n@pytest.mark.requires_measurement\n'
                 'def test_acceptance():\n    assert measured() == expected\n',
                 encoding="utf-8",
             )
@@ -835,15 +837,15 @@ class Classification(unittest.TestCase):
             path = Path(tmp) / "test_activity.py"
             path.write_text(
                 "import pytest\n"
-                "# @pytest.mark.requires_calibration\n"
+                "# @pytest.mark.requires_measurement\n"
                 "def test_ordinary():\n    assert 1 == 1\n"
-                "@pytest.mark.requires_calibration\n"
+                "@pytest.mark.requires_measurement\n"
                 "def test_measured():\n    assert 1 == 1\n",
                 encoding="utf-8",
             )
             marks = evidence.python_test_markers(path)
-            self.assertNotIn("requires_calibration", marks["test_ordinary"])
-            self.assertIn("requires_calibration", marks["test_measured"])
+            self.assertNotIn("requires_measurement", marks["test_ordinary"])
+            self.assertIn("requires_measurement", marks["test_measured"])
             self.assertEqual(evidence.static_python_test(path, "test_measured"), [])
         runner = (Path(__file__).parents[1] / "scripts/test.sh").read_text(
             encoding="utf-8"
@@ -930,7 +932,7 @@ class Classification(unittest.TestCase):
             "#[test] fn cal() { assert_eq!(a(), 1); }\n"
             "#[test] fn slow_truth() { assert_eq!(b(), 2); }\n"
             "#[test] fn plain() { assert_eq!(c(), 3); }\n}\n", encoding="utf-8")
-        (root / "parity/test_registry.toml").write_text(
+        (root / "engineering/test_registry.toml").write_text(
             '[[test]]\npath="crates/p/src/lib.rs"\ncrate="p"\ncargo_target="lib"\n'
             'calibration_acceptance_assertions=["cal"]\n', encoding="utf-8")
         (root / "assurance/verification/scientific_tests.toml").write_text(registry, encoding="utf-8")
@@ -1000,7 +1002,7 @@ class Classification(unittest.TestCase):
         self.assertFalse({(r["evidence_test"], r["evidence_assertion"]) for r in simulations}
                          & {(r["evidence_test"], r["evidence_assertion"]) for r in acceptance})
         selected = subprocess.check_output(
-            [sys.executable, str(root / "scripts/evidence_audit.py"), "rust-calibration-simulation-filter"],
+            [sys.executable, str(root / "scripts/evidence_audit.py"), "rust-measurement-simulation-filter"],
             cwd=root, text=True,
         ).strip()
         self.assertEqual(selected, evidence.nextest_selection(simulations))
@@ -1013,7 +1015,7 @@ class Classification(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "scientific evidence incomplete"):
             audit.scientific_rows(rows)
         runner = (root / "scripts/test.sh").read_text(encoding="utf-8")
-        self.assertIn('"$ROOT/scripts/evidence_audit.py" rust-calibration-filter', runner)
+        self.assertIn('"$ROOT/scripts/evidence_audit.py" rust-measurement-filter', runner)
 
     def test_python_engineering_selection_preserves_a_caller_marker(self):
         runner = (Path(__file__).parents[1] / "scripts/test.sh").read_text(encoding="utf-8")
@@ -1026,19 +1028,19 @@ class Classification(unittest.TestCase):
         self.assertEqual(
             args,
             ["tests/test_example.py", "-m",
-             "(slow or integration) and not scientific and not requires_calibration and not calibration_simulation"],
+             "(slow or integration) and not verification and not requires_measurement and not measurement_simulation"],
         )
 
     def test_pytest_defaults_to_the_software_lane(self):
         root = Path(__file__).parents[1]
         config = tomllib.loads((root / "python/pyproject.toml").read_text(encoding="utf-8"))
         addopts = config["tool"]["pytest"]["ini_options"]["addopts"]
-        for excluded in ("scientific", "requires_calibration", "calibration_simulation"):
+        for excluded in ("verification", "requires_measurement", "measurement_simulation"):
             self.assertIn(f"not {excluded}", addopts)
             self.assertIn(excluded, [m.split(":")[0] for m in config["tool"]["pytest"]["ini_options"]["markers"]])
         workflow = (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         self.assertEqual(
-            workflow.count("-m 'not scientific and not requires_calibration and not calibration_simulation'"),
+            workflow.count("-m 'not verification and not requires_measurement and not measurement_simulation'"),
             2,
         )
 

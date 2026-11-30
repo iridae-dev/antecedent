@@ -9,14 +9,14 @@
 //!
 //! A wall-clock figure is given only when a named local benchmark backs it. The checked-in
 //! `scripts/bench_cost_model.py` times the nuisance fits over a small `(rows, columns)` grid
-//! on one machine and writes `parity/cost_model.toml`: for each estimator the coefficients of
+//! on one machine and writes `engineering/cost_model.toml`: for each estimator the coefficients of
 //! a monotone model `seconds per counted fit = a + b * rows * columns^2`
 //! (`a, b >= 0`), the grid, the benchmark name and a declared machine descriptor.
 //! [`CostEstimate::seconds`] is `fits * (a + b * rows * columns^2)` from that file's
 //! coefficients, labelled with the benchmark and machine, and stays absent (with the reason in
 //! [`CostEstimate::seconds_basis`]) when the file is missing, unreadable, has no declared
 //! machine, or has no coefficients for the estimator. The file is read from the path in
-//! `ANTECEDENT_COST_MODEL`, else `parity/cost_model.toml` relative to the working directory.
+//! `ANTECEDENT_COST_MODEL`, else `engineering/cost_model.toml` relative to the working directory.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -47,14 +47,14 @@ const PLANNING_NOTE: &str = "planning hint, not a runtime guarantee: counts foll
      named local benchmark file backs them";
 
 /// Why no seconds are given when no model file is present.
-const NO_BENCHMARK: &str = "no named local benchmark file (parity/cost_model.toml, or the path \
+const NO_BENCHMARK: &str = "no named local benchmark file (engineering/cost_model.toml, or the path \
      in ANTECEDENT_COST_MODEL) is present, so only counts are reported";
 
 /// Environment variable naming the cost-model file.
 const COST_MODEL_ENV: &str = "ANTECEDENT_COST_MODEL";
 
 /// Default cost-model path, relative to the working directory.
-const COST_MODEL_FILE: &str = "parity/cost_model.toml";
+const COST_MODEL_FILE: &str = "engineering/cost_model.toml";
 
 /// `seconds per fit = a + b * rows * columns^2` for one estimator.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -885,7 +885,7 @@ impl PreparedStudy {
     /// the design matrix it materializes, and the active inference default.
     ///
     /// A planning hint, not a runtime guarantee. Counts always; seconds only when the named
-    /// local benchmark file (`parity/cost_model.toml`) backs them (see the module docs).
+    /// local benchmark file (`engineering/cost_model.toml`) backs them (see the module docs).
     ///
     /// # Errors
     ///
@@ -962,7 +962,7 @@ fn total_cost(plans: Vec<CostEstimate>) -> BatchCostEstimate {
 }
 
 /// Why no seconds are given for a route the benchmark does not cover.
-const NO_ROUTE_COEFFICIENTS: &str = "no cost-model coefficients cover this route (parity/cost_model.toml \
+const NO_ROUTE_COEFFICIENTS: &str = "no cost-model coefficients cover this route (engineering/cost_model.toml \
      times plain linear adjustment and AIPW fits only), so only counts are reported";
 
 /// Cost counts for a batch retarget request.

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Reconcile the method specifications with the method catalog and the provenance records.
 
-Every method child has exactly one specification in parity/method_specs/specs.toml. The record
+Every method child has exactly one specification in assurance/verification/method_specs/specs.toml. The record
 carries its scientific fields (identifying result, assumptions, sampling units, estimator,
 diagnostics, failure policy) and the links that tie it to the catalog and the clean-room
 review: its parent, route and target, the provenance records of its implementing module, and
@@ -33,9 +33,9 @@ import _repo  # noqa: E402
 import provenance_links  # noqa: E402
 from method_evidence import UNLISTED, Evidence  # noqa: E402
 
-SPECS = "parity/method_specs/specs.toml"
-CHILDREN = "parity/method_children/children.toml"
-MANIFEST = "parity/capabilities/route_manifest.toml"
+SPECS = "assurance/verification/method_specs/specs.toml"
+CHILDREN = "assurance/verification/method_children/children.toml"
+MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 STRUCTURAL = (
     "parent",
     "route",
@@ -65,7 +65,7 @@ FIELD_ORDER = (
     "failure_policy",
 )
 HEADER = """\
-# Method specifications. One record per method child in parity/method_children/children.toml.
+# Method specifications. One record per method child in assurance/verification/method_children/children.toml.
 # Maintained by scripts/reconcile_method_specs.py: parent, route and target follow the child,
 # and provenance and api_review follow the child's implementing module. A scientific field the
 # record leaves `unlisted` is filled when the records are rewritten. Hand-written fields are

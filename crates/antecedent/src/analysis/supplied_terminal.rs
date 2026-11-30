@@ -4,7 +4,7 @@
 //! would repair a failed identification read no data table: their inputs are declared claims,
 //! laws, artifacts, graphs or candidates. Each such computation compiles here to a six-layer
 //! program of its own program family, so it has a route, a support unit read from
-//! `parity/compiled_units.toml`, a program identity over every declared input, and a support gate
+//! `assurance/support/compiled_units.toml`, a program identity over every declared input, and a support gate
 //! at execution. Execution calls the same kernel function as the direct path it replaces, on the
 //! same inputs, so every number is the direct path's.
 //!

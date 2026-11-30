@@ -1,5 +1,0 @@
-id = "discovery.lpcmci_chain"
-capability_ids = ["discovery.lpcmci"]
-fixture_dir = "assurance/verification/conformance/pag/lpcmci_chain"
-tolerance_class = "Exact"
-baseline_pin = "parity/baselines/tigramite.toml"

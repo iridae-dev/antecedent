@@ -1313,7 +1313,7 @@ Value models, preference contracts, recorded choices, decisions across a prefere
 
 ## Other registered refusal codes
 
-Every code below is registered in `parity/reason_codes.toml`. Each is a scientific, input or resource refusal with its own code; none is `not_supported`, which is reserved for a unit that lacks provenance or an independent scientific check.
+Every code below is registered in `contract/reason_codes.toml`. Each is a scientific, input or resource refusal with its own code; none is `not_supported`, which is reserved for a unit that lacks provenance or an independent scientific check.
 
 | Code | Meaning |
 | --- | --- |

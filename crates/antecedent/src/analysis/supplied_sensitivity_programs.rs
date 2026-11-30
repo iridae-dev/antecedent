@@ -5,7 +5,7 @@
 //! interval or posterior reported by another analysis, read no data table the library holds: the
 //! caller supplies the pair differences, the matched sets or the estimate. Each compiles here to a
 //! six-layer program of its own family on the supplied-terminal lowering, so it has a route, a
-//! support unit read from `parity/compiled_units.toml`, a program identity over every declared
+//! support unit read from `assurance/support/compiled_units.toml`, a program identity over every declared
 //! input (written by [`crate::analysis::supplied_identity::Declaration`], never through `Debug`)
 //! and a support gate at execution. Execution calls the same kernel function as the direct path
 //! it replaces, on the same inputs, so every number is the direct path's:

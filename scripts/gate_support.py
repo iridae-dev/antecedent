@@ -106,7 +106,7 @@ from transport_replay_contract import (  # noqa: E402
 CELLS = "assurance/support/support_cells.toml"
 GRAPHLESS = "assurance/support/support_graphless.toml"
 RECORDS = "assurance/support/capability_records.toml"
-MANIFEST = "parity/capabilities/route_manifest.toml"
+MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 UNIT_INDEX = "assurance/unit_index.json"
 IDS = "crates/antecedent/src/strategy_table/ids.rs"
 
@@ -230,7 +230,7 @@ _SIMULATIONS: set[tuple[str, str]] | None = None
 
 
 def calibration_simulations() -> set[tuple[str, str]]:
-    """Registered repeated-sampling calibration checks (parity/test_registry.toml)."""
+    """Registered repeated-sampling calibration checks (engineering/test_registry.toml)."""
     global _SIMULATIONS
     if _SIMULATIONS is None:
         _SIMULATIONS = {
@@ -964,7 +964,7 @@ MATRIX_EVIDENCE_KINDS = ALL_EVIDENCE_KINDS - {"process_attested"}
 
 
 # --------------------------------------------------------------------------- compiled units
-COMPILED_UNITS = "parity/compiled_units.toml"
+COMPILED_UNITS = "assurance/support/compiled_units.toml"
 UNIT_STATUS = "crates/antecedent-io-core/data/unit_support_status.json"
 PLAN_ROUTE_SOURCE = "crates/antecedent/src/analysis/lowering/registry.rs"
 PROGRAM_FAMILIES_SOURCE = "crates/antecedent/src/analysis/lowering/program_families.rs"
@@ -1188,7 +1188,7 @@ def compiled_unit_problems(
     """Every compiled route bound to a support unit names a unit that exists, and the record of
     that unit agrees with the binding. A unit is one of three kinds of source, and a compiled
     route outside the support matrix is bound to a capability record or a graphless row by
-    parity/compiled_units.toml; the Rust table is generated from that file.
+    assurance/support/compiled_units.toml; the Rust table is generated from that file.
 
     Every program family and every string-carrying route has a unit binding."""
     compiled = compiled if compiled is not None else _load(COMPILED_UNITS)
@@ -1849,7 +1849,7 @@ def transport_problems(registry_path: Path | None = None, *, resolve: bool = Fal
     cited Rust tests are resolved through `cargo test -- --list`; otherwise by source reading.
     An explicit registry path exists for gate self-tests; evidence still resolves in this tree."""
     root = ROOT
-    registry_path = registry_path or root / "parity/transport_stages.toml"
+    registry_path = registry_path or root / "assurance/support/transport_stages.toml"
 
     def resolve_test(path: Path, assertion: str) -> list[str]:
         if not resolve:

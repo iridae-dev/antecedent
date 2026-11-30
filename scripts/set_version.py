@@ -4,7 +4,7 @@
 CLI: python3 scripts/set_version.py X.Y.Z 0|1
 
 The second argument is 1 for --check (write nothing). Supported lines live in
-parity/release.toml. Markdown and notebook
+release/release.toml. Markdown and notebook
 pins are generated blocks, not facts read back out of prose.
 """
 
@@ -87,20 +87,20 @@ def rewrite_assignment(text: str, key: str, literal: str) -> str:
     pattern = re.compile(rf"(?m)^({re.escape(key)}\s*=\s*).*$")
     new, n = pattern.subn(rf"\g<1>{literal}", text, count=1)
     if n != 1:
-        raise SnippetError(f"parity/release.toml: {key} missing")
+        raise SnippetError(f"release/release.toml: {key} missing")
     return new
 
 
 def load_release(root: Path) -> tuple[str, list[str]]:
-    path = root / "parity" / "release.toml"
+    path = root / "release" / "release.toml"
     text = path.read_text(encoding="utf-8")
     data = tomllib.loads(text)
     lines = data.get("supported_lines")
     if not isinstance(lines, list) or not lines or not all(isinstance(item, str) for item in lines):
-        raise SnippetError("parity/release.toml: supported_lines must be a non-empty string array")
+        raise SnippetError("release/release.toml: supported_lines must be a non-empty string array")
     for line in lines:
         if major_minor(f"{line}.0") != line:
-            raise SnippetError(f"parity/release.toml: supported line {line!r} is not major.minor")
+            raise SnippetError(f"release/release.toml: supported line {line!r} is not major.minor")
     return text, lines
 
 
@@ -118,7 +118,7 @@ def apply_release_snippets(root: Path, version: str, edits: dict[Path, str]) -> 
     `supported_lines` becomes the new minor alone when it is absent, since fixes are not backported.
     Callers compare or write `edits`; this function does not touch the tree.
     """
-    release_path = root / "parity" / "release.toml"
+    release_path = root / "release" / "release.toml"
     text, lines = load_release(root)
     new_lines = release_lines_for(version, lines)
     literal = "[" + ", ".join(f'"{line}"' for line in new_lines) + "]"

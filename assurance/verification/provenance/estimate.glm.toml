@@ -22,7 +22,7 @@ upstream_implementations_observed = [
 
 test_sources = [
  "independently generated synthetic binary-outcome SCM with known sign of the treatment effect",
- "assurance/verification/conformance/estimate/glm_adjustment (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/glm_adjustment (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in assurance/verification/baselines/dowhy.toml)",
  "assurance/verification/conformance/estimate/glm_adjustment_grid (direct statsmodels 0.14.4 coefficient and empirical g-computation oracle)",
  "crates/antecedent-estimate/tests/glm_adjustment_reference.rs (40-digit Fisher scoring, g-computation contrast and delta-method standard error for logit, probit and Poisson)",
 ]

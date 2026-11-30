@@ -554,7 +554,7 @@ fn the_association_ranks_no_action_for_either_fixture() {
 fn the_guide_and_the_manifest_rows_for_the_option_are_present() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     let read = |path: &str| std::fs::read_to_string(root.join(path)).expect(path);
-    let surface = read("parity/python_facade_surface.toml");
+    let surface = read("release/python_facade_surface.toml");
     for row in [
         "antecedent::report::render_fallback_report",
         "antecedent::host::fallback_response",
@@ -562,7 +562,7 @@ fn the_guide_and_the_manifest_rows_for_the_option_are_present() {
     ] {
         assert!(surface.contains(row), "{row}");
     }
-    let products = read("parity/python_products.toml");
+    let products = read("release/python_products.toml");
     assert!(products.contains("name = \"on_refusal\""));
     assert!(read("python/antecedent/__init__.py").contains("fallback"));
 }

@@ -196,7 +196,16 @@ def plan(index: dict, assertions: dict, assays: dict) -> dict:
             if assay not in assigned and state in {"owed", "flagged"}:
                 add(unit, "calibration", state, assay)
         if not products and not performance_assays and performance in {"owed", "flagged"}:
-            historical = [index["records"][slot] for slot in unit.get("calibration", ())]
+            # A record whose assay names another unit is that unit's return, not a
+            # historical assay of this one.
+            owner_id = f"{unit['kind']}:{unit['id']}"
+            historical = []
+            for slot in unit.get("calibration", ()):
+                ident = index["records"][slot]
+                owner = (assays.get(ident) or {}).get("declared_unit")
+                if owner not in (None, owner_id):
+                    continue
+                historical.append(ident)
             add(unit, "calibration", performance, historical=historical)
     if declared:
         raise ValueError(f"source assays name unknown publishing units: {sorted(declared)}")

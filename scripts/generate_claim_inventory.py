@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the claim registry and the per-query support inventory.
 
-Facts live in parity/claims.toml and parity/support_{axes,supported,n_a}.toml.
+Facts live in release/claims.toml and assurance/support/support_{axes,cells,n_a}.toml.
 This script writes the text between generated markers. `--check` fails when a
 marker disagrees with those files. Hand-written prose outside the markers is
 not read.
@@ -44,22 +44,22 @@ def load_toml(rel: str) -> dict:
 
 
 def load_claims() -> list[dict]:
-    rows = load_toml("parity/claims.toml").get("claim") or []
+    rows = load_toml("release/claims.toml").get("claim") or []
     if not rows:
-        raise SystemExit("parity/claims.toml: no [[claim]] rows")
+        raise SystemExit("release/claims.toml: no [[claim]] rows")
     seen: set[str] = set()
     for row in rows:
         extra = set(row) - set(CLAIM_FIELDS)
         if extra:
-            raise SystemExit(f"parity/claims.toml {row.get('id')}: unknown fields {sorted(extra)}")
+            raise SystemExit(f"release/claims.toml {row.get('id')}: unknown fields {sorted(extra)}")
         for field in CLAIM_FIELDS:
             if not isinstance(row.get(field), str) or not row[field].strip():
-                raise SystemExit(f"parity/claims.toml {row.get('id')}: missing {field}")
+                raise SystemExit(f"release/claims.toml {row.get('id')}: missing {field}")
         if row["id"] in seen:
-            raise SystemExit(f"parity/claims.toml: duplicate claim id {row['id']}")
+            raise SystemExit(f"release/claims.toml: duplicate claim id {row['id']}")
         seen.add(row["id"])
         if not re.fullmatch(r"[a-z][a-z0-9_]*", row["id"]):
-            raise SystemExit(f"parity/claims.toml: claim id {row['id']} is not snake_case")
+            raise SystemExit(f"release/claims.toml: claim id {row['id']} is not snake_case")
         supported = ROOT / row["supported_by"]
         if not supported.is_file():
             raise SystemExit(f"claims.toml {row['id']}: supported_by {row['supported_by']} missing")
@@ -69,7 +69,7 @@ def load_claims() -> list[dict]:
 def check_reusable_headline(claims: list[dict]) -> None:
     if not any(row["id"] == "reusable_headline" for row in claims):
         return
-    products = load_toml("parity/python_products.toml")
+    products = load_toml("release/python_products.toml")
     for row in products.get("route") or []:
         if not row.get("retains") and not row.get("reason"):
             raise SystemExit(
@@ -81,7 +81,7 @@ def check_reusable_headline(claims: list[dict]) -> None:
 
 def render_catalog(claims: list[dict]) -> str:
     lines = [
-        "Rendered from `parity/claims.toml` by `scripts/generate_claim_inventory.py`.",
+        "Rendered from `release/claims.toml` by `scripts/generate_claim_inventory.py`.",
         "Do not edit this block by hand.",
         "",
     ]
@@ -277,7 +277,7 @@ def sync_claims(text: str, claims: list[dict], *, write: bool) -> str:
     def repl(match: re.Match[str]) -> str:
         claim_id = match.group(1)
         if claim_id not in by_id:
-            raise SystemExit(f"generated claim {claim_id} is not in parity/claims.toml")
+            raise SystemExit(f"generated claim {claim_id} is not in release/claims.toml")
         return (
             f"<!-- generated:claim:{claim_id}:begin -->"
             f"{by_id[claim_id]}"
@@ -287,13 +287,13 @@ def sync_claims(text: str, claims: list[dict], *, write: bool) -> str:
     found = {match.group(1) for match in CLAIM_MARK.finditer(text)}
     unknown = found - set(by_id)
     if unknown:
-        raise SystemExit(f"generated claim ids not in parity/claims.toml: {sorted(unknown)}")
+        raise SystemExit(f"generated claim ids not in release/claims.toml: {sorted(unknown)}")
     if write:
         return CLAIM_MARK.sub(repl, text)
     for match in CLAIM_MARK.finditer(text):
         claim_id, body = match.group(1), match.group(2)
         if body != by_id[claim_id]:
-            raise SystemExit(f"generated claim {claim_id} does not match parity/claims.toml")
+            raise SystemExit(f"generated claim {claim_id} does not match release/claims.toml")
     return text
 
 
@@ -350,7 +350,7 @@ def main() -> int:
 
     missing = [row["id"] for row in claims if row["id"] not in rendered]
     if missing:
-        raise SystemExit("parity/claims.toml claims are not rendered: " + ", ".join(missing))
+        raise SystemExit("release/claims.toml claims are not rendered: " + ", ".join(missing))
     if args.check:
         print("claim inventory OK")
     return 0

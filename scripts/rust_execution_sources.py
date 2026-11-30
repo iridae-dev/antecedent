@@ -16,7 +16,7 @@ import re
 
 from gate_public_api import Lister
 
-INDEX = Path("parity/rust_execution_sources.json")
+INDEX = Path("engineering/rust_execution_sources.json")
 
 
 @dataclass(frozen=True)

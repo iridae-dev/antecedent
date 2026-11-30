@@ -1,6 +1,6 @@
 """Support verdicts of the direct (uncompiled) Python results.
 
-Generated from ``parity/compiled_units.toml`` (``[[direct_status]]``) by
+Generated from ``assurance/support/compiled_units.toml`` (``[[direct_status]]``) by
 ``scripts/generate_compiled_units.py``. Do not edit.
 """
 

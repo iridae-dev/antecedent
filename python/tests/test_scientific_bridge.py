@@ -858,7 +858,7 @@ def test_no_interval_posterior_or_joint_law_is_supported():
     )
 
 
-@pytest.mark.requires_calibration
+@pytest.mark.requires_measurement
 def test_a_scoped_interval_needs_the_source_standard_error_and_a_measured_design():
     import math
 

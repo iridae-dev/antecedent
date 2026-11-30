@@ -15,10 +15,10 @@ from pathlib import Path
 from gate_retained_routes import ANALYSIS, ROOT, SRC, retained_route_problems
 
 COPIED_FILES = (
-    "parity/capabilities/route_manifest.toml",
+    "assurance/support/capabilities/route_manifest.toml",
     "assurance/support/supported_routes.toml",
-    "parity/reason_codes.toml",
-    "parity/estimator_route_residual.toml",
+    "contract/reason_codes.toml",
+    "assurance/support/estimator_route_residual.toml",
     "assurance/support/support_graphless.toml",
     "crates/antecedent-estimate/src/lib.rs",
 )
@@ -75,7 +75,7 @@ def decoy_dispatch_guard(destination: Path, nested: bool) -> None:
         )
 
 
-MANIFEST = "parity/capabilities/route_manifest.toml"
+MANIFEST = "assurance/support/capabilities/route_manifest.toml"
 CASES = {
     "compile entry lost its reentry refusal": lambda d: replace(
         d, f"{ANALYSIS}/execute/compile_planning.rs", "    refuse_reentry(ctx)?;", ""
@@ -113,18 +113,18 @@ CASES = {
     ),
     "estimator a sealer serves added to the residual": lambda d: append(
         d,
-        "parity/estimator_route_residual.toml",
+        "assurance/support/estimator_route_residual.toml",
         '\n[[estimator]]\nid = "CausalImpactGone"\nreason = "x"\n',
     ),
     "served estimator in the residual without the flag": lambda d: replace(
         d,
-        "parity/estimator_route_residual.toml",
+        "assurance/support/estimator_route_residual.toml",
         'served_by_specialised_sealer_for_other_shapes = true\nreason = "the AIPW sealer',
         'reason = "the AIPW sealer',
     ),
     "estimator served by nothing and not in the residual": lambda d: replace(
         d,
-        "parity/estimator_route_residual.toml",
+        "assurance/support/estimator_route_residual.toml",
         '[[estimator]]\nid = "Dml"',
         '[[estimator]]\nid = "DmlGone"',
     ),

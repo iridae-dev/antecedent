@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The one reader of `.github/workflows/ci.yml` for the gates.
 
-Workflow job ids (the keys under `jobs:`) are what `parity/release.toml`
+Workflow job ids (the keys under `jobs:`) are what `release/release.toml`
 names in `required_jobs`. `gh run view --json jobs` reports display names
 instead: the job's `name:` with every `${{ matrix.* }}` expanded, one job
 per matrix combination ("Rust ubuntu-latest", "Rust ubuntu-latest facade",
@@ -18,7 +18,7 @@ Run through the Python dev environment (PyYAML is a dev dependency):
     uv run --project python python scripts/ci_workflow.py synth-run SHA rust gates
     uv run --project python python scripts/ci_workflow.py required-jobs [--json]
 
-`required-jobs` is also the one reader of `parity/release.toml`'s
+`required-jobs` is also the one reader of `release/release.toml`'s
 `required_jobs` key, so no gate re-parses that TOML either.
 """
 
@@ -38,7 +38,7 @@ from _repo import load_toml
 # gate self-test runs from an overlay whose ci.yml may be deliberately broken.
 CI_YML = Path(".github") / "workflows" / "ci.yml"
 # The capability table naming the CI jobs a release candidate must have green.
-RELEASE_TOML = Path("parity") / "release.toml"
+RELEASE_TOML = Path("release") / "release.toml"
 
 _MATRIX_EXPR = re.compile(r"\$\{\{\s*matrix\.([A-Za-z0-9_-]+)\s*\}\}")
 _ANY_EXPR = re.compile(r"\$\{\{.*?\}\}")
@@ -177,7 +177,7 @@ def check_run_payload(
 def required_jobs(
     release: Path | None = None, path: Path | None = None
 ) -> tuple[list[str], list[str]]:
-    """The `required_jobs` list in `parity/release.toml`.
+    """The `required_jobs` list in `release/release.toml`.
 
     Returns `(job_ids, problems)`. This is the one reader of that key.
     """
@@ -221,7 +221,7 @@ def main(argv: list[str]) -> int:
                 print(json.dumps({"jobs": wanted, "problems": problems}))
                 return 0
             if problems:
-                print("FAIL: parity/release.toml required_jobs:", file=sys.stderr)
+                print("FAIL: release/release.toml required_jobs:", file=sys.stderr)
                 for problem in problems:
                     print(f"  - {problem}", file=sys.stderr)
                 return 1

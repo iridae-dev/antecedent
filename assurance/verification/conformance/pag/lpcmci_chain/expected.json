@@ -43,7 +43,7 @@
   "scm": "y_t = 0.7 * x_t + 0.2 N(0,1); seed=3",
   "generation": {
     "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-    "baseline_pin": "parity/baselines/tigramite.toml",
+    "baseline_pin": "assurance/verification/baselines/tigramite.toml",
     "env": "uv run --python 3.10 --with numpy --with tigramite==5.2.1.30"
   },
   "reference": {

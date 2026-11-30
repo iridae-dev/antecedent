@@ -197,7 +197,7 @@ def test_a_malformed_or_off_matrix_coordinate_is_refused():
 def test_an_estimator_targets_a_cell_exactly_as_the_validity_inventory_records():
     from _repo_text import REPO_ROOT, load_toml
 
-    cells = load_toml(REPO_ROOT / "parity" / "estimator_validity.toml")["cell"]
+    cells = load_toml(REPO_ROOT / "assurance" / "support" / "estimator_validity.toml")["cell"]
     estimators = sorted({estimator for cell in cells for estimator in cell["valid"]})
     for cell in cells[::100]:
         for estimator in estimators:

@@ -2,7 +2,7 @@
 # Build the cargo-fuzz targets and run each for a bounded time, on a development machine.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-cd "$ROOT"
+cd "$ROOT/assurance/fuzz"
 
 usage() {
   cat <<'EOF'
@@ -14,7 +14,7 @@ Usage: bash scripts/fuzz.sh [build | run [SECONDS] [TARGET...]]
 
 Needs a nightly toolchain and cargo-fuzz (`cargo +nightly install cargo-fuzz`).
 A target that panics, aborts or exceeds its allocation cap stops the run; the
-crashing input is under fuzz/artifacts/<target>/.
+crashing input is under assurance/fuzz/artifacts/<target>/.
 EOF
 }
 

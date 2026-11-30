@@ -186,7 +186,7 @@ black-box outputs from pinned external packages:
   causaleffect 1.3.15 supplies formula-class references only for Antecedent's
   explicitly scoped sound catalog-bound sID subset.
 
-Each external claim has an immutable record under `parity/baselines`, a frozen
+Each external claim has an immutable record under `assurance/verification/baselines`, a frozen
 fixture, and an executing conformance test. See
 [ADR 0009](https://github.com/iridae-dev/antecedent/blob/v3.1.0/adr/0009-parity-baselines.md), the parity manifests, and each
 supported row's evidence kind and limitations. A shared algorithm name is not
@@ -206,7 +206,7 @@ posteriors into supported downstream analyses. That does not imply broad feature
 parity with DoWhy.
 
 Where the two share a semantic, the comparison is executed rather than asserted: against
-the version pinned in `parity/baselines/dowhy.toml`, the suite computes DoWhy's interventional
+the version pinned in `assurance/verification/baselines/dowhy.toml`, the suite computes DoWhy's interventional
 means (constant and functional interventions), unit counterfactuals, intrinsic causal influence,
 graph permutation falsification and automatic mechanism assignment at test time and checks
 agreement within stated tolerances (`python/tests/test_dowhy_comparison.py`; skipped when DoWhy is

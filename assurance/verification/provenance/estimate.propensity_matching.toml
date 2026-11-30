@@ -26,7 +26,7 @@ upstream_implementations_observed = [
 test_sources = [
  "crates/antecedent-estimate/tests/propensity_matching_reference.rs (exhaustive 60-digit nearest-neighbour search on both scales with ties, calipers, clip, offset and the stated matching variance)",
  "independently generated synthetic confounded SCM with known ATT",
- "assurance/verification/conformance/estimate/propensity_matching (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in parity/baselines/dowhy.toml)",
+ "assurance/verification/conformance/estimate/propensity_matching (known-truth recovery fixture carrying an unasserted recorded DoWhy run from the pinned baseline in assurance/verification/baselines/dowhy.toml)",
 ]
 
 [method_review]

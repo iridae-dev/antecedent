@@ -214,7 +214,7 @@ fn decide_untraced(key: &SupportKey<'_>) -> UnitDecision {
     }
 }
 
-/// The support decision of the unit `parity/compiled_units.toml` binds the compiled route
+/// The support decision of the unit `assurance/support/compiled_units.toml` binds the compiled route
 /// `route` (its `PlanRoute::as_str` name) to; `None` for a support-matrix route and for a
 /// route no unit is bound to yet.
 #[must_use]

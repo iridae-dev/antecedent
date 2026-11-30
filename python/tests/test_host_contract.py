@@ -20,7 +20,7 @@ from antecedent import _native, errors, host
 from _repo_text import REPO_ROOT, load_json, load_toml, read_text
 
 SCHEMA_PATH = REPO_ROOT / "crates" / "antecedent" / "schemas" / "host_contract.schema.json"
-REGISTRY = load_toml(REPO_ROOT / "parity" / "reason_codes.toml")["code"]
+REGISTRY = load_toml(REPO_ROOT / "contract" / "reason_codes.toml")["code"]
 PACKAGE = REPO_ROOT / "python" / "antecedent"
 
 

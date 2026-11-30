@@ -1,6 +1,6 @@
 """Every entry-point parameter reaches the executed plan, or the call raises.
 
-Each ``binding = "contract"`` row of ``parity/python_products.toml`` names a
+Each ``binding = "contract"`` row of ``release/python_products.toml`` names a
 ``contract_key``: a dotted path into the decoded contract of ``result.export()``.
 Each row's test passes
 a non-default value and reads it back through :func:`_bound`, which resolves the
@@ -32,7 +32,7 @@ from _loaded_results import assert_loaded_outcome
 from _repo_text import REPO_ROOT
 
 ROOT = REPO_ROOT
-PRODUCTS = tomllib.loads((ROOT / "parity" / "python_products.toml").read_text(encoding="utf-8"))
+PRODUCTS = tomllib.loads((ROOT / "release" / "python_products.toml").read_text(encoding="utf-8"))
 ROWS = {row["name"]: row for row in PRODUCTS.get("parameter", [])}
 GRAPH = [("z", "t"), ("z", "y"), ("t", "y")]
 _ABSENT = object()
@@ -591,7 +591,7 @@ def _transport_query():
 
 def test_provider_reaches_plan():
     """Applies only to transport.Transport: prepare_transport rejects it elsewhere
-    (see the reason on the ``provider`` row of parity/python_products.toml)."""
+    (see the reason on the ``provider`` row of release/python_products.toml)."""
     from antecedent import transport
 
     graph, data, query = _transport_query()

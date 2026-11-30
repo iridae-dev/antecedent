@@ -1156,7 +1156,7 @@ impl SupportView {
 }
 
 /// The support decision of the one unit a compiled route runs under: a support-matrix cell
-/// for a matrix route, or the capability record `parity/compiled_units.toml` binds any other
+/// for a matrix route, or the capability record `assurance/support/compiled_units.toml` binds any other
 /// route to. Never part of the program identity.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct UnitSupportView {
@@ -1936,7 +1936,7 @@ impl PlanView {
     /// The support decision of the unit the route runs under, computed from the route: for a
     /// support-matrix route, the cell status the program carries (the same status as
     /// [`Self::support`]); for any other route, the status of the capability record
-    /// `parity/compiled_units.toml` binds it to. `None` for a matrix query off the matrix axis
+    /// `assurance/support/compiled_units.toml` binds it to. `None` for a matrix query off the matrix axis
     /// and for a route no unit is bound to yet. Reading it changes no program identity.
     #[must_use]
     pub fn unit_support(&self) -> Option<UnitSupportView> {

@@ -66,10 +66,10 @@ def campaign_record() -> dict:
 
 
 def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
-    paths = {"formal/toolchain.toml", *RECIPE_FILES}
-    trees = {"formal/Antecedent"}
-    paths.update(("formal/Antecedent.lean", "formal/lean-toolchain", "formal/lakefile.toml",
-                  "formal/lake-manifest.json"))
+    paths = {"assurance/proofs/toolchain.toml", *RECIPE_FILES}
+    trees = {"assurance/proofs/Antecedent"}
+    paths.update(("assurance/proofs/Antecedent.lean", "assurance/proofs/lean-toolchain", "assurance/proofs/lakefile.toml",
+                  "assurance/proofs/lake-manifest.json"))
     kinds = {check["kind"] for check in record["checks"]}
     paths.update(model["file"] for check in record["checks"]
                  for model in check.get("model_items", []))
@@ -77,12 +77,12 @@ def inputs(checker: evidence.Checker, record: dict) -> list[dict]:
         trees.update(RUST_INPUTS)
         paths.update(RUST_FILES)
     if "verified_implementation" in kinds:
-        trees.add("formal/rust")
+        trees.add("assurance/proofs/rust")
     if "bounded_model_check" in kinds:
-        trees.add("formal/kani")
+        trees.add("assurance/proofs/kani")
     if "campaign" in kinds:
-        paths.update(("parity/adversarial_campaign.toml", "scripts/adversarial.py", "formal/python-version"))
-        trees.update(("formal/rust", "formal/kani", "formal/adversarial", "conformance", "spec"))
+        paths.update(("assurance/adversarial/adversarial_campaign.toml", "scripts/adversarial.py", "assurance/proofs/python-version"))
+        trees.update(("assurance/proofs/rust", "assurance/proofs/kani", "assurance/adversarial", "assurance/verification/conformance", "spec"))
     entries = [*(("file", path) for path in sorted(paths)),
                *(("tree", path) for path in sorted(trees))]
     return [{"kind": kind, "path": path, "role": "execution",

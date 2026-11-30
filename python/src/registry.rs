@@ -343,7 +343,7 @@ fn identification_status_names() -> Vec<String> {
     .collect()
 }
 
-/// Registered runtime-refusal reason codes (`parity/reason_codes.toml`), the
+/// Registered runtime-refusal reason codes (`contract/reason_codes.toml`), the
 /// list `CausalUnsupportedError(reason_code=...)` validates against.
 #[pyfunction]
 fn runtime_refusal_codes() -> Vec<&'static str> {

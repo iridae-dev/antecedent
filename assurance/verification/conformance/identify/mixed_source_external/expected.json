@@ -11,8 +11,8 @@
     "generation": {
       "script": "assurance/verification/conformance/identify/mixed_source_external/reference.py and assurance/verification/conformance/identify/mixed_source_external/reference.R",
       "baseline_pin": [
-        "parity/baselines/ananke-causal.toml",
-        "parity/baselines/dosearch.toml"
+        "assurance/verification/baselines/ananke-causal.toml",
+        "assurance/verification/baselines/dosearch.toml"
       ],
       "command": [
         "uv run --frozen --script assurance/verification/conformance/identify/mixed_source_external/reference.py --check --self-test",

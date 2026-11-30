@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail closed on the declared missing-data support registry.
 
-parity/missing_policy_support.toml is the single statement of which `missing=` policies each
+assurance/support/missing_policy_support.toml is the single statement of which `missing=` policies each
 route cell (query kind x data modality x inference mode) executes. The facade reads it at build
 time; this check keeps it honest without building anything. It fails when
 
@@ -26,7 +26,7 @@ import sys
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-REGISTRY = ROOT / "parity/missing_policy_support.toml"
+REGISTRY = ROOT / "assurance/support/missing_policy_support.toml"
 POLICY_SOURCE = ROOT / "crates/antecedent-data/src/sample_policy.rs"
 QUERY_SOURCE = ROOT / "crates/antecedent-core/src/query/variants.rs"
 GUIDE = ROOT / "docs/guides/missing-data.md"

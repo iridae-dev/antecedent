@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the route obligations (parity/route_obligations.toml).
+"""Check the route obligations (assurance/support/route_obligations.toml).
 
 Fails when
 

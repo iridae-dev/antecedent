@@ -1,4 +1,4 @@
-//! Producer of the committed cyclic family fixtures under `parity/cyclic/`.
+//! Producer of the committed cyclic family fixtures under `assurance/verification/cyclic/`.
 //!
 //! Each fixture directory holds the request, the exported report, the version-two
 //! family record (`family.ant`), the separately retained expected identity and a
@@ -55,7 +55,7 @@ const PREVIOUS_RECORD_FORMAT: &str = "previous-record-format";
 const REGIME_ROWS: usize = 250;
 
 fn fixture_root() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../parity/cyclic")
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assurance/verification/cyclic")
 }
 
 fn ctx() -> ExecutionContext {
@@ -333,7 +333,7 @@ fn write(dir: &Path, name: &str, bytes: impl AsRef<[u8]>) {
 }
 
 #[test]
-#[ignore = "writes parity/cyclic; run with `-- --ignored write_`"]
+#[ignore = "writes assurance/verification/cyclic; run with `-- --ignored write_`"]
 fn write_cyclic_family_fixtures() {
     let ctx = ctx();
     for (name, request, analytic) in cases() {

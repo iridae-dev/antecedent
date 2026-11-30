@@ -28,8 +28,8 @@ python/target/
 # Benchmarks / fuzz artifacts
 /benchmarks/performance/investigations/
 benches/reports/
-fuzz/artifacts/
-fuzz/corpus/
+assurance/fuzz/artifacts/
+assurance/fuzz/corpus/
 *.profraw
 *.profdata
 .codeql-db/
@@ -37,7 +37,7 @@ fuzz/corpus/
 # Secrets / local
 .env
 .env.*
-fuzz/target/
+assurance/fuzz/target/
 
 # Docs
 /site/
@@ -58,7 +58,8 @@ ISSUES.md
 IMPLEMENTATION.md
 AUDIT.md
 
-# Lean / Lake
-formal/**/.lake/
-formal/kani/target/
-formal/adversarial/target/
+# Lean / Lake / Kani scratch. Build caches, never source.
+**/.lake/
+assurance/proofs/kani/target/
+assurance/proofs/kani/tmp/
+assurance/adversarial/target/

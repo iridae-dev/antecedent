@@ -1,6 +1,6 @@
 """Closing rules for manifest routes whose support unit is not a graphless row.
 
-Two kinds of hand-written route in `parity/capabilities/route_manifest.toml` close without a
+Two kinds of hand-written route in `assurance/support/capabilities/route_manifest.toml` close without a
 row in `assurance/support/support_graphless.toml`:
 
 * `status = "capability"`: a standalone or facade route whose unit is a capability record. It

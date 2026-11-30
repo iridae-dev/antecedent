@@ -200,7 +200,7 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
         for source, name in named:
             add(path.stem, registry, source, name, review.get("scope") or review["rationale"])
 
-    closure = "parity/oracle_closure.toml"
+    closure = "assurance/verification/oracle_closure.toml"
     supplementary = {
         child["id"] for row in load_if_present(root / closure).get("method", [])
         if row.get("status") == "closed" and row.get("exit_disposition") == "validated_with_limits"
@@ -211,7 +211,13 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
         source, name = row.get("evidence_test"), row.get("evidence_assertion")
         accepted = row.get("status") in ("done", "supported") or (
             registry == closure and (row.get("status") == "closed" or row.get("id") in supplementary))
-        if (registry in PUBLIC_CLAIMS or Path(registry).parent != Path("parity")
+        if (registry in PUBLIC_CLAIMS or (
+                Path(registry).parent != Path("parity")
+                and registry not in {
+                    "assurance/support/support_cells.toml",
+                    "assurance/support/capability_records.toml",
+                    "assurance/verification/oracle_closure.toml",
+                })
                 or not row.get("id") or not source or name not in selected_names
                 or not accepted
                 or row.get("evidence_kind") not in KNOWN_TRUTH_KINDS
@@ -247,7 +253,7 @@ def owners(root: Path, selectors: set[str]) -> dict[str, dict]:
     constructions = (fixture for cap in load_if_present(root / capabilities).get("record", [])
                      if cap.get("status") == "supported" for fixture in cap.get("fixtures", [])
                      if fixture.get("role") == "construction")
-    gcm = "parity/gcm_conformance.toml"
+    gcm = "assurance/verification/gcm_conformance.toml"
     clauses = (item for item in load_if_present(root / gcm).get("conformance", [])
                if item.get("clause") == "mechanism_selection_known_truth")
     for registry, rows in ((capabilities, constructions), (gcm, clauses)):

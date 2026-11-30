@@ -9,7 +9,7 @@ For a worked reading of a method record and its numerical evidence, see
 Copy [`_template.toml`](_template.toml) to a descriptive name
 (e.g. `discovery.pcmci.toml`) and fill all fields truthfully. The `feature_id`
 must match the filename stem, and should match the corresponding
-[`parity/`](../parity) capability id where one exists.
+[`assurance/support/capability_records.toml`](../../support/capability_records.toml) capability id where one exists.
 
 Results cite these records: each result names the records behind the route it executed, with
 their sources and `implementation_deviations`, through a table generated from this directory
@@ -77,7 +77,7 @@ Every entry is a table, never a bare string:
 `"black-box comparison only"`. A bare string silently drops the exposure claim —
 the specific thing the top-level [`README`](../README.md) promises to record.
 Project names and pinned versions come from
-[`parity/baselines/`](../parity/baselines).
+[`assurance/verification/baselines/`](../assurance/verification/baselines).
 
 Do not claim exposure stronger than the evidence supports, and do not claim
 black-box comparison for a module no fixture actually compares — leave the array
@@ -177,4 +177,4 @@ A record may carry `modules = [...]`, the implementation files its method is. `s
 
 ## Method review
 
-`parity/method_specs/specs.toml` records, for each admitted method, the provenance records that cover its module and whether its public surface is in the reviewed API snapshot (`parity/public_api/`). `scripts/gate_provenance_schema.py` fails an admitted method that links no record and gives no reason, a linked record that does not state all four clean-room flags false, a record whose `modules` names a missing file, and a method whose public items are in no reviewed snapshot. The admission state is the one the specifications derive from the executing evidence, so a method cannot be advertised as supported or executing without a provenance record and a reviewed surface.
+`assurance/verification/method_specs/specs.toml` records, for each admitted method, the provenance records that cover its module and whether its public surface is in the reviewed API snapshot (`release/public_api/`). `scripts/gate_provenance_schema.py` fails an admitted method that links no record and gives no reason, a linked record that does not state all four clean-room flags false, a record whose `modules` names a missing file, and a method whose public items are in no reviewed snapshot. The admission state is the one the specifications derive from the executing evidence, so a method cannot be advertised as supported or executing without a provenance record and a reviewed surface.

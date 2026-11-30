@@ -410,7 +410,7 @@ mod preparation_status_tests {
 
     fn request() -> R {
         serde_json::from_str(include_str!(
-            "../../../parity/cyclic/recovered-asymptotic-normal/request.json"
+            "../../../assurance/verification/cyclic/recovered-asymptotic-normal/request.json"
         ))
         .unwrap()
     }

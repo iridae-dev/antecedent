@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fail when a refusal detail id is spelled as a string literal.
 
-A detail id (`<family>.<name>`) is spelled once, in `parity/reason_details.toml`, and
+A detail id (`<family>.<name>`) is spelled once, in `contract/reason_details.toml`, and
 exposed as a constant by the generated `antecedent_core::reason_details` and
 `antecedent._reason_details`. Tests assert against the constant and producers emit it, so
 recoding a detail edits one registry row.
@@ -36,7 +36,7 @@ from pathlib import Path
 from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parent.parent
-REGISTRY = ROOT / "parity" / "reason_details.toml"
+REGISTRY = ROOT / "contract" / "reason_details.toml"
 EXEMPTIONS = ROOT / "scripts" / "reason_detail_literal_exemptions.toml"
 ALLOWLIST = ROOT / "scripts" / "reason_detail_literals_allowlist.txt"
 GENERATED = {
@@ -393,7 +393,7 @@ def declared_problems(ids: dict[str, str]) -> list[str]:
             d = r.get("detail", "")
             if "." in d and d not in ids:
                 problems.append(
-                    f"{rec.get('id')}: declared detail {d} is not in parity/reason_details.toml"
+                    f"{rec.get('id')}: declared detail {d} is not in contract/reason_details.toml"
                 )
     return problems
 

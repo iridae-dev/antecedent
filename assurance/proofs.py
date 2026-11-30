@@ -9,7 +9,7 @@ scripts/operation_records.py), and one or more checks. Each check has one kind, 
 
 * `machine_checked_proof`: a Lean theorem about a specification;
 * `verified_implementation`: a Lean theorem about the production Rust as Charon and
-  Aeneas translate it (`formal/rust/extract.sh`);
+  Aeneas translate it (`assurance/proofs/rust/extract.sh`);
 * `bounded_model_check`: a Kani proof harness run on the production Rust.
 
 A record binds its inputs by digest: the Lean and harness files, the Rust items it covers
@@ -23,8 +23,8 @@ change to any of them makes the record stale until its checks run again.
     python3 assurance/proofs.py run [ID ...]     # run the checks, then rebind the records
     python3 assurance/proofs.py --self-test      # the check rejects deliberately broken inputs
 
-`check` reads files only. `run` needs `lake` (formal/lean-toolchain), `cargo kani` at the
-version in `formal/toolchain.toml`, and, for a `verified_implementation`, `AENEAS_DIR`
+`check` reads files only. `run` needs `lake` (assurance/proofs/lean-toolchain), `cargo kani` at the
+version in `assurance/proofs/toolchain.toml`, and, for a `verified_implementation`, `AENEAS_DIR`
 pointing to the pinned Aeneas release: it retranslates the Rust and fails if the committed
 translation differs. The legacy CI proof jobs stay in place until the proof receipts have been earned.
 """
@@ -57,7 +57,7 @@ import standing_sites
 from _repo import REPO_ROOT, load_toml
 
 RECORDS = Path("assurance/proof_records.toml")
-TOOLCHAIN = Path("formal/toolchain.toml")
+TOOLCHAIN = Path("assurance/proofs/toolchain.toml")
 
 CHECK_KINDS = {
     "machine_checked_proof": "lean",
@@ -66,20 +66,20 @@ CHECK_KINDS = {
 }
 # Pins every record depends on, whatever its kind.
 TOOLCHAIN_FILES = [
-    "formal/toolchain.toml",
-    "formal/lean-toolchain",
-    "formal/lakefile.toml",
-    "formal/lake-manifest.json",
+    "assurance/proofs/toolchain.toml",
+    "assurance/proofs/lean-toolchain",
+    "assurance/proofs/lakefile.toml",
+    "assurance/proofs/lake-manifest.json",
 ]
 KIND_TOOLCHAIN_FILES = {
     "machine_checked_proof": [],
     "verified_implementation": [
-        "formal/rust/lean-toolchain",
-        "formal/rust/lakefile.toml",
-        "formal/rust/lake-manifest.json",
-        "formal/rust/extract.sh",
+        "assurance/proofs/rust/lean-toolchain",
+        "assurance/proofs/rust/lakefile.toml",
+        "assurance/proofs/rust/lake-manifest.json",
+        "assurance/proofs/rust/extract.sh",
     ],
-    "bounded_model_check": ["formal/kani/Cargo.toml", "formal/kani/Cargo.lock"],
+    "bounded_model_check": ["assurance/proofs/kani/Cargo.toml", "assurance/proofs/kani/Cargo.lock"],
 }
 RECORD_KEYS = {"id", "proposition", "scope", "trusted", "limitations", "operations", "checks", "result"}
 RESULT_KEYS = {"inputs_digest", "checked_commit"}
@@ -265,7 +265,7 @@ def validate(root: Path, data: dict, toolchain: dict, *, legacy: bool = True) ->
                 f"{rid}: stale; an input changed since its checks ran at {result['checked_commit'][:12]}. "
                 f"Rerun: python3 assurance/proofs.py run {rid}"
             )
-    for path in sorted((root / "formal").rglob("*.lean")):
+    for path in sorted((root / "assurance/proofs").rglob("*.lean")):
         if ".lake" in path.parts:
             continue
         if UNPROVED.search(_lean_code(path.read_text(encoding="utf-8"))):
@@ -273,14 +273,14 @@ def validate(root: Path, data: dict, toolchain: dict, *, legacy: bool = True) ->
     for key in ("lean", "aeneas", "charon", "kani"):
         if not toolchain.get(key):
             errors.append(f"{TOOLCHAIN}: no {key} pin")
-    lean_pin = _read(root, "formal/lean-toolchain").strip()
-    for rel in ("formal/lean-toolchain", "formal/rust/lean-toolchain"):
+    lean_pin = _read(root, "assurance/proofs/lean-toolchain").strip()
+    for rel in ("assurance/proofs/lean-toolchain", "assurance/proofs/rust/lean-toolchain"):
         if _read(root, rel).strip() != toolchain.get("lean"):
             errors.append(f"{rel} is {lean_pin!r}; {TOOLCHAIN} pins {toolchain.get('lean')!r}")
-    extract = _read(root, "formal/rust/extract.sh")
+    extract = _read(root, "assurance/proofs/rust/extract.sh")
     if f'CHARON_VERSION="{toolchain.get("charon")}"' not in extract or \
             f'AENEAS_RELEASE="{toolchain.get("aeneas")}"' not in extract:
-        errors.append(f"formal/rust/extract.sh pins differ from {TOOLCHAIN}")
+        errors.append(f"assurance/proofs/rust/extract.sh pins differ from {TOOLCHAIN}")
     return errors
 
 
@@ -348,8 +348,8 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
     checks = [check for record in records for check in record["checks"]]
     execution = {}
     for kind, relative, module in (
-        ("machine_checked_proof", "formal", "Antecedent"),
-        ("verified_implementation", "formal/rust", "AntecedentRust"),
+        ("machine_checked_proof", "assurance/proofs", "Antecedent"),
+        ("verified_implementation", "assurance/proofs/rust", "AntecedentRust"),
     ):
         selected = [check for check in checks if check["kind"] == kind]
         if not selected:
@@ -372,7 +372,7 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
             model = directory / relative_model
             model.parent.mkdir(parents=True, exist_ok=True)
             model.write_bytes(expected[relative_model])
-            _invoke(["bash", "formal/rust/extract.sh"], source)
+            _invoke(["bash", "assurance/proofs/rust/extract.sh"], source)
             actual = _translation(directory)
             differences = sorted(path for path in expected.keys() | actual.keys()
                                  if expected.get(path) != actual.get(path))
@@ -389,7 +389,7 @@ def _earn(source: Path, records: list[dict], toolchain: dict) -> dict[str, str]:
     harnesses = sorted({harness["name"] for check in checks
                         for harness in check.get("harnesses", [])})
     if harnesses:
-        package = source / "formal/kani"
+        package = source / "assurance/proofs/kani"
         version = _invoke(["cargo", "kani", "--version"], package).strip()
         if f"Kani Rust Verifier {toolchain['kani']}" not in version:
             raise ValueError(f"unexpected Kani toolchain: {version}")

@@ -170,6 +170,48 @@ macro_rules! generate {
             {"record": "cov.unknown", "selector": None},
         ])
 
+    def test_an_assay_declared_for_another_unit_is_not_a_historical_return(self):
+        transport = {
+            "kind": "capability",
+            "id": "transport.typed_mechanism_transport",
+            "claim": "typed-example",
+            "publishes_product": True,
+            "scientific_owed": [],
+            "state": {"scientific": "flagged", "calibration_evidence": "owed"},
+            "calibration": [0],
+        }
+        interval = {
+            "kind": "capability",
+            "id": "transport.typed_mechanism_interval",
+            "claim": "typed-interval",
+            "publishes_product": True,
+            "scientific_owed": [],
+            "state": {"scientific": "owed", "calibration_evidence": "owed"},
+            "performance_assays": {"cov.typed": "owed"},
+            "performance_products": {
+                "mean_contrast_do_x_0_5": {"state": "owed", "assays": ["cov.typed"]},
+            },
+        }
+        sibling = {
+            "package": "antecedent", "target_args": ["--test", "typed"],
+            "libtest": "typed_transported_poisson_mechanism_first_order_interval",
+            "features": [],
+            "declared_unit": "capability:transport.typed_mechanism_interval",
+            "declared_product": "mean_contrast_do_x_0_5",
+        }
+        document = plan(
+            {"units": [transport, interval], "records": ["cov.typed"]},
+            {},
+            {"cov.typed": sibling},
+        )
+        by_unit = {row["unit"]: row for row in document["work"] if row["lane"] == "calibration"}
+        self.assertEqual(by_unit["capability:transport.typed_mechanism_transport"]["reason"],
+                         "missing_product_declaration")
+        self.assertNotIn("historical_assays", by_unit["capability:transport.typed_mechanism_transport"])
+        owned = by_unit["capability:transport.typed_mechanism_interval"]
+        self.assertEqual(owned["status"], "runnable")
+        self.assertEqual(owned["product"], "mean_contrast_do_x_0_5")
+
 
 if __name__ == "__main__":
     unittest.main()

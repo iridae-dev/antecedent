@@ -2,7 +2,7 @@
 """Standing-site inventory: every place a claim's standing is set, transformed, composed,
 carried or restored.
 
-`formal/standing_sites.toml` lists each site (a production function), the standing facets it
+`assurance/proofs/standing_sites.toml` lists each site (a production function), the standing facets it
 touches, what it does to them, and the checks that cover it on production code. This script
 checks the inventory against the repository:
 
@@ -12,9 +12,9 @@ checks the inventory against the repository:
 
 A site's `item` must name a Rust item in its `file` (scripts/rust_items.py locators). A
 `checked` site names at least one check, each of which must exist: `aeneas:<theorem>` declared
-in formal/rust/AntecedentRust (a theorem about the Charon/Aeneas translation),
-`kani:<harness>` declared as a #[kani::proof] in formal/kani/src, `adversarial:<case id>` in
-parity/adversarial_campaign.toml, `assurance:<record id>` in assurance/proof_records.toml, or
+in assurance/proofs/rust/AntecedentRust (a theorem about the Charon/Aeneas translation),
+`kani:<harness>` declared as a #[kani::proof] in assurance/proofs/kani/src, `adversarial:<case id>` in
+assurance/adversarial/adversarial_campaign.toml, `assurance:<record id>` in assurance/proof_records.toml, or
 `unit:<file>::<test fn>` for a #[test]. A `listed` site has no checks and says why.
 """
 
@@ -38,11 +38,11 @@ from pathlib import Path
 import rust_items
 from _repo import REPO_ROOT, load_toml
 
-INVENTORY = Path("formal/standing_sites.toml")
-CAMPAIGN = Path("parity/adversarial_campaign.toml")
+INVENTORY = Path("assurance/proofs/standing_sites.toml")
+CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
 RECORDS = Path("assurance/proof_records.toml")
-KANI = Path("formal/kani/src")
-AENEAS = Path("formal/rust/AntecedentRust")
+KANI = Path("assurance/proofs/kani/src")
+AENEAS = Path("assurance/proofs/rust/AntecedentRust")
 FACETS = {
     "kind", "identification", "domains", "support", "trust", "calibration", "revalidation", "obligations",
 }

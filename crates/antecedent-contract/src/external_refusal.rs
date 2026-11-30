@@ -119,7 +119,7 @@ impl ExternalRefusal {
         if !antecedent_core::reason_code::is_runtime_refusal(self.code) {
             return Err(ExternalRefusal {
                 offending: Some(self.code.to_owned()),
-                remedy: Some("use a reason code registered in parity/reason_codes.toml"),
+                remedy: Some("use a reason code registered in contract/reason_codes.toml"),
                 ..refusal(
                     invalid,
                     "refuse",

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Generate `parity/generated/route_behaviour.toml`: the behaviour a record does not restate.
+"""Generate `assurance/support/generated/route_behaviour.toml`: the behaviour a record does not restate.
 
 For every capability record the file lists the transport stage routes it owns (stage,
 status, reason code) and, for a supported record, the `(code, detail)` refusal pairs of its
-declared details: each detail must be registered in `parity/reason_details.toml` and emitted
+declared details: each detail must be registered in `contract/reason_details.toml` and emitted
 by non-test source, and any code the source proves must be one the registry lists.
 
     python3 scripts/generate_route_behaviour.py           # write the file
@@ -11,7 +11,7 @@ by non-test source, and any code the source proves must be one the registry list
 
 When behaviour changes (a refusal detail is added or removed, a route is added, closed or
 reopened) edit the record's `refusals` / `routes` (a refusal row is `{ detail }`; a closed route
-carries its `reason_code`), register a new detail in `parity/reason_details.toml`, rerun
+carries its `reason_code`), register a new detail in `contract/reason_details.toml`, rerun
 this script and commit the regenerated file. `scripts/check_capability_records.py` fails when
 the committed file differs from a fresh derivation.
 """

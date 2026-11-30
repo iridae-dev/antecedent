@@ -7,7 +7,7 @@ practitioner summary is the [transport scope guide](../guides/transport-scope.md
 
 This table distinguishes a checked identification result from an executable
 provider and from interval support. The support registry and
-`parity/transport_stages.toml` remain authoritative for their existing cells.
+`assurance/support/transport_stages.toml` remain authoritative for their existing cells.
 
 | Query and graph | Evidence premise | Identification | Execution | Uncertainty |
 | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ fabricated joint over both sources' interventions stays closed.
 
 These rows are records in `assurance/support/capability_records.toml`; each record's
 support rests on the evidence that `scripts/gate_capability_records.sh` checks,
-and its stage rows are in `parity/transport_stages.toml`. No row here changes
+and its stage rows are in `assurance/support/transport_stages.toml`. No row here changes
 any cell above.
 
 | Cell | Evidence premise | Identification | Execution | Uncertainty |

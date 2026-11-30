@@ -6,7 +6,7 @@
   "notes": "synthetic SCM; clean-room; binary instrument Z, unobserved confounder U (not in graph) with T=0.6Z+U+noise, Y=2T+U+noise; 2SLS recovers the structural effect despite U confounding the naive T-Y association",
   "generation": {
     "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-    "baseline_pin": "parity/baselines/dowhy.toml",
+    "baseline_pin": "assurance/verification/baselines/dowhy.toml",
     "env": "uv run --python 3.12 --with dowhy==0.14 --with numpy --with pandas --with statsmodels --with scikit-learn python /tmp/oracle_harness_deleted_after_artifact_import.py"
   },
   "reference": {

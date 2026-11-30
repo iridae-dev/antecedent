@@ -1,5 +1,0 @@
-id = "discovery.pcmci_plus_lag0"
-capability_ids = ["discovery.pcmci_plus"]
-fixture_dir = "assurance/verification/conformance/discovery/pcmci_plus_lag0"
-tolerance_class = "Exact"
-baseline_pin = "parity/baselines/tigramite.toml"

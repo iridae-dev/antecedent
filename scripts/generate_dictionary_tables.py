@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the identity dictionary and the producer/consumer matrix from TOML.
 
-Facts live in parity/identity.toml and parity/producer_consumer.toml. The
+Facts live in contract/identity.toml and contract/producer_consumer.toml. The
 markdown pages keep hand-written prose; the tables sit between generated
 markers. `python3 scripts/generate_dictionary_tables.py --check` fails when a
 marker block does not match the TOML render.
@@ -16,8 +16,8 @@ from pathlib import Path
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-IDENTITY = ROOT / "parity" / "identity.toml"
-MATRIX = ROOT / "parity" / "producer_consumer.toml"
+IDENTITY = ROOT / "contract" / "identity.toml"
+MATRIX = ROOT / "contract" / "producer_consumer.toml"
 NAMING = ROOT / "docs" / "api_naming.md"
 PRODUCER_CONSUMER = ROOT / "docs" / "producer-consumer-matrix.md"
 
@@ -73,7 +73,7 @@ def _cell(text: object, label: str) -> str:
 def load_identity() -> list[dict]:
     rows = load_toml(IDENTITY).get("identity", [])
     if not rows:
-        raise ValueError("parity/identity.toml has no [[identity]] rows")
+        raise ValueError("contract/identity.toml has no [[identity]] rows")
     seen: set[str] = set()
     for row in rows:
         domain = row.get("domain")

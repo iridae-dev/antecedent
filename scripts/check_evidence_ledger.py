@@ -12,9 +12,9 @@ from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 from route_behaviour import load_stage_routes
 
-LEDGER = ROOT / "parity/evidence_ledger.toml"
+LEDGER = ROOT / "assurance/verification/evidence_ledger.toml"
 RECORDS = ROOT / "assurance/support/capability_records.toml"
-STAGES = ROOT / "parity/transport_stages.toml"
+STAGES = ROOT / "assurance/support/transport_stages.toml"
 
 ORACLE_KINDS = {
     "semantic_contract",

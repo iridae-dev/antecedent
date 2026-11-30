@@ -44,9 +44,12 @@ def coordinate(cell: dict) -> str:
 
 
 def _manifests() -> list[Path]:
+    paths = []
+    for base in ("contract", "release", "engineering", "assurance/support"):
+        paths.extend((ROOT / base).glob("*.toml"))
     return sorted(
         p
-        for p in (ROOT / "parity").glob("*.toml")
+        for p in paths
         if p.name not in {"support_cells.toml", "supported_routes.toml", "coverage_records.toml"}
     )
 

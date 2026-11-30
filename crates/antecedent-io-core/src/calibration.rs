@@ -82,7 +82,7 @@ pub const BASIS_MISSING: &str = "calibration_basis_missing";
 /// attested for this tree).
 pub const RECORD_NOT_ATTESTING: &str = "coverage_record_not_attesting";
 
-/// Every reason code the matcher can emit (all listed in `parity/reason_codes.toml`,
+/// Every reason code the matcher can emit (all listed in `contract/reason_codes.toml`,
 /// except [`RECORD_NOT_ATTESTING`], which is runtime-only).
 pub const REASON_CODES: [&str; 11] = [
     NO_INTERVAL_REPORTED,

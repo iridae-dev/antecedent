@@ -136,8 +136,8 @@ RULES = {
     "refusal_code": "a refusal code is a registered runtime_refusal code",
     "refusal_when": "a refusal of a record without generated behaviour states its condition",
     "refusal_code_handwritten": "a supported record's refusal row does not restate its code; the generated behaviour states it",
-    "refusal_detail_unregistered": "a supported record's refusal detail is registered in parity/reason_details.toml and emitted by source",
-    "route_behaviour_drift": "parity/generated/route_behaviour.toml equals what the records, the reason-detail registry and source derive",
+    "refusal_detail_unregistered": "a supported record's refusal detail is registered in contract/reason_details.toml and emitted by source",
+    "route_behaviour_drift": "assurance/support/generated/route_behaviour.toml equals what the records, the reason-detail registry and source derive",
     "stage_row_restates": "a transport stage row of a record-owned route does not state its stage, status, reason code or claim",
     "refusal_detail_shape": "a refusal detail is <namespace>.<snake_case>",
     "refusal_detail_duplicate": "identical refusal code/detail pairs are unique in a record",
@@ -300,7 +300,7 @@ SOURCE_GLOBS = ("crates/*/src/**/*.rs", "python/src/**/*.rs", "python/antecedent
 
 codes = {
     row["id"]: row
-    for row in load_toml(root / "parity/reason_codes.toml")[
+    for row in load_toml(root / "contract/reason_codes.toml")[
         "code"
     ]
 }
@@ -308,7 +308,7 @@ runtime_codes = {
     cid for cid, row in codes.items() if "runtime_refusal" in row.get("applies_to", [])
 }
 stages_path = Path(
-    os.environ.get("CAPABILITY_TRANSPORT_STAGES", root / "parity/transport_stages.toml")
+    os.environ.get("CAPABILITY_TRANSPORT_STAGES", root / "assurance/support/transport_stages.toml")
 )
 support_path = Path(
     os.environ.get("CAPABILITY_SUPPORT_CELLS", root / "assurance/support/support_cells.toml")
@@ -320,7 +320,7 @@ extra_sources = [
     Path(p) for p in os.environ.get("CAPABILITY_EXTRA_SOURCES", "").split(os.pathsep) if p
 ]
 stages_registry = load_toml(stages_path)
-# Behaviour a record does not restate lives in parity/generated/route_behaviour.toml (see
+# Behaviour a record does not restate lives in assurance/support/generated/route_behaviour.toml (see
 # scripts/route_behaviour.py): the canonical registry requires it, a trusted-testing registry uses
 # the file beside it when there is one and is otherwise self-contained.
 generated_path = (

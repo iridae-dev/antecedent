@@ -1,7 +1,7 @@
 //! Budget-aware product and worker choice from measured layout crossovers.
 //!
 //! The table below holds the winning configuration of every shape measured in
-//! `parity/blas_layout/layout.toml`: the reference loop or `faer`, and how many workers. A
+//! `engineering/blas_layout/layout.toml`: the reference loop or `faer`, and how many workers. A
 //! request is answered from the measured shape nearest to it in work (`rows * cols²`) and,
 //! for sparse storage, in column density. The caller's budget then bounds the answer:
 //!
@@ -200,8 +200,8 @@ const fn sparse(
     }
 }
 
-// Winners of `parity/blas_layout/layout.toml`, one per measured shape. Generated from that
-// record by `parity/blas_layout/derive_selections.py --write-rust`; do not edit by hand.
+// Winners of `engineering/blas_layout/layout.toml`, one per measured shape. Generated from that
+// record by `engineering/blas_layout/derive_selections.py --write-rust`; do not edit by hand.
 include!("layout_measured.rs");
 
 fn work_of(rows: f64, cols: f64) -> f64 {
@@ -525,7 +525,7 @@ mod tests {
     /// table has no row the record does not hold.
     #[test]
     fn rule_table_equals_the_selections_of_the_measurement_record() {
-        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../parity/blas_layout/layout.toml");
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../engineering/blas_layout/layout.toml");
         let text = std::fs::read_to_string(path).expect("layout record is in the repository");
         let mut recorded: Vec<std::collections::BTreeMap<String, String>> = Vec::new();
         let mut in_selection = false;

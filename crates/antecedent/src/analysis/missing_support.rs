@@ -1,5 +1,5 @@
 //! The declared missing-data support of every route cell, read from
-//! `parity/missing_policy_support.toml`.
+//! `assurance/support/missing_policy_support.toml`.
 //!
 //! A route cell is a query kind, a data modality and an inference mode. The registry is the
 //! single statement of which `missing=` policies a cell executes, the policy it applies when
@@ -248,7 +248,7 @@ pub fn missing_support_table() -> &'static [MissingRouteSupport] {
     static TABLE: OnceLock<Vec<MissingRouteSupport>> = OnceLock::new();
     TABLE.get_or_init(|| {
         parse_registry(REGISTRY)
-            .unwrap_or_else(|error| panic!("parity/missing_policy_support.toml: {error}"))
+            .unwrap_or_else(|error| panic!("assurance/support/missing_policy_support.toml: {error}"))
     })
 }
 

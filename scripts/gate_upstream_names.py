@@ -4,7 +4,7 @@
 Reads dependency tables only: `Cargo.toml` dependency sections and
 `pyproject.toml` dependency lists/groups, plus `requirements*.txt` requirement
 names. Comments, docstrings, documentation and free-text fields are not read.
-The banned names live in parity/permitted_upstream_name_files.toml (`names`);
+The banned names live in engineering/permitted_upstream_name_files.toml (`names`);
 `exact` lists manifests that may declare them.
 """
 
@@ -17,7 +17,7 @@ from pathlib import Path
 import _repo
 
 root = Path(".")
-permitted_path = root / "parity/permitted_upstream_name_files.toml"
+permitted_path = root / "engineering/permitted_upstream_name_files.toml"
 CARGO_TABLES = ("dependencies", "dev-dependencies", "build-dependencies")
 REQ_NAME = re.compile(r"^\s*([A-Za-z0-9][A-Za-z0-9._-]*)")
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Conformance gate for programmable interventions, mechanism selection, graph falsification,
-# batch noise replay and intrinsic causal influence: parity/gcm_conformance.toml drives every
+# batch noise replay and intrinsic causal influence: assurance/verification/gcm_conformance.toml drives every
 # invocation.
 #
 # The registry contract (every clause cited, every cited test and benchmark present, every
@@ -20,7 +20,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-REGISTRY=parity/gcm_conformance.toml
+REGISTRY=assurance/verification/gcm_conformance.toml
 
 if [[ "${1:-}" == "--self-test" ]]; then
   python3 scripts/check_gcm_conformance.py --self-test
@@ -55,7 +55,7 @@ if [[ "$benches" -eq 1 ]]; then
   done < <(python3 - <<'PY'
 import tomllib
 
-for row in tomllib.load(open("parity/gcm_conformance.toml", "rb"))["performance"]:
+for row in tomllib.load(open("assurance/verification/gcm_conformance.toml", "rb"))["performance"]:
     print(row["package"], row["bench"])
 PY
   )

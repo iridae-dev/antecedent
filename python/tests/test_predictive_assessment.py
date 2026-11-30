@@ -524,7 +524,7 @@ def test_the_unsupported_routes_raise_typed_refusals() -> None:
     )
 
 
-@pytest.mark.requires_calibration
+@pytest.mark.requires_measurement
 def test_a_scoped_score_interval_is_calibrated_inside_a_measured_design_and_annotated_outside() -> (
     None
 ):

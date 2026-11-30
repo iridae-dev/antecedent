@@ -4,7 +4,7 @@
 Builds a deterministic listing of every published workspace crate's public
 items from rustdoc JSON (default features, the repo-pinned toolchain with
 ``RUSTC_BOOTSTRAP=1``), compares it with the committed snapshot under
-``parity/public_api/<crate>.txt`` and fails with a readable diff when the
+``release/public_api/<crate>.txt`` and fails with a readable diff when the
 surface changed. Regenerate deliberately with ``--write``; the snapshot diff is
 the reviewed record of the API change.
 
@@ -26,7 +26,7 @@ from typing import Any
 from _repo import load_toml
 
 ROOT = Path(__file__).resolve().parents[1]
-SNAPSHOT_DIR = ROOT / "parity" / "public_api"
+SNAPSHOT_DIR = ROOT / "release" / "public_api"
 FORMAT_VERSION = 57  # rustdoc JSON format of the pinned toolchain
 
 # Compiler-internal marker traits the toolchain implements for every eligible type;

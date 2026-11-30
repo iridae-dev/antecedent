@@ -6,7 +6,7 @@
 //! decision is a parent program composed over them (ADR 0028 amends ADR 0022: a program may be
 //! composed over child programs). It is a six-layer program of its own family, so:
 //!
-//! * its route is bound to the decision's own support unit in `parity/compiled_units.toml`, and
+//! * its route is bound to the decision's own support unit in `assurance/support/compiled_units.toml`, and
 //!   [`PlanView::unit_support`] of its plan view reports that unit;
 //! * its identity is the canonical encoding ([`crate::analysis::supplied_identity`]) of the
 //!   children's program identities, in the order the children were declared, and of the

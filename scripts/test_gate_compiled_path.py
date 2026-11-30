@@ -38,7 +38,7 @@ RESULT = f"core::result::Result<{EFFECT}, antecedent_estimate::EstimationError>"
 
 def overlay(destination: Path) -> None:
     """The files the gate reads, copied from the repository."""
-    shutil.copytree(ROOT / "parity" / "public_api", destination / "parity" / "public_api")
+    shutil.copytree(ROOT / "release" / "public_api", destination / "release" / "public_api")
     (destination / "parity").mkdir(exist_ok=True)
     shutil.copyfile(ROOT / MANIFEST, destination / MANIFEST)
     for rel in (CAPABILITY_RECORDS, COMPILED_UNITS):
@@ -104,7 +104,7 @@ def plant_deprecated_entry(
     """A deprecated facade function, the native that calls it and the Python wrapper."""
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         '#[deprecated(since = "1.0.0")] pub fn antecedent::planted::planted_old_fit('
         f"ctx: {CTX}) -> {RESULT}\n",
     )
@@ -140,7 +140,7 @@ def plant_deprecated_entry(
     # The compiled row's own candidate: a facade function that returns a result through the compiler.
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         f"pub fn antecedent::planted::planted_new_fit(ctx: {CTX}) -> {RESULT}\n",
     )
     append(
@@ -158,12 +158,12 @@ def plant_deprecated_entry(
 def case_with_context_reexport(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent-estimate.txt",
+        "release/public_api/antecedent-estimate.txt",
         f"pub fn antecedent_estimate::planted::run_with_context(ctx: {CTX}) -> {RESULT}\n",
     )
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         "pub use antecedent::estimate::run_with_context = "
         "antecedent_estimate::planted::run_with_context\n",
     )
@@ -173,7 +173,7 @@ def case_with_context_reexport(root: Path) -> str:
 def case_method_on_reexported_type(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent-estimate.txt",
+        "release/public_api/antecedent-estimate.txt",
         f"pub fn <antecedent_estimate::AipwAte>::fn planted_refit(&self, ctx: {CTX}) -> {RESULT}\n",
     )
     return "antecedent_estimate::AipwAte::planted_refit: unclassified"
@@ -182,13 +182,13 @@ def case_method_on_reexported_type(root: Path) -> str:
 def case_module_namespace_reexport(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent-estimate.txt",
+        "release/public_api/antecedent-estimate.txt",
         "pub mod antecedent_estimate::planted_ns\n"
         f"pub fn antecedent_estimate::planted_ns::go(ctx: {CTX}) -> {RESULT}\n",
     )
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         "pub use antecedent::estimate::planted_ns = antecedent_estimate::planted_ns\n",
     )
     return "antecedent_estimate::planted_ns::go: unclassified"
@@ -198,7 +198,7 @@ def plant_module_relay(root: Path) -> None:
     """A kernel module relayed by a second kernel crate, then reached by the facade through it."""
     append(
         root,
-        "parity/public_api/antecedent-io-core.txt",
+        "release/public_api/antecedent-io-core.txt",
         "pub mod antecedent_io_core::planted_relay\n"
         "pub struct antecedent_io_core::planted_relay::PlantedFit\n"
         f"pub fn antecedent_io_core::planted_relay::relay_fit(ctx: {CTX}) -> {RESULT}\n"
@@ -207,7 +207,7 @@ def plant_module_relay(root: Path) -> None:
     )
     append(
         root,
-        "parity/public_api/antecedent-io.txt",
+        "release/public_api/antecedent-io.txt",
         "pub use antecedent_io::planted_relay = antecedent_io_core::planted_relay\n",
     )
 
@@ -216,7 +216,7 @@ def case_item_through_reexported_module(root: Path) -> str:
     plant_module_relay(root)
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         "pub use antecedent::analysis::relay_fit = antecedent_io::planted_relay::relay_fit\n",
     )
     return "antecedent_io_core::planted_relay::relay_fit: unclassified"
@@ -226,7 +226,7 @@ def case_method_through_reexported_module(root: Path) -> str:
     plant_module_relay(root)
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         "pub use antecedent::analysis::PlantedFit = antecedent_io::planted_relay::PlantedFit\n",
     )
     return "antecedent_io_core::planted_relay::PlantedFit::refit: unclassified"
@@ -236,7 +236,7 @@ def plant_super_relay(root: Path) -> None:
     """A kernel module the facade names through a relative `super::` path and a crate rename."""
     append(
         root,
-        "parity/public_api/antecedent-design.txt",
+        "release/public_api/antecedent-design.txt",
         "pub mod antecedent_design::planted_super\n"
         "pub struct antecedent_design::planted_super::PlantedRun\n"
         f"pub fn antecedent_design::planted_super::run_super(ctx: {CTX}) -> {RESULT}\n"
@@ -249,7 +249,7 @@ def case_relative_super_item(root: Path) -> str:
     plant_super_relay(root)
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         "pub use antecedent::analysis::planted_super::run_super = "
         "super::design_exports::design_crate::planted_super::run_super\n",
     )
@@ -260,7 +260,7 @@ def case_relative_super_module_method(root: Path) -> str:
     plant_super_relay(root)
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         "pub use antecedent::analysis::planted_super = "
         "super::design_exports::design_crate::planted_super\n"
         "pub use antecedent::analysis::planted_super::PlantedRun = "
@@ -283,7 +283,7 @@ def plant_kernel_method(root: Path, **extra: str) -> None:
     """A run method of a re-exported kernel type, classified as a forwarder of its route."""
     append(
         root,
-        "parity/public_api/antecedent-estimate.txt",
+        "release/public_api/antecedent-estimate.txt",
         f"pub fn <antecedent_estimate::AipwAte>::fn planted_kernel_fit(&self, ctx: {CTX}) -> {RESULT}\n",
     )
     append(
@@ -301,7 +301,7 @@ def case_kernel_without_reason(root: Path) -> str:
 def case_owner_without_unit(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         f"pub fn antecedent::planted::planted_facade_fit(ctx: {CTX}) -> {RESULT}\n",
     )
     append(
@@ -314,7 +314,7 @@ def case_owner_without_unit(root: Path) -> str:
 
 def case_owner_names_unknown_unit(root: Path) -> str:
     key = "antecedent::planted::wrong_unit"
-    append(root, "parity/public_api/antecedent.txt", f"pub fn {key}(ctx: {CTX}) -> {RESULT}\n")
+    append(root, "release/public_api/antecedent.txt", f"pub fn {key}(ctx: {CTX}) -> {RESULT}\n")
     append(root, MANIFEST, manifest_row(key, "owner", unit="estimate.unregistered"))
     return f"{key}: owner 'estimate.unregistered' names no compiler route or capability"
 
@@ -322,7 +322,7 @@ def case_owner_names_unknown_unit(root: Path) -> str:
 def case_owner_names_another_compiled_unit(root: Path) -> str:
     key = "antecedent::planted::wrong_route"
     route = compiled_route()
-    append(root, "parity/public_api/antecedent.txt", f"pub fn {key}(ctx: {CTX}) -> {RESULT}\n")
+    append(root, "release/public_api/antecedent.txt", f"pub fn {key}(ctx: {CTX}) -> {RESULT}\n")
     append(root, MANIFEST, manifest_row(key, "owner", unit="forecast.event_count_interval", route=route))
     return f"{key}: owner 'forecast.event_count_interval' disagrees with compiler route {route!r}"
 
@@ -330,7 +330,7 @@ def case_owner_names_another_compiled_unit(root: Path) -> str:
 def case_kernel_on_facade_item(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         f"pub fn antecedent::planted::planted_facade_fit(ctx: {CTX}) -> {RESULT}\n",
     )
     append(
@@ -361,7 +361,7 @@ def case_deprecated_not_direct(root: Path) -> str:
 def case_consumer_takes_data(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent-estimate.txt",
+        "release/public_api/antecedent-estimate.txt",
         "pub fn <antecedent_estimate::AipwAte>::fn planted_read(&self, data: "
         f"&antecedent_data::dataset::TabularData) -> {RESULT}\n",
     )
@@ -388,7 +388,7 @@ def case_not_scientific_returns_result(root: Path) -> str:
 def case_not_scientific_without_reason(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent-estimate.txt",
+        "release/public_api/antecedent-estimate.txt",
         f"pub fn <antecedent_estimate::AipwAte>::fn planted_seal(&self, ctx: {CTX}) -> u8\n",
     )
     append(
@@ -420,7 +420,7 @@ def plant_unbound_loader(root: Path, body: str) -> None:
     )
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         '#[deprecated(since = "3.1.0")] pub fn antecedent::io::planted_load(bytes: &[u8]) -> '
         "core::result::Result<u8, antecedent_io_core::error::IoError>\n",
     )
@@ -443,7 +443,7 @@ def case_bound_replacement_reads_unbound(root: Path) -> str:
 def case_bound_replacement_missing(root: Path) -> str:
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         '#[deprecated(since = "3.1.0")] pub fn antecedent::io::planted_missing(bytes: &[u8]) -> '
         "core::result::Result<u8, antecedent_io_core::error::IoError>\n",
     )
@@ -524,7 +524,7 @@ def plant_deprecated_facade(root: Path) -> None:
     """The deprecated facade function and its compiled replacement, with no native or wrapper."""
     append(
         root,
-        "parity/public_api/antecedent.txt",
+        "release/public_api/antecedent.txt",
         '#[deprecated(since = "1.0.0")] pub fn antecedent::planted::planted_old_fit('
         f"ctx: {CTX}) -> {RESULT}\n"
         f"pub fn antecedent::planted::planted_new_fit(ctx: {CTX}) -> {RESULT}\n",
@@ -633,14 +633,14 @@ def main() -> None:
         shutil.copytree(base, census)
         unknown = "antecedent::planted::direct_runtime_result"
         append(
-            census, "parity/public_api/antecedent.txt",
+            census, "release/public_api/antecedent.txt",
             f"pub fn {unknown}() -> core::result::Result<antecedent::StudyResult, antecedent::CausalError>\n",
         )
         execution = "antecedent::planted::unverified_data_path"
         abstract = "antecedent::planted::Contract::run"
         default = "antecedent::planted::Contract::run_default"
         append(
-            census, "parity/public_api/antecedent.txt",
+            census, "release/public_api/antecedent.txt",
             f"pub const fn {execution}(data: antecedent::TabularData) -> f64\n"
             f"pub trait fn fn {abstract}(&self) -> antecedent::StudyResult\n"
             f"pub trait fn fn {default}(&self) -> antecedent::StudyResult {{default}}\n",
@@ -660,7 +660,7 @@ def main() -> None:
             failures.append("a default trait result publisher escaped the Rust audit")
         path = "antecedent::planted::First::run"
         append(
-            census, "parity/public_api/antecedent.txt",
+            census, "release/public_api/antecedent.txt",
             "pub fn <antecedent::planted::First>::fn run(&self) -> antecedent::StudyResult\n"
             "pub fn <antecedent::planted::First<antecedent::Mode>>::fn run(&self) -> antecedent::StudyResult\n",
         )

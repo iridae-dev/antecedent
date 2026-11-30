@@ -25,8 +25,8 @@ class DocLinkRulesTest(unittest.TestCase):
         ref = documented_ref(REPO_ROOT)
         self.assertRegex(ref, r"^v\d+\.\d+\.\d+$")
         self.assertEqual(
-            source_url("parity/README.md"),
-            f"https://github.com/iridae-dev/antecedent/blob/{ref}/parity/README.md",
+            source_url("contract/reason_codes.toml"),
+            f"https://github.com/iridae-dev/antecedent/blob/{ref}/contract/reason_codes.toml",
         )
 
 

@@ -1,0 +1,5 @@
+id = "discovery.ci_stats"
+capability_ids = ["discovery.ci.gpdc", "discovery.ci.knn_dependence", "discovery.ci.gsquared"]
+fixture_dir = "assurance/verification/conformance/discovery/ci_stats"
+tolerance_class = "StableFloat"
+baseline_pin = "assurance/verification/baselines/tigramite.toml"

@@ -1,6 +1,6 @@
 """Python product matrix: every route retains a study that re-executes it.
 
-Each `[[route]]` row in `parity/python_products.toml` runs one `ant.analyze(...)`
+Each `[[route]]` row in `release/python_products.toml` runs one `ant.analyze(...)`
 and then asserts the five things retention has to mean:
 
 1. `outcome.study` exists;
@@ -59,7 +59,7 @@ from _loaded_results import assert_answer_kept, assert_refutation_replay_withhel
 from _repo_text import REPO_ROOT, read_text
 
 ROOT = REPO_ROOT
-PRODUCTS = tomllib.loads(read_text(ROOT / "parity" / "python_products.toml"))
+PRODUCTS = tomllib.loads(read_text(ROOT / "release" / "python_products.toml"))
 GRAPH = [("z", "t"), ("z", "y"), ("t", "y")]
 LAGGED = [("t", 1, "y", 0)]
 
@@ -555,7 +555,7 @@ def test_product_registry_rows_retain_name_a_test_and_carry_a_reason_code():
         assert row.get("test"), row
     codes = {
         row["id"]
-        for row in tomllib.loads(read_text(ROOT / "parity" / "reason_codes.toml"))["code"]
+        for row in tomllib.loads(read_text(ROOT / "contract" / "reason_codes.toml"))["code"]
         if "python_product" in row.get("applies_to", [])
     }
     for row in PRODUCTS.get("refusal", []):

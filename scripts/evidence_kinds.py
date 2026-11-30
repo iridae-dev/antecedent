@@ -149,10 +149,10 @@ def fixture_kind_problems(root: Path, row: dict) -> list[str]:
 
 # A fixture's reference review lives beside the fixture data, not in it: tests read the
 # fixture, so a review edited inside it would change every record that reads the
-# fixture. `parity/fixture_reviews/<family>/<name>.json` holds the review of
+# fixture. `assurance/verification/fixture_reviews/<family>/<name>.json` holds the review of
 # `assurance/verification/conformance/<family>/<name>/expected.json`; a fixture not yet moved keeps its
 # review embedded as `oracle.reference_review` (the bind tool moves it on its next rebind).
-REVIEW_DIR = "parity/fixture_reviews"
+REVIEW_DIR = "assurance/verification/fixture_reviews"
 
 
 def review_path(root: Path, fixture: Path) -> Path:

@@ -7,7 +7,7 @@
   "expected_status_family": "identified",
   "generation": {
     "script": "assurance/verification/conformance/identify/general_id_backdoor_chain/reference.py",
-    "baseline_pin": "parity/baselines/dowhy.toml",
+    "baseline_pin": "assurance/verification/baselines/dowhy.toml",
     "env": "uv run --frozen --script assurance/verification/conformance/identify/general_id_backdoor_chain/reference.py --check --self-test"
   },
   "notes": "Consumed by the general-ID front-door functional test and prepared ADMG parity test, which compare the frozen identified/front-door status and graph_dot on the same graph.",
@@ -47,7 +47,7 @@
   },
   "historical_generation": {
     "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-    "baseline_pin": "parity/baselines/dowhy.toml",
+    "baseline_pin": "assurance/verification/baselines/dowhy.toml",
     "env": "uv run --python 3.12 --with dowhy==0.14 --with numpy --with pandas --with statsmodels --with scikit-learn python /tmp/oracle_harness_deleted_after_artifact_import.py"
   },
   "historical_oracle": {

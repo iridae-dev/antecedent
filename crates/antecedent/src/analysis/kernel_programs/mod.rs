@@ -8,7 +8,7 @@
 //! bytes, whose identification is conditional on that declared input, whose statistical layer
 //! names the kernel evaluator, and whose claim states how the published uncertainty must be
 //! read. Every execution of the handle first passes the support gate of the unit its route is
-//! bound to (`parity/compiled_units.toml`); the computation it then runs is the kernel function
+//! bound to (`assurance/support/compiled_units.toml`); the computation it then runs is the kernel function
 //! the direct path calls, with the same inputs, so the two give the same numbers.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0

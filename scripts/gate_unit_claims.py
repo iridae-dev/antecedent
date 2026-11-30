@@ -3,7 +3,7 @@
 
 A publisher is an `EstimatorId`, a `PlanRoute` the lowering table or a program family
 introduces, a support-matrix cell, a graphless row, or an `owner` row of
-parity/compiled_path.toml. The declaration is a calibration list, a coverage record the
+assurance/support/compiled_path.toml. The declaration is a calibration list, a coverage record the
 unit names or the unit index (assurance/unit_index.json) links to it, or an explicit
 `no_interval_reported` / `estimator_grid_not_measured` reason. A unit that publishes no
 sampling interval declares nothing. A name with neither is a missing publisher: the claim
@@ -188,7 +188,7 @@ def unit_claim_problems(root: Path = ROOT) -> list[str]:
         if name in emitted:
             continue
         problems.append(f"route {name}: {OWED}")
-    manifest = load_toml(root / "parity/compiled_path.toml")
+    manifest = load_toml(root / "assurance/support/compiled_path.toml")
     for section in ("row", "python", "verdict"):
         for row in manifest.get(section, []):
             if row.get("disposition") != "owner":

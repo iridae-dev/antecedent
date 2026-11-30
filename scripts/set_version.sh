@@ -13,7 +13,7 @@
 #
 # Generated release snippets (supported-lines table,
 # crate dependency line, examples install pin, notebook pins) are rewritten
-# from parity/release.toml. --check fails when those blocks drift. Prose
+# from release/release.toml. --check fails when those blocks drift. Prose
 # outside the markers is not read.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

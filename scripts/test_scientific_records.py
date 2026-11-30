@@ -669,9 +669,9 @@ class OnlyAndCurrencyGates(unittest.TestCase):
         self.assertNotIn("test.sh scientific", gate)
         self.assertNotIn("test.sh scientific", self.read("scripts/gate_release_candidate.sh"))
         workflow = self.read(".github/workflows/ci.yml")
-        job = workflow[workflow.index("\n  scientific:"):workflow.index("\n  python-lint:")]
+        job = workflow[workflow.index("\n  records:"):workflow.index("\n  python-lint:")]
         self.assertNotIn("nextest", job)
-        self.assertIn("--section scientific", job)
+        self.assertIn("--section records", job)
 
 
 if __name__ == "__main__":

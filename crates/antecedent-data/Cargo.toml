@@ -32,7 +32,7 @@ arrow = [
 # File-backed table sources (module `file_source`). Off by default in this
 # crate; the `antecedent` facade and the Python extension turn them on. Polars
 # was refused and its empty feature retired: the record is
-# parity/polars_decision/decision.toml.
+# engineering/polars_decision/decision.toml.
 parquet = ["arrow", "dep:parquet"]
 ipc = ["arrow", "dep:arrow-ipc", "dep:lz4", "dep:zstd", "arrow-ipc/zstd"]
 

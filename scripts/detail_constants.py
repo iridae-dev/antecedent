@@ -1,6 +1,6 @@
 """Resolve generated reason-detail constants back to the ids they spell.
 
-`parity/reason_details.toml` registers every refusal detail id once; the generated Rust module
+`contract/reason_details.toml` registers every refusal detail id once; the generated Rust module
 (`reason_details::<family>::NAME`) and Python module (`<family>.NAME`) expose each as a constant.
 Source proofs read refusal details as string literals, so they read source after this resolution:
 a literal -> constant change alone leaves every literal scan and pinned fingerprint unchanged.
@@ -19,7 +19,7 @@ _IDS: set[str] | None = None
 def registered_detail_ids() -> set[str]:
     global _IDS
     if _IDS is None:
-        path = REPO_ROOT / "parity/reason_details.toml"
+        path = REPO_ROOT / "contract/reason_details.toml"
         rows = _repo.load_toml(path).get("detail", []) if path.is_file() else []
         _IDS = {row["id"] for row in rows}
     return _IDS

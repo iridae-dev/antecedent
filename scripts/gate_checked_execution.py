@@ -31,7 +31,7 @@ any test binary starts, when:
   staged wrapper (`compiler_bypass_problems`);
 * a scientific computation the facade re-exports or returns (a `_with_context` variant, a module
   namespace, a method of a re-exported estimator) or a Python wrapper reaches is not classified
-  in parity/compiled_path.toml, or a row is stale (`gate_compiled_path`).
+  in assurance/support/compiled_path.toml, or a row is stale (`gate_compiled_path`).
 
 * the route set derived from the route manifest, the `route_lowerings!` registry and the
   supported routes (`gate_retained_routes.retained_route_problems`) has a route with no
@@ -470,7 +470,7 @@ def compiler_bypass_problems(root: Path = ROOT) -> list[str]:
                         f"{rel}:{line_of(masked, match.start())}: {name} lost #[doc(hidden)]; "
                         "an analysis goes through Study::compile"
                     )
-    registry = root / "parity" / "python_facade_surface.toml"
+    registry = root / "release" / "python_facade_surface.toml"
     if registry.is_file():
         raw_rows = {
             "antecedent::" + path
@@ -492,7 +492,7 @@ def compiler_bypass_problems(root: Path = ROOT) -> list[str]:
         for row in load_toml(registry).get("entry", []):
             if row.get("rust") in raw_rows:
                 problems.append(
-                    f"parity/python_facade_surface.toml: row {row['rust']!r} names a raw entry "
+                    f"release/python_facade_surface.toml: row {row['rust']!r} names a raw entry "
                     "that the facade no longer exports"
                 )
     package = root / "python" / "antecedent"

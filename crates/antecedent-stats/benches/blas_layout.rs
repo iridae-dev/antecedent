@@ -3,12 +3,12 @@
 //! Every configuration of an operation (reference loop or `faer`, 1, 4 and 16 workers, dense
 //! column-major, dense row-major and column-sparse storage) is checked against an independent
 //! reference before it is sampled, then timed. The output is a `[[case]]` record in the format
-//! of `parity/blas_layout/layout.toml`:
+//! of `engineering/blas_layout/layout.toml`:
 //!
 //! ```text
 //! cargo bench -p antecedent-stats --bench blas_layout > /tmp/layout_cases.toml
-//! python3 parity/blas_layout/derive_selections.py parity/blas_layout/layout.toml \
-//!     --cases /tmp/layout_cases.toml --qr-crossover parity/solver_scope/crossover.toml \
+//! python3 engineering/blas_layout/derive_selections.py engineering/blas_layout/layout.toml \
+//!     --cases /tmp/layout_cases.toml --qr-crossover engineering/solver_scope/crossover.toml \
 //!     --write --write-rust crates/antecedent-stats/src/layout_measured.rs
 //! ```
 //!

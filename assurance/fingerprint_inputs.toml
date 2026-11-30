@@ -114,8 +114,8 @@ why = "checks the generator and the environment lock each stats fixture names (o
 [[input]]
 source = "crates/antecedent/tests/descriptive_fallback.rs"
 inputs = [
-  "parity/python_facade_surface.toml",
-  "parity/python_products.toml",
+  "release/python_facade_surface.toml",
+  "release/python_products.toml",
   "python/antecedent/__init__.py",
 ]
 env = []
@@ -124,8 +124,8 @@ why = "read(path) reads the facade manifests and the Python package entry point"
 [[input]]
 source = "crates/antecedent/tests/family_contract_conformance.rs"
 inputs = [
-  "parity/capabilities/route_manifest.toml",
-  "parity/capabilities/family_conformance.toml",
+  "assurance/support/capabilities/route_manifest.toml",
+  "assurance/support/capabilities/family_conformance.toml",
 ]
 env = []
 why = "workspace_root().join(..) reads the route manifest and the family conformance table"
@@ -133,7 +133,7 @@ why = "workspace_root().join(..) reads the route manifest and the family conform
 [[input]]
 source = "crates/antecedent/tests/structure_compiler_routes.rs"
 inputs = [
-  "parity/public_api/antecedent.txt",
+  "release/public_api/antecedent.txt",
   "python/src/discovery_api.rs",
   "python/src/bayesian.rs",
   "python/src/gcm_api.rs",

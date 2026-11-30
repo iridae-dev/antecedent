@@ -70,7 +70,7 @@ for d in declared:
 
 # ------------------------- 2. unexercised fixtures are not "active evidence"
 # (a) No closed oracle-ledger row may point at one.
-ledger = load_toml_binary("parity/oracle_closure.toml")
+ledger = load_toml_binary("assurance/verification/oracle_closure.toml")
 for method in ledger.get("method", []):
     if method.get("fixture_dir") in declared and method.get("status") == "closed":
         fail.append(
@@ -183,9 +183,15 @@ for expected in sorted((root / "assurance/verification/conformance").glob("**/ex
 # upstream run or a frozen output of this library. A cited directory means its
 # expected.json; a cited .json file means that file.
 _kt_cited: dict[str, str] = {}
-for _toml in sorted((root / "parity").glob("*.toml")) + sorted(
-    (root / "assurance/verification/provenance").glob("*.toml")
-):
+_registries = []
+for _base in ("assurance/support", "parity"):
+    _registries.extend(sorted((root / _base).glob("*.toml")))
+for _name in ("oracle_closure.toml", "gcm_conformance.toml", "evidence_ledger.toml"):
+    _path = root / "assurance/verification" / _name
+    if _path.is_file():
+        _registries.append(_path)
+_registries.extend(sorted((root / "assurance/verification/provenance").glob("*.toml")))
+for _toml in _registries:
     for _m in re.finditer(
         r'known_truth_fixture\s*=\s*"([^"]+)"', _toml.read_text(encoding="utf-8")
     ):

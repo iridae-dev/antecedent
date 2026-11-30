@@ -1,7 +1,7 @@
 //! Category laws for the identity sites of the compiled surface (`assurance/identity/identity_sites.toml`),
 //! shared by the in-crate site tests. The facade's program identities and question digests are
 //! private to the crate, so their checks are unit tests here; this is the deterministic
-//! counterpart of the proptest harness in formal/adversarial/tests/common/mod.rs (proptest never
+//! counterpart of the proptest harness in assurance/adversarial/tests/common/mod.rs (proptest never
 //! enters the main workspace lockfile). Each law takes elements and a per-site adapter `identity`
 //! that builds the production input from them and returns the identity the site computes
 //! (`None` when production refuses the input).

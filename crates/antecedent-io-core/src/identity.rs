@@ -1574,7 +1574,7 @@ mod tests {
 
     #[test]
     fn identity_dictionary_covers_every_domain() {
-        let text = include_str!("../../../parity/identity.toml");
+        let text = include_str!("../../../contract/identity.toml");
         let listed: Vec<&str> = text
             .lines()
             .filter_map(|line| line.strip_prefix("domain = \""))

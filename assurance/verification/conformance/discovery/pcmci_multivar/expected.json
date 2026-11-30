@@ -51,7 +51,7 @@
   "scm": "4-var VAR; a→b@1, b→c@1, a→d@2; seed=3",
   "generation": {
     "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-    "baseline_pin": "parity/baselines/tigramite.toml",
+    "baseline_pin": "assurance/verification/baselines/tigramite.toml",
     "env": "uv run --python 3.12 --with numpy --with tigramite==5.2.1.30"
   },
   "reference": {

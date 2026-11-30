@@ -1,6 +1,6 @@
 //! The compiled-route to support-unit table is current and agrees with the support data.
 //!
-//! `parity/compiled_units.toml` binds each compiled route outside the support matrix to the
+//! `assurance/support/compiled_units.toml` binds each compiled route outside the support matrix to the
 //! unit whose status gates it (its `[[route]]` rows) and lists the routes no record owns yet
 //! (its `[[unbound]]` rows); `src/support/units_generated.rs` is generated from the bound rows.
 //! This reads both as text, and the capability records and the embedded unit status, so that a
@@ -49,7 +49,7 @@ fn values(text: &str, key: &str) -> Vec<String> {
 
 #[test]
 fn the_generated_table_names_every_bound_route_and_unit() {
-    let compiled = tables(&read("parity/compiled_units.toml"), "[[route]]");
+    let compiled = tables(&read("assurance/support/compiled_units.toml"), "[[route]]");
     let generated = read("crates/antecedent/src/support/units_generated.rs");
     let routes = values(&compiled, "lowering");
     let units: BTreeSet<String> = values(&compiled, "unit").into_iter().collect();
@@ -74,7 +74,7 @@ fn the_generated_table_names_every_bound_route_and_unit() {
 
 #[test]
 fn every_bound_unit_is_a_capability_record_with_an_embedded_status() {
-    let compiled = tables(&read("parity/compiled_units.toml"), "[[route]]");
+    let compiled = tables(&read("assurance/support/compiled_units.toml"), "[[route]]");
     let records = read("assurance/support/capability_records.toml");
     let record_ids: BTreeSet<String> = values(&records, "id").into_iter().collect();
     let status: serde_json::Value =
@@ -94,7 +94,7 @@ fn every_bound_unit_is_a_capability_record_with_an_embedded_status() {
 
 #[test]
 fn a_bound_module_holds_no_hand_written_unit_id() {
-    let compiled = tables(&read("parity/compiled_units.toml"), "[[route]]");
+    let compiled = tables(&read("assurance/support/compiled_units.toml"), "[[route]]");
     let modules = [
         "crates/antecedent/src/analysis/observational_policy.rs",
         "crates/antecedent/src/analysis/composition.rs",
@@ -121,7 +121,7 @@ fn a_bound_module_holds_no_hand_written_unit_id() {
 
 #[test]
 fn an_unbound_route_is_never_bound_and_states_why() {
-    let compiled = read("parity/compiled_units.toml");
+    let compiled = read("assurance/support/compiled_units.toml");
     let bound: BTreeSet<String> =
         values(&tables(&compiled, "[[route]]"), "lowering").into_iter().collect();
     let unbound = tables(&compiled, "[[unbound]]");

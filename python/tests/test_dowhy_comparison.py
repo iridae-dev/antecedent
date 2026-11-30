@@ -1,7 +1,7 @@
 """Pinned DoWhy comparison for the semantics the two libraries share.
 
 Every DoWhy value is computed here, at test time, by the version recorded in
-``parity/baselines/dowhy.toml``; nothing is copied from a previous run. The module skips
+``assurance/verification/baselines/dowhy.toml``; nothing is copied from a previous run. The module skips
 cleanly when DoWhy (or what it needs) is absent or is not the pinned version, so the Antecedent
 suite never depends on it.
 
@@ -42,7 +42,7 @@ from antecedent.outcomes import require_success
 
 from _repo_text import REPO_ROOT, load_toml
 
-PIN = load_toml(REPO_ROOT / "parity" / "baselines" / "dowhy.toml")
+PIN = load_toml(REPO_ROOT / "assurance" / "verification" / "baselines" / "dowhy.toml")
 
 dowhy = pytest.importorskip("dowhy", reason="the pinned DoWhy comparison needs dowhy")
 pd = pytest.importorskip("pandas")

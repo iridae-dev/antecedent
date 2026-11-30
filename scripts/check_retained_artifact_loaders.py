@@ -55,7 +55,7 @@ CRATES = [
     "crates/antecedent-design/src",
 ]
 FACADE_ROOT = "crates/antecedent/src"
-FACADE_LEGACY = Path("formal/retained_loader_compatibility.json")
+FACADE_LEGACY = Path("assurance/proofs/retained_loader_compatibility.json")
 # These names bind both the container bytes and the semantic expectation.
 FACADE_ALTERNATIVES = {
     ("crates/antecedent/src/analysis/compiled_study.rs", "open"): "open_retained",

@@ -42,7 +42,7 @@ write(
         **green,
         "jobs": [
             {"name": n, "conclusion": "success"}
-            for n in ("static", "rust", "scientific", "python-lint", "python-wheels")
+            for n in ("static", "rust", "records", "python-lint", "python-wheels")
         ],
     },
 )

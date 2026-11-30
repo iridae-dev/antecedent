@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Transport gate: parity/transport_stages.toml drives every invocation.
+# Transport gate: assurance/support/transport_stages.toml drives every invocation.
 #
 # The registry contract (supported routes resolve to collected tests; each
 # fixture family has a positive and a counterexample) is checked statically,
@@ -14,7 +14,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-REGISTRY=parity/transport_stages.toml
+REGISTRY=assurance/support/transport_stages.toml
 
 self_test() {
   local tmp status=0

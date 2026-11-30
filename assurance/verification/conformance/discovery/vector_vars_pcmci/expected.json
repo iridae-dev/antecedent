@@ -61,7 +61,7 @@
     "kind": "external_package",
     "project": "Tigramite",
     "version": "5.2.1.30",
-    "source": "the `reference` block: a black-box run of the pinned package (parity/baselines/tigramite.toml) whose outputs the consuming test compares; generator deleted after artifact import",
+    "source": "the `reference` block: a black-box run of the pinned package (assurance/verification/baselines/tigramite.toml) whose outputs the consuming test compares; generator deleted after artifact import",
     "note": "the recovered parent set is also the generating SCM's (scm field)",
     "generator": "assurance/verification/conformance/discovery/vector_vars_pcmci/reference.py",
     "environment_lock": "assurance/verification/conformance/discovery/vector_vars_pcmci/reference.py.lock",
@@ -117,13 +117,13 @@
   "historical_oracle": {
     "generation": {
       "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-      "baseline_pin": "parity/baselines/tigramite.toml",
+      "baseline_pin": "assurance/verification/baselines/tigramite.toml",
       "env": "uv run --python 3.10 --with numpy --with tigramite==5.2.1.30"
     },
     "reference_command": "uv run --python 3.10 --with numpy --with tigramite==5.2.1.30",
     "disclosure": "The original harness was a temporary script deleted after import; its authorship and exact inputs beyond the retained data.csv cannot be reconstructed. The disclosure is preserved and is not erased by the retained replacement."
   },
   "generation": {
-    "baseline_pin": "parity/baselines/tigramite.toml"
+    "baseline_pin": "assurance/verification/baselines/tigramite.toml"
   }
 }

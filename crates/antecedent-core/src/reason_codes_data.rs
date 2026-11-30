@@ -1,4 +1,4 @@
-//! Generated from `parity/reason_codes.toml`. Do not edit.
+//! Generated from `contract/reason_codes.toml`. Do not edit.
 
 #![cfg_attr(rustfmt, rustfmt::skip)]
 

@@ -9,7 +9,7 @@
 //! the frozen fixture in both directions.
 //!
 //! Until this test existed the fixture was recorded but loaded by nothing,
-//! while `parity/oracle_closure.toml` carried the row as `closed` — evidence
+//! while `assurance/verification/oracle_closure.toml` carried the row as `closed` — evidence
 //! cited but never executed. Do not delete this consumer without downgrading
 //! that row.
 //!

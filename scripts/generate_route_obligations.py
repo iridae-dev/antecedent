@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the route obligations (parity/route_obligations.toml).
+"""Generate the route obligations (assurance/support/route_obligations.toml).
 
 One row per supported route, derived from the checked recipes and reconciled with
 `crates/antecedent/data/support_matrix.json` (itself built from `assurance/support/support_refusal_reasons.toml`
@@ -37,7 +37,7 @@ ensure_scripts_on_path()
 import gate_recipe_obligations as gate  # noqa: E402
 from gate_support import cell_ident  # noqa: E402
 
-OUTPUT = "parity/route_obligations.toml"
+OUTPUT = "assurance/support/route_obligations.toml"
 MATRIX = "crates/antecedent/data/support_matrix.json"
 AXES = gate.AXIS
 HEADER = (

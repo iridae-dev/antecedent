@@ -49,7 +49,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 GROUPS = "assurance/measurement/calibration_groups.toml"
-ACCEPTANCE = "parity/acceptance_manifest.toml"
+ACCEPTANCE = "release/acceptance_manifest.toml"
 _PASSED = re.compile(r"^test result: ok\. (\d+) passed", re.M)
 _RAN = re.compile(r"^test result: \w+\. (\d+) passed; (\d+) failed", re.M)
 _RECHECK = re.compile(r"^calibration-recheck ", re.M)
@@ -128,7 +128,7 @@ def build_features(root: Path, groups: list[GroupSpec]) -> dict[tuple[str, str, 
 
 @dataclass(frozen=True)
 class Acceptance:
-    """The replicate minima `parity/acceptance_manifest.toml` binds to calibration tests."""
+    """The replicate minima `release/acceptance_manifest.toml` binds to calibration tests."""
     tests: frozenset[str]  # bound tests: their base point runs the acceptance count
     grid_tests: frozenset[str]  # bound at all three grid sizes (n, 2n, 4n)
     point_tests: frozenset[tuple[str, int]]  # bound at an explicit non-base grid point

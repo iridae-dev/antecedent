@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Static contract of the programmable-intervention, selection, falsification, replay and
-intrinsic-influence conformance registry (parity/gcm_conformance.toml).
+intrinsic-influence conformance registry (assurance/verification/gcm_conformance.toml).
 
     python3 scripts/check_gcm_conformance.py
     python3 scripts/check_gcm_conformance.py --require-bound
@@ -29,8 +29,8 @@ from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 from check_acceptance_manifest import evidence_problems
 
-REGISTRY = "parity/gcm_conformance.toml"
-MANIFEST = "parity/acceptance_manifest.toml"
+REGISTRY = "assurance/verification/gcm_conformance.toml"
+MANIFEST = "release/acceptance_manifest.toml"
 GATE = "scripts/gate_gcm_conformance.sh"
 # Areas whose bound cases must be tests this gate runs.
 OWNED_AREAS = frozenset(

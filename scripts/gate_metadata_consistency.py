@@ -28,7 +28,7 @@ if not m:
 elif m.group(1) != version:
     fail.append(f"CITATION.cff version {m.group(1)!r} != Cargo.toml {version!r}")
 
-# Supported lines live in parity/release.toml.
+# Supported lines live in release/release.toml.
 # scripts/set_version.py writes the generated blocks. This gate compares those
 # blocks to the renderer; it does not read a version out of the surrounding prose.
 ensure_scripts_on_path()
@@ -63,7 +63,7 @@ else:
 # ------------------------------------------------------- 2. library name
 # The workspace is `antecedent`; parity manifests that declare a `library` key
 # must name it.
-for path in sorted(root.glob("parity/*.toml")):
+for path in sorted(root.glob("release/*.toml")):
     data = load_toml_binary(path)
     lib = data.get("library")
     if lib is not None and lib != "antecedent":
@@ -127,7 +127,7 @@ UPSTREAM = [
     "arviz",
     "bpbounds",
 ]
-ledger = load_toml_binary("parity/oracle_closure.toml")
+ledger = load_toml_binary("assurance/verification/oracle_closure.toml")
 
 # A closed oracle row is only evidence when an executing conformance test
 # consumes its frozen fixture: a test function (with the helpers it calls) that

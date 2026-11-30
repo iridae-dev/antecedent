@@ -70,7 +70,7 @@ const ASSUMPTIONS: [&str; 4] = [
 /// `route_not_supported`, never a claim about identification.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct CrossWorldRefusal {
-    /// Registered reason code (`parity/reason_codes.toml`).
+    /// Registered reason code (`contract/reason_codes.toml`).
     pub code: &'static str,
     /// Namespaced stable detail.
     pub detail: &'static str,

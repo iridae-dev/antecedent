@@ -213,10 +213,10 @@ for path in records:
             )
 children = {
     c["id"]: c
-    for c in _repo.load_toml(root / "parity/method_children/children.toml")["child"]
+    for c in _repo.load_toml(root / "assurance/verification/method_children/children.toml")["child"]
 }
 review_checked = 0
-for spec in _repo.load_toml(root / "parity/method_specs/specs.toml")[
+for spec in _repo.load_toml(root / "assurance/verification/method_specs/specs.toml")[
     "spec"
 ]:
     sid = spec["id"]

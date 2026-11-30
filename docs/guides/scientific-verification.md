@@ -22,7 +22,7 @@ The machinery behind the model:
 
 - `antecedent_core::support_gate::require_supported` is the only place a `not_supported` refusal is built. `scripts/gate_not_supported_sites.py` enforces that.
 - `scripts/gate_support.py` applies the one support rule to every unit and prints the one support count: supported units, with the not-supported units split into those owed only scientific records and those missing other evidence. It reads the ledger through `assurance/verification/scientific_records.py`. It does not fingerprint or record anything itself. Route counts are never a support count.
-- Estimator declarations (`crates/antecedent/src/strategy_table/targets.rs`) list the estimators valid for a cell. An explicit `estimator=` may choose any estimator listed for the cell. The listed set equals the declared-valid set (the `parity/estimator_validity.toml` snapshot).
+- Estimator declarations (`crates/antecedent/src/strategy_table/targets.rs`) list the estimators valid for a cell. An explicit `estimator=` may choose any estimator listed for the cell. The listed set equals the declared-valid set (the `assurance/support/estimator_validity.toml` snapshot).
 - Calibration records (`assurance/measurement/records.toml`) are measured by a separate calibration flow. A record is current while its dependency manifest matches. A changed input makes it owed. A probe (`assurance/measurement/calibration_probe.py`) decides whether the measured numbers still reproduce. A calibration record never changes support and never refuses a route. CI fails while one is owed (see [Earning and checking the records](#earning-and-checking-the-records)).
 - Scientific-test records (`assurance/verification/records.toml`, managed by `assurance/verification/scientific_records.py`) record passes of the scientific assertions with their dependency manifests. Only owed tests rerun. A recorded pass is evidence for support. It is never a calibration measurement. A unit is supported only while every scientific check it cites has a current record. The embedded support data (`crates/antecedent/data/support_matrix.json`, `crates/antecedent-io-core/data/unit_support_status.json`) carries each unit's `status` and `missing_evidence`, derived from the evidence registries and the ledger by `scripts/generate_support_matrix_docs.py`. The release build refuses an owed unit like any other `not_supported` route.
 
@@ -75,11 +75,11 @@ Scientific tests and calibration are **earned on development machines**, rerunni
 | `bash scripts/test.sh` | Engineering, then the owed scientific assertions, then the owed calibration measurements. Stops at the first failure and prints what it reran. |
 | `bash scripts/test.sh engineering` | Engineering only. |
 | `python3 scripts/earning_plan.py` | Read-only JSON for the checked unit index. Exact selectors are grouped by Cargo target and features. Obligations lacking a schedulable Rust definition are listed separately. |
-| `bash scripts/test.sh scientific` | Only the owed scientific assertions. Passes are recorded as each Rust test target finishes, so an interrupted run keeps its progress. |
-| `bash scripts/test.sh scientific --only PATTERN` | The owed scientific rows whose selector, test path or id contains `PATTERN` or matches it as a glob. Use it while iterating on one test. |
-| `bash scripts/test.sh calibration` | Only the owed measurement records (`assurance/measurement.sh --owed`). It needs a clean committed tree. |
-| `bash scripts/test.sh calibration --only PATTERN` | Owed work whose group label, record id or test, or route matches `PATTERN`. |
-| `bash scripts/test.sh scientific --all`, `calibration --all` | Rerun everything. Manual; no CI job or release runs them. |
+| `bash scripts/test.sh verification` | Only the owed verification assertions. Passes are recorded as each Rust test target finishes, so an interrupted run keeps its progress. |
+| `bash scripts/test.sh verification --only PATTERN` | The owed verification rows whose selector, test path or id contains `PATTERN` or matches it as a glob. Use it while iterating on one test. |
+| `bash scripts/test.sh measurement` | Only the owed measurement records (`assurance/measurement.sh --owed`). It needs a clean committed tree. |
+| `bash scripts/test.sh measurement --only PATTERN` | Owed work whose group label, record id or test, or route matches `PATTERN`. |
+| `bash scripts/test.sh verification --all`, `measurement --all` | Rerun everything. Manual; no CI job or release runs them. |
 
 After a run, commit `assurance/verification/records.toml` and the coverage records (and the files the collector regenerates). `bash assurance/verification.sh status` and `python3 assurance/measurement/calibration_status.py status` list what is owed without running anything. A run deletes the stored evidence (manifests, input groups, item tables) that no record reaches any more as it finishes. `bash assurance/verification.sh prune` does so on demand. Git history keeps every superseded file.
 
@@ -102,7 +102,7 @@ An estimand is the quantity a scientific question asks for: an average effect in
 | Evidence | The question it answers | Where to inspect it |
 | --- | --- | --- |
 | Method provenance | Which method is implemented, under which assumptions and deviations? | [Algorithm provenance](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/provenance/README.md), and `result.method_provenance` on each result |
-| Independent numerical checks | Does a named calculation agree with a reference derived separately? | [Evidence and oracle rules](https://github.com/iridae-dev/antecedent/blob/v3.1.0/parity/README.md) |
+| Independent numerical checks | Does a named calculation agree with a reference derived separately? | [Oracle closure](https://github.com/iridae-dev/antecedent/blob/v3.1.0/assurance/verification/oracle_closure.toml) |
 | Supported | Which combination of question, structure, inference and estimator has provenance and a currently passing independent scientific check, so it runs? | [Support matrix](../support-matrix.md) |
 | Calibration status (annotation) | How did the uncertainty procedure behave across repeated simulated datasets in a measured setting? | [Coverage records](../development.md#coverage-records) |
 

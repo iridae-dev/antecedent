@@ -67,11 +67,11 @@ from _repo import REPO_ROOT, load_toml
 RECORDS = Path("assurance/operation_records.toml")
 ASSURANCE = Path("assurance/proof_records.toml")
 SITES = Path("assurance/identity/identity_sites.toml")
-CAMPAIGN = Path("parity/adversarial_campaign.toml")
-COMPILED_PATH = Path("parity/compiled_path.toml")
-COMPILED_UNITS = Path("parity/compiled_units.toml")
+CAMPAIGN = Path("assurance/adversarial/adversarial_campaign.toml")
+COMPILED_PATH = Path("assurance/support/compiled_path.toml")
+COMPILED_UNITS = Path("assurance/support/compiled_units.toml")
 CAPABILITIES = Path("assurance/support/capability_records.toml")
-PUBLIC_API = Path("parity/public_api")
+PUBLIC_API = Path("release/public_api")
 REGISTRY_FILES = (
     "crates/antecedent/src/analysis/lowering/registry.rs",
     "crates/antecedent/src/analysis/lowering/program_families.rs",
@@ -173,7 +173,7 @@ _PUB_METHOD = re.compile(_ATTRS + r"pub fn <([\w:]+)[<>].*?\bfn (\w+)[<(]")
 
 
 class PublicApi:
-    """The public-API snapshots (parity/public_api): public functions, types, methods and
+    """The public-API snapshots (release/public_api): public functions, types, methods and
     re-exports, by the canonical paths rustdoc gives them."""
 
     def __init__(self, lines: list[str]):

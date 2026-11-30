@@ -1,0 +1,2918 @@
+# Adversarial campaign: generated cases against production code, and the defects they
+# must catch. Read and run by scripts/adversarial.py.
+#
+# A case is one generated test, of one kind:
+#   preserving  a meaning-preserving change (a permitted reordering) keeps the result
+#   changing    a meaning-changing change breaks identity, or is refused
+#   invalid     an invalid combination is refused with the typed reason
+#   bound       a property checked over all inputs in a bound (Kani), or a specification
+#               check (Plausible)
+# The expected outcome of every case comes from a proved rule (assurance/proofs/) or the stated
+# identity and refusal rules, never from an earlier output of the code under test.
+#
+# A mutation is a defect deliberately introduced into production code. The campaign
+# applies it, runs the cases that must catch it, and restores the file. A mutation that
+# no case catches, or that could not be applied or run, fails the campaign; each is
+# reported as detected, undetected or unexecuted. A failed or missing case is never a pass.
+
+[runners.rust]
+directory = "assurance/adversarial"
+command = ["cargo", "test", "--locked", "--no-fail-fast"]
+
+# Facade (antecedent crate) tests: its lib unit tests and the standing integration tests, one
+# case per invocation, filtered by test name.
+[runners.facade]
+directory = "."
+command = ["cargo", "test", "--locked", "-p", "antecedent", "--lib", "--test", "standing_demand", "--test", "standing_support_transport", "--no-fail-fast"]
+case_args = ["--", "{test}"]
+timeout = 3600
+
+[runners.python]
+directory = "python"
+command = ["uv", "run", "--no-sync", "python", "-m", "pytest", "-rA", "-p", "no:cacheprovider", "tests/test_adversarial_ledger_identity.py"]
+
+# One harness per invocation (case_args), each bounded by the timeout in seconds.
+[runners.kani]
+directory = "assurance/proofs/kani"
+command = ["cargo", "kani"]
+case_args = ["--harness", "{test}"]
+timeout = 900
+
+[runners.lean]
+directory = "assurance/proofs"
+command = ["lake", "env", "lean"]
+case_args = ["{module}"]
+timeout = 900
+
+# Retranslates the production kernels (needs AENEAS_DIR) and rebuilds the proofs about them.
+[runners.aeneas]
+directory = "assurance/proofs/rust"
+command = ["lake", "env", "lean"]
+case_args = ["{module}"]
+timeout = 900
+
+[[cases]]
+id = "identity.permutation_keeps_digest"
+kind = "preserving"
+runner = "rust"
+test = "identity_permutation_keeps_digest"
+
+[[cases]]
+id = "identity.relevant_change_breaks_digest"
+kind = "changing"
+runner = "rust"
+test = "identity_relevant_change_breaks_digest"
+
+[[cases]]
+id = "identity.lists_cannot_trade_elements"
+kind = "changing"
+runner = "rust"
+test = "identity_lists_cannot_trade_elements"
+
+[[cases]]
+id = "ledger.reordered_pooling_keeps_identity"
+kind = "preserving"
+runner = "python"
+test = "test_reordering_pooled_sources_keeps_the_result_identity"
+
+[[cases]]
+id = "ledger.dropped_source_changes_identity"
+kind = "changing"
+runner = "python"
+test = "test_dropping_a_pooled_source_changes_the_result_identity"
+
+[[cases]]
+id = "ledger.reordered_transport_keeps_identity"
+kind = "preserving"
+runner = "python"
+test = "test_reordering_transport_declarations_keeps_the_source_identity"
+
+[[cases]]
+id = "ledger.repeated_transport_declaration_keeps_identity"
+kind = "preserving"
+runner = "python"
+test = "test_repeating_a_transport_declaration_keeps_the_source_identity"
+
+[[cases]]
+id = "ledger.transport_change_changes_identity"
+kind = "changing"
+runner = "python"
+test = "test_a_relevant_transport_change_changes_the_source_identity"
+
+[[cases]]
+id = "claims.relay_weakening_accepted"
+kind = "preserving"
+runner = "rust"
+test = "relay_weakening_is_accepted"
+
+[[cases]]
+id = "claims.relay_raising_domain_refused"
+kind = "invalid"
+runner = "rust"
+test = "relay_raising_domain_is_refused"
+
+[[cases]]
+id = "claims.relay_without_premises_refused"
+kind = "invalid"
+runner = "rust"
+test = "relay_without_its_premises_is_refused"
+
+[[cases]]
+id = "contract.chain_keeps_unresolved_obligations"
+kind = "changing"
+runner = "rust"
+test = "chain_keeps_unresolved_obligations"
+
+[[cases]]
+id = "contract.chain_keeps_layer_effects"
+kind = "changing"
+runner = "rust"
+test = "chain_keeps_layer_effects"
+
+[[cases]]
+id = "contract.refused_step_refuses_chain"
+kind = "invalid"
+runner = "rust"
+test = "chain_with_a_refused_step_is_refused"
+
+[[cases]]
+id = "acceptance.matching_expectation_bound"
+kind = "preserving"
+runner = "rust"
+test = "matching_expectation_is_bound"
+
+[[cases]]
+id = "acceptance.mismatched_expectation_rejected"
+kind = "invalid"
+runner = "rust"
+test = "mismatched_expectation_is_rejected"
+
+[[cases]]
+id = "acceptance.no_expectation_never_bound"
+kind = "invalid"
+runner = "rust"
+test = "no_retained_expectation_is_never_bound"
+
+[[cases]]
+id = "acceptance.false_self_description_rejected"
+kind = "invalid"
+runner = "rust"
+test = "false_self_description_is_rejected"
+
+[[cases]]
+id = "acceptance.bound_over_all_inputs"
+kind = "bound"
+runner = "kani"
+test = "bound_only_against_the_retained_expectation"
+
+[[cases]]
+id = "claims.translated_checks_proved"
+kind = "bound"
+runner = "aeneas"
+test = "AntecedentRust.Standing"
+
+[[cases]]
+id = "acceptance.claim_slot_binds_only_retained_id"
+kind = "bound"
+runner = "kani"
+test = "claim_binds_only_the_retained_claim_id"
+
+[[cases]]
+id = "specification.generated_cases"
+kind = "bound"
+runner = "lean"
+test = "Antecedent.Generated"
+
+# Identity sites (assurance/identity/identity_sites.toml): exact-law content identity, static graph
+# identity and canonical values on the production encoders.
+
+[[cases]]
+id = "identity_sites.law_intervention_order_keeps_identity"
+kind = "preserving"
+runner = "rust"
+test = "law_identity_intervention_order_keeps_identity"
+
+[[cases]]
+id = "identity_sites.law_identity_injective"
+kind = "changing"
+runner = "rust"
+test = "law_identity_is_injective_on_law_fields"
+
+[[cases]]
+id = "identity_sites.law_separator_collision_distinct"
+kind = "changing"
+runner = "rust"
+test = "law_identity_separator_collision_is_distinct"
+
+[[cases]]
+id = "identity_sites.graph_dense_order_keeps_identity"
+kind = "preserving"
+runner = "rust"
+test = "graph_identity_dense_order_keeps_identity"
+
+[[cases]]
+id = "identity_sites.graph_identity_binds_labels"
+kind = "changing"
+runner = "rust"
+test = "graph_identity_binds_variables_and_edges"
+
+[[cases]]
+id = "identity_sites.value_encoding_injective"
+kind = "changing"
+runner = "rust"
+test = "value_encoding_is_injective"
+
+[[cases]]
+id = "identity_sites.graph_exhaustive_three_nodes_dag"
+kind = "bound"
+runner = "rust"
+test = "graph_identity_exhaustive_three_nodes_dag"
+
+[[cases]]
+id = "identity_sites.graph_exhaustive_three_nodes_admg"
+kind = "bound"
+runner = "rust"
+test = "graph_identity_exhaustive_three_nodes_admg"
+
+[[cases]]
+id = "identity_sites.dag_dense_order_bound"
+kind = "bound"
+runner = "kani"
+test = "dag_identity_ignores_dense_order"
+
+[[cases]]
+id = "identity_sites.dag_labels_bound"
+kind = "bound"
+runner = "kani"
+test = "dag_identity_binds_labels_and_edges"
+
+[[cases]]
+id = "identity_sites.dag_aligned_form_bound"
+kind = "bound"
+runner = "kani"
+test = "dag_identity_keeps_the_aligned_form"
+
+[[cases]]
+id = "identity_sites.admg_labels_bound"
+kind = "bound"
+runner = "kani"
+test = "admg_identity_binds_labels_not_dense_order"
+
+[[cases]]
+id = "identity_sites.core.average_effect_modifiers"
+kind = "changing"
+runner = "rust"
+test = "site_core_average_effect_modifiers"
+
+[[cases]]
+id = "identity_sites.core.path_nodes"
+kind = "changing"
+runner = "rust"
+test = "site_core_path_nodes"
+
+[[cases]]
+id = "identity_sites.core.policy_reads"
+kind = "changing"
+runner = "rust"
+test = "site_core_policy_reads"
+
+[[cases]]
+id = "identity_sites.core.dynamic_schedule"
+kind = "changing"
+runner = "rust"
+test = "site_core_dynamic_schedule"
+
+[[cases]]
+id = "identity_sites.core.callback_levels"
+kind = "changing"
+runner = "rust"
+test = "site_core_callback_levels"
+
+[[cases]]
+id = "identity_sites.io_graph.graph_posterior_premises"
+kind = "preserving"
+runner = "rust"
+test = "site_graph_posterior_premises"
+
+[[cases]]
+id = "identity_sites.io_graph.dag_identity"
+kind = "changing"
+runner = "rust"
+test = "site_dag_identity"
+
+[[cases]]
+id = "identity_sites.io_graph.admg_identity"
+kind = "changing"
+runner = "rust"
+test = "site_admg_identity"
+
+[[cases]]
+id = "identity_sites.io_graph.canonical_dag_wire"
+kind = "changing"
+runner = "rust"
+test = "site_canonical_dag_wire"
+
+[[cases]]
+id = "identity_sites.io_graph.transport_identity"
+kind = "changing"
+runner = "rust"
+test = "site_transport_identity"
+
+[[cases]]
+id = "identity_sites.io_graph.cpdag_identity"
+kind = "changing"
+runner = "rust"
+test = "site_cpdag_identity"
+
+[[cases]]
+id = "identity_sites.io_graph.pag_identity"
+kind = "changing"
+runner = "rust"
+test = "site_pag_identity"
+
+[[cases]]
+id = "identity_sites.io_graph.canonical_temporal_dag_wire"
+kind = "changing"
+runner = "rust"
+test = "site_canonical_temporal_dag_wire"
+
+[[cases]]
+id = "identity_sites.io_graph.canonical_temporal_admg_wire"
+kind = "changing"
+runner = "rust"
+test = "site_canonical_temporal_admg_wire"
+
+[[cases]]
+id = "identity_sites.io_graph.temporal_class_identity"
+kind = "changing"
+runner = "rust"
+test = "site_temporal_class_identity"
+
+[[cases]]
+id = "identity_sites.io_graph.prior_mapping_from_mapping"
+kind = "changing"
+runner = "rust"
+test = "site_prior_mapping_from_mapping"
+
+[[cases]]
+id = "identity_sites.io_graph.observation_identity_wire"
+kind = "changing"
+runner = "rust"
+test = "site_observation_identity_wire"
+
+[[cases]]
+id = "identity_sites.io_graph.propagation_chain_identity"
+kind = "changing"
+runner = "rust"
+test = "site_propagation_chain_identity"
+
+[[cases]]
+id = "identity_sites.io_graph.write_factors"
+kind = "changing"
+runner = "rust"
+test = "site_write_factors"
+
+[[cases]]
+id = "identity_sites.io_artifacts.temporal_recalc_premises"
+kind = "preserving"
+runner = "rust"
+test = "site_io_artifacts_temporal_recalc_premises"
+
+[[cases]]
+id = "identity_sites.io_artifacts.covariate_shift_modifiers"
+kind = "preserving"
+runner = "rust"
+test = "site_io_artifacts_covariate_shift_modifiers"
+
+[[cases]]
+id = "identity_sites.io_artifacts.observation_query_canonical"
+kind = "preserving"
+runner = "rust"
+test = "site_io_artifacts_observation_query_canonical"
+
+[[cases]]
+id = "identity_sites.io_artifacts.canonical_json"
+kind = "changing"
+runner = "rust"
+test = "site_io_artifacts_canonical_json"
+
+[[cases]]
+id = "identity_sites.contract.adaptive_design_identity_lists_are_ordered"
+kind = "changing"
+runner = "rust"
+test = "site_adaptive_design_identity_lists_are_ordered"
+
+[[cases]]
+id = "identity_sites.contract.adaptive_interim_evidence"
+kind = "changing"
+runner = "rust"
+test = "site_adaptive_interim_evidence"
+
+[[cases]]
+id = "identity_sites.contract.admitted_provider_source_sets"
+kind = "changing"
+runner = "rust"
+test = "site_admitted_provider_source_sets"
+
+[[cases]]
+id = "identity_sites.contract.bridge_contract_assumptions"
+kind = "changing"
+runner = "rust"
+test = "site_bridge_contract_assumptions"
+
+[[cases]]
+id = "identity_sites.contract.bridge_mapping_trials"
+kind = "changing"
+runner = "rust"
+test = "site_bridge_mapping_trials"
+
+[[cases]]
+id = "identity_sites.contract.callback_declaration_collections"
+kind = "changing"
+runner = "rust"
+test = "site_callback_declaration_collections"
+
+[[cases]]
+id = "identity_sites.contract.callback_request_input_digests"
+kind = "changing"
+runner = "rust"
+test = "site_callback_request_input_digests"
+
+[[cases]]
+id = "identity_sites.contract.choice_retained_rows_are_a_set"
+kind = "changing"
+runner = "rust"
+test = "site_choice_retained_rows_are_a_set"
+
+[[cases]]
+id = "identity_sites.contract.composition_components_and_connections"
+kind = "changing"
+runner = "rust"
+test = "site_composition_components_and_connections"
+
+[[cases]]
+id = "identity_sites.contract.composition_cyclic_components"
+kind = "changing"
+runner = "rust"
+test = "site_composition_cyclic_components"
+
+[[cases]]
+id = "identity_sites.contract.composition_graph_nodes_and_edges"
+kind = "changing"
+runner = "rust"
+test = "site_composition_graph_nodes_and_edges"
+
+[[cases]]
+id = "identity_sites.contract.composition_node_sets"
+kind = "changing"
+runner = "rust"
+test = "site_composition_node_sets"
+
+[[cases]]
+id = "identity_sites.contract.composition_view"
+kind = "changing"
+runner = "rust"
+test = "site_composition_view"
+
+[[cases]]
+id = "identity_sites.contract.graph_revalidation_removed"
+kind = "changing"
+runner = "rust"
+test = "site_graph_revalidation_removed"
+
+[[cases]]
+id = "identity_sites.contract.interface_contract_ports"
+kind = "preserving"
+runner = "rust"
+test = "site_interface_contract_ports"
+
+[[cases]]
+id = "identity_sites.contract.lineage_inputs"
+kind = "preserving"
+runner = "rust"
+test = "site_lineage_inputs"
+
+[[cases]]
+id = "identity_sites.contract.mass_account_sources"
+kind = "preserving"
+runner = "rust"
+test = "site_mass_account_sources"
+
+[[cases]]
+id = "identity_sites.contract.program_binding_dose_grid"
+kind = "changing"
+runner = "rust"
+test = "site_program_binding_dose_grid"
+
+[[cases]]
+id = "identity_sites.contract.program_binding_framing"
+kind = "changing"
+runner = "rust"
+test = "site_program_binding_framing"
+
+[[cases]]
+id = "identity_sites.contract.source_declaration_observation_rows"
+kind = "preserving"
+runner = "rust"
+test = "site_source_declaration_observation_rows"
+
+[[cases]]
+id = "identity_sites.contract.state_digest"
+kind = "changing"
+runner = "rust"
+test = "site_state_digest"
+
+[[cases]]
+id = "identity_sites.contract.synthesis_operation_sources"
+kind = "changing"
+runner = "rust"
+test = "site_synthesis_operation_sources"
+
+[[cases]]
+id = "identity_sites.contract.transport_identity_framing"
+kind = "changing"
+runner = "rust"
+test = "site_transport_identity_framing"
+
+[[cases]]
+id = "identity_sites.contract.transport_identity_lists"
+kind = "changing"
+runner = "rust"
+test = "site_transport_identity_lists"
+
+[[cases]]
+id = "identity_sites.contract.transport_revalidation_sets"
+kind = "changing"
+runner = "rust"
+test = "site_transport_revalidation_sets"
+
+[[cases]]
+id = "identity_sites.contract.transported_claim_offer_sets"
+kind = "changing"
+runner = "rust"
+test = "site_transported_claim_offer_sets"
+
+[[cases]]
+id = "identity_sites.design_a.study_candidate_semantic_id"
+kind = "changing"
+runner = "rust"
+test = "site_study_candidate_semantic_id"
+
+[[cases]]
+id = "identity_sites.design_a.expected_evidence_canonical"
+kind = "changing"
+runner = "rust"
+test = "site_expected_evidence_canonical"
+
+[[cases]]
+id = "identity_sites.design_a.evidence_plan_identity"
+kind = "changing"
+runner = "rust"
+test = "site_evidence_plan_identity"
+
+[[cases]]
+id = "identity_sites.design_a.signal_request_fingerprint"
+kind = "changing"
+runner = "rust"
+test = "site_signal_request_fingerprint"
+
+[[cases]]
+id = "identity_sites.design_b.transported_policy_selection_diagram"
+kind = "preserving"
+runner = "rust"
+test = "site_transported_policy_selection_diagram"
+
+[[cases]]
+id = "identity_sites.design_b.temporal_time_invariance"
+kind = "preserving"
+runner = "rust"
+test = "site_temporal_time_invariance"
+
+[[cases]]
+id = "identity_sites.design_b.adaptive_trial_selection_diagram"
+kind = "preserving"
+runner = "rust"
+test = "site_adaptive_trial_selection_diagram"
+
+[[cases]]
+id = "identity_sites.design_b.bridge_selection_diagram"
+kind = "preserving"
+runner = "rust"
+test = "site_bridge_selection_diagram"
+
+[[cases]]
+id = "identity_sites.design_b.compile_joint_experiment"
+kind = "changing"
+runner = "rust"
+test = "site_compile_joint_experiment"
+
+[[cases]]
+id = "identity_sites.preferences.value_model_relations_and_terms"
+kind = "preserving"
+runner = "rust"
+test = "site_value_model_relations_and_terms"
+
+[[cases]]
+id = "identity_sites.preferences.value_model_value_relations"
+kind = "preserving"
+runner = "rust"
+test = "site_value_model_value_relations"
+
+[[cases]]
+id = "identity_sites.preferences.preference_contract_actions_ordered"
+kind = "changing"
+runner = "rust"
+test = "site_preference_contract_actions_ordered"
+
+[[cases]]
+id = "identity_sites.preferences.choice_record_set_digest"
+kind = "preserving"
+runner = "rust"
+test = "site_choice_record_set_digest"
+
+[[cases]]
+id = "identity_sites.preferences.mec_uniform_dag_fingerprint"
+kind = "preserving"
+runner = "rust"
+test = "site_mec_uniform_dag_fingerprint"
+
+[[cases]]
+id = "identity_sites.preferences.pag_uniform_mag_fingerprint"
+kind = "preserving"
+runner = "rust"
+test = "site_pag_uniform_mag_fingerprint"
+
+[[cases]]
+id = "contract.translated_compose_rule_proved"
+kind = "bound"
+runner = "aeneas"
+test = "AntecedentRust.Transform"
+
+[[cases]]
+id = "revalidation.translated_classes_proved"
+kind = "bound"
+runner = "aeneas"
+test = "AntecedentRust.Revalidation"
+
+[[cases]]
+id = "recalc.worst_is_a_join"
+kind = "bound"
+runner = "kani"
+test = "worst_is_a_join"
+
+[[cases]]
+id = "recalc.change_never_keeps_a_dependent_valid"
+kind = "bound"
+runner = "kani"
+test = "a_change_never_keeps_a_dependent_valid"
+
+[[cases]]
+id = "support.translated_severity_proved"
+kind = "bound"
+runner = "aeneas"
+test = "AntecedentRust.Support"
+
+[[cases]]
+id = "identity.translated_framing_proved"
+kind = "bound"
+runner = "aeneas"
+test = "AntecedentRust.Framing"
+
+[[cases]]
+id = "recalc.reuse_only_without_a_change"
+kind = "changing"
+runner = "rust"
+test = "recalc_reuse_only_without_a_change"
+
+[[cases]]
+id = "recalc.fresh_scores_never_reused_over_a_new_snapshot"
+kind = "invalid"
+runner = "rust"
+test = "recalc_fresh_scores_never_reused_over_a_new_snapshot"
+
+[[cases]]
+id = "recalc.unchanged_workflow_keeps_standing"
+kind = "preserving"
+runner = "rust"
+test = "recalc_unchanged_workflow_keeps_standing"
+
+[[cases]]
+id = "revalidation.raised_only_by_recomputation"
+kind = "changing"
+runner = "rust"
+test = "revalidation_raises_standing_only_by_recomputation"
+
+[[cases]]
+id = "claims.handoff_chain_never_restores_a_loss"
+kind = "changing"
+runner = "rust"
+test = "handoff_chain_never_restores_a_loss"
+
+[[cases]]
+id = "support.summary_never_better_than_label"
+kind = "bound"
+runner = "kani"
+test = "accepted_summary_is_never_better_than_a_label"
+
+[[cases]]
+id = "support.missing_evidence_never_hidden"
+kind = "bound"
+runner = "kani"
+test = "missing_evidence_is_never_hidden"
+
+[[cases]]
+id = "acceptance.retained_artifact_admitted"
+kind = "preserving"
+runner = "rust"
+test = "retained_bytes_are_admitted"
+
+[[cases]]
+id = "acceptance.unretained_artifact_refused_unread"
+kind = "invalid"
+runner = "rust"
+test = "other_bytes_are_refused_unread"
+
+[[cases]]
+id = "acceptance.loaders_bind_the_retained_bytes"
+kind = "invalid"
+runner = "rust"
+test = "production_loaders_bind_the_retained_bytes"
+
+[[cases]]
+id = "acceptance.artifact_slot_binds_only_retained_digest"
+kind = "bound"
+runner = "kani"
+test = "artifact_binds_only_the_retained_digest"
+
+[[cases]]
+id = "acceptance.loader_runs_only_after_binding"
+kind = "bound"
+runner = "kani"
+test = "loader_runs_only_after_binding"
+
+[[cases]]
+id = "standing.recalc_dependents_never_outrank_their_dependencies"
+kind = "changing"
+runner = "rust"
+test = "recalc_dependents_never_outrank_their_dependencies"
+
+[[cases]]
+id = "standing.stage_effect_is_its_class"
+kind = "changing"
+runner = "rust"
+test = "stage_effect_is_its_class"
+
+[[cases]]
+id = "standing.claim_domains_never_raise_without_evidence"
+kind = "invalid"
+runner = "rust"
+test = "claim_domains_never_raise_without_evidence"
+
+[[cases]]
+id = "standing.handoff_chain_of_any_length_never_restores_a_loss"
+kind = "changing"
+runner = "rust"
+test = "handoff_chain_of_any_length_never_restores_a_loss"
+
+[[cases]]
+id = "standing.recalc.removal_first_never_raises_over_first_change"
+kind = "changing"
+runner = "rust"
+test = "removal_first_never_raises_over_first_change"
+
+[[cases]]
+id = "standing.recalc.a_receipt_replays_under_the_rule_it_records"
+kind = "preserving"
+runner = "rust"
+test = "a_receipt_replays_under_the_rule_it_records"
+
+[[cases]]
+id = "standing.bridged_claim_never_asserts_more_than_its_source"
+kind = "invalid"
+runner = "rust"
+test = "bridged_claim_never_asserts_more_than_its_source"
+
+[[cases]]
+id = "standing.graph_support_and_undeclared_trust_only_lower"
+kind = "changing"
+runner = "rust"
+test = "graph_support_and_undeclared_trust_only_lower"
+
+[[cases]]
+id = "standing.ledger_replace_never_leaves_a_dependent_valid"
+kind = "changing"
+runner = "rust"
+test = "ledger_replace_never_leaves_a_dependent_valid"
+
+[[cases]]
+id = "standing.claim_kind_is_never_a_point_without_a_slot"
+kind = "invalid"
+runner = "rust"
+test = "claim_kind_is_never_a_point_without_a_slot"
+
+[[cases]]
+id = "standing.one_point_identified_rule_decides_kind_and_domain"
+kind = "changing"
+runner = "rust"
+test = "one_point_identified_rule_decides_kind_and_domain"
+
+[[cases]]
+id = "standing.design.support_floor_never_strengthens"
+kind = "changing"
+runner = "rust"
+test = "support_floor_never_strengthens"
+
+[[cases]]
+id = "standing.design.missing_mask_is_never_supported"
+kind = "invalid"
+runner = "rust"
+test = "missing_mask_is_never_supported"
+
+[[cases]]
+id = "standing.design.unsupported_input_always_owes_an_obligation"
+kind = "invalid"
+runner = "rust"
+test = "unsupported_input_always_owes_an_obligation"
+
+[[cases]]
+id = "standing.facade.multi_level_no_interval_never_calibrated"
+kind = "invalid"
+runner = "facade"
+test = "site_an_estimate_without_an_interval_is_never_calibrated"
+
+[[cases]]
+id = "standing.facade.derivative_mixture_keeps_missing_evidence"
+kind = "invalid"
+runner = "facade"
+test = "site_a_derivative_mixture_is_no_better_supported_than_its_worst_completion"
+
+[[cases]]
+id = "standing.facade.curve_support_passes_only_supported"
+kind = "invalid"
+runner = "facade"
+test = "site_the_support_refutation_passes_only_a_supported_grid"
+
+[[cases]]
+id = "standing.facade.handle_preview_keeps_obligations"
+kind = "changing"
+runner = "facade"
+test = "site_a_handle_preview_keeps_obligations_and_refuses_what_it_cannot_apply"
+
+[[cases]]
+id = "standing.facade.bootstrap_slot_only_from_records"
+kind = "invalid"
+runner = "facade"
+test = "site_bootstrap_slot_is_keyed_by_the_route_and_set_only_by_records"
+
+[[cases]]
+id = "standing.claim_demand_states_its_publication"
+kind = "invalid"
+runner = "facade"
+test = "every_claim_demand_states_the_kind_its_route_publishes"
+
+[[cases]]
+id = "standing.terminal_demand_follows_its_functional"
+kind = "invalid"
+runner = "facade"
+test = "a_terminal_program_demands_the_kind_its_functional_publishes"
+
+[[cases]]
+id = "standing.associational_program_demands_no_causal_claim"
+kind = "invalid"
+runner = "facade"
+test = "an_associational_program_never_demands_a_causal_claim"
+
+[[cases]]
+id = "standing.linear_identification_class"
+kind = "invalid"
+runner = "facade"
+test = "site_only_graph_identification_is_an_identified_linear_claim"
+
+[[cases]]
+id = "standing.envelope_never_states_more_than_its_atoms"
+kind = "invalid"
+runner = "facade"
+test = "site_an_envelope_never_states_more_than_its_identified_atoms"
+
+[[cases]]
+id = "standing.support.weaker_label_is_premised"
+kind = "invalid"
+runner = "facade"
+test = "a_weaker_label_is_supported_only_under_its_stated_premise"
+
+[[cases]]
+id = "standing.support.library_node_states_its_premise"
+kind = "invalid"
+runner = "facade"
+test = "a_library_transported_node_states_its_support_premise_once"
+
+# Compiled surface (assurance/identity/identity_sites.toml): in-crate site tests of the facade crate.
+
+[[cases]]
+id = "identity_sites.facade.intervals.adaptive_contrast_arms"
+kind = "changing"
+runner = "facade"
+test = "site_compiled_adaptive_interval_question_orders_the_arms_and_frames_the_request"
+
+[[cases]]
+id = "identity_sites.facade.intervals.cohort_question_framing"
+kind = "changing"
+runner = "facade"
+test = "site_compiled_cohort_interval_question_frames_the_identities_and_the_level"
+
+[[cases]]
+id = "identity_sites.facade.intervals.count_fitted_evidence_set"
+kind = "preserving"
+runner = "facade"
+test = "site_compiled_count_fitted_interval_question_reads_the_evidence_as_a_set"
+
+[[cases]]
+id = "identity_sites.facade.intervals.external_feedback_clamp_set"
+kind = "preserving"
+runner = "facade"
+test = "site_compiled_external_feedback_source_orders_rows_and_sets_clamps"
+
+[[cases]]
+id = "identity_sites.facade.intervals.per_population_label_set"
+kind = "preserving"
+runner = "facade"
+test = "site_compiled_per_population_discovery_populations_are_a_set_keyed_by_label"
+
+[[cases]]
+id = "identity_sites.facade.intervals.scenario_world_set"
+kind = "preserving"
+runner = "facade"
+test = "site_compiled_transport_scenarios_source_orders_samples_and_sets_their_worlds"
+
+[[cases]]
+id = "identity_sites.facade.intervals.temporal_sequence_and_law_order"
+kind = "changing"
+runner = "facade"
+test = "site_compiled_temporal_interval_question_orders_the_sequence_and_the_law"
+
+[[cases]]
+id = "identity_sites.facade.kernel.input_digest_framing"
+kind = "changing"
+runner = "facade"
+test = "site_kernel_programs_input_digest_frames_the_plan_and_the_bytes"
+
+[[cases]]
+id = "identity_sites.facade.kernel.chain_premises_order"
+kind = "changing"
+runner = "facade"
+test = "site_chain_recovery_request_premises_are_ordered_and_framed"
+
+[[cases]]
+id = "identity_sites.facade.kernel.nested_markov_edge_set"
+kind = "preserving"
+runner = "facade"
+test = "site_nested_markov_fisher_edges_are_sets"
+
+[[cases]]
+id = "identity_sites.facade.kernel.scenario_pattern_set"
+kind = "preserving"
+runner = "facade"
+test = "site_scenario_covariance_patterns_are_sets_and_scenarios_ordered"
+
+[[cases]]
+id = "identity_sites.facade.kernel.sampled_tables_set"
+kind = "preserving"
+runner = "facade"
+test = "site_sampled_counterfactual_transport_tables_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.kernel.sampled_interval_expectation"
+kind = "changing"
+runner = "facade"
+test = "site_sampled_counterfactual_transport_interval_binds_the_expectation"
+
+[[cases]]
+id = "identity_sites.facade.kernel.transport_selection_set"
+kind = "preserving"
+runner = "facade"
+test = "site_transport_identification_question_selections_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.kernel.sampled_recovery_rows_order"
+kind = "changing"
+runner = "facade"
+test = "site_sampled_recovery_request_rows_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_set_of"
+kind = "preserving"
+runner = "facade"
+test = "site_supplied_identity_set_of_sorts_and_deduplicates_framed_items"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_list_order"
+kind = "changing"
+runner = "facade"
+test = "site_supplied_identity_list_is_counted_and_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_field_framing"
+kind = "changing"
+runner = "facade"
+test = "site_supplied_identity_fields_are_named_and_framed"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_contract_order"
+kind = "changing"
+runner = "facade"
+test = "site_supplied_identity_decision_contract_orders_actions_and_constraints"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_atom_support_order"
+kind = "changing"
+runner = "facade"
+test = "site_supplied_identity_atom_support_and_exclusions_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_graph_edges"
+kind = "preserving"
+runner = "facade"
+test = "site_supplied_identity_graph_edges_are_a_set_and_labels_dense_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_node_ref_tags"
+kind = "changing"
+runner = "facade"
+test = "site_supplied_identity_node_ref_variants_are_tagged"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_wire_order"
+kind = "changing"
+runner = "facade"
+test = "site_supplied_identity_wire_lists_keep_their_order"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_claims_order"
+kind = "changing"
+runner = "facade"
+test = "site_claim_decision_programs_claims_are_ordered_and_their_reading_tagged"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_point_support_order"
+kind = "changing"
+runner = "facade"
+test = "site_claim_decision_programs_point_support_entries_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_carrier_order"
+kind = "changing"
+runner = "facade"
+test = "site_claim_decision_programs_carrier_actions_inputs_and_exclusions_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_means_order"
+kind = "changing"
+runner = "facade"
+test = "site_claim_decision_programs_means_are_ordered_pairs_and_the_source_tagged"
+
+[[cases]]
+id = "identity_sites.facade.decisions.core_functional_parts"
+kind = "changing"
+runner = "facade"
+test = "site_claim_decision_programs_functional_frames_its_parts"
+
+[[cases]]
+id = "identity_sites.facade.transport.policy_request_rows"
+kind = "changing"
+runner = "facade"
+test = "site_observational_policy_request_digest_orders_rows_and_frames_columns"
+
+[[cases]]
+id = "identity_sites.facade.transport.joint_measured_indicators"
+kind = "preserving"
+runner = "facade"
+test = "site_observation_query_joint_measured_indicators_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.transport.cyclic_action_outputs"
+kind = "changing"
+runner = "facade"
+test = "site_cyclic_action_world_decision_question_orders_outputs_and_binds_parts"
+
+[[cases]]
+id = "identity_sites.facade.transport.exact_laws_set"
+kind = "preserving"
+runner = "facade"
+test = "site_temporal_path_transport_exact_laws_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.composition.union_fingerprint_chain_order"
+kind = "changing"
+runner = "facade"
+test = "site_sampling_assumption_union_fingerprint_orders_chains_and_keeps_bits"
+
+[[cases]]
+id = "identity_sites.facade.composition.component_set"
+kind = "preserving"
+runner = "facade"
+test = "site_cyclic_component_composition_identity_is_a_set_of_components_and_connections"
+
+[[cases]]
+id = "identity_sites.facade.composition.chain_source_framing"
+kind = "changing"
+runner = "facade"
+test = "site_chain_source_digest_orders_rows_and_frames_its_texts"
+
+[[cases]]
+id = "identity_sites.facade.lowering.local_cyclic_clamps"
+kind = "preserving"
+runner = "facade"
+test = "site_local_cyclic_callback_clamps_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.lowering.local_cyclic_system_and_run"
+kind = "changing"
+runner = "facade"
+test = "site_local_cyclic_callback_system_and_run_are_ordered_and_framed"
+
+[[cases]]
+id = "identity_sites.facade.lowering.graph_falsification_graph"
+kind = "changing"
+runner = "facade"
+test = "site_graph_falsification_edges_are_a_set_and_labels_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.lowering.graph_falsification_query"
+kind = "changing"
+runner = "facade"
+test = "site_graph_falsification_query_reads_reals_by_bits_and_options_by_presence"
+
+[[cases]]
+id = "identity_sites.facade.lowering.model_operation_model"
+kind = "changing"
+runner = "facade"
+test = "site_model_operation_model_edges_are_a_set_and_labels_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.lowering.model_operation_query"
+kind = "changing"
+runner = "facade"
+test = "site_model_operation_query_frames_the_study_the_label_and_the_operation"
+
+[[cases]]
+id = "identity_sites.facade.lowering.transported_component_framing"
+kind = "changing"
+runner = "facade"
+test = "site_transported_path_specific_component_digest_frames_role_and_value"
+
+[[cases]]
+id = "identity_sites.facade.lowering.discovery_check_grids"
+kind = "changing"
+runner = "facade"
+test = "site_discovery_validation_check_grids_are_ordered_and_variants_tagged"
+
+[[cases]]
+id = "identity_sites.facade.lowering.graph_imputation_declaration"
+kind = "changing"
+runner = "facade"
+test = "site_graph_imputation_declaration_orders_domains_and_refuses_unordered_atoms"
+
+[[cases]]
+id = "identity_sites.facade.lowering.categorical_candidate_program"
+kind = "changing"
+runner = "facade"
+test = "site_categorical_posterior_candidate_program_binds_the_source_and_the_query"
+
+[[cases]]
+id = "identity_sites.facade.lowering.latent_candidates"
+kind = "preserving"
+runner = "facade"
+test = "site_latent_soft_intervention_source_sets_and_orders"
+
+[[cases]]
+id = "identity_sites.facade.lowering.events_source"
+kind = "changing"
+runner = "facade"
+test = "site_events_source_digest_orders_the_catalog_and_the_arrivals"
+
+[[cases]]
+id = "identity_sites.facade.lowering.events_program"
+kind = "changing"
+runner = "facade"
+test = "site_events_program_binds_the_route_operation_source_and_parent"
+
+[[cases]]
+id = "identity_sites.facade.lowering.joint_panel_search_question"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_search_question_frames_its_parts_with_presence_words"
+
+[[cases]]
+id = "identity_sites.facade.lowering.joint_panel_experiment_question"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_experiment_question_tags_the_operation_and_orders_its_parts"
+
+[[cases]]
+id = "identity_sites.facade.lowering.joint_panel_native_design"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_design_native_digest_orders_and_frames_its_lists"
+
+[[cases]]
+id = "identity_sites.facade.lowering.joint_panel_imputation_declaration"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_imputation_declaration_orders_worlds_and_channels"
+
+[[cases]]
+id = "identity_sites.facade.lowering.joint_panel_response_model"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_response_model_binds_the_source_and_the_fit_policy"
+
+[[cases]]
+id = "identity_sites.facade.lowering.joint_panel_contracts"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_contracts_scenarios_and_times_are_ordered_and_exact"
+
+[[cases]]
+id = "identity_sites.facade.planner.builder_cells"
+kind = "changing"
+runner = "facade"
+test = "site_lowered_every_builder_binds_its_cell_and_layers"
+
+[[cases]]
+id = "identity_sites.facade.planner.query_variable_order"
+kind = "changing"
+runner = "facade"
+test = "site_lowered_scientific_problem_keeps_target_and_variable_order"
+
+[[cases]]
+id = "identity_sites.facade.planner.retained_cache_order"
+kind = "changing"
+runner = "facade"
+test = "site_lowered_identification_layer_orders_caches_and_tags_variants"
+
+[[cases]]
+id = "identity_sites.facade.planner.unresolved_directions_set"
+kind = "preserving"
+runner = "facade"
+test = "site_lowered_unresolved_directions_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.planner.selection_targets_set"
+kind = "preserving"
+runner = "facade"
+test = "site_query_digest_selection_targets_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.planner.posterior_atom_order"
+kind = "changing"
+runner = "facade"
+test = "site_query_digest_posterior_atoms_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.planner.model_slot_order"
+kind = "changing"
+runner = "facade"
+test = "site_statistical_models_and_their_inputs_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.planner.evsi_framing"
+kind = "changing"
+runner = "facade"
+test = "site_decision_evsi_frames_candidates_prior_ids_and_reals"
+
+[[cases]]
+id = "identity_sites.facade.planner2.operator_content"
+kind = "changing"
+runner = "facade"
+test = "site_statistical_operators_are_bound_by_content_in_order"
+
+[[cases]]
+id = "identity_sites.facade.planner2.released_layer_layout"
+kind = "preserving"
+runner = "facade"
+test = "site_statistical_lowered_layer_digest_keeps_the_released_layout"
+
+[[cases]]
+id = "identity_sites.facade.planner2.prior_scale_bits"
+kind = "changing"
+runner = "facade"
+test = "site_statistical_prior_scale_is_named_by_its_bits"
+
+[[cases]]
+id = "identity_sites.facade.planner2.chain_dependence_word"
+kind = "changing"
+runner = "facade"
+test = "site_chain_program_writes_the_dependence_status_by_its_fixed_word"
+
+[[cases]]
+id = "identity_sites.facade.composition2.ledger_presence_word"
+kind = "changing"
+runner = "facade"
+test = "site_cyclic_component_composition_ledger_has_a_presence_word"
+
+[[cases]]
+id = "identity_sites.facade.composition2.component_wire_set"
+kind = "preserving"
+runner = "facade"
+test = "site_cyclic_component_wire_digest_is_a_set_of_components_and_connections"
+
+[[cases]]
+id = "identity_sites.facade.composition2.vector_wire_set"
+kind = "preserving"
+runner = "facade"
+test = "site_cyclic_component_vector_wire_digest_is_a_set_of_outputs_ports_and_connections"
+
+[[cases]]
+id = "identity_sites.facade.refuse2.unencodable_refuses"
+kind = "invalid"
+runner = "facade"
+test = "site_supplied_identity_an_unencodable_value_refuses_and_never_hashes_error_text"
+
+[[cases]]
+id = "identity_sites.facade.refuse2.discovery_error_by_kind"
+kind = "changing"
+runner = "facade"
+test = "site_compiled_discovered_transport_an_unreadable_table_is_named_by_its_failure_kind"
+
+[[cases]]
+id = "identity_sites.facade.panel2.history_set"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_contracts_scenarios_and_times_are_ordered_and_exact"
+
+[[cases]]
+id = "identity_sites.facade.panel2.released_context_validates"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_contracts_released_context_law_still_validates"
+
+[[cases]]
+id = "identity_sites.facade.panel2.imputation_domain_set"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_imputation_declaration_orders_worlds_and_channels"
+
+[[cases]]
+id = "identity_sites.facade.panel2.prior_origins_order"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_experiment_origins_and_evidence_are_ordered_and_exact"
+
+[[cases]]
+id = "identity_sites.facade.panel2.search_controls_order"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_search_domain_controls_and_restrictions_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.events2.external_tie_order"
+kind = "changing"
+runner = "facade"
+test = "site_events_external_request_binds_tied_arrivals_in_declared_order"
+
+[[cases]]
+id = "identity_sites.facade.transport2.policy_graph_set"
+kind = "preserving"
+runner = "facade"
+test = "site_observational_policy_graph_and_information_are_sets"
+
+[[cases]]
+id = "identity_sites.facade.transport2.policy_spec_framing"
+kind = "changing"
+runner = "facade"
+test = "site_observational_policy_spec_reals_are_bits_and_options_are_framed"
+
+[[cases]]
+id = "identity_sites.facade.transport2.policy_released_verifies"
+kind = "preserving"
+runner = "facade"
+test = "site_observational_policy_v1_identity_still_verifies"
+
+[[cases]]
+id = "identity_sites.facade.transport2.trial_selection_set"
+kind = "preserving"
+runner = "facade"
+test = "site_trial_ipw_transport_decision_selection_targets_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.transport2.trial_released_verifies"
+kind = "preserving"
+runner = "facade"
+test = "site_trial_ipw_transport_decision_released_identity_still_verifies"
+
+[[cases]]
+id = "identity_sites.facade.transport2.temporal_active_edges_set"
+kind = "preserving"
+runner = "facade"
+test = "site_temporal_path_transport_active_edges_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.transport2.sequential_log_set"
+kind = "preserving"
+runner = "facade"
+test = "site_sequential_policy_reliability_off_policy_log_is_a_set"
+
+[[cases]]
+id = "identity_sites.facade.transport2.sequential_released_verifies"
+kind = "preserving"
+runner = "facade"
+test = "site_sequential_policy_reliability_released_identity_still_verifies"
+
+[[cases]]
+id = "identity_sites.facade.design3.arm_set"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_designs_longitudinal_arms_are_a_set_keyed_by_code"
+
+[[cases]]
+id = "identity_sites.facade.design3.released_verifies"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_designs_released_dependency_still_verifies"
+
+[[cases]]
+id = "identity_sites.facade.panel4.native_target_framing"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_native_experiment_target_frames_the_binding_by_bits"
+
+[[cases]]
+id = "identity_sites.facade.panel4.native_target_released_verifies"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_native_experiment_released_target_still_verifies"
+
+[[cases]]
+id = "identity_sites.facade.panel4.joint_mapping_count"
+kind = "changing"
+runner = "facade"
+test = "site_joint_panel_joint_dependency_counts_each_component_mapping"
+
+[[cases]]
+id = "identity_sites.facade.panel4.static_graph_edge_set"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_static_source_binds_the_labelled_graph_as_a_set_of_edges"
+
+[[cases]]
+id = "identity_sites.facade.panel4.population_released_replays"
+kind = "preserving"
+runner = "facade"
+test = "site_joint_panel_population_reference_released_digest_still_replays"
+
+# Deliberately introduced defects. Each must be caught by at least one named case.
+
+[[mutations]]
+id = "relay_accepts_any_change_from_a_positive_status"
+file = "crates/antecedent-contract/src/claim.rs"
+old = "    from == to || (from.is_positive() && to == DomainStatus::Unknown)"
+new = "    from == to || from.is_positive()"
+caught_by = ["claims.relay_raising_domain_refused", "claims.translated_checks_proved"]
+
+[[mutations]]
+id = "derivation_may_raise_identification"
+file = "crates/antecedent-contract/src/claim.rs"
+old = "    derived.strength_rank() <= parent.strength_rank()"
+new = "    derived.strength_rank() <= parent.strength_rank() + 1"
+caught_by = ["claims.translated_checks_proved"]
+
+[[mutations]]
+id = "transport_assumptions_ignored"
+file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
+old = "        writer.texts(&assumptions);"
+new = "        let _ = &assumptions;"
+caught_by = ["identity.relevant_change_breaks_digest", "ledger.transport_change_changes_identity"]
+
+[[mutations]]
+id = "bind_skips_payload"
+file = "crates/antecedent-io-core/src/bound_identity.rs"
+old = "    if !same_digest(bound.payload, expected.payload) {"
+new = "    if false && !same_digest(bound.payload, expected.payload) {"
+caught_by = ["acceptance.mismatched_expectation_rejected", "acceptance.bound_over_all_inputs"]
+
+[[mutations]]
+id = "bind_trusts_missing_expectation"
+file = "crates/antecedent-io-core/src/bound_identity.rs"
+old = "        return Ok(BoundMatch::NotRequired { slot: required });"
+new = "        return Ok(BoundMatch::Bound { slot: required });"
+caught_by = ["acceptance.no_expectation_never_bound", "acceptance.bound_over_all_inputs"]
+
+[[mutations]]
+id = "compose_drops_earlier_unresolved_obligation"
+file = "crates/antecedent-contract/src/transform.rs"
+old = "    !same_id || unresolved"
+new = "    !same_id"
+caught_by = ["contract.chain_keeps_unresolved_obligations", "contract.translated_compose_rule_proved"]
+
+[[mutations]]
+id = "compose_overwrites_layer_effects"
+file = "crates/antecedent-contract/src/transform.rs"
+old = "                *existing = existing.union(incoming);"
+new = "                *existing = incoming.clone();"
+caught_by = ["contract.chain_keeps_layer_effects", "contract.refused_step_refuses_chain"]
+
+[[mutations]]
+id = "claim_slot_ignores_retained_id"
+file = "crates/antecedent-io-core/src/bound_identity.rs"
+old = """    pub const fn claim(claim_id: SemanticDigest) -> Self {
+        Self {
+            payload: claim_id,"""
+new = """    pub const fn claim(claim_id: SemanticDigest) -> Self {
+        let _ = claim_id;
+        Self {
+            payload: UNUSED_FACET,"""
+caught_by = ["acceptance.claim_slot_binds_only_retained_id"]
+
+[[mutations]]
+id = "law_identity_drops_snapshot"
+file = "crates/antecedent-expr/src/exact.rs"
+old = "        writer.text(&self.snapshot_identity);"
+new = "        let _ = &self.snapshot_identity;"
+caught_by = ["identity_sites.law_identity_injective"]
+
+[[mutations]]
+id = "law_identity_keeps_listed_intervention_order"
+file = "crates/antecedent-expr/src/exact.rs"
+old = "        interventions.sort_by_key(|assignment| assignment.variable);"
+new = "        let _ = &mut interventions;"
+caught_by = ["identity_sites.law_intervention_order_keeps_identity"]
+
+[[mutations]]
+id = "dag_identity_drops_labels"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = """    if schema_aligned(&order.nodes) {
+        return Ok(GraphIdentityWire::Dag(DagWire {"""
+new = """    if true {
+        return Ok(GraphIdentityWire::Dag(DagWire {"""
+caught_by = ["identity_sites.graph_identity_binds_labels", "identity_sites.graph_exhaustive_three_nodes_dag", "identity_sites.dag_labels_bound"]
+
+[[mutations]]
+id = "graph_identity_keeps_dense_order"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "    sort_by_order(order, |a, b| labels[a].cmp(&labels[b]).then(a.cmp(&b)).is_lt());"
+new = "    let _ = labels;"
+caught_by = ["identity_sites.graph_dense_order_keeps_identity", "identity_sites.graph_exhaustive_three_nodes_dag", "identity_sites.dag_dense_order_bound"]
+
+[[mutations]]
+id = "value_encoding_merges_signed_zero"
+file = "crates/antecedent-core/src/value.rs"
+old = "writer.word(1).real(*number);"
+new = "writer.word(1).real(*number + 0.0);"
+caught_by = ["identity_sites.value_encoding_injective"]
+
+[[mutations]]
+id = "variable_set_keeps_listed_order"
+file = "crates/antecedent-core/src/canonical_encode.rs"
+old = "    writer.u32_multiset(variables.iter().map(|variable| variable.raw()).collect());"
+new = "    writer.u32s(&variables.iter().map(|variable| variable.raw()).collect::<Vec<_>>());"
+caught_by = ["identity_sites.core.average_effect_modifiers", "identity_sites.core.path_nodes"]
+
+[[mutations]]
+id = "policy_reads_keep_repeats"
+file = "crates/antecedent-core/src/value_expr.rs"
+old = "        current.dedup();"
+new = "        let _ = &mut current;"
+caught_by = ["identity_sites.core.policy_reads"]
+
+[[mutations]]
+id = "dynamic_schedule_keeps_repeats"
+file = "crates/antecedent-core/src/intervention.rs"
+old = "        steps.dedup();"
+new = "        let _ = &mut steps;"
+caught_by = ["identity_sites.core.dynamic_schedule"]
+
+[[mutations]]
+id = "marked_graph_identity_keeps_dense_orientation"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "            if a <= b {"
+new = "            if true {"
+caught_by = ["identity_sites.io_graph.pag_identity", "identity_sites.io_graph.cpdag_identity"]
+
+[[mutations]]
+id = "selection_graph_drops_labels"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "    if dense_schema_aligned(admg.nodes()) {"
+new = "    if true {"
+caught_by = ["identity_sites.io_graph.transport_identity"]
+
+[[mutations]]
+id = "chain_factors_drop_kind"
+file = "crates/antecedent-io-core/src/propagation_chain_record/identity.rs"
+old = "        canonical.insert((tag, factor.id.clone()));"
+new = "        canonical.insert((0, factor.id.clone()));"
+caught_by = ["identity_sites.io_graph.write_factors"]
+
+[[mutations]]
+id = "posterior_premises_keep_atom_order"
+file = "crates/antecedent-io-core/src/identity/graph.rs"
+old = "                keyed.sort_by(|left, right| left.0.cmp(&right.0));"
+new = "                let _ = &mut keyed;"
+caught_by = ["identity_sites.io_graph.graph_posterior_premises"]
+
+[[mutations]]
+id = "temporal_recalc_premises_keep_bidirected_orientation"
+file = "crates/antecedent-io-core/src/temporal_recalc_artifact.rs"
+old = "            r.bidirected.iter().map(|&(a, b)| (a.min(b), a.max(b))).collect();"
+new = "            r.bidirected.clone();"
+caught_by = ["identity_sites.io_artifacts.temporal_recalc_premises"]
+
+[[mutations]]
+id = "covariate_shift_keeps_repeated_modifiers"
+file = "crates/antecedent-io-core/src/cohort_decision.rs"
+old = "        invariant_modifiers.dedup();"
+new = "        let _ = &invariant_modifiers;"
+caught_by = ["identity_sites.io_artifacts.covariate_shift_modifiers"]
+
+[[mutations]]
+id = "observation_query_canonical_keeps_listing_order"
+file = "crates/antecedent-io-core/src/observation_query_artifact/wire.rs"
+old = "        self = self.canonical_order();"
+new = "        let _ = 0;"
+caught_by = ["identity_sites.io_artifacts.observation_query_canonical"]
+
+[[mutations]]
+id = "transport_set_digest_keeps_repeated_population"
+file = "crates/antecedent-contract/src/evidence_ledger/source.rs"
+old = "        out.source_populations.dedup();"
+new = "        let _ = &out.source_populations;"
+caught_by = ["identity_sites.contract.transported_claim_offer_sets", "identity_sites.contract.transport_identity_lists"]
+
+[[mutations]]
+id = "choice_identity_keeps_row_spelling"
+file = "crates/antecedent-contract/src/adaptive_design/choice.rs"
+old = """        ids.iter().map(|id| source_row(id).unwrap_or_else(|| format!("!{id}"))).collect();"""
+new = """        ids.iter().cloned().collect();"""
+caught_by = ["identity_sites.contract.choice_retained_rows_are_a_set"]
+
+[[mutations]]
+id = "composition_node_keeps_repeated_assumption"
+file = "crates/antecedent-contract/src/composition_verification/graph.rs"
+old = "        node.assumptions.dedup();"
+new = "        let _ = &node.assumptions;"
+caught_by = ["identity_sites.contract.composition_node_sets"]
+
+[[mutations]]
+id = "composition_connections_keep_caller_order"
+file = "crates/antecedent-contract/src/interface_contract/composition.rs"
+old = """    ordered.sort_by(|a, b| {
+        (a.consumer.as_str(), a.consumed_port.as_str())
+            .cmp(&(b.consumer.as_str(), b.consumed_port.as_str()))
+    });"""
+new = """    let _ = &mut ordered;"""
+caught_by = ["identity_sites.contract.composition_components_and_connections"]
+
+[[mutations]]
+id = "study_candidate_notes_kept_as_multiset"
+file = "crates/antecedent-design/src/study_candidate.rs"
+old = """            notes.dedup();
+            evidence.dedup();"""
+new = """            evidence.dedup();"""
+caught_by = ["identity_sites.design_a.study_candidate_semantic_id"]
+
+[[mutations]]
+id = "evidence_plan_resolution_lists_unframed"
+file = "crates/antecedent-design/src/evidence_plan.rs"
+old = "                writer.texts(&option.resolves).texts(&option.unresolved);"
+new = "                for id in option.resolves.iter().chain(option.unresolved.iter()) { writer.text(id); }"
+caught_by = ["identity_sites.design_a.evidence_plan_identity"]
+
+[[mutations]]
+id = "signal_fingerprint_ignores_lineage_order"
+file = "crates/antecedent-design/src/signal.rs"
+old = """        let mut lineage = self.evidence_lineage.clone();
+        lineage.sort();
+        hasher.texts(&lineage);"""
+new = """        let lineage = self.evidence_lineage.clone();
+        hasher.texts(&lineage);"""
+caught_by = ["identity_sites.design_a.signal_request_fingerprint"]
+
+[[mutations]]
+id = "selection_diagram_keeps_listed_mechanism_order"
+file = "crates/antecedent-design/src/transported_policy.rs"
+old = "        rows.sort();"
+new = "        let _ = &mut rows;"
+caught_by = ["identity_sites.design_b.transported_policy_selection_diagram"]
+
+[[mutations]]
+id = "time_invariance_keeps_listed_mechanism_order"
+file = "crates/antecedent-design/src/temporal_policy_transport.rs"
+old = "        rows.sort();"
+new = "        let _ = &mut rows;"
+caught_by = ["identity_sites.design_b.temporal_time_invariance"]
+
+[[mutations]]
+id = "bridge_selection_targets_keep_repeats"
+file = "crates/antecedent-design/src/transported_bridge.rs"
+old = "        targets.dedup();"
+new = "        let _ = &mut targets;"
+caught_by = ["identity_sites.design_b.bridge_selection_diagram"]
+
+[[mutations]]
+id = "joint_experiment_admits_a_second_adjustment"
+file = "crates/antecedent-design/src/decision_evidence/compile.rs"
+old = "        if !adjusted.insert(adjustment.component.as_str()) {"
+new = "        if false && !adjusted.insert(adjustment.component.as_str()) {"
+caught_by = ["identity_sites.design_b.compile_joint_experiment"]
+
+[[mutations]]
+id = "derivation_may_change_a_non_positive_domain"
+file = "crates/antecedent-contract/src/claim.rs"
+old = "    derived != parent && derived != DomainStatus::Unknown"
+new = "    derived != parent && derived.is_positive()"
+caught_by = ["claims.translated_checks_proved"]
+
+[[mutations]]
+id = "refusal_parent_may_derive_a_value"
+file = "crates/antecedent-contract/src/claim.rs"
+old = "        && !matches!(derived, ClaimKind::Refusal | ClaimKind::Incomplete)"
+new = "        && matches!(derived, ClaimKind::Associational)"
+caught_by = ["claims.translated_checks_proved"]
+
+[[mutations]]
+id = "derivation_may_add_an_identification_slot"
+file = "crates/antecedent-contract/src/claim.rs"
+old = "    derived_has_slot && !every_parent_has_slot"
+new = "    derived_has_slot && every_parent_has_slot"
+caught_by = ["claims.translated_checks_proved"]
+
+[[mutations]]
+id = "handoff_chain_restores_an_omitted_field"
+file = "crates/antecedent-contract/src/claim.rs"
+old = "    contiguous && (first_complete || next_complete || retained_by_first) && !omitted"
+new = "    contiguous && (first_complete || next_complete || retained_by_first || omitted)"
+caught_by = ["claims.translated_checks_proved", "claims.handoff_chain_never_restores_a_loss"]
+
+[[mutations]]
+id = "compose_resolved_record_hides_unresolved"
+file = "crates/antecedent-contract/src/transform.rs"
+old = "    if identical || (!unresolved && same_id) {"
+new = "    if identical || same_id {"
+caught_by = ["contract.chain_keeps_unresolved_obligations", "contract.translated_compose_rule_proved"]
+
+[[mutations]]
+id = "restored_trust_keeps_old_authority"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "    before != now && !trust_withdraws(now)"
+new = "    before == now && !trust_withdraws(now)"
+caught_by = ["revalidation.translated_classes_proved", "revalidation.raised_only_by_recomputation"]
+
+[[mutations]]
+id = "numerical_reasons_ignored_by_the_class"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "    } else if numerical {"
+new = "    } else if false && numerical {"
+caught_by = ["revalidation.translated_classes_proved", "revalidation.raised_only_by_recomputation"]
+
+[[mutations]]
+id = "unverified_provider_holds_trust"
+file = "crates/antecedent-contract/src/composition_verification/graph.rs"
+old = "            crate::ProviderTrust::Unverified => Self::Withdrawn,"
+new = "            crate::ProviderTrust::Unverified => Self::Held,"
+caught_by = ["revalidation.translated_classes_proved"]
+
+[[mutations]]
+id = "ledger_keeps_a_result_with_too_few_sources"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = "    } else if remaining < needed {"
+new = "    } else if remaining + 1 < needed {"
+caught_by = ["revalidation.translated_classes_proved"]
+
+[[mutations]]
+id = "ledger_withdrawal_skips_a_recomputing_result"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = "        (Revalidation::Withdrawn, _) => StatusStep::Withdraw,"
+new = "        (Revalidation::Withdrawn, Revalidation::StillValid) => StatusStep::Withdraw,"
+caught_by = ["revalidation.translated_classes_proved"]
+
+[[mutations]]
+id = "removed_input_only_recomputes"
+file = "crates/antecedent-core/src/recalc.rs"
+old = "            Self::Removed => Revalidation::Withdrawn,"
+new = "            Self::Removed => Revalidation::Recompute,"
+caught_by = ["recalc.change_never_keeps_a_dependent_valid"]
+
+[[mutations]]
+id = "worst_class_takes_the_least_severe"
+file = "crates/antecedent-core/src/recalc.rs"
+old = "        self.max(other)"
+new = "        self.min(other)"
+caught_by = ["recalc.worst_is_a_join"]
+
+[[mutations]]
+id = "fresh_scores_reused_over_a_new_snapshot"
+file = "crates/antecedent-core/src/recalc.rs"
+old = "        if !resume.supplied_data && self.own_change(Stage::DataSnapshot).is_some() {"
+new = "        if !resume.supplied_data\n            && self.own_change(Stage::DataSnapshot) == Some(ChangeKind::Modified)\n        {"
+caught_by = ["recalc.fresh_scores_never_reused_over_a_new_snapshot", "recalc.reuse_only_without_a_change"]
+
+[[mutations]]
+id = "support_summary_takes_the_mildest_label"
+file = "crates/antecedent-contract/src/support_labels.rs"
+old = "    let worst = labels.iter().copied().max_by_key(|label| label.severity());"
+new = "    let worst = labels.iter().copied().min_by_key(|label| label.severity());"
+caught_by = ["support.summary_never_better_than_label", "support.missing_evidence_never_hidden"]
+
+[[mutations]]
+id = "load_expecting_skips_binding"
+file = "crates/antecedent-io-core/src/retained_artifact.rs"
+old = "    bind_retained_artifact(bytes, retained).map_err(E::from)?;"
+new = "    let _ = retained;"
+caught_by = [
+    "acceptance.unretained_artifact_refused_unread",
+    "acceptance.loaders_bind_the_retained_bytes",
+    "acceptance.loader_runs_only_after_binding",
+]
+
+[[mutations]]
+id = "artifact_binding_ignores_retained_digest"
+file = "crates/antecedent-io-core/src/retained_artifact.rs"
+old = "    let expected = ExpectedIdentity::artifact(retained.digest);"
+new = "    let expected = ExpectedIdentity::artifact(presented);"
+caught_by = [
+    "acceptance.unretained_artifact_refused_unread",
+    "acceptance.artifact_slot_binds_only_retained_digest",
+]
+
+[[mutations]]
+id = "loader_bound_form_reads_unbound"
+file = "crates/antecedent-io-core/src/staleness_artifact.rs"
+old = "        crate::retained_artifact::load_expecting(bytes, retained, Self::consume)"
+new = "        {\n            let _ = retained;\n            Self::consume(bytes)\n        }"
+caught_by = ["acceptance.loaders_bind_the_retained_bytes"]
+
+[[mutations]]
+id = "preference_contract_action_order_dropped"
+file = "crates/antecedent-design/src/preference_contract.rs"
+old = "        out.texts(&action_ids).texts(&constraint_ids);"
+new = "        let _ = (&action_ids, &constraint_ids);"
+caught_by = ["identity_sites.preferences.preference_contract_actions_ordered"]
+
+[[mutations]]
+id = "value_model_relations_kept_in_declared_order"
+file = "crates/antecedent-design/src/preference_model.rs"
+old = """        let mut relations: Vec<[u8; 32]> =
+            self.preferences.relations.iter().map(encode_relation).collect();
+        relations.sort_unstable();"""
+new = """        let relations: Vec<[u8; 32]> =
+            self.preferences.relations.iter().map(encode_relation).collect();"""
+caught_by = ["identity_sites.preferences.value_model_relations_and_terms"]
+
+[[mutations]]
+id = "removed_input_masked_by_an_earlier_change"
+file = "crates/antecedent-core/src/recalc.rs"
+old = "                return StageStatus::Recomputed { because };\n            }\n            first.get_or_insert(because);"
+new = "                first.get_or_insert(because);\n            }\n            first.get_or_insert(because);"
+caught_by = ["standing.recalc_dependents_never_outrank_their_dependencies"]
+
+[[mutations]]
+id = "stage_removal_read_as_a_recomputation"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "                if status.revalidation() == Revalidation::Withdrawn =>"
+new = "                if false && status.revalidation() == Revalidation::Withdrawn =>"
+caught_by = ["standing.stage_effect_is_its_class"]
+
+[[mutations]]
+id = "identified_domain_ignores_incomplete_search"
+file = "crates/antecedent-io-core/src/contract_section/consume.rs"
+old = "            && slot.unevaluable_mass == 0.0\n            && slot.incomplete_search_mass == 0.0\n"
+new = "            && slot.unevaluable_mass == 0.0\n"
+caught_by = ["standing.claim_domains_never_raise_without_evidence"]
+
+[[mutations]]
+id = "support_domain_read_from_the_matrix_alone"
+file = "crates/antecedent-io-core/src/contract_section/consume.rs"
+old = 'Some(slot) if slot.matrix_status == "supported" && slot.empirical == "supported" => {'
+new = 'Some(slot) if slot.matrix_status == "supported" => {'
+caught_by = ["standing.claim_domains_never_raise_without_evidence"]
+
+[[mutations]]
+id = "planner_rules_swapped"
+file = "crates/antecedent-core/src/recalc.rs"
+old = "            if removal_first\n"
+new = "            if !removal_first\n"
+caught_by = ["standing.recalc.removal_first_never_raises_over_first_change", "standing.recalc_dependents_never_outrank_their_dependencies"]
+
+[[mutations]]
+id = "receipt_always_sealed_under_the_legacy_version"
+file = "crates/antecedent-io-core/src/recalc_receipt_artifact.rs"
+old = "        } else {\n            RECALC_RECEIPT_REMOVAL_FIRST_VERSION\n        };"
+new = "        } else {\n            RECALC_RECEIPT_ARTIFACT_VERSION\n        };"
+caught_by = ["standing.recalc.a_receipt_replays_under_the_rule_it_records"]
+
+[[mutations]]
+id = "bridged_claim_restates_source_evaluation"
+file = "crates/antecedent-contract/src/bridge/claim.rs"
+old = "    ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Unknown)"
+new = "    ClaimDomains::new(DomainStatus::Unknown, DomainStatus::Unknown, DomainStatus::Evaluated)"
+caught_by = ["standing.bridged_claim_never_asserts_more_than_its_source"]
+
+[[mutations]]
+id = "bridged_claim_drops_source_obligations"
+file = "crates/antecedent-contract/src/bridge/claim.rs"
+old = "    obligations.extend(source_obligations(source));"
+new = "    let _ = source_obligations(source);"
+caught_by = ["standing.bridged_claim_never_asserts_more_than_its_source"]
+
+[[mutations]]
+id = "ledger_reads_stale_standings_before_the_walk"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = "        if !self.standings_stale\n"
+new = "        if true || !self.standings_stale\n"
+caught_by = ["standing.ledger_replace_never_leaves_a_dependent_valid"]
+
+[[mutations]]
+id = "ledger_require_valid_reads_the_stored_status"
+file = "crates/antecedent-contract/src/evidence_ledger/ledger.rs"
+old = "        if record.status == ResultStatus::Valid && class == Revalidation::StillValid {"
+new = "        if record.status == ResultStatus::Valid {"
+caught_by = ["standing.ledger_replace_never_leaves_a_dependent_valid"]
+
+[[mutations]]
+id = "graph_ignores_unsupported_coordinates"
+file = "crates/antecedent-contract/src/composition_verification/revalidate.rs"
+old = "if let SupportStanding::Unsupported { coordinates } = &node.support {"
+new = "if let SupportStanding::Unsupported { coordinates } = &SupportStanding::Supported {"
+caught_by = ["standing.graph_support_and_undeclared_trust_only_lower"]
+
+[[mutations]]
+id = "absent_identification_slot_reads_as_a_point"
+file = "crates/antecedent-io-core/src/contract_section/consume.rs"
+old = "    let Some(slot) = identification else {\n        return ClaimKind::Incomplete;\n    };"
+new = "    let Some(slot) = identification else {\n        return ClaimKind::Point;\n    };"
+caught_by = ["standing.claim_kind_is_never_a_point_without_a_slot"]
+
+[[mutations]]
+id = "prior_restrictions_identify_a_point"
+file = "crates/antecedent-io-core/src/contract_section/consume.rs"
+old = "        IdentificationStatus::NonparametricallyIdentified\n            | IdentificationStatus::IdentifiedUnderParametricRestrictions\n    )\n}"
+new = "        IdentificationStatus::NonparametricallyIdentified\n            | IdentificationStatus::IdentifiedUnderParametricRestrictions\n            | IdentificationStatus::IdentifiedUnderPriorRestrictions\n    )\n}"
+caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "standing.claim_domains_never_raise_without_evidence"]
+
+[[mutations]]
+id = "weighted_slot_reads_as_a_point"
+file = "crates/antecedent-io-core/src/contract_section/consume.rs"
+old = "if identified_mass < 1.0 || weighted { ClaimKind::Mixture } else { ClaimKind::Point }"
+new = "if identified_mass < 1.0 { ClaimKind::Mixture } else { ClaimKind::Point }"
+caught_by = ["standing.one_point_identified_rule_decides_kind_and_domain", "standing.claim_kind_is_never_a_point_without_a_slot"]
+
+[[mutations]]
+id = "attested_measured_calibration_kept"
+file = "crates/antecedent-design/src/composition_boundary.rs"
+old = "        DistributionCalibration::Measured if unproven => CalibrationStatus::NotMeasured,\n"
+new = ""
+caught_by = ["standing.design.missing_mask_is_never_supported"]
+
+[[mutations]]
+id = "unstated_mask_read_as_supported"
+file = "crates/antecedent-design/src/composition_boundary.rs"
+old = "None => unstated,"
+new = "None => SupportStatus::Supported,"
+caught_by = ["standing.design.missing_mask_is_never_supported"]
+
+[[mutations]]
+id = "support_floor_strengthens"
+file = "crates/antecedent-design/src/composition_boundary.rs"
+old = "if status.severity() < floor.severity() {"
+new = "if status.severity() > floor.severity() {"
+caught_by = ["standing.design.support_floor_never_strengthens"]
+
+[[mutations]]
+id = "summary_only_report_owes_nothing"
+file = "crates/antecedent-design/src/obligation_adapters.rs"
+old = "        None if report.status == SupportStatus::Supported => Vec::new(),\n        None => vec![(0, report.status)],"
+new = "        None if report.status == SupportStatus::MissingEvidence => vec![(0, report.status)],\n        None => Vec::new(),"
+caught_by = ["standing.design.unsupported_input_always_owes_an_obligation"]
+
+[[mutations]]
+id = "multi_level_no_interval_reads_the_slot"
+file = "crates/antecedent/src/analysis/multi_level_treatment.rs"
+old = "            (None, MULTI_LEVEL_INTERVAL_NOT_MEASURED, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into()))"
+new = "            (None, status, Some(MULTI_LEVEL_NO_STANDARD_ERROR.into()))"
+caught_by = ["standing.facade.multi_level_no_interval_never_calibrated"]
+
+[[mutations]]
+id = "derivative_mixture_hides_missing_evidence"
+file = "crates/antecedent/src/analysis/execute/temporal_class_point.rs"
+old = "            if status.severity() > SupportStatus::OutsideEmpiricalSupport.severity() {"
+new = "            if false {"
+caught_by = ["standing.facade.derivative_mixture_keeps_missing_evidence"]
+
+[[mutations]]
+id = "curve_support_passes_any_assessed_grid"
+file = "crates/antecedent/src/analysis/execute/curve_refutation.rs"
+old = "    let supported = matches!(status, antecedent_core::SupportStatus::Supported);"
+new = "    let supported = !matches!(status, antecedent_core::SupportStatus::MissingEvidence);"
+caught_by = ["standing.facade.curve_support_passes_only_supported"]
+
+[[mutations]]
+id = "handle_preview_applies_every_intent"
+file = "crates/antecedent/src/analysis/exact.rs"
+old = "        report.refused_on_handle(refusal)"
+new = "        let _ = refusal;\n        report"
+caught_by = ["standing.facade.handle_preview_keeps_obligations"]
+
+[[mutations]]
+id = "bootstrap_slot_calibrates_a_missing_interval"
+file = "crates/antecedent/src/analysis/learned_continuous.rs"
+old = "    if reported {"
+new = "    if true {"
+caught_by = ["standing.facade.bootstrap_slot_only_from_records"]
+
+[[mutations]]
+id = "association_route_demands_a_point"
+file = "crates/antecedent/src/analysis/temporal_linear_prediction.rs"
+old = "kind: Some(ClaimKind::Associational)"
+new = "kind: Some(ClaimKind::Point)"
+caught_by = ["standing.claim_demand_states_its_publication", "standing.associational_program_demands_no_causal_claim"]
+
+[[mutations]]
+id = "identified_set_decision_demands_a_point"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+old = "claim: Some(antecedent_contract::ClaimKind::Bounds)"
+new = "claim: Some(antecedent_contract::ClaimKind::Point)"
+caught_by = ["standing.claim_demand_states_its_publication", "standing.terminal_demand_follows_its_functional"]
+
+[[mutations]]
+id = "choice_model_demands_a_point"
+file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
+old = "claim: Some(antecedent_contract::ClaimKind::Associational),"
+new = "claim: Some(antecedent_contract::ClaimKind::Point),"
+caught_by = ["standing.claim_demand_states_its_publication", "standing.terminal_demand_follows_its_functional", "standing.associational_program_demands_no_causal_claim"]
+
+[[mutations]]
+id = "restricted_linear_claim_reads_as_identified"
+file = "crates/antecedent/src/analysis/compiled_linear.rs"
+old = "IdentifiedUnderPriorRestrictions => {\n            (IdentificationOutcome::Identified, IdentificationClaimClass::ModelConditional)"
+new = "IdentifiedUnderPriorRestrictions => {\n            (IdentificationOutcome::Identified, IdentificationClaimClass::IdentifiedClaim)"
+caught_by = ["standing.linear_identification_class"]
+
+[[mutations]]
+id = "envelope_ignores_its_atoms_status"
+file = "crates/antecedent/src/analysis/execute/execute_helpers_envelope.rs"
+old = "    if atom_status.strength_rank() < posterior.identification.strength_rank() {"
+new = "    if false && atom_status.strength_rank() < posterior.identification.strength_rank() {"
+caught_by = ["standing.envelope_never_states_more_than_its_atoms"]
+
+[[mutations]]
+id = "transported_node_drops_its_support_premise"
+file = "crates/antecedent/src/analysis/composition_verification.rs"
+old = "    .with_assumptions(with_support_premise(assumptions, support_label))"
+new = "    .with_assumptions(assumptions)"
+caught_by = ["standing.support.library_node_states_its_premise"]
+
+[[mutations]]
+id = "extrapolative_label_needs_no_premise"
+file = "crates/antecedent/src/analysis/composition_verification.rs"
+old = "            if status != SupportStatus::Supported\n"
+new = "            if status != SupportStatus::Supported && status != SupportStatus::Extrapolative\n"
+caught_by = ["standing.support.weaker_label_is_premised", "standing.support.library_node_states_its_premise"]
+
+[[mutations]]
+id = "intervals_adaptive_contrast_arms_sorted"
+file = "crates/antecedent/src/analysis/compiled_adaptive_interval.rs"
+old = "writer.word(1).word(u64::from(*plus)).word(u64::from(*minus));"
+new = "writer.word(1).word(u64::from(*plus.min(minus))).word(u64::from(*plus.max(minus)));"
+caught_by = ["identity_sites.facade.intervals.adaptive_contrast_arms"]
+
+[[mutations]]
+id = "intervals_cohort_question_unframed"
+file = "crates/antecedent/src/analysis/compiled_cohort_interval.rs"
+old = "writer.text(export).text(source).real(level);"
+new = "writer.bytes(&[export.as_bytes(), source.as_bytes()].concat()).real(level);"
+caught_by = ["identity_sites.facade.intervals.cohort_question_framing"]
+
+[[mutations]]
+id = "intervals_count_fitted_evidence_unsorted"
+file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
+old = "    evidence.sort_unstable();\n    evidence.dedup();"
+new = "    evidence.dedup();"
+caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
+
+[[mutations]]
+id = "intervals_count_fitted_evidence_unframed"
+file = "crates/antecedent/src/analysis/compiled_count_fitted_interval.rs"
+old = "writer.text(variable).text(value);"
+new = "writer.bytes(&[variable.as_bytes(), value.as_bytes()].concat());"
+caught_by = ["identity_sites.facade.intervals.count_fitted_evidence_set"]
+
+[[mutations]]
+id = "intervals_external_feedback_clamps_unsorted"
+file = "crates/antecedent/src/analysis/compiled_external_feedback.rs"
+old = "clamps.sort_by_key(|clamp| clamp.variable);"
+new = "clamps.truncate(clamps.len());"
+caught_by = ["identity_sites.facade.intervals.external_feedback_clamp_set"]
+
+[[mutations]]
+id = "intervals_per_population_labels_unsorted"
+file = "crates/antecedent/src/analysis/compiled_per_population_discovery.rs"
+old = "entries.sort_by(|a, b| a.label.cmp(b.label));"
+new = "entries.truncate(entries.len());"
+caught_by = ["identity_sites.facade.intervals.per_population_label_set"]
+
+[[mutations]]
+id = "intervals_scenario_world_unsorted"
+file = "crates/antecedent/src/analysis/compiled_transport_scenarios.rs"
+old = "interventions.sort_by_key(|intervention| intervention.variable);"
+new = "interventions.truncate(interventions.len());"
+caught_by = ["identity_sites.facade.intervals.scenario_world_set"]
+
+[[mutations]]
+id = "intervals_temporal_sequence_sorted"
+file = "crates/antecedent/src/analysis/compiled_temporal_interval.rs"
+old = "writer.text(&request.snapshot_id).u32s(&request.sequence);"
+new = "writer.text(&request.snapshot_id).u32s(&{ let mut sorted = request.sequence; sorted.sort_unstable(); sorted });"
+caught_by = ["identity_sites.facade.intervals.temporal_sequence_and_law_order"]
+
+[[mutations]]
+id = "kernel_input_digest_unframed"
+file = "crates/antecedent/src/analysis/kernel_programs/mod.rs"
+old = "writer.text(shape.plan_id).bytes(canonical);"
+new = "writer.bytes(&[shape.plan_id.as_bytes(), canonical].concat());"
+caught_by = ["identity_sites.facade.kernel.input_digest_framing"]
+
+[[mutations]]
+id = "kernel_chain_premises_sorted"
+file = "crates/antecedent/src/analysis/kernel_programs/chain_recovery.rs"
+old = "for premise in &plan.premises {"
+new = "for premise in &{ let mut sorted = plan.premises.clone(); sorted.sort(); sorted } {"
+caught_by = ["identity_sites.facade.kernel.chain_premises_order"]
+
+[[mutations]]
+id = "kernel_nested_markov_edges_not_deduplicated"
+file = "crates/antecedent/src/analysis/kernel_programs/nested_markov.rs"
+old = "    directed.dedup();\n"
+new = ""
+caught_by = ["identity_sites.facade.kernel.nested_markov_edge_set"]
+
+[[mutations]]
+id = "kernel_scenario_pattern_not_sorted"
+file = "crates/antecedent/src/analysis/kernel_programs/scenario_covariance.rs"
+old = "term.pattern.sort_unstable();"
+new = "let _ = &term.pattern;"
+caught_by = ["identity_sites.facade.kernel.scenario_pattern_set"]
+
+[[mutations]]
+id = "kernel_sampled_tables_in_declared_order"
+file = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
+old = "sorted.sort_by_cached_key(|table| (table.key(), table.content_identity()));"
+new = "let _ = &mut sorted;"
+caught_by = ["identity_sites.facade.kernel.sampled_tables_set"]
+
+[[mutations]]
+id = "kernel_sampled_interval_ignores_expectation"
+file = "crates/antecedent/src/analysis/kernel_programs/sampled_counterfactual_transport.rs"
+old = ".opt_text(input.expected.premises_digest.as_deref())"
+new = ""
+caught_by = ["identity_sites.facade.kernel.sampled_interval_expectation"]
+
+[[mutations]]
+id = "kernel_sampled_recovery_rows_sorted"
+file = "crates/antecedent/src/analysis/kernel_programs/sampled_recovery.rs"
+old = "for row in &input.rows {"
+new = "for row in &{ let mut rows = input.rows.clone(); rows.sort_by_key(|row| row.pattern); rows } {"
+caught_by = ["identity_sites.facade.kernel.sampled_recovery_rows_order"]
+
+[[mutations]]
+id = "decisions_core_set_of_unsorted"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+old = "        out.digest_set(items);"
+new = "        out.digests(&items);"
+caught_by = ["identity_sites.facade.decisions.core_set_of"]
+
+[[mutations]]
+id = "decisions_core_set_of_repeats_kept"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+old = "        out.digest_set(items);"
+new = "        out.digest_multiset(items);"
+caught_by = ["identity_sites.facade.decisions.core_set_of"]
+
+[[mutations]]
+id = "decisions_core_field_name_dropped"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+old = "        self.writer.text(name);\n        value.encode(&mut self.writer);"
+new = "        let _ = name;\n        value.encode(&mut self.writer);"
+caught_by = ["identity_sites.facade.decisions.core_field_framing"]
+
+[[mutations]]
+id = "decisions_core_per_input_as_a_set"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+old = "        self.per_input.encode(out);"
+new = "        SetOf(&self.per_input).encode(out);"
+caught_by = ["identity_sites.facade.decisions.core_atom_support_order", "identity_sites.facade.decisions.core_point_support_order"]
+
+[[mutations]]
+id = "decisions_core_contract_action_ids_dropped"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+old = "        let constraints: Vec<&str> = self.constraints.iter().map(|c| c.id.as_str()).collect();\n        out.texts(&actions).texts(&constraints);"
+new = "        let constraints: Vec<&str> = self.constraints.iter().map(|c| c.id.as_str()).collect();\n        let _ = &actions;\n        out.texts(&constraints);"
+caught_by = ["identity_sites.facade.decisions.core_contract_order"]
+
+[[mutations]]
+id = "decisions_core_carrier_actions_as_a_set"
+file = "crates/antecedent/src/analysis/claim_decision_programs.rs"
+old = "        self.actions.encode(out);"
+new = "        crate::analysis::supplied_identity::SetOf(&self.actions).encode(out);"
+caught_by = ["identity_sites.facade.decisions.core_carrier_order"]
+
+[[cases]]
+id = "identity_sites.facade.decisions.input_inverse_query_order"
+kind = "changing"
+runner = "facade"
+test = "site_input_decision_programs_inverse_query_grid_constraints_and_members_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.input_observed_set"
+kind = "preserving"
+runner = "facade"
+test = "site_input_decision_programs_observed_variables_are_a_set"
+
+[[cases]]
+id = "identity_sites.facade.decisions.input_prior_signal"
+kind = "changing"
+runner = "facade"
+test = "site_input_decision_programs_prior_signal_sets_and_sources"
+
+[[mutations]]
+id = "decisions_input_inverse_grid_order_as_a_set"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+old = "        query.grid_order.encode(out);"
+new = "        SetOf(&query.grid_order).encode(out);"
+caught_by = ["identity_sites.facade.decisions.input_inverse_query_order"]
+
+[[mutations]]
+id = "decisions_input_observed_in_declared_order"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+old = ".field(\"observed\", &SetOf(&observed))"
+new = ".field(\"observed\", &observed)"
+caught_by = ["identity_sites.facade.decisions.input_observed_set"]
+
+[[mutations]]
+id = "decisions_input_prior_lineage_in_declared_order"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+old = "        SetOf(&source.lineage).encode(out);"
+new = "        source.lineage.encode(out);"
+caught_by = ["identity_sites.facade.decisions.input_prior_signal"]
+
+[[mutations]]
+id = "decisions_input_prior_source_texts_unframed"
+file = "crates/antecedent/src/analysis/input_decision_programs.rs"
+old = "out.text(&source.artifact_id).text(&source.source_population);"
+new = "out.text(&(source.artifact_id.clone() + &source.source_population));"
+caught_by = ["identity_sites.facade.decisions.input_prior_signal"]
+
+[[cases]]
+id = "identity_sites.facade.decisions.design_repair_candidates"
+kind = "preserving"
+runner = "facade"
+test = "site_design_planning_programs_repair_candidates_are_a_multiset_by_semantic_id"
+
+[[cases]]
+id = "identity_sites.facade.decisions.design_evaluation_unlocks"
+kind = "changing"
+runner = "facade"
+test = "site_design_planning_programs_evaluation_unlocks_are_sets_and_entries_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.design_ranking_candidates"
+kind = "changing"
+runner = "facade"
+test = "site_design_planning_programs_ranking_candidates_are_ordered"
+
+[[cases]]
+id = "identity_sites.facade.decisions.design_choice_ranking"
+kind = "changing"
+runner = "facade"
+test = "site_design_planning_programs_choice_ranking_lists_are_ordered_and_reals_bits"
+
+[[cases]]
+id = "identity_sites.facade.decisions.design_structure_samples"
+kind = "changing"
+runner = "facade"
+test = "site_design_planning_programs_structure_samples_and_targets_are_ordered"
+
+[[mutations]]
+id = "decisions_design_kernel_ordered_unsorted"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+old = "        items.sort_by_key(|item| key(item));\n"
+new = ""
+caught_by = ["identity_sites.facade.decisions.design_repair_candidates"]
+
+[[mutations]]
+id = "decisions_design_unlock_list_unsorted"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+old = "    words.sort_unstable();\n    words.dedup();\n"
+new = "    words.dedup();\n"
+caught_by = ["identity_sites.facade.decisions.design_evaluation_unlocks"]
+
+[[mutations]]
+id = "decisions_design_ranking_candidates_as_set"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+old = ".field(\"candidates\", &candidates.iter().map(CandidateField).collect::<Vec<_>>())"
+new = ".field(\"candidates\", &crate::analysis::supplied_identity::SetOf(&candidates.iter().map(CandidateField).collect::<Vec<_>>()))"
+caught_by = ["identity_sites.facade.decisions.design_ranking_candidates"]
+
+[[mutations]]
+id = "decisions_design_unlock_entry_unframed"
+file = "crates/antecedent/src/analysis/design_planning_programs.rs"
+old = "            out.word(u64::from(query.raw()));\n            out.words(&raw_set(unlocked"
+new = "            out.words(&raw_set(unlocked"
+caught_by = ["identity_sites.facade.decisions.design_evaluation_unlocks"]
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_parent_of"
+kind = "changing"
+runner = "facade"
+test = "site_compile_preference_parent_of_orders_weights_and_frames_identities"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_member_key"
+kind = "changing"
+runner = "facade"
+test = "site_atoms_member_key_frames_the_class_and_the_fingerprint"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_resampling_recipe"
+kind = "changing"
+runner = "facade"
+test = "site_design_resampling_recipe_names_kind_unit_refits_and_seed"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_rows_digest"
+kind = "changing"
+runner = "facade"
+test = "site_evidence_rows_digest_orders_the_rows_and_ignores_the_mask"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_unit_observation"
+kind = "changing"
+runner = "facade"
+test = "site_evidence_unit_observation_frames_the_namespace"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_parent_over"
+kind = "changing"
+runner = "facade"
+test = "site_compile_decision_program_parent_over_names_the_answer_and_the_carrier"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_learning"
+kind = "changing"
+runner = "facade"
+test = "site_preference_learning_programs_record_ids_are_ordered_and_options_enter"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_tradeoff_declare"
+kind = "changing"
+runner = "facade"
+test = "site_tradeoff_decision_programs_declare_sets_orders_and_frames"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_tradeoff_compiled"
+kind = "changing"
+runner = "facade"
+test = "site_tradeoff_decision_programs_compiled_declarations_cover_source_and_claims"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_structure_declared"
+kind = "changing"
+runner = "facade"
+test = "site_structure_members_declared_identity_orders_candidates_and_sets_cyclic_edges"
+
+[[cases]]
+id = "identity_sites.facade.decisions.pref_structure_member_key"
+kind = "changing"
+runner = "facade"
+test = "site_structure_members_member_key_sets_edges_and_tags_kinds"
+
+[[mutations]]
+id = "decisions_pref_tradeoff_unresolved_in_declared_order"
+file = "crates/antecedent/src/analysis/tradeoff_decision_programs.rs"
+old = "        unresolved.sort_unstable();\n        unresolved.dedup();"
+new = "        unresolved.dedup();"
+caught_by = ["identity_sites.facade.decisions.pref_tradeoff_declare"]
+
+[[mutations]]
+id = "decisions_pref_learning_record_ids_sorted"
+file = "crates/antecedent/src/analysis/preference_learning_programs.rs"
+old = "    let ids: Vec<&str> = records.records.iter().map(|record| record.id.as_str()).collect();"
+new = "    let mut ids: Vec<&str> = records.records.iter().map(|record| record.id.as_str()).collect();\n    ids.sort_unstable();"
+caught_by = ["identity_sites.facade.decisions.pref_learning"]
+
+[[mutations]]
+id = "decisions_pref_parent_weights_as_a_set"
+file = "crates/antecedent/src/analysis/execute/compile_preference.rs"
+old = "        .field(\"weights\", weights)"
+new = "        .field(\"weights\", &crate::analysis::supplied_identity::SetOf(weights))"
+caught_by = ["identity_sites.facade.decisions.pref_parent_of"]
+
+[[mutations]]
+id = "decisions_pref_unit_observation_unframed_namespace"
+file = "crates/antecedent/src/analysis/execute/compile_preference/evidence.rs"
+old = "    key.extend_from_slice(&(namespace.len() as u64).to_le_bytes());\n"
+new = ""
+caught_by = ["identity_sites.facade.decisions.pref_unit_observation"]
+
+[[mutations]]
+id = "decisions_pref_member_key_unordered_pair"
+file = "crates/antecedent/src/analysis/execute/compile_preference/atoms.rs"
+old = "    writer.word(class).word(fingerprint);"
+new = "    writer.word(class ^ fingerprint);"
+caught_by = ["identity_sites.facade.decisions.pref_member_key"]
+
+[[cases]]
+id = "identity_sites.facade.decisions.robust_source_and_declaration"
+kind = "changing"
+runner = "facade"
+test = "site_compile_robust_source_and_declaration_frame_their_parts"
+
+[[cases]]
+id = "identity_sites.facade.decisions.robust_randomized_slot_covariates"
+kind = "changing"
+runner = "facade"
+test = "site_design_based_randomized_slot_names_its_covariates"
+
+[[mutations]]
+id = "decisions_robust_declaration_fields_swapped"
+file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
+old = """
+            .field("decision", decision.identity())
+            .field("source", source.identity())
+"""
+new = """
+            .field("source", source.identity())
+            .field("decision", decision.identity())
+"""
+caught_by = ["identity_sites.facade.decisions.robust_source_and_declaration"]
+
+[[mutations]]
+id = "decisions_robust_declaration_field_name_shared"
+file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
+old = """.field("source", source.identity())"""
+new = """.field("decision", source.identity())"""
+caught_by = ["identity_sites.facade.decisions.robust_source_and_declaration"]
+
+[[mutations]]
+id = "decisions_robust_source_digest_drops_the_carrier"
+file = "crates/antecedent/src/analysis/execute/compile_robust.rs"
+old = "writer.text(source.identity());"
+new = "writer.text(\"\");"
+caught_by = ["identity_sites.facade.decisions.robust_source_and_declaration"]
+
+[[mutations]]
+id = "decisions_robust_randomized_adjustment_covariate_dropped"
+file = "crates/antecedent/src/analysis/lowering/design_based.rs"
+old = """
+        covariates.extend(
+            adjustment.map(crate::analysis::randomized_adjustment::RandomizedAdjustment::covariate),
+        );
+"""
+new = """
+"""
+caught_by = ["identity_sites.facade.decisions.robust_randomized_slot_covariates"]
+
+[[mutations]]
+id = "transport_policy_adjustment_columns_sorted_by_name"
+file = "crates/antecedent/src/analysis/observational_policy.rs"
+old = "    writer.word(request.adjustment.len() as u64);\n    for column in &request.adjustment {\n"
+new = "    writer.word(request.adjustment.len() as u64);\n    let mut sorted: Vec<_> = request.adjustment.iter().collect();\n    sorted.sort_by(|left, right| left.name.cmp(&right.name));\n    for column in sorted {\n"
+caught_by = ["identity_sites.facade.transport.policy_request_rows"]
+
+[[mutations]]
+id = "transport_policy_outcome_count_dropped"
+file = "crates/antecedent/src/analysis/observational_policy.rs"
+old = "    writer.word(seed).word(request.outcome.len() as u64);\n"
+new = "    writer.word(seed);\n"
+caught_by = ["identity_sites.facade.transport.policy_request_rows"]
+
+[[mutations]]
+id = "transport_joint_measured_query_not_canonical"
+file = "crates/antecedent/src/analysis/observation_query.rs"
+old = "            dependence: request.dependence.clone(),\n        }\n        .canonical();\n"
+new = "            dependence: request.dependence.clone(),\n        };\n"
+caught_by = ["identity_sites.facade.transport.joint_measured_indicators"]
+
+[[mutations]]
+id = "transport_exact_laws_in_declared_order"
+file = "crates/antecedent/src/analysis/temporal_path_transport.rs"
+old = "    law_bytes.sort();\n"
+new = "    law_bytes.reverse();\n"
+caught_by = ["identity_sites.facade.transport.exact_laws_set"]
+
+[[mutations]]
+id = "transport_cyclic_action_outputs_sorted_by_world"
+file = "crates/antecedent/src/analysis/cyclic_action_world_decision.rs"
+old = "    let outputs_bytes = antecedent_io::to_cbor(&outputs)?;\n"
+new = "    let mut sorted_outputs = outputs.clone();\n    sorted_outputs.sort_by_key(|output| output.world);\n    let outputs_bytes = antecedent_io::to_cbor(&sorted_outputs)?;\n"
+caught_by = ["identity_sites.facade.transport.cyclic_action_outputs"]
+
+[[mutations]]
+id = "composition_union_fingerprint_sorts_chain_identities"
+file = "crates/antecedent/src/analysis/sampling_assumption_union.rs"
+old = """.texts(&result.chain_identities);"""
+new = """.texts(&{
+            let mut ids = result.chain_identities.clone();
+            ids.sort();
+            ids
+        });"""
+caught_by = ["identity_sites.facade.composition.union_fingerprint_chain_order"]
+
+[[mutations]]
+id = "composition_component_order_left_as_declared"
+file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+old = """.sort_by(|left, right| left.interface.component.cmp(&right.interface.component));"""
+new = """.sort_by(|_, _| std::cmp::Ordering::Equal);"""
+caught_by = ["identity_sites.facade.composition.component_set"]
+
+[[mutations]]
+id = "composition_chain_source_texts_unframed"
+file = "crates/antecedent/src/analysis/lowering/chain.rs"
+old = """writer.text(&source.id).text(&source.representation).word(source.values.len() as u64);"""
+new = """writer.text(&format!("{}{}", source.id, source.representation)).word(source.values.len() as u64);"""
+caught_by = ["identity_sites.facade.composition.chain_source_framing"]
+
+[[mutations]]
+id = "lowering_local_cyclic_clamps_in_declared_order"
+file = "crates/antecedent/src/analysis/lowering/local_cyclic_callback.rs"
+old = "    clamps.sort_unstable();"
+new = "    clamps.reverse();"
+caught_by = ["identity_sites.facade.lowering.local_cyclic_clamps"]
+
+[[mutations]]
+id = "lowering_latent_candidates_unsorted"
+file = "crates/antecedent/src/analysis/latent_soft_intervention.rs"
+old = "        self.candidates.sort_unstable();"
+new = "        self.candidates.reverse();"
+caught_by = ["identity_sites.facade.lowering.latent_candidates"]
+
+[[mutations]]
+id = "lowering_discovery_alpha_grid_sorted"
+file = "crates/antecedent/src/analysis/discovery_validation.rs"
+old = "                writer.reals(&alphas[..]);"
+new = "                writer.reals(&{ let mut sorted = alphas.to_vec(); sorted.sort_by(f64::total_cmp); sorted });"
+caught_by = ["identity_sites.facade.lowering.discovery_check_grids"]
+
+[[mutations]]
+id = "lowering_transported_component_unframed"
+file = "crates/antecedent/src/analysis/lowering/transported_path_specific.rs"
+old = "    writer.text(component).text(value);"
+new = "    writer.bytes(format!(\"{component}{value}\").as_bytes());"
+caught_by = ["identity_sites.facade.lowering.transported_component_framing"]
+
+[[mutations]]
+id = "planner_cyclic_family_name_dropped"
+file = "crates/antecedent/src/planner/lowered.rs"
+old = """
+                .text(ProgramCell::CyclicFamily(family).as_str())
+                .text(family)"""
+new = "                .text(ProgramCell::CyclicFamily(family).as_str())"
+caught_by = ["identity_sites.facade.planner.builder_cells"]
+
+[[mutations]]
+id = "planner_query_variables_sorted"
+file = "crates/antecedent/src/planner/lowered.rs"
+old = "        for variable in &*self.query_variables {"
+new = "        for variable in self.query_variables.iter().collect::<std::collections::BTreeSet<_>>() {"
+caught_by = ["identity_sites.facade.planner.query_variable_order"]
+
+[[mutations]]
+id = "planner_retained_caches_sorted"
+file = "crates/antecedent/src/planner/lowered.rs"
+old = """
+            for cache in caches.iter() {
+                writer.text(cache.kind());
+            }"""
+new = """
+            let mut kinds: Vec<_> = caches.iter().map(IdentificationCache::kind).collect();
+            kinds.sort_unstable();
+            for kind in kinds {
+                writer.text(kind);
+            }"""
+caught_by = ["identity_sites.facade.planner.retained_cache_order"]
+
+[[mutations]]
+id = "planner_selection_targets_unsorted"
+file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
+old = """
+    let mut sorted = variables.to_vec();
+    sorted.sort_unstable();
+"""
+new = """
+    let sorted = variables.to_vec();
+"""
+caught_by = ["identity_sites.facade.planner.selection_targets_set"]
+
+[[mutations]]
+id = "planner_posterior_graph_keys_sorted"
+file = "crates/antecedent/src/analysis/lowering/query_digest.rs"
+old = """
+    for key in posterior.graph_keys().iter() {
+        writer.word(*key);
+    }
+"""
+new = """
+    let mut keys = posterior.graph_keys().to_vec();
+    keys.sort_unstable();
+    for key in &keys {
+        writer.word(*key);
+    }
+"""
+caught_by = ["identity_sites.facade.planner.posterior_atom_order"]
+
+[[mutations]]
+id = "planner_model_inputs_sorted"
+file = "crates/antecedent/src/planner/statistical.rs"
+old = "            for input in &*model.inputs {"
+new = "            for input in model.inputs.iter().collect::<std::collections::BTreeSet<_>>() {"
+caught_by = ["identity_sites.facade.planner.model_slot_order"]
+
+[[mutations]]
+id = "planner_evsi_prior_ids_unframed"
+file = "crates/antecedent/src/planner/lowered/decision.rs"
+old = "            .texts(&self.prior_observation_ids[..])"
+new = "            .text(&self.prior_observation_ids.concat())"
+caught_by = ["identity_sites.facade.planner.evsi_framing"]
+
+[[mutations]]
+id = "planner2_operator_content_dropped"
+file = "crates/antecedent/src/planner/statistical.rs"
+old = "                write_operator(&mut writer, operator);"
+new = "                let _ = operator;"
+caught_by = ["identity_sites.facade.planner2.operator_content"]
+
+[[mutations]]
+id = "planner2_operator_inputs_sorted_by_name"
+file = "crates/antecedent/src/planner/statistical.rs"
+old = "    for role in operator.inputs() {"
+new = "    let mut inputs = operator.inputs().to_vec();\n    inputs.sort_by_key(|role| role.as_str());\n    for role in &inputs {"
+caught_by = ["identity_sites.facade.planner2.operator_content"]
+
+[[mutations]]
+id = "planner2_lowered_layer_binds_operator_content"
+file = "crates/antecedent/src/planner/statistical.rs"
+old = "        self.digest(STATISTICAL_PROGRAM_TAG, false)"
+new = "        self.digest(STATISTICAL_PROGRAM_TAG, true)"
+caught_by = ["identity_sites.facade.planner2.operator_content"]
+
+[[mutations]]
+id = "planner2_prior_scale_nan_by_display"
+file = "crates/antecedent/src/planner/statistical.rs"
+old = "    if scale.is_nan() && scale.to_bits() != f64::NAN.to_bits() {"
+new = "    if false {"
+caught_by = ["identity_sites.facade.planner2.prior_scale_bits"]
+
+[[mutations]]
+id = "planner2_chain_status_word_constant"
+file = "crates/antecedent/src/planner/lowered/chain.rs"
+old = "                        .text(dependence.status.identity_word())"
+new = "                        .text(\"Dependent\")"
+caught_by = ["identity_sites.facade.planner2.chain_dependence_word"]
+
+[[mutations]]
+id = "composition2_ledger_presence_word_dropped"
+file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+old = """        (IdentityEncoding::Current, Some(digest)) => {
+            writer.word(1).bytes(digest.as_bytes());
+        }
+        (IdentityEncoding::Current, None) => {
+            writer.word(0);
+        }"""
+new = """        (IdentityEncoding::Current, Some(digest)) => {
+            writer.bytes(digest.as_bytes());
+        }
+        (IdentityEncoding::Current, None) => {}"""
+caught_by = ["identity_sites.facade.composition2.ledger_presence_word"]
+
+[[mutations]]
+id = "composition2_component_wire_left_in_declared_order"
+file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+old = """wire.components.sort_by(|left, right| left.0.component.cmp(&right.0.component));"""
+new = """let _ = &mut wire.components;"""
+caught_by = ["identity_sites.facade.composition2.component_wire_set"]
+
+[[mutations]]
+id = "composition2_vector_outputs_left_in_declared_order"
+file = "crates/antecedent/src/analysis/cyclic_component_composition.rs"
+old = """component.outputs.sort_by(|left, right| left.produced_port.cmp(&right.produced_port));"""
+new = """let _ = &mut component.outputs;"""
+caught_by = ["identity_sites.facade.composition2.vector_wire_set"]
+
+[[mutations]]
+id = "refuse2_unencodable_not_recorded"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+old = "        slot.borrow_mut().get_or_insert(what);"
+new = "        let _ = slot;"
+caught_by = ["identity_sites.facade.refuse2.unencodable_refuses"]
+
+[[mutations]]
+id = "refuse2_discovery_error_message_hashed"
+file = "crates/antecedent/src/analysis/supplied_identity.rs"
+old = "        variant(out, \"discovery\").text(self.kind()).opt_text(self.refusal_code());"
+new = "        variant(out, \"discovery\").text(&self.to_string());"
+caught_by = ["identity_sites.facade.refuse2.discovery_error_by_kind"]
+
+[[mutations]]
+id = "panel2_channel_histories_in_declared_order"
+file = "crates/antecedent/src/analysis/joint_panel/contracts.rs"
+old = "            histories.sort_by(|a, b| a.id.cmp(&b.id));"
+new = "            histories.reverse();"
+caught_by = ["identity_sites.facade.panel2.history_set"]
+
+[[mutations]]
+id = "panel2_released_context_not_accepted"
+file = "crates/antecedent/src/analysis/joint_panel/contracts.rs"
+old = "    for encoding in [ContextEncoding::Current, ContextEncoding::Released] {"
+new = "    for encoding in [ContextEncoding::Current] {"
+caught_by = ["identity_sites.facade.panel2.released_context_validates"]
+
+[[mutations]]
+id = "panel2_imputation_domains_in_declared_order"
+file = "crates/antecedent/src/analysis/lowering/joint_panel/imputation.rs"
+old = "    domains.sort_by(|a, b| a.0.cmp(&b.0));"
+new = "    domains.reverse();"
+caught_by = ["identity_sites.facade.panel2.imputation_domain_set"]
+
+[[mutations]]
+id = "panel2_prior_origins_sorted"
+file = "crates/antecedent/src/analysis/joint_panel/experiment.rs"
+old = """
+        for origin in &self.prior_origins {
+            writer.bytes(origin.digest().as_bytes());"""
+new = """
+        let mut origins = self.prior_origins.clone();
+        origins.sort_unstable();
+        for origin in &origins {
+            writer.bytes(origin.digest().as_bytes());"""
+caught_by = ["identity_sites.facade.panel2.prior_origins_order"]
+
+[[mutations]]
+id = "panel2_search_controls_sorted_by_variable"
+file = "crates/antecedent/src/analysis/joint_panel/search.rs"
+old = """
+    for control in &domain.controls {
+        writer
+            .word(u64::from(control.variable.raw()))"""
+new = """
+    let mut controls: Vec<_> = domain.controls.iter().collect();
+    controls.sort_by_key(|control| control.variable);
+    for control in controls {
+        writer
+            .word(u64::from(control.variable.raw()))"""
+caught_by = ["identity_sites.facade.panel2.search_controls_order"]
+
+[[mutations]]
+id = "events2_external_request_ties_canonicalized"
+file = "crates/antecedent/src/analysis/events/mod.rs"
+old = "&(&self.history, self.forecast, paths, self.max_events, self.seed),"
+new = "&({ let mut h = self.history.clone(); h.events.sort_by_key(|e| e.kind); h }, self.forecast, paths, self.max_events, self.seed),"
+caught_by = ["identity_sites.facade.events2.external_tie_order"]
+
+[[mutations]]
+id = "transport2_policy_graph_nodes_in_declared_order"
+file = "crates/antecedent/src/analysis/observational_policy.rs"
+old = "            let nodes: BTreeSet<&str> = graph.nodes.iter().map(String::as_str).collect();"
+new = "            let nodes: Vec<&str> = graph.nodes.iter().map(String::as_str).collect();"
+caught_by = ["identity_sites.facade.transport2.policy_graph_set"]
+
+[[mutations]]
+id = "transport2_policy_spec_option_presence_dropped"
+file = "crates/antecedent/src/analysis/observational_policy.rs"
+old = "            writer.word(1).real(value);"
+new = "            writer.real(value);"
+caught_by = ["identity_sites.facade.transport2.policy_spec_framing"]
+
+[[mutations]]
+id = "transport2_policy_released_digest_not_accepted"
+file = "crates/antecedent/src/analysis/observational_policy.rs"
+old = "        let released = compile_observational_policy_as(request, ctx, PolicyDigest::V1)?;"
+new = "        let released = compile_observational_policy_as(request, ctx, PolicyDigest::Current)?;"
+caught_by = ["identity_sites.facade.transport2.policy_released_verifies"]
+
+[[mutations]]
+id = "transport2_trial_selection_targets_unsorted"
+file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+old = """    if version == Question::Current {
+        words.sort_unstable();
+    }"""
+new = """    if version == Question::V1 {
+        words.sort_unstable();
+    }"""
+caught_by = ["identity_sites.facade.transport2.trial_selection_set"]
+
+[[mutations]]
+id = "transport2_trial_released_question_not_accepted"
+file = "crates/antecedent/src/analysis/trial_ipw_transport_decision.rs"
+old = "        plan = compile_trial_ipw_transport_decision_as(request, Question::V1)?;"
+new = "        plan = compile_trial_ipw_transport_decision_as(request, Question::Current)?;"
+caught_by = ["identity_sites.facade.transport2.trial_released_verifies"]
+
+[[mutations]]
+id = "transport2_temporal_active_edges_unsorted"
+file = "crates/antecedent/src/analysis/temporal_path_transport.rs"
+old = "            canonical.active_edges.sort_unstable();"
+new = "            canonical.active_edges.reverse();"
+caught_by = ["identity_sites.facade.transport2.temporal_active_edges_set"]
+
+[[mutations]]
+id = "transport2_sequential_log_unsorted"
+file = "crates/antecedent/src/analysis/sequential_policy_reliability.rs"
+old = "                log.sort_by(|a, b| a.id.cmp(&b.id));"
+new = "                log.reverse();"
+caught_by = ["identity_sites.facade.transport2.sequential_log_set"]
+
+[[mutations]]
+id = "transport2_sequential_released_question_not_accepted"
+file = "crates/antecedent/src/analysis/sequential_policy_reliability.rs"
+old = "        plan = compile_as(Question::V1)?;"
+new = "        plan = compile_as(Question::Current)?;"
+caught_by = ["identity_sites.facade.transport2.sequential_released_verifies"]
+
+[[mutations]]
+id = "design3_arms_in_declared_order"
+file = "crates/antecedent/src/analysis/joint_panel/designs.rs"
+old = "            arms.sort_by_key(|arm| arm.arm);"
+new = ""
+caught_by = ["identity_sites.facade.design3.arm_set"]
+
+[[mutations]]
+id = "design3_released_dependency_not_accepted"
+file = "crates/antecedent/src/analysis/joint_panel/designs.rs"
+old = """        if identity(&target, &wire.proof)? != self.dependency
+            && identity_as(&target, &wire.proof, DesignEncoding::Released)?
+                != self.released_dependency
+        {"""
+new = """        if identity(&target, &wire.proof)? != self.dependency {"""
+caught_by = ["identity_sites.facade.design3.released_verifies"]
+
+[[mutations]]
+id = "panel4_native_coefficients_sorted"
+file = "crates/antecedent/src/analysis/joint_panel/experiment/native.rs"
+old = "        writer.reals(&self.coefficients).text(&self.outcome_units);"
+new = "        let mut sorted = self.coefficients.clone();\n        sorted.sort_by(f64::total_cmp);\n        writer.reals(&sorted).text(&self.outcome_units);"
+caught_by = ["identity_sites.facade.panel4.native_target_framing"]
+
+[[mutations]]
+id = "panel4_native_released_target_not_accepted"
+file = "crates/antecedent/src/analysis/joint_panel/experiment/native.rs"
+old = "            || *target == self.experiment_quantity_as(binding, TargetEncoding::Released)?)"
+new = "            || false)"
+caught_by = ["identity_sites.facade.panel4.native_target_released_verifies"]
+
+[[mutations]]
+id = "panel4_joint_mapping_count_dropped"
+file = "crates/antecedent/src/analysis/joint_panel/experiment/joint.rs"
+old = "        joint.word(pairs as u64);"
+new = "        let _ = pairs;"
+caught_by = ["identity_sites.facade.panel4.joint_mapping_count"]
+
+[[mutations]]
+id = "panel4_static_graph_insertion_order"
+file = "crates/antecedent/src/analysis/joint_panel/static_source.rs"
+old = "                &antecedent_io::dag_identity(graph).map_err(JointPanelError::compile)?,"
+new = "                &antecedent_io::dag_to_wire(graph).map_err(JointPanelError::compile)?,"
+caught_by = ["identity_sites.facade.panel4.static_graph_edge_set"]
+
+[[mutations]]
+id = "panel4_population_released_digest_not_accepted"
+file = "crates/antecedent/src/analysis/joint_panel/explanation/scientific/artifact.rs"
+old = "        || digest(result.transport.released_identity())? == archived)"
+new = "        || false)"
+caught_by = ["identity_sites.facade.panel4.population_released_replays"]
+
+[[mutations]]
+id = "byte_string_frame_drops_its_length"
+file = "crates/antecedent-core/src/framing.rs"
+old = """    frame_count(sink, payload.len());
+    sink.put(payload);"""
+new = "    sink.put(payload);"
+caught_by = ["identity.translated_framing_proved"]
+
+[[mutations]]
+id = "digest_set_keeps_repeats"
+file = "crates/antecedent-core/src/framing.rs"
+old = """    let distinct = dedup_sorted_digests(&digests);
+    frame_digests(sink, &distinct);"""
+new = "    frame_digests(sink, &digests);"
+caught_by = ["identity.translated_framing_proved"]
+
+[[mutations]]
+id = "digest_set_unsorted"
+file = "crates/antecedent-core/src/framing.rs"
+old = """    sort_digests(&mut digests);
+    let distinct = dedup_sorted_digests(&digests);"""
+new = "    let distinct = dedup_sorted_digests(&digests);"
+caught_by = ["identity.translated_framing_proved"]
+
+[[mutations]]
+id = "digest_multiset_unsorted"
+file = "crates/antecedent-core/src/framing.rs"
+old = """    sort_digests(&mut digests);
+    frame_digests(sink, &digests);"""
+new = "    frame_digests(sink, &digests);"
+caught_by = ["identity.translated_framing_proved"]
+
+[[mutations]]
+id = "presence_word_inverted"
+file = "crates/antecedent-core/src/framing.rs"
+old = "    frame_word(sink, u64::from(present));"
+new = "    frame_word(sink, u64::from(!present));"
+caught_by = ["identity.translated_framing_proved"]

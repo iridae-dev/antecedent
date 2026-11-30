@@ -31,7 +31,7 @@ from evidence_audit import claim_rows
 
 
 def build_report(root: Path) -> dict:
-    dispositions = load_toml(root / "parity/capability_gaps.toml")
+    dispositions = load_toml(root / "assurance/support/capability_gaps.toml")
     if dispositions.get("version") != 1:
         raise ValueError("unsupported carryover disposition version")
     cells = dispositions.get("cell", [])
@@ -166,7 +166,7 @@ def self_test() -> int:
         root = Path(temp)
         (root / "parity").mkdir()
         # The shared claim reader also classifies registered calibration acceptance.
-        (root / "parity/test_registry.toml").write_text("", encoding="utf-8")
+        (root / "engineering/test_registry.toml").write_text("", encoding="utf-8")
         (root / "assurance/support/capability_records.toml").write_text(
             "\n".join(
                 f'''[[record]]
@@ -184,7 +184,7 @@ refusals = [{{ code = "not_supported", detail = "synthetic.closed" }}]
             encoding="utf-8",
             newline="\n",
         )
-        (root / "parity/capability_gaps.toml").write_text(
+        (root / "assurance/support/capability_gaps.toml").write_text(
             """version = 1
 [[cell]]
 id = "sensitivity.joint_uncertainty"
@@ -206,7 +206,7 @@ corrective_action = "Add independent transport evidence."
             report[k] for k in ("execution_verified", "calibration_verified", "release_certified")
         )
         assert "assurance/support/capability_records.toml;" in render(report)
-        baseline = (root / "parity/capability_gaps.toml").read_text(encoding="utf-8")
+        baseline = (root / "assurance/support/capability_gaps.toml").read_text(encoding="utf-8")
         correction = tomllib.loads(baseline)["cell"][1]["corrective_action"]
         for before, after, expected in [
             ('id = "sensitivity.joint_uncertainty"', 'id = "unknown"', "mismatch"),
@@ -222,7 +222,7 @@ corrective_action = "Add independent transport evidence."
             ),
         ]:
             assert before in baseline
-            (root / "parity/capability_gaps.toml").write_text(
+            (root / "assurance/support/capability_gaps.toml").write_text(
                 baseline.replace(before, after, 1), encoding="utf-8", newline="\n"
             )
             try:
@@ -231,13 +231,13 @@ corrective_action = "Add independent transport evidence."
                 assert expected in str(error), str(error)
             else:
                 raise AssertionError(f"mutation accepted: {expected}")
-        (root / "parity/capability_gaps.toml").write_text(
+        (root / "assurance/support/capability_gaps.toml").write_text(
             baseline, encoding="utf-8", newline="\n"
         )
         duplicate = baseline[
             baseline.index("[[cell]]") : baseline.index("[[cell]]", baseline.index("[[cell]]") + 1)
         ]
-        (root / "parity/capability_gaps.toml").write_text(
+        (root / "assurance/support/capability_gaps.toml").write_text(
             baseline + duplicate, encoding="utf-8", newline="\n"
         )
         try:
@@ -246,7 +246,7 @@ corrective_action = "Add independent transport evidence."
             assert "duplicate carryover disposition" in str(error)
         else:
             raise AssertionError("duplicate disposition accepted")
-        (root / "parity/capability_gaps.toml").write_text(
+        (root / "assurance/support/capability_gaps.toml").write_text(
             baseline, encoding="utf-8", newline="\n"
         )
         registry = root / "assurance/support/capability_records.toml"

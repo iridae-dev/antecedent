@@ -9,7 +9,7 @@ from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
 RECORDS = ROOT / "assurance/support/capability_records.toml"
-FEATURES = ROOT / "parity/feature_packages.toml"
+FEATURES = ROOT / "assurance/support/feature_packages.toml"
 
 
 def problems(records: list[dict]) -> list[str]:

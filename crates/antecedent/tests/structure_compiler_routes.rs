@@ -595,7 +595,7 @@ fn a_cancelled_or_unleased_route_refuses_before_allocating() {
 #[test]
 fn raw_model_engines_are_not_public() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    let snapshot = std::fs::read_to_string(root.join("parity/public_api/antecedent.txt")).unwrap();
+    let snapshot = std::fs::read_to_string(root.join("release/public_api/antecedent.txt")).unwrap();
     let raw_engines = [
         "antecedent::discovery::discover_",
         "antecedent::gcm::sample_do(",

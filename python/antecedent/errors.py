@@ -78,7 +78,7 @@ def _registered_code(reason_code: str | None) -> str | None:
     if reason_code is not None and reason_code not in _RUNTIME_REFUSAL_CODES:
         raise ValueError(
             f"unregistered runtime reason code {reason_code!r}; "
-            "add it to parity/reason_codes.toml with applies_to runtime_refusal"
+            "add it to contract/reason_codes.toml with applies_to runtime_refusal"
         )
     return reason_code
 
@@ -113,7 +113,7 @@ class CausalUnsupportedError(_NativeUnsupported):
     prefix into :attr:`reason_code`, so a caller catches one class either way.
 
     ``reason_code`` must be a registered runtime-refusal code
-    (``parity/reason_codes.toml``, exposed as ``_native.runtime_refusal_codes()``);
+    (``contract/reason_codes.toml``, exposed as ``_native.runtime_refusal_codes()``);
     constructing the error with any other code raises ``ValueError`` so an
     unregistered code cannot be emitted.
 

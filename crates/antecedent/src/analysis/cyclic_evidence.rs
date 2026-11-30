@@ -1801,7 +1801,7 @@ mod recovery_origin_tests {
 
     fn request(seed: u64) -> R {
         let mut request: R = serde_json::from_str(include_str!(
-            "../../../../parity/cyclic/recovered-asymptotic-normal/request.json"
+            "../../../../assurance/verification/cyclic/recovered-asymptotic-normal/request.json"
         ))
         .unwrap();
         let R::ExperimentalRecovery { inference, .. } = &mut request else {

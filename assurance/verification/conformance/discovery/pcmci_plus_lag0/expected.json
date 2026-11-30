@@ -22,7 +22,7 @@
   "scm": "x_t ~ N(0,1); y_t = 0.8*x_{t-1} + 0.5*x_t + 0.2*N(0,1); seed=0",
   "generation": {
     "script": "assurance/verification/conformance/discovery/pcmci_lag1/reference.py",
-    "baseline_pin": "parity/baselines/tigramite.toml",
+    "baseline_pin": "assurance/verification/baselines/tigramite.toml",
     "env": "uv run --frozen --script assurance/verification/conformance/discovery/pcmci_lag1/reference.py --check --self-test"
   },
   "reference": {
@@ -177,14 +177,14 @@
   },
   "historical_generation": {
     "script": "/tmp/oracle_harness_deleted_after_artifact_import.py",
-    "baseline_pin": "parity/baselines/tigramite.toml",
+    "baseline_pin": "assurance/verification/baselines/tigramite.toml",
     "env": "uv run --python 3.12 --with numpy --with tigramite==5.2.1.30"
   },
   "historical_oracle": {
     "kind": "external_package",
     "project": "Tigramite",
     "version": "5.2.1.30",
-    "source": "the `reference` block: a black-box run of the pinned package (parity/baselines/tigramite.toml) whose outputs the consuming test compares; generator deleted after artifact import",
+    "source": "the `reference` block: a black-box run of the pinned package (assurance/verification/baselines/tigramite.toml) whose outputs the consuming test compares; generator deleted after artifact import",
     "note": "black-box PCMCI+ edge set; the generating SCM is in the scm field"
   }
 }

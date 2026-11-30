@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the support tables of parity/compiled_units.toml.
+"""Generate the support tables of assurance/support/compiled_units.toml.
 
 Writes crates/antecedent/src/support/units_generated.rs: one `pub(crate) const` per bound unit
 and `unit_of`, keyed by the `PlanRoute::as_str` string so that the table does not depend on the
@@ -21,7 +21,7 @@ import sys
 from _repo import REPO_ROOT as ROOT
 from _repo import load_toml
 
-SOURCE = ROOT / "parity/compiled_units.toml"
+SOURCE = ROOT / "assurance/support/compiled_units.toml"
 RUST = ROOT / "crates/antecedent/src/support/units_generated.rs"
 PYTHON = ROOT / "python/antecedent/_direct_status.py"
 UNIT_KINDS = ("capability", "graphless")
@@ -61,7 +61,7 @@ def render(routes: list[dict]) -> str:
         sys.exit("two unit ids map to one constant name")
     lines = [
         "//! The support unit each compiled route runs under, generated from",
-        "//! `parity/compiled_units.toml` by `scripts/generate_compiled_units.py`. Do not edit.",
+        "//! `assurance/support/compiled_units.toml` by `scripts/generate_compiled_units.py`. Do not edit.",
         "//!",
         "//! The table is keyed by the `PlanRoute::as_str` string, so it does not depend on the",
         "//! route enum.",
@@ -143,7 +143,7 @@ def render_python(rows: list[dict]) -> str:
     lines = [
         '"""Support verdicts of the direct (uncompiled) Python results.',
         "",
-        "Generated from ``parity/compiled_units.toml`` (``[[direct_status]]``) by",
+        "Generated from ``assurance/support/compiled_units.toml`` (``[[direct_status]]``) by",
         "``scripts/generate_compiled_units.py``. Do not edit.",
         '"""',
         "",

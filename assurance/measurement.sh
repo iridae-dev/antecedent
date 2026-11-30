@@ -4,7 +4,7 @@
 # CI never measures: it runs `assurance/measurement/calibration_status.py --check`, which fails while
 # a coverage record, study, route, ledger entry or pass/fail gate owes evidence.
 # Calibration status never changes support. Calibration is measured here, from a clean
-# checkout of the commit being uploaded (`bash scripts/test.sh calibration` runs the owed part):
+# checkout of the commit being uploaded (`bash scripts/test.sh measurement` runs the owed part):
 #
 #   1. find the records that are not current (`assurance/measurement/calibration_status.py
 #      status`, through assurance/measurement/calibration_groups.py) and the gate groups that

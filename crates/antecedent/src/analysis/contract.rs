@@ -584,7 +584,7 @@ struct ExecutedRecordParts {
 /// Refusal when row weights meet a snapshot or score table they do not index.
 ///
 /// Built by [`crate::unsupported_reason!`] so the code is checked against
-/// `parity/reason_codes.toml` at compile time instead of being spelled as a
+/// `contract/reason_codes.toml` at compile time instead of being spelled as a
 /// raw `reason=…` prefix.
 macro_rules! row_weights_bound_to_snapshot {
     () => {

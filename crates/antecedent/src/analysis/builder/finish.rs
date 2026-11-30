@@ -1652,7 +1652,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
         let mut missing_evidence: Vec<String> = Vec::new();
         // The matrix's InterferenceQuery cells hold evidence for Bernoulli and complete
         // randomization only. Cluster, two-stage saturation and observed-exposure contrasts
-        // are decided by their graphless interference rows (`parity/support_graphless.toml`)
+        // are decided by their graphless interference rows (`assurance/support/support_graphless.toml`)
         // at execution, so no matrix cell decides them or their estimator here.
         let graphless_interference = matches!(
             query,
@@ -1861,7 +1861,7 @@ fn classify_support(settled: SettledRefute) -> Result<ClassifiedSupport, CausalE
         if !carry.inspect_only && !missing_evidence.is_empty() {
             let missing: Vec<&str> = missing_evidence.iter().map(String::as_str).collect();
             antecedent_core::support_gate::require_supported_unscoped(
-                "the selected route has no supported evidence record (parity/support_cells.toml)",
+                "the selected route has no supported evidence record (assurance/support/support_cells.toml)",
                 &missing,
             )?;
         }
@@ -1976,17 +1976,17 @@ fn temporal_modality_route(
         (AnalysisRoute::PanelTemporalEffect, GraphClass::TemporalDag) => {
             Some(RouteCell::PanelTemporalEffectDag)
         }
-        (AnalysisRoute::PanelTemporalEffect, GraphClass::TemporalCpdag | GraphClass::TemporalPag) =>
-        {
-            Some(RouteCell::PanelTemporalEffectClass)
-        }
+        (
+            AnalysisRoute::PanelTemporalEffect,
+            GraphClass::TemporalCpdag | GraphClass::TemporalPag,
+        ) => Some(RouteCell::PanelTemporalEffectClass),
         (AnalysisRoute::PanelTemporalResponse, GraphClass::TemporalDag) => {
             Some(RouteCell::PanelTemporalResponseDag)
         }
-        (AnalysisRoute::PanelTemporalResponse, GraphClass::TemporalCpdag | GraphClass::TemporalPag) =>
-        {
-            Some(RouteCell::PanelTemporalResponseClass)
-        }
+        (
+            AnalysisRoute::PanelTemporalResponse,
+            GraphClass::TemporalCpdag | GraphClass::TemporalPag,
+        ) => Some(RouteCell::PanelTemporalResponseClass),
         _ => None,
     }
 }

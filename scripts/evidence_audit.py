@@ -6,14 +6,14 @@ on every reported gap.
 
 The test lanes are derived from the registries, never listed by hand:
 
-  scientific-filter         nextest expression of the Rust scientific assertions
-  rust-engineering-filter   `not (calibration) and not (scientific)`: every other Rust test.
+  verification-filter       nextest expression of the Rust verification assertions
+  rust-engineering-filter   `not (measurement) and not (verification)`: every other Rust test.
                             It is the nextest default-filter; --write regenerates
                             .config/nextest.toml and --check fails on drift.
 
-Scientific assertions run only through `assurance/verification/scientific_records.py run` (owed
-only); this module executes nothing. No command runs calibration, replay or
-performance acceptance measurements.
+Verification assertions run only through `assurance/verification/scientific_records.py run` (owed
+only); this module executes nothing. No command runs a measurement, a replay or
+a performance acceptance measurement.
 """
 
 from __future__ import annotations
@@ -179,7 +179,14 @@ def fixture_report(root: Path, path: Path) -> dict:
 
 def claim_rows(root: Path) -> list[dict]:
     claims = []
-    for path in sorted(root.glob("parity/**/*.toml")):
+    paths = []
+    for pattern in (
+        "assurance/support/**/*.toml",
+        "assurance/verification/*.toml",
+        "parity/**/*.toml",
+    ):
+        paths.extend(root.glob(pattern))
+    for path in sorted(set(paths)):
         if path.name == "coverage_records.toml":
             continue
         # A claim row has an `evidence_kind` key; a file that never names one holds no
@@ -226,7 +233,7 @@ def claim_rows(root: Path) -> list[dict]:
         (path.relative_to(root).as_posix(), name)
         for path in root.glob("python/tests/test_*.py")
         for name, markers in python_test_markers(path).items()
-        if "requires_calibration" in markers
+        if "requires_measurement" in markers
     }
     calibration_acceptance.update(
         (r["evidence_test"], r["evidence_assertion"])
@@ -240,7 +247,7 @@ def claim_rows(root: Path) -> list[dict]:
         (path.relative_to(root).as_posix(), name)
         for path in root.glob("python/tests/test_*.py")
         for name, markers in python_test_markers(path).items()
-        if "calibration_simulation" in markers
+        if "measurement_simulation" in markers
     )
     for claim in claims:
         if (claim.get("evidence_test"), claim.get("evidence_assertion")) in calibration_simulations:
@@ -327,7 +334,7 @@ def build_report(root: Path) -> dict:
         (path.relative_to(root).as_posix(), name)
         for path in root.glob("python/tests/test_*.py")
         for name, markers in python_test_markers(path).items()
-        if "requires_calibration" in markers
+        if "requires_measurement" in markers
     }
     calibration_acceptance.update(
         (r["evidence_test"], r["evidence_assertion"])
@@ -400,7 +407,7 @@ def build_report(root: Path) -> dict:
         claim["execution_verified"] = False
         if claim.get("evidence_test"):
             claims_by_test[claim["evidence_test"]].append(claim["key"])
-    registry = root / "parity/test_registry.toml"
+    registry = root / "engineering/test_registry.toml"
     registered = load_toml(registry).get("test", [])
     tests = []
     roles_by_test = defaultdict(set)
@@ -484,7 +491,7 @@ def build_report(root: Path) -> dict:
                 "method_review_findings": method_review_problems(root, data),
             }
         )
-    routes_path = root / "parity/capabilities/route_manifest.toml"
+    routes_path = root / "assurance/support/capabilities/route_manifest.toml"
     route_data = (
         load_toml(routes_path)
         if routes_path.is_file()
@@ -604,7 +611,7 @@ def build_report(root: Path) -> dict:
         "scientific_test_registry_findings": scientific_test_problems(root),
         "route_evidence_ledger_findings": (
             check_evidence_ledger.problems(
-                load_toml(root / "parity/evidence_ledger.toml").get("cell", []),
+                load_toml(root / "assurance/verification/evidence_ledger.toml").get("cell", []),
                 load_toml(root / "assurance/support/capability_records.toml").get("record", []),
                 load_stage_routes(root),
             )
@@ -985,10 +992,10 @@ def main() -> int:
         "command",
         choices=(
             "report",
-            "rust-calibration-filter",
-            "rust-calibration-simulation-filter",
+            "rust-measurement-filter",
+            "rust-measurement-simulation-filter",
             "rust-engineering-filter",
-            "scientific-filter",
+            "verification-filter",
         ),
     )
     parser.add_argument("--listing", type=Path, help="Verify classified assertions in a nextest JSON listing")
@@ -1016,10 +1023,10 @@ def main() -> int:
             return int(bool(drift))
         print(engineering_filter(REPO_ROOT))
         return 0
-    if args.command in ("rust-calibration-filter", "rust-calibration-simulation-filter"):
+    if args.command in ("rust-measurement-filter", "rust-measurement-simulation-filter"):
         rows = (
             registered_calibration_acceptance(REPO_ROOT)
-            if args.command == "rust-calibration-filter"
+            if args.command == "rust-measurement-filter"
             else registered_calibration_simulations(REPO_ROOT)
         )
         if not rows:
@@ -1031,7 +1038,7 @@ def main() -> int:
                 return 1
         print(nextest_selection(rows))
         return 0
-    if args.command == "scientific-filter":
+    if args.command == "verification-filter":
         rust_rows = scientific_rust_rows(REPO_ROOT)
         if args.listing:
             problems = calibration_discovery_problems(rust_rows, json.loads(args.listing.read_text(encoding="utf-8")))
