@@ -584,6 +584,10 @@ name = "mixed_source_calibration"
 path = "tests/mixed_source_calibration.rs"
 
 [[test]]
+name = "z_transport_composition_calibration"
+path = "tests/z_transport_composition_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

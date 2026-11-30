@@ -4987,6 +4987,25 @@
       "review": "Fixed planted effect-modification design (trial N(0,1), target N(1,1)) with a Gaussian kernel target at a source-declared centre and a source-declared bandwidth grid per test; the centre and bandwidth labels, the closed-form truth and the record key are fixed in source."
     },
     {
+      "path": "crates/antecedent/tests/z_transport_composition_calibration.rs",
+      "sha256": "89de4e4c5dc00f1c67a33fb4779cd8665cfdff2a27e0f8448cdb49f59e868e8b",
+      "labelled_calls": [
+        {
+          "line": 172,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 171,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed z-transport combinations: each joint is the product of its component laws. Each label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/z_transport_point_calibration.rs",
       "sha256": "3f8c63172cb69084c4bedeb20fb2abbaf6a899796f3089055a2d34365d1c0de0",
       "labelled_calls": [
