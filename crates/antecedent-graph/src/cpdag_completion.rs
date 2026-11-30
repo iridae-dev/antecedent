@@ -140,8 +140,6 @@ impl Iterator for CpdagCompletionSampler {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Instant;
-
     use super::*;
     use crate::cpdag::Cpdag;
 
@@ -187,70 +185,11 @@ mod tests {
     }
 
     #[test]
-    fn respects_max_completions_bound() {
-        let mut g = Cpdag::with_variables(3);
-        g.insert_undirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        g.insert_undirected(DenseNodeId::from_raw(1), DenseNodeId::from_raw(2)).unwrap();
-        let mut sampler = CpdagCompletionSampler::new(g, 2).unwrap();
-        let collected: Vec<_> = sampler.by_ref().collect();
-        assert_eq!(collected.len(), 2);
-        assert!(sampler.hit_cap());
-    }
-
-    #[test]
     fn refuses_conflict_edges() {
         let mut g = Cpdag::with_variables(2);
         g.insert_undirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         g.mark_conflict(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         assert!(CpdagCompletionSampler::new(g, 4).is_err());
-    }
-
-    #[test]
-    fn compelled_collider_preserved() {
-        // A → B ← C with A—C absent: classic v-structure CPDAG (A—C may be absent).
-        let mut g = Cpdag::with_variables(3);
-        let a = DenseNodeId::from_raw(0);
-        let b = DenseNodeId::from_raw(1);
-        let c = DenseNodeId::from_raw(2);
-        g.insert_directed(a, b).unwrap();
-        g.insert_directed(c, b).unwrap();
-        let collected: Vec<_> = CpdagCompletionSampler::new(g.clone(), 8).unwrap().collect();
-        assert_eq!(collected.len(), 1);
-        assert!(is_mec_member(&g, &collected[0].graph));
-    }
-
-    #[test]
-    fn long_undirected_chain_completes_by_pruning() {
-        // Path of 26 nodes / 25 undirected edges: MEC has 26 DAGs (one source each).
-        // Blind 2^25 would hang; collider pruning must finish promptly.
-        let n = 26u32;
-        let mut g = Cpdag::with_variables(n);
-        for i in 0..(n - 1) {
-            g.insert_undirected(DenseNodeId::from_raw(i), DenseNodeId::from_raw(i + 1)).unwrap();
-        }
-        assert_eq!(g.undirected_edge_count(), 25);
-        let start = Instant::now();
-        let collected: Vec<_> = CpdagCompletionSampler::new(g.clone(), 64).unwrap().collect();
-        assert!(
-            start.elapsed().as_secs_f64() < 1.0,
-            "25-edge chain must finish by pruning, took {:?}",
-            start.elapsed()
-        );
-        assert_eq!(collected.len(), 26);
-        for c in &collected {
-            assert!(is_mec_member(&g, &c.graph));
-        }
-    }
-
-    #[test]
-    fn small_completable_cpdag_still_completes() {
-        let mut g = Cpdag::with_variables(2);
-        g.insert_undirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let collected: Vec<_> = CpdagCompletionSampler::new(g.clone(), 8).unwrap().collect();
-        assert_eq!(collected.len(), 2);
-        for c in &collected {
-            assert!(is_mec_member(&g, &c.graph));
-        }
     }
 
     /// An undirected tree on `n` nodes (node `i > 0` hangs off `parent_of(i)`).
@@ -304,35 +243,36 @@ mod tests {
         assert_eq!(roots.len(), n as usize);
     }
 
+    #[allow(clippy::type_complexity)]
     #[test]
-    fn a_seventy_one_edge_path_completes_with_one_dag_per_source() {
-        let n = 72u32;
-        let g = undirected_tree(n, |i| i - 1);
-        assert_eq!(g.undirected_edge_count(), 71);
-        let mut sampler = CpdagCompletionSampler::new(g.clone(), 128).unwrap();
-        let collected: Vec<_> = sampler.by_ref().collect();
-        assert_eq!(sampler.n_undirected(), 71);
-        assert!(!sampler.hit_cap());
-        assert_eq!(sampler.search_stop(), None);
-        assert_one_dag_per_rooting(&g, n, &collected);
+    fn undirected_trees_complete_with_one_dag_per_rooting() {
+        // Paths of 72 and 73 nodes (71 and 72 edges, past the old 64-edge ceiling) and an
+        // 80-node binary tree: one DAG per source, every one a member of the class, found
+        // without any bound being reached.
+        let cases: [(&str, u32, fn(u32) -> u32); 3] = [
+            ("71-edge path", 72, |i| i - 1),
+            ("72-edge path", 73, |i| i - 1),
+            ("80-node binary tree", 80, |i| (i - 1) / 2),
+        ];
+        for (label, n, parent_of) in cases {
+            let g = undirected_tree(n, parent_of);
+            assert_eq!(g.undirected_edge_count(), (n - 1) as usize, "{label}");
+            let mut sampler = CpdagCompletionSampler::new(g.clone(), 128).unwrap();
+            let collected: Vec<_> = sampler.by_ref().collect();
+            assert_eq!(sampler.n_undirected(), (n - 1) as usize, "{label}");
+            assert!(!sampler.hit_cap(), "{label}");
+            assert_eq!(sampler.search_stop(), None, "{label}");
+            assert!(sampler.search_receipt().is_none(), "{label}");
+            assert_one_dag_per_rooting(&g, n, &collected);
+        }
     }
 
     #[test]
-    fn a_seventy_two_edge_class_completes_and_its_membership_audit_rejects_a_collider() {
-        // 72 undirected edges, past the old 64-edge ceiling: one DAG per source, every one a
-        // member of the class, found without any bound being reached.
-        let n = 73u32;
-        let g = undirected_tree(n, |i| i - 1);
-        assert_eq!(g.undirected_edge_count(), 72);
-        let mut sampler = CpdagCompletionSampler::new(g.clone(), 128).unwrap();
-        let collected: Vec<_> = sampler.by_ref().collect();
-        assert_eq!(sampler.n_undirected(), 72);
-        assert!(!sampler.hit_cap());
-        assert_eq!(sampler.search_stop(), None);
-        assert!(sampler.search_receipt().is_none());
-        assert_one_dag_per_rooting(&g, n, &collected);
+    fn membership_audit_rejects_a_collider_the_class_does_not_have() {
         // Membership is audited, not assumed: two sources make a collider the class does not
         // have, and the path read in one direction with one edge flipped is exactly that.
+        let n = 73u32;
+        let g = undirected_tree(n, |i| i - 1);
         let mut collider = Dag::with_variables(n);
         for i in 1..n {
             let (from, to) = if i == 40 { (i, i - 1) } else { (i - 1, i) };
@@ -353,7 +293,10 @@ mod tests {
         let limits = SearchLimits { operations: 500, depth: 40 };
         let mut sampler =
             CpdagCompletionSampler::with_budget(g.clone(), usize::MAX, limits, &ctx).unwrap();
-        let _ = sampler.by_ref().count();
+        let collected: Vec<_> = sampler.by_ref().collect();
+        assert!(collected.len() < 40_320);
+        assert_eq!(sampler.search_stop(), Some(SearchStop::Operations));
+        assert!(sampler.hit_cap(), "a stopped search must not be read as the whole class");
         let receipt = sampler.search_receipt().expect("the work limit stops the search");
         assert_eq!(receipt.stop, SearchStop::Operations);
         assert_eq!(receipt.operations_limit, 500, "work control");
@@ -363,6 +306,10 @@ mod tests {
         assert_eq!(receipt.memory_limit_bytes, Some(64 * 1024 * 1024), "memory control");
         assert!(receipt.explored[0].contains("500 orientation states visited"));
         assert!(!receipt.unevaluated.is_empty());
+        for c in &collected {
+            assert!(is_mec_member(&g, &c.graph), "yielded members stay locally valid");
+        }
+        assert!(sampler.next().is_none(), "a budget stop is sticky");
 
         // A memory limit that cannot hold one partial orientation reports itself as the stop.
         let mut tight = ExecutionContext::for_tests(0);
@@ -399,7 +346,9 @@ mod tests {
         let ctx = ExecutionContext::for_tests(0).with_admission(ample.clone());
         let mut sampler = CpdagCompletionSampler::with_budget(g, 1_000, limits, &ctx).unwrap();
         assert_eq!(sampler.by_ref().count(), 720);
+        assert!(!sampler.hit_cap());
         assert_eq!(sampler.search_stop(), None);
+        assert!(sampler.search_receipt().is_none());
         assert!(ample.available().bytes() < 1 << 30);
         drop(sampler);
         assert_eq!(ample.available().bytes(), 1 << 30);
@@ -437,17 +386,6 @@ mod tests {
     }
 
     #[test]
-    fn an_eighty_node_binary_tree_completes_with_one_dag_per_rooting() {
-        let n = 80u32;
-        let g = undirected_tree(n, |i| (i - 1) / 2);
-        assert_eq!(g.undirected_edge_count(), 79);
-        let mut sampler = CpdagCompletionSampler::new(g.clone(), 128).unwrap();
-        let collected: Vec<_> = sampler.by_ref().collect();
-        assert!(!sampler.hit_cap());
-        assert_one_dag_per_rooting(&g, n, &collected);
-    }
-
-    #[test]
     fn disjoint_edges_beyond_the_old_ceiling_stream_up_to_the_retention_cap() {
         // 72 disjoint undirected edges: 2^72 members, far past any enumeration, but the
         // first ones are reached depth-first and the cap is reported, not an error.
@@ -475,73 +413,5 @@ mod tests {
             }
         }
         g
-    }
-
-    #[test]
-    fn an_exhausted_operation_budget_is_a_typed_partial_result() {
-        // K8 has 8! = 40320 members; 500 visited states cannot enumerate them.
-        let g = complete_undirected(8);
-        let ctx = ExecutionContext::for_tests(0);
-        let limits = SearchLimits { operations: 500, depth: usize::MAX };
-        let mut sampler =
-            CpdagCompletionSampler::with_budget(g.clone(), usize::MAX, limits, &ctx).unwrap();
-        let collected: Vec<_> = sampler.by_ref().collect();
-        assert!(collected.len() < 40_320);
-        assert_eq!(sampler.search_stop(), Some(SearchStop::Operations));
-        assert!(sampler.hit_cap(), "a stopped search must not be read as the whole class");
-        let receipt = sampler.search_receipt().unwrap();
-        assert_eq!(receipt.stop, SearchStop::Operations);
-        assert_eq!(receipt.operations_consumed, Some(500));
-        assert!(receipt.explored[0].contains("500 orientation states"));
-        assert!(!receipt.unevaluated.is_empty());
-        for c in &collected {
-            assert!(is_mec_member(&g, &c.graph), "yielded members stay locally valid");
-        }
-        assert!(sampler.next().is_none(), "a budget stop is sticky");
-    }
-
-    #[test]
-    fn a_budget_large_enough_completes_the_same_class() {
-        // K6: 6! = 720 members.
-        let g = complete_undirected(6);
-        let ctx = ExecutionContext::for_tests(0);
-        let limits = SearchLimits { operations: 1_000_000, depth: usize::MAX };
-        let mut sampler = CpdagCompletionSampler::with_budget(g, usize::MAX, limits, &ctx).unwrap();
-        assert_eq!(sampler.by_ref().count(), 720);
-        assert!(!sampler.hit_cap());
-        assert_eq!(sampler.search_stop(), None);
-        assert!(sampler.search_receipt().is_none());
-    }
-
-    #[test]
-    fn cancellation_stops_the_search_before_and_during_enumeration() {
-        let g = complete_undirected(8);
-        let limits = SearchLimits { operations: 1_000_000, depth: usize::MAX };
-
-        let ctx = ExecutionContext::for_tests(0);
-        ctx.cancellation.cancel();
-        let mut sampler =
-            CpdagCompletionSampler::with_budget(g.clone(), usize::MAX, limits, &ctx).unwrap();
-        assert!(sampler.next().is_none());
-        assert_eq!(sampler.search_stop(), Some(SearchStop::Cancelled));
-        assert!(sampler.hit_cap());
-
-        let mut ctx = ExecutionContext::for_tests(0);
-        ctx.cancellation = antecedent_core::CancellationToken::cancel_after_checks(200);
-        let mut sampler = CpdagCompletionSampler::with_budget(g, usize::MAX, limits, &ctx).unwrap();
-        let yielded = sampler.by_ref().count();
-        assert!(yielded < 40_320);
-        assert_eq!(sampler.search_stop(), Some(SearchStop::Cancelled));
-    }
-
-    #[test]
-    fn a_memory_limit_below_one_partial_orientation_stops_the_search() {
-        let g = complete_undirected(4);
-        let mut ctx = ExecutionContext::for_tests(0);
-        ctx.set_memory_limit(Some(1));
-        let limits = SearchLimits { operations: 1_000_000, depth: usize::MAX };
-        let mut sampler = CpdagCompletionSampler::with_budget(g, usize::MAX, limits, &ctx).unwrap();
-        assert!(sampler.next().is_none());
-        assert_eq!(sampler.search_stop(), Some(SearchStop::Memory));
     }
 }

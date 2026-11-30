@@ -957,17 +957,6 @@ mod tests {
     }
 
     #[test]
-    fn finite_audit_skips_a_signature_above_its_declared_search_policy() {
-        let first = Pag::with_variables(40);
-        let second = Pag::with_variables(40);
-        let ctx = ExecutionContext::for_tests(1);
-        assert_eq!(
-            audit_finite_mag_equivalence_refs_within(&[&first, &second], &ctx).unwrap(),
-            None
-        );
-    }
-
-    #[test]
     fn ancestor_bitsets_match_reachability_and_maximality_on_random_mags() {
         let mut state = 0xD1B5_4A32_D192_ED03_u64;
         let mut next = move || {
@@ -1017,55 +1006,64 @@ mod tests {
     }
 
     #[test]
-    fn respects_max_completions_bound() {
-        let mut pag = Pag::with_variables(2);
-        pag.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let sampler = CompletionSampler::new(pag, 2).unwrap();
-        assert_eq!(sampler.n_circle_sites(), 2);
-        let collected: Vec<_> = sampler.collect();
+    fn completion_count_is_capped_and_a_circle_free_pag_has_one_completion() {
+        let circle_circle = {
+            let mut pag = Pag::with_variables(2);
+            pag.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            pag
+        };
+        let directed = {
+            let mut pag = Pag::with_variables(2);
+            pag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
+            pag
+        };
         // o-o has exactly three MAG completions (->, <-, <->; tail-tail is outside the
         // supported family), so the cap of 2 binds and the two lowest masks are yielded.
-        assert_eq!(collected.len(), 2);
-        assert_eq!(collected[0].index, 0);
-        assert_eq!(collected[1].index, 1);
-        for c in &collected {
-            assert!(is_mag_completion(&c.graph));
-            let e =
-                c.graph.edge_between(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-            assert!(!matches!(e.at_a, Endpoint::Circle));
-            assert!(!matches!(e.at_b, Endpoint::Circle));
-            // No undirected Tail–Tail in directed MAG completions.
-            assert!(!matches!((e.at_a, e.at_b), (Endpoint::Tail, Endpoint::Tail)));
+        let cases = [
+            ("o-o capped at 2", circle_circle, 2, 2, 2),
+            ("no circle, cap 10", directed, 10, 0, 1),
+        ];
+        for (label, pag, cap, circle_sites, expected) in cases {
+            let sampler = CompletionSampler::new(pag, cap).unwrap();
+            assert_eq!(sampler.n_circle_sites(), circle_sites, "{label}");
+            let collected: Vec<_> = sampler.collect();
+            assert_eq!(collected.len(), expected, "{label}");
+            for (position, c) in collected.iter().enumerate() {
+                assert_eq!(c.index, position, "{label}: lowest masks first");
+                assert!(is_mag_completion(&c.graph), "{label}");
+                let e = c
+                    .graph
+                    .edge_between(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))
+                    .unwrap();
+                assert!(!matches!(e.at_a, Endpoint::Circle), "{label}");
+                assert!(!matches!(e.at_b, Endpoint::Circle), "{label}");
+                // No undirected Tail–Tail in directed MAG completions.
+                assert!(!matches!((e.at_a, e.at_b), (Endpoint::Tail, Endpoint::Tail)), "{label}");
+            }
         }
     }
 
     #[test]
-    fn no_circle_yields_single_completion() {
-        let mut pag = Pag::with_variables(2);
-        pag.insert_directed(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        let collected: Vec<_> = CompletionSampler::new(pag, 10).unwrap().collect();
-        assert_eq!(collected.len(), 1);
-        assert!(is_mag_completion(&collected[0].graph));
-    }
-
-    #[test]
-    fn rejects_almost_directed_cycle() {
+    fn is_mag_completion_rejects_an_almost_directed_cycle_and_accepts_a_bare_bidirected_edge() {
         // a → b → c with a ↔ c: directed path a ⇝ c plus bidirected a ↔ c.
-        let mut g = Pag::with_variables(3);
+        let mut almost_directed_cycle = Pag::with_variables(3);
         let a = DenseNodeId::from_raw(0);
         let b = DenseNodeId::from_raw(1);
         let c = DenseNodeId::from_raw(2);
-        g.insert_directed(a, b).unwrap();
-        g.insert_directed(b, c).unwrap();
-        g.insert_bidirected(a, c).unwrap();
-        assert!(!is_mag_completion(&g));
-    }
-
-    #[test]
-    fn accepts_bidirected_without_directed_path() {
-        let mut g = Pag::with_variables(2);
-        g.insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
-        assert!(is_mag_completion(&g));
+        almost_directed_cycle.insert_directed(a, b).unwrap();
+        almost_directed_cycle.insert_directed(b, c).unwrap();
+        almost_directed_cycle.insert_bidirected(a, c).unwrap();
+        let mut bidirected_only = Pag::with_variables(2);
+        bidirected_only
+            .insert_bidirected(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1))
+            .unwrap();
+        let cases = [
+            ("almost directed cycle", almost_directed_cycle, false),
+            ("bidirected without directed path", bidirected_only, true),
+        ];
+        for (label, graph, expected) in cases {
+            assert_eq!(is_mag_completion(&graph), expected, "{label}");
+        }
     }
 
     #[test]
@@ -1163,33 +1161,49 @@ mod tests {
     }
 
     #[test]
-    fn skips_rather_than_refuses_equivalence_audits_above_work_bound() {
-        // Refusing here would withdraw completion enumeration from every graph past the
-        // audit's exponential budget. The completions are still locally validated; what is
-        // lost is the proof that they form a single Markov class, and that loss is recorded
-        // so a caller cannot assert a class-wide property from them. One signature of a
-        // 16-node graph is 120 pairs x 2^14 subsets = 1_966_080 queries, beyond the default
-        // budget.
+    fn an_audit_above_its_work_bound_is_skipped_and_recorded_not_refused() {
+        // Refusing would withdraw completion enumeration from every graph past the audit's
+        // exponential budget. The completions are still locally validated; what is lost is the
+        // proof that they form a single Markov class, and that loss is recorded so a caller
+        // cannot assert a class-wide property from them.
+
+        // Case: the finite temporal audit skips a signature above its declared search policy.
+        let first = Pag::with_variables(40);
+        let second = Pag::with_variables(40);
+        let ctx = ExecutionContext::for_tests(1);
+        assert_eq!(
+            audit_finite_mag_equivalence_refs_within(&[&first, &second], &ctx).unwrap(),
+            None,
+            "finite audit above its search policy"
+        );
+
+        // Case: one signature of a 16-node graph is 120 pairs x 2^14 subsets = 1_966_080
+        // queries, beyond the default budget.
         let mut pag = Pag::with_variables(16);
         pag.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let sampler = CompletionSampler::new(pag, 8).unwrap();
-        assert!(sampler.class_audit_incomplete());
-        assert!(sampler.validation_report().equivalence_audit_skipped);
-        assert!(!sampler.validation_report().ambiguous_global_class);
-        assert_eq!(sampler.search_stop(), None, "a skipped audit is not a stopped walk");
+        assert!(sampler.class_audit_incomplete(), "default budget, 16 nodes");
+        assert!(sampler.validation_report().equivalence_audit_skipped, "default budget, 16 nodes");
+        assert!(!sampler.validation_report().ambiguous_global_class, "default budget, 16 nodes");
+        assert_eq!(
+            sampler.search_stop(),
+            None,
+            "a skipped audit is not a stopped walk (default budget, 16 nodes)"
+        );
         assert!(sampler.count() > 0, "locally valid completions are still yielded");
-    }
 
-    #[test]
-    fn the_audit_is_skipped_when_one_signature_exceeds_the_operation_budget() {
-        // Six nodes: 15 pairs x 2^4 subsets = 240 queries per signature, over a budget of 30.
+        // Case: six nodes, 15 pairs x 2^4 subsets = 240 queries per signature, over a budget
+        // of 30.
         let mut pag = Pag::with_variables(6);
         pag.insert_circle_circle(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1)).unwrap();
         let (limits, ctx) = search(30);
         let sampler = CompletionSampler::with_budget(&pag, 8, limits, &ctx).unwrap();
-        assert!(sampler.validation_report().equivalence_audit_skipped);
-        assert!(sampler.class_audit_incomplete());
-        assert_eq!(sampler.search_stop(), None);
+        assert!(
+            sampler.validation_report().equivalence_audit_skipped,
+            "operation budget of 30, 6 nodes"
+        );
+        assert!(sampler.class_audit_incomplete(), "operation budget of 30, 6 nodes");
+        assert_eq!(sampler.search_stop(), None, "operation budget of 30, 6 nodes");
         assert_eq!(sampler.count(), 3, "o-o has three MAG completions");
     }
 

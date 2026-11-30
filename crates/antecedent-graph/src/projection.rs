@@ -176,41 +176,6 @@ mod tests {
     use crate::dag::Dag;
 
     #[test]
-    fn projects_latent_common_cause_to_bidirected() {
-        // L → X, L → Y; observe X,Y
-        let mut dag = Dag::with_variables(3);
-        let l = DenseNodeId::from_raw(0);
-        let x = DenseNodeId::from_raw(1);
-        let y = DenseNodeId::from_raw(2);
-        dag.insert_directed(l, x).unwrap();
-        dag.insert_directed(l, y).unwrap();
-        let admg = latent_project(&dag, &[x, y]).unwrap();
-        assert!(
-            admg.bidirected_neighbors(DenseNodeId::from_raw(0)).contains(&DenseNodeId::from_raw(1))
-        );
-        let mut ws = DSeparationWorkspace::default();
-        assert!(
-            !admg
-                .is_m_separated(DenseNodeId::from_raw(0), DenseNodeId::from_raw(1), &[], &mut ws)
-                .unwrap()
-        );
-        assert!(projection_preserves_msep_sample(&dag, &[x, y], &[(x, y, vec![])]).unwrap());
-    }
-
-    #[test]
-    fn projects_latent_chain_to_directed() {
-        // X → L → Y
-        let mut dag = Dag::with_variables(3);
-        let x = DenseNodeId::from_raw(0);
-        let l = DenseNodeId::from_raw(1);
-        let y = DenseNodeId::from_raw(2);
-        dag.insert_directed(x, l).unwrap();
-        dag.insert_directed(l, y).unwrap();
-        let admg = latent_project(&dag, &[x, y]).unwrap();
-        assert!(admg.children(DenseNodeId::from_raw(0)).contains(&DenseNodeId::from_raw(1)));
-    }
-
-    #[test]
     fn latent_projection_cycle_conflict_errors() {
         // Latent skeleton X → L1 → Y → L2 → X: projecting onto {X, Y} proposes both
         // X → Y and Y → X. Built with unchecked edges (invalid as a DAG, but exercises

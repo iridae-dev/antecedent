@@ -204,40 +204,38 @@ fn unfolded_node(
 mod tests {
     use super::*;
     use crate::{Endpoint, MiddleMark};
-    use antecedent_core::{Lag, VariableId};
+    use antecedent_core::{Lag, TemporalBudget, TemporalMaterializationError, VariableId};
     fn lagged(graph: &mut TemporalPag, variable: u32, lag: u32) -> DenseNodeId {
         graph.add_lagged(VariableId::from_raw(variable), Lag::from_raw(lag)).unwrap()
     }
     #[test]
-    fn admitted_pag_window_shares_lease_and_refuses_limits() {
-        let mut graph = TemporalPag::empty();
-        let a = lagged(&mut graph, 0, 1);
-        let b = lagged(&mut graph, 0, 0);
-        graph.insert_directed(a, b).unwrap();
-        let pool = antecedent_core::execution::AdmissionPool::fixed(1, 100_000);
-        let ctx = antecedent_core::ExecutionContext::for_tests(0).with_admission(pool.clone());
-        let indexer = TemporalIndexer::new(1, 2, 1).unwrap();
-        let mut budget =
-            antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
-        let window = graph.unfold_within(indexer.clone(), &mut budget, &ctx).unwrap();
-        let held = pool.available().bytes();
-        let clone = window.clone();
-        drop(window);
-        assert_eq!(pool.available().bytes(), held);
-        drop(clone);
-        assert_eq!(pool.available().bytes(), 100_000);
-        let mut limits = ctx.temporal_materialization_limits();
-        limits.max_graph_nodes = 0;
-        let mut budget = antecedent_core::TemporalBudget::new(limits);
-        assert!(matches!(
-            graph.unfold_within(indexer, &mut budget, &ctx),
-            Err(GraphError::TemporalMaterialization(_))
-        ));
-    }
-
-    #[test]
-    fn public_pag_constructor_admits_window_and_clones_share_its_lease() {
-        use antecedent_core::{TemporalBudget, TemporalMaterializationError};
+    fn pag_windows_share_one_lease_and_refuse_limits_and_cancellation() {
+        // Window built through the temporal PAG unfolding.
+        {
+            let mut graph = TemporalPag::empty();
+            let a = lagged(&mut graph, 0, 1);
+            let b = lagged(&mut graph, 0, 0);
+            graph.insert_directed(a, b).unwrap();
+            let pool = antecedent_core::execution::AdmissionPool::fixed(1, 100_000);
+            let ctx = antecedent_core::ExecutionContext::for_tests(0).with_admission(pool.clone());
+            let indexer = TemporalIndexer::new(1, 2, 1).unwrap();
+            let mut budget =
+                antecedent_core::TemporalBudget::new(ctx.temporal_materialization_limits());
+            let window = graph.unfold_within(indexer.clone(), &mut budget, &ctx).unwrap();
+            let held = pool.available().bytes();
+            let clone = window.clone();
+            drop(window);
+            assert_eq!(pool.available().bytes(), held);
+            drop(clone);
+            assert_eq!(pool.available().bytes(), 100_000);
+            let mut limits = ctx.temporal_materialization_limits();
+            limits.max_graph_nodes = 0;
+            let mut budget = TemporalBudget::new(limits);
+            assert!(matches!(
+                graph.unfold_within(indexer, &mut budget, &ctx),
+                Err(GraphError::TemporalMaterialization(_))
+            ));
+        }
         let pool = antecedent_core::execution::AdmissionPool::fixed(1, 100_000);
         let ctx = antecedent_core::ExecutionContext::for_tests(0).with_admission(pool.clone());
         let indexer = TemporalIndexer::new(2, 1, 2).unwrap();

@@ -311,40 +311,74 @@ mod tests {
     }
 
     #[test]
-    fn disjoint_loops_are_ordered_by_minimum_dense_id() {
-        // Two directed cycles and no edge between them. Both are sources;
-        // the smaller minimum id is placed first. Kosaraju's own discovery
-        // order emits the higher loop first, so this locks the tie-break.
-        let graph = digraph(4, &[(0, 1), (1, 0), (2, 3), (3, 2)]);
-        assert_scheduled(&graph, &[&[0, 1], &[2, 3]]);
-    }
+    fn graphs_schedule_by_component_with_ties_broken_by_minimum_dense_id() {
+        // (label, graph, expected schedule)
+        let cases: Vec<(&str, CyclicDigraph, Vec<Vec<u32>>)> = vec![
+            // Two directed cycles and no edge between them. Both are sources; the smaller
+            // minimum id is placed first. Kosaraju's own discovery order emits the higher
+            // loop first, so this locks the tie-break.
+            (
+                "disjoint loops",
+                digraph(4, &[(0, 1), (1, 0), (2, 3), (3, 2)]),
+                vec![vec![0, 1], vec![2, 3]],
+            ),
+            // 0 -> 1 -> 2 -> 0 and 2 -> 3 -> 2. Node 2 lies on both cycles, so every node
+            // reaches every other node by directed edges.
+            (
+                "node in two directed cycles",
+                digraph(4, &[(0, 1), (1, 2), (2, 0), (2, 3), (3, 2)]),
+                vec![vec![0, 1, 2, 3]],
+            ),
+            // The loop on {0, 1} feeds the loop on {2, 3}.
+            (
+                "source loop before sink loop",
+                digraph(4, &[(0, 1), (1, 0), (1, 2), (2, 3), (3, 2)]),
+                vec![vec![0, 1], vec![2, 3]],
+            ),
+            ("empty graph", CyclicDigraph::empty(), vec![]),
+            ("isolated nodes", CyclicDigraph::with_variables(3), vec![vec![0], vec![1], vec![2]]),
+            // Node 0 is isolated beside a loop. Both blocks are sources; id 0 is smaller.
+            (
+                "isolated node beside a loop",
+                digraph(3, &[(1, 2), (2, 1)]),
+                vec![vec![0], vec![1, 2]],
+            ),
+            // Each node is its own component. Eligible components are a priority queue keyed
+            // by dense id, so the list is that topological order.
+            ("acyclic chain", digraph(3, &[(0, 1), (1, 2)]), vec![vec![0], vec![1], vec![2]]),
+            // After 0, both 1 and 2 are eligible.
+            (
+                "acyclic diamond",
+                digraph(4, &[(0, 1), (0, 2), (1, 3), (2, 3)]),
+                vec![vec![0], vec![1], vec![2], vec![3]],
+            ),
+            // 0, 1, and 2 start eligible; 3 waits on 0 and on 2.
+            (
+                "acyclic with a late sink",
+                digraph(4, &[(2, 3), (0, 3)]),
+                vec![vec![0], vec![1], vec![2], vec![3]],
+            ),
+            // 2 is a source, and it waits: 0 wins the tie, then 1 is smaller than 2.
+            (
+                "acyclic with a waiting source",
+                digraph(3, &[(0, 1)]),
+                vec![vec![0], vec![1], vec![2]],
+            ),
+        ];
+        for (label, graph, expected) in &cases {
+            assert_eq!(&raw_blocks(&graph.condensation()), expected, "{label}");
+            let blocks: Vec<&[u32]> = expected.iter().map(Vec::as_slice).collect();
+            assert_scheduled(graph, &blocks);
+        }
 
-    #[test]
-    fn node_in_two_directed_cycles_is_one_component() {
-        // 0 -> 1 -> 2 -> 0 and 2 -> 3 -> 2. Node 2 lies on both cycles, so
-        // every node reaches every other node by directed edges.
-        let graph = digraph(4, &[(0, 1), (1, 2), (2, 0), (2, 3), (3, 2)]);
-        assert_scheduled(&graph, &[&[0, 1, 2, 3]]);
-        assert_eq!(graph.condensation().len(), 1);
-    }
-
-    #[test]
-    fn multiple_components_schedule_sources_before_sinks() {
-        // The loop on {0, 1} feeds the loop on {2, 3}.
-        let graph = digraph(4, &[(0, 1), (1, 0), (1, 2), (2, 3), (3, 2)]);
-        assert_scheduled(&graph, &[&[0, 1], &[2, 3]]);
-        let mixed = CyclicMixedGraph::from_cyclic_digraph(graph.clone());
-        assert_eq!(mixed.condensation(), graph.condensation());
+        // One component holds every node of the overlapping cycles.
+        assert_eq!(cases[1].1.condensation().len(), 1);
+        // A mixed graph over the same directed edges has the same schedule.
+        let feeding = &cases[2].1;
+        let mixed = CyclicMixedGraph::from_cyclic_digraph(feeding.clone());
+        assert_eq!(mixed.condensation(), feeding.condensation());
         assert!(mixed.bidirected_edge_pairs_sorted().is_empty());
-    }
-
-    #[test]
-    fn isolated_nodes_are_singleton_components() {
-        assert_scheduled(&CyclicDigraph::empty(), &[]);
         assert!(CyclicMixedGraph::empty().condensation().is_empty());
-        assert_scheduled(&CyclicDigraph::with_variables(3), &[&[0], &[1], &[2]]);
-        // Node 0 is isolated beside a loop. Both blocks are sources; id 0 is smaller.
-        assert_scheduled(&digraph(3, &[(1, 2), (2, 1)]), &[&[0], &[1, 2]]);
     }
 
     #[test]
@@ -385,19 +419,6 @@ mod tests {
         // Node 4 is isolated. The feeding loop is placed before the fed loop,
         // and both precede 4 because their minimum ids become eligible first.
         assert_scheduled(&first, &[&[0, 1], &[2, 3], &[4]]);
-    }
-
-    #[test]
-    fn acyclic_limit_matches_minimum_id_topological_order() {
-        // Each node is its own component. Eligible components are a priority
-        // queue keyed by dense id, so the list is that topological order.
-        assert_scheduled(&digraph(3, &[(0, 1), (1, 2)]), &[&[0], &[1], &[2]]);
-        // After 0, both 1 and 2 are eligible.
-        assert_scheduled(&digraph(4, &[(0, 1), (0, 2), (1, 3), (2, 3)]), &[&[0], &[1], &[2], &[3]]);
-        // 0, 1, and 2 start eligible; 3 waits on 0 and on 2.
-        assert_scheduled(&digraph(4, &[(2, 3), (0, 3)]), &[&[0], &[1], &[2], &[3]]);
-        // 2 is a source, and it waits: 0 wins the tie, then 1 is smaller than 2.
-        assert_scheduled(&digraph(3, &[(0, 1)]), &[&[0], &[1], &[2]]);
     }
 
     #[test]

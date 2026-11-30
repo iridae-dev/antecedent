@@ -131,8 +131,6 @@ impl Iterator for TemporalCpdagCompletionSampler {
 
 #[cfg(test)]
 mod tests {
-    use std::time::Instant;
-
     use antecedent_core::{Lag, VariableId};
 
     use super::*;
@@ -142,29 +140,38 @@ mod tests {
     }
 
     #[test]
-    fn fully_oriented_yields_one() {
-        let mut g = TemporalCpdag::empty();
-        let a = lagged(&mut g, 0, 1);
-        let b = lagged(&mut g, 1, 0);
-        g.insert_directed(a, b).unwrap();
-        let collected: Vec<_> = TemporalCpdagCompletionSampler::new(g, 8).unwrap().collect();
-        assert_eq!(collected.len(), 1);
-    }
+    fn small_temporal_classes_complete_to_their_markov_equivalent_members() {
+        let mut fully_oriented = TemporalCpdag::empty();
+        let a = lagged(&mut fully_oriented, 0, 1);
+        let b = lagged(&mut fully_oriented, 1, 0);
+        fully_oriented.insert_directed(a, b).unwrap();
 
-    #[test]
-    fn contemporaneous_undirected_has_two_mec_members() {
-        let mut g = TemporalCpdag::empty();
-        let z = lagged(&mut g, 0, 1);
-        let t = lagged(&mut g, 1, 1);
-        let y = lagged(&mut g, 2, 0);
-        g.insert_directed(z, y).unwrap();
-        g.insert_directed(t, y).unwrap();
-        g.insert_undirected(z, t).unwrap();
-        let collected: Vec<_> =
-            TemporalCpdagCompletionSampler::new(g.clone(), 8).unwrap().collect();
-        assert_eq!(collected.len(), 2);
-        for completion in &collected {
-            assert!(is_temporal_mec_member(&g, &completion.graph));
+        let mut contemporaneous_undirected = TemporalCpdag::empty();
+        let z = lagged(&mut contemporaneous_undirected, 0, 1);
+        let t = lagged(&mut contemporaneous_undirected, 1, 1);
+        let y = lagged(&mut contemporaneous_undirected, 2, 0);
+        contemporaneous_undirected.insert_directed(z, y).unwrap();
+        contemporaneous_undirected.insert_directed(t, y).unwrap();
+        contemporaneous_undirected.insert_undirected(z, t).unwrap();
+
+        let mut two_node = TemporalCpdag::empty();
+        let a = lagged(&mut two_node, 0, 0);
+        let b = lagged(&mut two_node, 1, 0);
+        two_node.insert_undirected(a, b).unwrap();
+
+        // (label, class, number of members)
+        let cases = [
+            ("fully oriented", fully_oriented, 1),
+            ("contemporaneous undirected edge", contemporaneous_undirected, 2),
+            ("two-node undirected edge", two_node, 2),
+        ];
+        for (label, g, expected) in cases {
+            let collected: Vec<_> =
+                TemporalCpdagCompletionSampler::new(g.clone(), 8).unwrap().collect();
+            assert_eq!(collected.len(), expected, "{label}");
+            for completion in &collected {
+                assert!(is_temporal_mec_member(&g, &completion.graph), "{label}");
+            }
         }
     }
 
@@ -176,45 +183,6 @@ mod tests {
         g.insert_undirected(a, b).unwrap();
         g.mark_conflict(a, b).unwrap();
         assert!(TemporalCpdagCompletionSampler::new(g, 4).is_err());
-    }
-
-    #[test]
-    fn long_undirected_chain_completes_by_pruning() {
-        let mut g = TemporalCpdag::empty();
-        let mut nodes = Vec::with_capacity(26);
-        for i in 0..26u32 {
-            nodes.push(lagged(&mut g, i, 0));
-        }
-        for w in nodes.windows(2) {
-            g.insert_undirected(w[0], w[1]).unwrap();
-        }
-        assert_eq!(g.undirected_edge_count(), 25);
-        let start = Instant::now();
-        let collected: Vec<_> =
-            TemporalCpdagCompletionSampler::new(g.clone(), 64).unwrap().collect();
-        assert!(
-            start.elapsed().as_secs_f64() < 1.0,
-            "25-edge temporal chain must finish by pruning, took {:?}",
-            start.elapsed()
-        );
-        assert_eq!(collected.len(), 26);
-        for completion in &collected {
-            assert!(is_temporal_mec_member(&g, &completion.graph));
-        }
-    }
-
-    #[test]
-    fn small_completable_temporal_cpdag_still_completes() {
-        let mut g = TemporalCpdag::empty();
-        let a = lagged(&mut g, 0, 0);
-        let b = lagged(&mut g, 1, 0);
-        g.insert_undirected(a, b).unwrap();
-        let collected: Vec<_> =
-            TemporalCpdagCompletionSampler::new(g.clone(), 8).unwrap().collect();
-        assert_eq!(collected.len(), 2);
-        for completion in &collected {
-            assert!(is_temporal_mec_member(&g, &completion.graph));
-        }
     }
 
     fn contemporaneous_path(n: u32) -> (TemporalCpdag, Vec<DenseNodeId>) {
