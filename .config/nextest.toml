@@ -45,7 +45,7 @@ not (
   (package(=antecedent) and binary(=diagnostic_fixture_calibration) and test(=diagnostic_fixtures_match)) or
   (package(=antecedent) and binary(=discovered_transport_calibration) and test(/^(?:discovered_trial_compatible_exact_arm_accuracy|discovered_trial_confidence_set_exact_branch_accuracy)$/)) or
   (package(=antecedent) and binary(=dml_outcome_prior_calibration) and test(/^(?:aipw_composed_prior_informative_interval|aipw_outcome_prior_informative_interval|aipw_outcome_prior_misspecified_interval|aipw_outcome_prior_weak_interval|dml_composed_prior_informative_interval|dml_composed_prior_misspecified_interval|dml_outcome_prior_informative_interval|dml_outcome_prior_misspecified_interval|dml_outcome_prior_weak_interval)$/)) or
-  (package(=antecedent) and binary(=evidence_synthesis_calibration) and test(=known_point_matches_the_fixture)) or
+  (package(=antecedent) and binary(=evidence_synthesis_calibration) and test(/^(?:dependence_range_matches_the_fixture|hierarchical_borrowing_matches_the_fixture|known_point_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=flagship_calibration) and test(/^(?:flagship_period_matches_the_fixture|flagship_policy_matches_the_fixture|flagship_prior_matches_the_fixture|flagship_utility_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=graph_narrow_cross_fitted_subsampling_policy_calibration) and test(=graph_narrow_cross_fitted_subsampling_policy_l95)) or
   (package(=antecedent) and binary(=graph_posterior_weighted_target_calibration) and test(=graph_posterior_weighted_target_credible_interval_covers_across_bandwidths)) or

@@ -37,8 +37,12 @@
 mod common;
 
 use antecedent::analysis::evidence_ledger::{ObservationId, SourceDeclaration, SourceKind};
-use antecedent::{BetweenStudy, PoolingDeclaration, PoolingRequest, StudyBuilder, StudySummary};
+use antecedent::{
+    BetweenStudy, BorrowingRequest, DependenceRangeRequest, PoolingDeclaration, PoolingRequest,
+    StudyBuilder, StudyEstimate, StudySummary, SynthesisValue,
+};
 use antecedent_core::ExecutionContext;
+use antecedent_stats::synthesis::{MeanPrior, TauPrior};
 use common::calibration::{
     Construction, CoverageTally, RecordKey, ScopeFacts, grid_n, grid_seed, map_replicates, n_sim,
 };
@@ -877,4 +881,206 @@ fn aligned_product() -> f64 {
     .unwrap()
     .value("mean")
     .unwrap()
+}
+
+fn ledger_source(label: &str, start: u32, end: u32) -> SourceDeclaration {
+    let rows: Vec<_> =
+        (start..end).map(|index| ObservationId::from_key("cohort", &index.to_le_bytes())).collect();
+    SourceDeclaration::new(label, SourceKind::ObservationSet).with_observations(rows)
+}
+
+fn score_published(
+    test: &'static str,
+    label: &'static str,
+    unit: &'static str,
+    product: &'static str,
+    dgp: &'static str,
+    query: &'static str,
+    rows: u64,
+    compute: impl Fn() -> Vec<f64> + Sync,
+    truth: &[(f64, f64)],
+) {
+    let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, LEVEL)
+        .labelled(label)
+        .measures("capability", unit)
+        .for_product(product);
+    let construction = Construction {
+        query: query.into(),
+        graph_class: "NotApplicable".into(),
+        structure: "fixed".into(),
+        modality: "tabular".into(),
+        inference: "Frequentist".into(),
+        estimator: String::new(),
+        interval_method: "none".into(),
+        se_kind: String::new(),
+        dependence: "iid".into(),
+        posterior: String::new(),
+        functional: String::new(),
+        identification: "point".into(),
+        reported_level: LEVEL,
+        unit: Some(format!("capability\t{unit}")),
+    };
+    let scope = ScopeFacts {
+        row_count: rows,
+        replicates_ok: None,
+        posterior_draws: None,
+        unidentified_mass: 0.0,
+    };
+    for returned in map_replicates(n_sim(), |_| compute()) {
+        let matched = returned.len() == truth.len()
+            && returned.iter().zip(truth).all(|(got, (want, tol))| (got - want).abs() <= *tol);
+        assert!(matched, "{label}: {returned:?} vs {truth:?}");
+        tally.bind_validation(&construction, scope, "not_applicable");
+        tally.record_performance(&returned, matched);
+    }
+    tally.assert_performance("every_component_within_the_fixture_tolerance");
+}
+
+#[doc = "antecedent-calibration-group 2011 once"]
+#[doc = "antecedent-calibration-assay capability:evidence_ledger.hierarchical_borrowing evidence_ledger.hierarchical_borrowing.point.1 cov.hierarchical_borrowing.not_applicable.frequentist.none.l95.hierarchical_borrowing_matches_the_fixture.v2_validation_not_applicable.single_tau"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn hierarchical_borrowing_matches_the_fixture() {
+    let truth = [
+        (56.0 / 31.0, 1e-12),
+        (30.0 / 31.0, 1e-12),
+        (0.903_225_806_451_612_9, 1e-12),
+        (1.870_967_741_935_483_8, 1e-12),
+        (2.645_161_290_322_580_6, 1e-12),
+        (0.741_935_483_870_967_7, 1e-12),
+        (1.096_774_193_548_387, 1e-12),
+        (1.419_354_838_709_677_5, 1e-12),
+        (1.0, 0.0),
+        (56.0 / 61.0, 1e-12),
+        (30.0 / 61.0, 1e-12),
+    ];
+    score_published(
+        "hierarchical_borrowing_matches_the_fixture",
+        "single_tau",
+        "evidence_ledger.hierarchical_borrowing",
+        "evidence_ledger.hierarchical_borrowing.point.1",
+        "three_study_tau_one",
+        "HierarchicalBorrowing",
+        3,
+        || {
+            let mut session = StudyBuilder::evidence_ledger();
+            let ids: Vec<_> = (0..3)
+                .map(|index| {
+                    session
+                        .add_source(ledger_source(
+                            &format!("study_{index}"),
+                            index * 10,
+                            (index + 1) * 10,
+                        ))
+                        .unwrap()
+                })
+                .collect();
+            let studies: Vec<StudySummary> = [0.0, 2.0, 6.0]
+                .into_iter()
+                .zip([1.0, 2.0, 4.0])
+                .zip(&ids)
+                .map(|((estimate, variance), &source)| StudySummary { source, estimate, variance })
+                .collect();
+            let ctx = ExecutionContext::for_tests(1);
+            let flat = session
+                .hierarchical_borrowing(
+                    BorrowingRequest {
+                        label: "flat".into(),
+                        priors: vec![],
+                        likelihood: studies.clone(),
+                        mean_prior: MeanPrior::Flat,
+                        tau_prior: TauPrior { support: vec![1.0], probabilities: vec![1.0] },
+                        replaces: None,
+                    },
+                    &ctx,
+                )
+                .unwrap();
+            let SynthesisValue::Hierarchical(flat_fit) = &flat.value else {
+                panic!("hierarchical")
+            };
+            let normal = session
+                .hierarchical_borrowing(
+                    BorrowingRequest {
+                        label: "normal".into(),
+                        priors: vec![],
+                        likelihood: studies,
+                        mean_prior: MeanPrior::Normal { mean: 0.0, variance: 1.0 },
+                        tau_prior: TauPrior { support: vec![1.0], probabilities: vec![1.0] },
+                        replaces: None,
+                    },
+                    &ctx,
+                )
+                .unwrap();
+            let SynthesisValue::Hierarchical(normal_fit) = &normal.value else {
+                panic!("hierarchical")
+            };
+            let mut returned = vec![flat_fit.mean, flat_fit.variance];
+            returned.extend(flat_fit.study_means.iter().copied());
+            returned.extend(flat_fit.study_variances.iter().copied());
+            returned.push(flat_fit.tau_posterior[0]);
+            returned.extend([normal_fit.mean, normal_fit.variance]);
+            returned
+        },
+        &truth,
+    );
+}
+
+#[doc = "antecedent-calibration-group 2012 once"]
+#[doc = "antecedent-calibration-assay capability:evidence_ledger.dependence_range evidence_ledger.dependence_range.point.1 cov.dependence_range.not_applicable.frequentist.none.l95.dependence_range_matches_the_fixture.v2_validation_not_applicable.interior"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn dependence_range_matches_the_fixture() {
+    let truth = [
+        (-1.0 / 7.0, 1e-12),
+        (0.9, 0.0),
+        (1.4, 1e-12),
+        (0.0, 0.0),
+        (1.0, 1e-12),
+        (0.5, 1e-12),
+        (19.0 / 35.0, 1e-12),
+        (0.9, 0.0),
+    ];
+    score_published(
+        "dependence_range_matches_the_fixture",
+        "interior",
+        "evidence_ledger.dependence_range",
+        "evidence_ledger.dependence_range.point.1",
+        "two_study_correlation_range",
+        "DependenceRange",
+        2,
+        || {
+            let mut session = StudyBuilder::evidence_ledger();
+            let first = session.add_source(ledger_source("s1", 0, 10)).unwrap();
+            let second = session.add_source(ledger_source("s2", 10, 20)).unwrap();
+            let outcome = session
+                .dependence_range(
+                    DependenceRangeRequest {
+                        label: "range".into(),
+                        studies: vec![
+                            StudyEstimate { source: first, estimate: 1.0, standard_error: 1.0 },
+                            StudyEstimate { source: second, estimate: 3.0, standard_error: 2.0 },
+                        ],
+                        rho_lo: 0.0,
+                        rho_hi: 0.9,
+                        replaces: None,
+                    },
+                    &ExecutionContext::for_tests(1),
+                )
+                .unwrap();
+            let SynthesisValue::DependenceEnvelope(envelope) = &outcome.value else {
+                panic!("envelope")
+            };
+            vec![
+                envelope.estimate_min,
+                envelope.rho_at_estimate_min,
+                envelope.estimate_max,
+                envelope.rho_at_estimate_max,
+                envelope.variance_max,
+                envelope.rho_at_variance_max,
+                envelope.variance_min,
+                envelope.rho_at_variance_min,
+            ]
+        },
+        &truth,
+    );
 }

@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "baaad1f0f4bcad689c10e50bdffa5b230f2e6659733ce0e78478deee23307b9b",
+  "label_audit_sha256": "bd227a2291e884fe33d2863f49bd89ac4a3b6bd7d6b10666b64226c01d6d97c8",
   "groups": [
     {
       "index": 1,
@@ -10072,8 +10072,18 @@
       "index": 2010,
       "label": "mechanism_composition_point_calibration: composed_delta_matches_the_fixture",
       "grid": false
+    },
+    {
+      "index": 2011,
+      "label": "evidence_synthesis_calibration: hierarchical_borrowing_matches_the_fixture",
+      "grid": false
+    },
+    {
+      "index": 2012,
+      "label": "evidence_synthesis_calibration: dependence_range_matches_the_fixture",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "53b0e9dad1fc93077b24ba87ef65ca97bdb771016739b4860cedd7aec003418c",
+  "source_groups_sha256": "d191943c599fce3ce5670fe759980220ffcd4315c76581f476964c3c363d234f",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

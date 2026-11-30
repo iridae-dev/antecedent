@@ -1744,24 +1744,34 @@
     },
     {
       "path": "crates/antecedent/tests/evidence_synthesis_calibration.rs",
-      "sha256": "35f5fe27394b44139ea85c93736c02e686384a380eb09fb4fbc8d73ab1ab5cb1",
+      "sha256": "63bb1921290818a539df90442a239d56071aa9681f0e8606a03df5a890aa4cef",
       "labelled_calls": [
         {
-          "line": 597,
+          "line": 601,
+          "call": ".labelled(",
+          "argument": "label"
+        },
+        {
+          "line": 904,
           "call": ".labelled(",
           "argument": "label"
         }
       ],
       "constructor_calls": [
         {
-          "line": 273,
+          "line": 277,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey {\n            test,\n            dgp,\n            interval: if design.fixed_effect {\n                \"wald_z\"\n            } else if protocol_version() == 1 {\n                \"hksj_t\"\n            } else {\n                \"independent_gaussian_study_t\"\n            },\n        },\n        LEVEL,"
         },
         {
-          "line": 593,
+          "line": 597,
           "call": "CoverageTally::for_record(",
           "argument": "RecordKey { test: \"known_point_matches_the_fixture\", dgp, interval: \"none\" },\n        LEVEL,"
+        },
+        {
+          "line": 903,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp, interval: \"none\" }, LEVEL"
         }
       ],
       "review": "Fixed6 study counts across4 declared heterogeneity regimes; distinct source-fixed legacy/new pooling methods and confidence."
