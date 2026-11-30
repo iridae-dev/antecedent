@@ -3742,6 +3742,25 @@
       "review": "Eight source-fixed difference-in-differences designs (dynamic, group and calendar rollout aggregations, group-time and pre-trend bands, three unbalanced-panel estimators, an augmented panel): each label is the literal name carried by a declared target of the design's fixed target list (summary, each component, band) scored at the reported 0.95 level against a closed-form cell effect; no target, label or level is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/patient_surrogate_calibration.rs",
+      "sha256": "ff30bc63dd2e2a70f10e735a9cc044b254fb0356977773f9f903348397b597b7",
+      "labelled_calls": [
+        {
+          "line": 88,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 80,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"surrogate_bounds_match_the_frechet_margins\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed identified set: two joint arm laws, so the benefit bounds and the improver probability are the scaled Frechet margins. The label is those literal margins. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/plugin_scenario_calibration.rs",
       "sha256": "dc1d265bed2ea82c40c97742835b388c94e18bad913141f9560012cca8b80479",
       "labelled_calls": [
@@ -5090,7 +5109,7 @@
     },
     {
       "path": "crates/antecedent/tests/transported_additive_calibration.rs",
-      "sha256": "07779bbef8511459c3fb5dedb1e799956c2e1c2ffc2822270dd98cb008486306",
+      "sha256": "1d513803627fce131f9e9918c496d3b1cc4dd0045485c042ed4101bb9bdee150",
       "labelled_calls": [
         {
           "line": 112,
