@@ -640,6 +640,10 @@ name = "typed_functional_calibration"
 path = "tests/typed_functional_calibration.rs"
 
 [[test]]
+name = "structural_robustness_calibration"
+path = "tests/structural_robustness_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 

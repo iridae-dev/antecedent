@@ -4565,6 +4565,25 @@
       "review": "Prespecified static mixture/posterior constructions and source-fixed confidence."
     },
     {
+      "path": "crates/antecedent/tests/structural_robustness_calibration.rs",
+      "sha256": "e85e3b660e7407577601ef4a9726cdf8dd582449044ebe87b83f48fd8c632f9d",
+      "labelled_calls": [
+        {
+          "line": 133,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 125,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"identified_set_matches_the_interval_arithmetic\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed identified set: A in [2, 8] and B in [4, 6] have regrets 4 and 4, and [1, 2] times [3, 4] minus 1 is [2, 7]. The label is that literal output. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/supplied_formula_calibration.rs",
       "sha256": "ae07e191ff35671cac83fe4b5642662175c5bf288ab15276aabd99e2bf25d621",
       "labelled_calls": [
