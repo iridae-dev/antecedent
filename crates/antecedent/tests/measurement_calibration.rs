@@ -1,9 +1,9 @@
 //! Point records for measurement corrections whose fixtures already pin a value.
 //!
-//! Binary and categorical rows use the algebra in `measurement_models.rs`.
-//! Exposure, soft-exposure, detection, and latent-class rows use the frozen
-//! oracle in `measurement_exposure_reference.json`. Each tolerance is the one
-//! that fixture already uses.
+//! Binary, categorical, classical, repeated and latent-posterior rows use the
+//! algebra in `measurement_models.rs`. Exposure, soft-exposure, detection and
+//! latent-class rows use the frozen oracle in `measurement_exposure_reference.json`.
+//! Each tolerance is the one that fixture already uses.
 //!
 // SPDX-License-Identifier: MIT OR Apache-2.0
 
@@ -14,13 +14,18 @@ use antecedent::analysis::kernel_programs::exposure_measurement::{
     DetectionColumns, RepeatCodings, SoftExposureColumns, SoftExposureMethod,
 };
 use antecedent::analysis::{
-    CategoricalTarget, MeasurementAnalysisBinding, MeasurementEstimate, MeasurementInput, Study,
+    CategoricalTarget, MeasurementAnalysisBinding, MeasurementDetail, MeasurementEstimate,
+    MeasurementInput, Study,
+};
+use antecedent_contract::{
+    ExternalCapability, ExternalPosteriorKind, ExternalScientificObject, ExternalTrustState,
+    PosteriorProviderContract, ProviderObjectIdentity, QuantityRole, ScientificQuantity,
 };
 use antecedent_core::ExecutionContext;
 use antecedent_core::measurement_model::{
     ArmBinding, BinaryArmRates, DifferentialAxis, ErrorStructure, MeasurementBinding,
     MeasurementKind, MeasurementModel, MeasurementParameters, MeasurementRoute,
-    MeasurementVariable, ParameterEvidence, RepresentationVersion,
+    MeasurementVariable, ParameterEvidence, PosteriorReference, RepresentationVersion,
 };
 use antecedent_stats::measurement_error::{
     BinaryErrorRates, DetectionAdjusted, DetectionDeclaration, DetectionFunction,
@@ -574,5 +579,243 @@ fn classical_point_matches_the_fixture() {
             ]
         },
         &[(3.0, 1e-12)],
+    );
+}
+
+/// Balanced one-way components on the six hand pairs, then the moment-corrected
+/// slope and its influence sandwich. Both are the arithmetic in
+/// `repeated_slope_interval_equals_the_hand_sandwich_with_retained_influence`
+/// and `replicate_components_match_the_balanced_anova_closed_form`.
+fn repeated_hand(pairs: &[(f64, f64)], y: &[f64]) -> [f64; 5] {
+    let n = y.len() as f64;
+    let w: Vec<f64> = pairs.iter().map(|p| 0.5 * (p.0 + p.1)).collect();
+    let ssw: Vec<f64> = pairs.iter().map(|p| (p.0 - p.1) * (p.0 - p.1) / 2.0).collect();
+    let s2 = ssw.iter().sum::<f64>() / n;
+    let grand = pairs.iter().map(|p| p.0 + p.1).sum::<f64>() / (2.0 * n);
+    let ssb: f64 = w.iter().map(|mean| 2.0 * (mean - grand) * (mean - grand)).sum();
+    let msb = ssb / (n - 1.0);
+    let between = (msb - s2) / 2.0;
+    let icc = between / (between + s2);
+    let xi: Vec<f64> = ssw.iter().map(|s| s - s2).collect();
+    let shift = s2 * 0.5;
+    let mw = w.iter().sum::<f64>() / n;
+    let mww = w.iter().map(|v| v * v).sum::<f64>() / n;
+    let my = y.iter().sum::<f64>() / n;
+    let mwy = w.iter().zip(y).map(|(a, b)| a * b).sum::<f64>() / n;
+    let (a00, a01, a11) = (1.0, mw, mww - shift);
+    let det = a00 * a11 - a01 * a01;
+    let inv = [[a11 / det, -a01 / det], [-a01 / det, a00 / det]];
+    let beta = [inv[0][0] * my + inv[0][1] * mwy, inv[1][0] * my + inv[1][1] * mwy];
+    let mut meat = [[0.0; 2]; 2];
+    let mut cross = [0.0; 2];
+    for ((wi, yi), xii) in w.iter().zip(y).zip(&xi) {
+        let e = yi - beta[0] - beta[1] * wi;
+        let psi = [e, wi * e + s2 * 0.5 * beta[1]];
+        for a in 0..2 {
+            cross[a] += psi[a] * xii / n;
+            for b in 0..2 {
+                meat[a][b] += psi[a] * psi[b] / n;
+            }
+        }
+    }
+    let row = [
+        inv[1][0] * meat[0][0] + inv[1][1] * meat[1][0],
+        inv[1][0] * meat[0][1] + inv[1][1] * meat[1][1],
+    ];
+    let given = (row[0] * inv[1][0] + row[1] * inv[1][1]) / n;
+    let c1 = inv[1][1] * beta[1] * 0.5;
+    let u1 = inv[1][0] * cross[0] + inv[1][1] * cross[1];
+    let v_xi = xi.iter().map(|v| v * v).sum::<f64>() / n;
+    let total = given + (2.0 * c1 * u1 + c1 * c1 * v_xi) / n;
+    [s2, between, icc, beta[1], total.sqrt()]
+}
+
+#[doc = "antecedent-calibration-group 2003 once"]
+#[doc = "antecedent-calibration-assay capability:measurement.repeated_measurements measurement.repeated_measurements.point.1 cov.repeated_slope.not_applicable.frequentist.none.l95.repeated_point_matches_the_fixture.v2_validation_not_applicable.repeated"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn repeated_point_matches_the_fixture() {
+    let pairs = [(0.2, 0.6), (1.1, 0.9), (1.8, 2.3), (2.9, 2.6), (3.4, 3.9), (4.6, 4.3)];
+    let y = [1.2, 2.0, 3.1, 4.2, 5.3, 6.1];
+    let hand = repeated_hand(&pairs, &y);
+    let values: Vec<f64> = pairs.iter().flat_map(|p| [p.0, p.1]).collect();
+    let counts = vec![2_u32; 6];
+    let prepared = model(
+        MeasurementRoute::RepeatedMeasurements,
+        MeasurementKind::NoisyMisclassified,
+        ErrorStructure::NonDifferential,
+        MeasurementParameters::Repeated { min_replicated_units: 2, min_reliability: 0.1 },
+    );
+    score_named(
+        "repeated_point_matches_the_fixture",
+        "repeated",
+        "measurement.repeated_measurements",
+        "measurement.repeated_measurements.point.1",
+        "six_hand_pairs",
+        "RepeatedSlope",
+        6,
+        || {
+            let estimate = estimate_model(
+                prepared.clone(),
+                MeasurementInput::RepeatedLinear {
+                    outcome: y.to_vec(),
+                    replicate_values: values.clone(),
+                    replicate_counts: counts.clone(),
+                    covariates: Vec::new(),
+                    covariate_count: 0,
+                },
+            );
+            let MeasurementDetail::Linear(effect) = estimate.detail() else {
+                panic!("the repeated route reports its linear effect");
+            };
+            let components = effect.components.as_ref().expect("replicate components");
+            vec![
+                components.within_variance,
+                components.between_variance,
+                components.intraclass_correlation,
+                estimate.point(),
+                estimate.standard_error().unwrap(),
+            ]
+        },
+        &hand.map(|value| (value, 1e-9)),
+    );
+}
+
+fn ols_slope_hc0(x: &[f64], y: &[f64]) -> (f64, f64) {
+    let n = x.len() as f64;
+    let (mx, my) = (x.iter().sum::<f64>() / n, y.iter().sum::<f64>() / n);
+    let sxx: f64 = x.iter().map(|v| (v - mx) * (v - mx)).sum();
+    let sxy: f64 = x.iter().zip(y).map(|(a, b)| (a - mx) * (b - my)).sum();
+    let slope = sxy / sxx;
+    let intercept = my - slope * mx;
+    let meat: f64 = x
+        .iter()
+        .zip(y)
+        .map(|(a, b)| {
+            let e = b - intercept - slope * a;
+            (a - mx) * (a - mx) * e * e
+        })
+        .sum();
+    (slope, meat / (sxx * sxx))
+}
+
+fn posterior_hand(draws: &[[f64; 6]; 3], y: &[f64]) -> [f64; 4] {
+    let fits: Vec<(f64, f64)> = draws.iter().map(|d| ols_slope_hc0(d, y)).collect();
+    let mean = fits.iter().map(|f| f.0).sum::<f64>() / 3.0;
+    let within = fits.iter().map(|f| f.1).sum::<f64>() / 3.0;
+    let between = fits.iter().map(|f| (f.0 - mean) * (f.0 - mean)).sum::<f64>() / 2.0;
+    let rubin = (within + (1.0 + 1.0 / 3.0) * between).sqrt();
+    let means: Vec<f64> = (0..6).map(|i| draws.iter().map(|d| d[i]).sum::<f64>() / 3.0).collect();
+    let draw_within: f64 = draws
+        .iter()
+        .map(|d| d.iter().zip(&means).map(|(x, m)| (x - m) * (x - m)).sum::<f64>())
+        .sum();
+    let monte_carlo = draw_within / (6.0 * 2.0) / 3.0;
+    let grand = means.iter().sum::<f64>() / 6.0;
+    let spread = means.iter().map(|m| (m - grand) * (m - grand)).sum::<f64>() / 6.0;
+    let lambda = 1.0 - monte_carlo / spread;
+    let calibrated: Vec<f64> = means.iter().map(|m| grand + lambda * (m - grand)).collect();
+    let (slope, variance) = ols_slope_hc0(&calibrated, y);
+    [mean, rubin, slope, variance.sqrt()]
+}
+
+fn posterior_object() -> ExternalScientificObject {
+    ExternalScientificObject::Posterior(PosteriorProviderContract {
+        identity: ProviderObjectIdentity {
+            provider_id: "vendor".into(),
+            object_id: "latent-1".into(),
+            version_id: "v3".into(),
+            snapshot_id: "snap".into(),
+            request_id: "req-1".into(),
+        },
+        kind: ExternalPosteriorKind::Parameter,
+        quantities: vec![ScientificQuantity {
+            variable_id: "construct:latent".into(),
+            variable_name: "latent".into(),
+            role: QuantityRole::Covariate,
+            units: "unit".into(),
+            population_id: "cohort".into(),
+            regime_id: "observational".into(),
+            horizon: 0,
+            functional_id: "value".into(),
+            conditioning: vec![],
+            transform_id: "identity".into(),
+        }],
+        capabilities: vec![ExternalCapability::Sample, ExternalCapability::Mean],
+    })
+}
+
+fn posterior_model(conditioned: bool) -> MeasurementModel {
+    model(
+        MeasurementRoute::ExternalLatentPosterior,
+        MeasurementKind::LearnedVectorRepresentation,
+        ErrorStructure::NonDifferential,
+        MeasurementParameters::ExternalPosterior {
+            reference: PosteriorReference {
+                provider_id: "vendor".into(),
+                object_id: "latent-1".into(),
+                version_id: "v3".into(),
+                snapshot_id: "snap".into(),
+                request_id: "req-1".into(),
+            },
+            conditioned_on_outcome: conditioned,
+            min_draws: 2,
+        },
+    )
+}
+
+fn posterior_estimate(conditioned: bool, y: &[f64], draws: &[f64]) -> MeasurementEstimate {
+    let object = posterior_object();
+    let trust = ExternalTrustState::attest(&object, "vendor").unwrap();
+    StudyBuilder::measurement_model(
+        posterior_model(conditioned),
+        analysis_binding(ErrorStructure::NonDifferential),
+        MeasurementInput::LatentPosterior {
+            outcome: y.to_vec(),
+            draws: draws.to_vec(),
+            draw_count: 3,
+            covariates: Vec::new(),
+            covariate_count: 0,
+        },
+        Some((&object, &trust)),
+        &ctx(),
+    )
+    .unwrap()
+    .estimate(&ctx())
+    .unwrap()
+}
+
+#[doc = "antecedent-calibration-group 2004 once"]
+#[doc = "antecedent-calibration-assay capability:measurement.external_latent_posterior measurement.external_latent_posterior.point.1 cov.posterior_slope.not_applicable.frequentist.none.l95.latent_posterior_point_matches_the_fixture.v2_validation_not_applicable.posterior"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn latent_posterior_point_matches_the_fixture() {
+    let y = [1.2, 2.0, 3.1, 4.2, 5.3, 6.1];
+    let draws = [
+        [0.1, 0.8, 1.6, 2.2, 3.1, 3.9],
+        [0.3, 1.1, 1.4, 2.6, 2.8, 4.2],
+        [0.2, 0.9, 1.9, 2.4, 3.3, 4.0],
+    ];
+    let flat: Vec<f64> = draws.iter().flatten().copied().collect();
+    let hand = posterior_hand(&draws, &y);
+    score_named(
+        "latent_posterior_point_matches_the_fixture",
+        "posterior",
+        "measurement.external_latent_posterior",
+        "measurement.external_latent_posterior.point.1",
+        "three_hand_imputations",
+        "PosteriorSlope",
+        6,
+        || {
+            let rubin = posterior_estimate(true, &y, &flat);
+            let free = posterior_estimate(false, &y, &flat);
+            vec![
+                rubin.point(),
+                rubin.standard_error().unwrap(),
+                free.point(),
+                free.standard_error().unwrap(),
+            ]
+        },
+        &hand.map(|value| (value, 1e-9)),
     );
 }

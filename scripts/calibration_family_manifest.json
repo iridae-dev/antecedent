@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "5939e184b88cac5c433733f0b5ba3b1c72954ea192abc68442b7ad13da013c89",
+  "label_audit_sha256": "f5c1bc8804fb937282f652f45f03d0c3658bfce857bcd98c4f17900f0eaad8b0",
   "groups": [
     {
       "index": 1,
@@ -10032,8 +10032,18 @@
       "index": 2002,
       "label": "measurement_calibration: classical_point_matches_the_fixture",
       "grid": false
+    },
+    {
+      "index": 2003,
+      "label": "measurement_calibration: repeated_point_matches_the_fixture",
+      "grid": false
+    },
+    {
+      "index": 2004,
+      "label": "measurement_calibration: latent_posterior_point_matches_the_fixture",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "2a6bc76004b7fb9b2770c99b2b639e0c87ea12ea1c1d8fe052fcd8425cea81c7",
+  "source_groups_sha256": "e216116fd9a1df53bcc7990ebc9ac22d7c4323059575bc368fa5064355f607ca",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

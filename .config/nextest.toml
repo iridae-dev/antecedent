@@ -68,7 +68,7 @@ not (
   (package(=antecedent) and binary(=longitudinal_regime_calibration) and test(=graphless_regime_known_values)) or
   (package(=antecedent) and binary(=longitudinal_schedule_calibration) and test(=graphless_schedule_known_contrasts)) or
   (package(=antecedent) and binary(=measured_exposure_calibration) and test(/^(?:measured_exposure_interval_products|measured_exposure_point_matches_the_fixture)$/)) or
-  (package(=antecedent) and binary(=measurement_calibration) and test(/^(?:classical_point_matches_the_fixture|measurement_point_matches_the_fixture)$/)) or
+  (package(=antecedent) and binary(=measurement_calibration) and test(/^(?:classical_point_matches_the_fixture|latent_posterior_point_matches_the_fixture|measurement_point_matches_the_fixture|repeated_point_matches_the_fixture)$/)) or
   (package(=antecedent) and binary(=measurement_composition_calibration) and test(/^(?:composed_contrast_aligned_posterior_gaussian_l95|composed_contrast_aligned_posterior_skewed_pair_l95|measurement_correction_wald_products)$/)) or
   (package(=antecedent) and binary(=measurement_exposure_calibration) and test(=measurement_exposure_wald_products)) or
   (package(=antecedent) and binary(=mechanism_composition_interval_calibration) and test(=transported_linear_gaussian_mechanisms_first_order_interval)) or
