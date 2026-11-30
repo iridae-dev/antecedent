@@ -109,18 +109,14 @@ def _calibrated_or_refused(call):
         return None
 
 
-def test_interval_is_calibrated_or_refused_where_no_record_covers_the_execution():
-    result = _prepared().execute()
-    for call in (result.interval, result.measured):
-        measured = _calibrated_or_refused(call)
-        assert measured is None or measured.scalars
-
-
-def test_consumed_result_keeps_the_measured_route():
+@pytest.mark.parametrize("stage", ["executed", "consumed_after_export"])
+def test_interval_is_calibrated_or_refused_where_no_record_covers_the_execution(stage):
     prepared = _prepared()
-    prepared.execute()
-    replayed = _consume(prepared.export())
-    for call in (replayed.interval, replayed.measured):
+    result = prepared.execute()
+    if stage == "consumed_after_export":
+        # A consumed result keeps the measured route of the result it came from.
+        result = _consume(prepared.export())
+    for call in (result.interval, result.measured):
         measured = _calibrated_or_refused(call)
         assert measured is None or measured.scalars
 

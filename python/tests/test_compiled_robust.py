@@ -73,7 +73,7 @@ def fixture():
     return study, contract, [robust.Claim.evaluated("s", law, support=robust.Support("supported"))]
 
 
-def test_compiled_joint_source_replay_requires_independent_owner_and_keeps_scope():
+def _complete_compiled():
     study, contract, claims = fixture()
     source = require_success(
         robust.joint_scenario_carrier(
@@ -82,16 +82,11 @@ def test_compiled_joint_source_replay_requires_independent_owner_and_keeps_scope
     )
     compiled = require_success(robust.compile_robust_decision(study, contract, source))
     result = require_success(compiled.evaluate())
-    assert result.complete
-    assert result.standing == "conditional_on_declared_joint_scenarios"
-    assert result["native_verified"] is False
-    assert result.to_dict()["standing"] == result.standing
-    assert "_owner" not in result.to_dict()
-    assert result.standing in repr(result)
-    assert source.to_dict()["causal_target"] == source.causal_target
-    assert compiled.to_dict()["standing"] == compiled.standing
-    with pytest.raises(TypeError, match="does not support item assignment"):
-        result.payload["complete"] = False
+    return study, contract, source, compiled, result
+
+
+def test_compiled_joint_source_replay_requires_an_independent_owner():
+    study, contract, source, compiled, result = _complete_compiled()
     loaded_source = require_success(ant.load(source.export(), expected=source.identity))
     independent = require_success(robust.compile_robust_decision(study, contract, loaded_source))
     assert independent.program_identity == compiled.program_identity
@@ -102,6 +97,28 @@ def test_compiled_joint_source_replay_requires_independent_owner_and_keeps_scope
     with pytest.raises(ant.errors.CausalValueError, match="robust_source"):
         ant.load(sealed)
     assert ant.load(source.export(), expected="0" * 64).accepted is False
+
+
+def test_compiled_joint_result_keeps_its_standing_in_repr_and_to_dict():
+    _, _, source, compiled, result = _complete_compiled()
+    assert result.complete
+    assert result.standing == "conditional_on_declared_joint_scenarios"
+    assert result["native_verified"] is False
+    assert result.to_dict()["standing"] == result.standing
+    assert "_owner" not in result.to_dict()
+    assert result.standing in repr(result)
+    assert source.to_dict()["causal_target"] == source.causal_target
+    assert compiled.to_dict()["standing"] == compiled.standing
+
+
+def test_compiled_joint_result_payload_is_immutable():
+    result = _complete_compiled()[-1]
+    with pytest.raises(TypeError, match="does not support item assignment"):
+        result.payload["complete"] = False
+
+
+def test_compiled_joint_evaluation_observes_the_resource_limit_and_recovers():
+    compiled = _complete_compiled()[3]
     with pytest.raises(ant.errors.CausalResourceError):
         compiled.evaluate(execution=ant.Execution(limits=ResourceLimits(memory_bytes=1)))
     assert require_success(compiled.evaluate()).complete

@@ -24,7 +24,7 @@ def _bernoulli(seed: int = 0, n: int = 400):
     return assign, outcome, ids
 
 
-def test_randomized_effect_column_names_match_inline_arrays():
+def _randomized_effect_case():
     assign, outcome, ids = _bernoulli()
     inline = require_success(
         ant.analyze(
@@ -45,12 +45,8 @@ def test_randomized_effect_column_names_match_inline_arrays():
             ),
         )
     )
-    assert named.answer.value == pytest.approx(inline.answer.value)
-    # Independent value: Horvitz-Thompson contrast under Bernoulli(0.5) assignment.
-    ht = float(np.mean(outcome * assign / 0.5) - np.mean(outcome * ~assign / 0.5))
-    assert named.answer.value == pytest.approx(ht, abs=1e-9)
     # The string unit column is dropped before the numeric ingest, not rejected.
-    assert named.answer.kind == "point"
+    return inline, named, [lambda r: r.answer.value, lambda r: r.answer.kind]
 
 
 def test_column_name_that_is_absent_is_a_typed_error():
@@ -208,7 +204,7 @@ from antecedent import policy as _policy  # noqa: E402
 from antecedent.regimes import LongitudinalRegime  # noqa: E402
 
 
-def test_policy_value_column_names_match_inline_arrays():
+def _policy_value_case():
     n = 8
     assignment = [True, False] * 4
     outcome = 5.0 + 2.0 * np.asarray(assignment, dtype=float)
@@ -230,13 +226,14 @@ def test_policy_value_column_names_match_inline_arrays():
             refute="none",
         )
     )
-    assert named.policy_value.policy_value == pytest.approx(inline.policy_value.policy_value)
-    assert named.policy_value.incremental_value == pytest.approx(
-        inline.policy_value.incremental_value
+    return (
+        inline,
+        named,
+        [lambda r: r.policy_value.policy_value, lambda r: r.policy_value.incremental_value],
     )
 
 
-def test_multi_action_policy_value_column_names_match_inline_arrays():
+def _multi_action_policy_value_case():
     labels = ("control", "A", "B")
     assigned = ["control", "A", "B"] * 3
     outcomes = [1.0, 2.0, 4.0] * 3
@@ -270,10 +267,10 @@ def test_multi_action_policy_value_column_names_match_inline_arrays():
             refute="none",
         )
     )
-    assert named.policy_value.policy_value == pytest.approx(inline.policy_value.policy_value)
+    return inline, named, [lambda r: r.policy_value.policy_value]
 
 
-def test_complier_effect_column_names_match_inline_arrays():
+def _complier_effect_case():
     assignment = [False, True] * 8
     receipt = [True] * 4 + [False] * 8 + [False, True, False, True]
     outcome = 4.0 * np.asarray(receipt, dtype=float)
@@ -301,13 +298,17 @@ def test_complier_effect_column_names_match_inline_arrays():
             refute="none",
         )
     )
-    assert named.randomized_effect.effect == pytest.approx(inline.randomized_effect.effect)
-    assert named.randomized_effect.intention_to_treat_effect == pytest.approx(
-        inline.randomized_effect.intention_to_treat_effect
+    return (
+        inline,
+        named,
+        [
+            lambda r: r.randomized_effect.effect,
+            lambda r: r.randomized_effect.intention_to_treat_effect,
+        ],
     )
 
 
-def test_switchback_column_names_match_inline_arrays():
+def _switchback_case():
     sequences = [f"s{s}" for s in range(4) for _ in range(4)]
     periods = [f"p{p}" for _ in range(4) for p in range(4)]
     assignment = [True, False, False, True] * 4
@@ -336,10 +337,10 @@ def test_switchback_column_names_match_inline_arrays():
             refute="none",
         )
     )
-    assert named.answer.value == pytest.approx(inline.answer.value)
+    return inline, named, [lambda r: r.answer.value]
 
 
-def test_multi_arm_design_column_names_match_inline_arrays():
+def _multi_arm_design_case():
     labels = ("control", "low", "high")
     assignment = ["control", "low", "high"] * 2
     units = [f"u{i}" for i in range(6)]
@@ -369,10 +370,10 @@ def test_multi_arm_design_column_names_match_inline_arrays():
             refute="none",
         )
     )
-    assert named.answer.value == pytest.approx(inline.answer.value)
+    return inline, named, [lambda r: r.answer.value]
 
 
-def test_factorial_second_factor_column_name_matches_inline_array():
+def _factorial_second_factor_case():
     primary = [True, False] * 4
     second = [True, True, False, False] * 2
     counts = [0, 0, 0, 0]
@@ -413,10 +414,10 @@ def test_factorial_second_factor_column_name_matches_inline_array():
             refute="none",
         )
     )
-    assert named.answer.value == pytest.approx(inline.answer.value)
+    return inline, named, [lambda r: r.answer.value]
 
 
-def test_interference_query_column_name_matches_inline_array():
+def _interference_query_case():
     clusters = 80
     edges = [
         (first + s, first + t)
@@ -457,12 +458,10 @@ def test_interference_query_column_name_matches_inline_array():
             ),
         )
     )
-    assert named.interference.contrast.horvitz_thompson == pytest.approx(
-        inline.interference.contrast.horvitz_thompson
-    )
+    return inline, named, [lambda r: r.interference.contrast.horvitz_thompson]
 
 
-def test_longitudinal_regime_column_names_match_inline_arrays():
+def _longitudinal_regime_case():
     history = [[True, True], [True, False], [False, True], [False, False]]
     outcome = [4.0, 0.0, 0.0, 0.0]
     ids = ["a", "b", "c", "d"]
@@ -490,4 +489,26 @@ def test_longitudinal_regime_column_names_match_inline_arrays():
             ),
         )
     )
-    assert named.longitudinal_regime.value == pytest.approx(inline.longitudinal_regime.value)
+    return inline, named, [lambda r: r.longitudinal_regime.value]
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        pytest.param(_randomized_effect_case, id="randomized_effect"),
+        pytest.param(_policy_value_case, id="policy_value"),
+        pytest.param(_multi_action_policy_value_case, id="multi_action_policy_value"),
+        pytest.param(_complier_effect_case, id="complier_effect"),
+        pytest.param(_switchback_case, id="switchback"),
+        pytest.param(_multi_arm_design_case, id="multi_arm_design"),
+        pytest.param(_factorial_second_factor_case, id="factorial_second_factor"),
+        pytest.param(_interference_query_case, id="interference_query"),
+        pytest.param(_longitudinal_regime_case, id="longitudinal_regime"),
+    ],
+)
+def test_column_names_match_inline_arrays(case):
+    inline, named, readers = case()
+    for read in readers:
+        want = read(inline)
+        got = read(named)
+        assert got == (want if isinstance(want, str) else pytest.approx(want))

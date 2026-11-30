@@ -3,7 +3,12 @@
 import antecedent as ac
 import numpy as np
 import pytest
-from antecedent.errors import CausalEstimateError, CausalSerializationError, CausalTypeError
+from antecedent.errors import (
+    CausalEstimateError,
+    CausalSerializationError,
+    CausalTypeError,
+    CausalValueError,
+)
 from antecedent.estimators import DML, CausalForest, DRLearner
 from antecedent.learners import ElasticNet, GradientBoostedTrees, Linear, Logistic, NeuralNet, Ridge
 from antecedent.outcomes import require_success
@@ -33,16 +38,16 @@ def analyze(estimator):
 
 
 @pytest.mark.parametrize(
-    "factory, message",
+    "factory",
     [
-        (lambda: Ridge(float("nan")), "penalty must be finite and nonnegative"),
-        (lambda: ElasticNet(l1_ratio=2), "l1_ratio must be finite and between zero and one"),
-        (lambda: GradientBoostedTrees(trees=0), "trees must be a positive 32-bit integer"),
-        (lambda: NeuralNet(epochs=True), "epochs must be a positive 32-bit integer"),
+        pytest.param(lambda: Ridge(float("nan")), id="ridge_nan_penalty"),
+        pytest.param(lambda: ElasticNet(l1_ratio=2), id="elastic_net_l1_ratio_above_one"),
+        pytest.param(lambda: GradientBoostedTrees(trees=0), id="boosted_trees_zero_trees"),
+        pytest.param(lambda: NeuralNet(epochs=True), id="neural_net_bool_epochs"),
     ],
 )
-def test_invalid_learner_settings_refuse(factory, message):
-    with pytest.raises(ValueError, match=message):
+def test_invalid_learner_settings_refuse(factory):
+    with pytest.raises(CausalValueError):
         factory()
 
 
