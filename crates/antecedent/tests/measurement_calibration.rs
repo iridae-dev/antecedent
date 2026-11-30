@@ -45,11 +45,24 @@ fn score_components(
     compute: impl Fn() -> Vec<f64> + Sync,
     truth: &[(f64, f64)],
 ) {
-    let mut tally =
-        CoverageTally::for_record(RecordKey { test: TEST, dgp, interval: "none" }, LEVEL)
-            .labelled(label)
-            .measures("capability", unit)
-            .for_product(product);
+    score_named(TEST, label, unit, product, dgp, query, rows, compute, truth);
+}
+
+fn score_named(
+    test: &'static str,
+    label: &'static str,
+    unit: &'static str,
+    product: &'static str,
+    dgp: &'static str,
+    query: &'static str,
+    rows: u64,
+    compute: impl Fn() -> Vec<f64> + Sync,
+    truth: &[(f64, f64)],
+) {
+    let mut tally = CoverageTally::for_record(RecordKey { test, dgp, interval: "none" }, LEVEL)
+        .labelled(label)
+        .measures("capability", unit)
+        .for_product(product);
     let construction = Construction {
         query: query.into(),
         graph_class: "NotApplicable".into(),
@@ -504,5 +517,62 @@ fn measurement_point_matches_the_fixture() {
             returned
         },
         &truth,
+    );
+}
+
+/// Eight-row factorial: latent regressor `±1`, classical error `±0.5`, outcome
+/// noise `±0.7`, slope 3. The pairwise moments are exact, so regression
+/// calibration returns the slope 3 (`closed_form_attenuation_is_removed_exactly`).
+/// The product is that corrected point. It allocates no sample-size grid.
+#[doc = "antecedent-calibration-group 2002 once"]
+#[doc = "antecedent-calibration-assay capability:measurement.classical_continuous_error measurement.classical_continuous_error.point.1 cov.classical_slope.not_applicable.frequentist.none.l95.classical_point_matches_the_fixture.v2_validation_not_applicable.classical"]
+#[test]
+#[ignore = "coverage: measure with scripts/measure_calibration.sh"]
+fn classical_point_matches_the_fixture() {
+    let mut y = Vec::new();
+    let mut w = Vec::new();
+    for sx in [-1.0, 1.0] {
+        for su in [-1.0, 1.0] {
+            for se in [-1.0, 1.0] {
+                let x = sx;
+                y.push(2.0 + 3.0 * x + se * 0.7);
+                w.push(x + su * 0.5);
+            }
+        }
+    }
+    let prepared = model(
+        MeasurementRoute::ClassicalContinuousError,
+        MeasurementKind::NoisyMisclassified,
+        ErrorStructure::NonDifferential,
+        MeasurementParameters::ClassicalError {
+            error_variance: 0.25,
+            error_variance_standard_error: 0.0,
+            min_reliability: 0.1,
+        },
+    );
+    score_named(
+        "classical_point_matches_the_fixture",
+        "classical",
+        "measurement.classical_continuous_error",
+        "measurement.classical_continuous_error.point.1",
+        "eight_row_factorial_attenuation",
+        "ClassicalSlope",
+        8,
+        || {
+            vec![
+                estimate_model(
+                    prepared.clone(),
+                    MeasurementInput::ClassicalLinear {
+                        outcome: y.clone(),
+                        regressor: w.clone(),
+                        covariates: Vec::new(),
+                        covariate_count: 0,
+                        replicate_counts: None,
+                    },
+                )
+                .point(),
+            ]
+        },
+        &[(3.0, 1e-12)],
     );
 }
