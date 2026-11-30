@@ -3033,6 +3033,25 @@
       "review": "Declared-shift and arm-missingness band labels from a finite source grid; a replicate whose realized cell differs from the measured one is redrawn, so observed data never choose a label."
     },
     {
+      "path": "crates/antecedent/tests/mnar_sensitivity_calibration.rs",
+      "sha256": "04ae376cda72d358f3c8416d9d9472ccd8ebcaf96a5c13035a84406a44348abc",
+      "labelled_calls": [
+        {
+          "line": 45,
+          "call": ".labelled(",
+          "argument": "\"hand\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 41,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"treated_only_shift\", interval: \"none\" },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed missing-outcome shift: treated outcomes 1 through 6 with four missing and control outcomes 0 through 4 with five missing. The label is that literal shift. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/multilevel_interval_calibration.rs",
       "sha256": "81b4e7aa851b89122b424566a3c13e3cd6c7ca96e9e69919ec9e40f3006b6432",
       "labelled_calls": [],
