@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "28010cecc203b8092b4d5707a7146b254f463e638f760246901ee636b7bd18a2",
+  "label_audit_sha256": "abf0f6425a12138478fd59a77964a3b9ec908856e0831256c1396f9b602c96ac",
   "groups": [
     {
       "index": 1,
@@ -10742,8 +10742,18 @@
       "index": 2144,
       "label": "propagation_chain_calibration: chain_values_match_the_hand_algebra",
       "grid": false
+    },
+    {
+      "index": 2145,
+      "label": "procedure_law_calibration: terminal_law_matches_the_hand_probabilities",
+      "grid": false
+    },
+    {
+      "index": 2146,
+      "label": "procedure_law_calibration: design_effects_match_the_hand_variances",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "858ac6473e8c4f19385e3c987aaa6f458ca5966381a553c3ad0fe35e0bf49ca9",
+  "source_groups_sha256": "3a6ee57803ef3586b5c3ae7350e6593a45f70d1ff0dcabfc508a4cdc1ac6e3cd",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

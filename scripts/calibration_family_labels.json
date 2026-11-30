@@ -4002,6 +4002,25 @@
       "review": "One source-fixed external-prior composition: the Gaussian precision sum, the Beta count update and the Gamma count update are that publisher's closed forms. The label is that literal value. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/procedure_law_calibration.rs",
+      "sha256": "62d65a6fd1249e86d881089c630160c27b63f31aba09ab7e65b463a603ead56b",
+      "labelled_calls": [
+        {
+          "line": 206,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 205,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "Two source-fixed laws: a follow-up binomial probability 0.16, a resource stop of mass 1, and a two-pull success probability 0.24; and design effects 1.9, 5.5/9, 0.6 and 2. Each label is that literal law. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/propagation_chain_calibration.rs",
       "sha256": "b38c3d4e22973f6c5bbc2b8c67e2449abd9a692082c87f10e3c4a284e019999b",
       "labelled_calls": [

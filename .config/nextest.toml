@@ -128,6 +128,8 @@ not (
   (package(=antecedent) and binary(=preference_decision_calibration) and test(=preference_decision_matches_the_linear_program)) or
   (package(=antecedent) and binary(=preference_set_calibration) and test(=compatible_set_matches_the_choice_inequalities)) or
   (package(=antecedent) and binary(=prior_composition_calibration) and test(=prior_composition_matches_the_precision_and_count_updates)) or
+  (package(=antecedent) and binary(=procedure_law_calibration) and test(=design_effects_match_the_hand_variances)) or
+  (package(=antecedent) and binary(=procedure_law_calibration) and test(=terminal_law_matches_the_hand_probabilities)) or
   (package(=antecedent) and binary(=propagation_chain_calibration) and test(=chain_values_match_the_hand_algebra)) or
   (package(=antecedent) and binary(=proposal_arrival_calibration) and test(=unequal_arms_match_the_generating_model)) or
   (package(=antecedent) and binary(=published_hand_calibration) and test(/^(?:cohort_mean_matches_the_weighted_rows|cohort_shift_keeps_the_weighted_rows|finite_discrete_matches_the_hand_table|planning_matches_the_published_tables)$/)) or

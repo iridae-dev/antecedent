@@ -672,6 +672,10 @@ name = "propagation_chain_calibration"
 path = "tests/propagation_chain_calibration.rs"
 
 [[test]]
+name = "procedure_law_calibration"
+path = "tests/procedure_law_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
