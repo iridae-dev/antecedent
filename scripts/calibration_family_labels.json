@@ -629,6 +629,25 @@
       "review": "Five source-fixed adaptive-procedure fixtures on one declared Thompson assignment (martingale gap, decision report, anytime exclusion, ordered p-values, weighting simulation). Each label is that literal quantity, scored against the fixture of the published report. No label is chosen from outcomes."
     },
     {
+      "path": "crates/antecedent/tests/admg_conditional_calibration.rs",
+      "sha256": "67afd5208a5798e054f6b7b4deccb122c4b12f574239efe8016e5c28431c2ca9",
+      "labelled_calls": [
+        {
+          "line": 52,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 44,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"admg_conditional_matches_the_enumerated_law\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed conditional ADMG transport: the target conditional is that publisher's normalization of the enumerated joint. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/assessed_bridge_posterior_decision_reference.rs",
       "sha256": "0a1a885947f750ac9d22118fa894291c3eef57d9c80e405a95dcfa07148095fc",
       "labelled_calls": [],

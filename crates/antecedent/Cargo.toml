@@ -564,6 +564,10 @@ name = "preference_set_calibration"
 path = "tests/preference_set_calibration.rs"
 
 [[test]]
+name = "admg_conditional_calibration"
+path = "tests/admg_conditional_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
