@@ -5103,6 +5103,25 @@
       "review": "Two source-fixed temporal pulse constructions on independent streams. Each replicate samples 64 independent groups at 48/64/128 time points per group, with AR(1) treatment and noise at coefficient 0.6 within each group. It runs the declared panel or multi-environment route, binds its own published analytic interval and scores the lag-one effect 1.35. Both modalities use a fixed explicit graph and no refutation, and each has its own exact source declaration."
     },
     {
+      "path": "crates/antecedent/tests/temporal_path_specific_calibration.rs",
+      "sha256": "5df71749720f171cb2d001bf936cd72aba9176c52e02fb9f30c4d89abbd3c418",
+      "labelled_calls": [
+        {
+          "line": 89,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 81,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey {\n            test: \"direct_effect_matches_the_enumerated_mediation_law\",\n            dgp: \"hand_value\",\n            interval: \"none\",\n        },\n        LEVEL,"
+        }
+      ],
+      "review": "One source-fixed direct effect: the time-ordered path transport of the covariate-shift mediation model has target probabilities 1/2 and 23/64 and contrast 9/64. The label is that literal contrast. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/temporal_recalc_calibration.rs",
       "sha256": "be00eae71d08f7a417fa0f7c5279a97e63c9c14cfd99d6abc40ff7e83aa86503",
       "labelled_calls": [],

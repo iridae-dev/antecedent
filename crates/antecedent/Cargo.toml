@@ -700,6 +700,10 @@ name = "nested_markov_pilot_calibration"
 path = "tests/nested_markov_pilot_calibration.rs"
 
 [[test]]
+name = "temporal_path_specific_calibration"
+path = "tests/temporal_path_specific_calibration.rs"
+
+[[test]]
 name = "recalc_exact_calibration"
 path = "tests/recalc_exact_calibration.rs"
 
