@@ -45,6 +45,14 @@ pub(crate) fn capability_supported(capability: &str) -> bool {
     supported
 }
 
+/// Whether a release build supports the capability unit `capability`: an admitted compile
+/// recipe and current records. The same in every build; a development build can support a unit
+/// for which this is false.
+#[must_use]
+pub(crate) fn capability_release_supported(capability: &str) -> bool {
+    capability_status(capability).is_some_and(|(_, missing)| missing.is_empty())
+}
+
 /// Refuse the entry point `route` of the capability unit `capability` when that unit is not
 /// supported.
 ///

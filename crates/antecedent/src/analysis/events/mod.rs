@@ -245,8 +245,10 @@ pub(super) fn digest(tag: &str, value: &impl Serialize) -> Result<SemanticDigest
     Ok(SemanticDigest::from_bytes(writer.finish()))
 }
 
+/// Whether a release build supports the capability `id`, in every build. A development build
+/// can run a route while this is false; its gates record what a release build would refuse.
 pub(super) fn release_supported(id: &str) -> bool {
-    crate::support::capability_supported(id)
+    crate::support::capability_release_supported(id)
 }
 
 /// A closed-open timestamp interval `[start, end)`.
@@ -821,7 +823,8 @@ impl EventLaw {
         self.provider_receipt.as_deref()
     }
 
-    /// Whether the base event computation has earned release support.
+    /// Whether the base event computation has earned release support: true only when a release
+    /// build supports it, in every build.
     #[must_use]
     pub fn release_supported(&self) -> bool {
         self.release_supported

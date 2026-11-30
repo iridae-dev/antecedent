@@ -89,7 +89,7 @@ pub use cell::{
     CellStatus, IntoGraphInput, StructureSource, SupportCell, SupportGraphClass, SupportInference,
     SupportQuery, SupportRefusal, SupportStructure, SupportValidation,
 };
-pub(crate) use gate::capability_supported;
+pub(crate) use gate::{capability_release_supported, capability_supported};
 pub use matrix::{
     cell_coordinate, classify, classify_estimator, refuse_if_not_applicable,
     refuse_if_not_applicable_in, refused_message, support_cell_from_coordinate, supported_cells,

@@ -1583,3 +1583,32 @@ fn a_capability_route_runs_only_as_an_entry_point_of_a_supported_unit() {
         }
     }
 }
+
+/// `release_supported` fields keep their literal meaning in every build: true only when a
+/// release build supports the unit. A development build can support a unit on its admitted
+/// compile recipe while this stays false.
+#[test]
+fn release_support_is_the_release_standing_in_every_build() {
+    use super::gate::{capability_release_supported, capability_supported};
+    for unit in [
+        crate::support::units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION.as_str(),
+        crate::support::units_generated::FORECAST_EVENT_PROCESS.as_str(),
+        "composition.bundle",
+        "unlisted.capability",
+    ] {
+        let release = capability_release_supported(unit);
+        let listed = antecedent_io_core::unit_support::capability_status(unit);
+        assert_eq!(release, listed.as_ref().is_some_and(|(_, missing)| missing.is_empty()));
+        if !cfg!(feature = "development") {
+            assert_eq!(release, capability_supported(unit), "{unit}");
+        } else if release {
+            assert!(capability_supported(unit), "{unit}");
+        }
+    }
+    assert_eq!(
+        crate::analysis::lowering::latent_soft_intervention::release_supported(),
+        capability_release_supported(
+            crate::support::units_generated::ESTIMATE_LATENT_SOFT_INTERVENTION.as_str()
+        )
+    );
+}

@@ -11,7 +11,6 @@ use antecedent_core::{
 
 use antecedent_design::DecisionContract;
 
-use crate::analysis::events::release_supported;
 use crate::error::CausalError;
 use crate::planner::lowered::{
     CarrierDemand, ClaimDemand, Composition, DecisionProgram, DesignShape,
@@ -86,7 +85,7 @@ pub(crate) fn lower(
     parent: Option<SemanticDigest>,
     contract: Option<&DecisionContract>,
 ) -> Result<LoweredProgram, CausalError> {
-    let supported = release_supported(capability);
+    let supported = crate::support::capability_supported(capability);
     let design = DesignShape::not_design_based(
         "complete timestamped history and model-conditional exogenous arrivals",
     );
