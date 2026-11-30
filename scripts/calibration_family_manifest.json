@@ -21,7 +21,7 @@
   ],
   "gate_sha256": "c5a65f081160d4bc13804eeecb8117205cc112ffda747d61fe86b470059e1c43",
   "acceptance_sha256": "8d2a6a6220d8ac74d75ac2478d6e853a94b6abdf5589cc0f545e97a1c91aa827",
-  "label_audit_sha256": "d5a66e83ef328ad25f98dada73b643e2e0b5548c4365473aae0ac59c2880c74f",
+  "label_audit_sha256": "1b924cd0e321e1fa5b59f8c547c389ee64f1728682d5e56517ade4de2c527056",
   "groups": [
     {
       "index": 1,
@@ -10427,8 +10427,38 @@
       "index": 2081,
       "label": "transported_constructor_calibration: bridged_value_matches_the_trial_line",
       "grid": false
+    },
+    {
+      "index": 2082,
+      "label": "decision_evidence_calibration: matched_pairs_match_the_rational_oracle",
+      "grid": false
+    },
+    {
+      "index": 2083,
+      "label": "decision_evidence_calibration: excursion_matches_the_rational_oracle",
+      "grid": false
+    },
+    {
+      "index": 2084,
+      "label": "decision_evidence_calibration: adaptive_regime_matches_the_rational_oracle",
+      "grid": false
+    },
+    {
+      "index": 2085,
+      "label": "decision_evidence_calibration: switchback_matches_the_horvitz_thompson_scores",
+      "grid": false
+    },
+    {
+      "index": 2086,
+      "label": "decision_evidence_calibration: cluster_means_match_the_hand_average",
+      "grid": false
+    },
+    {
+      "index": 2087,
+      "label": "decision_evidence_calibration: static_regime_matches_the_gformula",
+      "grid": false
     }
   ],
-  "source_groups_sha256": "1351ed2fdd4b81e658218ee80784d802a9a903b73e90110b7f5f1e052a46026d",
+  "source_groups_sha256": "0fe19589b99b38b1a3a94310b1671e3b2fa3e8602a8327bdf603cc0d9ae51556",
   "hypothesis_allocations_sha256": "412b20c792155532f0a0bdef3363d4503a9321b5e5a320f51ac6d8cba584bad5"
 }

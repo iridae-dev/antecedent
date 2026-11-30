@@ -1554,6 +1554,25 @@
       "review": "One source-fixed two-equation Gaussian feedback system with known covariance, one fitted cyclic weight and two hard-clamp worlds. The 120/240/480 training-row grid refits the joint MCMC posterior, draws population disturbances, solves both worlds and compiles utility each replicate; the ordinary-world 0.95 outcome interval is scored against an independent future equilibrium under the same model. Diagnostics and runtime basis are checked before coverage is seen. The warmup-tuned random walk with dispersed chain starts replaced a fixed-step walk from one start after 9 of 400 replicates at the largest grid point failed the convergence gate."
     },
     {
+      "path": "crates/antecedent/tests/decision_evidence_calibration.rs",
+      "sha256": "731bbb0343823379e5542860e01a20b617dd9bda7496be81340f3eb56d7c560b",
+      "labelled_calls": [
+        {
+          "line": 43,
+          "call": ".labelled(",
+          "argument": "\"hand_value\""
+        }
+      ],
+      "constructor_calls": [
+        {
+          "line": 42,
+          "call": "CoverageTally::for_record(",
+          "argument": "RecordKey { test, dgp: \"hand_value\", interval: \"none\" }, LEVEL"
+        }
+      ],
+      "review": "One source-fixed decision-evidence point per publisher: the matched-pair law, the excursion law, the adaptive regime, the switchback score covariance, the cluster means and the static-regime contrast are those publishers' hand values. The label is that literal value. No label is chosen from outcomes."
+    },
+    {
       "path": "crates/antecedent/tests/decision_reliability_calibration.rs",
       "sha256": "5f878b045d05d18aefd548f4e5aacfbb7fcba50534dbb34fbf3913597bb1a8f8",
       "labelled_calls": [
